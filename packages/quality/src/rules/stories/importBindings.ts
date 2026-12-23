@@ -7,7 +7,7 @@ import {
 	isPropertyAccessExpression,
 	isStringLiteral,
 	type SourceFile,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
 export interface ImportBinding {

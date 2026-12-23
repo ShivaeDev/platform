@@ -47,7 +47,7 @@ Yield the `Compiler`. `sourceTrees(files)` gives the syntax tree of each file, a
 
 ```ts
 import { join } from "node:path";
-import { TypeFlags } from "@typescript/native/sync";
+import { TypeFlags } from "typescript/sync";
 import { Effect } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { defineRule } from "@shivaedev/quality/rule.ts";
@@ -70,7 +70,7 @@ export const noAnyExports = defineRule({
 });
 ```
 
-In a workspace, call `packageProgram` once for each package. The repository has to list `"@typescript/native": "npm:typescript@<version>"` itself, with the version that Quality depends on.
+In a workspace, call `packageProgram` once for each package. The repository has to list `"typescript": "<version>"` itself, with the version that Quality depends on.
 
 ## Test it
 

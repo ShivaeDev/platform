@@ -1,4 +1,4 @@
-import { SymbolFlags, type Type, TypeFlags } from "@typescript/native/sync";
+import { SymbolFlags, type Type, TypeFlags } from "typescript/sync";
 import { exportedForm, isBranded } from "#brandForm.ts";
 import { byText } from "#byText.ts";
 import type { Literal, WireForm } from "#facts.ts";

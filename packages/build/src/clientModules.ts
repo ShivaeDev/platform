@@ -1,4 +1,4 @@
-import type { SourceFile } from "@typescript/native/ast";
+import type { SourceFile } from "typescript/ast";
 import { builtBy } from "#builtBy.ts";
 import { exportsAnything } from "#exportedVariables.ts";
 import { type FileRegistrations, isServerPath } from "#registrations.ts";

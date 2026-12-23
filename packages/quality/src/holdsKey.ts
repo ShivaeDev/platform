@@ -1,4 +1,4 @@
-import { type Checker, IndexKind, type Type } from "@typescript/native/sync";
+import { type Checker, IndexKind, type Type } from "typescript/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
 import { propertyOf, typeOf } from "#compiler/symbols.ts";
 

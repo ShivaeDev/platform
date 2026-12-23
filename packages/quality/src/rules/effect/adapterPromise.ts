@@ -8,8 +8,8 @@ import {
 	isArrowFunction,
 	isFunctionExpression,
 	isReturnStatement,
-} from "@typescript/native/ast";
-import { type Checker, type NodeHandle, type Signature, type Type, TypeFlags } from "@typescript/native/sync";
+} from "typescript/ast";
+import { type Checker, type NodeHandle, type Signature, type Type, TypeFlags } from "typescript/sync";
 import { isFunctionLike } from "#compiler/nodes.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";
 import { INSTALLED, thenable, unwrapped } from "#rules/effect/libraryPromise.ts";

@@ -54,7 +54,7 @@
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/script": "workspace:*",
 		"@shivaedev/service": "workspace:*",
-		"@typescript/native": "catalog:"
+		"typescript": "catalog:"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",
