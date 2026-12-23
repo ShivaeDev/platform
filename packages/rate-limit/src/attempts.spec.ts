@@ -7,7 +7,7 @@ const REFUSED = { key: "notes:alice", refusal: "TooManyRequests", retryAt: expec
 rateLimits.it(
 	"alice may write two notes a minute: the third is refused with the time to come back, which asking again does not move, and bob has his own two",
 	[],
-	function* ({ attempt, minutePasses }) {
+	function* ({ attempt, secondsPass }) {
 		yield* outcomes([
 			["first", () => attempt(), "admitted"],
 			["second", () => attempt(), "admitted"],
@@ -15,11 +15,13 @@ rateLimits.it(
 		const third = yield* attempt();
 		yield* outcomes([
 			["third", () => attempt(), REFUSED],
-			["the time to come back", () => attempt(), third],
 			["bob", () => attempt({ key: "notes:bob" }), "admitted"],
 		]);
 
-		yield* minutePasses();
+		yield* secondsPass(59);
+		yield* outcomes([["the time to come back", () => attempt(), third]]);
+
+		yield* secondsPass(1);
 
 		yield* outcomes([
 			["first of the next minute", () => attempt(), "admitted"],
@@ -61,12 +63,12 @@ rateLimits.it("forgetting alice's attempts gives her a new minute, and forgettin
 	expect(yield* attempt({ per: 1 })).toBe("admitted");
 });
 
-rateLimits.it("once their windows have ended, the next new visitor leaves only their own row", [], function* ({ attempt, keptKeys, minutePasses }) {
+rateLimits.it("once their windows have ended, the next new visitor leaves only their own row", [], function* ({ attempt, keptKeys, secondsPass }) {
 	yield* attempt({ key: "sign-in:203.0.113.10" });
 	yield* attempt({ key: "sign-in:203.0.113.20" });
 	yield* attempt({ key: "codes:203.0.113.10", window: "1 hour" });
 
-	yield* minutePasses();
+	yield* secondsPass(60);
 	yield* attempt({ key: "sign-in:203.0.113.30" });
 
 	expect(yield* keptKeys()).toStrictEqual(["codes:203.0.113.10", "sign-in:203.0.113.30"]);

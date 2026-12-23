@@ -10,7 +10,6 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
-import { deployUpdate } from "#client/deployUpdate.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
@@ -26,6 +25,7 @@ import type { Person } from "#test/notes/people.ts";
 import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
 import { sentPage } from "#test/notes/sentPage.tsx";
+import { startsPage } from "#test/notes/startsPage.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
@@ -36,7 +36,7 @@ interface Setting {
 }
 
 interface BrowserState {
-	readonly connection: { lost: boolean; made: number };
+	readonly connection: { lost: boolean; made: number; reloads: boolean };
 	readonly kept: ReturnType<typeof memoryQueryStorage>;
 	readonly storage: Latch.Latch;
 }
@@ -48,6 +48,9 @@ const openTab = Effect.fnUntraced(function* (
 	path: string,
 ) {
 	const firstPaint = parts.theme === undefined ? undefined : loadsHead(parts.theme);
+	yield* startsPage(host, () => {
+		connection.reloads = true;
+	});
 	const factory = yield* storyRuntime;
 	const connected = yield* SubscriptionRef.make(false);
 	factory.addGlobalLayer(
@@ -65,11 +68,8 @@ const openTab = Effect.fnUntraced(function* (
 	const marketed = parts.own.has("marketing pages");
 	const modules = [accountModule(auth, parts), notesModule(parts), ...(marketed ? [marketingModule] : [])];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
-	const update = parts.own.has("word of a new version")
-		? deployUpdate({ ...socket, loadedVersion: host.build(), reload: () => globalThis.location.reload(), runtime: factory })
-		: undefined;
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
-	const routes = routing({ auth, noticeCorner, parts, runtime, update });
+	const routes = routing({ auth, noticeCorner, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
 	const bridged = parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage) : undefined;
 	const persist = parts.own.has("stored notes") ? kept.layer : bridged;
@@ -130,7 +130,7 @@ type Tab = Effect.Success<ReturnType<typeof openTab>>;
 
 export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device: Device) {
 	const storage = yield* Latch.make(true);
-	const state: BrowserState = { connection: { lost: false, made: 0 }, kept: memoryQueryStorage(), storage };
+	const state: BrowserState = { connection: { lost: false, made: 0, reloads: false }, kept: memoryQueryStorage(), storage };
 	const { connection } = state;
 	const tabs: Tab[] = [];
 	function tab(): Tab {
@@ -152,6 +152,10 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		connection.lost = status !== "live";
 		return Effect.forEach(tabs, (shown) => shown.becomes(status), { discard: true });
 	}
+	const reload = Effect.suspend(() => {
+		const { href } = tab().history.location;
+		return Effect.andThen(close, open(href));
+	});
 	return {
 		becomes: connectionBecomes,
 		close,
@@ -169,9 +173,11 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		isOffline: () => connection.lost,
 		kept: state.kept.users,
 		open,
-		reload: Effect.suspend(() => {
-			const { href } = tab().history.location;
-			return Effect.andThen(close, open(href));
+		reload,
+		reloadsIfAsked: Effect.suspend(() => {
+			const asked = connection.reloads;
+			connection.reloads = false;
+			return asked ? reload : Effect.void;
 		}),
 		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
 		signIn: (person: Person) => device.visitor.seedCookies([setting.host.people.signsIn(person)]),

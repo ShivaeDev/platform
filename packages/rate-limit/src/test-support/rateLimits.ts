@@ -1,4 +1,4 @@
-import { Data, Effect, Layer } from "effect";
+import { Data, Duration, Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -69,10 +69,7 @@ export const rateLimits = storyKit({
 			return forgetAttempts(key);
 		},
 		keptKeys: () => Effect.map(sql<{ key: string }>`select key from rate_limit_windows order by key`, (rows) => rows.map(({ key }) => key)),
-		minutePasses: () => {
-			story.tell("a minute passes");
-			return TestClock.adjust("1 minute");
-		},
+
 		raceForLastCall: () => {
 			story.tell("two servers want the last call at the same time");
 			const last = attempt();
@@ -83,6 +80,10 @@ export const rateLimits = storyKit({
 					lock: sql`select 1 from rate_limit_windows for update`,
 				}).pipe(Effect.flatMap((answers) => Effect.forEach(answers, Effect.fromResult))),
 			);
+		},
+		secondsPass: (seconds: number) => {
+			story.tell(`${seconds} seconds pass`);
+			return TestClock.adjust(Duration.seconds(seconds));
 		},
 		tableIsGone: () => {
 			story.tell("the table is gone");

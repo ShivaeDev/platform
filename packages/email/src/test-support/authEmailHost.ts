@@ -29,7 +29,10 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const settings = { "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" };
+const settings = {
+	"BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters",
+	"PUBLIC_URL": APP_ORIGIN,
+};
 
 // appHost's default body limit, which the auth routes need from a server built outside it.
 const hostRequestLimit = HttpRouter.middleware(
@@ -37,10 +40,7 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-export const authEmailHost = Effect.fnUntraced(function* (
-	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">,
-	env: Record<string, string>,
-) {
+export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "windows">) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
 	if (!NetAddress.isInetAddress(address)) {
@@ -70,7 +70,7 @@ export const authEmailHost = Effect.fnUntraced(function* (
 			Layer.provide(Layer.succeed(JobsClientFactory, jobs.clientFactory)),
 		),
 	);
-	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ...settings, ...env } }));
+	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
 	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
 	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));

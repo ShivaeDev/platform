@@ -69,8 +69,8 @@ function stampedVerbs({ notes }: StampedEngine, tell: (line: string) => void) {
 		notes: () => Effect.map(notes.findMany({ orderBy: { direction: "asc", field: "id" } }), (rows) => rows.map(noteStamps)),
 		retitle: (id: number, title: string) =>
 			Effect.suspend(() => {
-				tell(`note ${id} is updated to title "${title}" without updatedAt`);
-				return Effect.orDie(notes.update({ id, title }));
+				tell(`note ${id} is read, and the whole row is updated with title "${title}"`);
+				return Effect.orDie(Effect.flatMap(notes.findById(id), (note) => notes.update({ ...note, title })));
 			}),
 		retitleOnly: (id: number, title: string) =>
 			Effect.suspend(() => {

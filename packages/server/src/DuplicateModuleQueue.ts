@@ -11,10 +11,6 @@ export class DuplicateModuleQueue extends Schema.TaggedError<DuplicateModuleQueu
 	secondModule: Schema.optional(Schema.String),
 }) {
 	override get message() {
-		const unfound =
-			this.firstModule === undefined || this.secondModule === undefined
-				? " Give the registration with no name a `name` so this message can name it."
-				: "";
-		return `Queue "${this.queue}" is declared by both ${owner(this.firstModule)} and ${owner(this.secondModule)}.${unfound}`;
+		return `Queue "${this.queue}" is declared by both ${owner(this.firstModule)} and ${owner(this.secondModule)}.`;
 	}
 }
