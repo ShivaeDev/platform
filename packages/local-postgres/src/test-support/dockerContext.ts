@@ -3,7 +3,6 @@ import { ConfigProvider, Effect, FileSystem } from "effect";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { docker } from "#server/docker.ts";
-import { dockerEnvironment } from "#server/dockerEnvironment.ts";
 import { runCommand } from "#server/runCommand.ts";
 import { environmentGate } from "#test/environmentGate.ts";
 
@@ -29,8 +28,9 @@ export const dockerContext = storyKit({
 		answeredBy: () => Effect.sync(() => engine.by),
 		asksDaemon: Effect.fn("DockerContext.asksDaemon")(function* () {
 			story.tell("setup asks the Docker daemon who it is");
-			const environment = yield* dockerEnvironment.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))));
-			engine.by = yield* docker(environment, ["info", "--format", "{{.ID}}"], engine.options);
+			engine.by = yield* docker(["info", "--format", "{{.ID}}"], engine.options).pipe(
+				Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+			);
 		}),
 	}),
 });

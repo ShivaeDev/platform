@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { queryRoute } from "#client/adapters/queryRoute.ts";
 import { clientModule } from "#client/module.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
+import { Client } from "#test/notes/Client.tsx";
 import { ErrorScreen } from "#test/notes/ErrorScreen.tsx";
 import { Everything } from "#test/notes/Everything.tsx";
 import { Find } from "#test/notes/Find.tsx";
@@ -90,7 +91,13 @@ export function notesModule(parts: AppParts) {
 				staticData: { signedIn: true, title: "Find a note" },
 				validateSearch: ({ text = "" }: Record<string, unknown>) => ({ text: String(text) }),
 			});
-			return [list, layout.addChildren([note]), notebooks, help, focus, everything, find];
+			const client = createRoute({
+				component: (): ReactElement => <Client name={client.useParams().name} notes={notes} />,
+				getParentRoute: () => root,
+				path: "/clients/$name",
+				staticData: { signedIn: true },
+			});
+			return [client, list, layout.addChildren([note]), notebooks, help, focus, everything, find];
 		},
 		warm: parts.own.has("warm list") ? [notes.list.query()] : [],
 	}));
