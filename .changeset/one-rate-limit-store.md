@@ -25,7 +25,7 @@
   ```
 
   Do not delete the file: the next migration would take its number, and only the databases that already ran the old one would refuse it.
-- `@shivaedev/rate-limit`: a test kit that calls `migratePostgres` or `makePostgresTestLayer` with its own `migrations` adds `rateLimitWindows` from `@shivaedev/rate-limit/rateLimitWindows.ts` to their `components`. Meander's `cms/test-support/story/postgres.ts` passes `components: [rateLimitWindows, ...migrations.components]` after `...migrations`. A kit that prepares its database through `appDatabase` or `migrateApp` has the table already.
+- `@shivaedev/rate-limit`: a test kit that calls `migratePostgres` or `makePostgresTestLayer` with its own `migrations` adds `rateLimitWindows` from `@shivaedev/rate-limit/rateLimitWindows.ts` to their `components`. Such a kit passes `components: [rateLimitWindows, ...migrations.components]` after `...migrations`. A kit that prepares its database through `appDatabase` or `migrateApp` has the table already.
 - `@shivaedev/rate-limit`: `rateLimit` dies inside a transaction, because a rollback would forget the attempt. Call it before `transact`.
 - `@shivaedev/rate-limit`: windows follow Effect's clock, so `postgresTestDatabase` is gone. A test moves past a window with `TestClock.adjust`.
 - `@shivaedev/identity`: `betterAuthMount` and `accountDeletion` take `SqlClient` and no longer a rate limit `Store`, also when the Better Auth options bring their own database.

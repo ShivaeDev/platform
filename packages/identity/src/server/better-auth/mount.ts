@@ -28,6 +28,7 @@ import { mountSettings } from "#server/better-auth/mountSettings.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
+import { tables } from "#server/better-auth/tables.ts";
 import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
@@ -87,7 +88,12 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
 	const revoke = revokeUnadmitted(gate, () => auth.$context);
-	const sessions = { ...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles), nativeOrigins, origin };
+	const sessions = {
+		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
+		authTables: tables(declaration.options),
+		nativeOrigins,
+		origin,
+	};
 	return { admitsUser, auth, revokeUnadmitted: revoke, routes: authRoutes, sessions };
 });
 

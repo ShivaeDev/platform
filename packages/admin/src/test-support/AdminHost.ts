@@ -1,20 +1,21 @@
 import { Context, Effect, Layer, Ref } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
-import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { Jobs } from "#Jobs.ts";
-import { RegisteredQueues } from "#server/RegisteredQueues.ts";
+import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Handover } from "#test/Handover.ts";
@@ -22,7 +23,6 @@ import { Notes, notesTable } from "#test/Notes.ts";
 import { postgresLayer } from "#test/postgresLayer.ts";
 import { OpenTasks, Tasks } from "#test/Tasks.ts";
 import { type Member, TEAM } from "#test/team.ts";
-import { Users } from "#Users.ts";
 
 type Role = typeof Access.Role.Type;
 export type AppAuth<TOptions extends DeclaredOptions> = AuthDeclaration<TOptions> & RoleAuthDeclaration<Role, TOptions>;
@@ -32,37 +32,37 @@ const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
 
-function officeApp<TOptions extends DeclaredOptions>(
-	auth: AppAuth<TOptions>,
-	tasks: Ref.Ref<readonly string[]>,
-	queues: Layer.Layer<RegisteredQueues>,
-) {
-	return {
-		database: {},
-		modules: appModules([
-			{
-				admin: [Tasks, Handover, Users, Sessions, Jobs],
-				migrations: {
-					loader: Migrator.fromRecord({
-						"0001_notes": notesTable,
-						"0002_accounts": Effect.scoped(migrateBetterAuth(auth)),
-					}),
-				},
-				name: "office",
-				services: Layer.mergeAll(betterAuthUserDirectory(auth), accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer, queues),
-			},
-		]),
-	};
+interface OfficeJobs {
+	readonly client: Layer.Layer<PgBoss, Layer.Error<ReturnType<typeof pgBossLayer>>>;
+	readonly queues: readonly JobsEntry[];
 }
 
-const jobsPageUnused = Layer.mock(RegisteredQueues, {});
+function officeApp<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, tasks: Ref.Ref<readonly string[]>, { client, queues }: OfficeJobs) {
+	return {
+		auth,
+		database: {},
+		jobs: { client, runIn: "worker" },
+		modules: appModules([
+			{
+				admin: [Tasks, Handover],
+				migrations: {
+					components: [pgBossSchema()],
+					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }),
+				},
+				name: "office",
+				queues,
+				services: Layer.mergeAll(accountDeletion(auth), Layer.succeed(OpenTasks, tasks), Notes.layer),
+			},
+		]),
+	} satisfies AppDescription;
+}
 
 export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
 	auth: AppAuth<TOptions>,
-	queues: Layer.Layer<RegisteredQueues> = jobsPageUnused,
+	jobs: OfficeJobs = { client: pgBossLayer(), queues: [] },
 ) {
 	const tasks = yield* Ref.make<readonly string[]>([]);
-	const app = officeApp(auth, tasks, queues);
+	const app = officeApp(auth, tasks, jobs);
 	const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
 		routes: Layer.merge(routes, documents),
 		sessions: Layer.succeed(SessionPolicy, sessions),

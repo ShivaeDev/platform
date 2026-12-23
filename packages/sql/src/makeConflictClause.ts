@@ -48,7 +48,7 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 			}
 			const conflict = sql.csv(conflictColumns.map((column) => sql`${sql(column)}`));
 			const action = updateColumns === undefined ? sql`do nothing` : yield* doUpdate(updateColumns);
-			const condition = updateWhere === undefined ? sql`` : sql`where ${yield* updateFilter.where(updateWhere, true, true)}`;
+			const condition = updateWhere === undefined ? sql`` : sql`where ${yield* updateFilter.where(updateWhere)}`;
 			return sql`on conflict (${conflict}) ${action} ${condition}`;
 		});
 	}
