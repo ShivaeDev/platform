@@ -79,9 +79,7 @@ export const purgeReaders = storyKit({
 			Effect.gen(function* () {
 				story.tell("retention starts deleting alice's rows in independently committed single-row batches");
 				engine.running.fiber = yield* engine.rows.deleteBatched({ batchSize: 1, maxRows: 2, pause: "1 second", where: { owner: "alice" } }).pipe(
-					Effect.provideService(ChangeObserver, (event) =>
-						event._tag === "Published" ? Queue.offer(engine.committed, undefined).pipe(Effect.asVoid) : Effect.void,
-					),
+					Effect.provideService(ChangeObserver, () => Queue.offer(engine.committed, undefined).pipe(Effect.asVoid)),
 					Effect.forkScoped,
 				);
 				yield* Queue.take(engine.committed);

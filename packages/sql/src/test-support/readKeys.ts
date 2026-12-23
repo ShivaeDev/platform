@@ -2,19 +2,18 @@ import { type Cause, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import * as Statement from "effect/sql/Statement";
-import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { collection, compositeId, type ItemKey, type Key } from "@shivaedev/changes/keys.ts";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type MultiColumnKeyParameter, readSql } from "#readSql.ts";
 import { makeRepository } from "#repository.ts";
 import type { FindManyFilter } from "#repositoryFilter.ts";
+import { announcedKeys } from "#test/announcedKeys.ts";
 import { type BucketRow, bucketRows } from "#test/bucketRows.ts";
 import { compositeLedger, LedgerEntry } from "#test/compositeLedger.ts";
 import { onPostgres } from "#test/engines.ts";
 import { setupOwnedRows } from "#test/setupOwnedRows.ts";
 import type { OwnedRow } from "#test/versionModels.ts";
-import { ChangeObserver } from "#transact.ts";
 
 function keyWords(key: Key) {
 	switch (key._tag) {
@@ -160,10 +159,12 @@ export const readKeys = storyKit({
 		announcedWhen: (write: TwoPartWrite) =>
 			Effect.gen(function* () {
 				story.tell(write);
-				const capture = yield* makeCapture<unknown>();
-				yield* Effect.provide(twoPartWrites(current)[write], capture.layer(ChangeObserver));
-				const announced = (yield* capture.attempted).flat().map(String);
-				return announced.filter((key) => key.includes(":")).map((key) => `record ${key.slice(key.indexOf(":") + 1)}`);
+				const announced = announcedKeys();
+				yield* Effect.provide(twoPartWrites(current)[write], announced.layer);
+				return announced.keys
+					.map(String)
+					.filter((key) => key.includes(":"))
+					.map((key) => `record ${key.slice(key.indexOf(":") + 1)}`);
 			}),
 		read: (read: Read) => {
 			story.tell(`${read.call} reads ${described(read)}`);

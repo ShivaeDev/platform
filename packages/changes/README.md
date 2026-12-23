@@ -98,18 +98,7 @@ members.item(compositeId(["list-1", "alice"]));
 
 ## See what was announced in a test
 
-```ts
-import { makeCapture } from "@shivaedev/changes/capture.ts";
-import { ChangeObserver } from "@shivaedev/sql/transact.ts";
-
-const capture = yield* makeCapture<unknown>();
-yield* moveAll(1, 2).pipe(Effect.provide(capture.layer(ChangeObserver)));
-
-const announced = yield* capture.attempted;
-const rolledBack = yield* capture.discarded;
-```
-
-Each is a list with one entry per commit or rollback, holding its keys. For most stories it is better to look at the screen that should have changed.
+[`expectPublished`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md) of `@shivaedev/test-kits` checks which keys a piece of code announced. For most stories it is better to look at the screen that should have changed.
 
 ## Use it without SQL
 
