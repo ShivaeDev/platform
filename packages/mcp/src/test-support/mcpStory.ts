@@ -128,7 +128,7 @@ function appStory(address: Address) {
 				}) =>
 					whoami(`${engine.baseUrl}/mcp`, {
 						...(cookie === undefined ? {} : { cookie: engine.team[cookie].cookie }),
-						...(page === undefined ? {} : { origin: page === "of the app" ? engine.baseUrl : "https://elsewhere.test" }),
+						...(page === undefined ? {} : { origin: page === "of the app" ? engine.publicUrl : "https://elsewhere.test" }),
 						...(token === undefined ? {} : bearer(held(engine.signedIn, token).token, scheme)),
 					}),
 				asksWithBadToken: (kind: BadToken) =>

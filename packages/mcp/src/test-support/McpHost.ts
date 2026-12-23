@@ -1,8 +1,8 @@
-import { createServer } from "node:http";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
 import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
-import { HttpRouter } from "effect/http";
+import { HttpRouter, HttpServer } from "effect/http";
+import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { betterAuthOauthGrants } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
@@ -12,7 +12,6 @@ import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#adapters/betterAuth.ts";
@@ -34,9 +33,7 @@ export type McpHost = Effect.Success<ReturnType<typeof startHost>>;
 // The app has a phone app and its own issuer path, and it admits a list of accounts, because each of these makes signing a client in harder.
 export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const state: { readonly admitted: Set<string>; outage: Outage | undefined } = { admitted: new Set(Object.keys(TEAM)), outage: undefined };
-	const port = Number(new URL(yield* Effect.scoped(loopbackServer(createServer()))).port);
-	const hostUrl = `http://127.0.0.1:${port}`;
-	const { baseUrl, publicUrl, settings, tokens } = yield* address === "public" ? publicAddress(hostUrl) : devServer(hostUrl);
+	const { publicUrl, settings, tokens } = address === "public" ? publicAddress() : devServer();
 	const resource = `${publicUrl}/mcp`;
 	const resetTokens = new Map<string, string>();
 	const options = {
@@ -79,7 +76,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	});
 	const mounted = yield* betterAuthMount(
 		{ defaultRole: "user", nativeOrigins: ["https://app.phone.test"], options, roles: Roles },
-		{ origin: { allow: [baseUrl], missing: "allow" }, signIn: { accounts } },
+		{ origin: { allow: [publicUrl], missing: "allow" }, signIn: { accounts } },
 	).pipe(
 		Effect.provide(memoryStore),
 		Effect.provide(
@@ -97,9 +94,9 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const recorder = yield* logRecorder;
 	const modules = yield* appModules([], { wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." } });
 	const endpoint = { name: "Story app", resourceMetadataUrl: oauth.resourceMetadataUrl, version: "1" };
-	yield* Layer.build(
+	const context = yield* Layer.build(
 		appHost({
-			config: { port },
+			config: { port: 0 },
 			group: BrowserApi,
 			handlers: browserHandlers,
 			routes: Layer.mergeAll(
@@ -114,6 +111,12 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All"))),
 	);
+	const listening = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
+	if (!NetAddress.isInetAddress(listening.address)) {
+		return yield* Effect.die("The app host listens on a TCP port");
+	}
+	const hostUrl = `http://127.0.0.1:${listening.address.port}`;
+	const baseUrl = address === "public" ? hostUrl : (yield* forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } })).url;
 	const { adapter, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	// The team signed up long ago, so its members are stored without going through the sign-up that the list of accounts guards.
 	const join = Effect.fnUntraced(function* (name: Member) {
@@ -147,20 +150,14 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	};
 });
 
-function publicAddress(baseUrl: string) {
-	return Effect.succeed({
-		baseUrl,
+function publicAddress() {
+	return {
 		publicUrl: UNSERVED_PUBLIC_URL,
 		settings: { "baseURL": { allowedHosts: ["127.0.0.1:*", new URL(UNSERVED_PUBLIC_URL).host], fallback: UNSERVED_PUBLIC_URL } },
 		tokens: jwt({ jwt: { issuer: `${UNSERVED_PUBLIC_URL}/identity/tenant` } }),
-	});
+	};
 }
 
-function devServer(hostUrl: string) {
-	return Effect.map(forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } }), ({ url }) => ({
-		baseUrl: url,
-		publicUrl: DEV_SERVER_URL,
-		settings: {},
-		tokens: jwt(),
-	}));
+function devServer() {
+	return { publicUrl: DEV_SERVER_URL, settings: {}, tokens: jwt() };
 }
