@@ -26,7 +26,6 @@ export interface Package {
 }
 export const decodeManifest = Schema.decodeUnknownSync(Schema.fromJsonString(Manifest));
 export const decodeVersions = Schema.decodeUnknownSync(Schema.fromJsonString(Versions));
-export const dependencyKeys = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
 export function effectPackage(name: string): boolean {
 	return name === "effect" || name.startsWith("@effect/");
 }

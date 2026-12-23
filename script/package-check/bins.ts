@@ -1,7 +1,6 @@
 import { basename, dirname, join } from "node:path";
 import { Effect, FileSystem, Schema } from "effect";
 import { plainOutput } from "#package-check/adapters/plainOutput.ts";
-import { checkServer } from "#package-check/adapters/server.ts";
 import { command, requireThat } from "#package-check/io.ts";
 import { bins, type Package, Versions } from "#package-check/model.ts";
 
@@ -14,7 +13,6 @@ const Case = Schema.Struct({
 	files: Versions,
 	git: Schema.optional(Schema.Boolean),
 	output: Schema.optional(Schema.String),
-	pages: Schema.optional(Versions),
 });
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Case)));
 export const checkBins = Effect.fn("Packed.checkBins")(function* (root: string, pkg: Package, consumer: string) {
@@ -34,12 +32,8 @@ export const checkBins = Effect.fn("Packed.checkBins")(function* (root: string, 
 		}
 		const bin = join(consumer, "node_modules/.bin", name);
 		yield* checkVersion(consumer, bin, pkg.manifest.version, scenario.checkVersion);
-		if (scenario.pages === undefined) {
-			const output = yield* runBin(consumer, bin, scenario);
-			yield* requireThat(output.includes(scenario.output ?? ""), `${name}: missing output ${scenario.output}`);
-		} else {
-			yield* checkServer(consumer, bin, scenario.args, scenario.pages);
-		}
+		const output = yield* runBin(consumer, bin, scenario);
+		yield* requireThat(output.includes(scenario.output ?? ""), `${name}: missing output ${scenario.output}`);
 		yield* checkResults(consumer, name, scenario);
 	}
 });
