@@ -8,7 +8,7 @@ import { catchUp } from "#catchUp.ts";
 import { makeActivity } from "#clientActivities.ts";
 import { Activity } from "#clientActivity.ts";
 import { ConnectionScope, connectionProtocol } from "#connectionProtocol.ts";
-import { commandConnections } from "#connectionReadiness.ts";
+import { type ClientConnection, clientConnections } from "#connectionReadiness.ts";
 import { hostConnection } from "#hostConnection.ts";
 import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
 import { reflections } from "#reflection.ts";
@@ -48,7 +48,7 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 	}
 	const protocolFor = configuredProtocol();
 	const protocol = Layer.suspend(() => protocolFor(undefined));
-	function observeClient(client: RpcClient.RpcClient.Flat<Rpc.Any | LiveSyncRpc, RpcClientError>, wait: Effect.Effect<void, RpcClientError>) {
+	function observeClient(client: RpcClient.RpcClient.Flat<Rpc.Any | LiveSyncRpc, RpcClientError>, connection: ClientConnection) {
 		const observed = new Proxy(client, {
 			apply(target, receiver, args) {
 				const result = Reflect.apply(target, receiver, args);
@@ -61,14 +61,14 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 				return Effect.isEffect(result) && !args[2]?.asQueue ? activity.track(result, commands.has(args[0])) : result;
 			},
 		});
-		commandConnections.set(observed, wait);
+		clientConnections.set(observed, connection);
 		return observed;
 	}
 	const make = Effect.gen(function* () {
 		const { connection, reflection } = yield* ConnectionScope;
 		const wait = Effect.suspend(() => (connection.isReady() ? Effect.void : activity.hold(connection.wait)));
 		const native = yield* RpcClient.make(group, { flatten: true });
-		const observed = observeClient(native, wait);
+		const observed = observeClient(native, { reopened: connection.reopened, wait });
 		// Only the shared socket proves a command reaches the host that holds its streams; any other protocol syncs after the reply.
 		reflections.set(observed, { piggyback: options.protocol === undefined, reflection });
 		yield* catchUp(reflection, native, wait, activity);

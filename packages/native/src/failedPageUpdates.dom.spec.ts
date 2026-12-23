@@ -170,13 +170,12 @@ for (const broken of ["refuses", "silent"] as const) {
 	pageUpdates.it(
 		`an app whose updater ${broken === "silent" ? "stays silent" : "refuses every call"} opens and works without updates`,
 		[installed({ broken })],
-		function* ({ click, offer, publishes, resumes, typed, types }) {
+		function* ({ offer, publishes, removesNote, resumes }) {
 			yield* publishes("the second page");
 			yield* resumes();
 
-			yield* types("Buy milk");
-			expect(yield* typed()).toBe("Buy milk");
-			yield* click("Save note");
+			const { hostAnswers } = yield* removesNote();
+			yield* hostAnswers();
 
 			expect(yield* offer()).toBeUndefined();
 		},

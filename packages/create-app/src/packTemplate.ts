@@ -22,7 +22,7 @@ function included(path: string) {
 	);
 }
 
-export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (starter: string, output: string) {
+export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (starter: string, output: string, commit: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const versions = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Versions))(
 		yield* fs.readFileString(join(starter, "published-versions.json")),
@@ -42,7 +42,7 @@ export const packTemplate = Effect.fn("CreateApp.packTemplate")(function* (start
 				}
 				const target = appPaths.get(path) ?? path;
 				const source = yield* fs.readFile(join(starter, path));
-				const content = yield* prepareFile(path, source, versions).pipe(
+				const content = yield* prepareFile(path, source, versions, commit).pipe(
 					Effect.mapError((cause) => new CreateAppError({ message: `Failed to prepare template file ${path}` }, { cause })),
 				);
 				entries.push({ content: Base64.encode(content), path: target });

@@ -1,7 +1,8 @@
 import { Effect, MutableRef } from "effect";
-import { type Rpc, RpcGroup } from "effect/rpc";
+import type { Rpc, RpcGroup } from "effect/rpc";
 import { schemaSensitiveKeys } from "@shivaedev/errors/schemaSensitiveKeys.ts";
 import { HostModels } from "#HostModels.ts";
+import { hostRpcs } from "#hostRpcs.ts";
 
 interface SensitiveSources<TRpcs extends Rpc.Any> {
 	readonly config?: { readonly sensitiveKeys?: readonly string[] };
@@ -11,7 +12,7 @@ interface SensitiveSources<TRpcs extends Rpc.Any> {
 type Compile = (extra: readonly string[]) => ReturnType<typeof schemaSensitiveKeys>;
 
 function compiler<TRpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<TRpcs> | undefined): Compile {
-	return (extra) => (group === undefined ? schemaSensitiveKeys(RpcGroup.make(), extra) : schemaSensitiveKeys(group, extra));
+	return (extra) => (group === undefined ? schemaSensitiveKeys(hostRpcs, extra) : schemaSensitiveKeys(hostRpcs.merge(group), extra));
 }
 
 export const hostSensitiveKeys = Effect.fnUntraced(function* <TRpcs extends Rpc.Any>({ config, group }: SensitiveSources<TRpcs>) {

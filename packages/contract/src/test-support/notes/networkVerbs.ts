@@ -31,9 +31,10 @@ export function networkVerbs(app: NotesApp, person: Person, page: Effect.Effect<
 		reconnects: () => {
 			tell(`${person} is connected again`);
 			app.network.get(person)?.online();
-			const half = passes(app.pages, "500 millis");
-			// The new connection is tried after half a second, and the open views ask again a second after they were cut off.
-			return half.pipe(Effect.andThen(Effect.flatMap(page, ({ device }) => device.isOnline)), Effect.andThen(half));
+			return Effect.andThen(
+				passes(app.pages, "500 millis"),
+				Effect.flatMap(page, ({ device }) => device.isOnline),
+			);
 		},
 		untilOffline: () => Effect.flatMap(page, ({ device }) => device.isOffline),
 		untilOnline: () => Effect.flatMap(page, ({ device }) => device.isOnline),
