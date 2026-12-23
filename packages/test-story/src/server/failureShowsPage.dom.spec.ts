@@ -31,9 +31,9 @@ interactionScreen.it(
 	},
 );
 
-portalScreen.it("a failure shows the page and the sheet that is open over it", [], function* ({ stateInFailures }) {
+portalScreen.it("a failure shows the page, the sheet that is open over it and the notice in the corner", [], function* ({ stateInFailures }) {
 	yield* outcomes([
 		["fields", () => stateInFailures().fields, []],
-		["text", () => stateInFailures().text, "Load news\nReady"],
+		["text", () => stateInFailures().text, "Load news\nReady\nDeleted the news\nUndo"],
 	]);
 });
