@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { collector, moduleWorkers, releasedWithoutCommit, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
 
@@ -51,7 +52,7 @@ moduleWorkers.it(
 		yield* auditMember(id);
 		yield* chargeMember(id);
 
-		yield* complete();
+		yield* answered(complete());
 
 		const member = { address: "<redacted>", id, name: "alice" };
 		yield* outcomes([

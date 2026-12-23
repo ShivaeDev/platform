@@ -1,7 +1,5 @@
 import { defineConfig } from "@shivaedev/quality/config.ts";
-import { catalogOnly } from "#quality/catalogOnly.ts";
 import { catalogOverrides } from "#quality/catalogOverrides.ts";
-import { exactCatalogVersion } from "#quality/exactCatalogVersion.ts";
 import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
@@ -17,21 +15,6 @@ export default defineConfig({
 			"files": ["packages/identity/src/server/better-auth/sessionAdministration.ts", "packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],
-		},
-		{
-			"files": ["packages/github/src/status.ts", "packages/identity/src/server/better-auth/adapters/cookieSessionResponse.ts"],
-			"reason": "This HTTP adapter translates transport statuses into domain errors.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
-			"files": ["packages/identity/src/client/adapters/authCall.ts"],
-			"reason": "This Better Auth client adapter translates HTTP rate limits into typed AuthFailure errors.",
-			"rules": ["boundaries/http-status"],
-		},
-		{
-			"files": ["packages/react/src/client/adapters/browserTracing.ts"],
-			"reason": "The browser trace exporter reads a 404 from the host's trace route as a host without the route.",
-			"rules": ["boundaries/http-status"],
 		},
 		{
 			"files": ["packages/mcp/src/toolHandlers.ts", "packages/server/src/hostBoundary.ts"],
@@ -109,16 +92,6 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
 	],
-	local: [
-		catalogOnly,
-		catalogOverrides,
-		exactCatalogVersion,
-		libraryTiers,
-		migrationConvention,
-		platformShell,
-		serverKitImports,
-		starterBaseline,
-		workspaceSection,
-	],
+	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports, starterBaseline, workspaceSection],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

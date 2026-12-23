@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-23
+
+### Added
+
+- `networkOrigin` says whether `PUBLIC_URL` is such an address.
+
 ## 0.2.1 - 2026-12-22
 
 ### Changed
