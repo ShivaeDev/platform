@@ -13,7 +13,6 @@ export interface GenerateRound {
 	readonly refusal: Option.Option<string>;
 }
 
-// What the rounds since the last question rewrote, and whether the newest one refused a module.
 export type SettledRounds = Pick<GenerateRound, "changed" | "refusal">;
 
 const roundOf = Effect.fn("Build.roundOf")(function* (root: string, report: GenerateReport, refusal: Option.Option<string>) {

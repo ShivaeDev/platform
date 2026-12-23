@@ -64,7 +64,6 @@ export function provisioningVerbs({ accounts, settings }: State, { named }: Call
 				password: Redacted.make(password),
 				role,
 			}));
-			// A developer's shell names no NODE_ENV, while Vitest does.
 			const seed = Effect.provideService(defineSeed(auth, { run, users }), ProcessConfigProvider, ConfigProvider.fromEnvRecord({}));
 			const answer = yield* command(Effect.as(seed, "seeded"), env);
 			return { answer, ran };

@@ -5,7 +5,7 @@ import { compositionFiles, fakeBackend } from "#test/packageFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-for (const path of ["apps/server/dev.ts", "apps/server/script/dev.ts"]) {
+for (const path of ["apps/server/dev.ts", "apps/server/script/dev.ts", "apps/server/src/server/dev.ts"]) {
 	for (const rule of [noTestCode, importsManifest]) {
 		ruleStory.it(
 			`${rule.id} accepts private test composition consumed by development tooling at ${path}`,
@@ -20,7 +20,7 @@ for (const path of ["apps/server/dev.ts", "apps/server/script/dev.ts"]) {
 						}),
 						path: "apps/server/package.json",
 					},
-					{ content: `import "${path.includes("/script/") ? "../../" : "../"}assembly/src/fixture.ts";`, path },
+					{ content: `import "${"../".repeat(path.split("/").length - 2)}assembly/src/fixture.ts";`, path },
 				),
 			],
 			function* ({ check }) {
@@ -58,5 +58,27 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(noTestCode);
 		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["apps/assembly/src/fixture.ts:1"]));
+	},
+);
+
+ruleStory.it(
+	"imports/manifest reports a development dependency in a server that both dev and start run",
+	[
+		repositoryHas(
+			...compositionFiles,
+			{
+				content: JSON.stringify({
+					devDependencies: { "@example/assembly": "workspace:*" },
+					name: "@example/server",
+					scripts: { dev: "node --watch src/server/server.ts", start: "node src/server/server.ts" },
+				}),
+				path: "apps/server/package.json",
+			},
+			{ content: 'import "../../../assembly/src/fixture.ts";', path: "apps/server/src/server/server.ts" },
+		),
+	],
+	function* ({ check, locations }) {
+		yield* check(importsManifest);
+		yield* assertThat(yield* locations(), (actual, expect) => actual.toEqual(expect.arrayContaining(["apps/server/src/server/server.ts:1"])));
 	},
 );

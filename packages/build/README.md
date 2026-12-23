@@ -85,7 +85,7 @@ src/generated/*
 One command prepares the databases, migrates them and runs the server, the worker and Vite. Name your files in `src/server/dev.ts`, and start it as your `dev` script with `node --env-file-if-exists=.env.local src/server/dev.ts`:
 
 ```ts
-import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
+import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
 
 runDevelopment({
 	migrate: "src/server/migrate.ts",

@@ -1,11 +1,10 @@
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import process from "node:process";
 import { Config, Effect, Exit, Option, Queue, Scope, Stream } from "effect";
 import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
+import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
+import { nodeProgram } from "#adapters/nodeProgram.ts";
 import { viteDevelopment } from "#adapters/viteDevelopment.ts";
 import { BuildFailure } from "#BuildFailure.ts";
-import { SOURCE_CONDITIONS } from "#sourceConditions.ts";
+import { sourceConditions } from "#sourceConditions.ts";
 
 export interface DevelopmentOptions {
 	readonly migrate?: string | undefined;
@@ -18,12 +17,13 @@ const MIGRATION = /[\\/]migrations[\\/][^\\/]+$/u;
 const REPORTER = import.meta.resolve("#adapters/reportResolved.ts");
 
 export const development = Effect.fn("Build.development")(function* ({ migrate, server, setup, worker }: DevelopmentOptions) {
-	// A restart reads the code it compiled before. The default is the folder that Node itself uses for a compile cache without a name.
-	const compileCache = yield* Config.String("NODE_COMPILE_CACHE").pipe(Config.withDefault(join(tmpdir(), "node-compile-cache")), Effect.orDie);
-	const options = { env: { "NODE_COMPILE_CACHE": compileCache, "NODE_ENV": "development" }, extendEnv: true, inherit: true } as const;
-	const flags = SOURCE_CONDITIONS.map((condition) => `--conditions=${condition}`);
+	const compileCache = yield* Config.String("NODE_COMPILE_CACHE").pipe(Config.withDefault(nodeProgram.compileCache), Effect.orDie);
+	// Vite is then the proxy in front of the app, and the app answers another device only through a proxy it trusts.
+	const proxied = Option.isSome(yield* networkOrigin.pipe(Effect.orDie)) ? { "TRUSTED_PROXY": "127.0.0.1" } : {};
+	const options = { env: { "NODE_COMPILE_CACHE": compileCache, "NODE_ENV": "development", ...proxied }, extendEnv: true, inherit: true } as const;
+	const flags = sourceConditions.map((condition) => `--conditions=${condition}`);
 	const succeeds = Effect.fnUntraced(function* (entry: string | undefined) {
-		return entry === undefined || (yield* runCommand(process.execPath, [...flags, entry], options)).exitCode === 0;
+		return entry === undefined || (yield* runCommand(nodeProgram.path, [...flags, entry], options)).exitCode === 0;
 	});
 
 	const [vite, prepared] = yield* Effect.all([viteDevelopment(), succeeds(setup)], { concurrency: "unbounded" });
@@ -36,7 +36,7 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 	yield* Effect.addFinalizer((exit) => Scope.close(hosts, exit));
 	let down = true;
 	const start = Effect.fnUntraced(function* (entry: string) {
-		const host = yield* startCommand(process.execPath, [...flags, `--import=${REPORTER}`, entry], { ...options, channel: Stream.never });
+		const host = yield* startCommand(nodeProgram.path, [...flags, `--import=${REPORTER}`, entry], { ...options, channel: Stream.never });
 		yield* host.channel.pipe(
 			Stream.runForEach((file) =>
 				Effect.sync(() => {

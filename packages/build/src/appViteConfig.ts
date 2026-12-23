@@ -4,7 +4,7 @@ import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { buildPlugin } from "#adapters/buildPlugin.ts";
 import { stylesPlugin } from "#adapters/stylesPlugin.ts";
 import { viteSetting } from "#adapters/viteSetting.ts";
-import { SOURCE_CONDITIONS } from "#sourceConditions.ts";
+import { sourceConditions } from "#sourceConditions.ts";
 
 export interface AppViteOptions {
 	readonly webPort?: number;
@@ -17,7 +17,7 @@ export function appViteConfig(plugins: PluginOption[], proxyPaths: string[] = []
 	const headers = network === undefined ? {} : { "x-forwarded-host": network.host, "x-forwarded-proto": "http" };
 	return {
 		plugins: [stylesPlugin(), ...plugins, ...buildPlugin()],
-		resolve: { conditions: [...SOURCE_CONDITIONS, ...defaultClientConditions] },
+		resolve: { conditions: [...sourceConditions, ...defaultClientConditions] },
 		server: {
 			// A plugin may not load any module, not only a file, from outside the allowed paths.
 			fs: { strict: "extended" as const },

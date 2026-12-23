@@ -15,7 +15,6 @@ interface GeneratorApi {
 	readonly settled: () => Promise<SettledRounds | undefined>;
 }
 
-// Waits until the generator of a dev server has no round left to run.
 export async function settledRounds({ config }: ViteDevServer): Promise<SettledRounds | undefined> {
 	const generator: Plugin<GeneratorApi> | undefined = config.plugins.find(({ name }) => name === GENERATOR);
 	return await generator?.api?.settled();

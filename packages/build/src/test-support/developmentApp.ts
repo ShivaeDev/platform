@@ -19,6 +19,7 @@ const Started = Schema.fromJsonString(
 		kind: Schema.Literals(["server", "worker"]),
 		label: Schema.String,
 		pid: Schema.Number,
+		trustedProxy: Schema.String,
 	}),
 );
 
@@ -123,10 +124,12 @@ export const developmentApp = storyKit({
 				return writeFiles(state.root, files);
 			},
 			serverStarts: () => Effect.sync(() => state.started.filter(({ kind }) => kind === "server").length),
-			start: Effect.fn("DevelopmentStory.start")(function* ({ worker }: { readonly worker: boolean }) {
-				story.tell(`the developer starts an app ${worker ? "with" : "without"} a worker`);
-				yield* run(worker, {});
+			start: Effect.fn("DevelopmentStory.start")(function* ({ publicUrl, worker }: { readonly publicUrl?: string; readonly worker: boolean }) {
+				const at = publicUrl === undefined ? "" : ` with the PUBLIC_URL ${publicUrl}`;
+				story.tell(`the developer starts an app ${worker ? "with" : "without"} a worker${at}`);
+				yield* run(worker, publicUrl === undefined ? {} : { "PUBLIC_URL": publicUrl });
 			}),
+			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
 			untilPrinted: (words: string) => Effect.asVoid(Effect.repeat(Queue.take(state.printed), { until: (line) => line.includes(words) })),
 		};
 	},

@@ -1,4 +1,4 @@
-import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
+import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
 
 runDevelopment({
 	migrate: "src/server/migrate.ts",

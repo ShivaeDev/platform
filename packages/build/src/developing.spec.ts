@@ -4,6 +4,7 @@ import { developmentApp } from "#test/developmentApp.ts";
 import { LIST, LISTED } from "#test/developmentFiles.ts";
 
 const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
+const FAILED = 1;
 const MIGRATIONS = "src/modules/notes/server/migrations";
 
 developmentApp.it(
@@ -31,7 +32,7 @@ developmentApp.it(
 developmentApp.it(
 	"an operation and a migration saved together restart the server once, on the migrated database and the new client, and a migration that fails keeps it running",
 	[],
-	function* ({ hostStarts, runningHosts, saves, serverStarts, start, untilPrinted }) {
+	function* ({ hostStarts, runningHosts, saves, serverStarts, start, trustedProxies, untilPrinted }) {
 		yield* start({ worker: false });
 		yield* hostStarts();
 
@@ -48,6 +49,7 @@ developmentApp.it(
 		yield* outcomes([
 			["running", () => runningHosts(), ["server"]],
 			["starts", () => serverStarts(), 2],
+			["trusted proxies", () => trustedProxies(), ["server: none", "server: none"]],
 		]);
 
 		yield* saves({ [`${MIGRATIONS}/0003_colour.ts`]: "export default undefined;\n" });
@@ -55,6 +57,17 @@ developmentApp.it(
 			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
 			["starts", () => serverStarts(), 3],
 		]);
+	},
+);
+
+developmentApp.it(
+	"with a PUBLIC_URL in the network the app trusts Vite as its proxy, so that a phone can call it",
+	[],
+	function* ({ hostStarts, start, trustedProxies }) {
+		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: false });
+		yield* hostStarts();
+
+		expect(yield* trustedProxies()).toStrictEqual(["server: 127.0.0.1"]);
 	},
 );
 
@@ -77,7 +90,7 @@ developmentApp.it(
 	"a dev server whose port is taken ends the development runner, and no host stays",
 	[],
 	function* ({ portIsTaken, runningHosts, untilPrinted }) {
-		expect(yield* portIsTaken()).toBe(1);
+		expect(yield* portIsTaken()).toBe(FAILED);
 		yield* untilPrinted("is already in use");
 		expect(yield* runningHosts()).toStrictEqual([]);
 	},

@@ -12,7 +12,7 @@ import "#modules/notes/list.ts";
 const client = readFileSync("src/generated/modules/notes/notes.ts", "utf8").includes("starred") ? "with starred" : "without starred";
 const database = existsSync("database.txt") ? readFileSync("database.txt", "utf8") : "";
 writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none");
-console.log("APP_READY=" + JSON.stringify({ client, database, greeting, kind: "${kind}", label, pid: process.pid }));
+console.log("APP_READY=" + JSON.stringify({ client, database, greeting, kind: "${kind}", label, pid: process.pid, trustedProxy: process.env.TRUSTED_PROXY ?? "none" }));
 setInterval(() => {}, 1 << 30);
 `;
 }
@@ -25,7 +25,7 @@ export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
 		name: "fixture-app",
 		type: "module",
 	}),
-	"runner.ts": `import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
+	"runner.ts": `import { runDevelopment } from "@shivaedev/build/adapters/runDevelopment.ts";
 const [worker] = process.argv.slice(2);
 runDevelopment({ migrate: "src/server/migrate.ts", server: "src/server/server.ts", setup: "src/server/setup.ts", worker });
 `,
