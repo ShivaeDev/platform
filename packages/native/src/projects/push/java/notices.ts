@@ -32,7 +32,6 @@ import androidx.core.app.NotificationCompat;
 final class PushNotices {
     static final String TAG = "${app.id}.push.tag";
     private static final String CHANNEL = "push";
-    private static final String MESSAGE = "${app.id}.push.message";
 
     private PushNotices() {}
 
@@ -41,14 +40,13 @@ final class PushNotices {
     }
 
     static void show(Context context, PushMessage message) {
-        NotificationCompat.Builder notice = notice(context, message.tag, message.title, message.body, message.route)
-            .setOnlyAlertOnce(isShown(context, message));
-        notice.getExtras().putString(MESSAGE, message.id);
+        NotificationCompat.Builder notice = notice(context, message.id, message.title, message.body, message.route)
+            .setOnlyAlertOnce(true);
         switch (message.set == null ? "" : message.set) {
 ${buttonCases(actions)}            default:
                 break;
         }
-        draw(context, message.tag, notice);
+        draw(context, message.id, notice);
     }
 
     static void showPlaceholder(Context context, String tag, String title, String body) {
@@ -58,13 +56,7 @@ ${buttonCases(actions)}            default:
     // Shows what the host answered in place of the message, without a sound and without buttons, because the answer is given.
     static void replace(Context context, PushMessage message, String title, String body) {
         if (isShown(context, message)) {
-            draw(context, message.tag, notice(context, message.tag, title, body, message.route).setSilent(true));
-        }
-    }
-
-    static void remove(Context context, PushMessage message) {
-        if (isShown(context, message)) {
-            remove(context, message.tag);
+            draw(context, message.id, notice(context, message.id, title, body, message.route).setSilent(true));
         }
     }
 
@@ -72,10 +64,10 @@ ${buttonCases(actions)}            default:
         manager(context).cancel(tag, 0);
     }
 
-    // A newer message may have taken the place, and a person may have swiped this one away.
+    // A person may have swiped it away.
     private static boolean isShown(Context context, PushMessage message) {
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
-            if (message.tag.equals(shown.getTag()) && message.id.equals(shown.getNotification().extras.getString(MESSAGE))) {
+            if (message.id.equals(shown.getTag())) {
                 return true;
             }
         }
@@ -110,7 +102,7 @@ ${buttonCases(actions)}            default:
     }
 
     private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, String id, String title, boolean opens) {
-        notice.addAction(0, title, opens ? opens(context, message.tag, message.route) : PushAnswer.by(context, message, id));
+        notice.addAction(0, title, opens ? opens(context, message.id, message.route) : PushAnswer.by(context, message, id));
     }
 }
 `;

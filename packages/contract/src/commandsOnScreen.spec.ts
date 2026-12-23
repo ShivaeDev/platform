@@ -115,10 +115,9 @@ notesApp.it(
 		yield* alice.startsWriting("Five");
 		yield* alice.untilSaved();
 		const uninformed = yield* alice.sees("my notes");
-		yield* theServer.hearsDatabaseNewsAgain();
 		yield* outcomes([
 			["her screen while the server hears nothing", uninformed, "One, Two, Three, Four"],
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends once it hears again", () => theServer.hearsDatabaseNewsAgain(alice.commandFinishes()), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two, Three, Four, Five"],
 		]);
 	},

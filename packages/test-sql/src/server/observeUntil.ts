@@ -4,7 +4,6 @@ import { CatalogClock } from "#server/clocks.ts";
 
 export interface ObserveOptions {
 	readonly clock?: "live" | "test";
-	readonly every?: Duration.Input;
 	readonly stableReads?: number;
 	readonly within?: Duration.Input;
 }
@@ -43,7 +42,7 @@ export const observeUntil = Effect.fn("PostgresTest.observeUntil")(function* <A,
 	const within = Duration.millis(Duration.toMillis(options?.within ?? "5 seconds"));
 	const stableReads = options?.stableReads ?? 2;
 	const clock = options?.clock === "test" ? { deadline: Effect.sleep, pause: TestClock.adjust } : yield* CatalogClock;
-	const pause = clock.pause(options?.every ?? "25 millis");
+	const pause = clock.pause("25 millis");
 	let last = Option.none<A>();
 	let reads = 0;
 	function observe(streak: number): Effect.Effect<A, E, R> {

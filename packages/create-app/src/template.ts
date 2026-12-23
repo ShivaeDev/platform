@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { CreateAppError } from "#CreateAppError.ts";
-import { chosenFiles, entryText } from "#chosenFiles.ts";
+import { entryBytes } from "#entryBytes.ts";
 import { bytesOf, textOf } from "#fileContent.ts";
 import { frameworkCatalog, referencedCatalogs } from "#frameworkCatalog.ts";
 
@@ -12,19 +12,25 @@ export const decodeTemplate = Schema.decodeUnknownSync(Schema.fromJsonString(Tem
 
 export const templateText = Effect.fn("CreateApp.templateText")(function* (template: Template, path: string) {
 	const entry = template.find((file) => file.path === path);
-	return entry === undefined ? "" : yield* entryText(entry);
+	return entry === undefined ? "" : textOf(yield* entryBytes(entry));
 });
 
 export const appTemplate = Effect.fn("CreateApp.appTemplate")(function* (template: Template, minimal = false, appWorkspace = "") {
-	const files = yield* chosenFiles(template, minimal);
-	const manifest = yield* templateText(files, "package.json");
-	return yield* Effect.forEach(
-		files,
-		Effect.fnUntraced(function* (entry) {
-			return entry.path === "pnpm-workspace.yaml"
-				? { ...entry, content: Base64.encode(bytesOf(referencedCatalogs(yield* entryText(entry), manifest, appWorkspace))) }
-				: entry;
-		}),
+	const starterManifest = yield* templateText(template, "package.json");
+	const manifest = minimal ? yield* minimalManifest(starterManifest) : starterManifest;
+	const workspace = referencedCatalogs(yield* templateText(template, "pnpm-workspace.yaml"), manifest, appWorkspace);
+	const contents = new Map([
+		["package.json", manifest],
+		["pnpm-workspace.yaml", workspace],
+	]);
+	return (
+		template
+			// Templates up to create-app 0.58 also list a second manifest for minimal apps.
+			.filter(({ path }) => path !== "package.minimal.json" && !(minimal && path.startsWith("src/modules/notes/")))
+			.map((entry) => {
+				const content = contents.get(entry.path);
+				return content === undefined ? entry : { ...entry, content: Base64.encode(bytesOf(content)) };
+			})
 	);
 });
 
@@ -64,6 +70,12 @@ export function manifestJson(manifest: typeof Manifest.Type) {
 	return `${JSON.stringify(Object.fromEntries(manifestOrder.map((key) => [key, manifest[key]])), null, "\t")}\n`;
 }
 
+const minimalManifest = Effect.fn("CreateApp.minimalManifest")(function* (source: string) {
+	const manifest = yield* decodeManifestEffect(source);
+	const { "@tanstack/react-table": _table, ...dependencies } = manifest.dependencies;
+	return manifestJson({ ...manifest, dependencies });
+});
+
 const frameworkReferences = Effect.fn("CreateApp.frameworkReferences")(function* (
 	dependencies: Readonly<Record<string, string>>,
 	versions: Readonly<Record<string, string>>,
@@ -82,19 +94,12 @@ const frameworkReferences = Effect.fn("CreateApp.frameworkReferences")(function*
 	return Object.fromEntries(references);
 });
 
-export const prepareManifest = Effect.fn("CreateApp.prepareManifest")(function* (
-	source: string,
-	versions: Readonly<Record<string, string>>,
-	minimal = false,
-) {
+const prepareManifest = Effect.fn("CreateApp.prepareManifest")(function* (source: string, versions: Readonly<Record<string, string>>) {
 	const manifest = yield* decodeManifestEffect(source);
 	const { "check:published": _check, ...scripts } = manifest.scripts;
 	const prepared = {
 		...manifest,
-		dependencies: yield* frameworkReferences(
-			Object.fromEntries(Object.entries(manifest.dependencies).filter(([name]) => !minimal || name !== "@tanstack/react-table")),
-			versions,
-		),
+		dependencies: yield* frameworkReferences(manifest.dependencies, versions),
 		devDependencies: yield* frameworkReferences(manifest.devDependencies, versions),
 		scripts: Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, script.replaceAll("--conditions=@shivaedev/source ", "")])),
 	};

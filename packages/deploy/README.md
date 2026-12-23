@@ -79,7 +79,7 @@ Each service names the databases it reads in its own `env`, as `DATABASE_URL: da
 
 Both service functions take a service name and Railway's `ServiceConfigInput`. Keep commands, build settings, credentials and resource limits in the application. The helpers add the settings below.
 
-`webService` runs `pnpm migrate` before each deploy and waits up to 120 seconds for `/health` to answer. It sets `HOST` to `"0.0.0.0"`, `TRUSTED_PROXY` to `"100.64.0.0/10"` and `AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Additional `env` or `variables` entries coexist with those defaults. Explicit entries replace defaults; Railway's `env` takes precedence over `variables`.
+`webService` runs `pnpm migrate` before each deploy and waits up to 120 seconds for `/health` to answer. It sets `HOST` to `"0.0.0.0"`, `TRUSTED_PROXY` to `"100.64.0.0/10"` and `AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Your `env` entries join those defaults and replace the ones they name.
 
 `deploy.drainingSeconds` is `90` for web, which is enough for open requests and then the jobs of `@shivaedev/jobs` to finish or be interrupted, and `75` for a worker, which has no requests. Railway waits no longer than the process needs to stop. Both services send the app's own traces to Railway, without Railway's automatic instrumentation; `tracing: { enabled: false }` turns that off. `workerService` adds no migration, health check or web variables.
 

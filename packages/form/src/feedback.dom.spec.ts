@@ -100,11 +100,15 @@ orders.it(
 	},
 );
 
-orders.it("checking an unfinished order shows every message and returns them", [emptyOrder], function* ({ checkAnswer, checks, messages }) {
-	yield* checks();
+orders.it(
+	"checking an order shows every message and returns the first of each part",
+	[orderOpensWith({ boxes: { least: "", most: "a few" }, name: "" })],
+	function* ({ checkAnswer, checks, messages }) {
+		yield* checks();
 
-	yield* outcomes([
-		["messages", () => messages(), MISSING],
-		["answer", () => checkAnswer(), { messages: { boxes: "Required", name: "Required", parts: "Say which part" } }],
-	]);
-});
+		yield* outcomes([
+			["messages", () => messages(), ["Name: Required", "At least: Required", "At most: Expected a finite number"]],
+			["answer", () => checkAnswer(), { messages: { boxes: "Required", name: "Required" } }],
+		]);
+	},
+);

@@ -8,13 +8,13 @@ A change crosses five packages: `sql` writes and announces it, `changes` holds t
 
 1. A repository takes the changed rows from what SQL returns, and names their keys: the row, and each bucket before and after the write. PostgreSQL 18's `RETURNING old` gives the values before, so a row that moves between lists is announced to both.
 2. `transact` collects the keys, each one once. Just before the commit it sends `NOTIFY` on the connection that writes. So PostgreSQL delivers it only when the commit lands, and forgets it on a rollback.
-3. After a command's handler returns, the host sends the keys of its `invalidates` that no commit of the handler has sent already, in a transaction of their own. If that fails it tries again after 50 and 100 milliseconds. It never runs the handler again, because the command is already saved. After the last try every open query on every server is read again.
+3. After a command's handler returns, the host sends the keys of its `invalidates` that no commit of the handler has sent already, in a transaction of their own. If that fails, the command still succeeds, because it is already saved. The server logs `A command is saved, but open pages were not told`, and the queries of those keys keep their old value until their next change or `Resync`.
 
 A `NOTIFY` holds less than 8,000 bytes. A longer list of keys becomes several, and a key that is too long by itself fails the transaction before it commits.
 
 ## From the notification to the query
 
-Every process keeps one connection of its pool for `LISTEN`; the others serve queries. It sends itself a heartbeat every five seconds. Without an answer within ten seconds it connects again, and tries that at most ten seconds apart.
+Every process keeps one connection of its pool for `LISTEN`; the others serve queries. When that connection is lost, the server listens again after a second, and waits at most ten seconds between two tries. A connection that dies without a word is found by TCP keep-alive, which first asks after a quiet minute.
 
 The channel's name comes from `APP_NAME`, or else from the name of the database. The web server and the worker must agree on it. A server without a database tells its own open queries directly.
 
@@ -41,14 +41,12 @@ A change that reaches an open query costs one session lookup, two calls of the r
 PostgreSQL does not keep notifications, and we keep no journal. So whenever a gap is possible, the server says `Resync` to itself and runs the affected open queries again. The browser never reads by itself. It happens
 
 - when a query is opened or its connection comes back,
-- when the listener connects, and when it loses its connection,
-- when the keys of a command could not be sent, or a notification cannot be read.
-
-One gap remains: if the server cannot reach PostgreSQL to announce the `Resync` either, another server that is healthy keeps old values until its next one. The first server logs that.
+- when the server starts to listen, also after a lost connection,
+- when a notification cannot be read.
 
 ## How a command knows that its change is on the screen
 
-The reply to a command arrives before the new lists. So the browser gives each command a number, and sends it along with a name for itself. Its open queries carry the same name.
+The reply to a command and the new lists arrive in either order. So when the page has an open query, the browser gives the command a number, and sends it along with a name for itself. Its open queries carry the same name. Without an open query there is nothing to wait for, and the reply alone makes the command `reflected`.
 
 1. When the handler has finished, the host sends that name and number behind the keys, on the same channel.
 2. PostgreSQL keeps the order. The server that holds the browser's connection puts the number behind the runs that already wait.
