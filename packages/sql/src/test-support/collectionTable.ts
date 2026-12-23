@@ -2,14 +2,13 @@ import { Effect, Layer, Order, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
-import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
+import { announcedKeys } from "#test/announcedKeys.ts";
 import { onPostgres } from "#test/engines.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
-import { ChangeObserver } from "#transact.ts";
 
 class Bookmark extends Model.Class<Bookmark>("Bookmark")({
 	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
@@ -23,12 +22,12 @@ const collectionTableEngine = Effect.fnUntraced(function* () {
 	yield* ownTable(sql, tableName, sql`id integer generated always as identity primary key, "userId" text not null, url text not null`);
 	const keys = collection(tableName, Schema.Number, { userId: Schema.String });
 	const spans = yield* spanRecorder;
-	const capture = yield* makeCapture<unknown>();
+	const announced = announcedKeys();
 	return {
+		announced: announced.keys,
 		bookmarks: yield* makeRepository(Bookmark, { collection: keys }),
-		capture,
 		ids: new Map<string, number>(),
-		observed: Layer.merge(capture.layer(ChangeObserver), spans.layer),
+		observed: Layer.merge(announced.layer, spans.layer),
 		spans,
 		sql,
 		tableName,
@@ -45,8 +44,7 @@ export const collectionTable = storyKit({
 			return value.replaceAll(engine.tableName, "bookmarks");
 		}
 		return {
-			announcedKeys: () =>
-				Effect.map(engine.capture.attempted, (batches) => [...new Set(batches.flat().map((key) => named(String(key))))].toSorted(Order.String)),
+			announcedKeys: () => Effect.sync(() => [...new Set(engine.announced.map((key) => named(String(key))))].toSorted(Order.String)),
 			found: (url: string) => {
 				story.tell(`the repository reads the bookmark for ${url} by its id`);
 				return Effect.map(engine.bookmarks.findById(engine.ids.get(url) ?? -1), (bookmark) => ({ url: bookmark.url, userId: bookmark.userId })).pipe(
