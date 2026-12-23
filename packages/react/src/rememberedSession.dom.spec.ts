@@ -1,9 +1,9 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { appHas, has, isAdmin, note, opens } from "#test/notes/traits.ts";
+import { has, isAdmin, note, opens } from "#test/notes/traits.ts";
 
-const appRemembers = notesApp.traits(appHas("remembered session"), has("alice", note("Buy milk")), has("bob", note("Call mum")));
+const appRemembers = notesApp.traits(has("alice", note("Buy milk")), has("bob", note("Call mum")));
 const EVERYBODYS = "Everybody's notes";
 
 notesApp.it(
@@ -83,7 +83,7 @@ notesApp.it(
 	function* ({ alice, theApp, theServer }) {
 		expect(JSON.parse((yield* alice.remembered()) ?? "")).toStrictEqual({
 			session: { expiresAt: "1970-01-01T01:00:00.000Z", id: "alice session 1" },
-			user: { id: "alice", permissions: [] },
+			user: { email: "alice@notes.example", emailVerified: true, id: "alice", name: "alice", permissions: [] },
 		});
 
 		yield* alice.closesTheTab();

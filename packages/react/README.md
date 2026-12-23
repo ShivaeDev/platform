@@ -369,7 +369,6 @@ startClient(
 		home={Home}
 		notFound={NotFound}
 		notices={Notices}
-		persist={deviceStorage}
 		session={auth.session}
 		shell={Shell}
 	/>,
@@ -431,7 +430,7 @@ The app connects again by itself, and reads again what is on screen. A command t
 
 To show it, read `useConnectionStatus()` from `@shivaedev/react/client/useConnectionStatus.ts`. It is `"live"`, `"reconnecting"`, or `"waiting-for-connection"` while a command waits.
 
-**A reload shows the last answers at once** when `SessionApp` has `persist`. They are then kept in her browser: up to 100 answers, which anybody who uses that browser profile can read. Signing out here removes them. Signing out on another device removes them when the app is next online here. Leave `persist` out when that is not acceptable.
+**A reload shows the last answers at once.** They are kept in her browser: up to 100 answers, which anybody who uses that browser profile can read. Signing out here removes them. Signing out on another device removes them when the app is next online here.
 
 **A screen that must open without waiting** has its query in the module's `warm: [notes.list.query()]`. The app keeps these up to date from sign-in to sign-out, so name only the few that she opens all the time.
 

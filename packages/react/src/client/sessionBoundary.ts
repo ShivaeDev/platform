@@ -1,14 +1,14 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { Effect, type Layer } from "effect";
+import { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
-import type { QueryStorageProvider } from "@shivaedev/contract/QueryStorage.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
 import { useDraftOwner } from "#client/adapters/useDraftOwner.ts";
 import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
+import { deviceStorage } from "#client/deviceStorage.ts";
 import { RecheckContext } from "#client/RecheckContext.ts";
 import { SessionHandoff } from "#client/SessionHandoff.ts";
 import { SessionSignOut } from "#client/SessionSignOut.ts";
@@ -21,7 +21,6 @@ export interface SessionBoundaryProps<TSession, TClient> {
 	readonly keepSignedOut?: boolean | undefined;
 	readonly navigate?: ((href: string) => void) | undefined;
 	readonly pending?: boolean | undefined;
-	readonly persist?: Layer.Layer<QueryStorageProvider> | undefined;
 	readonly recheck: (() => void) | Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
 	readonly redirectTo?: string | undefined;
 	readonly session: TSession | undefined;
@@ -62,16 +61,16 @@ export function SessionBoundary<TSession, TClient>({
 	redirectTo,
 	navigate,
 	pending = false,
-	persist,
 	warm,
 	children,
 }: SessionBoundaryProps<TSession, TClient>): ReactNode {
 	const registry = useContext(RegistryContext);
 	const id = session === undefined ? undefined : identify(session);
-	const drafts = useDraftOwner(persist, id, pending);
+	const device = useAtomValue(deviceStorage);
+	const drafts = useDraftOwner(device, id, pending);
 	const { answer, ask } = useSharedRecheck(recheck);
-	useStoredQueryWipes(persist, id, pending);
-	const wipeDevice = useDeviceWipe(persist);
+	useStoredQueryWipes(device, id, pending);
+	const wipeDevice = useDeviceWipe(device);
 	const { drop } = drafts;
 	const wipe = useCallback(() => {
 		drop();
@@ -85,8 +84,8 @@ export function SessionBoundary<TSession, TClient>({
 	const generation = createElement(SessionGeneration<TSession, TClient>, {
 		children,
 		connect,
+		device,
 		identity: id,
-		persist,
 		recheck: answer,
 		session,
 		warm,

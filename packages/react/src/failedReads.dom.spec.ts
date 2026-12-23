@@ -119,10 +119,12 @@ notesApp.it(
 	[appHas("look for its lists"), milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("list");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 		expect(yield* alice.region("Same notebook")).toBe("Fetching your notes…");
 
 		yield* theServer.stopsAnswering("list");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 		expect(yield* alice.region("Same notebook")).toBe(`Sorry! ${OUTAGE} Try again`);
 	},

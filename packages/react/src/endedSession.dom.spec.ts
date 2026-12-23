@@ -148,6 +148,7 @@ notesApp.it(
 
 notesApp.it("an app opened without a connection opens her page as soon as there is one", [hasMilk, opens("alice", "/")], function* ({ alice }) {
 	yield* alice.losesTheConnection();
+	yield* alice.losesStoredData();
 	yield* alice.reloads();
 	expect(yield* alice.page()).toBe("Checking your session…");
 
@@ -162,6 +163,7 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		const checks = yield* theServer.timesAsked("session");
 		yield* theServer.stopsAnswering("session");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
@@ -180,6 +182,7 @@ notesApp.it(
 	[appHas("failure screen"), hasMilk, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("session");
+		yield* alice.losesStoredData();
 		yield* alice.reloads();
 
 		expect(yield* alice.page()).toBe("The app is having a bad day");

@@ -304,9 +304,9 @@ It takes the ids as they come, doubled or not, and answers a `Map` from id to na
 
 ## Start from the last session
 
-Somebody who comes back sees the app at once when you pass `remember: browserSessionMemory` to React's [`authSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#know-who-is-signed-in). The session is checked in the background.
+Somebody who comes back sees the app at once, because React's [`authSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#know-who-is-signed-in) starts from the last session. The session is checked in the background.
 
-The browser keeps the person's id, their permissions and when the session ends, never the login itself. A screen that shows the name or the email address reads it with a query. After a sign-out on another device, this one still opens the app until the check has answered; the server refuses every request meanwhile.
+The browser keeps the person's id, name, email address, whether they confirmed it, their permissions and when the session ends, never the login itself. A screen that shows another field of theirs reads it with a query. After a sign-out on another device, this one still opens the app until the check has answered; the server refuses every request meanwhile.
 
 ## Sign in on the phone
 
