@@ -25,7 +25,7 @@ const program = Effect.gen(function* () {
 			return;
 		}
 		// It reads the generated modules too, so it comes after they are written.
-		const related = args.includes("--vitest-choice") ? args : yield* relatedArguments(`${process.cwd()}/`, args);
+		const related = yield* relatedArguments(`${process.cwd()}/`, args);
 		if (related === undefined) {
 			return;
 		}
@@ -39,7 +39,7 @@ const program = Effect.gen(function* () {
 			"--",
 			"pnpm",
 			...command,
-			...args.filter((arg) => !["--workspace", "--ci-shard", "--vitest-choice"].includes(arg)),
+			...args.filter((arg) => !["--workspace", "--ci-shard"].includes(arg)),
 		],
 		{ env, extendEnv: true, inherit: true, interactive: true },
 	);

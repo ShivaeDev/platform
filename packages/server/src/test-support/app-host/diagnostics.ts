@@ -48,4 +48,3 @@ export const reportedDiagnostics = host.trait("configured", "a route logs and re
 		}),
 	);
 });
-// Measured: the files of #3295.

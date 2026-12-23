@@ -39,4 +39,3 @@ export function releaseVerbs(engine: DatabaseEngine, tell: Tell) {
 		},
 	};
 }
-// Measured: the files of #3352.

@@ -45,4 +45,3 @@ host.it(
 		]);
 	},
 );
-// Measured: the files of #3295.
