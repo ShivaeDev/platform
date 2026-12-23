@@ -9,3 +9,14 @@ timerScreen.it("typing then settling renders the debounced food search", [], fun
 
 	expect(yield* results()).toBe("Results for pear");
 });
+
+timerScreen.it(
+	"a wait that has run out of timers goes on when an answer starts another one",
+	[],
+	function* ({ startsWaitingFor, suggests, waitedFor }) {
+		yield* startsWaitingFor("Results for pear");
+		yield* suggests("pear");
+
+		expect(yield* waitedFor("Results for pear")).toBe("succeeded");
+	},
+);

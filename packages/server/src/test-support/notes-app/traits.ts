@@ -97,7 +97,7 @@ export const servesSite = notesApp.trait(
 		app.site = {
 			aliasHosts: ["notes.example.", "www.notes.example"],
 			assets: { root: yield* siteFiles(true), spa: true },
-			routes: siteRoutes(app.ledger, app.upload, "/old-api"),
+			routes: siteRoutes(app.ledger, "/old-api"),
 		};
 	},
 );
@@ -108,14 +108,14 @@ export const servesPagesUnderApp = notesApp.trait(
 	function* (app) {
 		app.site = {
 			assets: { index: "shell.page", mimeTypes: { page: "text/html" }, prefix: "/app", root: yield* siteFiles(false), spa: true },
-			routes: siteRoutes(app.ledger, app.upload, "/rpc"),
+			routes: siteRoutes(app.ledger, "/rpc"),
 			rpcPath: "/calls",
 		};
 	},
 );
 
 export const servesOldApiOnly = notesApp.trait("configured", "the app serves its old API at /rpc and no calls yet", (app) => {
-	app.site = { routes: siteRoutes(app.ledger, app.upload, "/rpc") };
+	app.site = { routes: siteRoutes(app.ledger, "/rpc") };
 	app.without = "calls";
 });
 

@@ -1,6 +1,5 @@
 import { Context, Effect } from "effect";
 import { dual } from "effect/Function";
-import type { ReadonlyRecord } from "effect/Record";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
@@ -8,8 +7,6 @@ import { type BeforeCommit as CommitHook, makeChannel } from "@shivaedev/changes
 import { type Observation, type Observer, unobserved } from "@shivaedev/changes/observe.ts";
 import type { Publish } from "@shivaedev/changes/publish.ts";
 import { flatten, type Invalidation, keysOf } from "#invalidationKeys.ts";
-
-export type InvalidationKeys = readonly unknown[] | ReadonlyRecord<string, readonly unknown[]>;
 
 export interface AnnouncementOptions {
 	readonly publication?: "local" | "shared";
@@ -76,7 +73,7 @@ const invalidations = makeChannel<Invalidation, Services, SqlError>({
 	}),
 });
 
-export const invalidateOnCommit = Effect.fn("Sql.invalidateOnCommit")(function* (keys: InvalidationKeys, options?: AnnouncementOptions) {
+export const invalidateOnCommit = Effect.fn("Sql.invalidateOnCommit")(function* (keys: readonly unknown[], options?: AnnouncementOptions) {
 	yield* invalidations
 		.record(flatten(keys).map((key) => ({ key, publication: options?.publication ?? "shared" })))
 		.pipe(Effect.provideService(invalidations.Observer, observe));

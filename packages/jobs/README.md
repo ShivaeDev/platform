@@ -225,14 +225,7 @@ export const SendWelcome = defineQueue({
 });
 ```
 
-The page shows the queues and schedules you give it, so add each new one there:
-
-```ts
-import { Layer } from "effect";
-import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
-
-export const shownQueues = pgBossQueues(Jobs, SendWelcome, RemoveDrafts).pipe(Layer.provideMerge(Jobs.layer({ jobs: [] })));
-```
+The page shows every queue and schedule that a server registration lists under `queues`, and `jobModule` fills that list for you.
 
 To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 
@@ -246,4 +239,4 @@ A story runs your real workers on its own database with [`makePgBossTesting`](ht
 pnpm add @shivaedev/jobs @effect/sql-pg effect
 ```
 
-It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client, and read `sslmode` in their own way: see [database connection security](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#database-connection-security).
+It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client. When they reach the database over the internet, end `DATABASE_URL` with `?sslmode=verify-full`, which means the same to both: encrypted, with the server's certificate checked. The other values do not.

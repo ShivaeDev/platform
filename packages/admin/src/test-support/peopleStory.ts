@@ -77,8 +77,7 @@ const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, p
 			{
 				protocol: browser.protocol,
 				roleNames: engine.roleNames,
-				session: { user: { id: user.id, permissions: Access.grants(role) } },
-				sessionId: session.id,
+				session: { session: { id: session.id }, user: { id: user.id, permissions: Access.grants(role) } },
 				signOut: browser.request("/api/auth/sign-out", { method: "POST" }).pipe(Effect.orDie, Effect.asVoid),
 				tell: (line) => tell(`${person}: ${line}`),
 			},

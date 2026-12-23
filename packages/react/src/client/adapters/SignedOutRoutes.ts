@@ -1,4 +1,4 @@
-import { RouterProvider } from "@tanstack/react-router";
+import { RouterContextProvider, RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use } from "react";
 import { marketingLocation } from "#client/marketingRoutes.ts";
 import type { signedOutRouter } from "#client/signedOutRouter.ts";
@@ -32,9 +32,12 @@ export function SignedOutRoutes({
 	readonly pending: boolean;
 	readonly start: SignedOutStart;
 }): ReactNode {
-	useRouteHead(start.router);
+	const { router } = start;
+	useRouteHead(router);
+	const linkable = { children: checking, router };
+	const waiting = createElement(RouterContextProvider, linkable);
 	if (start.loaded !== undefined) {
-		return createElement(Suspense, { fallback: checking }, createElement(LoadedRoutes, { start }));
+		return createElement(Suspense, { fallback: waiting }, createElement(LoadedRoutes, { start }));
 	}
-	return pending ? checking : createElement(RouterProvider, { router: start.router });
+	return pending ? waiting : createElement(RouterProvider, { router });
 }
