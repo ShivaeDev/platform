@@ -4,14 +4,13 @@ import { type ReactNode, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import type { SaveState } from "@shivaedev/react/client/saveState.ts";
-import type { AuthActions } from "#client/adapters/auth.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
 export type LoginMode = "sign-in" | "sign-up";
 
 interface LoginProps {
-	readonly auth: AuthActions;
 	readonly onAuthenticated: () => void;
 	readonly returnTo?: string | undefined;
 }
@@ -37,8 +36,8 @@ export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & 
 	);
 }
 
-function SignIn({ auth, onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
-	const signIn = useCreate(auth.signIn, {
+function SignIn({ onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
+	const signIn = useCreate(useAuth().signIn, {
 		failures: { BadRequest: ({ field, message }) => ({ field: field === "email" ? "email" : "password", message }) },
 		initialValues: { email: typedEmail, password: Redacted.make("") },
 		onSuccess: onAuthenticated,
@@ -63,8 +62,8 @@ function SignIn({ auth, onAuthenticated, onSwitch, typedEmail }: LoginFormProps)
 	);
 }
 
-function SignUp({ auth, onAuthenticated, onSwitch, returnTo = "/", typedEmail }: LoginFormProps) {
-	const signUp = useCreate(auth.signUp, {
+function SignUp({ onAuthenticated, onSwitch, returnTo = "/", typedEmail }: LoginFormProps) {
+	const signUp = useCreate(useAuth().signUp, {
 		fixed: { "callbackURL": returnTo },
 		initialValues: { email: typedEmail, name: "", password: Redacted.make("") },
 		onSuccess: onAuthenticated,

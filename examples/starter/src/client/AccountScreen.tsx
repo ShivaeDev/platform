@@ -5,14 +5,14 @@ import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { useLeaveSession } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import type { AuthActions } from "#client/adapters/auth.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
 
-export function AccountScreen({ auth }: { readonly auth: AuthActions }) {
+export function AccountScreen() {
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
 			<header className="space-y-2">
@@ -25,7 +25,7 @@ export function AccountScreen({ auth }: { readonly auth: AuthActions }) {
 				<Card>
 					<CardContent className="space-y-3">
 						<h2 className="text-lg font-semibold">Change password</h2>
-						<ChangePassword auth={auth} />
+						<ChangePassword />
 					</CardContent>
 				</Card>
 			</section>
@@ -42,8 +42,8 @@ export function AccountScreen({ auth }: { readonly auth: AuthActions }) {
 	);
 }
 
-function ChangePassword({ auth }: { readonly auth: AuthActions }) {
-	const change = useCreate(auth.changePassword, {
+function ChangePassword() {
+	const change = useCreate(useAuth().changePassword, {
 		initialValues: { currentPassword: Redacted.make(""), newPassword: Redacted.make("") },
 		notices: { onSuccess: () => ({ expiresIn: "5 seconds", message: "Password changed. Your other devices are signed out." }) },
 	});

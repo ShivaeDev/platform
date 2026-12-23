@@ -4,10 +4,11 @@ import * as Atom from "effect/reactivity/Atom";
 import { type ReactNode, useMemo } from "react";
 import { useLeaveSession } from "#client/adapters/useSignOut.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
-import type { BrowserAuth } from "#test/notes/browserAuth.ts";
+import { useAuth } from "#client/useAuth.ts";
 import { KeepForever } from "#test/notes/KeepForever.tsx";
 
-export function AccountPage({ auth: { deleteAccount }, children }: { readonly auth: BrowserAuth; readonly children: ReactNode }) {
+export function AccountPage({ children }: { readonly children: ReactNode }) {
+	const { deleteAccount } = useAuth();
 	const recheck = useSessionRecheck();
 	const leaving = useLeaveSession();
 	const deletion = useMemo(

@@ -11,6 +11,7 @@ import { ConnectionProvider } from "#client/useConnectionStatus.ts";
 import { Says } from "#test/bare/Says.tsx";
 import { Me } from "#test/notes/Diary.ts";
 import { Help } from "#test/notes/Help.tsx";
+import { SignInPage } from "#test/notes/SignInPage.tsx";
 
 const withoutNotes = clientApp([clientModule({ me: Me }, () => ({}))]);
 
@@ -31,7 +32,8 @@ export const bareScreen = storyKit({
 				<Help />
 			</ConnectionProvider>,
 		);
-		return { alone, unnamed };
+		const signIn = yield* show(<SignInPage />);
+		return { alone, signIn, unnamed };
 	},
 	name: "a screen that has no client to follow",
 	stages: [],

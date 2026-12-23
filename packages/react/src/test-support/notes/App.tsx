@@ -7,6 +7,12 @@ import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 
+declare module "#client/module.ts" {
+	interface Register {
+		readonly auth: BrowserAuth;
+	}
+}
+
 interface AppProps {
 	readonly app: ClientApp;
 	readonly auth: BrowserAuth;

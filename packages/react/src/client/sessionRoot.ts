@@ -2,10 +2,9 @@ import { createRootRouteWithContext, type NotFoundRouteComponent } from "@tansta
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { PermissionGuardOptions } from "#adapters/permissionGuard.ts";
 import { NotFoundScreen } from "#client/FailureScreen.ts";
-import type { ModuleParts, RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import type { ModuleParts, RegisteredSession, ShellQuery } from "#client/module.ts";
 
 export interface SessionRouteContext {
-	readonly auth: RegisteredAuth;
 	readonly modules: readonly ModuleParts[];
 	readonly navigate: (path: string) => void;
 	// Naming the guard's type here carries its staticData augmentation into every app that reads the root route's type.

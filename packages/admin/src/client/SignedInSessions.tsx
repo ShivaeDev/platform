@@ -7,8 +7,8 @@ import { SessionsPage } from "#sessions/Page.ts";
 
 export function SignedInSessions() {
 	const client = useClient(SessionsPage.contract);
-	const { auth, session }: SessionRouteContext = useRouteContext({ strict: false });
-	const signOut = useSignOut(auth.signOut);
+	const { session }: SessionRouteContext = useRouteContext({ strict: false });
+	const signOut = useSignOut();
 	return (
 		<SessionsView
 			currentSessionId={session()?.session?.id}

@@ -382,7 +382,7 @@ startClient(
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 
-Tell TypeScript about your app once, for typed links and a typed session:
+Tell TypeScript about your app once, for typed links, a typed session and what `useAuth()` returns:
 
 ```ts
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
