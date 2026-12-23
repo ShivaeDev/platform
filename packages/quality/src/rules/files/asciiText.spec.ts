@@ -29,17 +29,13 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(ascii, {
 			files: ["docs/**/*.txt"],
-			forbidden: [
-				{ codePoint: 0x20_1c, replacement: '"' },
-				{ codePoint: 0x20_1d, replacement: '"' },
-				{ range: [0x20_0b, 0x20_0b], replacement: "" },
-			],
+			forbidden: [{ codePoint: 0x20_1c }, { codePoint: 0x20_1d }, { message: "Delete this invisible character.", range: [0x20_0b, 0x20_0b] }],
 		});
 
 		expect(findings.map(({ file, line, message }) => ({ file, line, message }))).toStrictEqual([
 			{ file: "docs/guide.txt", line: 2, message: "U+201C is forbidden." },
 			{ file: "docs/guide.txt", line: 2, message: "U+201D is forbidden." },
-			{ file: "docs/guide.txt", line: 2, message: "U+200B is forbidden." },
+			{ file: "docs/guide.txt", line: 2, message: "Delete this invisible character." },
 		]);
 	},
 );

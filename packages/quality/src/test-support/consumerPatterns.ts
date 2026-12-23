@@ -34,8 +34,3 @@ export const consumerPatterns: readonly SeedFile[] = [
 		path: "src/client/adapters/columns.ts",
 	},
 ];
-
-export const outsideConsumerPatterns: readonly SeedFile[] = consumerPatterns.map(({ content, path }) => ({
-	content: content.replaceAll("entry.tsx", "work.tsx").replaceAll("adapters/", "").replace("<Feature>", ""),
-	path: path.replace("entry.tsx", "work.tsx").replace("adapters/", ""),
-}));
