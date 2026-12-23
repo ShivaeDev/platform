@@ -14,13 +14,6 @@ interface GuardInput {
 	readonly matches: PermissionGuardContext["matches"];
 }
 
-function guard({ context, location, matches }: GuardInput): void {
-	permissionGuard({ session: context.session, signedOut: context.redirects.signedOut })({
-		location,
-		matches,
-	});
-}
-
 // A refusal thrown from the root would skip the root's loader and leave the shell without its data, so each top-level route throws it.
 // A prerendered marketing page runs no guard, so the first routes under it that are not marketing pages throw it instead.
 export function guardBranch(route: AnyRoute): void {
@@ -33,7 +26,8 @@ export function guardBranch(route: AnyRoute): void {
 	const options: { beforeLoad?: unknown } = route.options;
 	const own = options.beforeLoad;
 	options.beforeLoad = (input: GuardInput) => {
-		guard(input);
+		const { context, location, matches } = input;
+		permissionGuard({ location, matches, session: context.session, signedOut: context.redirects.signedOut });
 		return Predicate.isFunction(own) ? own(input) : undefined;
 	};
 }
