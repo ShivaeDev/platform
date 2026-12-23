@@ -4,7 +4,7 @@ import { expect } from "vitest";
 
 const MATCHER = Symbol.for("jest.asymmetricMatcher");
 
-export function isMatcher(value: unknown): boolean {
+export function isMatcher(value: unknown): value is object {
 	return typeof value === "object" && value !== null && "$$typeof" in value && value.$$typeof === MATCHER;
 }
 
