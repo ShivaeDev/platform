@@ -126,11 +126,14 @@ database.it(
 
 database.it(
 	"an error of the pg-boss client is an error line that hides its secrets",
-	[running("app", [Traced])],
-	function* ({ clientReports, loggedClientErrors, untilClientErrors }) {
+	[running("app", [Traced], { startsUnderLogAnnotations: { token: "host-token" } })],
+	function* ({ clientReports, loggedClientErrors, loggedWith, untilClientErrors }) {
 		yield* clientReports("app", "background worker stopped: password=client-secret");
 		yield* untilClientErrors(1);
 
-		expect(yield* loggedClientErrors()).toStrictEqual(["Error: background worker stopped: password=<redacted>"]);
+		yield* outcomes([
+			["error lines", () => loggedClientErrors(), ["Error: background worker stopped: password=<redacted>"]],
+			["logs with a secret", () => loggedWith(["client-secret", "host-token"]), []],
+		]);
 	},
 );

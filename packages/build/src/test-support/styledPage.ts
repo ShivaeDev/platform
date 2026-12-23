@@ -13,6 +13,6 @@ export const STYLED_PAGE: Readonly<Record<string, string>> = {
 `,
 	"src/client/main.ts": `import "./main.css";
 
-document.body.className = "bg-card data-open:block";
+document.body.className = "bg-card data-horizontal:block";
 `,
 };

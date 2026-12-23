@@ -28,7 +28,7 @@ Client code imports outside libraries such as Lucide, Base UI, TanStack Router a
 
 Follow the [quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md). Generated apps already have a git-ignored `.env.local` with a fresh authentication secret and development and test database URLs. In this repository, run `bash ./script/update` at the root, copy `.env.example` to `.env.local` here, and replace the example secret with the output of `openssl rand -base64 32`. Run `pnpm dev` and open `http://127.0.0.1:5173`.
 
-`pnpm dev` first runs `pnpm db:setup`, which prepares both local databases through `@shivaedev/local-postgres`. Have PostgreSQL 18.6 on loopback port 55432 or local Docker available. Then `pnpm migrate` applies migrations before the watchers start. Run `pnpm db:setup` separately to prepare databases without starting the app.
+`pnpm dev` first runs `pnpm db:setup`, which prepares both local databases through `@shivaedev/local-postgres`. Have PostgreSQL 18 on loopback port 55432 or local Docker available. Then `pnpm migrate` applies migrations before the watchers start. Run `pnpm db:setup` separately to prepare databases without starting the app.
 
 The app owns its PostgreSQL server settings in `src/server/postgresSettings.ts`: `shared_buffers=32MB`, `max_connections=50`, `jit=off` and `idle_in_transaction_session_timeout=10min`. Tune that preset for your workload and memory budget. Migration, web and worker startup apply it only in a Railway deployment with `RAILWAY_REPLICA_ID`; Railway sets that variable on deployed replicas ([Railway variables](https://docs.railway.com/reference/variables)). `railway run` service variables alone do not qualify, and local startup leaves the shared development PostgreSQL unchanged. PostgreSQL must restart before changes to `shared_buffers` and `max_connections` become live. Startup logs settings that need a restart.
 
@@ -42,9 +42,7 @@ The app uses Tailwind's neutral theme and stock shadcn components in `src/client
 
 After `pnpm migrate`, run `pnpm db:seed` to create `owner@demo.test` and `user@demo.test` with password `local-demo-password` and their `owner` and `user` roles. `src/server/seed.ts` passes `AppAuth` and the personas to identity's `defineSeed`. Running it again reuses the accounts and passwords. Add application data creation to its `run` Effect and keep that work repeatable. Seeding refuses non-local database URLs before connecting.
 
-For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only [the addresses that the options need](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md#addresses-the-mount-serves), so the password addresses close with it.
-
-`AUTH_RATE_LIMIT_ENABLED` is an Effect Config boolean that defaults to `true` in every environment, including tests. Set it to `false` to disable Better Auth rate limiting for this app.
+For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only the addresses that the options need, so the password addresses close with it.
 
 `TRUSTED_PROXY` controls both the host's forwarded authority and Better Auth's client IPs for auth rate limiting. `AUTH_CLIENT_IP_HEADER` is an Effect Config string that defaults to `x-forwarded-for`; set it to another header name to change which header auth reads. Auth accepts that header only from a matching transport peer and passes it to Better Auth's IP address options, with the same trusted proxy addresses and ranges. For the default `X-Forwarded-For`, the proxy must overwrite the header or append the actual client IP. On local loopback hosts without `TRUSTED_PROXY`, auth ignores forwarded IP headers; when rate limiting is enabled, visitors share one rate-limit bucket per path.
 
@@ -129,13 +127,13 @@ The web process enqueues identity's auth emails on `email.auth-emails` through `
 
 ### Auth schema changes
 
-Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#frozen-auth-migrations): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
+Numbered auth migrations contain frozen SQL. After changing `AppAuth`'s options in `src/server/AppAuth.ts` or its default role, follow identity's [frozen migration workflow](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later): apply the existing migrations to a disposable PostgreSQL database, generate the next module with `generateBetterAuthMigration`, then review and commit its SQL. Run `pnpm migrate` to apply it. Keep earlier migrations unchanged.
 
 `src/server/accountData.spec.ts` calls `assertBetterAuthSchema` after all numbered migrations, so missing schema changes fail with their names. A migration calling Better Auth's `getMigrations` or identity's `migrateBetterAuth` live is not frozen; option changes and Better Auth upgrades can change its DDL.
 
 ## Deployment
 
-Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy peer trust, client IP headers and worker draining. The app keeps its service names, commands, health check, tracing, database connections and limits. `TRUSTED_PROXY` controls which peers may supply forwarded client IPs and the public HTTPS authority for RPC origin checks; `PUBLIC_URL` selects secure auth cookies. A session host listening on a non-loopback address refuses to boot without `TRUSTED_PROXY`, with a typed `TrustedProxyRequired` error explaining how to set it. Local development on loopback keeps working without it.
+Railway needs no hand-written proxy setting. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy peer trust, client IP headers, the health check, tracing, draining and disk alerts. The app keeps its service names, commands, database connections and limits. `TRUSTED_PROXY` controls which peers may supply forwarded client IPs and the public HTTPS authority for RPC origin checks; `PUBLIC_URL` selects secure auth cookies. A session host listening on a non-loopback address refuses to boot without `TRUSTED_PROXY`, with a typed `TrustedProxyRequired` error explaining how to set it. Local development on loopback keeps working without it.
 
 The [framework quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md#deploy) describes the Railway rollout, the worker drain and the timeouts this app configures.
 
@@ -155,7 +153,7 @@ A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)
 
 ## Errors and traces
 
-On Railway, errors and traces of production go to Railway tracing. `.railway/railway.ts` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
+On Railway, errors and traces of production go to Railway tracing. `@shivaedev/deploy` enables manual tracing for web and worker; Railway supplies the OTLP endpoint and authentication on deployment. Leave exporter endpoint overrides unset there. On other hosting, [name a collector](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else); without one, no traces are kept. Open the project's Traces page to see application spans, log events and Effect `ErrorReporter` reports. The framework redacts diagnostics before exporting.
 
 `App` mounts `useBrowserErrors` once. The host takes the reports at `POST /_platform/errors` and writes them to its Error log and traces, with `user.id` when somebody is signed in. Quoted user text in messages and stacks is masked. The route limits reports to 20 per minute per client IP per process.
 

@@ -7,12 +7,12 @@ function isWatched(clock: Clock.Clock): clock is WatchedClock {
 	return "sleepStarts" in clock;
 }
 
-// What was lost comes back after a wait, so the clock moves on by exactly the wait that each new try begins. Five seconds are a heartbeat.
+// What was lost comes back after a wait, so the clock moves on by exactly the wait that each new try begins.
 export function timePasses<A, E, R>(pages: ReadonlyMap<string, Page>, arrival: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> {
 	const retries = Clock.clockWith((clock) =>
 		isWatched(clock)
 			? Stream.runForEach(
-					Stream.filter(clock.sleepStarts, (wait) => Duration.toSeconds(wait) < 15 && Duration.toSeconds(wait) !== 5),
+					Stream.filter(clock.sleepStarts, (wait) => Duration.toSeconds(wait) < 15),
 					(wait) => passes(pages, wait),
 				)
 			: Effect.die("The notes app runs on a watched clock"),

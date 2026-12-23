@@ -4,7 +4,7 @@ import type { Declared } from "#contract.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 
 export function bindOperations(
-	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>,
+	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[]>,
 	operations: ReturnType<typeof clientOperations>,
 	subscription: LiveBound[typeof LiveConnection],
 ) {

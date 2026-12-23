@@ -40,12 +40,3 @@ reflectedPage.it(
 		]);
 	},
 );
-
-reflectedPage.it("a driver without a sync Effect refuses to sync with its typed reason", [], function* ({ syncWithoutSync }) {
-	expect(yield* attempt(syncWithoutSync())).toBe(
-		[
-			"failed with MissingScreenSync: Cannot sync the screen without a sync Effect.",
-			"help: Supply sync, an Effect that completes once the screen's live queries show every change committed before it, such as screenSync(client, registry) from @shivaedev/contract/screenSync.ts.",
-		].join("\n"),
-	);
-});

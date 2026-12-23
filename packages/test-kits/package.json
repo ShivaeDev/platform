@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/test-kits",
-	"version": "0.48.0",
+	"version": "0.49.0",
 	"description": "Reusable story building blocks for Platform applications",
 	"keywords": [
 		"effect"
@@ -64,6 +64,7 @@
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
@@ -84,6 +85,7 @@
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
+		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
@@ -124,6 +126,9 @@
 			"optional": true
 		},
 		"@effect/platform-node": {
+			"optional": true
+		},
+		"@shivaedev/admin": {
 			"optional": true
 		},
 		"@shivaedev/mcp": {

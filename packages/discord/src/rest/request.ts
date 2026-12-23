@@ -10,7 +10,6 @@ import { DiscordErrorBody } from "#DiscordErrorBody.ts";
 import { DiscordToken } from "#DiscordToken.ts";
 import { DiscordTransportError } from "#errors.ts";
 import type { initialize } from "#rest/initialize.ts";
-import { DiscordRestLimits } from "#rest-limits/service.ts";
 import { isEmpty, isRateLimited, isServerFailure } from "#restStatus.ts";
 import { routeKey } from "#routeKey.ts";
 import { tokenlessPath } from "#tokenlessPath.ts";
@@ -26,12 +25,11 @@ const Limited = Schema.Struct({ global: Schema.optional(Schema.Boolean), retryAf
 	Schema.encodeKeys({ retryAfter: "retry_after" }),
 );
 
-export function request(queues: Effect.Success<typeof initialize>) {
+export function request({ limits, queues }: Effect.Success<typeof initialize>) {
 	return Effect.fn("DiscordRest.request")(function* (method: HttpMethod, path: string, body?: unknown) {
 		const client = HttpClient.withScope(yield* HttpClient.HttpClient);
 		const token = yield* DiscordToken;
 		const config = yield* DiscordConfig;
-		const rates = yield* DiscordRestLimits;
 		const { global, major, route } = routeKey(method, path);
 		const label = tokenlessPath(path);
 		const url = `${config.apiUrl}${label}`;
@@ -47,10 +45,10 @@ export function request(queues: Effect.Success<typeof initialize>) {
 			const response = yield* client
 				.execute(input)
 				.pipe(Effect.provideService(HttpClient.TracerDisabledWhen, (sent) => tokenBearing || tracerDisabledWhen(sent)));
-			yield* rates.observe(route, major, response.headers);
+			yield* limits.observe(route, major, response.headers);
 			if (isRateLimited(response.status)) {
 				const limit = yield* readBoundedJson(response, 64 * 1024, Limited);
-				yield* rates.refuse(route, major, limit.retryAfter, limit.global === true);
+				yield* limits.refuse(route, major, limit.retryAfter, limit.global === true);
 				return yield* new RemoteRateLimited({
 					method,
 					retryAfter: DateTime.add(yield* DateTime.now, { milliseconds: Math.round(limit.retryAfter * 1000) }),
@@ -74,7 +72,7 @@ export function request(queues: Effect.Success<typeof initialize>) {
 			Effect.scoped,
 		);
 		const queue = yield* RcMap.get(queues, `${route}:${major}`);
-		return yield* rates.wait(route, major, global).pipe(
+		return yield* limits.wait(route, major, global).pipe(
 			Effect.andThen(exchange),
 			Effect.retry({ times: 3, while: (error) => error._tag === "RemoteRateLimited" }),
 			Effect.retry({

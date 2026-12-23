@@ -1,13 +1,15 @@
-import { Effect, Schema } from "effect";
+import { type Cause, Effect, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
+import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { clientContract } from "#clientContract.ts";
 import { makeClient } from "#makeClient.ts";
 import { openDevice } from "#test/notes/openDevice.ts";
+import { sentence } from "#test/notes/page.ts";
 
 const LOADING = "still loading";
 const text = { rejections: { Unauthorized }, success: Schema.String } as const;
@@ -23,11 +25,16 @@ const NotesBefore = clientContract({
 	wire: { archive: done, lists: { ...text, success: Schema.Array(Schema.String) }, mine: text, of: text, search: text, write: done },
 });
 
+// The host answers a query it does not know with every query it does know.
+function reason(cause: Cause.Cause<unknown>) {
+	return causeWords(cause, sentence).replace(/Expected \{.+\}/u, "Expected a query of this app");
+}
+
 function wordsOf(result: AsyncResult.AsyncResult<unknown, unknown>) {
 	if (AsyncResult.isInitial(result)) {
 		return LOADING;
 	}
-	return AsyncResult.isSuccess(result) ? String(result.value) : "an error";
+	return AsyncResult.isSuccess(result) ? String(result.value) : reason(result.cause);
 }
 
 const openOldPage = Effect.fnUntraced(function* (url: string, person: string) {
@@ -36,10 +43,7 @@ const openOldPage = Effect.fnUntraced(function* (url: string, person: string) {
 		(current) => Effect.sync(() => current.dispose()),
 	);
 	const device = yield* openDevice(url, person);
-	const made = makeClient(
-		{ notes: NotesBefore },
-		{ registry, runtime: device.runtime, url: `${url}/rpc`, webSocketConstructor: device.webSocketConstructor },
-	);
+	const made = makeClient({ notes: NotesBefore }, { runtime: device.runtime, url: `${url}/rpc`, webSocketConstructor: device.webSocketConstructor });
 	const { notes } = made.api;
 	const views = {
 		"a search": Atom.map(notes.search.query({ word: "milk" }), wordsOf),
@@ -81,7 +85,7 @@ export function oldPageVerbs(app: { readonly url: string }, person: string, tell
 		sends: (command: keyof OldPage["commands"]) =>
 			Effect.flatMap(told(`sends the command ${command}`), ({ commands, registry, runtime }) =>
 				Effect.matchCause(AtomRegistry.getResult(registry, runtime.atom<void, unknown>(commands[command])), {
-					onFailure: () => "an error",
+					onFailure: reason,
 					onSuccess: () => "done",
 				}),
 			),

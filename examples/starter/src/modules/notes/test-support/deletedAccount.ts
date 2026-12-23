@@ -1,27 +1,23 @@
 import { DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { accountScreen, accountVerbs } from "#test-support/accountDeletion.ts";
-import { postgres, testDatabase } from "#test-support/postgres.ts";
-import { signedInVisitor } from "#test-support/signedInVisitor.ts";
+import { postgres } from "#test-support/postgres.ts";
 
 export const deletedAccountNotes = storyKit({
-	around: withIsolatedDatabase,
+	...postgres,
 	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const screen = yield* accountScreen();
 		return {
 			...screen,
 			alice: yield* notesRequests(screen.visitor),
-			bob: yield* notesRequests(yield* signedInVisitor(screen.host, "bob")),
+			bob: yield* notesRequests(yield* screen.host.signedIn("bob")),
 		};
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, text: view.container.textContent }),
-	layer: postgres,
 	name: "notes of a deleted account",
-	runIf: testDatabase,
 	stages: [],
 	verbs: (engine, story) => ({
 		...accountVerbs(engine, story.tell),

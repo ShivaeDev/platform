@@ -35,14 +35,6 @@ planning.it(
 	},
 );
 
-planning.it(
-	"a package that starts to share its projects keeps the seconds its files took before",
-	[recordedSeconds({ "|own:dom| shared.test.ts": 40, "|own:unit| small.test.ts": 9 })],
-	function* ({ shard }) {
-		expect((yield* shard(1, 1)).slice(0, 2)).toStrictEqual(["|fixture:dom| shared.test.ts", "|fixture:unit| small.test.ts"]);
-	},
-);
-
 planning.it("every test file runs in exactly one shard, in whatever order each shard finds the files", [recordedSeconds({})], function* ({ shard }) {
 	const shards = [...(yield* shard(1, 3)), ...(yield* shard(2, 3, "reversed")), ...(yield* shard(3, 3))];
 

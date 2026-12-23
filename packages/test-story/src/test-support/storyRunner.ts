@@ -13,6 +13,7 @@ import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } fr
 export type Fixture =
 	| "atomFinalizerStories"
 	| "compositionStories"
+	| "consoleGuardStories"
 	| "disabledStories"
 	| "enabledStories"
 	| "failingStories"
@@ -28,10 +29,8 @@ export type Fixture =
 	| "requiredStories"
 	| "restartedStories"
 	| "scopedStories"
-	| "snapshotMemoryStories"
 	| "screenWaitStories"
 	| "timerStories"
-	| "tracingStories"
 	| "uninspectedStories"
 	| "unroutedDomStories"
 	| "unroutedNodeStories";
@@ -45,7 +44,7 @@ interface Runner {
 }
 
 function exactly(name: string) {
-	return `^${name.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&")}$`;
+	return `^${RegExp.escape(name)}$`;
 }
 
 function named(runner: Runner, name = runner.story): StoryResult {

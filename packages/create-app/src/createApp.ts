@@ -10,6 +10,14 @@ import { readTemplate, renderTemplate, writeGeneration } from "#generation.ts";
 import { commitGit, initializeGit } from "#initializeGit.ts";
 import { appTemplate } from "#template.ts";
 
+const retryable = Effect.fn("CreateApp.retryable")(function* (target: string, folder: string, args: readonly string[]) {
+	const command = `pnpm ${args.join(" ")}`;
+	const { exitCode } = yield* runCommand("pnpm", args, { cwd: target, inherit: true });
+	if (exitCode !== 0) {
+		return yield* new CreateAppError({ message: `${command} failed (exit ${exitCode}). Run ${command} in ${folder} to retry.` });
+	}
+});
+
 export const createApp = Effect.fn("CreateApp.createApp")(function* (
 	folder: string,
 	templatePath: string,
@@ -38,14 +46,8 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		{ flag: "wx", mode: 0o600 },
 	);
 	const initialized = options.git && (yield* initializeGit(target));
-	const { exitCode: code } = yield* runCommand("pnpm", ["run", "setup"], { cwd: target, inherit: true });
-	if (code !== 0) {
-		return yield* new CreateAppError({ message: `pnpm run setup failed (exit ${code}). Run pnpm run setup in ${folder} to retry.` });
-	}
-	const { exitCode: formatted } = yield* runCommand("pnpm", ["run", "format"], { cwd: target, inherit: true });
-	if (formatted !== 0) {
-		return yield* new CreateAppError({ message: `pnpm run format failed (exit ${formatted}). Run pnpm run format in ${folder} to retry.` });
-	}
+	yield* retryable(target, folder, ["run", "setup"]);
+	yield* retryable(target, folder, ["run", "format"]);
 	for (const file of [...template.map((entry) => entry.path), "pnpm-lock.yaml"]) {
 		const path = join(target, file);
 		if (yield* fs.exists(path)) {
@@ -53,10 +55,7 @@ export const createApp = Effect.fn("CreateApp.createApp")(function* (
 		}
 	}
 	if (initialized) {
-		const { exitCode: pruned } = yield* runCommand("pnpm", ["baseline", "prune"], { cwd: target, inherit: true });
-		if (pruned !== 0) {
-			return yield* new CreateAppError({ message: `pnpm baseline prune failed (exit ${pruned}). Run pnpm baseline prune in ${folder} to retry.` });
-		}
+		yield* retryable(target, folder, ["baseline", "prune"]);
 		yield* commitGit(target);
 	}
 	yield* Console.log(`Created ${folder}.\n\nNext steps:\n  cd ${Result.getOrThrow(CommandLine.quote(folder))}\n  pnpm dev`);

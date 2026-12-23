@@ -32,7 +32,6 @@ import type { Upload } from "#test/notes-app/siteRoutes.ts";
 import { siteVerbs } from "#test/notes-app/siteVerbs.ts";
 import { stagedVerbs } from "#test/notes-app/stagedVerbs.ts";
 import { statisticsModule } from "#test/notes-app/statistics.ts";
-import { untilPublicationGivesUp } from "#test/notes-app/untilPublicationGivesUp.ts";
 import { upgradeVerbs } from "#test/notes-app/upgradeVerbs.ts";
 import { wordsShown } from "#test/notes-app/wordsShown.ts";
 import { testDatabase } from "#test/postgres.ts";
@@ -171,11 +170,11 @@ export const notesApp = storyKit({
 				story.tell(`${device} asks for ${named(question, of)}${door === undefined ? "" : ` by ${door}`}`);
 				return asking(device, question, of, door);
 			},
-			readsVersion: (door: Door) => {
-				story.tell(`a visitor asks for the host's version by ${door}`);
+			readsServedPage: (door: Door) => {
+				story.tell(`a visitor asks which page the host serves by ${door}`);
 				return answered(
 					Effect.flatMap(page("a visitor", door), ({ call }) =>
-						call((client) => Stream.runHead(client("platform.hostVersion.watch", undefined))).pipe(Effect.map(Option.getOrElse(() => "no version"))),
+						call((client) => Stream.runHead(client("platform.hostVersion.watch", undefined))).pipe(Effect.map(Option.getOrElse(() => "no page"))),
 					),
 				);
 			},
@@ -188,14 +187,9 @@ export const notesApp = storyKit({
 				story.tell(`${person}'s role becomes ${role}`);
 				return Effect.sync(() => app.members.roles.set(person, role));
 			},
-			savesLongTheme: (device: string, meanwhile?: "the database goes away") => {
-				story.tell(
-					`${device} chooses a theme whose name is too long to announce${meanwhile === undefined ? "" : `, and after the commit ${meanwhile}`}`,
-				);
-				return untilPublicationGivesUp(
-					savesTheme(device, LONG_THEME),
-					Effect.sync(() => meanwhile && app.first.proxy?.setReachable(false)),
-				);
+			savesLongTheme: (device: string) => {
+				story.tell(`${device} chooses a theme whose name is too long to announce`);
+				return savesTheme(device, LONG_THEME);
 			},
 			savesTheme: (device: string, theme: string, door?: Door) => {
 				story.tell(`${device} chooses the theme ${theme}`);

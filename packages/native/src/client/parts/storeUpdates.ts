@@ -1,11 +1,11 @@
 import { Effect, Queue, Stream } from "effect";
 import type { PhonePart, PhoneShell } from "#client/PhonePart.ts";
 import { type PhoneStore, phoneStore } from "#client/parts/adapters/phoneStore.ts";
+import { resumes } from "#client/parts/resumes.ts";
 import type { DownloadNews } from "#client/parts/storeAnswers.ts";
 import { offerStoreUpdates, type StoreUpdate } from "#client/storeUpdate.ts";
 
-const watchStore = Effect.fn("Native.watchStore")(function* (store: PhoneStore, { onResume }: PhoneShell) {
-	const asked = yield* Queue.sliding<void>(1);
+const watchStore = Effect.fn("Native.watchStore")(function* (store: PhoneStore, shell: PhoneShell) {
 	let shown: StoreUpdate = { status: "none" };
 	let downloading = false;
 
@@ -56,14 +56,10 @@ const watchStore = Effect.fn("Native.watchStore")(function* (store: PhoneStore, 
 		if (!downloading && shown === before) {
 			change(offer);
 		}
-	}).pipe(Effect.catchTag("StoreUpdateFailed", ({ cause, message }) => Effect.logDebug(message, cause)));
+	}).pipe(Effect.catchTag("NativeFailed", ({ cause, message }) => Effect.logDebug(message, cause)));
 
-	yield* Effect.acquireRelease(
-		Effect.sync(() => onResume(() => Queue.offerUnsafe(asked, undefined))),
-		(stop) => Effect.sync(stop),
-	);
-	yield* Queue.offer(asked, undefined);
-	yield* Effect.all([Stream.runForEach(store.news, hear), Effect.forever(Effect.andThen(Queue.take(asked), check))], { concurrency: "unbounded" });
+	const resumed = yield* resumes(shell);
+	yield* Effect.all([Stream.runForEach(store.news, hear), Effect.forever(Effect.andThen(check, Queue.take(resumed)))], { concurrency: "unbounded" });
 });
 
 export const storeUpdates: PhonePart<"storeUpdates"> = {

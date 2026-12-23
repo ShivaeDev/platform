@@ -21,8 +21,7 @@ repositoryStory.it(
 			{ content: "export const double = (value: number) => value * 2;\n", path: "src/double.ts" },
 			FAILING_TEST,
 			{
-				content:
-					'import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";\nexport default { test: testProjects({ coverage: { enabled: false } }) };\n',
+				content: 'import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";\nexport default { test: testProjects() };\n',
 				path: "vitest.config.ts",
 			},
 		),

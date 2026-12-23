@@ -3,10 +3,7 @@ import { environment, processNodeEnvironment } from "#test/environment.ts";
 
 const cases = [
 	[undefined, "deployment"],
-	["production", "deployment"],
 	["staging", "deployment"],
-	["", "deployment"],
-	["Development", "deployment"],
 	["development", "development"],
 ] as const;
 

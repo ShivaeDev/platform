@@ -11,7 +11,7 @@ import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import type { NativeStartFailed } from "#client/NativeStartFailed.ts";
+import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, phoneOf, type Shell, silenceOf } from "#test/shell/app.ts";
 import { notesClient } from "#test/shell/client/startApp.tsx";
@@ -39,10 +39,10 @@ export const nativeShell = storyKit({
 		function screen() {
 			return phoneOf(shell).driver(story.tell);
 		}
-		function outcomeOf<R>(starting: Effect.Effect<void, NativeStartFailed, R>) {
+		function outcomeOf<R>(starting: Effect.Effect<void, NativeFailed, R>) {
 			return starting.pipe(
 				Effect.as("started"),
-				Effect.catchTag("NativeStartFailed", ({ message }) => Effect.succeed(message)),
+				Effect.catchTag("NativeFailed", ({ message }) => Effect.succeed(message)),
 			);
 		}
 		function passesTimer(duration: Duration.Input) {
@@ -99,10 +99,6 @@ export const nativeShell = storyKit({
 				return yield* Fiber.join(starting);
 			}),
 			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closes: () => {
-				story.tell("the phone ends the app");
-				return phoneOf(shell).closes();
-			},
 			closesAndReopens: (link?: string) => {
 				story.tell(`the phone ends the app, and ${link === undefined ? "the person opens it again" : `the link ${link} opens it again`}`);
 				return phoneOf(shell).closesAndReopens(link);

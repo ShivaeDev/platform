@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { SqlClient } from "effect/sql";
 import { makeCapture } from "@shivaedev/changes/capture.ts";
 import { readKeys } from "@shivaedev/changes/keys.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -17,7 +16,6 @@ export const changeKeys = storyKit({
 				capture: yield* makeCapture<unknown>(),
 				reactivity: yield* Reactivity.Reactivity,
 				records: yield* bucketRows,
-				sql: yield* SqlClient.SqlClient,
 				woken,
 			};
 		}),

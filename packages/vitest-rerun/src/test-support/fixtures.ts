@@ -211,17 +211,6 @@ it('crashes', () => {
 	);
 }
 
-export function globalSetupFailsOnce() {
-	return rerunStory.trait("configuration", "global setup fails in the first attempt", (app) => {
-		app.test.globalSetup = "global-setup.ts";
-		writeFile(
-			app,
-			"global-setup.ts",
-			"export default function setup() {\n\tif (process.env.ATTEMPT === '1') throw new Error('global setup fails once');\n}\n",
-		);
-	});
-}
-
 export function callerSets(variables: Readonly<Record<string, string>>) {
 	const settings = Object.entries(variables).map(([name, value]) => `${name}=${value}`);
 	return rerunStory.trait("configuration", `the caller sets ${settings.join(", ")}`, (app) => {

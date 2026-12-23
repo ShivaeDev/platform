@@ -3,7 +3,6 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { applicationClockVerbs } from "#test/app-host/applicationClockVerbs.ts";
 import { clientAbortVerbs } from "#test/app-host/clientAbortVerbs.ts";
-import { connectionSecurity, serverOffersTls } from "#test/app-host/connectionSecurity.ts";
 import { databaseVerbs } from "#test/app-host/databaseVerbs.ts";
 import { close } from "#test/app-host/lifecycle.ts";
 import { receiveMaskedFailure } from "#test/app-host/maskedFailureApi.ts";
@@ -27,8 +26,7 @@ function statusKind(status: number) {
 export function hostVerbs(state: HostState, story: { tell: (line: string) => void }) {
 	return {
 		...applicationClockVerbs(state, story.tell),
-		connectionSecurity: () => connectionSecurity(state),
-		serverOffersTls: () => serverOffersTls(state),
+		databaseHeard: () => Effect.sync(() => state.databaseHeard?.() ?? "nothing"),
 		...requests(state, story.tell),
 		...requestLoggingVerbs(state, story.tell),
 		receiveMaskedFailure: () => {

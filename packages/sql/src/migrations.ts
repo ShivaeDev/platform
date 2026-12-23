@@ -34,6 +34,16 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ startedAt: Schema.String })))),
 				);
 	const current = [...(yield* loader)].sort(([left], [right]) => left - right);
+	const shared = current.flatMap(([id, name], index) => {
+		const [earlierId, earlierName] = current[index - 1] ?? [];
+		return earlierId === id ? [`${id}_${earlierName} and ${id}_${name}`] : [];
+	});
+	if (shared.length > 0) {
+		return yield* new Migrator.MigrationError({
+			kind: "Duplicates",
+			message: `Migrations share a number: ${shared.join("; ")}. Give each its own number`,
+		});
+	}
 	const extendedLock = components.length > 0 || release !== undefined;
 	const millis = Duration.toMillis(lockTimeout);
 	const timeout = millis === Number.POSITIVE_INFINITY ? "0" : `${Math.max(1, Math.ceil(millis))}ms`;

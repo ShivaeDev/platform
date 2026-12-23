@@ -4,7 +4,6 @@ import { Effect, PathFilter } from "effect";
 import { Compiler } from "#compiler/service.ts";
 import { gitignoreGlobs } from "#config/globs.ts";
 import { programmaticBuilds } from "#inventory/programmaticBuilds.ts";
-import { routeFiles } from "#inventory/routeFiles.ts";
 import { isToolConfig } from "#isToolConfig.ts";
 import { constantModule } from "#naming/constantModule.ts";
 import { exportFits } from "#naming/exportFits.ts";
@@ -100,10 +99,9 @@ function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout): readon
 export const namedAfterExport = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
-			const { root, sources } = inputs;
+			const { sources } = inputs;
 			const layout = yield* packageLayout(inputs);
 			const { entries } = yield* programmaticBuilds(inputs);
-			const routes = yield* routeFiles(root);
 			const toolOwned = gitignoreGlobs(DEFAULT_TOOL_OWNED);
 			const named = sources.filter(
 				(file) =>
@@ -112,7 +110,6 @@ export const namedAfterExport = defineRule({
 						|| isToolConfig(file.path)
 						|| TEST.test(file.path)
 						|| isMigrationFile(file.path)
-						|| routes.files.has(file.path)
 						|| PathFilter.excludes(toolOwned, file.path)
 					),
 			);
@@ -120,6 +117,6 @@ export const namedAfterExport = defineRule({
 			return [...(yield* compiler.sourceTrees(named))].flatMap(([file, tree]) => findingsOf(file, tree, layout));
 		}),
 	description:
-		"A file is named after its main runtime export, ignoring private constants and plain-data constants beside it, with its folders as the prefix, including in test-support; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. defineService declarations use service.ts; TanStack Router configuration owns route filenames; programmatic bundler entries and tool configs keep their role names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Rename the file or the export; nothing renames them for you.",
+		"A file is named after its main runtime export, ignoring private constants and plain-data constants beside it, with its folders as the prefix, including in test-support; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. defineService declarations use service.ts; programmatic bundler entries and tool configs keep their role names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Rename the file or the export; nothing renames them for you.",
 	id: "files/named-after-export",
 });

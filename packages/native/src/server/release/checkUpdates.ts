@@ -6,10 +6,10 @@ import { SIGNING_KEY } from "#feed/signingKey.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import type { Platform } from "#projects/platform.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { askStore, storeProblem } from "#server/release/askStore.ts";
 import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 
 const checkServed = Effect.fn("Native.checkServed")(function* (platform: Platform, app: NativeApp, publicKey: string, build: number) {
 	const { release } = yield* askStore(app.origin, HttpClientRequest.get(new URL(FEED_PATH, app.origin)), Feed).pipe(
@@ -48,5 +48,5 @@ export const checkUpdates = Effect.fn("Native.checkUpdates")(function* (platform
 				)
 			: Effect.void;
 	const served = checkServed(platform, app, updates.publicKey, Math.max(build, own));
-	yield* refuseProblems(yield* Effect.all({ declared, served }, { mode: "result" }));
+	yield* Effect.fromResult(allPassed(yield* Effect.all({ declared, served }, { mode: "result" })));
 });

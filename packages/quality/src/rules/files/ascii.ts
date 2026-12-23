@@ -6,7 +6,6 @@ const ForbiddenCharacter = Schema.Struct({
 	codePoint: Schema.optional(Schema.Number),
 	message: Schema.optional(Schema.String),
 	range: Schema.optional(Schema.Tuple([Schema.Number, Schema.Number])),
-	replacement: Schema.optional(Schema.String),
 });
 
 const AsciiOptionsSchema = Schema.Struct({
@@ -32,7 +31,6 @@ export const ascii = defineRule<"files/ascii", unknown, AsciiOptionsValue, FileS
 				...(points !== undefined && (points.some((point) => !Number.isInteger(point) || point < 0 || point > 0x10_ff_ff) || points[0] > points[1])
 					? [`${path} must contain valid Unicode code points in ascending order`]
 					: []),
-				...(entry.message !== undefined && entry.replacement !== undefined ? [`${path} cannot have both message and replacement`] : []),
 			];
 		}),
 });

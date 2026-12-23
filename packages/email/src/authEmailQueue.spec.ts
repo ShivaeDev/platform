@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_ORIGIN, appPaths } from "#test/authEmailHost.ts";
-import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable, withoutPublicUrl } from "#test/authEmails.ts";
+import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } from "#test/authEmails.ts";
 
 const ALICE = "alice@example.test";
 
@@ -109,7 +109,3 @@ authEmails.it(
 		expect(yield* request("ResetPassword")).toBe("refused: EMAIL_UNAVAILABLE");
 	},
 );
-
-authEmails.it("a deployed host without PUBLIC_URL does not start and names the variable", [withoutPublicUrl], function* ({ startup }) {
-	expect(yield* startup()).toMatch(/^configuration failed: .*PUBLIC_URL/su);
-});

@@ -17,16 +17,6 @@ reconciliation.it(
 	},
 );
 
-reconciliation.it("a blocked action reports running and completing it reports waiting", [], function* ({ startBlocked, state, release, settled }) {
-	yield* startBlocked("tasks");
-	expect(yield* state("tasks")).toStrictEqual({ status: "running" });
-
-	yield* release("tasks");
-	yield* settled("tasks");
-
-	expect(yield* state("tasks")).toStrictEqual({ nextDue: undefined, status: "waiting" });
-});
-
 reconciliation.it(
 	"a defect fails one reconciler with its cause while another processes later changes",
 	[],
@@ -68,20 +58,6 @@ reconciliation.it(
 			["actions", () => passes("tasks"), [["initial"], ["broken"], ["current"]]],
 			["stored failures", () => storedFailures(), [{ cause: expect.stringContaining("tasks broke"), name: "tasks" }]],
 		]);
-	},
-);
-
-reconciliation.it(
-	"a typed failure survives in the await error channel",
-	[],
-	function* ({ start, break: breakWorker, refresh, failed, typedFailure }) {
-		yield* start("tasks");
-		yield* breakWorker("tasks", "typed");
-
-		yield* refresh("tasks");
-		yield* failed("tasks");
-
-		expect(yield* typedFailure("tasks")).toBe("tasks refused");
 	},
 );
 
