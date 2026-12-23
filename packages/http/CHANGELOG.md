@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0 - 2026-12-23
+
+### Breaking
+
+- the module `errorBody.ts` is gone. Pass `errorSchema` to `makeApiClient`, `filterStatus` or `checkStatus`.
+
 ## 0.21.1 - 2026-12-23
 
 ### Changed

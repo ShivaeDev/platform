@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 - 2026-12-23
+
+### Breaking
+
+- `collection` no longer takes a fourth argument that names lists over several columns, such as `ownerDay` for one person's day. Instead of `collection("entries", Schema.Number, { ownerId: Schema.String }, { ownerDay: ["ownerId", "day"] })` write `collection("entries", Schema.Number, { ownerId: Schema.String })`, and announce `entries.bucket.ownerId("alice")` instead of `entries.bucket.ownerDay({ ownerId: "alice", day: 1 })`. Keep `bucket(Schema.String)` on `ownerId` in the model. A query that filters by both columns then runs again for every change to that owner's entries.
+- `CommandPublisher` has no `recover`; delete it from your own publisher.
+
 ## 0.15.2 - 2026-12-23
 
 ### Fixed

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.32.0 - 2026-12-23
+
+### Breaking
+
+- `verifyWebhook` takes no schema and only checks the signature. Decode the body after it: `Schema.decodeUnknownEffect(Schema.fromJsonString(MySchema))(new TextDecoder().decode(body))`.
+- `github.text()` is gone. Use `github.read(path)` and decode its JSON; a file's content is in `content` as base64, and `listPullRequestFiles` gives the patch of each file.
+- `github.resource()` is gone. `github.observations()` names the resource of each observed limit.
+- the module `mergeResponseHeaders.ts` is gone, without a replacement.
+
 ## 0.31.0 - 2026-12-23
 
 ### Fixed
