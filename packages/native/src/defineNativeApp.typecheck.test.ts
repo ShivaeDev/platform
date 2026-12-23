@@ -30,6 +30,7 @@ expectTypeOf<NativeApp>().toEqualTypeOf<{
 	readonly ios?: {
 		readonly entitlements?: Readonly<Record<string, boolean | string | readonly string[]>>;
 		readonly purposes?: Readonly<Record<string, string>>;
+		readonly widgets?: string;
 	};
 	readonly mark: string;
 	readonly name: string;

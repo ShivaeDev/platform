@@ -17,17 +17,18 @@ Only what stands outside the application is fake. Its auth, its SQL, its RPC and
 
 Put a kit into the application's own story kit in `test-support/`, behind its traits and verbs; the [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) explains how. Each one is an Effect to acquire in `create` or in a trait, unless its page says otherwise, and it closes with the story.
 
-| Your story has                                                                   | Read                                                                                                    |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                |
-| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)           |
-| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)             |
-| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) |
-| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                 |
-| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)           |
-| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)        |
-| Claude or another AI client that calls the app's tools                           | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#test-it) in the MCP guide        |
-| An email, an encrypted column, the keys a write published, a theme's colors      | The sections below                                                                                      |
+| Your story has                                                                   | Read                                                                                                                  |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                              |
+| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)                         |
+| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                           |
+| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)               |
+| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                               |
+| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)                         |
+| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)                      |
+| Claude or another AI client that calls the app's tools                           | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#test-it) in the MCP guide                      |
+| The colors of a theme, or a program whose commands it replaces                   | [Colors and commands](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/colors-and-commands.md) |
+| An email, an encrypted column, the keys a write published                        | The sections below                                                                                                    |
 
 A package that is no app takes its database from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme). Any other outside HTTP service comes from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 
@@ -50,27 +51,6 @@ A story that writes or reads `encrypted(...)` columns needs `columnKeyTestLayer`
 ## Signed webhooks
 
 `deliverWebhook` from `@shivaedev/test-kits/webhooks/deliver.ts` sends a signed delivery to the app's receiver and returns the answer. The [webhooks package](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme) shows it.
-
-## Theme colors
-
-`unreadableColors(css, accents)` from `@shivaedev/test-kits/theme/unreadableColors.ts` is an Effect that reads the theme tokens of an app's stylesheet and lists each text color below 4.5:1 and each focus ring below 3:1, such as `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. It checks the pairs that today's shadcn buttons, badges and notices draw on each surface, a danger button's red text on its red tint among them; `accents` names the app's own text tokens, which are checked on every surface too. A story asserts that the list is empty:
-
-```ts
-expect(yield* unreadableColors(css, ["highlight"])).toStrictEqual([]);
-```
-
-Each token is declared as `--card: light-dark(#ffffff, #171717);`, as in the starter's `main.css`; a missing or differently written one fails with `MissingThemeColor`, which names it. The check reads tokens, not screens, so a color that a component writes itself stays unchecked.
-
-## Commands for stand-in spawners
-
-A kit that stands in for the `ChildProcessSpawner` the code under test takes changes the commands that code hands it before the real spawner starts them: it points `psql` at a container, puts a stub tool on `PATH`, or swaps a command for a Node child that stays open so the story can interrupt it. `@shivaedev/test-kits/process/commands.ts` makes those changes, so a stand-in spawner never imports `ChildProcess` itself:
-
-- `rewriteCommand(command, { env })` adds variables to any command's environment, replacing those with the same name.
-- `rewriteCommand(command, { command, args, env })` changes a single command's executable or arguments and keeps its other options.
-
-```ts
-const stubbed = ChildProcessSpawner.make((command) => spawner.spawn(rewriteCommand(command, { env: { PATH: stubs } })));
-```
 
 ## Install
 
