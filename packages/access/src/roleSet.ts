@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { Permission } from "#permission.ts";
+import { hasPermission, Permission } from "#permission.ts";
 import type { Role as RoleDefinition } from "#role.ts";
 
 type RoleList = readonly [RoleDefinition, ...RoleDefinition[]];
@@ -32,6 +32,9 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	function grants(name: TName): readonly Permission[] {
 		return grantsByName.get(name) ?? [];
 	}
+	function holders(permission: Permission): readonly TName[] {
+		return Role.literals.filter((name) => hasPermission(grants(name), permission));
+	}
 	function resolve(stored: unknown) {
 		return Effect.gen(function* () {
 			const role = yield* Schema.decodeUnknownEffect(Role)(stored);
@@ -41,6 +44,7 @@ function accessPolicy<TName extends string>(roles: readonly RoleDefinition<TName
 	}
 	return {
 		grants,
+		holders,
 		Role,
 		resolve,
 	};

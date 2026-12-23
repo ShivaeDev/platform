@@ -15,10 +15,10 @@ declare module "@tanstack/react-router" {
 }
 
 export interface SessionAuth {
-	readonly signOut: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
+	readonly signOut: Atom.AtomResultFn<void, unknown, unknown>;
 }
 
-export type SessionUser = PermissionSession & { readonly user: { readonly id: string } };
+export type SessionUser = PermissionSession & { readonly session?: { readonly id: string }; readonly user: { readonly id: string } };
 
 // The application declares its auth and session types once, overriding the optional ones, as TanStack Router's own Register works.
 export interface Register extends Partial<{ readonly auth: SessionAuth; readonly session: SessionUser }> {}

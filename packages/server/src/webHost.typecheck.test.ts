@@ -3,9 +3,13 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
+import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
+import { Roles } from "#test/notes-app/access.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -49,3 +53,13 @@ expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
 workerHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working });
+
+const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
+const described = { auth, database: {}, jobs: { client: pgBossLayer(), runIn: "worker" } } as const;
+const deletes = appModules([{ name: "deletes", services: accountDeletion(auth) }]);
+expectTypeOf<Layer.Services<ReturnType<typeof withPages>>>().toEqualTypeOf<never>();
+function withPages() {
+	return webHost({ ...described, modules: deletes }, Effect.succeed({ sessions }));
+}
+// @ts-expect-error The Users page deletes accounts, and the message names the line that lets it.
+webHost({ ...described, modules }, Effect.succeed({ sessions }));

@@ -6,7 +6,7 @@ adminArea.it(
 	[],
 	function* ({ landsOn }) {
 		yield* outcomes([
-			["Ada at /admin", () => landsOn("Ada", "/admin"), "Open tasks at /admin/tasks"],
+			["Ada at /admin", () => landsOn("Ada", "/admin"), "Every job at /admin/jobs"],
 			["Audrey at /admin", () => landsOn("Audrey", "/admin"), "Every user at /admin/users"],
 			["Bob at /admin", () => landsOn("Bob", "/admin"), "Page not found at /admin"],
 			["the visitor at /admin", () => landsOn("the visitor", "/admin"), "Sign in at /sign-in?returnTo=%2Fadmin"],
@@ -21,7 +21,7 @@ adminArea.it(
 	"the shell names the page Ada is on, links to the pages she may open and stays while she moves; Audrey's links only to the users",
 	[],
 	function* ({ follows, opens }) {
-		const links = ["Tasks", "Users"];
+		const links = ["Jobs", "Sessions", "Tasks", "Users"];
 		yield* outcomes([
 			["Ada opens one task", () => opens("Ada", "/admin/tasks/7"), { heading: "One task", links, title: "Task" }],
 			["she follows Tasks", () => follows("Ada", "Tasks"), { heading: "Open tasks", links, sameShell: true, title: "Tasks" }],
@@ -35,11 +35,12 @@ adminArea.it(
 	"the app's own menu links each person to the admin pages they may open, and to none in an app without an admin area",
 	[],
 	function* ({ menuOf }) {
+		const jobs = "Jobs at /admin/jobs";
 		const tasks = "Tasks at /admin/tasks";
 		const users = "Users at /admin/users";
 		yield* outcomes([
-			["Ada", () => menuOf("Ada"), [tasks, users]],
-			["Otto", () => menuOf("Otto"), [tasks]],
+			["Ada", () => menuOf("Ada"), [jobs, "Sessions at /admin/sessions", tasks, users]],
+			["Otto", () => menuOf("Otto"), [jobs, tasks]],
 			["Bob", () => menuOf("Bob"), []],
 			["Ada without an admin area", () => menuOf("Ada", "an app without one"), []],
 		]);
