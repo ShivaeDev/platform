@@ -6,7 +6,7 @@ const LINK_SENT = "If an account uses that email, a link to choose a new passwor
 emailedLinks.it(
 	"alice, who forgot her password, asks for a link on the sign-in page, reads at the field that her first new password is too short, and signs in with the second",
 	[],
-	function* ({ click, controlTexts, enter, heading, opensEmailedLink, settle }) {
+	function* ({ click, controlTexts, enter, heading, opensEmailedLink, settle, visits }) {
 		yield* settle();
 		yield* click({ name: "Forgot your password?", role: "link" });
 		yield* settle();
@@ -32,8 +32,9 @@ emailedLinks.it(
 		yield* enter({ label: "Password" }, "a-new-password");
 		yield* click({ name: "Sign in", role: "button" });
 		yield* settle();
+		yield* visits("/account");
 
-		expect(yield* heading()).toBe("Notes");
+		expect(yield* heading()).toBe("Your account");
 	},
 );
 
