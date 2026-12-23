@@ -13,7 +13,7 @@ export interface MockSite {
 	readonly specifier: string;
 }
 
-const MOCKS = /\bvi\s*\.\s*(?:doMock|doUnmock|importActual|importMock|mock|unmock)\b/u;
+const MOCKS = /\bvi\s*\.\s*(?:doMock|importActual|mock)\b/u;
 
 // Vitest loads or replaces a module that a string names, which is no import to the compiler.
 export function mockSites(tree: SourceFile): readonly MockSite[] {

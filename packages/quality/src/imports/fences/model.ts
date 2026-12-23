@@ -1,12 +1,13 @@
+export interface Listed {
+	readonly kind: "files" | "folders" | "modules" | "packages" | "scopes";
+	readonly names: readonly string[];
+}
+
 export type Selector =
+	| Listed
 	| { readonly kind: "anything" }
 	| { readonly kind: "anyOf"; readonly members: readonly Selector[] }
 	| { readonly kind: "except"; readonly base: Selector; readonly excluded: readonly Selector[] }
-	| { readonly kind: "files"; readonly paths: readonly string[] }
-	| { readonly kind: "folders"; readonly paths: readonly string[] }
-	| { readonly kind: "modules"; readonly names: readonly string[] }
-	| { readonly kind: "packages"; readonly names: readonly string[] }
-	| { readonly kind: "scopes"; readonly names: readonly string[] }
 	| { readonly kind: "workspace" };
 
 export interface Target {
@@ -20,23 +21,18 @@ export interface External {
 
 export type ExampleStep = string | External;
 
-export type Chain = readonly [string, ExampleStep, ...ExampleStep[]];
+export type Chain = readonly [string, ...string[], ExampleStep];
 
 export interface Examples {
 	readonly illegal: Chain;
 	readonly legal: Chain;
 }
 
-export type Prohibition =
-	| { readonly kind: "import"; readonly to: Selector }
-	| { readonly kind: "reach"; readonly to: Selector }
-	| { readonly kind: "vocabulary"; readonly subjects: readonly string[]; readonly unit: Selector };
-
 export interface Fence {
 	readonly _tag: "Fence";
 	readonly examples: Examples;
 	readonly from: Selector;
 	readonly name: string;
-	readonly prohibition: Prohibition;
+	readonly prohibition: { readonly kind: "import" | "reach"; readonly to: Selector };
 	readonly rationale: string;
 }

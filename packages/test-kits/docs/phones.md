@@ -29,7 +29,7 @@ export function installedOn(system: PhoneSystem) {
 - `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), which leaves its scope to the caller and gives back React's root. It runs once for every page that the phone loads, and each of them gets a container and a client of its own.
 - `client` is [the app's client, watched](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#settle-a-screen-of-the-whole-app). Leave it out for screens that talk to no server.
 
-The page ends with the story. `opens()` fails with `NativeStartFailed` as the entry does. A story about a phone that is locked or silent when the app starts sets that up between `installedPhone` and `opens()`.
+The page ends with the story. `opens()` fails with `NativeFailed` as the entry does. A story about a phone that is locked or silent when the app starts sets that up between `installedPhone` and `opens()`.
 
 `phone.driver(story.tell)` is the `screenDriver` of whichever page is open. It already waits for the phone, the client and the updates. A verb about the phone goes through `happens`, which lets React and the screen finish:
 

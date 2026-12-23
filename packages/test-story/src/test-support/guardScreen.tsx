@@ -17,7 +17,6 @@ export const guardScreen = storyKit({
 	verbs: (state, story) => ({
 		alert: () => Effect.sync(() => state.roots.at(-1)?.container.querySelector('[role="alert"]')?.textContent ?? "no alert"),
 		expectCaughtError,
-		heading: () => Effect.sync(() => state.roots.at(-1)?.container.querySelector("h1")?.textContent ?? "no heading"),
 		holdsConsoleError: () =>
 			Effect.sync(() => {
 				story.tell("replace console.error without restoring it");

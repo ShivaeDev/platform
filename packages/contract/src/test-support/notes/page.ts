@@ -47,7 +47,6 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		{ board: Board, cabin: Cabin, journal: Journal, notes: Notes, trips: TripsClient },
 		{
 			...(door === "post" ? { protocol: posted(`${url}/rpc`, person) } : { webSocketConstructor: device.webSocketConstructor }),
-			registry,
 			runtime: device.runtime,
 			url: `${url}/rpc`,
 		},
@@ -59,6 +58,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 	}
 	const { paused, status } = notes[LiveConnection];
 	const shown = new Map<View, string[]>();
+	const stops = new Map<View, () => void>();
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
 		return AtomRegistry.getResult(registry, made.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
 	}
@@ -70,7 +70,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		yield* Effect.acquireRelease(
 			Effect.sync(() => registry.subscribe(viewOf(view), (result) => record(seen, result), { immediate: true })),
 			(stop) => Effect.sync(stop),
-		);
+		).pipe(Effect.map((stop) => stops.set(view, stop)));
 	});
 	return {
 		activity: clientActivity(made),
@@ -92,6 +92,7 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		asksForBoard: () => run(Effect.flatMap(made.Client, (client) => client("board.read", undefined))),
 		cabin,
 		closes: Effect.sync(() => registry.dispose()),
+		closesView: (view: View) => Effect.sync(() => stops.get(view)?.()),
 		commandRuns: Effect.sync(() => registry.get(runningCommands)),
 		device,
 		journal,

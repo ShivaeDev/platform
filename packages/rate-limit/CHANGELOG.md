@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 - 2026-12-23
+
+### Added
+
+- `Store.forget(key)` drops the calls counted for a key.
+
+### Breaking
+
+- A store of your own needs a `forget(key)` beside `consume`.
+
 ## 0.9.12 - 2026-12-22
 
 ### Changed

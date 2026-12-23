@@ -1,5 +1,6 @@
-import { Console, Effect, Option, type Ref, Result } from "effect";
+import { Console, Effect, Option, type Ref } from "effect";
 import type { Arrival } from "#server/release/Arrival.ts";
+import { allPassed } from "#server/release/allPassed.ts";
 import { appInPlay } from "#server/release/android/appInPlay.ts";
 import { buildBundle } from "#server/release/android/buildBundle.ts";
 import { checkBundle } from "#server/release/android/checkBundle.ts";
@@ -11,7 +12,6 @@ import { uploadKey } from "#server/release/android/uploadKey.ts";
 import { ReleaseFailed } from "#server/release/Failed.ts";
 import { refuse } from "#server/release/Refused.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
-import { refuseProblems } from "#server/release/refuseProblems.ts";
 import { setting } from "#server/release/setting.ts";
 import { usedBuild } from "#server/release/usedBuild.ts";
 
@@ -38,12 +38,14 @@ const checkPlay = Effect.fn("Native.checkPlay")(function* (request: ReleaseReque
 });
 
 export const prepareAndroid = Effect.fn("Native.prepareAndroid")(function* (request: ReleaseRequest) {
-	const checks = yield* Effect.all(
-		{ key: uploadKey(request.root, request.app), play: checkPlay(request), supplied: checkSupplied(request), tools: checkTools(request.root) },
-		{ mode: "result" },
+	const { key, play } = yield* Effect.fromResult(
+		allPassed(
+			yield* Effect.all(
+				{ key: uploadKey(request.root, request.app), play: checkPlay(request), supplied: checkSupplied(request), tools: checkTools(request.root) },
+				{ mode: "result" },
+			),
+		),
 	);
-	yield* refuseProblems(checks);
-	const { key, play } = yield* Effect.fromResult(Result.all(checks));
 	return {
 		destination: Option.match(play, {
 			onNone: () =>
