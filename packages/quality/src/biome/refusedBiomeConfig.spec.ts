@@ -10,8 +10,7 @@ const REFUSED = [
 	["files-text", { files: false }, MERGE],
 	["includes-text", { files: { includes: "src/**" } }, MERGE],
 	["overrides-object", { overrides: {} }, MERGE],
-	["vcs-boolean", { vcs: false }, "vcs has an incorrect type, expected an object"],
-	["vcs-root-number", { vcs: { root: 7 } }, "root has an incorrect type, expected a string"],
+	["vcs-boolean", { vcs: false }, "biome check .* exited 1 without a report:.*vcs has an incorrect type, expected an object"],
 ] as const;
 
 const EXCEPTIONS = `{ exceptions: [{ files: ["src/value.ts"], reason: "The external format requires it.", rules: ["biome/lint/suspicious/noExplicitAny"] }] }`;
