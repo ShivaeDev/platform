@@ -4,9 +4,10 @@ import { Migrator } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Jobs as JobsModule } from "@shivaedev/admin/Jobs.ts";
 import { JobsRow } from "@shivaedev/admin/jobs/Row.ts";
-import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
+import { AppQueues } from "@shivaedev/admin/server/AppQueues.ts";
 import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { Detail } from "@shivaedev/admin/server/jobsReads.ts";
+import { RegisteredQueues } from "@shivaedev/admin/server/RegisteredQueues.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -72,7 +73,7 @@ export const registeredJobs = jobsRedaction.trait(
 						Effect.flatMap((job) => Effect.fail(Option.getOrThrow(job))),
 					),
 			}),
-		).pipe(Layer.provide(pgBossQueues(Jobs, Mail).pipe(Layer.provide(Layer.succeedContext(context)))));
+		).pipe(Layer.provide(RegisteredQueues.layer.pipe(Layer.provide(Layer.succeedContext(Context.add(context, AppQueues, [Mail]))))));
 		state.build = () =>
 			appHost({
 				config: state.config,

@@ -175,16 +175,6 @@ const ImportBook = defineQueue({
 
 `localConcurrency` is how many batches run side by side in one process, one unless you set it.
 
-The handler's second argument knows how much time is left, for a request that must not outlast the job:
-
-```ts
-export const importBook = ImportBook.handle(({ bookId }, job) =>
-	Effect.gen(function* () {
-		yield* download(bookId).pipe(Effect.timeout(yield* job.remainingBudget));
-	}),
-);
-```
-
 ## Rename, remove or change a queue
 
 Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:
@@ -225,14 +215,7 @@ export const SendWelcome = defineQueue({
 });
 ```
 
-The page shows the queues and schedules you give it, so add each new one there:
-
-```ts
-import { Layer } from "effect";
-import { pgBossQueues } from "@shivaedev/admin/server/adapters/pgBossQueues.ts";
-
-export const shownQueues = pgBossQueues(Jobs, SendWelcome, RemoveDrafts).pipe(Layer.provideMerge(Jobs.layer({ jobs: [] })));
-```
+The page shows every queue and schedule that a server registration lists under `queues`, and `jobModule` fills that list for you.
 
 To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 

@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 import { RpcGroup } from "effect/rpc";
 import type { Migrator } from "effect/sql";
+import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
 import type { ChecksPermission } from "@shivaedev/admin/page.ts";
 import { type AdminHandlers, type AdminModule, adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
@@ -44,7 +45,7 @@ type Groups<TModules extends readonly AppModule[]> = Extract<
 type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly AdminModule[]>[number];
 type Handlers<TModules extends readonly AppModule[]> =
 	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | AdminHandlers<Served<TModules>>;
-type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly { readonly name: string }[]>[number];
+type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly JobsEntry[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
 type RequestLayer<TModule> = TModule extends { readonly requestServices: infer TLayer extends Layer.Any } ? TLayer : never;
 type RequestServices<TModules extends readonly AppModule[]> = RequestLayer<TModules[number]>;
@@ -93,7 +94,7 @@ export function appModules(
 ): Effect.Effect<
 	{
 		readonly workers: ModuleLayer;
-		readonly queues: readonly { readonly name: string }[];
+		readonly queues: readonly JobsEntry[];
 		readonly group: RpcGroup.Any;
 		readonly handlers: ModuleLayer;
 		readonly migrations: MigrationOptions<unknown, unknown>;

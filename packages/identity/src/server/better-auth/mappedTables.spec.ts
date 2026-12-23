@@ -52,3 +52,18 @@ mappedApp.it(
 		]);
 	},
 );
+
+mappedApp.it(
+	"the owner of an app with its own table and column names sees who is signed in and ends one session",
+	[signedInAs({ bob: "member", owner: "owner" })],
+	function* ({ listsSessions, profile, revokes }) {
+		const owner = { cookie: "owner" };
+		const times = { expiresAt: "2026-11-04T13:00:00.000Z", lastActivityAt: "2026-11-04T12:00:00.000Z", startedAt: "2026-11-04T12:00:00.000Z" };
+		expect(yield* listsSessions(owner)).toContainEqual({ ...times, id: "bob", user: { email: "bob@example.test", id: "bob", name: "bob" } });
+		yield* outcomes([
+			["bob's session", () => revokes(owner, "bob"), "ended"],
+			["bob's next request", () => profile({ cookie: "bob" }), "failed with unauthorized"],
+			["the owner's", () => profile(owner), "owner's profile"],
+		]);
+	},
+);

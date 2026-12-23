@@ -9,6 +9,7 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { Access } from "#test/Access.ts";
 import { AdminShell } from "#test/AdminShell.tsx";
 import { homeModule } from "#test/homeModule.tsx";
@@ -17,8 +18,9 @@ import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
+const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h1>Every job</h1> }));
 const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }));
-const adminModule = adminApp({ screens: [usersScreen, tasksScreen], shell: AdminShell });
+const adminModule = adminApp({ screens: [usersScreen, tasksScreen, jobsScreen], shell: AdminShell });
 
 interface Visit {
 	readonly history: RouterHistory;

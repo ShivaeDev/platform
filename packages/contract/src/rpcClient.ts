@@ -61,7 +61,7 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		const { connection, reflection } = yield* ConnectionScope;
 		const wait = Effect.suspend(() => (connection.isReady() ? Effect.void : activity.hold(connection.wait)));
 		const native = yield* RpcClient.make(group, { flatten: true });
-		const observed = observeClient(native, { reopened: connection.reopened, wait });
+		const observed = observeClient(native, { ...connection, wait });
 		// Only the shared socket proves a command reaches the host that holds its streams; any other protocol syncs after the reply.
 		reflections.set(observed, { piggyback: options.protocol === undefined, reflection });
 		yield* catchUp(reflection, native, wait, activity);

@@ -5,6 +5,8 @@ import { LIST, LISTED } from "#test/developmentFiles.ts";
 
 const HOST = { client: "without starred", database: "prepared: 0001_notes.ts", greeting: "hello", label: "application" };
 const FAILED = 1;
+const KEEPS_FIRST_VERSION =
+	"changed after it was applied, and the database keeps its first version. Write the change as a new migration, or stop pnpm dev and run pnpm db:setup --fresh, which deletes the data in your local database.";
 const MIGRATIONS = "src/modules/notes/server/migrations";
 
 developmentApp.it(
@@ -56,6 +58,30 @@ developmentApp.it(
 		yield* outcomes([
 			["the server", () => hostStarts(), { ...migrated, database: "prepared: 0001_notes.ts,0002_starred.ts,0003_colour.ts" }],
 			["starts", () => serverStarts(), 3],
+		]);
+	},
+);
+
+developmentApp.it(
+	"a migration saved again after it was applied says that the database keeps its first version, and one that is not applied yet says nothing",
+	[],
+	function* ({ hostStarts, saves, start, untilPrinted, warnings }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "broken\n" });
+		yield* untilPrinted("src/server/migrate.ts failed");
+		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "export default undefined;\n" });
+		yield* hostStarts();
+		expect(yield* warnings()).toStrictEqual([]);
+
+		yield* saves({ [`${MIGRATIONS}/0002_colour.ts`]: "export default null;\n" });
+		yield* hostStarts();
+		yield* saves({ [`${MIGRATIONS}/0001_notes.ts`]: "export default null;\n" });
+		yield* hostStarts();
+		expect(yield* warnings()).toStrictEqual([
+			`${MIGRATIONS}/0002_colour.ts ${KEEPS_FIRST_VERSION}`,
+			`${MIGRATIONS}/0001_notes.ts ${KEEPS_FIRST_VERSION}`,
 		]);
 	},
 );

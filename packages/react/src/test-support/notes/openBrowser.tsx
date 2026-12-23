@@ -116,6 +116,15 @@ const openTab = Effect.fnUntraced(function* (
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
+	const reconnects = Effect.suspend(() => {
+		const wire = screenDriver({
+			act: reactAct,
+			pending: Stream.map(SubscriptionRef.changes(connected), (up) => !(up && connection.made > 1)),
+			root: view.container,
+			tell,
+		});
+		return Effect.andThen(wire.settle(), becomes("live"));
+	});
 	return {
 		becomes,
 		driver,
@@ -123,6 +132,7 @@ const openTab = Effect.fnUntraced(function* (
 		forgetsLeftPages: work.forgetsLeftPages,
 		history,
 		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		reconnects,
 		sent,
 		view,
 	};

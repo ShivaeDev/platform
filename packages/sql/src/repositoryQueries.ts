@@ -60,7 +60,7 @@ export function makeQueries<TModel extends Model.Any>(
 		function count(query?: Pick<FindMany<TModel, Key<TModel>>, "where">): ReturnType<Queries<TModel>["count"]>;
 		function count(query: Pick<FindMany<TModel, Key<TModel>>, "where"> = {}): Effect.Effect<number, SqlError | Schema.SchemaError, unknown> {
 			return Effect.gen(function* () {
-				const predicate = yield* where(query.where, true, true);
+				const predicate = yield* where(query.where);
 				yield* options.recordRead(query.where);
 				const rows = yield* sql`select cast(count(*) as text) as count from ${sql(options.tableName)} where ${predicate}`;
 				const [result] = yield* Schema.decodeUnknownEffect(CountResult)(rows);
@@ -79,7 +79,7 @@ export function makeQueries<TModel extends Model.Any>(
 			return Effect.gen(function* () {
 				const keys = query.select ?? Object.keys(model.fields);
 				yield* Effect.forEach(keys, fieldAt);
-				const predicate = yield* where(query.where, true, true);
+				const predicate = yield* where(query.where);
 				const order = yield* orderClause(query.orderBy);
 				const limit = yield* limitClause(query.limit);
 				yield* options.recordRead(query.where);

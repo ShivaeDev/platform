@@ -64,7 +64,6 @@ export const opensAddress = Effect.fnUntraced(function* (engine: JobsEngine, nam
 			protocol: browser.protocol,
 			roleNames: {},
 			session: yield* sessionIn(browser),
-			sessionId: "",
 			signOut: Effect.void,
 			tell: () => undefined,
 		},

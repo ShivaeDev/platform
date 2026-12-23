@@ -161,7 +161,7 @@ application.it(
 );
 
 application.it(
-	"create-app formats the app and prunes its baseline before the first commit, and when Quality's hook refuses that commit it names the failed command and where the files are",
+	"create-app formats the app before the first commit, and when Quality's hook refuses that commit it names the failed command and where the files are",
 	[qualityGateExits(7), installedPackageManager],
 	function* ({ answer, commits, createApp, qualityCalls, qualityGateSaw }) {
 		yield* createApp("my-app");
@@ -172,7 +172,7 @@ application.it(
 				() => answer(),
 				"create-app: git commit -m 'Initialize a generated app' failed (exit 1). The generated files remain in <workspace>/my-app.",
 			],
-			["Quality calls in order", () => qualityCalls(), ["pnpm run format", "pnpm baseline prune", "quality hooks pre-commit"]],
+			["Quality calls in order", () => qualityCalls(), ["pnpm run format", "quality hooks pre-commit"]],
 			["commits", () => commits(), []],
 			["the hook saw staged", () => qualityGateSaw(), expect.arrayContaining(["package.json", "pnpm-lock.yaml", "src/server/server.ts"])],
 		]);

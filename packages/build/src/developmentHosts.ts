@@ -1,10 +1,11 @@
-import { Config, Effect, Exit, Latch, Option, Queue, Scope, Stream } from "effect";
+import { Config, Effect, Exit, Latch, Option, Path, Queue, Scope, Stream } from "effect";
 import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { nodeProgram } from "#adapters/nodeProgram.ts";
 import { viteDevelopment } from "#adapters/viteDevelopment.ts";
 import { BuildFailure } from "#BuildFailure.ts";
 import { LISTENING } from "#listening.ts";
+import { migrationLedger } from "#migrationLedger.ts";
 import { sourceConditions } from "#sourceConditions.ts";
 
 export interface DevelopmentOptions {
@@ -16,6 +17,10 @@ export interface DevelopmentOptions {
 
 const MIGRATION = /[\\/]migrations[\\/][^\\/]+$/u;
 const REPORTER = `${import.meta.resolve("#adapters/reportResolved.ts")}?runner=${nodeProgram.pid}`;
+
+function editedMigration(file: string) {
+	return `${file} changed after it was applied, and the database keeps its first version. Write the change as a new migration, or stop pnpm dev and run pnpm db:setup --fresh, which deletes the data in your local database.`;
+}
 
 export const development = Effect.fn("Build.development")(function* ({ migrate, server, setup, worker }: DevelopmentOptions) {
 	const compileCache = yield* Config.String("NODE_COMPILE_CACHE").pipe(Config.withDefault(nodeProgram.compileCache), Effect.orDie);
@@ -68,10 +73,13 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 		yield* Effect.forEach(worker === undefined ? [server] : [server, worker], start, { discard: true }).pipe(Scope.provide(hosts));
 	});
 
+	const path = yield* Path.Path;
+	const ledger = migrationLedger();
 	const waiting = new Set<string>();
 	const collect = Effect.fnUntraced(function* () {
-		for (const file of yield* Queue.clear(vite.saved)) {
-			waiting.add(file);
+		for (const save of yield* Queue.clear(vite.saved)) {
+			waiting.add(save.file);
+			ledger.save(save);
 		}
 		const rounds = yield* vite.settled;
 		for (const file of rounds?.changed ?? []) {
@@ -85,9 +93,13 @@ export const development = Effect.fn("Build.development")(function* ({ migrate, 
 		if (!(yield* collect())) {
 			return;
 		}
+		yield* Effect.forEach(ledger.takeEdited(), (file) => Effect.logWarning(editedMigration(path.relative(path.resolve(), file))));
 		const migrates = down || [...waiting].some((file) => MIGRATION.test(file));
-		if (migrates && !(yield* succeeds(migrate))) {
-			return yield* Effect.logError(`${migrate} failed, so the app was not restarted. Save a change to try again.`);
+		if (migrates && migrate !== undefined) {
+			if (!(yield* succeeds(migrate))) {
+				return yield* Effect.logError(`${migrate} failed, so the app was not restarted. Save a change to try again.`);
+			}
+			ledger.applied();
 		}
 		if (!(yield* collect())) {
 			return;
