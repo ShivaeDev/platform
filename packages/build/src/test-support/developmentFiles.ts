@@ -1,0 +1,50 @@
+import { NOTES_PROJECT } from "#test/notesProject.ts";
+
+export const LIST = "src/modules/notes/list.ts";
+export const LISTED = NOTES_PROJECT[LIST] ?? "";
+
+function hostFile(kind: "server" | "worker") {
+	return `import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { getCompileCacheDir } from "node:module";
+import { label } from "#runtime";
+import { greeting } from "#server/greeting.ts";
+import "#modules/notes/list.ts";
+const client = readFileSync("src/generated/modules/notes/notes.ts", "utf8").includes("archived") ? "with archived" : "without archived";
+const database = existsSync("database.txt") ? readFileSync("database.txt", "utf8") : "";
+writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none");
+console.log("APP_READY=" + JSON.stringify({ client, database, greeting, kind: "${kind}", label, pid: process.pid }));
+setInterval(() => {}, 1 << 30);
+`;
+}
+
+// An application whose database is a file: its migration appends the name of each file in the migrations folder, unless one is broken.
+export const DEVELOPMENT_FILES: Readonly<Record<string, string>> = {
+	...NOTES_PROJECT,
+	"package.json": JSON.stringify({
+		imports: { "#*": "./src/*", "#runtime": { application: "./src/selected.ts", default: "./src/unselected.ts" } },
+		type: "module",
+	}),
+	"runner.ts": `import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
+const [worker] = process.argv.slice(2);
+runDevelopment({ conditions: ["@shivaedev/source", "application"], migrate: "src/server/migrate.ts", server: "src/server/server.ts", setup: "src/server/setup.ts", worker });
+`,
+	"src/modules/notes/server/migrations/0001_notes.ts": "export default undefined;\n",
+	"src/selected.ts": 'export const label = "application";\n',
+	"src/server/greeting.ts": 'export const greeting = "hello";\n',
+	"src/server/migrate.ts": `import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+const files = readdirSync("src/modules/notes/server/migrations").sort();
+const broken = files.find((file) => readFileSync("src/modules/notes/server/migrations/" + file, "utf8").includes("broken"));
+if (broken !== undefined) {
+	console.error("The migration " + broken + " is broken");
+	process.exit(1);
+}
+writeFileSync("database.txt", readFileSync("prepared.txt", "utf8") + files.join());
+`,
+	"src/server/server.ts": hostFile("server"),
+	"src/server/setup.ts": 'import { writeFileSync } from "node:fs";\nwriteFileSync("prepared.txt", "prepared: ");\n',
+	"src/server/worker.ts": hostFile("worker"),
+	"src/unselected.ts": 'throw new Error("Development did not forward application conditions");\n',
+	"vite.config.ts": `import { buildPlugin } from "@shivaedev/build/adapters/buildPlugin.ts";
+export default { plugins: [buildPlugin()], server: { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 0), strictPort: true } };
+`,
+};

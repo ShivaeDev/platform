@@ -1,0 +1,120 @@
+import { createServer } from "node:http";
+import { dirname, join, relative } from "node:path";
+import process from "node:process";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem, Queue, Schema, Stream } from "effect";
+import { startCommand } from "@shivaedev/command/runCommand.ts";
+import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { DEVELOPMENT_FILES } from "#test/developmentFiles.ts";
+import { emptyProject, writeFiles } from "#test/fixtureProject.ts";
+
+type Runner = Effect.Success<ReturnType<typeof startCommand>>;
+const READY = "APP_READY=";
+const Started = Schema.fromJsonString(
+	Schema.Struct({
+		client: Schema.String,
+		database: Schema.String,
+		greeting: Schema.String,
+		kind: Schema.Literals(["server", "worker"]),
+		label: Schema.String,
+		pid: Schema.Number,
+	}),
+);
+
+function isRunning(pid: number) {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export const developmentApp = storyKit({
+	clock: "test",
+	*create() {
+		const root = yield* emptyProject();
+		yield* writeFiles(root, DEVELOPMENT_FILES);
+		const runner: { child?: Runner } = {};
+		const started: (typeof Started.Type)[] = [];
+		const ready = yield* Queue.unbounded<typeof Started.Type>();
+		const printed = yield* Queue.unbounded<string>();
+		const lines: string[] = [];
+		return { lines, printed, ready, root, runner, started };
+	},
+	inspect: ({ lines, started }) => ({ lines, started }),
+	layer: NodeServices.layer,
+	name: "development application",
+	stages: [],
+	verbs: (state, story) => {
+		const run = Effect.fnUntraced(function* (worker: boolean, env: Readonly<Record<string, string>>) {
+			const args = ["--conditions=@shivaedev/source", "runner.ts", ...(worker ? ["src/server/worker.ts"] : [])];
+			const child = yield* startCommand(process.execPath, args, {
+				cwd: state.root,
+				// Vitest turns the compile cache off for its children when it measures coverage; a developer's shell does not.
+				env: { "NODE_COMPILE_CACHE": undefined, "NODE_DISABLE_COMPILE_CACHE": undefined, "TMPDIR": state.root, ...env },
+				extendEnv: true,
+			});
+			state.runner.child = child;
+			yield* Stream.merge(child.stdout, child.stderr).pipe(
+				Stream.runForEach((line) =>
+					Effect.gen(function* () {
+						if (!line.startsWith(READY)) {
+							state.lines.push(line);
+							yield* Queue.offer(state.printed, line);
+							return;
+						}
+						const host = yield* Schema.decodeEffect(Started)(line.slice(READY.length));
+						state.started.push(host);
+						yield* Queue.offer(state.ready, host);
+					}),
+				),
+				Effect.forkScoped,
+			);
+			return child;
+		});
+		const running = Effect.sync(() =>
+			state.started
+				.filter(({ pid }) => isRunning(pid))
+				.map(({ kind }) => kind)
+				.toSorted(),
+		);
+		return {
+			compiledCodeFolders: Effect.fn("DevelopmentStory.compiledCodeFolders")(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				return yield* Effect.forEach(["server", "worker"], (kind) =>
+					Effect.map(
+						fs.readFileString(join(state.root, `${kind}.cache`)),
+						(folder) => `${kind}: ${folder === "none" ? folder : relative(state.root, dirname(folder))}`,
+					),
+				);
+			}),
+			developerStops: Effect.fn("DevelopmentStory.developerStops")(function* () {
+				story.tell("the developer presses Ctrl-C");
+				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;
+			}),
+			hostStarts: Effect.fn("DevelopmentStory.hostStarts")(function* () {
+				const { client, database, greeting, label } = yield* Queue.take(state.ready);
+				return { client, database, greeting, label };
+			}),
+			portIsTaken: Effect.fn("DevelopmentStory.portIsTaken")(function* () {
+				story.tell("the developer starts the app while another program has the port of its dev server");
+				const taken = yield* loopbackServer(createServer());
+				const child = yield* run(true, { "WEB_PORT": new URL(taken).port });
+				return yield* child.exitCode;
+			}),
+			runningHosts: () => running,
+			saves: (files: Readonly<Record<string, string>>) => {
+				story.tell(`the developer saves ${Object.keys(files).join(" and ")}`);
+				return writeFiles(state.root, files);
+			},
+			serverStarts: () => Effect.sync(() => state.started.filter(({ kind }) => kind === "server").length),
+			start: Effect.fn("DevelopmentStory.start")(function* ({ worker }: { readonly worker: boolean }) {
+				story.tell(`the developer starts an app ${worker ? "with" : "without"} a worker`);
+				yield* run(worker, {});
+			}),
+			untilPrinted: (words: string) => Effect.asVoid(Effect.repeat(Queue.take(state.printed), { until: (line) => line.includes(words) })),
+		};
+	},
+});

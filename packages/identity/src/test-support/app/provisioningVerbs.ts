@@ -1,6 +1,7 @@
 import { ConfigProvider, Effect, Option, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { Identity, SessionUser } from "#identity.ts";
@@ -63,7 +64,9 @@ export function provisioningVerbs({ accounts, settings }: State, { named }: Call
 				password: Redacted.make(password),
 				role,
 			}));
-			const answer = yield* command(Effect.as(defineSeed(auth, { run, users }), "seeded"), env);
+			// A developer's shell names no NODE_ENV, while Vitest does.
+			const seed = Effect.provideService(defineSeed(auth, { run, users }), ProcessConfigProvider, ConfigProvider.fromEnvRecord({}));
+			const answer = yield* command(Effect.as(seed, "seeded"), env);
 			return { answer, ran };
 		}),
 	};

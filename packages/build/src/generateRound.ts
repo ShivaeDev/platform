@@ -13,6 +13,9 @@ export interface GenerateRound {
 	readonly refusal: Option.Option<string>;
 }
 
+// What the rounds since the last question rewrote, and whether the newest one refused a module.
+export type SettledRounds = Pick<GenerateRound, "changed" | "refusal">;
+
 const roundOf = Effect.fn("Build.roundOf")(function* (root: string, report: GenerateReport, refusal: Option.Option<string>) {
 	const path = yield* Path.Path;
 	const files = [...report.modules, ...report.lists];
@@ -48,10 +51,17 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 	const sources = `${path.join(root, "src")}${path.sep}`;
 	const generated = yield* generatedFolder(root);
 	const last = yield* Ref.make({ awaitsFile: false, inputs: new Set<string>() });
+	const unseen = yield* Ref.make<SettledRounds>({ changed: [], refusal: Option.none() });
 	const serial = yield* Semaphore.make(1);
 	const run = serial.withPermits(1)(
-		Effect.tap(generateRound(root), (round) => Ref.set(last, { awaitsFile: round.awaitsFile, inputs: new Set(round.inputs) })),
+		Effect.tap(generateRound(root), (round) =>
+			Effect.andThen(
+				Ref.set(last, { awaitsFile: round.awaitsFile, inputs: new Set(round.inputs) }),
+				Ref.update(unseen, (before) => ({ changed: [...before.changed, ...round.changed], refusal: round.refusal })),
+			),
+		),
 	);
+	const settled = serial.withPermits(1)(Ref.getAndUpdate(unseen, ({ refusal }) => ({ changed: [], refusal })));
 	const mayAdd = Effect.fn("Build.mayAdd")(function* (file: string) {
 		if (!file.startsWith(sources) || file.startsWith(generated)) {
 			return false;
@@ -69,7 +79,7 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 		const known = (yield* Ref.get(last)).inputs.has(real);
 		return known || (yield* mayAdd(real)) ? Option.some(yield* run) : Option.none<GenerateRound>();
 	});
-	return { changed, run, sources: path.join(root, "src") };
+	return { changed, run, settled, sources: path.join(root, "src") };
 });
 
 export type WatchedGeneration = Effect.Success<ReturnType<typeof watchedGeneration>>;

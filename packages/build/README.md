@@ -80,6 +80,27 @@ src/generated/*
 !src/generated/README.md
 ```
 
+## Develop
+
+One command prepares the databases, migrates them and runs the server, the worker and Vite. Name your files in `src/server/dev.ts`, and start it as your `dev` script with `node --env-file-if-exists=.env.local src/server/dev.ts`:
+
+```ts
+import { runDevelopment } from "@shivaedev/build/adapters/development.ts";
+
+runDevelopment({
+	migrate: "src/server/migrate.ts",
+	server: "src/server/server.ts",
+	setup: "src/server/setup-database.ts",
+	worker: "src/server/worker.ts",
+});
+```
+
+Only `server` is required. Then save, and look at the page:
+
+- **A file that the server or the worker loads** restarts both, once, after the client is generated.
+- **A file in a `migrations` folder** is applied first. If the migration fails, its message is in the terminal and the app keeps running as it was. Repair the file and save.
+- **A server or worker that ends on a mistake** starts again with your next save.
+
 ## Add an operation
 
 1. Write it in a file of its own, under the module's `server/` folder.
@@ -93,7 +114,7 @@ src/generated/*
    export const Notes = defineModule({ name: "notes", operations: [List], wire: notesWire });
    ```
 
-3. Save. The dev server writes the client again and reloads the page.
+3. Save. `pnpm dev` writes the client again, restarts the server and reloads the page.
 
 The generated file has the path of the module file: `src/modules/notes/Notes.ts` becomes `src/generated/modules/notes/Notes.ts`. The wire is named after the module's `name`, so `notes` gives `notesWire`.
 
