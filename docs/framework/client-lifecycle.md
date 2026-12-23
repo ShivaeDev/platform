@@ -23,7 +23,7 @@ An offline write queue needs its own account partition, session ownership and lo
 
 ## `SessionBoundary` owns the generation
 
-An application mounts its session and routes with `SessionApp` from `@shivaedev/react/client/SessionApp.ts`, as [start the app](../../packages/react/README.md#start-the-app) describes. It hands over its client app, auth actions, current session, `recheck` and `persist`:
+An application mounts its session and routes with `SessionApp` from `@shivaedev/react/client/SessionApp.ts`, as [start the app](../../packages/react/README.md#start-the-app) describes. It hands over its client app, auth actions, the `authSession` and `persist`:
 
 ```tsx
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -32,7 +32,7 @@ import { modules } from "#generated/client/modules.ts";
 
 const app = clientApp(modules);
 
-<SessionApp app={app} auth={auth.actions} persist={deviceStorage} recheck={auth.session.refresh} session={session} shell={Shell} />;
+<SessionApp app={app} auth={auth.actions} persist={deviceStorage} session={auth.session} shell={Shell} />;
 ```
 
 `SessionApp` renders the transition below, `SessionBoundary` from `@shivaedev/react/client/sessionBoundary.ts`, with the app's `connect` and `warm`, and identifies each generation by `session.user.id`. A host without a router renders the boundary itself. The auth owner supplies the current session (or `undefined` while signed out or unresolved), an opaque `identify` key and `recheck`. The application's `connect`, which builds the session's client, and `warm` come from `clientApp` over its [client modules](../../packages/react/README.md#a-page-and-its-address) and spread into the boundary:
@@ -88,7 +88,7 @@ The application implements `onAppResume` and its session read `readStoredSession
 
 Within an unchanged session, the query hook exposes native `AsyncResult` state: previous successful data remains available alongside a refresh error. The draft stays mounted, so unsaved edits survive. A user-triggered refresh retries the read; a successful retry clears the error without discarding edits.
 
-`Unauthorized` does not erase the last successful query value automatically. Inside a `SessionBoundary` it asks the auth owner to re-check; once that owner decides the session has expired or ended, it changes the boundary's session. A retained value is useful during transient refresh failure; it is not permission to keep an expired authenticated screen visible. The starter's [App](../../examples/starter/src/client/App.tsx) supplies its `authSession`'s refresh as `recheck`.
+`Unauthorized` does not erase the last successful query value automatically. Inside a `SessionBoundary` it asks the auth owner to re-check; once that owner decides the session has expired or ended, it changes the boundary's session. A retained value is useful during transient refresh failure; it is not permission to keep an expired authenticated screen visible. The starter's [App](../../examples/starter/src/client/App.tsx) hands `SessionApp` its `authSession`, whose refresh is that `recheck`.
 
 ## Query retention
 
