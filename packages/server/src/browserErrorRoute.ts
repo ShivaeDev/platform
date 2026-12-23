@@ -5,7 +5,7 @@ import * as ProblemDetails from "effect/http/ProblemDetails";
 import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
-import { BadRequest, isAuthUnavailable, isForbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
@@ -17,18 +17,12 @@ const BrowserErrorReport = Schema.Struct({
 	url: Schema.String,
 });
 
-export interface BrowserErrorOptions {
-	readonly includeUserId?: boolean;
-	readonly log?: boolean;
-	readonly requireSession?: boolean;
-}
-
 class BrowserError extends Error {
 	override readonly name = "BrowserError";
 	override readonly [ErrorReporter.severity] = "Error";
 }
 
-const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions, userId?: string) {
+const receiveReport = Effect.fnUntraced(function* (userId: string | undefined) {
 	const parsed = yield* HttpServerRequest.schemaBodyJson(BrowserErrorReport).pipe(
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kibibytes(16)),
 		Effect.option,
@@ -44,12 +38,7 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 	if (userId !== undefined) {
 		yield* Effect.annotateCurrentSpan("user.id", userId);
 	}
-	yield* Effect.gen(function* () {
-		yield* ErrorReporter.report(cause);
-		if (options.log) {
-			yield* Effect.logError("Browser error", cause);
-		}
-	}).pipe(
+	yield* Effect.andThen(ErrorReporter.report(cause), Effect.logError("Browser error", cause)).pipe(
 		Effect.annotateLogs({
 			"browser.kind": parsed.value.kind,
 			"url.full": maskedAddress(parsed.value.url),
@@ -59,43 +48,27 @@ const receiveReport = Effect.fnUntraced(function* (options: BrowserErrorOptions,
 	return HttpServerResponse.empty({ status: HttpStatus.fromLiteral("Accepted") });
 });
 
-export function browserErrorRoute(options: BrowserErrorOptions = {}) {
-	return HttpRouter.use((router) =>
-		Effect.gen(function* () {
-			const policy = yield* Effect.serviceOption(SessionPolicy);
-			const receiveForSession = Effect.fnUntraced(function* () {
-				if (!(options.requireSession || options.includeUserId)) {
-					return yield* receiveReport(options);
-				}
-				const request = yield* HttpServerRequest.HttpServerRequest;
-				const session = yield* Option.match(policy, {
-					onNone: () => Effect.succeed(Option.none()),
-					onSome: (configured) => resolveSession(request.headers, "$browserError").pipe(Effect.provideService(SessionPolicy, configured)),
-				});
-				if (options.requireSession && Option.isNone(session)) {
-					return ProblemDetails.toResponse(problemDetails(new Unauthorized({ message: "Sign in to report browser errors" })));
-				}
-				return yield* receiveReport(
-					options,
-					options.includeUserId ? Option.getOrUndefined(Option.map(session, (current) => current.user.id)) : undefined,
-				);
-			});
+// The sign-in page breaks too, so a report needs no session.
+const reporter = Effect.fnUntraced(function* (policy: Option.Option<SessionPolicy["Service"]>) {
+	if (Option.isNone(policy)) {
+		return undefined;
+	}
+	const { headers } = yield* HttpServerRequest.HttpServerRequest;
+	const session = yield* resolveSession(headers, "$browserError").pipe(Effect.provideService(SessionPolicy, policy.value));
+	return Option.getOrUndefined(session)?.user.id;
+});
 
-			const admission = yield* browserAdmission("errors", 20);
-			yield* router.add(
-				"POST",
-				"/_platform/errors",
-				Effect.gen(function* () {
-					const refusal = yield* admission;
-					if (Option.isSome(refusal)) {
-						return refusal.value;
-					}
-					return yield* receiveForSession();
-				}).pipe(
-					Effect.catchIf(isAuthUnavailable, (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error)))),
-					Effect.catchIf(isForbidden, (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error)))),
-				),
-			);
-		}),
-	).pipe(Layer.provide(browserRateLimiter));
-}
+export const browserErrorRoute = HttpRouter.use((router) =>
+	Effect.gen(function* () {
+		const policy = yield* Effect.serviceOption(SessionPolicy);
+		const admission = yield* browserAdmission("errors", 20);
+		yield* router.add(
+			"POST",
+			"/_platform/errors",
+			Effect.gen(function* () {
+				const refusal = yield* admission;
+				return Option.isSome(refusal) ? refusal.value : yield* receiveReport(yield* reporter(policy));
+			}).pipe(Effect.catchTag(["AuthUnavailable", "Forbidden"], (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
+		);
+	}),
+).pipe(Layer.provide(browserRateLimiter));

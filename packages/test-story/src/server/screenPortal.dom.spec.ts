@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { refusalOf } from "#test/attempt.ts";
 import { portalScreen } from "#test/portalScreen.tsx";
@@ -24,3 +25,9 @@ portalScreen.it(
 		]);
 	},
 );
+
+portalScreen.it("she undoes what a notice at the end of the page tells her", [], function* ({ click, text }) {
+	yield* click({ name: "Undo", role: "button" });
+
+	expect(text("[aria-live] > p")).toBe("The news is back");
+});

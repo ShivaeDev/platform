@@ -34,7 +34,7 @@ export function rejection(id: number) {
 }
 
 export function shownAlerts({ container }: OpenPage) {
-	return texts(container, '[role="alert"]');
+	return texts(container.ownerDocument.body, '[role="alert"]');
 }
 
 export function shownFigures({ container }: OpenPage, section: "Jobs health" | "Queue counts") {

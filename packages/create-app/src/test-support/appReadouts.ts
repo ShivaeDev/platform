@@ -1,15 +1,21 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
+import * as Yaml from "effect/encoding/Yaml";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
 
 const decodeManifest = Schema.decodeUnknownSync(
 	Schema.fromJsonString(
 		Schema.Struct({
 			dependencies: Schema.Record(Schema.String, Schema.String),
+			devDependencies: Schema.Record(Schema.String, Schema.String),
 			name: Schema.String,
 		}),
 	),
+);
+const Pins = Schema.Record(Schema.String, Schema.String);
+const decodeWorkspace = Schema.decodeUnknownSync(
+	Schema.Struct({ catalog: Pins, catalogs: Schema.Struct({ framework: Schema.NullOr(Pins) }), overrides: Pins }),
 );
 const decodeRecord = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)));
 
@@ -32,6 +38,9 @@ export function appReadouts(target: () => string) {
 		const file = join(target(), path);
 		return existsSync(file) ? readFileSync(file, "utf8") : "missing";
 	}
+	function workspace() {
+		return decodeWorkspace(Result.getOrThrow(Yaml.parse(read("pnpm-workspace.yaml"))));
+	}
 	function ownRepository() {
 		return existsSync(join(target(), ".git"));
 	}
@@ -50,6 +59,7 @@ export function appReadouts(target: () => string) {
 		exists: (path: string) => Effect.sync(() => existsSync(join(target(), path))),
 		file: (path: string) => Effect.sync(() => read(path)),
 		fileLines: (path: string, count: number) => Effect.sync(() => read(path).split("\n").slice(0, count)),
+		frameworkPins: () => Effect.sync(() => workspace().catalogs.framework ?? {}),
 		generationRecord: () => Effect.sync(() => decodeRecord(read(".create-app.json"))),
 		gitStates: (...paths: readonly string[]) =>
 			Effect.map(
@@ -59,5 +69,15 @@ export function appReadouts(target: () => string) {
 		manifestFields: () => Effect.sync(() => Object.keys(decodeRecord(read("package.json")))),
 		packageName: () => Effect.sync(() => decodeManifest(read("package.json")).name),
 		uncommittedChanges: () => Effect.suspend(() => gitLines(target(), ["status", "--porcelain"])),
+		unusedPins: () =>
+			Effect.sync(() => {
+				const { catalog, catalogs, overrides } = workspace();
+				const { dependencies, devDependencies } = decodeManifest(read("package.json"));
+				const used = new Set(Object.entries({ ...overrides, ...dependencies, ...devDependencies }).map(([name, version]) => `${name} ${version}`));
+				return [
+					...Object.keys(catalog).filter((name) => !used.has(`${name} catalog:`)),
+					...Object.keys(catalogs.framework ?? {}).filter((name) => !used.has(`${name} catalog:framework`)),
+				];
+			}),
 	};
 }

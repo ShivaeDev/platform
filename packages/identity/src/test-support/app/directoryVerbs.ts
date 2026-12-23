@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Option, Predicate, Stream } from "effect";
+import { Deferred, Effect, Fiber, Option, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { readKeys } from "@shivaedev/changes/keys.ts";
@@ -97,13 +97,8 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 		profileReads: () => Effect.sync(() => host.lookups.profiles.map((ids) => ids.map(named))),
 		profilesOf: Effect.fnUntraced(function* (...names: string[]) {
 			tell(`the app looks up the profiles of ${names.join(", ") || "nobody"}`);
-			const answer = yield* host.profilesOf(names.map(idOf)).pipe(
-				Effect.map((profiles) => profiles.map((profile) => ({ ...profile, id: named(profile.id) }))),
-				Effect.result,
-			);
-			return answer._tag === "Success"
-				? answer.success
-				: { cause: Predicate.hasProperty(answer.failure, "cause") ? answer.failure.cause : undefined, failure: String(answer.failure) };
+			const profiles = yield* host.profilesOf(names.map(idOf));
+			return profiles.map((profile) => ({ ...profile, id: named(profile.id) }));
 		}),
 		renames: (name: string, to: string, image: string) => {
 			tell(`${name} changes the name to ${to} and the image to ${image}`);

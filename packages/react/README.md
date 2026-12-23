@@ -103,6 +103,7 @@ function DeleteNote({
 - `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
 A notice can offer an action, such as Undo:
 
@@ -199,7 +200,7 @@ const create = useCreate(client.addLine, { fields: LineFields, initialValues: { 
 
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
-**Her input has to survive a reload.** Pass [`persistedDraft`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads).
+**Her input has to survive a reload.** Pass [`persistedDraft: { key }`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads). `SessionBoundary` keeps it in the browser for the signed-in person and removes it at sign-out, when the session has ended and when somebody else signs in. A desktop app that stores drafts elsewhere merges a `DraftStorageProvider` Layer into `persist`.
 
 ## Say what went wrong
 
@@ -253,6 +254,8 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 
 `failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"` or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
 
+The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
+
 ## A page and its address
 
 A module says which pages it has. The routes are TanStack Router's own:
@@ -278,7 +281,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
@@ -356,7 +359,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. The auth client takes it as its `baseURL`. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 
@@ -405,7 +408,7 @@ function DarkButton() {
 
 ## Time on screen
 
-Each of these is in a file of its name in `@shivaedev/react/client/`:
+Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
 - `useNow(60_000)` returns the time in milliseconds and renders again every minute, for "5 minutes ago".
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.

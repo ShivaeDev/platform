@@ -3,23 +3,9 @@ import { isLight } from "#projects/color.ts";
 import type { ProjectPart } from "#projects/Part.ts";
 import { plist } from "#projects/plist.ts";
 
-const SCENES = {
-	"UIApplicationSupportsMultipleScenes": false,
-	"UISceneConfigurations": {
-		"UIWindowSceneSessionRoleApplication": [
-			{
-				"UISceneConfigurationName": "Default Configuration",
-				"UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).SceneDelegate",
-				"UISceneStoryboardFile": "Main",
-			},
-		],
-	},
-};
-
 // The keys of Capacitor's template. Build settings fill in the $(...) values, so a release passes its version to Xcode.
 export function infoPlist({ background, name }: NativeApp, parts: readonly ProjectPart[]): string {
 	return plist({
-		"CAPACITOR_DEBUG": "$(CAPACITOR_DEBUG)",
 		"CFBundleDevelopmentRegion": "en",
 		"CFBundleDisplayName": name,
 		"CFBundleExecutable": "$(EXECUTABLE_NAME)",
@@ -31,9 +17,8 @@ export function infoPlist({ background, name }: NativeApp, parts: readonly Proje
 		"CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
 		"ITSAppUsesNonExemptEncryption": false,
 		"LSRequiresIPhoneOS": true,
-		"UIApplicationSceneManifest": SCENES,
+		"UIApplicationSceneManifest": { "UIApplicationSupportsMultipleScenes": false },
 		"UILaunchStoryboardName": "LaunchScreen",
-		"UIMainStoryboardFile": "Main",
 		"UIRequiredDeviceCapabilities": ["armv7"],
 		"UIStatusBarStyle": isLight(background) ? "UIStatusBarStyleDarkContent" : "UIStatusBarStyleLightContent",
 		"UISupportedInterfaceOrientations": [

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import type { LoadedRow } from "#client/adapters/queryRoute.ts";
 import { useEditor } from "#client/editor.ts";
@@ -18,7 +17,7 @@ const WORDS = { NoteLocked: "message", NoteSyncing: "message" } as const;
 type NotesClient = ContractClient<typeof Notes>;
 
 interface NotePageProps {
-	readonly draft: PersistedDraftConfig;
+	readonly draft: string;
 	readonly note: LoadedRow<ReturnType<NotesClient["get"]["query"]>>;
 	readonly notes: NotesClient;
 	readonly title: string;
@@ -26,7 +25,7 @@ interface NotePageProps {
 
 export function NotePage({ draft, note, notes, title }: NotePageProps) {
 	const { id } = note.loaded;
-	const editor = useEditor(notes.save, { ...note, failures: WORDS, fixed: { id }, persistedDraft: draft });
+	const editor = useEditor(notes.save, { ...note, failures: WORDS, fixed: { id }, persistedDraft: { key: draft } });
 	return (
 		<main>
 			<h1>{title}</h1>

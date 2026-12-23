@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useClock } from "#client/adapters/useClock.ts";
-import type { AppConnection } from "#client/app.ts";
 import { QueryView } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useDebouncedValue } from "#client/useDebouncedValue.ts";
@@ -14,17 +13,16 @@ import { useDeletion } from "#test/notes/useDeletion.ts";
 
 interface FocusProps {
 	readonly notes: ContractClient<typeof Notes>;
-	readonly runtime: AppConnection["runtime"];
 }
 
 const SECOND = 1000;
 
-export function Focus({ notes, runtime }: FocusProps) {
-	const now = useNow(SECOND, runtime);
-	const clock = useClock(runtime);
+export function Focus({ notes }: FocusProps) {
+	const now = useNow(SECOND);
+	const clock = useClock();
 	const [started, start] = useState(clock);
 	const [text, setText] = useState("");
-	const asked = useDebouncedValue(text, "300 millis", runtime);
+	const asked = useDebouncedValue(text, "300 millis");
 	return (
 		<main>
 			<h1>Focus</h1>
@@ -41,7 +39,7 @@ export function Focus({ notes, runtime }: FocusProps) {
 					<>
 						<Titles notes={found} />
 						{found.map((note) => (
-							<HoldToDelete key={note.id} note={note} notes={notes} runtime={runtime} />
+							<HoldToDelete key={note.id} note={note} notes={notes} />
 						))}
 					</>
 				)}
@@ -51,8 +49,8 @@ export function Focus({ notes, runtime }: FocusProps) {
 	);
 }
 
-export function HoldToDelete({ note, notes, runtime }: FocusProps & { readonly note: Note }) {
-	const hold = useDelay("450 millis", runtime);
+export function HoldToDelete({ note, notes }: FocusProps & { readonly note: Note }) {
+	const hold = useDelay("450 millis");
 	const remove = useDeletion(notes, { failures: { NotFound: "silent" } });
 	return (
 		<button

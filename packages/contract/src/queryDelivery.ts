@@ -29,7 +29,6 @@ export function queryDelivery<A, E>(decode: (value: unknown) => A, paused: Atom.
 			confirm(update, shown);
 			return;
 		}
-		shown?.data();
 		registry.update(updates, (current) => current + 1);
 		if (update._tag === "Unchanged") {
 			if (showing) {

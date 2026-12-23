@@ -10,7 +10,11 @@ Write an operation once: a file under `<module>/server/` that exports a `query` 
 
 A server module exports a registration with `migrations` (its directory path), `module` and `services` from its `server/registration.ts`, written `satisfies AppModule`. Its folder registers it: `pnpm generate` lists every such registration in `src/generated/server/modules.ts`, and `src/server/modules.ts` composes that list with the foundation, so never list a module by hand. The foundation derives migrations from those registrations. Keep numbered migrations in the module’s server folder and use the next number across all modules.
 
-Tests pass a single `replacements` Layer to `applicationHost` or `applicationWorker`. Compose fake ports with `Layer.mergeAll` and `Layer.succeed`; the host merges them over the real services. Replace `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` through that Layer for controlled queue clients. Add ports as Effect services instead of adding one host option per port.
+Tests start `webHost({ ...app, replacements }, web)` or `workerHost({ ...app, replacements })`, where `replacements` is a single Layer. Compose fake ports with `Layer.mergeAll` and `Layer.succeed`; the host merges them over the real services. Replace `JobsClientFactory` from `@shivaedev/jobs/server/JobsClientFactory.ts` through that Layer for controlled queue clients. Add ports as Effect services instead of adding one host option per port.
+
+## Is it needed?
+
+Decide whether a change is needed before you decide how to build it. For a guard, retry, limit, option or test, name the person who meets the case, the ordinary day on which they do, and what happens if you do nothing. What is rare and puts itself right, by itself or after a reload or a second try, gets no code, no test and no mention. Who may see or do what, a stranger's input and lost data always count. The [worth-it skill](.agents/skills/worth-it/SKILL.md) helps with the cases in between, in a review too.
 
 ## File names
 

@@ -37,15 +37,10 @@ export function roleVerbs(host: Host, { account, headersOf, named, words }: Call
 				shredder: yield* answered(rpc("notes.shred", undefined)),
 			};
 		}),
-		// The archive checks inside its handler and the desk before it, by the account that the call names.
-		readsNotesOf: Effect.fnUntraced(function* (caller: Caller, name: string) {
-			tell(`${words(caller)} reads ${name}'s archive and desk`);
-			const owner = account(name).user.id;
+		readsDeskOf: Effect.fnUntraced(function* (caller: Caller, name: string) {
+			tell(`${words(caller)} reads ${name}'s desk`);
 			const rpc = yield* client(host, headersOf(caller));
-			return {
-				archive: named(yield* answered(rpc("archive.read", { owner }))),
-				desk: named(yield* answered(rpc("desk.read", undefined, { headers: withSubject(undefined, owner) }))),
-			};
+			return named(yield* answered(rpc("desk.read", undefined, { headers: withSubject(undefined, account(name).user.id) })));
 		}),
 	};
 }

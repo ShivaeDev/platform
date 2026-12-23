@@ -1,24 +1,28 @@
-import { Context, type Effect } from "effect";
-import type { DraftSession } from "#draftSession.ts";
+import { Context, type Effect, type Semaphore } from "effect";
+import type { DraftSession } from "#adapters/draftSession.ts";
 
 export type DraftOperation<A> = A | Effect.Effect<A, unknown>;
 
 export interface DraftStorage {
 	readonly getItem: (key: string) => DraftOperation<string | null>;
-	readonly removeItem: (key: string, expected: string) => DraftOperation<void>;
+	readonly keys: (start: string) => DraftOperation<readonly string[]>;
+	readonly removeItem: (key: string, expected?: string) => DraftOperation<void>;
 	readonly setItem: (key: string, value: string, expected?: string) => DraftOperation<void>;
 	readonly subscribe?: (key: string, listener: (value: string | null) => void) => () => void;
 }
 
 export class DraftStorageProvider extends Context.Service<DraftStorageProvider, () => DraftStorage>()("@shivaedev/form/DraftStorageProvider") {}
 
+export interface DraftPersistence {
+	readonly now: () => number;
+	// Every session of the page takes its turn here, so a removal comes after each write that was asked for before it.
+	readonly queue: Semaphore.Semaphore;
+	readonly storage: () => DraftOperation<DraftStorage>;
+}
+
 export interface PersistedDraftConfig {
 	readonly key: string;
-	readonly maxAgeMs?: number;
-	readonly maxBytes?: number;
-	readonly now: () => number;
 	readonly session?: DraftSession | undefined;
-	readonly storage: () => DraftStorage;
 }
 
 export interface StoredValues<TValues> {

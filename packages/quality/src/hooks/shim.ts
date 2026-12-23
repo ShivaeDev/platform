@@ -1,4 +1,5 @@
-import { type HookCommand, shellWords } from "#hooks/command.ts";
+import type { HookCommand } from "#hooks/command.ts";
+import { shellWords } from "#hooks/shellWords.ts";
 
 export const OWNER = "# Installed by @shivaedev/quality: `quality hooks install` writes it, `quality hooks uninstall` removes it.";
 

@@ -41,6 +41,7 @@
 		"!src/**/*.spec.ts",
 		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
+		"docs",
 		"CHANGELOG.md",
 		"README.md"
 	],
@@ -59,6 +60,7 @@
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/local-postgres": "workspace:*",
+		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {
@@ -69,7 +71,6 @@
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
-		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",

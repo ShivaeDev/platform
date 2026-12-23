@@ -4,6 +4,7 @@ import { Migrator, SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
+import { createTrips } from "#test/trips/Trips.ts";
 
 const generatedId = Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number });
 
@@ -34,5 +35,6 @@ export const migrations = {
 			yield* sql`create table notes (${id}, owner text not null, list text not null default 'home', day integer not null default 1, text text not null)`;
 			yield* sql`create table memberships (${id}, person text not null, list text not null)`;
 		}),
+		"002_trips": createTrips,
 	}),
 };

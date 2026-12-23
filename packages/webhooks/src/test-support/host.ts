@@ -1,13 +1,14 @@
 import { Cause, ConfigProvider, Context, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
-import { RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { CLOCK_OVERRIDE_SETTING } from "pg-boss";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { appHost } from "@shivaedev/server/appDatabase.ts";
+import { appModules } from "@shivaedev/server/appModules.ts";
+import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { webHost } from "@shivaedev/server/webHost.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -38,7 +39,7 @@ export interface InboxState {
 	readonly handled: HandledJob[];
 	readonly ledger: LedgerWatch;
 	readonly logs: LogRecorder;
-	mode: "check" | undefined;
+	migrated: boolean;
 	receiptsSchema: string | undefined;
 	receiver?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	readonly resourceLifecycle: string[];
@@ -58,7 +59,7 @@ export const inboxState = Effect.fnUntraced(function* () {
 		handled: [],
 		ledger: ledgerWatch(),
 		logs: yield* logRecorder,
-		mode: undefined,
+		migrated: false,
 		receiptsSchema: undefined,
 		resourceLifecycle: [],
 		sent: [],
@@ -95,42 +96,38 @@ function hostLayer(state: InboxState) {
 				timestamped: timestampedSource,
 			};
 			const signingEnvironment = {
+				"DATABASE_URL": databaseUrl.toString(),
+				"PORT": "0",
 				...(state.receiver === undefined
 					? {}
 					: { "OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1", "OTEL_EXPORTER_OTLP_ENDPOINT": state.receiver.url, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" }),
 				...(state.signingKey === undefined ? {} : { "WEBHOOK_SECRET": state.signingKey }),
 				"TIMESTAMPED_WEBHOOK_SECRET": TIMESTAMPED_SECRET,
 			};
-			return appHost({
-				application: Effect.gen(function* () {
-					const sql = yield* SqlClient.SqlClient;
-					const testing = makePgBossTesting({ clock });
-					state.testing = testing;
-					const clientLayer = pgBossLayer({ connectionString: url }).pipe(Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
-					const jobs = Jobs.layer({
-						jobs: [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name)), retention],
-					}).pipe(Layer.provide(clientLayer));
-					return {
-						config: { maxBodySize: MAX_BODY_BYTES, port: 0 },
-						group: RpcGroup.make(),
-						handlers: Layer.empty,
-						policy: "loopback" as const,
-						routes: webhookRoute({
-							basePath: "/hooks",
-							jobs: Jobs,
-							sources: registeredSources,
-						}).pipe(Layer.provide(jobs), Layer.provide(Layer.succeed(SqlClient.SqlClient, sql))),
-						services: Layer.mergeAll(jobs, issueLedger, ledgerListener(state.ledger)),
-					};
-				}),
-				config: { clock, databaseUrl: Redacted.make(databaseUrl.toString()) },
-				migrations: {
-					components: [pgBossSchema(), webhookReceipts()],
-					loader: Migrator.fromRecord({}),
-					...(state.mode === undefined ? {} : { mode: state.mode }),
-				},
-				postgresSettings: {},
-			}).pipe(
+			const testing = makePgBossTesting({ clock });
+			state.testing = testing;
+			const handled = [
+				issueQueue.handle(recordHandled(state, issueQueue.name)),
+				auditQueue.handle(recordHandled(state, auditQueue.name)),
+				retention,
+			] as const;
+			const app = {
+				database: {},
+				jobs: { client: pgBossLayer(), runIn: "web" as const },
+				modules: appModules([
+					{
+						migrations: { components: [pgBossSchema(), webhookReceipts()], loader: Migrator.fromRecord({}) },
+						name: "webhooks",
+						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)),
+					},
+				]),
+				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
+			};
+			const web = Effect.succeed({
+				maxBodySize: MAX_BODY_BYTES,
+				routes: webhookRoute({ basePath: "/hooks", jobs: Jobs, sources: registeredSources }),
+			});
+			return Layer.unwrap(Effect.as(state.migrated ? Effect.void : migrateApp(app), webHost(app, web))).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),
 				Layer.provide(state.logs.layer),
 				Layer.provide(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),

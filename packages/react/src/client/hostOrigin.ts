@@ -1,7 +1,8 @@
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
 
+// A build renders pages without a window, and nothing it renders calls the host.
 export function hostOrigin(): string {
-	return namedHost()?.origin ?? window.location.origin;
+	return namedHost()?.origin ?? (typeof window === "undefined" ? "http://localhost" : window.location.origin);
 }
 
 // An installed app's page comes from its bundle, so its host is another origin than its own. Whoever installed the app knows what it is, so

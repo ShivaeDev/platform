@@ -23,7 +23,7 @@ export function postgresLayer(url: Redacted.Redacted<string>, options?: Postgres
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const address = databaseAddress(url);
-			const stream = yield* postgresStream(url, address);
+			const stream = yield* postgresStream(address);
 			const config = { ...options, ...address, stream, url };
 			const pool = yield* PgPool.make(config);
 			const client = yield* makePostgresClient(config).pipe(Effect.provideService(PgPool.PgPool, pool));

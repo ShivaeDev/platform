@@ -1,22 +1,22 @@
-import { LiveServer } from "@shivaedev/contract/live-server/service.ts"
 import { Effect, Layer, Option, Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
 import { Migrator } from "effect/sql"
-import { appDatabase, appHost } from "@shivaedev/server/appDatabase.ts"
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts"
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
+import { appDatabase } from "@shivaedev/server/appDatabase.ts"
+import { appModules } from "@shivaedev/server/appModules.ts"
+import { migrateApp } from "@shivaedev/server/migrateApp.ts"
+import { webHost } from "@shivaedev/server/webHost.ts"
 
 const Api = RpcGroup.make(Rpc.make("ping", { success: Schema.String }))
 const migrations = { loader: Migrator.fromRecord({}) }
-const config = { port: 0 }
-const host = appHost({ postgresSettings: {},
-  group: Api,
-  handlers: Api.toLayer({ ping: () => Effect.succeed("pong") }),
-  services: Layer.empty,
-  migrations,
-  sessions: Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } }),
-  config,
-})
+const app = {
+  database: {},
+  modules: appModules([{ group: Api, handlers: Api.toLayer({ ping: () => Effect.succeed("pong") }), migrations, name: "ping" }]),
+}
+const sessions = Layer.succeed(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } })
+const host = webHost(app, Effect.succeed({ sessions }))
 const database = appDatabase({ postgresSettings: {}, migrations })
-if (!Layer.isLayer(host) || !Layer.isLayer(database) || typeof LiveServer.key !== "string") {
+if (!Layer.isLayer(host) || !Layer.isLayer(database) || !Effect.isEffect(migrateApp(app)) || typeof LiveServer.key !== "string") {
   throw new Error("The packed host entry did not expose its native Layers and live service")
 }

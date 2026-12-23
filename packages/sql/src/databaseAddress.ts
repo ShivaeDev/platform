@@ -1,43 +1,22 @@
 import type { PgPoolConfig } from "@effect/sql-pg/PgClient";
-import { Redacted } from "effect";
+import { Redacted, Result } from "effect";
 
-function isDecodableHost(hostname: string): boolean {
-	const runs = hostname.match(/(?:%[\da-f]{2})+/giu) ?? [];
-	if (hostname.replace(/(?:%[\da-f]{2})+/giu, "").includes("%")) {
-		return false;
-	}
-	const encoder = new TextEncoder();
-	const decoder = new TextDecoder();
-	return runs.every((run) => {
-		const bytes = Uint8Array.from(run.match(/[\da-f]{2}/giu) ?? [], (byte) => Number.parseInt(byte, 16));
-		const decoded = encoder.encode(decoder.decode(bytes));
-		return decoded.length === bytes.length && decoded.every((byte, index) => byte === bytes[index]);
-	});
+function addressIn(text: string) {
+	const url = new URL(text);
+	// PgConnection lets the last query parameter win over the authority and the path.
+	const query = new Map(url.searchParams);
+	const port = query.get("port") ?? url.port;
+	return {
+		database: (query.get("dbname") ?? decodeURIComponent(url.pathname.slice(1))) || undefined,
+		host: (query.get("host") ?? decodeURIComponent(url.hostname.replace(/^\[|\]$/gu, ""))) || undefined,
+		port: port === "" ? undefined : Number(port),
+	};
 }
 
-export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolConfig, "host" | "port"> {
-	const address = Redacted.value(value);
-	if (!URL.canParse(address)) {
-		return {};
-	}
-	const url = new URL(address);
-	if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
-		return {};
-	}
-	const rawHostname = url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
-	if (!isDecodableHost(rawHostname)) {
-		return {};
-	}
-	const hostname = decodeURIComponent(rawHostname);
-	// PgConnection applies query parameters in order, after the authority.
-	const host = url.searchParams.getAll("host").at(-1) ?? hostname;
-	const rawPort = url.searchParams.getAll("port").at(-1) ?? url.port;
-	const port = rawPort === "" ? undefined : Number(rawPort);
-	if (host.includes(",") || (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535))) {
-		return {};
-	}
-	return {
-		...(host === "" && !url.searchParams.has("host") ? {} : { host }),
-		...(port === undefined ? {} : { port }),
-	};
+// An address that cannot be read gives nothing here, and the client refuses it in its own words.
+export function databaseAddress(value: Redacted.Redacted<string>): Pick<PgPoolConfig, "database" | "host" | "port"> {
+	return Result.getOrElse(
+		Result.try(() => addressIn(Redacted.value(value))),
+		() => ({}),
+	);
 }

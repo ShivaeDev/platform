@@ -26,9 +26,10 @@ export const browserDraftStorage = Layer.sync(DraftStorageProvider, () => {
 		}
 		return {
 			getItem: (key) => globalThis.localStorage.getItem(key),
+			keys: (start) => Object.keys(globalThis.localStorage).filter((key) => key.startsWith(start)),
 			removeItem: (key, expected) =>
 				mutate(key, () => {
-					if (globalThis.localStorage.getItem(key) === expected) {
+					if (expected === undefined || globalThis.localStorage.getItem(key) === expected) {
 						globalThis.localStorage.removeItem(key);
 						tellThisWindow(key, null);
 					}

@@ -4,14 +4,14 @@ import type { Platform } from "#projects/platform.ts";
 // differs has changes nobody compared with what the projects get instead, so a new digest belongs here only after that.
 export const templateDigests: Readonly<Record<Platform, ReadonlyMap<string, string>>> = {
 	android: new Map([
-		["app/build.gradle", "b3a3835e3c6bf4b146ff224daa41b1de758aeba73ab52b030169f287f8d7953c"],
+		["app/build.gradle", "81f524556331c3569ee603d5462ceab44300d2a70a92f3963c174a2c51fd75aa"],
 		["app/build/.npmkeep", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
 		[
 			"app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
 			"ff50b4c110a7434312f9af54171f9e8523b015836f707c9b387b76d4c38a97f8",
 		],
 		["app/src/main/AndroidManifest.xml", "b642d0f51d088301d0107c9b94c85994fbc612e0a7b6a9cb1754113ae1be90cd"],
-		["app/src/main/java/com/getcapacitor/myapp/MainActivity.java", "f588f79852d3c2d19580611d997be24d47958d1f6c33aacb0ee76538598fb036"],
+		["app/src/main/java/com/getcapacitor/myapp/MainActivity.java", "8fa6c50b6c1d78ccae9776c8c34f84183eebac442bae0452bfba30f35765eddf"],
 		["app/src/main/res/drawable-land-hdpi/splash.png", "08cc34ad7713fe7ed58bceaa37b2387b670c53cd60264b4bd6442db3098e75dc"],
 		["app/src/main/res/drawable-land-mdpi/splash.png", "5cf98b4451bd99b20df26f9e608a46946118be6b0ae90762f9ca1786a30c76ff"],
 		["app/src/main/res/drawable-land-xhdpi/splash.png", "22f87e1e3bc89aa01a7dbc39c9a4db058cd0bf4ad3fe9f55712bf69eb997f4bf"],
@@ -47,18 +47,19 @@ export const templateDigests: Readonly<Record<Platform, ReadonlyMap<string, stri
 		["app/src/main/res/values/strings.xml", "33185f05c1143c869b23f3c6ef95f6422de43bb3b4ba9a02c919f8e600d9e2bb"],
 		["app/src/main/res/values/styles.xml", "18ebba36575e9461347ee67361b23caf095f158ee85dbefe1b83a4669ba5bd6c"],
 		["app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java", "d4045ae8fac1f0807e6b24eb34e68409a9a235df9d1a3f896fb8c9a49424363d"],
-		["variables.gradle", "83d502c9ed8fcf1dd4791482067abeedbebae49fafe9cd14a8a1f5891deb0d88"],
 	]),
 	ios: new Map([
-		["App/App.xcodeproj/project.pbxproj", "83639ade6df17207b6a28abbaf84fb5da545c27ba9ef9c47a2c8fda745abf397"],
+		["App/App.xcodeproj/project.pbxproj", "f2c009eab59aad4489ef38162bd64241a36ece91e11d31d616c305c6c98fda54"],
+		["App/App/App.swift", "23017ab4a82ad0449e22a10117b99329cb0478b9213edc915354dad92d52d698"],
 		["App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", "29e4777e319de3ee5a52c3a8004ec19d0568414004257e36d7c94a077d71c93b"],
 		["App/App/Assets.xcassets/Splash.imageset/Contents.json", "041481917eb249533ac6dd63d283bc6190b2d0642a93deda11b2ed0f6f7b605a"],
 		["App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-1.png", "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"],
 		["App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-2.png", "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"],
 		["App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png", "1b5002b74a5500e697298ced06ca2811ac33f2771f236f3c720ff23243890530"],
 		["App/App/Base.lproj/LaunchScreen.storyboard", "87a42e842164d75f39cca56a2cf743652f4d8e858f2eba12ae21a8ddcd9a21c6"],
-		["App/App/Info.plist", "027e2fade1c3d08ad523362b6f4447ce1bcc787c67dcf2f19ca6e1b1e19ceffa"],
-		["App/App/SceneDelegate.swift", "738b9b96bb71d34d80cd8c1183cf7f8f6f2e789c64e46fb5fe6777a35ae12dfd"],
-		["App/CapApp-SPM/Package.swift", "fb95ad3815b0f0535ea6da0fd5ab99c15512ee9a598f9a03ae25f990dd757d56"],
+		["App/App/CapacitorView.swift", "4a79e72b2e16d7574448cd32922dc8de2614e4655a7dabaf06bf40e17858c686"],
+		["App/App/Info.plist", "70258d2e444c8722e777021edcbb4b22895bb3813c07f16a572fe7d9c4b41cae"],
+		["App/App/SceneDelegate.swift", "347493114e80ffb4f3ca4e45cfb88b1ddbead70d1f1d2c79494f64170b7761c0"],
+		["App/CapApp-SPM/Package.swift", "62653438754b5268736c240b773855fda7e0a5c395acfa789807c150efb48c85"],
 	]),
 };
