@@ -497,9 +497,9 @@ The seed only grants: removing an account from config does not restore its previ
 
 ### Administer signed-in sessions
 
-`Sessions` from `@shivaedev/identity/Sessions.ts` is a defined module, which is server code: register it as `module: Sessions`, or serve it through admin's sessions page with `serveAdminPage(SessionsPage, Sessions)`. Install `permissionLayer(SessionsPermission)` using `SessionsPermission` from `@shivaedev/identity/sessionPermissions.ts` and the mounted session policy. Supply the application's Effect `SqlClient`; the operations use the default Better Auth PostgreSQL user and session tables. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Sessions.ts`, and the `SignedInSession`, `SessionCursor` and `SessionListInput` schemas and the `SessionList` type from `@shivaedev/identity/signedInSessions.ts`.
+`Sessions` from `@shivaedev/identity/Sessions.ts` is a defined module, which is server code: register it as `module: Sessions`, or name it in the `admin` list of a registration for admin's sessions page, which installs its permission check. Beside `module: Sessions`, install `permissionLayer(ManageSessions)` with the mounted session policy. Supply the application's Effect `SqlClient`; the operations use the default Better Auth PostgreSQL user and session tables. Browser code imports the client contract under the same name from `@shivaedev/identity/generated/Sessions.ts`, and the `SignedInSession`, `SessionCursor` and `SessionListInput` schemas and the `SessionList` type from `@shivaedev/identity/signedInSessions.ts`.
 
-Grant `ManageSessions` (`sessions.manage`) from `sessionPermissions.ts` to the roles that manage sessions. The starter grants it to admin and owner. Both operations use the same permission middleware and `Forbidden` refusal as the admin Users page. They require no Better Auth admin plugin.
+Grant `ManageSessions` (`sessions.manage`) from `roles.ts` to the roles that manage sessions. The starter grants it to admin and owner. Both operations use the same permission middleware and `Forbidden` refusal as the admin Users page. They require no Better Auth admin plugin.
 
 `identity.sessions.list({ limit, cursor? })` returns `{ sessions, next }`, where `next` is an `Option` containing the next cursor. Limits are 1–100. Pass the returned cursor unchanged to read the next page; removing an earlier session does not shift later pages. Only unexpired sessions appear, ordered by last activity descending, then session id descending. Each session has `id`, `user: { id, name, email }`, and native Effect UTC `startedAt`, `lastActivityAt` and `expiresAt` values. Last activity is the provider's stored session `updatedAt`, so its precision follows the application's Better Auth session-refresh policy. Pages read current storage rather than a frozen snapshot.
 
@@ -914,7 +914,7 @@ Use a numbered migration for schema adoption and a separate bootstrap command fo
 
 ### Permission middleware
 
-Declare a native middleware service for each required permission and provide its Layer beside the handlers:
+Name the required permission in a middleware and provide its Layer beside the handlers:
 
 ```ts
 import { Effect, Layer, Schema } from "effect";
@@ -924,14 +924,13 @@ import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.t
 import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
-class ToolsPermission extends permissionMiddleware<ToolsPermission>()("app/ToolsPermission", UseTools) {}
-const Tools = RpcGroup.make(Rpc.make("tools", { success: Schema.String }).middleware(ToolsPermission));
+const Tools = RpcGroup.make(Rpc.make("tools", { success: Schema.String }).middleware(permissionMiddleware(UseTools)));
 const handlers = rpcHandlers(Tools, { tools: () => Effect.map(SessionUser, (user) => user.email) }).pipe(
-	Layer.provideMerge(permissionLayer(ToolsPermission)),
+	Layer.provideMerge(permissionLayer(UseTools)),
 );
 ```
 
-The middleware resolves and checks the session on every request before invoking the handler. It provides `Identity` and `SessionUser`, rejects signed-out callers with `Unauthorized`, and rejects missing grants with `Forbidden` in its declared error channel. Access evaluates an exact permission name: an `any` grant covers an `own` check, while an `own` grant does not cover an `any` check. An open live query checks its required permission again before each update and ends with `Forbidden` after its removal.
+The middleware resolves and checks the session on every request before invoking the handler. It provides `Identity` and `SessionUser`, rejects signed-out callers with `Unauthorized`, and rejects missing grants with `Forbidden` in its declared error channel. Access evaluates an exact permission name: an `any` grant covers an `own` check, while an `own` grant does not cover an `any` check. `permissionMiddleware(UseTools)` and `permissionMiddleware(UseTools.any)` are two checks, and each needs its own Layer. An open live query checks its required permission again before each update and ends with `Forbidden` after its removal.
 
 To enforce a grant inside a handler, call `yield* requirePermission(permission)` from `@shivaedev/identity/server/requirePermission.ts`. It reads `SessionUser` from the environment and fails with `Forbidden` when the session's resolved grants lack the permission; permission middleware runs this same check before the handler and again before each update of a live query. An operation on one record reads that record's owner and calls `yield* requirePermission(record.ownerId === user.id ? UseTools : UseTools.any)` with the session's `user`: the owner needs the `own` grant, everyone else its `any` override. Keep these resource decisions in the handler or domain service. Browser interfaces ask `can(session, permission)` from `@shivaedev/react/can.ts`, or `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts`, over the client session's grants; the server always resolves its own grants.
 

@@ -16,7 +16,7 @@ import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { Coaching } from "#test/notes-app/journal.ts";
 import { Published } from "#test/notes-app/published.ts";
-import { StatisticsPage } from "#test/notes-app/statistics.ts";
+import { Statistics } from "#test/notes-app/statistics.ts";
 import { wordsShown } from "#test/notes-app/wordsShown.ts";
 
 // A browser posts or opens a socket with its cookie; the phone's shell sends its credential as the socket's first frame.
@@ -26,7 +26,7 @@ const contracts = {
 	coaching: Coaching,
 	notes: Notes,
 	published: Published,
-	statistics: StatisticsPage.contract,
+	statistics: Statistics,
 	theme: Theme,
 	unguarded: Unguarded,
 	version: HostVersion,

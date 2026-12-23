@@ -31,12 +31,12 @@ importStory.it(
 			},
 			{
 				content:
-					'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nimport { ResultsPage } from "#modules/polls/admin/ResultsPage.ts";\nexport const resultsScreen = adminScreen(ResultsPage);',
+					'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nimport { Results } from "#modules/polls/admin/Results.ts";\nexport const resultsScreen = adminScreen({ contract: Results });',
 				path: "src/modules/polls/client/admin/resultsScreen.tsx",
 			},
 			{
-				content: 'import { adminPage } from "@shivaedev/admin/page.ts";\nexport const ResultsPage = adminPage();',
-				path: "src/modules/polls/admin/ResultsPage.ts",
+				content: 'import { defineModule } from "@shivaedev/contract/defineModule.ts";\nexport const Results = defineModule();',
+				path: "src/modules/polls/admin/Results.ts",
 			},
 		),
 	],

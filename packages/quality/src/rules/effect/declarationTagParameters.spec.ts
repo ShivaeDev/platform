@@ -17,8 +17,8 @@ ruleCases.it(
 			serviceModule(
 				"src/declarations.ts",
 				...RPC_IMPORTS,
-				"export function adminPage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }): { readonly id: string };",
-				"export function adminPage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }, group?: RpcGroup.RpcGroup<Rpc.Any>) {",
+				"export function declarePage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }): { readonly id: string };",
+				"export function declarePage(page: { readonly id: string; readonly permission: RpcMiddleware.AnyService }, group?: RpcGroup.RpcGroup<Rpc.Any>) {",
 				"const { permission, ...definition } = page;",
 				"return { ...definition, key: permission.key, contract: group?.middleware(page.permission) };",
 				"}",
