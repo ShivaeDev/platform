@@ -1,5 +1,5 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { deleteGrants, type GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 
 // Whoever knew the old password may have connected a client with it, so a new one ends the clients as it ends the sessions.
@@ -13,10 +13,10 @@ export function disconnectOnNewPassword<TOptions extends BetterAuthOptions>(opti
 			after: [
 				{
 					handler: createAuthMiddleware(async (ctx) => {
-						// Better Auth opens a new session only once the password has changed.
-						const changed = ctx.context.newSession;
-						if (changed !== null) {
-							await deleteGrants(await storage(), changed.user.id);
+						// This runs after a refusal too, and a session older than a day has then been renewed, so a new session alone proves no change.
+						const { newSession, returned } = ctx.context;
+						if (newSession !== null && !isAPIError(returned)) {
+							await deleteGrants(await storage(), newSession.user.id);
 						}
 					}),
 					matcher: ({ path }) => path === "/change-password",

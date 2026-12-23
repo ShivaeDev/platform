@@ -21,6 +21,8 @@ import { Roles } from "#test/tools.ts";
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const postgres = makePostgresTestLayer({ migrations: { loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" }, url: testDatabase.url });
 
+const OLD_PASSWORD = "the-old-password";
+
 type Device = Member | "Alice's desktop app" | "Alice's old token" | "Alice's tablet";
 type ForgedToken = "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
 type BadToken = keyof typeof BAD_TOKENS | ForgedToken;
@@ -80,6 +82,19 @@ const forgedToken = Effect.fnUntraced(function* (engine: Engine, token: string, 
 const badToken = Effect.fnUntraced(function* (engine: Engine, kind: BadToken) {
 	const { token } = held(engine.signedIn, "Alice");
 	return changesClaims(kind) ? yield* signedWith(engine, token, BAD_TOKENS[kind]) : yield* forgedToken(engine, token, kind);
+});
+
+const changesPassword = Effect.fnUntraced(function* (engine: Engine, person: Member, typed: string) {
+	const { cookie, id } = engine.team[person];
+	const { internalAdapter, password } = yield* Effect.promise(() => engine.auth.$context);
+	const stored = yield* Effect.promise(() => password.hash(OLD_PASSWORD));
+	yield* Effect.promise(() => internalAdapter.createAccount({ accountId: id, password: stored, providerId: "credential", userId: id }));
+	return yield* Effect.tryPromise(() =>
+		engine.auth.api.changePassword({ body: { currentPassword: typed, newPassword: "a-new-password" }, headers: new Headers({ cookie }) }),
+	).pipe(
+		Effect.as("changed"),
+		Effect.catch(({ cause }) => Effect.succeed(String(cause))),
+	);
 });
 
 function appStory(address: Address) {
@@ -152,22 +167,9 @@ function appStory(address: Address) {
 				yield* Fiber.interrupt(engine.reading.call);
 				yield* Deferred.await(engine.desk.fileClosed);
 			}),
-			changesPassword: (person: Member) => {
-				story.tell(`${person} changes the password, and the app does not ask to sign out the other devices`);
-				return Effect.promise(async () => {
-					const { internalAdapter, password } = await engine.auth.$context;
-					const { cookie, id } = engine.team[person];
-					await internalAdapter.createAccount({
-						accountId: id,
-						password: await password.hash("the-old-password"),
-						providerId: "credential",
-						userId: id,
-					});
-					await engine.auth.api.changePassword({
-						body: { currentPassword: "the-old-password", newPassword: "a-new-password" },
-						headers: new Headers({ cookie }),
-					});
-				});
+			changesPassword: (person: Member, typed = OLD_PASSWORD) => {
+				story.tell(`${person} types ${typed} as the current password to change it, and the app does not ask to sign out the other devices`);
+				return changesPassword(engine, person, typed);
 			},
 			connects: (person: Member, device: Device = person, kind?: ClientKind) => {
 				story.tell(`${person} connects ${device === person ? "Claude" : device}`);

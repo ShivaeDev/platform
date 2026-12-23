@@ -250,6 +250,20 @@ for (const way of ["resetsPassword", "changesPassword"] as const) {
 }
 
 mcpStory.it(
+	"Alice comes back after two days and mistypes her current password: the change is refused, and Claude goes on",
+	[connected("Alice", "Alice", { offline: true })],
+	function* ({ calls, changesPassword, passes, renews }) {
+		yield* passes("2 days");
+
+		yield* outcomes([
+			["the change", () => changesPassword("Alice", "a-mistyped-password"), "APIError: Invalid password"],
+			["Claude renews", () => renews("Alice"), "renewed"],
+			["Claude asks", () => calls("Alice", "whoami"), "Alice"],
+		]);
+	},
+);
+
+mcpStory.it(
 	"Claude renews its token without Alice, until she takes the mcp scope from it",
 	[connected("Alice", "Alice", { offline: true })],
 	function* ({ calls, narrows, renews }) {
