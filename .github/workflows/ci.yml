@@ -106,8 +106,8 @@ jobs:
             rm -rf .ci/vite .ci/coverage node_modules/.vite
             start=$(date +%s%N)
             choice=""; if [ $vitest = 1 ]; then choice="--vitest-choice"; fi
-            pnpm test --workspace --ci-shard --shard=$SHARD/6 --coverage $RELATED_TESTS $choice > measured.log 2>&1 && code=0 || code=$?
-            echo "MEASURED vitest=$vitest ms=$((($(date +%s%N) - start) / 1000000)) exit=$code $(grep -E 'Test Files' measured.log | tr -s ' ')"
+            pnpm test --workspace --ci-shard --shard=$SHARD/6 --coverage $RELATED_TESTS $choice > "$RUNNER_TEMP/measured.log" 2>&1 && code=0 || code=$?
+            echo "MEASURED vitest=$vitest ms=$((($(date +%s%N) - start) / 1000000)) exit=$code $(grep -E 'Test Files|are related|Affected' "$RUNNER_TEMP/measured.log" | tr -s ' ' | tr '\n' ' ')"
           done
       - name: Test workspace shard
         run: >-
