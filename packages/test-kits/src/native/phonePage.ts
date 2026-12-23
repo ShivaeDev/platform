@@ -7,10 +7,7 @@ interface PageRoot {
 	readonly unmount: () => void;
 }
 
-type Start<TArguments extends readonly unknown[]> = (
-	container: HTMLElement,
-	...client: TArguments
-) => Effect.Effect<PageRoot, NativeFailed, Scope.Scope>;
+type Start<TArguments extends readonly unknown[]> = (...client: TArguments) => Effect.Effect<PageRoot, NativeFailed, Scope.Scope>;
 
 interface WatchedClient<TClient> {
 	readonly activity: ScreenSignal;
@@ -35,7 +32,7 @@ const connected = Effect.fnUntraced(function* <TClient>(options: ConnectedStart<
 		return { start: options.start, watched: undefined };
 	}
 	const watched = yield* options.client();
-	return { start: (container: HTMLElement) => options.start(container, watched.app), watched };
+	return { start: () => options.start(watched.app), watched };
 });
 
 // The page that the app shows. Each one is a start of its own, with a container, a scope and a client that the next one does not see, while
@@ -52,12 +49,12 @@ export const phonePage = Effect.fn("NativeStory.phonePage")(function* <TClient>(
 		{ current: Effect.suspend(() => watched?.activity.current ?? Effect.succeed(NOT_CONNECTED)) },
 	);
 	const shows = Effect.fnUntraced(function* () {
-		const container = yield* Effect.acquireRelease(
-			Effect.sync(() => document.body.appendChild(document.createElement("div"))),
+		yield* Effect.acquireRelease(
+			Effect.sync(() => document.body.appendChild(Object.assign(document.createElement("div"), { id: "root" }))),
 			(added) => Effect.sync(() => added.remove()),
 		);
 		const connection = yield* connected(options);
-		const root = yield* act(connection.start(container).pipe(Effect.provide(phone)));
+		const root = yield* act(connection.start().pipe(Effect.provide(phone)));
 		yield* Effect.addFinalizer(() => act(Effect.sync(() => root.unmount())));
 		watched = connection.watched;
 	});
