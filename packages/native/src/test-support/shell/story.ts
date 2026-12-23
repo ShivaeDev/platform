@@ -16,6 +16,7 @@ import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, phoneOf, type Shell, silenceOf } from "#test/shell/app.ts";
 import { notesClient } from "#test/shell/client/notes.tsx";
+import { openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
@@ -265,7 +266,7 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 			host: host.url,
 			link,
 			login: login === undefined ? undefined : yield* host.credentialFor(login),
-			start: (client) => startPhone(shell.app, client),
+			start: (client) => openNotes(shell.app, client),
 			system,
 		});
 		yield* olderWebView;

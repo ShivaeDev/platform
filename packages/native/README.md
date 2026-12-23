@@ -88,7 +88,7 @@ void Effect.runPromise(start);
 
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
-- **`StartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button.
+- **`StartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button, and the app then takes the place of this screen.
 
 `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 

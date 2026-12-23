@@ -6,7 +6,7 @@
 
 ### Added
 
-- `@shivaedev/react`: `startClient(<App />)` from `@shivaedev/react/client/start.ts` starts the page, on the web and on a phone. It finds `#root`, keeps the markup that the build wrote into it, and sends the page's traces to the host. `startClient(<App />, { serviceName: "notes-web" })` names the page in them; without it the name is `browser`. Delete your own `createRoot`, `hydrateRoot` and `RegistryProvider`, and the line `Atom.runtime.addGlobalLayer(browserTracing())`.
+- `@shivaedev/react`: `startClient(<App />)` from `@shivaedev/react/client/start.ts` starts the page, on the web and on a phone. It finds `#root`, keeps the markup that the build wrote into it, and sends the page's traces to the host. A second call, as after a failed start on a phone, replaces what the first one showed. `startClient(<App />, { serviceName: "notes-web" })` names the page in them; without it the name is `browser`. Delete your own `createRoot`, `hydrateRoot` and `RegistryProvider`, and the line `Atom.runtime.addGlobalLayer(browserTracing())`.
 
 ### Breaking
 

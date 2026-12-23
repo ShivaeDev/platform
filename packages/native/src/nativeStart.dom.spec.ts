@@ -109,9 +109,9 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"a phone whose plugin stays silent fails the start after ten seconds, and a later start opens the app with alice's login",
+	"a phone whose plugin stays silent fails the start after ten seconds, and a later start replaces the failure screen with alice's notes",
 	[installed("iOS", { login: "alice", opened: false })],
-	function* ({ canStart, canStartDuringSilence, listening, sees, silenceEnds, silences }) {
+	function* ({ canStart, canStartDuringSilence, heading, listening, sees, silenceEnds, silences }) {
 		yield* silences("app");
 		expect(yield* canStartDuringSilence()).toBe("The phone's App plugin did not answer");
 		yield* silenceEnds();
@@ -120,6 +120,7 @@ nativeShell.it(
 		yield* silenceEnds();
 
 		yield* outcomes([
+			["screen after the failure", () => heading(), "Notes could not start"],
 			["listening to after the late answers", () => listening(), []],
 			["next start", () => canStart(), "started"],
 		]);
