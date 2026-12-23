@@ -7,7 +7,7 @@
 
 ### Added
 
-- `@shivaedev/jobs`: `jobModule` returns a `producer`, which gives the rest of the app the service to enqueue with, for every queue in its list and without their handlers. Use it as `ports` or `services` of the registration, and delete your own `Jobs.layer({ jobs: [SendWelcome] })`.
+- `@shivaedev/jobs`: `jobModule` returns a `producer`, which gives the rest of the app the service to enqueue with, for every queue in its list and without their handlers. Write `ports: mailJobs.producer` in the registration instead of `ports: Jobs.layer({ jobs: [SendWelcome] })`.
 
 ### Breaking
 
