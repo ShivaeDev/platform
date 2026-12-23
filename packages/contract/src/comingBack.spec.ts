@@ -47,6 +47,7 @@ notesApp.it(
 		expect(yield* alice.sees("note 1")).toBe("Two");
 
 		yield* alice.losesConnection();
+		yield* theServer.changesByHand(1, "Three");
 		yield* alice.comesBack("visibilitychange");
 		yield* alice.settles();
 		expect(yield* alice.sees("note 1")).toBe("Two");
@@ -90,6 +91,7 @@ notesApp.it(
 		yield* alice.reconnects();
 		yield* theServer.letsGo("catchUps");
 		yield* alice.waitsOut("500 millis");
+		expect(yield* alice.commandFinishes()).toBe("done");
 		yield* alice.settles();
 
 		yield* theServer.holdsSaves();
