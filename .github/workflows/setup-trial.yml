@@ -1,0 +1,71 @@
+name: Setup trial
+
+on:
+  push:
+    branches: [ claude/garden-ci-minutes-setup-trial ]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CI_WORKSPACE_CONCURRENCY: 4
+
+jobs:
+  trial:
+    name: ${{ matrix.variant }} ${{ matrix.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        variant: [ current, started, tmpfs ]
+        round: [ 1, 2, 3 ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Free the port and prepare PostgreSQL
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          sudo sysctl --write net.ipv4.ip_local_reserved_ports=55432
+          sudo ss --kill --tcp --all --numeric --processes 'sport = :55432'
+          image=$(grep --only-matching --max-count=1 'postgres:[^"]*@sha256:[0-9a-f]*' packages/local-postgres/src/server/localContainer.ts)
+          cat > "$RUNNER_TEMP/postgres.sh" <<'S'
+          stamp() { echo "$(date +%T.%N | cut -c1-12) $1"; }
+          stamp "pull starts"; docker pull --quiet "$1"; stamp "pull done"
+          mount=type=volume,src=development-postgres,dst=/var/lib/postgresql
+          [ "$2" = tmpfs ] && mount=type=tmpfs,dst=/var/lib/postgresql
+          if [ "$2" != current ]; then
+            docker run --detach --name development-postgres --publish 127.0.0.1:55432:5432 --env POSTGRES_USER=postgres --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" --mount "$mount" "$1"
+            stamp "container started"
+          fi
+          touch "$RUNNER_TEMP/postgres.done"; stamp done
+          S
+          nohup bash "$RUNNER_TEMP/postgres.sh" "$image" "$VARIANT" > "$RUNNER_TEMP/postgres-pull.log" 2>&1 &
+      - uses: ./.github/actions/setup
+      - name: Wait for the background work
+        if: matrix.variant != 'current'
+        run: until [ -f "$RUNNER_TEMP/postgres.done" ]; do sleep 0.1; done
+      - run: pnpm db:setup
+      - run: cat "$RUNNER_TEMP/postgres-pull.log"
+      - run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - id: measured
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/51207327632" --jq .id)
+          echo "run-id=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.measured.outputs.run-id }}
+          name: test-balancing
+          path: .ci/test-balancing
+      - name: Test workspace shard
+        run: pnpm test --workspace --ci-shard --shard=1/8 --coverage
+      - if: always()
+        run: docker logs development-postgres 2>&1 | grep -E "checkpoint complete" | tail -20; docker exec development-postgres df -h /var/lib/postgresql; free -m
