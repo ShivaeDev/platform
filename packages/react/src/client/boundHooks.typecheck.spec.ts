@@ -38,6 +38,11 @@ export function useBoundOperations() {
 		input: ({ title }) =>
 			title === "" ? Effect.fail(new FieldFailure({ message: "Name it", path: "title" })) : Effect.succeed({ id: 1, title, version: 1 }),
 	});
+	const { name, runtime } = api.create;
+	function run(_: { readonly next?: string; readonly title: string }) {
+		return Effect.void;
+	}
+	const optional = useCreate({ name, run, runtime }, { fields: Draft, initialValues: { title: "" } });
 	const retitled = useAction(api.retitle, { failures: { SubtitleRejected: (error, input) => ({ message: `${input.title}: ${error.message}` }) } });
 	const quiet = useAction(api.retitle, { silent: true });
 	const worded = useAction(api.retitle, { failures: { Conflict: () => ({ message: "Someone else saved first" }), SubtitleRejected: "message" } });
@@ -49,7 +54,7 @@ export function useBoundOperations() {
 	const renaming = useCreate(api.retitle, { failures: { SubtitleRejected: "message" }, initialValues: { id: 1, title: "" } });
 	expectTypeOf(created.created).toEqualTypeOf<Option.Option<typeof Note.Type>>();
 	expectTypeOf(retitling.query.data).toEqualTypeOf<Option.Option<typeof Note.Type>>();
-	return { checked, created, custom, edited, loaded, quiet, removed, renamed, renaming, retitled, retitling, trimmed, versioned, worded };
+	return { checked, created, custom, edited, loaded, optional, quiet, removed, renamed, renaming, retitled, retitling, trimmed, versioned, worded };
 }
 
 export function useIncompleteFailures() {

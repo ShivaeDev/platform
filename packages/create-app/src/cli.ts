@@ -12,7 +12,7 @@ import { updateApp } from "#updateApp.ts";
 const templatePath = Path.Path.use((path) => path.fromFileUrl(new URL("../template.json", import.meta.url)));
 
 const update = Command.make("update", {}, () => Effect.flatMap(templatePath, (template) => updateApp(".", template, packageInfo.version)));
-const resource = Command.make("resource", { name: Argument.String("name") }, ({ name }) => addResource(".", name)).pipe(
+const resource = Command.make("resource", { name: Argument.String("name") }, ({ name }) => addResource(".", name, packageInfo.version)).pipe(
 	Command.withDescription("Add an authenticated resource and register it in this app's server module list."),
 );
 
