@@ -38,8 +38,14 @@ export function developmentCheck(): Plugin {
 			);
 			const fromOperation = imports.filter(({ from }) => from === OPERATION).flatMap(({ names }) => names);
 			const modules = new Map([[file, { builtin: false, fromOperation, imports: imports.map(({ from }) => from) }]]);
+			let importers: readonly string[] = [];
+			if (this.environment.mode === "dev") {
+				// Vite transforms a file's imports before it records that file as their importer.
+				await this.environment.waitForRequestsIdle(id);
+				importers = importersOf(this.environment.moduleGraph.getModuleById(id));
+			}
 			let entry = file;
-			for (const importer of this.environment.mode === "dev" ? importersOf(this.environment.moduleGraph.getModuleById(id)) : []) {
+			for (const importer of importers) {
 				modules.set(importer, { builtin: false, fromOperation: [], imports: [entry] });
 				entry = importer;
 			}
