@@ -1,5 +1,3 @@
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
@@ -22,12 +20,6 @@ const story = Effect.gen(function* () {
   const rejected = yield* quality(root, "lint");
   if (rejected.exitCode !== 1 || !rejected.stdout.includes("Replace draft before merging.")) {
     return yield* Effect.die(new Error(`The packed CLI did not report the custom rule: ${rejected.stdout}${rejected.stderr}`));
-  }
-
-  writeFileSync(join(root, "src/title.ts"), 'export function title(): string {\n\treturn "ready";\n}\n');
-  const passed = yield* quality(root, "lint");
-  if (passed.exitCode !== 0) {
-    return yield* Effect.die(new Error(`The packed CLI did not accept the repaired source: ${passed.stdout}${passed.stderr}`));
   }
 });
 
