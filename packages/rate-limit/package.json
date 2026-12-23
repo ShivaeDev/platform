@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/rate-limit",
-	"version": "0.9.12",
+	"version": "0.10.0",
 	"description": "Per-key rate limits with memory and PostgreSQL stores for Effect applications",
 	"keywords": [
 		"effect"
@@ -64,13 +64,7 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@shivaedev/sql": "workspace:*",
 		"effect": "catalog:"
-	},
-	"peerDependenciesMeta": {
-		"@shivaedev/sql": {
-			"optional": true
-		}
 	},
 	"engines": {
 		"node": ">=24"

@@ -1,102 +1,66 @@
 import { importsAliased } from "#rules/imports/aliased.ts";
-import { aliasRepository } from "#test/aliasRepository.ts";
-import { importStory, repositoryHas, repositoryHolds } from "#test/importStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const REPAIRS = [
-	[
-		"through a package.json imports alias",
-		"packages/app/src/feature/forms.ts",
-		'"../lib/format.ts" is a relative import. Import it through a "#…" alias from the "imports" of its package.json, and declare one there if none fits.',
-	],
-	[
-		"by the other workspace package's name",
-		"packages/app/src/kit-user.ts",
-		'"../../kit/src/button.ts" is a relative import. It reaches into the workspace package @demo/kit; import it by that name, through a path its package.json "exports" lists.',
-	],
-	[
-		"by the installed package's name",
-		"packages/app/src/vendor-user.ts",
-		'"../../../node_modules/left-pad/index.js" is a relative import. It reaches into the installed package left-pad; import that package by its name.',
-	],
-];
+const SHOP = {
+	"package.json": '{ "name": "shop", "private": true, "workspaces": ["packages/*"] }',
+	"packages/till/dev.ts": `import tests from "./vitest.config.ts"; // reported
 
-importStory.it(
-	"imports/aliased reports every relative import form, including same-folder modules, while accepting package aliases",
-	[repositoryHolds(aliasRepository)],
-	function* ({ check, sites }) {
+export const dev = tests;
+`,
+	"packages/till/package.json": '{ "name": "@shop/till", "type": "module", "imports": { "#*": "./src/*" } }',
+	"packages/till/src/colors.config.ts": "export const colors = [];\n",
+	"packages/till/src/prices/format.ts": "export const format = (cents: number) => String(cents);\n",
+	"packages/till/src/prices/taxes.ts": "export const taxes = 7;\n",
+	"packages/till/src/prices/total.ts": `import { Button } from "../../../ui/src/Button.tsx"; // reported: "../../../ui/src/Button.tsx" is a relative import. It reaches into the workspace package @shop/ui; import it by that name, through a path its package.json "exports" lists.
+import { format } from "./format.ts"; // reported: "./format.ts" is a relative import. Import it through a "#…" alias from the "imports" of its package.json, and declare one there if none fits.
+import type { Receipt } from "../receipt.ts"; // reported
+import { stock } from "../generated/stock.ts"; // reported
+import { taxes } from "#prices/taxes.ts";
+
+export { format } from "./format.ts"; // reported
+export const print = () => import("../receipt.ts"); // reported
+export const total = [Button, format, stock, taxes, "./receipts"] satisfies Receipt;
+`,
+	"packages/till/src/receipt.spec.ts": `import { vi } from "vitest";
+
+vi.mock("./prices/format.ts", () => ({ format: () => "1.00" })); // reported
+vi.doMock("./prices/taxes.ts", () => ({ taxes: 0 })); // reported
+export const { total } = await vi.importActual("./prices/total.ts"); // reported
+`,
+	"packages/till/src/receipt.ts": "export type Receipt = readonly unknown[];\n",
+	"packages/till/src/theme.config.ts": `import { colors } from "./colors.config.ts"; // reported
+import { rows } from "../../../script/rows.ts"; // reported: "../../../script/rows.ts" is a relative import. Import it through a "#…" alias
+
+export const theme = [colors, rows];
+`,
+	"packages/till/vitest.config.ts": "export default { test: {} };\n",
+	"packages/till/vitest.screens.config.ts": `import base from "./vitest.config.ts";
+import { taxes } from "./src/prices/taxes.ts"; // reported
+
+export default { ...base, taxes };
+`,
+	"packages/ui/package.json": '{ "name": "@shop/ui", "type": "module" }',
+	"packages/ui/src/Button.tsx": `import config from "../vitest.config.ts"; // reported
+
+export const Button = config;
+`,
+	"packages/ui/vitest.config.ts": "export default { test: {} };\n",
+	"script/report.ts": `import { rows } from "./rows.ts"; // reported
+
+export const report = rows;
+`,
+	"script/rows.ts": "export const rows = [];\n",
+	"vitest.config.ts": 'export { default } from "./vitest.shared.config.ts";\n',
+	"vitest.shared.config.ts": "export default { test: {} };\n",
+};
+
+ruleStory.it(
+	"a module is imported by a name that stays the same when files move, not by its place next to the importer",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
 		yield* check(importsAliased);
 
-		yield* assertThat(yield* sites(), (actual) =>
-			actual.toEqual([
-				"packages/app/src/feature/forms.ts:1 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:2 ../lib/side.ts",
-				"packages/app/src/feature/forms.ts:3 ./local.ts",
-				"packages/app/src/feature/forms.ts:4 ./parts/deeper.ts",
-				"packages/app/src/feature/forms.ts:5 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:6 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:7 ../lib/format.ts",
-				"packages/app/src/feature/forms.ts:8 ../lib/format.ts",
-				"packages/app/src/kit-user.ts:1 ../../kit/src/button.ts",
-				"packages/app/src/lib/uses.ts:1 ./widgets",
-				"packages/app/src/lib/uses.ts:2 ../ghost.ts",
-				"packages/app/src/vendor-user.ts:1 ../../../node_modules/left-pad/index.js",
-				"script/tasks/run.ts:1 ../lib/tool.ts",
-			]),
-		);
-	},
-);
-
-for (const [repair, file, message] of REPAIRS) {
-	importStory.it(
-		`imports/aliased tells the author of ${file} to import ${repair}`,
-		[repositoryHolds(aliasRepository)],
-		function* ({ check, findings }) {
-			yield* check(importsAliased);
-
-			yield* assertThat(yield* findings(), (actual, expect) => actual.toContainEqual(expect.objectContaining({ file, line: 1, message })));
-		},
-	);
-}
-
-for (const specifier of ["./local.ts", "#local.ts"]) {
-	importStory.it(
-		`imports/aliased ${specifier.startsWith("#") ? "accepts a package alias" : "asks for a package alias for a same-folder import"}`,
-		[
-			repositoryHas(
-				{ content: '{"name":"app","type":"module","imports":{"#*.ts":"./src/*.ts"}}', path: "package.json" },
-				{ content: `import { local } from "${specifier}";\nexport const value = local;`, path: "src/main.ts" },
-				{ content: "export const local = 1;", path: "src/local.ts" },
-			),
-		],
-		function* ({ check, messages }) {
-			yield* check(importsAliased);
-
-			const expected = specifier.startsWith("#")
-				? []
-				: [
-						'"./local.ts" is a relative import. Import it through a "#…" alias from the "imports" of its package.json, and declare one there if none fits.',
-					];
-			yield* assertThat(yield* messages(), (actual) => actual.toEqual(expected));
-		},
-	);
-}
-
-importStory.it(
-	"imports/aliased accepts relative imports between root tool configs, which no alias reaches, and still reports one between src/ modules",
-	[
-		repositoryHas(
-			{ content: '{"name":"app","type":"module","imports":{"#*.ts":"./src/*.ts"}}', path: "package.json" },
-			{ content: "export default { test: {} };", path: "vitest.config.ts" },
-			{ content: 'import base from "./vitest.config.ts";\nexport default base;', path: "vitest.coverage.config.ts" },
-			{ content: 'import base from "./vitest.config.ts";\nexport default base;', path: "vitest.screens.config.ts" },
-			{ content: 'import { local } from "./local.ts";\nexport const value = local;', path: "src/main.ts" },
-			{ content: "export const local = 1;", path: "src/local.ts" },
-		),
-	],
-	function* ({ check, sites }) {
-		yield* check(importsAliased);
-
-		yield* assertThat(yield* sites(), (actual) => actual.toEqual(["src/main.ts:1 ./local.ts"]));
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

@@ -9,7 +9,7 @@ const texts = ["attribute", "event", "event-attribute", "link-attribute", "span"
 );
 
 host.it(
-	"a failed route's trace masks the cookies, tokens and URL codes in its headers, name, attributes, events, links, status and resource, and keeps the service's name",
+	"a failed route's trace masks the cookies, tokens, URL codes and ids in its headers, name, attributes, events, links, status and resource, and keeps the service's name",
 	[collector(), sensitiveDiagnostics],
 	function* ({ close, exportMentions, request }) {
 		yield* request("/diagnostics", { headers: { authorization: "Bearer hidden-header-token", cookie: "session=hidden-header-cookie" } });

@@ -29,5 +29,5 @@ defineScript(import.meta, {
 			onSome: (destination) =>
 				Effect.flatMap(templatePath, (template) => createApp(destination, template, { git, minimal, version: packageInfo.version })),
 		}).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
-	subcommands: [update.pipe(Command.provide(NodeCrypto.layerSecureRandom)), resource.pipe(Command.provide(NodeCrypto.layerSecureRandom))],
+	subcommands: [update, resource],
 });

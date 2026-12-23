@@ -38,7 +38,7 @@ function isEffectRpc(rpc: Rpc.Any | undefined): rpc is EffectRpc {
 
 export function servedHandlers(
 	application: { readonly requests: ReadonlyMap<string, Rpc.Any> },
-	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[], "session" | undefined>,
+	declaration: Declared<string, readonly QueryShape[], readonly CommandShape[], readonly StreamShape[]>,
 ): Layer.Layer<Rpc.Handler<string>, never, unknown> {
 	const layers = [...declaration.queries, ...declaration.commands].map((operation): Layer.Layer<Rpc.Handler<string>, never, unknown> => {
 		const tag = `${declaration.name}.${operation.name}`;

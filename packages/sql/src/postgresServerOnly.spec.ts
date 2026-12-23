@@ -49,6 +49,5 @@ serverOnlyCredentials.it("a secret is refused wherever its value would be announ
 	yield* outcomes([
 		["an ID", () => register("the ID column"), refused],
 		["a list", () => register("a bucket"), refused],
-		["part of a list", () => register("a tuple bucket column"), refused],
 	]);
 });

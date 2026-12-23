@@ -1,6 +1,6 @@
 import { docsReferences } from "#rules/docs/references.ts";
 import { docsWorkspace, markdown, noModule } from "#test/docsRepository.ts";
-import { importStory, repositoryHas } from "#test/importStory.ts";
+import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const GENERATED = "packages/lib/src/generated";
@@ -17,7 +17,7 @@ const README = markdown(
 
 const REPOSITORY = repositoryHas(...docsWorkspace, { content: "Written by `pnpm generate`.\n", path: `${GENERATED}/README.md` }, README);
 
-importStory.it(
+ruleStory.it(
 	"docs/references reports a README's module path and link to a file in src/generated that is not on disk",
 	[REPOSITORY],
 	function* ({ check }) {
