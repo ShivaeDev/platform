@@ -1,3 +1,4 @@
+// trial
 import { role } from "@shivaedev/access/role.ts";
 import { ReadJobs, ReadUsers } from "@shivaedev/admin/permissions.ts";
 import { ManageSessions } from "@shivaedev/identity/roles.ts";
