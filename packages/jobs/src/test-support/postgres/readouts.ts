@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { Cause, Effect, Option, Predicate } from "effect";
 import type { QueueDefinition } from "#server/definition.ts";
 import { deadLetterQueueName } from "#server/health.ts";
@@ -103,6 +104,13 @@ export function readouts(engine: DatabaseEngine) {
 					.map((log) => ({ level: log.level, message: messageOf(log) })),
 			),
 		loggedClientErrors: () => Effect.sync(() => clientErrorLines(engine)),
+		// Prints a line with everything it carries, so a secret in its annotations or inside its failure counts as well.
+		loggedWith: (secrets: readonly string[]) =>
+			Effect.sync(() =>
+				engine.logs.logs
+					.map((log) => inspect(log, { depth: Number.POSITIVE_INFINITY }))
+					.filter((line) => secrets.some((secret) => line.includes(secret))),
+			),
 		overlappingAttempts: () => Effect.sync(() => engine.work.overlaps.map((id) => labelOf(engine, id))),
 		recordedJobLog: (as: string) =>
 			Effect.sync(() => {

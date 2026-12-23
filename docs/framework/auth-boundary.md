@@ -7,7 +7,7 @@ import { authenticatedLayer, maybeAuthenticatedLayer } from "@shivaedev/identity
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 ```
 
-Use these with the shared error classes described in [errors and request context](./request-context.md). For a handler that needs the user's id, name and email, or provider account IDs, follow [reading the signed-in user](../../packages/identity/README.md#reading-the-signed-in-user) and [provider account IDs](../../packages/identity/README.md#reading-provider-account-ids) in the identity README; applications use that profile instead of reading Better Auth's `user` or `account` tables.
+Use these with the shared error classes described in [errors and request context](./request-context.md). For a handler that needs the user's id, name and email, or provider account IDs, follow [reading the signed-in user](../../packages/identity/README.md#ask-who-is-calling) and [provider account IDs](../../packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has) in the identity README; applications use that profile instead of reading Better Auth's `user` or `account` tables.
 
 ## Request flow
 

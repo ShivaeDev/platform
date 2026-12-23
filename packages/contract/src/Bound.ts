@@ -48,6 +48,7 @@ export interface BoundQuery<R, TSelf, TSubscription = never> {
 }
 
 export interface BoundCommand<R, TSelf> {
+	readonly name: string;
 	readonly payload: DeclaredPayload<R>;
 	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, RunFailure<R>, TSelf | Reactivity.Reactivity>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;

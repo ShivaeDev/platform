@@ -32,11 +32,19 @@ app.it(
 			["an empty list", () => startsWith({ env: { "AUTH_ALLOWED_ACCOUNTS": "" } }), expect.stringMatching(/^config error: .*AUTH_ALLOWED_ACCOUNTS/u)],
 			["a default role that is gone", () => startsWith({ defaultRole: "retired" }), expect.stringMatching(UNDECLARED)],
 			["a default role in the wrong case", () => startsWith({ defaultRole: "Member" }), expect.stringMatching(UNDECLARED)],
-			["every phone app", () => startsWith({ nativeOrigins: ["*"] }), expect.stringMatching(/^config error/u)],
-			["a pattern of phone apps", () => startsWith({ nativeOrigins: ["https://*.example"] }), expect.stringMatching(/^config error/u)],
-			["a phone app with a path", () => startsWith({ nativeOrigins: ["capacitor://localhost/path"] }), expect.stringMatching(/^config error/u)],
-			["a file as phone app", () => startsWith({ nativeOrigins: ["file://"] }), expect.stringMatching(/^config error/u)],
-			["an opaque phone app", () => startsWith({ nativeOrigins: ["null"] }), expect.stringMatching(/^config error/u)],
+			["every phone app", () => startsWith({ nativeOrigins: ["*"] }), expect.stringContaining('nativeOrigins names "*"')],
+			[
+				"a pattern of phone apps",
+				() => startsWith({ nativeOrigins: ["https://*.example"] }),
+				expect.stringContaining('nativeOrigins names "https://*.example"'),
+			],
+			[
+				"a phone app with a path",
+				() => startsWith({ nativeOrigins: ["capacitor://localhost/path"] }),
+				expect.stringContaining('nativeOrigins names "capacitor://localhost/path"'),
+			],
+			["a file as phone app", () => startsWith({ nativeOrigins: ["file://"] }), expect.stringContaining('nativeOrigins names "file://"')],
+			["an opaque phone app", () => startsWith({ nativeOrigins: ["null"] }), expect.stringContaining('nativeOrigins names "null"')],
 		]);
 		yield* imageColumnIsMissing();
 		expect(yield* startsWith({})).toMatch(/^auth unavailable/u);

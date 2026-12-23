@@ -201,3 +201,22 @@ notesApp.it(
 notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote("alice", "Buy milk")], function* ({ alice }) {
 	expect(yield* alice.listens(["alice's notes"], "post")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
 });
+
+notesApp.it(
+	"bob signs in in alice's browser: he reads and writes as himself while her page is still open, and neither sees the other's notes",
+	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), isAdmin("olivia")],
+	function* ({ alice, bob, olivia }) {
+		yield* alice.signsIn();
+		yield* alice.opens("my notes");
+		yield* bob.takesOverTheBrowserOf("alice");
+		yield* bob.opens("my notes");
+
+		yield* outcomes([
+			["what bob writes", () => bob.writes("Pay rent"), "done"],
+			["what her page writes", () => alice.writes("Feed the cat"), "done"],
+			["whose notes they are", () => olivia.asks("every note"), "alice: Buy milk, bob: Call mum, bob: Pay rent, alice: Feed the cat"],
+			["what bob has seen", () => bob.shown("my notes"), ["Call mum", "Call mum, Pay rent"]],
+			["what her page has shown", () => alice.shown("my notes"), ["Buy milk", "Buy milk, Feed the cat"]],
+		]);
+	},
+);

@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { changedCmd, changedEntrypoint, imageMissing, postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
 
 postgres.it(
-	"the database and its volume are two declared nodes with no attachment, and the daily backups the app names on its volume move to the database",
+	"the database and its volume are two declared nodes with no attachment, the volume sits in the database's region with the app's own alert, and the daily backups the app names on its volume move to the database",
 	[],
 	function* ({ defineDatabase }) {
 		const { resources } = yield* defineDatabase();

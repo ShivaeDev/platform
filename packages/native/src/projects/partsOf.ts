@@ -2,6 +2,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import { nativeScheme } from "#nativeScheme.ts";
 import { chosenParts } from "#projects/optionalParts.ts";
 import type { LinkData, ProjectPart } from "#projects/Part.ts";
+import { widgetsPart } from "#projects/widgetsPart.ts";
 
 const SCHEME = "appScheme";
 
@@ -44,6 +45,7 @@ export function partsOf(app: NativeApp, host: string = app.origin): readonly Pro
 		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
 		...(app.ios === undefined ? [] : [iosPart(app.ios)]),
+		...(app.ios?.widgets === undefined ? [] : [widgetsPart(app.id, app.ios.widgets)]),
 		...chosenParts(app, host),
 	];
 }

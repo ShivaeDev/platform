@@ -17,23 +17,24 @@ export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError
 
 export interface Submission<TFields extends Fields, A, E, TRuntimeError> {
 	readonly form: Form<TFields, A, E | FieldFailure, TRuntimeError>;
-	readonly submitted: () => Encoded<TFields> | undefined;
+	// What the latest press sent: as the schema read it, and as it was typed.
+	readonly sent: () => { readonly typed: Encoded<TFields>; readonly values: Decoded<TFields> } | undefined;
 }
 
 export function submission<TFields extends Fields, A, E, R, TRuntimeError>(
 	config: SubmissionConfig<TFields, A, E, R, TRuntimeError>,
 ): Submission<TFields, A, E, TRuntimeError> {
 	const { fields, initialValues, runtime, save } = config;
-	let submitted: Encoded<TFields> | undefined;
+	let sent: ReturnType<Submission<TFields, A, E, TRuntimeError>["sent"]>;
 	const currentForm: Form<TFields, A, E | FieldFailure, TRuntimeError> = form(fields, {
 		initialValues,
 		onSubmit: (values, submitter, snapshot) => {
-			submitted = snapshot;
+			sent = { typed: snapshot, values };
 			return Effect.withSpan(save(values, submitter), "ui.submit", { root: true });
 		},
 		persistedDraft: config.persistedDraft,
 		...(config.savedValues === undefined ? {} : { savedValues: config.savedValues }),
 		runtime,
 	});
-	return { form: currentForm, submitted: () => submitted };
+	return { form: currentForm, sent: () => sent };
 }

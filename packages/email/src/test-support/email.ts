@@ -10,6 +10,7 @@ import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
@@ -132,7 +133,7 @@ export const email = storyKit({
 			},
 			storedRetryPlan: (id: string) =>
 				Effect.gen(function* () {
-					yield* engine.testing.runUntilIdle();
+					yield* answered(engine.testing.runUntilIdle());
 					const [job] = yield* engine.testing.jobs(Emails.queue, { id });
 					if (job?.state !== "retry") {
 						return yield* Effect.die(new Error(`The email waits for no retry: ${job?.state ?? "no job"}`));

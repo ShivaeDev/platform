@@ -42,11 +42,11 @@ The command also supports `--help` and `--version`.
 
 A generated app gets a README titled with its name, its own framework guidance in `AGENTS.md`, and `CLAUDE.md` linked to that guidance. Its `.env.example` uses the same database names as `.env.local`. Template maintenance documentation and the published-version manifest stay in the source repository. Non-secret application files and the installed lockfile use mode `0644`; `.env.local` uses `0600`.
 
-A generated app includes a GitHub Actions workflow that runs `pnpm ready` against PostgreSQL and a `.railway/railway.ts` that defines PostgreSQL, builds the web and worker services, runs migrations before deployment, starts both processes and checks `/health` on the web service.
+A generated app includes a GitHub Actions workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL on the Node.js version in the app's `package.json`. The call names one commit of Platform, and `create-app update` moves it together with the packages. The app chooses only the `runner`; its check is called `ci / CI`. The app also includes a `.railway/railway.ts` that defines PostgreSQL, builds the web and worker services, runs migrations before deployment, starts both processes and checks `/health` on the web service.
 
 Generated apps reference Quality’s app TypeScript preset, hook setup and CI command, `@shivaedev/build`'s Vite and test configuration, and Platform’s local database and development helpers. Their shared behavior comes from installed packages, so fixes reach existing apps with a dependency update. The app keeps its plugins, paths, environment, migration composition, CI workflow and deployment resources.
 
-Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. To use another piece, add its version to that catalog and refer to it the same way. `create-app update` sets the pins in that catalog itself: it raises each one to the release's version, keeps a newer one, adds a pin that the starter starts to use and removes the pins that no manifest refers to.
+Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. `pnpm add --save-catalog-name=framework @shivaedev/webhooks` adds another piece, here `webhooks`. Leave the option out for a package that is not from Platform. `create-app update` sets the pins in that catalog itself: it raises each one to the release's version, keeps a newer one, adds a pin that the starter starts to use and removes the pins that no manifest refers to.
 
 ### Work in the app
 

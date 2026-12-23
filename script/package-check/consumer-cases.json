@@ -1,15 +1,7 @@
 {
 	"admin": [
 		{
-			"entries": [
-				"./page.ts",
-				"./permissions.ts",
-				"./jobs/Page.ts",
-				"./users/Page.ts",
-				"./sessions/Page.ts",
-				"./server/adminPages.ts",
-				"./server/serveAdminPage.ts"
-			],
+			"entries": ["./page.ts", "./permissions.ts", "./jobs/Page.ts", "./users/Page.ts", "./sessions/Page.ts", "./server/adminPages.ts"],
 			"fixtures": ["core.ts.txt"],
 			"omitOptionalPeers": true,
 			"run": ["core.ts"]
