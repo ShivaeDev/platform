@@ -1,12 +1,12 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect } from "react";
-import type { RegisteredAuth } from "@shivaedev/react/client/module.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
+import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 
-export function SignIn({ auth }: { readonly auth: RegisteredAuth }) {
+export function SignIn() {
 	const recheck = useSessionRecheck();
-	const signIn = useAction(auth.signIn);
+	const signIn = useAction(useAuth().signIn);
 	const signedIn = AsyncResult.isSuccess(signIn.result) && !signIn.pending;
 	useEffect(() => {
 		if (signedIn) {

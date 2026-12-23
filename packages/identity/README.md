@@ -194,7 +194,7 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-Each command of `accountClient` goes into a form as it is, for example `useCreate(account.changePassword, …)`. Passwords are `Redacted`:
+Each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
 
 | What the person does                 | The command                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -213,7 +213,7 @@ Each command of `accountClient` goes into a form as it is, for example `useCreat
 **A refusal** brings its own sentence, at the field that it is about. To say it in your words, choose them by its `code`:
 
 ```tsx
-const signUp = useCreate(account.signUp, {
+const signUp = useCreate(useAuth().signUp, {
 	failures: { Conflict: ({ code }) => ({ field: "email", message: words[code] ?? "Choose another address." }) },
 	initialValues: { email: "", name: "", password: Redacted.make("") },
 });

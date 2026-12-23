@@ -17,11 +17,13 @@ export interface AppParts {
 		| "notebooks in the menu"
 		| "warm list"
 	>;
+	// What the diary of each client showed after every commit of React, so a story also sees what was there for one render.
+	readonly shown: Map<string, string[]>;
 	theme?: Theme;
 }
 
 export function appParts(): AppParts {
-	return { broken: new Set(), own: new Set() };
+	return { broken: new Set(), own: new Set(), shown: new Map() };
 }
 
 export function breaks({ broken }: AppParts, part: Breakable): void {

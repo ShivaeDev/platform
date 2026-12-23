@@ -217,24 +217,23 @@ What happens to her list:
 
 ### A query with SQL of its own
 
-**A query that reads only with the `sql` tag never updates**, because nobody knows what it read. Use `readSql` and mark the value that it filters by:
+**A query that reads only with SQL of its own never updates**, because nobody knows what it read. Mark the value that it filters by:
 
 ```ts
 import { Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
-const decodeLengths = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Number, length: Schema.Number })));
+const Length = Schema.Struct({ id: Schema.Number, length: Schema.Number });
 
 export const Lengths = query("lengths", {
 	*run() {
 		const { id: userId } = yield* SessionUser;
-		const rows = yield* readSql`select id, length(title) as length from notes where user_id = ${notes.bucket.userId(userId)}`;
-		return yield* decodeLengths(rows);
+		return yield* readSql(Length)`select id, length(title) as length from notes where user_id = ${notes.bucket.userId(userId)}`;
 	},
 });
 ```
 
-`notes` is the collection from `model.ts`. The rows of SQL have no type, so decode them. When no parameter fits, for example in a count over a whole table, name what the query reads:
+`notes` is the collection from `model.ts`. `readSql` checks each row against the schema you give it. When no parameter fits, for example in a count over a whole table, name what the query reads:
 
 ```ts
 reads: () => [notes.list],
@@ -290,16 +289,15 @@ const { id } = yield* Subject;
 
 The server checks the rule before `run`, and again before every update of an open list. [Acting for another person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/acting-for-others.md) shows how to write that rule.
 
-A screen for one other account says so once:
+In the browser, a screen opens the other account with [`ActingFor`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data). Outside a component, such as in the `queryRoute` that loads such a page, bind the client yourself:
 
 ```ts
 import { forSubject } from "@shivaedev/contract/forSubject.ts";
 
-const theirs = forSubject(client, clientId);
-const diary = useQuery(theirs.diary.query());
+const diaryQuery = queryRoute(({ params }: { params: { clientId: string } }) => forSubject(diary, params.clientId).entries.query());
 ```
 
-For a single call, pass it as the second argument: `client.diary.query(undefined, { subject: clientId })`. Without a subject, the call is about her own account.
+Without either, a call is about her own account.
 
 ## Call it outside React
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.64.2 to 0.64.3.
+- Update `@shivaedev/jobs` from 0.62.2 to 0.62.3.
+- Update `@shivaedev/service` from 0.10.2 to 0.11.0.
+
 ## 0.15.2 - 2026-12-23
 
 ### Changed

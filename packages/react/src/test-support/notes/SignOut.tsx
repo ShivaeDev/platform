@@ -1,6 +1,5 @@
 import { Option } from "effect";
 import { useSignOut } from "#client/adapters/useSignOut.ts";
-import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 
 function outcome({ cause, pending }: ReturnType<typeof useSignOut>) {
 	if (pending) {
@@ -9,8 +8,8 @@ function outcome({ cause, pending }: ReturnType<typeof useSignOut>) {
 	return Option.isSome(cause) ? "You are still signed in. Try again." : "";
 }
 
-export function SignOut({ action }: { readonly action: BrowserAuth["signOut"] }) {
-	const signOut = useSignOut(action);
+export function SignOut() {
+	const signOut = useSignOut();
 	return (
 		<>
 			<button aria-disabled={signOut.pending} onClick={() => signOut.dispatch()} type="button">

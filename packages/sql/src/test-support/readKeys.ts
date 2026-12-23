@@ -77,6 +77,8 @@ const multiColumnKeys: Readonly<Record<MultiColumnKey, ItemKey>> = {
 	"a composite row key from a string id": drafts.item('["alice","draft"]'),
 };
 
+const Identified = Schema.Struct({ id: Schema.Number });
+
 const LISTENS = "listens on ";
 const SENDS = "sends its statement";
 
@@ -138,12 +140,12 @@ function perform({ buckets: { keys, rows, tableName }, ledger, numberedEntries, 
 				rows.latestPerGroup({ limit: 1, orderBy: [{ direction: "desc", field: "id" }], partitionBy: ["listId"], where: read.where }),
 			);
 		case "readSql":
-			return readSql`select id from ${sql(tableName)} where owner = ${keys.bucket.owner(read.owner)} or id = ${keys.item(read.id)}`.pipe(
+			return readSql(Identified)`select id from ${sql(tableName)} where owner = ${keys.bucket.owner(read.owner)} or id = ${keys.item(read.id)}`.pipe(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.asVoid,
 			);
 		case "readSqlBySlug":
-			return readSql`select id from ${sql(tableName)} where slug = ${multiColumnKeys[read.key]}`.pipe(
+			return readSql(Identified)`select id from ${sql(tableName)} where slug = ${multiColumnKeys[read.key]}`.pipe(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.asVoid,
 			);

@@ -14,11 +14,10 @@ const story = Option.contains(Effect.runSync(Config.option(Config.Number(STORY_C
 function advanced(time: number) {
 	now = time;
 	for (const [wake, at] of sleepers) {
-		if (!(at <= now)) {
-			continue;
+		if (at <= now) {
+			sleepers.delete(wake);
+			wake();
 		}
-		sleepers.delete(wake);
-		wake();
 	}
 	if (sleepers.size === 0) {
 		story?.unref();

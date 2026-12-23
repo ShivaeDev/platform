@@ -1,14 +1,10 @@
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { usePendingCommand } from "#client/pendingCommand.ts";
-import type { Notes } from "#test/notes/Notes.ts";
+import { useClient } from "#client/useClient.ts";
+import { Notes } from "#test/notes/Notes.ts";
 import type { Note } from "#test/notes/Store.ts";
 
-interface PinSwitchProps {
-	readonly note: Note;
-	readonly notes: ContractClient<typeof Notes>;
-}
-
-export function PinSwitch({ note: { id, pinned, title }, notes }: PinSwitchProps) {
+export function PinSwitch({ note: { id, pinned, title } }: { readonly note: Note }) {
+	const notes = useClient(Notes);
 	const pin = usePendingCommand(
 		{ run: (wanted: boolean) => (wanted ? notes.pin : notes.unpin).run({ id }), runtime: notes.pin.runtime },
 		{ failures: { NoteLocked: "message", NoteSyncing: "message" }, value: pinned, wanted: (wanted) => wanted },

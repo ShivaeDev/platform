@@ -1,13 +1,14 @@
 import { useRouteContext } from "@tanstack/react-router";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import type { SessionRouteContext } from "@shivaedev/react/client/sessionRoot.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { SessionsView } from "#client/SessionsView.ts";
-import type { SessionsPage } from "#sessions/Page.ts";
+import { SessionsPage } from "#sessions/Page.ts";
 
-export function SignedInSessions({ client }: { readonly client: ContractClient<typeof SessionsPage.contract> }) {
-	const { auth, session }: SessionRouteContext = useRouteContext({ strict: false });
-	const signOut = useSignOut(auth.signOut);
+export function SignedInSessions() {
+	const client = useClient(SessionsPage.contract);
+	const { session }: SessionRouteContext = useRouteContext({ strict: false });
+	const signOut = useSignOut();
 	return (
 		<SessionsView
 			currentSessionId={session()?.session?.id}

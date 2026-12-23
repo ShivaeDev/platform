@@ -20,18 +20,10 @@ export function subjectLayers<R extends Rpc.Any>(
 	Effect.Error<Middleware<R>[typeof SUBJECT_TYPE_ID]["middleware"]>,
 	Effect.Services<Middleware<R>[typeof SUBJECT_TYPE_ID]["middleware"]>
 >;
-export function subjectLayers(group: RpcGroup.RpcGroup<Rpc.Any>) {
-	const layers: Layer.Layer<never, unknown, unknown>[] = [];
-	for (const rpc of group.requests.values()) {
-		if (!Rpc.isRpc(rpc)) {
-			continue;
-		}
-		const middlewares: ReadonlySet<RpcMiddleware.AnyServiceWithProps> = rpc.middlewares;
-		for (const middleware of middlewares) {
-			if (isSubject(middleware)) {
-				layers.push(Layer.effect(middleware, middleware[SUBJECT_TYPE_ID].middleware));
-			}
-		}
-	}
-	return Layer.mergeAll(Layer.empty, ...layers);
+export function subjectLayers(group: RpcGroup.RpcGroup<Rpc.Any>): Layer.Layer<never, unknown, unknown> {
+	const middlewares = [...group.requests.values()].flatMap((rpc): RpcMiddleware.AnyServiceWithProps[] =>
+		Rpc.isRpc(rpc) ? [...rpc.middlewares] : [],
+	);
+	const subjects = new Set(middlewares.filter(isSubject));
+	return Layer.mergeAll(Layer.empty, ...Array.from(subjects, (subject) => Layer.effect(subject, subject[SUBJECT_TYPE_ID].middleware)));
 }

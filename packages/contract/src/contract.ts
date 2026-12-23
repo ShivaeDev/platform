@@ -102,6 +102,7 @@ interface Operations {
 export function declaredGroup(name: string, operations: Operations): DeclaredGroup {
 	const { queries = [], commands = [], streams = [], annotations = Context.empty() } = operations;
 	const error = declarationError(name, [...queries, ...commands, ...streams]);
+	const subject = operations.subject === undefined ? undefined : subjectMiddleware(name, operations.subject);
 	const rpcs = [...queries, ...commands, ...streams].map((operation) => {
 		const rpc = Rpc.make(`${name}.${operation.name}`, {
 			error: operation.kind === "query" ? Schema.Union([operation.error, QueryReadDenied]) : operation.error,
@@ -110,11 +111,11 @@ export function declaredGroup(name: string, operations: Operations): DeclaredGro
 			success: operation.success,
 		}).annotateMerge(Context.merge(operationAnnotations(operation), annotations));
 		const guarded = operation.kind === "query" ? rpc.middleware(ReadPolicyGuard) : rpc;
-		return operations.subject === undefined ? guarded : guarded.middleware(subjectMiddleware(`${name}.${operation.name}`, operations.subject));
+		return subject === undefined ? guarded : guarded.middleware(subject);
 	});
 	const application = RpcGroup.make(...rpcs);
 	const changes = changesRpc(name, queries).annotateMerge(annotations).middleware(ReadPolicyGuard);
-	const subjectChanges = operations.subject === undefined ? changes : changes.middleware(subjectMiddleware(`${name}.$changes`, operations.subject));
+	const subjectChanges = subject === undefined ? changes : changes.middleware(subject);
 	const built = application.add(subjectChanges);
 	const group = error === undefined ? built : built.annotate(DeclarationError, error);
 	return withDeclaration(group, application, {

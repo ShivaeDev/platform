@@ -1,22 +1,20 @@
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { Button } from "#client/ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "#client/ui/dialog.tsx";
-import type { Notes } from "#generated/modules/notes/Notes.ts";
+import { Notes } from "#generated/modules/notes/Notes.ts";
 import type { Note } from "#modules/notes/model.ts";
 
 export function NoteDelete({
-	client,
 	note,
 	onDeleted,
 	saving,
 }: {
-	readonly client: ContractClient<typeof Notes>;
 	readonly note: typeof Note.Type;
 	readonly onDeleted: () => void;
 	readonly saving: boolean;
 }) {
-	const action = useAction(client.delete, { onSuccess: onDeleted });
+	const action = useAction(useClient(Notes).delete, { onSuccess: onDeleted });
 	return (
 		<Dialog>
 			<DialogTrigger disabled={saving || action.pending} render={<Button variant="outline" />}>

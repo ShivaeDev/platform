@@ -1,27 +1,23 @@
 import { Option } from "effect";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { AdminButton } from "#client/AdminButton.tsx";
-import type { JobsViewClient } from "#client/jobsTypes.ts";
 import type { RegisteredQueue } from "#jobs/entry.ts";
+import { JobsPage } from "#jobs/Page.ts";
 import { RetryJobs } from "#permissions.ts";
 
-interface RunScheduleProps {
-	readonly api: JobsViewClient;
-	readonly queue: string;
-}
-
-export function RunScheduleControl({ api, queue }: { readonly api: JobsViewClient; readonly queue: RegisteredQueue }) {
+export function RunScheduleControl({ queue }: { readonly queue: RegisteredQueue }) {
 	const allowed = useCan();
 	if (!(queue.schedule && allowed(RetryJobs))) {
 		return null;
 	}
-	return <RunScheduleButton api={api} queue={queue.name} />;
+	return <RunScheduleButton queue={queue.name} />;
 }
 
-function RunScheduleButton({ api, queue }: RunScheduleProps) {
-	const action = useAction(api.runScheduleNow, { silent: true });
+function RunScheduleButton({ queue }: { readonly queue: string }) {
+	const action = useAction(useClient(JobsPage.contract).runScheduleNow, { silent: true });
 	return (
 		<div className="space-y-2">
 			<AdminButton disabled={action.pending} onClick={() => action.dispatch({ queue })}>

@@ -18,6 +18,8 @@ class Book extends Model.Class<Book>("Book")({
 	title: Schema.String,
 }) {}
 
+const ShelvedBook = Schema.Struct({ id: Shelfmark, room: Book.fields.room, title: Book.fields.title });
+
 const shelvedBooksEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const table = uniqueTable("shelved_books");
@@ -32,11 +34,12 @@ export const shelvedBooks = storyKit({
 	name: "PostgreSQL books with a stored shelfmark",
 	stages: ["rows"],
 	verbs: ({ books, sql, table }) => ({
-		titleOf: (id: typeof Shelfmark.Type) =>
-			Effect.map(readSql`select title from ${sql(table)} where id = ${books.item(id)}`, (rows) => rows.map(({ title }) => title)),
-		titlesIn: (room: typeof Room.Type) =>
-			Effect.map(readSql`select title from ${sql(table)} where room = ${books.bucket.room(room)} order by id`, (rows) =>
-				rows.map(({ title }) => title),
+		bookNumbered: (id: typeof Shelfmark.Type) => readSql(ShelvedBook)`select id, room, title from ${sql(table)} where id = ${books.item(id)}`,
+		booksIn: (room: typeof Room.Type) =>
+			readSql(ShelvedBook)`select id, room, title from ${sql(table)} where room = ${books.bucket.room(room)} order by id`,
+		booksWithoutTheirRoom: () =>
+			readSql(ShelvedBook)`select id, title from ${sql(table)}`.pipe(
+				Effect.catchTag("SchemaError", ({ message }) => Effect.succeed(`refused: ${message}`)),
 			),
 	}),
 });
