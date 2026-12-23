@@ -10,13 +10,6 @@ import { readHistory } from "#readHistory.ts";
 import { validateRelease } from "#validateRelease.ts";
 import { readWorkspace } from "#workspace.ts";
 
-const parseDeclarations = Effect.fn("Releases.parseDeclarations")(function* (before: Workspace, after: Workspace) {
-	return yield* Effect.forEach(
-		[...before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name)), ...after.changesets],
-		(source) => Effect.fromResult(parseChangeset(source)),
-	);
-});
-
 function bumpedPackages(before: Workspace, after: Workspace, declarations: readonly Changeset[]) {
 	return after.packages.filter((pkg) => {
 		const old = previousPackage(before, declarations, pkg);
@@ -24,24 +17,26 @@ function bumpedPackages(before: Workspace, after: Workspace, declarations: reado
 	});
 }
 
-export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace) {
-	const declarations = yield* parseDeclarations(before, after);
+const readDiff = Effect.fn("Releases.readDiff")(function* (before: Workspace, after: Workspace) {
+	const deleted = before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name));
+	const declarations = yield* Effect.forEach([...deleted, ...after.changesets], (source) => Effect.fromResult(parseChangeset(source)));
 	const packages = after.packages.map((pkg) => ({
 		...pkg,
 		manifest: { ...pkg.manifest, version: previousPackage(before, declarations, pkg)?.manifest.version ?? "0.0.0" },
 	}));
+	const bumped = bumpedPackages(before, after, declarations).length > 0;
 	// Only a release consumes the changesets it deletes; outside one, a deleted pending changeset is withdrawn.
-	const consumed =
-		bumpedPackages(before, after, declarations).length > 0
-			? before.changesets.filter((source) => !after.changesets.some((pending) => pending.name === source.name))
-			: [];
-	return yield* computePlan(packages, consumed, before.packages);
+	const plan = yield* computePlan(packages, bumped ? deleted : [], before.packages);
+	return { bumped, declarations, plan };
+});
+
+export const planDiff = Effect.fn("Releases.planDiff")(function* (before: Workspace, after: Workspace) {
+	return (yield* readDiff(before, after)).plan;
 });
 
 export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before: Workspace, after: Workspace) {
 	yield* checkPackageFiles(after.packages);
-	const plan = yield* planDiff(before, after);
-	const declarations = yield* parseDeclarations(before, after);
+	const { bumped, declarations, plan } = yield* readDiff(before, after);
 	for (const old of before.packages) {
 		const replacement = after.packages.find((pkg) => pkg.directory === old.directory);
 		const name = new RegExp(`(?<![\\w@/.-])${RegExp.escape(old.manifest.name)}(?![\\w/-]|\\.[\\w.-])`, "u");
@@ -61,8 +56,7 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 			});
 		}
 	}
-	const bumped = bumpedPackages(before, after, declarations);
-	if (bumped.length === 0) {
+	if (!bumped) {
 		for (const pkg of after.packages) {
 			const old = previousPackage(before, declarations, pkg);
 			if ((old?.changelog ?? "# Changelog\n") !== pkg.changelog) {
@@ -71,7 +65,7 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 				});
 			}
 		}
-		return;
+		return plan;
 	}
 	if (plan.releases.length === 0) {
 		return yield* new ReleaseError({
@@ -79,12 +73,13 @@ export const validateDiff = Effect.fn("Releases.validateDiff")(function* (before
 		});
 	}
 	yield* validateRelease(before, after, declarations, plan);
+	return plan;
 });
 
 export const checkRepository = Effect.fn("Releases.checkRepository")(function* (root: string, reference?: string) {
 	const after = yield* readWorkspace(root);
 	yield* computePlan(after.packages, after.changesets, []);
 	const before = yield* readHistory(root, reference);
-	yield* validateDiff(before, after);
-	yield* checkReleaseCoverage(root, yield* planDiff(before, after), after.changesets, reference);
+	const plan = yield* validateDiff(before, after);
+	yield* checkReleaseCoverage(root, plan, after.changesets, reference);
 });

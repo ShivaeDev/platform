@@ -213,7 +213,7 @@ A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. T
 
 An open page shows what somebody else saves, also when they saved it through another process of the app. The repositories announce each committed change, and the server asks the page's query again with that person's current rights. You write nothing for it. [Commit-bound changes](https://github.com/ShivaeDev/platform/blob/main/docs/framework/changes.md) explains what is announced and what is not.
 
-This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. With a transaction pooler the app does not start.
+This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. **With a pooler in transaction mode, such as PgBouncer, the app starts, but no page ever hears of a change and nothing reports it.** When the connection is lost, the server listens again within seconds and lets every open page read again.
 
 ## When somebody leaves in the middle
 

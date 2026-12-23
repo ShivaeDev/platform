@@ -29,8 +29,6 @@ export interface ClientApp<TRoute extends AnyRoute = AnyRoute, TShell extends Sh
 	readonly warm: (connection: AppConnection) => readonly Atom.Atom<unknown>[];
 }
 
-export type ClientAppOptions = Omit<ClientOptions, "registry">;
-
 function bindingsOf(bound: ReadonlyMap<ClientContract, unknown>): BindContracts {
 	function clientsOf<TContracts extends Contracts>(contracts: TContracts): ContractClients<TContracts>;
 	function clientsOf(contracts: Contracts): Readonly<Record<string, unknown>> {
@@ -39,11 +37,11 @@ function bindingsOf(bound: ReadonlyMap<ClientContract, unknown>): BindContracts 
 	return clientsOf;
 }
 
-function connectModules(modules: readonly ClientModule[], options: ClientAppOptions, registry: AtomRegistry.AtomRegistry): AppConnection {
+function connectModules(modules: readonly ClientModule[], options: ClientOptions): AppConnection {
 	// A contract two modules name is bound once, so both read the same live queries.
 	const unique = [...new Set(modules.flatMap((module) => Object.values(module.contracts)))];
 	const named = Object.fromEntries(unique.map((contract, index) => [`${index}`, contract]));
-	const made = makeClient({ ...named, hostVersion: HostVersion }, { ...options, registry });
+	const made = makeClient({ ...named, hostVersion: HostVersion }, options);
 	const clients: Readonly<Record<string, unknown>> = made.api;
 	const bound = new Map<ClientContract, unknown>(unique.map((contract, index) => [contract, clients[`${index}`]]));
 	const clientsFor = bindingsOf(bound);
@@ -64,11 +62,11 @@ function connectModules(modules: readonly ClientModule[], options: ClientAppOpti
 
 export function clientApp<const TModules extends readonly ClientModule[]>(
 	modules: TModules,
-	options?: ClientAppOptions,
+	options?: ClientOptions,
 ): ClientApp<ModuleRoute<TModules>, ModuleShell<TModules>>;
-export function clientApp(modules: readonly ClientModule[], options: ClientAppOptions = {}): ClientApp {
+export function clientApp(modules: readonly ClientModule[], options: ClientOptions = {}): ClientApp {
 	return {
-		connect: (_session, registry) => connectModules(modules, options, registry),
+		connect: () => connectModules(modules, options),
 		warm: (connection) => connection.modules.flatMap((part) => part.warm ?? []),
 	};
 }

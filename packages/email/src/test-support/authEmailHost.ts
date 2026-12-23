@@ -30,7 +30,7 @@ export const appPaths = {
 	ResetPassword: "/reset-password",
 } as const;
 
-const settings = { "AUTH_RATE_LIMIT_ENABLED": "false", "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" };
+const settings = { "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters" };
 
 // appHost's default body limit, which the auth routes need from a server built outside it.
 const hostRequestLimit = HttpRouter.middleware(

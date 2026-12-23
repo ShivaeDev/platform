@@ -18,12 +18,12 @@ readKeys.it("a read listens on the rows or lists its filter pins, and on the tab
 		["no filter", () => read({ call: "findMany" }), "the table"],
 		["a column nobody announces", () => read({ call: "findMany", where: { slug: "draft" } }), "the table"],
 		["records without a list", () => read({ call: "findMany", where: { listId: null } }), "the table"],
+		["list 1 or no list", () => read({ call: "findMany", where: { listId: { in: [1, null] } } }), "the table"],
 		["a range of ids", () => read({ call: "findMany", where: { id: { gt: 1 } } }), "the table"],
 		["count", () => read({ call: "count", where: { owner: "alice" } }), 'owner "alice"'],
 		["aggregate", () => read({ call: "aggregate", where: { listId: 1 } }), "listId 1"],
 		["latestPerGroup", () => read({ call: "latestPerGroup", where: { owner: "alice" } }), 'owner "alice"'],
 		["a bigint id", () => read({ call: "findEntryBySequence" }), "record 9007199254740993"],
-		["select", () => read({ call: "select", where: { id: 1 } }), "record 1"],
 	]);
 });
 
@@ -39,43 +39,19 @@ readKeys.it("a row with a two-part key is announced under the key its reader lis
 	]);
 });
 
-readKeys.it("a diary read listens on one owner's day only when it pins both", [], function* ({ read }) {
-	yield* outcomes([
-		["alice's day 1", () => read({ call: "findDiaryEntries", where: { day: 1, ownerId: "alice" } }), 'ownerDay ["alice","1"]'],
-		[
-			"two days of two owners",
-			() => read({ call: "findDiaryEntries", where: { day: { in: [1, 2] }, ownerId: { in: ["alice", "bob"] } } }),
-			'ownerDay ["alice","1"], ownerDay ["alice","2"], ownerDay ["bob","1"], ownerDay ["bob","2"]',
-		],
-		["all of alice", () => read({ call: "findDiaryEntries", where: { ownerId: "alice" } }), 'ownerId "alice"'],
-		["alice without a day", () => read({ call: "findDiaryEntries", where: { day: null, ownerId: "alice" } }), 'ownerId "alice"'],
-		[
-			"alice's day 1 or without a day",
-			() => read({ call: "findDiaryEntries", where: { day: { in: [1, null] }, ownerId: "alice" } }),
-			'ownerId "alice"',
-		],
-		["day 1 of everybody", () => read({ call: "findDiaryEntries", where: { day: 1 } }), "the table"],
-	]);
-});
-
-readKeys.it("a read that would listen on more than 1,000 keys listens on fewer, wider ones", [], function* ({ read }) {
-	const thousand = ["alice", "bob"].flatMap((owner) => Array.from({ length: 500 }, (_, index) => `ownerDay ["${owner}","${index + 1}"]`));
+readKeys.it("a read never listens on more than 1,000 keys", [], function* ({ read }) {
+	const thousand = Array.from({ length: 1000 }, (_, index) => `owner "owner ${index + 1}"`).join(", ");
 
 	yield* outcomes([
-		["500 days of two owners", () => read({ call: "findDiaryDays", days: 500, owners: ["alice", "bob"] }), thousand.join(", ")],
-		["501 days of two owners", () => read({ call: "findDiaryDays", days: 501, owners: ["alice", "bob"] }), 'ownerId "alice", ownerId "bob"'],
-		["1,001 owners", () => read({ call: "findDiaryOwners", owners: 1001 }), "the table"],
+		["1,000 owners", () => read({ call: "findForOwners", owners: 1000 }), thousand],
+		["1,001 owners", () => read({ call: "findForOwners", owners: 1001 }), "the table"],
+		["1,001 owners in one list", () => read({ call: "findForOwners", listId: 1, owners: 1001 }), "listId 1"],
 	]);
 });
 
 readKeys.it("raw SQL listens on the keys it binds, and refuses a key that spans several columns", [], function* ({ read }) {
 	yield* outcomes([
 		["an owner and a record", () => read({ call: "readSql", id: 1, owner: "alice" }), 'owner "alice", record 1'],
-		[
-			"a tuple bucket",
-			() => read({ call: "readSqlBySlug", key: "a tuple bucket key" }),
-			`refuses: readSql cannot bind the tuple bucket drafts.ownerSlug ["alice","draft"] ${SPANS_COLUMNS}`,
-		],
 		[
 			"a two-part record",
 			() => read({ call: "readSqlBySlug", key: "a composite row key" }),
