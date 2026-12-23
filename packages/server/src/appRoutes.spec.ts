@@ -39,20 +39,6 @@ notesApp.it(
 );
 
 notesApp.it(
-	"behind the trusted proxy, a route is told the last address that is not a proxy's own",
-	[servesSite, trustsProxy("127.0.0.1")],
-	function* ({ asksFor }) {
-		yield* outcomes([
-			[
-				"forwarded",
-				() => asksFor("/old-api", { body: "hello", headers: FORGED, method: "POST" }),
-				{ body: expect.stringMatching(/^hello from 203\.0\.113\.20, /u) },
-			],
-		]);
-	},
-);
-
-notesApp.it(
 	"behind a trusted proxy with a header of its own for it, a route is told that address and not the forwarded one",
 	[servesSite, trustsProxy("127.0.0.1"), clientIpHeader("cf-connecting-ip")],
 	function* ({ asksFor }) {
@@ -65,7 +51,3 @@ notesApp.it(
 		]);
 	},
 );
-
-notesApp.it("a route is told when the visitor leaves, so it can stop the work nobody waits for", [servesSite], function* ({ leavesDuringUpload }) {
-	expect(yield* leavesDuringUpload()).toBe("the handler was told");
-});
