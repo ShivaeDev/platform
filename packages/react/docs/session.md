@@ -107,4 +107,4 @@ import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.
 
 It takes `signOut` and `warm` as well. Pass `signOut`, so that a sign-out clears her browser even if the app then loses its connection. Mount a `NoticeHost` inside it. Such an app checks who may open a page by itself.
 
-A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`.
+A story or a tool that already has a connection builds the router of `SessionApp` with `sessionRouter` from `@shivaedev/react/client/sessionRouter.ts`. A screen that calls `useAuth()` needs `SessionApp` around it.

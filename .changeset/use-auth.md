@@ -23,3 +23,4 @@
   // in ForgotPassword
   const request = useCreate(useAuth().requestPasswordReset, { initialValues: { email: "" } });
   ```
+- `@shivaedev/react`: `sessionRouter` takes no `auth` any more. A screen that calls `useAuth()` needs `SessionApp` around it.

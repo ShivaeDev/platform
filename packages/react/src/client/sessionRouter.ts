@@ -12,7 +12,7 @@ import { FailureScreen } from "#client/FailureScreen.ts";
 import { guardBranch } from "#client/guardBranch.ts";
 import { installedPage } from "#client/hostOrigin.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
-import type { RegisteredAuth, RegisteredSession, ShellQuery } from "#client/module.ts";
+import type { RegisteredSession, ShellQuery } from "#client/module.ts";
 import { defaultQueryLook } from "#client/QueryLookContext.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import { SessionShell } from "#client/SessionShell.ts";
@@ -31,7 +31,6 @@ export interface SessionRouting extends SessionRootOptions {
 }
 
 export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends ShellQuery = ShellQuery> extends SessionRouting {
-	readonly auth: RegisteredAuth;
 	readonly connection: AppConnection<TRoute, TShell>;
 	readonly history?: RouterHistory | undefined;
 	readonly registry: AtomRegistry.AtomRegistry;
@@ -41,7 +40,6 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 export const SIGN_IN = "/sign-in";
 
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
-	auth,
 	connection,
 	history,
 	home,
@@ -85,7 +83,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
 		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,
-		InnerWrap: ({ children }) => createElement(SessionShell, { auth, children, connection, loadFailure, notices, queryLook, session, shell }),
+		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...(history === undefined ? {} : { history }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),
