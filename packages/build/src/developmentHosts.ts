@@ -15,7 +15,7 @@ export interface DevelopmentOptions {
 }
 
 const MIGRATION = /[\\/]migrations[\\/][^\\/]+$/u;
-const REPORTER = import.meta.resolve("#adapters/reportResolved.ts");
+const REPORTER = `${import.meta.resolve("#adapters/reportResolved.ts")}?runner=${nodeProgram.pid}`;
 
 export const development = Effect.fn("Build.development")(function* ({ migrate, server, setup, worker }: DevelopmentOptions) {
 	const compileCache = yield* Config.String("NODE_COMPILE_CACHE").pipe(Config.withDefault(nodeProgram.compileCache), Effect.orDie);

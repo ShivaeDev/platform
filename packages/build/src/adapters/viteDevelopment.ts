@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { Effect, Queue } from "effect";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { settledRounds } from "#adapters/buildPlugin.ts";
@@ -19,7 +19,7 @@ function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<string
 					next();
 				}
 			});
-			const generated = join(server.config.root, "src", "generated");
+			const generated = join(server.config.root, "src", "generated", sep);
 			server.watcher.on("all", (_event, file) => {
 				// The generator reports what it rewrote itself, before the watcher does.
 				if (!file.startsWith(generated)) {
@@ -48,7 +48,7 @@ export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* (pag
 		saved,
 		settled: Effect.promise(async () => (current === undefined ? undefined : settledRounds(current))),
 		watch: (file: string) => {
-			if (!file.startsWith(server.config.root)) {
+			if (!file.startsWith(join(server.config.root, sep))) {
 				current?.watcher.add(file);
 			}
 		},

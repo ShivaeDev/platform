@@ -8,14 +8,22 @@ setTimeout(() => createServer().listen(0, "127.0.0.1", () => writeFileSync("list
 `;
 
 function hostFile(kind: "server" | "worker") {
-	return `import { existsSync, readFileSync, writeFileSync } from "node:fs";
+	return `import { fork } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { getCompileCacheDir } from "node:module";
+import { Worker } from "node:worker_threads";
 import { label } from "#runtime";
 import { greeting } from "#server/greeting.ts";
 import "#modules/notes/list.ts";
 const client = readFileSync("src/generated/modules/notes/notes.ts", "utf8").includes("starred") ? "with starred" : "without starred";
 const database = existsSync("database.txt") ? readFileSync("database.txt", "utf8") : "";
 writeFileSync("${kind}.cache", getCompileCacheDir() ?? "none");
+const helpers = [() => new Worker("./src/server/greeting.ts"), () => new Worker("./src/server/greeting.ts"), () => fork("./src/server/greeting.ts")];
+for (const helper of helpers) {
+	await new Promise((resolve, reject) => {
+		helper().once("error", reject).once("exit", (code) => (code === 0 ? resolve() : reject(new Error("A helper of the ${kind} ended with exit code " + code))));
+	});
+}
 console.log("APP_READY=" + JSON.stringify({ client, database, greeting, kind: "${kind}", label, pid: process.pid, trustedProxy: process.env.TRUSTED_PROXY ?? "none" }));
 setInterval(() => {}, 1 << 30);
 ${kind === "server" ? LISTENS_LATE : ""}`;
