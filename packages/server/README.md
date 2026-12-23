@@ -64,7 +64,7 @@ Without a command it lists those your app has. Each reads `.env.local` first, if
 
 Run the migration first, with `DATABASE_URL` set to a database that exists. In an app from the starter, that is `pnpm build && pnpm migrate && pnpm start`. The web server then answers on `http://127.0.0.1:3000`, or where `HOST` and `PORT` say. A setting that is missing or wrong stops the start with one line that names it.
 
-If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start, and the migration, before the database is touched. What the Layer provides reaches the migrations and every process, such as the [schema of the webhook receipts](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#what-is-stored). For a default of your own, such as the port, add `ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ PORT: "4000" }))` to it.
+If your app reads settings of its own, read them in a Layer and give it to the description as `preflight`. A wrong one then stops the start before the database is touched. The migration does not read it, so it runs with `DATABASE_URL` alone. For a default of your own, such as the port, add `ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ PORT: "4000" }))` to it.
 
 ## Put your modules in
 

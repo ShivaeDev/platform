@@ -5,7 +5,7 @@
 "@shivaedev/environment": minor
 "@shivaedev/identity": patch
 "@shivaedev/server": minor
-"@shivaedev/webhooks": patch
+"@shivaedev/webhooks": minor
 ---
 
 ### Breaking
@@ -38,7 +38,7 @@
 
   Delete `server.ts`, `worker.ts`, `migrate.ts`, `dev.ts`, `setup-database.ts`, `run-seed.ts`, `admin/create.ts`, `admin/run.ts` and `writeAuthMigration.ts` from `src/server`. The commands read `.env.local` themselves. `setupDatabases` now takes the arguments of the command.
 - `@shivaedev/build`: `shivaedev-build dev` replaces `runDevelopment` and starts `src/server/main.ts`.
-- `@shivaedev/server`: `migrateApp` builds the `preflight` of the description too, so a setting that it requires must also be set where the migration runs. A service that you provided around `webHost` and `migrateApp`, such as `WebhookReceiptsSchema`, goes into `preflight`.
+- `@shivaedev/webhooks`: `webhookReceipts` takes the schema of the receipts, as `webhookReceipts({ schema })`, and no longer reads `WebhookReceiptsSchema`. Provide that one in the `services` of the same registration, for the route and the retention, and not around the host.
 - `@shivaedev/deploy`: `webService` and `workerService` build with Railpack and `pnpm build`, and start with `pnpm start` and `pnpm worker`. Delete those settings if they are yours too. A service that starts with the command of its Dockerfile now has to name it in `start`.
 
 ### Added

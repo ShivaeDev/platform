@@ -12,7 +12,9 @@ import type { WebOptions } from "#WebOptions.ts";
 import type { webHost } from "#webHost.ts";
 import type { workerHost } from "#workerHost.ts";
 
-type Provided<TNeeds, TMissing> = [TMissing] extends [never] ? unknown : { readonly [TKey in keyof TNeeds]: TMissing };
+// Each service in a tuple of its own, because the compiler would print a plain union by its alias, without one name.
+type Named<TMissing> = TMissing extends unknown ? readonly [TMissing] : never;
+type Provided<TNeeds, TMissing> = [TMissing] extends [never] ? unknown : { readonly [TKey in keyof TNeeds]: Named<TMissing> };
 type WebNeeds<TApp extends AppDescription, TWeb extends WebOptions, E, R> = Provided<
 	{ "The web server needs a service that nothing provides": never },
 	Layer.Services<ReturnType<typeof webHost<TApp, TWeb, E, R>>>

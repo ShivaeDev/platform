@@ -38,7 +38,7 @@ export function mainFiles() {
 	appCommands({ app: reads, web: plain });
 	// @ts-expect-error The worker needs a service that nothing provides.
 	appCommands({ app: worksWithoutOutside, web: plain });
-	// @ts-expect-error The preflight, which the migration builds too, needs a service that nothing provides.
+	// @ts-expect-error The preflight needs a service that nothing provides.
 	appCommands({ app: checksOutside, web: plain });
 	// @ts-expect-error An app without roles has no administrator.
 	appCommands({ admin: "owner", app: small, web: plain });

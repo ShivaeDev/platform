@@ -116,12 +116,13 @@ function hostLayer(state: InboxState) {
 				jobs: { client: pgBossLayer(), runIn: "web" as const },
 				modules: appModules([
 					{
-						migrations: { components: [pgBossSchema(), webhookReceipts()], loader: Migrator.fromRecord({}) },
+						migrations: { components: [pgBossSchema(), webhookReceipts({ schema: state.receiptsSchema })], loader: Migrator.fromRecord({}) },
 						name: "webhooks",
-						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)),
+						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)).pipe(
+							Layer.provideMerge(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
+						),
 					},
 				]),
-				preflight: Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema),
 				replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
 			};
 			const web = Effect.succeed({
