@@ -23,7 +23,42 @@ notesApp.it(
 		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "Twice a week", title: "Water the plants" });
 
 		yield* alice.opensTab("/");
-		expect(yield* alice.field("New note")).toBe("Call mum");
+		yield* outcomes([
+			["new note", () => alice.field("New note"), "Call mum"],
+			["notices", () => alice.notices(), []],
+		]);
+	},
+);
+
+notesApp.it(
+	"a note she comes back to says that it shows her text from before, and starting over shows the saved title",
+	[hasMilk, opens("alice", "/notes/1")],
+	function* ({ alice, alicesPhone }) {
+		yield* alice.types("Title", "Buy oat milk");
+		expect(yield* alice.notices()).toStrictEqual([]);
+		yield* alice.reloads();
+		yield* outcomes([
+			["editor", () => alice.editor(), { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" }],
+			["notices", () => alice.notices(), ["This is your text from before."]],
+		]);
+
+		yield* alice.presses("Start over");
+
+		yield* outcomes([
+			["editor", () => alice.editor(), { status: "All changes saved", text: "1 litre", title: "Buy milk" }],
+			["notices", () => alice.notices(), []],
+			["stored", () => alice.storedInTheBrowser(), []],
+		]);
+
+		yield* alice.types("Text", "2 litres");
+		yield* alice.closesTheTab();
+		yield* alicesPhone.saves(1, { text: "2 litres" });
+		yield* alice.opensTab("/notes/1");
+
+		yield* outcomes([
+			["editor, once her phone has saved the same", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy milk" }],
+			["notices, once her phone has saved the same", () => alice.notices(), []],
+		]);
 	},
 );
 
@@ -129,7 +164,10 @@ notesApp.it(
 		yield* alice.switchesTab();
 		yield* alice.types("Title", "Buy oat milk");
 		yield* alice.switchesTab();
-		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" });
+		yield* outcomes([
+			["editor", () => alice.editor(), { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" }],
+			["notices", () => alice.notices(), []],
+		]);
 
 		yield* alice.types("Title", "Buy soy milk");
 		yield* alice.switchesTab();
