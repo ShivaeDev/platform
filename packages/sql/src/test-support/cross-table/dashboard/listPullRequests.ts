@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readSql } from "#readSql.ts";
 import { DashboardConfig } from "#test/cross-table/dashboard/Config.ts";
@@ -12,6 +12,6 @@ export const listPullRequests = Effect.fn("Dashboard.listPullRequests")(function
 			       r.id as "reportId", r.score
 			from ${sql(tables.pullRequests)} p
 			left join ${sql(tables.reports)} r on r.pull_request_id = p.id
-			where p.updated_at >= ${since}
+			where p.updated_at >= ${DateTime.toDateUtc(since)}
 			order by p.id`;
 });
