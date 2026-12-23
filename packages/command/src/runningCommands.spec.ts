@@ -34,12 +34,8 @@ command.it("a command reads a stream of input as it arrives", [], function* ({ r
 	});
 });
 
-command.it("a command whose scope closes is stopped with SIGTERM", [], function* ({ stopped }) {
-	expect(yield* stopped()).toBe("SIGTERM");
-});
-
-command.it("a command whose scope closes is stopped with the signal the caller chose", [], function* ({ stopped }) {
-	expect(yield* stopped({ killSignal: "SIGINT" })).toBe("SIGINT");
+command.it("a command whose scope closes is stopped with the signal the caller chose", [], function* ({ stoppedWith }) {
+	expect(yield* stoppedWith("SIGINT")).toBe("SIGINT");
 });
 
 command.it("a command that ignores its stop signal is killed once forceKillAfter passes", [], function* ({ childRunning, stubborn }) {

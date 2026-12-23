@@ -1,111 +1,146 @@
 import { effectBoundary } from "#rules/effect/boundary.ts";
-import { boundaryShapes } from "#test/boundaryShapes.ts";
-import { usesAt } from "#test/effectPolicyFiles.ts";
-import { ruleCases } from "#test/ruleCases.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { withoutMarks } from "#testing/annotatedFiles.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
-const repository = ruleCases.repository();
+const WORK = `import { execFileSync as execute, execSync, spawnSync } from "node:child_process";
+import files, { readFileSync as read } from "node:fs";
+import * as disk from "fs";
+import * as nodeFiles from "node:fs";
+import { Effect, Effect as E, Schema as S } from "effect";
+import * as EffectModule from "effect/Effect";
+import { runSync as run } from "effect/Effect";
+import { guard as check } from "../guard.ts";
 
-for (const { code, found, name } of boundaryShapes) {
-	for (const path of ["src/work.ts", "src/adapters/work.ts"]) {
-		ruleCases.it(
-			`effect/boundary ${path.includes("adapters/") ? "accepts" : "reports"} ${name} in ${path}`,
-			[repository.has({ content: code, path })],
-			function* ({ check }) {
-				const findings = yield* check(effectBoundary);
+const { readFileSync: readText } = nodeFiles;
+const start = E.runSync; // reported: effect.Effect.runSync outside an entry point
+function fail() {
+	throw new Error("missing"); // reported: throw statement
+}
 
-				yield* assertThat(findings, (actual) =>
-					actual.toEqual(path.includes("adapters/") ? [] : found.map(([line, construct]) => usesAt(path, line, construct))),
-				);
-			},
-		);
+export const texts = [
+	read("file", "utf8"), // reported: synchronous IO (node:fs.readFileSync)
+	files["readFileSync"]("file", "utf8"), // reported: synchronous IO (node:fs.readFileSync)
+	disk.existsSync("file"), // reported: synchronous IO (fs.existsSync)
+	readText("file", "utf8"), // reported: synchronous IO (node:fs.readFileSync)
+	execute("git"), // reported: synchronous IO (node:child_process.execFileSync)
+	execSync("git"), // reported: synchronous IO (node:child_process.execSync)
+	spawnSync("git"), // reported: synchronous IO (node:child_process.spawnSync)
+];
+export const results = [
+	E.runSync(work), // reported: effect.Effect.runSync outside an entry point
+	E.runPromise(work), // reported: effect.Effect.runPromise outside an entry point
+	E.runFork(work), // reported: effect.Effect.runFork outside an entry point
+	E.runPromiseWith(work), // reported: effect.Effect.runPromiseWith outside an entry point
+	work.pipe(EffectModule.runSync), // reported: effect/Effect.runSync outside an entry point
+	work.pipe(run), // reported: effect/Effect.runSync outside an entry point
+	start(work), // reported: effect.Effect.runSync outside an entry point
+];
+export const reads = [
+	Effect.sync(() => JSON.parse(input)), // reported: Effect.sync with a throwing body
+	Effect.sync(() => S.decodeUnknownSync(schema)(input)), // reported: Effect.sync with a throwing body
+	Effect.sync(decodeURIComponent), // reported: Effect.sync with a throwing body
+	Effect.sync(() => fail()), // reported: Effect.sync with a throwing body // reported: throwing helper call (fail)
+];
+
+check(input); // reported: throwing helper call (check)
+check(input); // reported: throwing helper call (check)
+
+type Load = () => Promise<string>;
+export const awaited = (promised: Promise<string>) => promised; // reported: Promise-typed parameter (promised)
+export const loaded = (load: Load | undefined) => load; // reported: Promise-typed parameter (load)
+export const later = async () => 1; // reported: async arrow
+export class Runner {
+	async run() { // reported: async method
+		return 1;
 	}
 }
-
-for (const path of [
-	"src/cli.ts",
-	"src/main.ts",
-	"src/client/main.tsx",
-	"src/client/entry.tsx",
-	"src/tool-cli.ts",
-	"tool.config.ts",
-	"src/pure.unit.test.ts",
-]) {
-	ruleCases.it(
-		`effect/boundary accepts runners at ${path}`,
-		[repository.has({ content: 'import { Effect } from "effect";\nexport const result = Effect.runSync(work);', path })],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
-
-			yield* assertThat(findings, (actual) => actual.toEqual([]));
-		},
-	);
+export async function finish(promised: Promise<number>) { // reported: async function // reported: Promise-typed parameter (promised)
+	return await promised; // reported: await
 }
-
-for (const path of ["src/work.ts", "src/adapters/work.ts"]) {
-	ruleCases.it(
-		`effect/boundary reports a core guard's throw and ${path.includes("adapters/") ? "accepts" : "counts"} all 31 calls in ${path}`,
-		[
-			repository.has(
-				{
-					content: 'export function guard(value: unknown): void;\nexport function guard(value: unknown) { if (!value) throw new Error("missing"); }',
-					path: "src/guard.ts",
-				},
-				{
-					content: [
-						`import { guard as check } from "${path.includes("adapters/") ? "../guard.ts" : "./guard.ts"}";`,
-						...Array.from({ length: 31 }, () => "check(input);"),
-					].join("\n"),
-					path,
-				},
-			),
-		],
-		function* ({ check }) {
-			const findings = yield* check(effectBoundary);
-
-			yield* assertThat(findings, (actual) =>
-				actual.toEqual([
-					usesAt("src/guard.ts", 2, "throw statement"),
-					...(path.includes("adapters/") ? [] : Array.from({ length: 31 }, (_, index) => usesAt(path, index + 2, "throwing helper call (check)"))),
-				]),
-			);
-		},
-	);
+export async function iterate(source: AsyncIterable<unknown>) { // reported: async function
+	for await (const value of source) String(value); // reported: await
 }
+export async function dispose(resource: AsyncDisposable) { // reported: async function
+	await using current = resource; // reported: await
+	return current;
+}
+export const pending = new Promise((resolve) => resolve(1)); // reported: new Promise(...)
+export const chained = Promise.resolve(1).then(String); // reported: .then(...)
+export const chainedByKey = Promise.resolve(1)["then"](String); // reported: .then(...)
+export function attempt() {
+	try { // reported: Uses try statement. Model the work with Effect; fail with a tagged error (or Effect.die for a defect). When a library forces it, move that code into a module under adapters/ that returns an Effect.
+		return 1;
+	} finally {
+		String(2);
+	}
+}
+`;
 
-ruleCases.it(
-	"effect/boundary reports a throwing guard inside Effect.sync at both boundaries",
-	[
-		repository.has({
-			content: 'import { Effect } from "effect";\nfunction guard() { throw new Error("missing"); }\nexport const read = Effect.sync(() => guard());',
-			path: "src/work.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
+const EXEMPT = withoutMarks({ work: WORK })[0]?.content ?? "";
 
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([
-				usesAt("src/work.ts", 2, "throw statement"),
-				usesAt("src/work.ts", 3, "Effect.sync with a throwing body"),
-				usesAt("src/work.ts", 3, "throwing helper call (guard)"),
-			]),
-		);
-	},
-);
+const GO_HOME = `import { redirect } from "router";
 
-ruleCases.it(
-	"effect/boundary accepts pure callbacks, deferred throws and unrelated API names",
-	[
-		repository.has({
-			content:
-				'import { Effect } from "effect";\nconst fs = { readFileSync: () => "pure" };\nfunction deferred() { return () => { throw new Error("later"); }; }\nexport const read = Effect.sync(() => fs.readFileSync());\nexport const later = Effect.sync(deferred);',
-			path: "src/work.ts",
-		}),
-	],
-	function* ({ check }) {
-		const findings = yield* check(effectBoundary);
+export function goHome() {
+	throw redirect({ to: "/" });
+}
+`;
 
-		yield* assertThat(findings, (actual) => actual.toEqual([usesAt("src/work.ts", 3, "throw statement")]));
+const RUNNER = `import { Effect } from "effect";
+
+export const result = Effect.runSync(work);
+`;
+
+const SHOP = {
+	"src/adapters/navigation.ts": GO_HOME,
+	"src/adapters/work.ts": EXEMPT,
+	"src/cli.ts": RUNNER,
+	"src/client/entry.tsx": RUNNER,
+	"src/client/main.tsx": RUNNER,
+	"src/guard.ts": `export function guard(value: unknown): void;
+export function guard(value: unknown) {
+	if (!value) throw new Error("missing"); // reported: throw statement
+}
+`,
+	"src/main.ts": RUNNER,
+	"src/nested/adapters/navigation.ts": GO_HOME,
+	"src/orders/work.spec.ts": "export const later = async () => 1; // reported: async arrow\n",
+	"src/orders/work.ts": WORK,
+	"src/pure.ts": `import { Effect } from "effect";
+
+const fs = { readFileSync: () => "pure" };
+function deferred() {
+	return () => {
+		throw new Error("later"); // reported: throw statement
+	};
+}
+export const read = Effect.sync(() => fs.readFileSync());
+export const later = Effect.sync(deferred);
+`,
+	"src/pure.unit.test.ts": RUNNER,
+	"src/route.ts": `import { goHome } from "./adapters/navigation.ts";
+import { goHome as nested } from "./nested/adapters/navigation.ts";
+import { goHome as router } from "./router-adapters/navigation.ts";
+import { goHome as fake } from "./test-support/navigation.ts";
+
+goHome();
+nested();
+router(); // reported: throwing helper call (router)
+fake(); // reported: throwing helper call (fake)
+`,
+	"src/router-adapters/navigation.ts": GO_HOME.replace(");\n}", "); // reported: throw statement\n}"),
+	"src/test-support/navigation.ts": GO_HOME,
+	"src/tool-cli.ts": RUNNER,
+	"tool.config.ts": RUNNER,
+	"tooling/nested/test-support/later.ts": "export const later = async () => 1;\n",
+};
+
+ruleStory.it(
+	"effect/boundary reports Promise code, throws, synchronous IO and runners in core code and specs, each call on its own, and leaves adapters/, test-support/, entry files and pure callbacks alone",
+	[repositoryShows(SHOP)],
+	function* ({ check, marked }) {
+		yield* check(effectBoundary);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

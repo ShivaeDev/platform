@@ -6,7 +6,7 @@ import { CAMEL, KEBAB } from "#naming/words.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { stylesheetImporters } from "#rules/files/stylesheetImporters.ts";
 
-const DEFAULT_TOOL_OWNED: readonly string[] = [".*", "package.json", "tsconfig*.json", "biome.json", "biome.jsonc", "*.config.*"];
+const DEFAULT_TOOL_OWNED: readonly string[] = [".*"];
 
 const CONVENTIONAL: ReadonlySet<string> = new Set([
 	"AGENTS",

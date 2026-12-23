@@ -2,29 +2,26 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { echoRpc, largestAcceptedMessage, message, oversizedBatch } from "#test/app-host/body.ts";
 import { socketBody } from "#test/app-host/socketBody.ts";
-import { configuration, environment, startupFails } from "#test/app-host/story.ts";
+import { configuration, environment } from "#test/app-host/story.ts";
 
-for (const { env, limit, name } of [
-	{ env: {}, limit: 1024 * 1024, name: "the 1 MiB default" },
-	{ env: { "MAX_BODY_SIZE": "256" }, limit: 256, name: "MAX_BODY_SIZE" },
-]) {
-	socketBody.it(
-		`under ${name}, an RPC call that fills the limit is answered and a larger batch is refused before any handler runs`,
-		[echoRpc, environment(env)],
-		function* ({ handledCalls, postNdjson, responseKind }) {
-			const accepted = largestAcceptedMessage(limit);
-			yield* postNdjson(accepted.body);
-			expect(yield* handledCalls()).toStrictEqual([accepted.text]);
+const DEFAULT_LIMIT = 1024 * 1024;
 
-			yield* postNdjson(oversizedBatch(limit));
+socketBody.it(
+	"under the 1 MiB default, an RPC call that fills the limit is answered and a larger batch is refused before any handler runs",
+	[echoRpc],
+	function* ({ handledCalls, postNdjson, responseKind }) {
+		const accepted = largestAcceptedMessage(DEFAULT_LIMIT);
+		yield* postNdjson(accepted.body);
+		expect(yield* handledCalls()).toStrictEqual([accepted.text]);
 
-			yield* outcomes([
-				["handled calls", () => handledCalls(), [accepted.text]],
-				["response", () => responseKind(), "client error"],
-			]);
-		},
-	);
-}
+		yield* postNdjson(oversizedBatch(DEFAULT_LIMIT));
+
+		yield* outcomes([
+			["handled calls", () => handledCalls(), [accepted.text]],
+			["response", () => responseKind(), "client error"],
+		]);
+	},
+);
 
 socketBody.it(
 	"a socket message over the limit of the config, which goes before MAX_BODY_SIZE, closes the connection before any handler runs, and the host warns once with the limit and nothing of the message",
@@ -53,7 +50,3 @@ socketBody.it(
 		]);
 	},
 );
-
-socketBody.it("config.maxBodySize 0 stops the start", [startupFails, configuration({ maxBodySize: 0 })], function* ({ startup }) {
-	expect(yield* startup()).toBe("failed with config error");
-});

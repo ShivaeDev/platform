@@ -5,7 +5,7 @@ import { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts
 import { ProviderAccounts } from "#server/better-auth/allowedAccounts.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { accountOf, emailOf, gitHubAccount, mintGitHubMember } from "#test/app/people.ts";
-import { type AppRole, Roles } from "#test/app/roles.ts";
+import { type AppRole, Roles, RolesGivenElsewhere } from "#test/app/roles.ts";
 import { started } from "#test/app/state.ts";
 import { app, configured } from "#test/app/story.ts";
 
@@ -46,6 +46,10 @@ export function seedsRole(role: AppRole, entries: string) {
 		settings.mount = { ...settings.mount, roleSeed: accountRoleSeed({ options: settings.base, roles: Roles }, role, accounts) };
 	});
 }
+
+export const rolesGivenElsewhere = configured("no role of the app assigns roles, and owners may delete users", (settings) => {
+	settings.roles = RolesGivenElsewhere;
+});
 
 export const encryptsTokens = configured("the app encrypts the tokens of its providers", (settings) => {
 	settings.options = { ...settings.options, account: { "encryptOAuthTokens": true } };
