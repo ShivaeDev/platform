@@ -53,7 +53,6 @@ export function isServiceUnavailable(value: unknown): value is ServiceUnavailabl
 	return value instanceof ServiceUnavailable;
 }
 
-// A request rejection answers what the person asked for, so its message is for them; a server failure says the service could not answer.
 const requestRejections = [
 	NotFound,
 	Unauthorized,
