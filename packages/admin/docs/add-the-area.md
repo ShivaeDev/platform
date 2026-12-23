@@ -58,7 +58,6 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    import { UsersPage } from "@shivaedev/admin/users/Page.ts";
    import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
    import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
-   import { clientModule } from "@shivaedev/react/client/module.ts";
 
    function AdminSessions({ client }: { readonly client: ContractClient<typeof SessionsPage.contract> }) {
    	const { auth, session } = useRouteContext({ from: "__root__" });
@@ -73,11 +72,9 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    	);
    }
 
-   const jobsScreen = adminScreen(JobsPage, (client) => ({ component: () => <JobsView api={client} /> }));
-   const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <UsersView api={client} /> }));
-   const sessionsScreen = adminScreen(SessionsPage, (client) => ({ component: () => <AdminSessions client={client} /> }));
-
-   export const foundationModule = clientModule({}, () => ({}), { admin: [jobsScreen, usersScreen, sessionsScreen] });
+   export const jobsScreen = adminScreen(JobsPage, (client) => ({ component: () => <JobsView api={client} /> }));
+   export const usersScreen = adminScreen(UsersPage, (client) => ({ component: () => <UsersView api={client} /> }));
+   export const sessionsScreen = adminScreen(SessionsPage, (client) => ({ component: () => <AdminSessions client={client} /> }));
    ```
 
 4. Write the frame around the pages in `client/admin/Shell.tsx`. `pages` holds only what the person may open:
@@ -105,20 +102,20 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    }
    ```
 
-5. Build the area from the screens of all features in `client/admin/module.ts`, and add it to the app in `client/modules.ts`:
+5. Build the area from the list of screens that `pnpm generate` writes, in `client/admin/module.ts`, and add it to the app in `client/modules.ts`:
 
    ```ts
    import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
    import { AdminShell } from "#client/admin/Shell.tsx";
-   import { modules } from "#generated/client/modules.ts";
+   import { adminScreens } from "#generated/client/adminScreens.ts";
 
-   export const adminModule = adminApp({ modules, shell: AdminShell });
+   export const adminModule = adminApp({ screens: adminScreens, shell: AdminShell });
    ```
 
    ```ts
    export const clientModules = clientApp([...modules, adminModule]);
    ```
 
-   The menu has the order of the features.
+   The list holds every exported `adminScreen(...)`, and the menu is in the order of their addresses.
 
 6. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and make the first owner with [`provisionAdmin`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme) as in `server/admin/create.ts`.
