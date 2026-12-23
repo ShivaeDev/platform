@@ -21,7 +21,6 @@ There is one for most jobs, so look before you write your own. The [test-story g
 - **`settle()` waits for the person's own action, `sync()` for somebody else's.** Use `sync()` before you claim that nothing changed.
 - **A refusal is read with [`answered`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#check-several-things-after-one-act)**, which names its reason.
 - **An email is read from the inbox**, with a worker that sends instead of logging, as the starter's `startWorker` does.
-- **A verb that runs jobs fails when `runUntilIdle()` returns one**, unless the story is about that failure.
 - **[`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md#wait-for-postgresql-state-that-sends-no-notification) is for PostgreSQL's catalog views**, which send no signal, and for nothing else.
 
 A story waits for a signal, never for real time. A deadline only makes a broken story fail; reaching it proves nothing, and in particular not that nothing happened. An engine with a clock of its own, such as a simulation, is driven by the kit as well, because advancing Effect's clock does not move it.
