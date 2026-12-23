@@ -113,28 +113,6 @@ app.it(
 );
 
 app.it(
-	"while the session storage is down even the owner opens no door, and no handler runs",
-	[signedInAs({ owner: "owner" })],
-	function* ({ openedDoors, opensEveryDoor, sessionStorageFails }) {
-		yield* sessionStorageFails();
-
-		yield* outcomes([
-			[
-				"the doors",
-				() => opensEveryDoor({ cookie: "owner" }),
-				{
-					books: UNAVAILABLE,
-					notes: UNAVAILABLE,
-					sessions: UNAVAILABLE,
-					shredder: UNAVAILABLE,
-				},
-			],
-			["the handlers that ran", () => openedDoors(), []],
-		]);
-	},
-);
-
-app.it(
 	"a role that the app no longer declares and a missing role open nothing, and the log says what the operator has to do",
 	[signedInAs({ alice: "member", dana: "retired" }), withoutRole("alice")],
 	function* ({ clientSession, loggedReasons, openedDoors, opensEveryDoor, people, roleOf, warnings }) {

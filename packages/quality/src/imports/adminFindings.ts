@@ -19,6 +19,14 @@ function reachable(seeds: readonly string[], next: (file: string) => readonly st
 	return reached;
 }
 
+// A registration lists the modules of its feature's own admin/ folder; what lies in client/admin/ and server/admin/ is implementation.
+function composed(target: string): boolean {
+	return (
+		/\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make|module)\.[cm]?[jt]sx?$/u.test(target)
+		|| /^(?!.*\/(?:client|server)\/).*\/admin\/[A-Z][^/]*\.ts$/u.test(target)
+	);
+}
+
 function destination(file: string, admin: boolean): string {
 	if (!admin) {
 		const root = sourceRoot(file) ?? "";
@@ -55,11 +63,7 @@ export const adminFindings = Effect.fn("Imports.adminFindings")(function* (graph
 	const members = files.filter(({ path }) => !seeds.has(path) && (!(admin.has(path) && imported.has(path)) || composition(path)));
 	const member = reachable(
 		members.map((file) => file.path),
-		(file) =>
-			next(file).filter(
-				(target) =>
-					!(seeds.has(target) && composition(file) && /\/(?:[^/]*[Rr]egistration|[^/]*[Ss]creens?|pages|make|module)\.[cm]?[jt]sx?$/u.test(target)),
-			),
+		(file) => next(file).filter((target) => !(seeds.has(target) && composition(file) && composed(target))),
 	);
 	return files.flatMap(({ path }): Finding[] => {
 		if (adminPath(path) && member.has(path)) {

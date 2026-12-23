@@ -29,6 +29,7 @@ export const Order = Schema.Struct({
 	password: Schema.Redacted(
 		Schema.String.check(Schema.makeFilter((text) => text === "" || text.length >= 8 || `"${text}" is shorter than eight characters`)),
 	),
+	photo: Schema.NullOr(Schema.File),
 }).check(Schema.makeFilter((order) => Equal.equals(order.password, order.again), { message: "The two passwords differ" }));
 
 export type TypedOrder = typeof Order.Encoded;

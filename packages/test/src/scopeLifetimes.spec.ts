@@ -42,6 +42,12 @@ vitestRun.it(
 	},
 );
 
+vitestRun.it("a test that fails and then runs out of time in its cleanup still says why it failed", [], function* ({ outcomesOf, runs }) {
+	yield* runs("slowCleanupFixture");
+
+	expect(yield* outcomesOf("")).toStrictEqual(["a test that fails before a slow cleanup: failed: Test timed out in 25ms. / the body failed"]);
+});
+
 vitestRun.it("a file's tests share one Layer, which closes before Vitest reports the file complete", [], function* ({ lifecycle, runs }) {
 	yield* runs("sharedLayerFixture");
 

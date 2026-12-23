@@ -2,8 +2,9 @@ import { Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { identitySessionsWire } from "#generated/Sessions.ts";
+import { permissionMiddleware } from "#permissionMiddleware.ts";
+import { ManageSessions } from "#roles.ts";
 import { listSessions, revokeSession } from "#server/better-auth/sessionAdministration.ts";
-import { SessionsPermission } from "#sessionPermissions.ts";
 import { SessionListInput, sessionKeys } from "#signedInSessions.ts";
 
 const ListSessions = query("list", {
@@ -23,7 +24,7 @@ const RevokeSession = command("revoke", {
 });
 
 export const Sessions = defineModule({
-	middleware: SessionsPermission,
+	middleware: permissionMiddleware(ManageSessions),
 	name: "identity.sessions",
 	operations: [ListSessions, RevokeSession],
 	wire: identitySessionsWire,

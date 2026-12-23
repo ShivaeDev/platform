@@ -18,11 +18,13 @@ const NETWORK_SECURITY = `<?xml version="1.0" encoding="utf-8"?>
 </network-security-config>
 `;
 
+const LOCALHOST = { "NSAppTransportSecurity": { "NSExceptionDomains": { localhost: { "NSExceptionAllowsInsecureHTTPLoads": true } } } };
+
 // What a project for a host on this computer gets beside what the declaration asks for.
 export function developmentPart(host: string): ProjectPart {
 	return {
 		android: { debugFiles: { "AndroidManifest.xml": MANIFEST, "res/xml/development_host.xml": NETWORK_SECURITY } },
-		ios: { info: { "NSAppTransportSecurity": { "NSExceptionDomains": { localhost: { "NSExceptionAllowsInsecureHTTPLoads": true } } } } },
+		ios: { extensionInfo: LOCALHOST, info: LOCALHOST },
 		noRelease: `This project was generated for ${host} and is for development only. Run shivaedev-native sync without --host before you build a release.`,
 	};
 }

@@ -20,7 +20,6 @@ const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) 
 	yield* migrateApp(app).pipe(Effect.provide(environment({ "DATABASE_URL": Redacted.value(url), "RAILWAY_GIT_COMMIT_SHA": version })));
 });
 
-// A row lock keeps the worker in the middle of counting one note.
 const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 	const connection = yield* (yield* SqlClient.SqlClient).reserve;
 	yield* Effect.acquireRelease(connection.executeRaw("begin", []), () => connection.executeRaw("rollback", []).pipe(Effect.orDie));
@@ -102,9 +101,12 @@ export const release = storyKit({
 			workerStarts,
 			workerStartsCounting: Effect.fn("ReleaseStory.workerStartsCounting")(function* (version: string, title: string) {
 				const note = yield* alicesNotes.create(title);
-				engine.lock = yield* lockNote(note.id);
+				const lock = yield* lockNote(note.id);
+				engine.lock = lock;
 				yield* workerStarts(version);
-				yield* waitForBlockedSessions(engine.lock.holder, { within: "15 seconds" });
+				// A worker stops only after its note, so a story that fails must free the note before it stops the worker.
+				yield* Effect.addFinalizer(() => lock.release.pipe(Effect.orDie));
+				yield* waitForBlockedSessions(lock.holder, { within: "15 seconds" });
 				story.tell(`the ${version} worker is in the middle of counting ${JSON.stringify(title)}`);
 				return note;
 			}),

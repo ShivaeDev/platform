@@ -14,7 +14,7 @@ When goals conflict, they win in this order:
 
 ## Writing the kit's own stories
 
-The package's own kits in `src/test-support/` follow the README's [verb shape](README.md#the-verb-shape-every-kit-follows) exactly as an application kit must, because the README teaches from them. A fixture that runs a whole scenario in one verb, hides an assertion or relies on an engine default teaches every reader that shape.
+The package's own kits in `src/test-support/` follow the skill's [rules for verbs and readouts](../skills/skills/story-testing/kits.md#what-goes-where) exactly as an application kit must, because the guides teach from them. A fixture that runs a whole scenario in one verb, hides an assertion or relies on an engine default teaches every reader that shape.
 
 ## Failure messages are for agents
 

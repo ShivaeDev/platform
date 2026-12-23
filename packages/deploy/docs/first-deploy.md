@@ -54,11 +54,11 @@ Open the address, create an account and add a note. When the number of its words
 ## What happens on every push
 
 1. Railway builds the new version, then runs `pnpm migrate`. If a migration fails, the deployment stops there and the old version keeps serving.
-2. The old worker takes no new jobs and finishes the ones it has. The new worker starts once the database is current and the old one is done. Jobs wait for about a minute.
+2. The old worker takes no new jobs and finishes the ones it has. The new worker starts once the database is current and the old one is done. Until then, jobs wait.
 3. The new web server gets visitors when `GET /health` answers. Until then the old one serves, on the new tables. A migration must therefore leave the old version working: add a column in one push, and remove the old one in a later push.
 
-Railway gives a process 75 seconds to stop. A job that needs longer than 60 seconds needs [limits of its own](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#give-long-work-its-own-limits).
+A job that is still running after 65 seconds is interrupted and tried again on the new version. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) tells more.
 
 ## On another host
 
-The app is two Node processes, `pnpm start` and `pnpm worker`, after `pnpm build` and `pnpm migrate`. [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md) says what each setting means, what your proxy must send and how a release takes over. Failures and traces go to [a collector that you name](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else). If the database is reached over the internet, end its `DATABASE_URL` with `?sslmode=verify-full`. If your own certificate authority signed the database's certificate, start every process with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`.
+The app is two Node processes, `pnpm start` and `pnpm worker`, after `pnpm build` and `pnpm migrate`. Behind a proxy on another computer you set `HOST=0.0.0.0` and `TRUSTED_PROXY` yourself; on Railway, `webService` does it. [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md) says what each setting means, what your proxy must send and how a release takes over. Failures and traces go to [a collector that you name](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md#somewhere-else). If the database is reached over the internet, end its `DATABASE_URL` with `?sslmode=verify-full`. If your own certificate authority signed the database's certificate, start every process with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`.

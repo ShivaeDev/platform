@@ -33,11 +33,13 @@ export default defineRailway((ctx, project) =>
 
 `databaseService` checks the Postgres image startup metadata before yielding its definition. It takes a name, required `limits.cpu` and `limits.memoryBytes`, Railway's native `region` and a native `volume(...)` definition. Limits become `deploy.limitOverride.containers`. The returned `database` remains editable for other Railway settings.
 
-`resources` declares the database and a standalone volume, with no attachment or mount on the service. For a project that already has the volume, take its name from the Railway dashboard and its config from `railway config pull`, which writes it as the database's `volume` option:
+`resources` declares the database and a standalone volume, with no attachment or mount on the service. For a project that already has the volume, take its name from the Railway dashboard and its size from `railway config pull`, which writes it as the database's `volume` option:
 
 ```ts
-volume("postgres-volume", { alerts, allowOnlineResize, region, sizeMB });
+volume("postgres-volume", { sizeMB: 50_000 });
 ```
+
+Another name declares a new, empty disk. The volume sits in the database's `region`, grows without a restart (`allowOnlineResize`) and alerts at 80, 95 and 100 percent usage. A setting named on the volume replaces its default.
 
 ### Backups and image updates
 
@@ -77,9 +79,9 @@ Each service names the databases it reads in its own `env`, as `DATABASE_URL: da
 
 Both service functions take a service name and Railway's `ServiceConfigInput`. Keep commands, build settings, credentials and resource limits in the application. The helpers add the settings below.
 
-`webService` defaults `deploy.preDeployCommand` to `["pnpm migrate"]`, `env.TRUSTED_PROXY` to `"100.64.0.0/10"` and `env.AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Additional `env` or `variables` entries coexist with those defaults. Explicit entries replace defaults; Railway's `env` takes precedence over `variables`.
+`webService` runs `pnpm migrate` before each deploy and waits up to 120 seconds for `/health` to answer. It sets `HOST` to `"0.0.0.0"`, `TRUSTED_PROXY` to `"100.64.0.0/10"` and `AUTH_CLIENT_IP_HEADER` to `"x-real-ip"`. Additional `env` or `variables` entries coexist with those defaults. Explicit entries replace defaults; Railway's `env` takes precedence over `variables`.
 
-Both default `deploy.drainingSeconds` to `75`, which is enough for the jobs of `@shivaedev/jobs` to finish or be interrupted. Railway waits no longer than the process needs to stop. Other deploy settings coexist with that default. `workerService` adds no web migration or proxy variables.
+`deploy.drainingSeconds` is `90` for web, which is enough for open requests and then the jobs of `@shivaedev/jobs` to finish or be interrupted, and `75` for a worker, which has no requests. Railway waits no longer than the process needs to stop. Both services send the app's own traces to Railway, without Railway's automatic instrumentation; `tracing: { enabled: false }` turns that off. `workerService` adds no migration, health check or web variables.
 
 ```ts
 import { Effect } from "effect";
