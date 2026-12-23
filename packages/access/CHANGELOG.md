@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 - 2026-12-23
+
+### Added
+
+- `holders(permission)` of a role set gives the names of the roles that hold a permission.
+
+### Breaking
+
+- `canAccess` of a role set is gone, with the types `User` and `OwnPermission`. Compare the owner in the handler, as in `requirePermission(note.authorId === user.id ? ReadNotes : ReadNotes.any)`, or ask `hasPermission` the same way where a screen decides.
+
 ## 0.8.5 - 2026-12-23
 
 ### Changed
