@@ -10,7 +10,7 @@ import { SqlClient } from "effect/sql";
 import { migrationSteps } from "@shivaedev/test-sql/server/migrationSteps.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { serverModules } from "#server/modules.ts";
+import { app } from "#server/app.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 const deployments = storyKit({
@@ -19,7 +19,7 @@ const deployments = storyKit({
 	around: (story) => withIsolatedDatabase(story, { template: "empty" }),
 	stages: ["old schema"],
 	*create() {
-		const { migrations } = yield* serverModules;
+		const { migrations } = yield* app.modules;
 		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps(migrations) };
 	},
 	verbs: ({ sql, steps }, story) => ({

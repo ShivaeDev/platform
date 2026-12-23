@@ -94,7 +94,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 				});
 				return Layer.unwrap(served).pipe(
 					Layer.provideMerge(yield* describedServices(app, modules, "web")),
-					Layer.provideMerge(describedDatabase(app, modules, "web", release)),
+					Layer.provideMerge(yield* describedDatabase(app, modules, "web", release)),
 				);
 			}),
 		),

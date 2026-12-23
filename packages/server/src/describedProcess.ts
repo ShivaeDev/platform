@@ -1,4 +1,6 @@
 import type { Effect, Layer } from "effect";
+import type { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import type { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
@@ -11,17 +13,20 @@ export type ModulesOf<TApp> = Effect.Success<Extract<Part<TApp, "modules">, AnyE
 
 type Migrations<TApp> = Part<ModulesOf<TApp>, "migrations">;
 type Components<TApp> = Part<Migrations<TApp>, "components"> extends readonly (infer TComponent)[] ? TComponent : never;
+type WithJobs<TApp, TGiven> = [Part<TApp, "jobs">] extends [never] ? never : TGiven;
+type JobsTableErrors<TApp> = WithJobs<TApp, Effect.Error<ReturnType<typeof pgBossSchema>["apply" | "pending"]>>;
+type JobsClient<TApp> = WithJobs<TApp, ReturnType<typeof pgBossLayer>>;
 type ComponentSteps<TApp> = Extract<Part<Components<TApp>, "apply" | "pending">, AnyEffect>;
 type Loader<TApp> = Extract<Part<Migrations<TApp>, "loader">, AnyEffect>;
 export type DescribedDatabaseLayer<TApp> = ReturnType<
-	typeof appDatabase<Effect.Services<Loader<TApp> | ComponentSteps<TApp>>, Effect.Error<ComponentSteps<TApp>>>
+	typeof appDatabase<Effect.Services<Loader<TApp> | ComponentSteps<TApp>>, Effect.Error<ComponentSteps<TApp>> | JobsTableErrors<TApp>>
 >;
 export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
 
 // What each step of a process can use from the steps before it, in the order in which describedServices builds them.
 type Opened<TApp> = HostGiven | Layer.Success<LayerPart<TApp, "preflight">> | Layer.Success<DescribedDatabaseLayer<TApp>>;
 type Replaced<TApp> = Opened<TApp> | Layer.Success<LayerPart<TApp, "replacements">>;
-type Queued<TApp> = Replaced<TApp> | Layer.Success<LayerPart<Part<TApp, "jobs">, "client">>;
+type Queued<TApp> = Replaced<TApp> | Layer.Success<JobsClient<TApp>>;
 export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;
 
 type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
@@ -37,13 +42,9 @@ export type ProcessServices<TApp> =
 	| Exclude<Layer.Services<LayerPart<TApp, "preflight">>, HostGiven>
 	| Exclude<Layer.Services<DescribedDatabaseLayer<TApp>>, HostGiven | Layer.Success<LayerPart<TApp, "preflight">>>
 	| Exclude<Layer.Services<LayerPart<TApp, "replacements">>, Opened<TApp>>
-	| Exclude<Layer.Services<LayerPart<Part<TApp, "jobs">, "client">>, Replaced<TApp>>
 	| Exclude<Layer.Services<LayerPart<ModulesOf<TApp>, "services">>, Queued<TApp>>;
 export type ProcessErrors<TApp> =
 	| Effect.Error<Extract<Part<TApp, "modules">, AnyEffect>>
 	| Layer.Error<
-			| DescribedDatabaseLayer<TApp>
-			| LayerPart<ModulesOf<TApp>, "services">
-			| LayerPart<Part<TApp, "jobs">, "client">
-			| LayerPart<TApp, "preflight" | "replacements">
+			DescribedDatabaseLayer<TApp> | LayerPart<ModulesOf<TApp>, "services"> | JobsClient<TApp> | LayerPart<TApp, "preflight" | "replacements">
 	  >;

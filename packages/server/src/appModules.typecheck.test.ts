@@ -65,7 +65,7 @@ expectTypeOf<Layer.Services<typeof migrated>>().toEqualTypeOf<Input>();
 expectTypeOf<Extract<Layer.Error<typeof migrated>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 const workerModule = { ...module, services: Layer.empty, workers: Layer.effectDiscard(Port) };
-const jobs = { client: Layer.empty, runIn: "worker" } as const;
+const jobs = { runIn: "worker" } as const;
 const incompleteWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]) });
 const completeWorker = workerHost({
 	database: {},

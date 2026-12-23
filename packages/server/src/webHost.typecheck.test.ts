@@ -7,7 +7,6 @@ import { Account } from "@shivaedev/identity/Account.ts";
 import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
@@ -49,15 +48,15 @@ webHost({ database: {}, modules }, Effect.succeed({}));
 const working = appModules([{ name: "working", workers: Layer.effectDiscard(Required) }]);
 // @ts-expect-error A description without jobs would leave the workers of its modules out.
 webHost({ database: {}, modules: working }, Effect.succeed({}));
-const inWeb = webHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working } as const, Effect.succeed({}));
-const inWorker = webHost({ database: {}, jobs: { client: Layer.empty, runIn: "worker" }, modules: working } as const, Effect.succeed({}));
+const inWeb = webHost({ database: {}, jobs: { runIn: "web" }, modules: working } as const, Effect.succeed({}));
+const inWorker = webHost({ database: {}, jobs: { runIn: "worker" }, modules: working } as const, Effect.succeed({}));
 expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
-workerHost({ database: {}, jobs: { client: Layer.empty, runIn: "web" }, modules: working });
+workerHost({ database: {}, jobs: { runIn: "web" }, modules: working });
 
 const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
-const described = { auth, database: {}, jobs: { client: pgBossLayer(), runIn: "worker" } } as const;
+const described = { auth, database: {}, jobs: { runIn: "worker" } } as const;
 const mounted = Effect.succeed({
 	sessions: { ...sessions, accountDeletion: Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void }) },
 });
