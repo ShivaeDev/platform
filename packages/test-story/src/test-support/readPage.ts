@@ -1,15 +1,12 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeWS";
 import { Deferred, Effect, Fiber, PubSub, Queue } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
-import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
 import { browserReads } from "#server/browserReads.ts";
-import { domFetch } from "#server/domFetch.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ReadPage, readPageHost } from "#test/readPageHost.ts";
@@ -24,14 +21,11 @@ export const readPage = storyKit({
 		const transport = readPageTransport(url);
 		const observed = yield* browserReads({ contracts: [ReadPage], protocol: transport.protocol });
 		const client = makePageClient(url, observed.protocol);
-		const fetch = domFetch(url);
-		const sessionPending = Atom.make(false);
 		const writer = yield* makeClient({ read: ReadPage }, { url, webSocketConstructor: layerWebSocketConstructor }).client;
-		const view = yield* render(createElement(ReadPageView, { client, fetch, sessionPending }));
+		const view = yield* render(createElement(ReadPageView, { client }));
 		const screen = screenDriver({
 			act: reactAct,
 			activity: activityScreenSignal(clientActivity(client)),
-			pending: AtomRegistry.toStream(view.registry, sessionPending),
 			root: view.container,
 			tell: () => undefined,
 		});
@@ -50,7 +44,6 @@ export const readPage = storyKit({
 		);
 		return {
 			client,
-			disconnect: transport.disconnect,
 			held,
 			observed,
 			openings,
@@ -64,12 +57,8 @@ export const readPage = storyKit({
 	inspect: ({ observed, screen }) => ({ hints: observed.hints(), reads: observed.reads(), text: screen.text("main") }),
 	name: "browser reads",
 	stages: [],
-	verbs: ({ held, openings, client, disconnect, observed, screen, socketAddresses, socketUrl, updates, writer }, story) => ({
+	verbs: ({ held, openings, client, observed, screen, socketAddresses, socketUrl, updates, writer }, story) => ({
 		...observed,
-		disconnect: () => {
-			story.tell("the page's socket disconnects before its subscription answers");
-			return Effect.sync(disconnect);
-		},
 		failSecondPage: () => {
 			story.tell("the second subscription dies on the server");
 			return Deferred.succeed(held, "defect");
@@ -89,20 +78,6 @@ export const readPage = storyKit({
 		openSecondPage: () => {
 			story.tell("the page opens a second live read");
 			return screen.click({ name: "Open second page", role: "button" }).pipe(Effect.andThen(PubSub.take(openings)));
-		},
-		readout: {
-			readCount: Effect.sync(() => observed.readCount()),
-			sockets: Effect.sync(socketAddresses),
-			subscriptionStates: Effect.sync(() => observed.subscriptions().map(({ state }) => state)),
-			subscriptions: Effect.sync(observed.subscriptions),
-		},
-		signIn: () => {
-			story.tell("alice signs in through the page");
-			return screen.click({ name: "Sign in", role: "button" }).pipe(Effect.andThen(screen.settle()));
-		},
-		signOut: () => {
-			story.tell("alice signs out through the page");
-			return screen.click({ name: "Sign out", role: "button" }).pipe(Effect.andThen(screen.settle()));
 		},
 		socketAddresses,
 		socketUrl,

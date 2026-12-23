@@ -218,7 +218,7 @@ export function notesApplication() {
 export function browserPage() {
 	return project.trait(
 		"page",
-		"the page uses the generated notes client, deployUpdate, a stream-only contract, a workspace package and a dependency with browser and module entries",
+		"the page uses the generated notes client, clientApp, a stream-only contract, a workspace package and a dependency with browser and module entries",
 		function* (engine) {
 			yield* writeFiles(engine.root, BROWSER_PAGE);
 			yield* linkedPackage(engine, "billing");

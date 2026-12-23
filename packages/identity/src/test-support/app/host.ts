@@ -10,6 +10,7 @@ import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { AccountClock } from "#server/account-clock/service.ts";
 import { AccountDayStart } from "#server/account-clock/settings.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
@@ -169,7 +170,8 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		baseUrl: `http://127.0.0.1:${server.address.port}`,
 		clock: Context.get(context, AccountClock),
 		declaration: auth,
-		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory(auth))),
+		deletion: Context.get(context, AccountDeletion),
+		directory: yield* UserDirectory.pipe(Effect.provide(betterAuthUserDirectory({ ...auth, roles: settings.roles ?? Roles }))),
 		fixtures,
 		logs: recorder.logs,
 		lookups,

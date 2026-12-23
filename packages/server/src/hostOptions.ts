@@ -20,7 +20,6 @@ export type HostCoreOptions<
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly config?: {
-		readonly buildVersion?: string;
 		readonly port?: number;
 		readonly socketPath?: string;
 		readonly host?: string;

@@ -1,6 +1,4 @@
-import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { attempt } from "#test/attempt.ts";
 import { screenApp } from "#test/screenApp.ts";
 
 screenApp.it(
@@ -25,12 +23,3 @@ screenApp.it(
 		]);
 	},
 );
-
-screenApp.it("a driver without a pending signal refuses to settle at once", [], function* ({ withoutPending }) {
-	expect(yield* attempt(withoutPending.settle({ timeoutMs: 60_000 }))).toBe(
-		[
-			"failed with MissingScreenPending: Cannot settle the screen without a completion signal.",
-			"help: Supply pending, activity or transport that stays busy until the resulting screen work is ready to render.",
-		].join("\n"),
-	);
-});

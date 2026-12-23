@@ -7,18 +7,13 @@ import { rpcBoundary } from "#rpcBoundary.ts";
 import { Conflict, InternalServerError } from "#taxonomy.ts";
 import { observe, Rejection, recordingReporter } from "#test/errorObservations.ts";
 
-interface Pending {
-	readonly complete: Deferred.Deferred<string>;
-	readonly fiber: Fiber.Fiber<string, unknown>;
-}
-
 export const boundaryEngine = storyKit({
 	*create() {
 		const recording = recordingReporter();
 		const request: {
 			boundary: (operation: Effect.Effect<string, unknown>) => Effect.Effect<string, unknown>;
 			last: Exit.Exit<string, unknown> | undefined;
-			pending: Pending | undefined;
+			pending: Fiber.Fiber<string, unknown> | undefined;
 			releaseFault: unknown;
 			wording: typeof BoundaryWording.Service;
 		} = {
@@ -48,7 +43,7 @@ export const boundaryEngine = storyKit({
 		}
 		function pending() {
 			if (state.pending === undefined) {
-				throw new Error("Start a request before releasing or cancelling it");
+				throw new Error("Start a request before cancelling it");
 			}
 			return state.pending;
 		}
@@ -58,8 +53,8 @@ export const boundaryEngine = storyKit({
 				story.tell("the caller cancels the request");
 				return Effect.gen(function* () {
 					const request = pending();
-					yield* Fiber.interrupt(request.fiber);
-					yield* run(Fiber.join(request.fiber));
+					yield* Fiber.interrupt(request);
+					yield* run(Fiber.join(request));
 				});
 			},
 			cancelled: () => Effect.sync(() => observe(state.last).cancelled),
@@ -74,27 +69,17 @@ export const boundaryEngine = storyKit({
 			loggedLines: () =>
 				Effect.sync(() => state.logged.logs.map(({ annotations, cause, message }) => inspect({ annotations, cause, message }, { depth: null }))),
 			recordedReports: () => Effect.sync(() => [...state.reports]),
-			release: (value: string) => {
-				story.tell("the request finishes and releases its resource");
-				return Effect.gen(function* () {
-					const request = pending();
-					yield* Deferred.succeed(request.complete, value);
-					yield* run(Fiber.join(request.fiber));
-				});
-			},
 			retainedFaults: () => Effect.sync(() => observe(state.last).retainedFaults),
 			start: () => {
 				story.tell("the request acquires a resource and waits for its result");
 				return Effect.gen(function* () {
 					const acquired = yield* Deferred.make<void>();
-					const complete = yield* Deferred.make<string>();
 					const operation = Effect.scoped(
 						Effect.acquireRelease(Deferred.succeed(acquired, undefined), () =>
 							state.releaseFault === undefined ? Effect.void : Effect.die(state.releaseFault),
-						).pipe(Effect.andThen(Deferred.await(complete))),
+						).pipe(Effect.andThen(Effect.never)),
 					);
-					const fiber = yield* Effect.forkScoped(operation);
-					state.pending = { complete, fiber };
+					state.pending = yield* Effect.forkScoped(operation);
 					yield* Deferred.await(acquired);
 				});
 			},
@@ -109,15 +94,9 @@ export function releaseFails(fault: unknown) {
 	});
 }
 
-export function worded(message: string) {
-	return boundaryEngine.trait("configuration", "the application words unexpected failures in BoundaryWording", (state) => {
-		state.wording = { message };
-	});
-}
-
-export function wordsOutages(unavailable: string) {
-	return boundaryEngine.trait("configuration", "the application words only its outages in BoundaryWording", (state) => {
-		state.wording = { unavailable };
+export function worded(wording: typeof BoundaryWording.Service) {
+	return boundaryEngine.trait("configuration", "the application words its unexpected failures and outages in BoundaryWording", (state) => {
+		state.wording = wording;
 	});
 }
 

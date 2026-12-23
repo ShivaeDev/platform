@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { catchUp, settleScreens } from "#test/notes/catchUp.ts";
+import type { Forgettable } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
 import { type HoldPoint, type HostCall, isAccountCall, type StoreFaults } from "#test/notes/storeFaults.ts";
 import type { World } from "#test/notes/story.ts";
@@ -8,12 +9,13 @@ export function serverVerbs(world: World) {
 	const { faults, people } = world.host;
 	return {
 		answersAgain: () => faults.recovers,
-		deploys: Effect.fnUntraced(function* (build: string) {
-			world.tell(`the ${build} build of the app is deployed`);
+		deploys: Effect.fnUntraced(function* (build: string, forgets?: readonly Forgettable[]) {
+			world.tell(`the ${build} build of the app is deployed${forgets === undefined ? "" : `, which no longer answers ${forgets.join(" and ")}`}`);
 			const pages = [...world.browsers.values()];
 			yield* world.host.deploys(
 				build,
 				Effect.forEach(pages, (page) => page.becomes("reconnecting"), { discard: true }),
+				forgets,
 			);
 			yield* Effect.forEach(pages, (page) => page.becomes("live"), { discard: true });
 		}),

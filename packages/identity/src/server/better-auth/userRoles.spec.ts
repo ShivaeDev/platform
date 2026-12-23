@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { signedInAs } from "#test/app/memberTraits.ts";
+import { rolesGivenElsewhere, signedInAs } from "#test/app/memberTraits.ts";
 import { app } from "#test/app/story.ts";
 
 const LAST = "failed with last role assigner";
@@ -56,6 +56,19 @@ app.it(
 			["by an operator's script, for bob", () => becomes("bob", "deputy"), "assigned"],
 			["in the people list, beside a deputy", () => assigns("owner", "member"), "assigned"],
 			["the people", () => people(), ["alice is member", "bob is deputy", "owner is member"]],
+		]);
+	},
+);
+
+app.it(
+	"in an app where no role assigns roles, owners can be deleted until one is left, and that one stays",
+	[rolesGivenElsewhere, signedInAs({ alice: "owner", bob: "member", owner: "owner" })],
+	function* ({ people, removes }) {
+		yield* outcomes([
+			["alice, beside the other owner", () => removes("alice"), "deleted"],
+			["the last owner", () => removes("owner"), LAST],
+			["bob, who may delete nobody", () => removes("bob"), "deleted"],
+			["the people", () => people(), ["owner is owner"]],
 		]);
 	},
 );
