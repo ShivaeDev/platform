@@ -1,6 +1,7 @@
 import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Redacted, References, Scope } from "effect";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
+import { withLive } from "@shivaedev/test/withLive.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { registrationName } from "#server/adapters/register.ts";
@@ -13,7 +14,7 @@ import { type Observation, observed } from "#test/postgres/clientObservers.ts";
 import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
-import { Jobs, notifyWork, type Registration, registrations, untilWork } from "#test/workers.ts";
+import { Jobs, type Registration, registrations, untilWork } from "#test/workers.ts";
 
 const MoreJobs = makePgBoss("@test/MoreJobs");
 
@@ -96,9 +97,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		story,
 		Effect.forEach(engine.work.gates.values(), ({ opened }) => Deferred.succeed(opened, undefined), { discard: true }),
 	);
-	if (testing !== undefined) {
-		yield* Scope.provide(announceJobChanges(engine).pipe(Effect.provide(built.value)), scope);
-	}
 	engine.startups.set(name, "started");
 	engine.runtimes.set(name, {
 		client,
@@ -142,20 +140,6 @@ export const admin = Effect.fnUntraced(function* (engine: DatabaseEngine) {
 	return client;
 });
 
-// Reads that wait for stored jobs run again on the work log's changes, so every committed job change is announced there too.
-const announceJobChanges = Effect.fnUntraced(function* (engine: DatabaseEngine) {
-	const changes = yield* (yield* PgBossInspection).changes();
-	let revision = yield* changes.revision;
-	yield* Effect.forkScoped(
-		Effect.gen(function* () {
-			while (true) {
-				revision = yield* changes.waitForChange(revision);
-				notifyWork(engine.work);
-			}
-		}),
-	);
-});
-
 export function until<A, R>(
 	engine: DatabaseEngine,
 	description: string,
@@ -168,7 +152,11 @@ export function until<A, R>(
 			if (value !== undefined) {
 				return value;
 			}
-			yield* untilWork(engine.work, () => (engine.work.revision() === seen ? undefined : true));
+			// A stored job changes without a word to the work log, so the read also runs again after a moment of real time.
+			yield* Effect.raceFirst(
+				untilWork(engine.work, () => (engine.work.revision() === seen ? undefined : true)),
+				withLive(Effect.sleep("20 millis")),
+			);
 		}
 	});
 	return poll.pipe(Effect.timeoutOrElse({ duration: "20 seconds", orElse: () => Effect.die(new Error(`Gave up waiting until ${description}`)) }));

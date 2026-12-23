@@ -1,0 +1,13 @@
+---
+"@shivaedev/jobs": minor
+"@shivaedev/test-kits": patch
+---
+
+### Changed
+
+- `@shivaedev/jobs`: Enqueueing, starting and finishing a job no longer runs a trigger that announces the change to nobody. The next migration removes the trigger from your database.
+- `@shivaedev/test-kits`: `runUntilIdle` and `timePasses` ask the database whether jobs are left, instead of listening for changes.
+
+### Breaking
+
+- `@shivaedev/jobs`: `PgBossInspection` has no `changes` operation. Ask `busy` or one of the other reads again after a moment.

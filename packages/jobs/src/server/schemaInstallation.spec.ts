@@ -4,7 +4,17 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { schemaKit } from "#test/schema/kit.ts";
-import { enqueuedBy, installed, installedByPgBoss, ran, rolledBackTo, snapshotHeld, stopped, upgradedTo } from "#test/schema/traits.ts";
+import {
+	announcedChanges,
+	enqueuedBy,
+	installed,
+	installedByPgBoss,
+	ran,
+	rolledBackTo,
+	snapshotHeld,
+	stopped,
+	upgradedTo,
+} from "#test/schema/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.Number }) });
@@ -90,12 +100,30 @@ schemaKit.it(
 );
 
 schemaKit.it(
+	"an app that runs while the next release migrates keeps working, and the database stops announcing every job change",
+	[installed(), ran("old release", [worker(Orders, "succeeds")], {}), announcedChanges("pgboss")],
+	function* ({ announcements, answered, checkSchema, enqueue, migrateSchema, untilJob }) {
+		expect(yield* announcements("pgboss")).not.toStrictEqual([]);
+
+		yield* migrateSchema();
+		yield* checkSchema();
+		yield* outcomes([
+			["check", () => answered(), "done"],
+			["announcements", () => announcements("pgboss"), []],
+		]);
+
+		yield* enqueue("old release", Orders, { id: 42 }, { as: "order 42" });
+		yield* untilJob("order 42", "completed");
+	},
+);
+
+schemaKit.it(
 	"a schema that only pg-boss installed is reported with everything Platform adds to it, and a runtime that may not migrate cannot start without a schema",
 	[installedByPgBoss("mail_jobs")],
 	function* ({ answered, checkSchema, migrateSchema, start, startup }) {
 		yield* checkSchema("mail_jobs");
 		expect(yield* answered()).toContain(
-			"schema mail_jobs, missing dead-letter resolution trigger, effect_job_changed(), effect_job_changed trigger, effect_job_deferral, effect_job_deferral_keep_until, effect_stately_deferral(), effect_stately_deferral trigger",
+			"schema mail_jobs, missing dead-letter resolution trigger, effect_job_deferral, effect_job_deferral_keep_until, effect_stately_deferral(), effect_stately_deferral trigger",
 		);
 
 		yield* migrateSchema("mail_jobs");
