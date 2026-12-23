@@ -4,4 +4,4 @@
 
 ### Fixed
 
-- `@shivaedev/sql`: In a story that moves a worker's clock, the worker's heartbeat can no longer fall back to an earlier time. A new release could then take over the jobs while the old worker was still busy.
+- `@shivaedev/sql`: A worker's heartbeat never goes back to an earlier time. In a story that moves the clock it could, and a new release then took over the jobs while the old worker was still busy.
