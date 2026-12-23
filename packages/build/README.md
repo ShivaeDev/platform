@@ -42,7 +42,7 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/api/auth` and `/_platform` on to your host, on the port in `PORT` or 3000. List your host's other routes in the third argument, as `/health` is here. A fourth, `{ webPort: 5273 }`, moves the dev server.
 
-The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. Its second argument sizes the tests, as in `appTestConfig([], { maxWorkers: 4 })`; [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the options. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
+The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the test projects and how to run with fewer workers. The empty list in both is for export conditions, which only a workspace that runs its packages from source needs.
 
 Your stylesheet imports Tailwind and gives the colors their values:
 
@@ -175,7 +175,7 @@ export const composed = appModules([foundation(), ...modules]);
 
 `foundation` stands for what belongs to no module. It is a function that returns its registration, so the list does not find it a second time.
 
-The order is that of the files' paths, and the admin menu follows it. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
+The order is that of the files' paths. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
 
 ## The browser's module list
 
@@ -187,6 +187,8 @@ import { modules } from "#generated/client/modules.ts";
 
 export const clientModules = clientApp(modules);
 ```
+
+Every exported `adminScreen(...)` from [`@shivaedev/admin`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) joins `src/generated/client/adminScreens.ts` in the same way. The [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) is built from that list.
 
 ## Keep server code out of the browser
 

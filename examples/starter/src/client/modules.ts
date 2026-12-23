@@ -4,7 +4,7 @@ import type { AppSession, AuthActions } from "#client/adapters/auth.ts";
 import { adminModule } from "#client/admin/module.ts";
 import { modules } from "#generated/client/modules.ts";
 
-// The generated list holds every feature module; the admin area is one module built from every feature's admin screens.
+// The generated list holds every feature module; the admin area is one module built from the generated list of admin screens.
 export const appModules = [...modules, adminModule] as const;
 
 export const clientModules = clientApp(appModules);

@@ -77,12 +77,6 @@ export default defineConfig({
 				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
-		{
-			"files": ["packages/test-story/src/server/compositionTypes.ts"],
-			"reason":
-				"A composition collision is a mapped type so the compiler prints its message as a property name; TypeScript prints Readonly<Record> as an alias and hides the duplicate names from the author.",
-			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
-		},
 	],
 	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],

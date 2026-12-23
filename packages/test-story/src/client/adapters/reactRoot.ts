@@ -28,14 +28,6 @@ export const mount = Effect.fnUntraced(function* (options: RootOptions | undefin
 	const root = createRoot(container, options);
 	const act = actEnvironment(react.act);
 	let mounted = true;
-	function paint(node: ReactNode, transition: boolean) {
-		const element = react.createElement(RegistryContext.Provider, { value: registry }, node);
-		if (transition) {
-			react.startTransition(() => root.render(element));
-		} else {
-			root.render(element);
-		}
-	}
 	function release() {
 		registry.dispose();
 		container.remove();
@@ -43,8 +35,8 @@ export const mount = Effect.fnUntraced(function* (options: RootOptions | undefin
 	return {
 		container,
 		registry,
-		render: (node: ReactNode, settings?: { readonly transition?: boolean }) =>
-			Effect.promise(() => act(async () => paint(node, settings?.transition ?? false))),
+		render: (node: ReactNode) =>
+			Effect.promise(() => act(async () => root.render(react.createElement(RegistryContext.Provider, { value: registry }, node)))),
 		unmount: Effect.suspend(() => {
 			if (!mounted) {
 				return Effect.void;
