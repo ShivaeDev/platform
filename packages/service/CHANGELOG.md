@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 - 2026-12-23
+
+### Added
+
+- `defineService` takes a service without `initialize` when it owns no state.
+
 ## 0.10.2 - 2026-12-22
 
 ### Changed

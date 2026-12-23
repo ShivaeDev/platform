@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.62.3 - 2026-12-23
+
+### Changed
+
+- Update `@shivaedev/service` from 0.10.2 to 0.11.0.
+- Update `@shivaedev/sql` from 0.68.2 to 0.68.3.
+
 ## 0.62.2 - 2026-12-23
 
 ### Changed

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.112.0 - 2026-12-23
+
+### Changed
+
+- `quality fix` no longer applies repairs that can change what the code does, such as turning `hash | 0` into `Math.trunc(hash)` or deleting a default value. Those findings now wait for a person.
+- A loop may end with an `if` that holds one or two statements. Only a longer `if` has to become an early `continue`, so `quality fix` no longer turns `if (price < best) { … }` into `if (!(price < best)) { continue; }` to save one level of nesting.
+
+### Fixed
+
+- `quality fix` no longer rewrites `--gap: 0px` to `--gap: 0`, which made every `calc(var(--gap) + 1rem)` invalid, so the browser dropped the whole declaration. The rule behind it, `noZeroLengthUnit`, is off: a zero with its unit is correct everywhere. Run `quality baseline prune` to drop its recorded findings.
+
+### Breaking
+
+- `effect/service-definition-assembly` reports `initialize: Effect.void`. Delete the line.
+
 ## 0.111.0 - 2026-12-23
 
 ### Added

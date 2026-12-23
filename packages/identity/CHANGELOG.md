@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.64.3 - 2026-12-23
+
+### Changed
+
+- When a sign-in form cannot reach the server, it now says "The server could not be reached. Check your connection and try again." When the server answers with an error that has no sentence of its own, the form says "That did not work. Try again in a moment." Both used to say "The account could not be reached."
+- A sign-up with an email address that already has an account now ends with "Sign in instead."
+
+### Fixed
+
+- Somebody who uses only the widgets of an installed app stays signed in. Since identity stopped renewing sessions on queries and commands, a phone that sent only those was signed out seven days after the app itself was last open. A request with a bearer renews its session again; a request with a cookie still leaves that to the auth route.
+
 ## 0.64.2 - 2026-12-23
 
 ### Changed
