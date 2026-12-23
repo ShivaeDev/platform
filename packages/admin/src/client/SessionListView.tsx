@@ -1,4 +1,5 @@
 import type { SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
+import { AdminButton } from "#client/AdminButton.tsx";
 import { Timestamp } from "#client/Timestamp.tsx";
 
 interface SessionControls {
@@ -29,15 +30,9 @@ function SessionRow({ session, currentSessionId, pending, select }: SessionContr
 					<p>{session.user.email}</p>
 					<CurrentSession currentSessionId={currentSessionId} session={session} />
 				</div>
-				<button
-					aria-label={`Revoke session for ${session.user.email}`}
-					className="rounded-md border px-3 py-2 disabled:opacity-50"
-					disabled={pending}
-					onClick={() => select(session)}
-					type="button"
-				>
+				<AdminButton aria-label={`Revoke session for ${session.user.email}`} disabled={pending} onClick={() => select(session)}>
 					Revoke session
-				</button>
+				</AdminButton>
 			</div>
 			<SessionTimes session={session} />
 		</li>

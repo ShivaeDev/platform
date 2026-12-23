@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
+import { AdminButton } from "#client/AdminButton.tsx";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import { JobsMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
@@ -36,18 +37,16 @@ export function JobsQueueView(jobs: QueueJobs) {
 						["running", "Running"],
 					] as const
 				).map(([value, tabLabel]) => (
-					<button
+					<AdminButton
 						aria-controls={`jobs-${value}-panel`}
 						aria-selected={kind === value}
-						className="rounded-md border px-3 py-2"
 						id={`jobs-${value}-tab`}
 						key={value}
 						onClick={() => setKind(value)}
 						role="tab"
-						type="button"
 					>
 						{tabLabel}
-					</button>
+					</AdminButton>
 				))}
 			</div>
 			<div aria-labelledby={`jobs-${kind}-tab`} id={`jobs-${kind}-panel`} role="tabpanel">

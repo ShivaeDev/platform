@@ -1,4 +1,5 @@
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
+import { AdminButton } from "#client/AdminButton.tsx";
 import { UserCell } from "#client/UserCell.tsx";
 
 interface DeletionControls {
@@ -14,15 +15,9 @@ function DeleteUser({ user, viewerId, pending, select }: DeletionControls) {
 		return null;
 	}
 	return (
-		<button
-			aria-label={`Delete ${user.email}`}
-			className="rounded-md border px-3 py-2 disabled:opacity-50"
-			disabled={pending}
-			onClick={() => select(user)}
-			type="button"
-		>
+		<AdminButton aria-label={`Delete ${user.email}`} disabled={pending} onClick={() => select(user)}>
 			Delete
-		</button>
+		</AdminButton>
 	);
 }
 
