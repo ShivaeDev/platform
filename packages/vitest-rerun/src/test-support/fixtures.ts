@@ -1,15 +1,9 @@
 import { mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeFile } from "#test/app.ts";
 import { rerunStory } from "#test/rerunStory.ts";
 
-export const CLI_ENVIRONMENT = {
-	"NODE_COMPILE_CACHE": join(tmpdir(), "node-compile-cache"),
-	"NODE_ENV": "test",
-	"TEST": "true",
-	"VITEST": "true",
-};
+export const CLI_ENVIRONMENT = { "NODE_ENV": "test", "TEST": "true", "VITEST": "true" };
 
 const ATTEMPT = "const attempt = Number(process.env.ATTEMPT);\n";
 const COVERAGE = { include: ["shop.ts"], provider: "v8" as const };

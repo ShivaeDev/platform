@@ -5,6 +5,7 @@ import { type ReactNode, useMemo } from "react";
 import { useLeaveSession } from "#client/adapters/useSignOut.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
+import { KeepForever } from "#test/notes/KeepForever.tsx";
 
 export function AccountPage({ auth: { deleteAccount }, children }: { readonly auth: BrowserAuth; readonly children: ReactNode }) {
 	const recheck = useSessionRecheck();
@@ -18,6 +19,7 @@ export function AccountPage({ auth: { deleteAccount }, children }: { readonly au
 		<main>
 			<h1>Your account</h1>
 			{children}
+			<KeepForever />
 			<button aria-busy={result.waiting} onClick={() => handleDelete()} type="button">
 				Delete account
 			</button>

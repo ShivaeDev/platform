@@ -6,6 +6,7 @@ import { readerThrows, transactions, watching } from "#test/transactions.ts";
 
 const orderKeys = collection("orders", Schema.Number);
 const NOT_OWNED = "died with transact cannot announce changes after a transaction it does not own; begin the outer transaction with transact";
+const SETTLED = "died with @shivaedev/sql/transact: changes arrived after their transaction settled; record them before the transaction body returns";
 
 transactions.it(
 	"a saved order wakes its readers once, after it commits",
@@ -30,7 +31,7 @@ transactions.it(
 transactions.it(
 	"a transaction that does not commit stores nothing and wakes nobody",
 	[watching("orders")],
-	function* ({ announce, announced, inTransaction, interruptAfter, orders, rejects, saveOrder, writeNoteForMissingOrder }) {
+	function* ({ announce, announced, inTransaction, interruptAfter, interruptWhileWaiting, orders, rejects, saveOrder, writeNoteForMissingOrder }) {
 		function* save() {
 			yield* saveOrder(1);
 			yield* announce({ orders: [1] });
@@ -47,6 +48,7 @@ transactions.it(
 				"failed with rejected",
 			],
 			["its caller stops waiting", () => interruptAfter(save), "interrupted"],
+			["its caller stops waiting for a free connection", () => interruptWhileWaiting(save), "interrupted"],
 			[
 				"PostgreSQL refuses a statement",
 				() =>
@@ -126,7 +128,7 @@ transactions.it(
 transactions.it(
 	"an announcement that could never wait for a commit dies",
 	[watching("orders")],
-	function* ({ announce, announceAfterCommit, announced, inForeignTransaction, inTransaction, orders, saveOrder }) {
+	function* ({ announce, announced, inForeignTransaction, inLeftoverFiber, inTransaction, orders, saveOrder }) {
 		yield* outcomes([
 			[
 				"announced inside a transaction the application began itself",
@@ -148,8 +150,22 @@ transactions.it(
 			],
 			[
 				"announced after its transaction has committed",
-				() => announceAfterCommit(["orders"]),
-				"died with @shivaedev/sql/transact: changes arrived after their transaction settled; record them before the transaction body returns",
+				() =>
+					inLeftoverFiber(function* () {
+						yield* announce(["orders"]);
+					}),
+				SETTLED,
+			],
+			[
+				"an order saved by a transaction inside one that has committed",
+				() =>
+					inLeftoverFiber(function* () {
+						return yield* inTransaction(function* () {
+							yield* saveOrder(1);
+							yield* announce({ orders: [1] });
+						});
+					}),
+				SETTLED,
 			],
 			["stored orders", () => orders(), []],
 			["woken readers", () => announced(), []],

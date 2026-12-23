@@ -1,202 +1,144 @@
-import { expect } from "@effect/vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { manifestsDependencyPins } from "#rules/manifestsDependencyPins.ts";
-import { dependencyCatalog, dependencyManifest } from "#test/dependencyPinFiles.ts";
-import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
+import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
-for (const { catalog, privatePackage } of [
-	{ catalog: false, privatePackage: false },
-	{ catalog: false, privatePackage: true },
-	{ catalog: true, privatePackage: false },
-	{ catalog: true, privatePackage: true },
-]) {
-	for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
-		for (const version of ["file:../effect", "link:../effect"]) {
-			ruleStory.it(
-				`dependency pins reports ${version} in ${section} of a ${privatePackage ? "private" : "published"} package ${catalog ? "with" : "without"} catalogs`,
-				[repositoryHas(dependencyManifest(section, version, privatePackage), ...(catalog ? [dependencyCatalog()] : []))],
-				function* ({ check, findings }) {
-					yield* check(manifestsDependencyPins);
+const PINNED = {
+	alias: "npm:@effect/core@4.0.6",
+	exact: "4.0.6",
+	prerelease: "4.0.6-rc.1+build.2",
+	sibling: "workspace:*",
+};
 
-					expect(yield* findings()).toStrictEqual([
-						{
-							file: "package.json",
-							message: expect.stringContaining('replace "file:" and "link:" with npm versions or workspace/catalog references'),
-							subject: `${section}.effect`,
-						},
-					]);
-				},
-			);
-		}
-	}
-}
-
-for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
-	for (const version of ["4.0.6", "4.0.6-rc.1+build.2", "npm:@effect/core@4.0.6", "workspace:*"]) {
-		ruleStory.it(
-			`dependency pins accepts ${version} in ${section} without catalogs`,
-			[repositoryHas(dependencyManifest(section, version))],
-			function* ({ check }) {
-				const findings = yield* check(manifestsDependencyPins);
-
-				expect(findings).toStrictEqual([]);
-			},
-		);
-	}
-	for (const version of ["^4.0.6", "~4.0.6", ">=4.0.6", "*", "latest", "4.0", "npm:effect@^4.0.6", "git+https://example.com/effect.git"]) {
-		ruleStory.it(`dependency pins reports ${version} in ${section}`, [repositoryHas(dependencyManifest(section, version))], function* ({ check }) {
-			const findings = yield* check(manifestsDependencyPins);
-
-			expect(findings).toStrictEqual([
-				{
-					file: "package.json",
-					message: `${section} entry "effect: ${version}" must pin an exact npm version, including for npm aliases. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.`,
-					subject: `${section}.effect`,
-				},
-			]);
-		});
-	}
-}
-
-for (const [named, version] of [
-	[false, "catalog:"],
-	[true, "catalog:runtime"],
-] as const) {
-	ruleStory.it(
-		`dependency pins accepts ${version} with an exact catalog entry`,
-		[repositoryHas(dependencyManifest("dependencies", version), dependencyCatalog("4.0.6", named))],
-		function* ({ check }) {
-			const findings = yield* check(manifestsDependencyPins);
-
-			expect(findings).toStrictEqual([]);
-		},
-	);
-	ruleStory.it(
-		`dependency pins reports a range in ${version}`,
-		[repositoryHas(dependencyManifest("dependencies", version), dependencyCatalog("^4.0.6", named))],
-		function* ({ check }) {
-			const findings = yield* check(manifestsDependencyPins);
-
-			expect(findings).toStrictEqual([
-				{
-					file: "pnpm-workspace.yaml",
-					line: named ? 3 : 2,
-					message: 'Catalog entry "effect: ^4.0.6" is not an exact version. Pin one version, including for npm aliases.',
-				},
-			]);
-		},
-	);
-}
-
-for (const version of ["4.0.6", "catalog:missing"]) {
-	ruleStory.it(
-		`dependency pins reports ${version} when the workspace has a catalog`,
-		[repositoryHas(dependencyManifest("dependencies", version), dependencyCatalog())],
-		function* ({ check }) {
-			const findings = yield* check(manifestsDependencyPins);
-
-			expect(findings).toStrictEqual([
-				{
-					file: "package.json",
-					message: `dependencies entry "effect: ${version}" must use "catalog:" (or a named catalog) with an entry for this dependency in pnpm-workspace.yaml. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.`,
-					subject: "dependencies.effect",
-				},
-			]);
-		},
-	);
-}
+const UNPINNED = {
+	"any": "*",
+	"at-least": ">=4.0.6",
+	"caret": "^4.0.6",
+	"catalog-without-workspace": "catalog:",
+	"file": "file:../effect",
+	"git": "git+https://example.com/effect.git",
+	"latest": "latest",
+	"link": "link:../effect",
+	"ranged-alias": "npm:effect@^4.0.6",
+	"short": "4.0",
+	"tilde": "~4.0.6",
+};
 
 ruleStory.it(
-	"dependency pins reports a catalog reference without the dependency's entry",
-	[repositoryHas(dependencyManifest("dependencies", "catalog:"))],
-	function* ({ check, messages }) {
-		yield* check(manifestsDependencyPins);
-
-		expect(yield* messages()).toStrictEqual([
-			'dependencies entry "effect: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency in pnpm-workspace.yaml. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.',
-		]);
-	},
-);
-
-for (const content of ["catalog: { effect: ^4.0.6 }", "catalogs:\n  runtime: { effect: ^4.0.6 }", "catalog:\n  <<: *shared"]) {
-	ruleStory.it(
-		`dependency pins asks for a block mapping for ${content}`,
-		[repositoryHas({ content, path: "pnpm-workspace.yaml" })],
-		function* ({ check, messages }) {
-			yield* check(manifestsDependencyPins);
-
-			expect(yield* messages()).toStrictEqual([expect.stringMatching(/(?:indented block mapping|not an exact version)/u)]);
-		},
-	);
-}
-
-ruleStory.it(
-	"dependency pins checks manifests outside source folders and preserves quoted aliases and catalog comments",
+	"every dependency that is not pinned to one npm version is reported, in each section of the manifest",
 	[
-		repositoryHas(
-			{ content: 'packages: [packages/*]\n"catalog":\n  "effect": "npm:effect@4.0.6" # pinned\n', path: "pnpm-workspace.yaml" },
-			{ content: '{"name":"app","dependencies":{"effect":"^4.0.6"}}', path: "packages/app/package.json" },
-		),
-	],
-	function* ({ check, locations }) {
-		yield* check(manifestsDependencyPins);
-
-		expect(yield* locations()).toStrictEqual(["packages/app/package.json"]);
-	},
-);
-
-ruleStory.it(
-	"dependency pins uses the parent workspace catalog for a nested Quality root",
-	[repositoryHas(dependencyCatalog(), { content: '{"dependencies":{"effect":"catalog:"}}', path: "packages/app/package.json" })],
-	function* ({ check }) {
-		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
-
-		expect(findings).toStrictEqual([]);
-	},
-);
-
-ruleStory.it(
-	"dependency pins reports a parent catalog range at the workspace file",
-	[repositoryHas(dependencyCatalog("^4.0.6"), { content: '{"dependencies":{"effect":"catalog:"}}', path: "packages/app/package.json" })],
-	function* ({ check }) {
-		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
-
-		expect(findings).toStrictEqual([
-			{
-				file: "../../pnpm-workspace.yaml",
-				line: 2,
-				message: 'Catalog entry "effect: ^4.0.6" is not an exact version. Pin one version, including for npm aliases.',
-			},
-		]);
-	},
-);
-
-ruleStory.it(
-	"dependency pins stops at the nearest workspace even when its parent has a catalog",
-	[
-		repositoryHas(
-			dependencyCatalog("^4.0.6"),
-			{ content: "packages: []\n", path: "packages/app/pnpm-workspace.yaml" },
-			{ content: '{"dependencies":{"effect":"4.0.6"}}', path: "packages/app/package.json" },
-		),
-	],
-	function* ({ check }) {
-		const findings = yield* check(manifestsDependencyPins, undefined, "packages/app");
-
-		expect(findings).toStrictEqual([]);
-	},
-);
-
-ruleStory.it(
-	"dependency pins accepts quoted and commented catalog headings",
-	[
-		repositoryHas(dependencyManifest("dependencies", "catalog:runtime"), {
-			content: '"catalog": # default versions\n  unused: 1.0.0\n"catalogs": # named versions\n  runtime:\n    effect: 4.0.6\n',
-			path: "pnpm-workspace.yaml",
+		repositoryHas({
+			content: JSON.stringify({
+				dependencies: { ...PINNED, ...UNPINNED },
+				devDependencies: { ...PINNED, vitest: "^5.0.0" },
+				optionalDependencies: { ...PINNED, fsevents: "^2.0.0" },
+				peerDependencies: { ...PINNED, react: "^19.0.0" },
+			}),
+			path: "package.json",
 		}),
 	],
-	function* ({ check }) {
-		const findings = yield* check(manifestsDependencyPins);
+	function* ({ check, findings, messages }) {
+		yield* check(manifestsDependencyPins);
 
-		expect(findings).toStrictEqual([]);
+		yield* withMatchers((expect) =>
+			outcomes([
+				[
+					"reported",
+					() => findings(),
+					[
+						...Object.keys(UNPINNED).map((name) => `dependencies.${name}`),
+						"devDependencies.vitest",
+						"optionalDependencies.fsevents",
+						"peerDependencies.react",
+					].map((subject) => ({ file: "package.json", message: expect.any(String), subject })),
+				],
+				[
+					"advice",
+					() => messages(),
+					expect.arrayContaining([
+						'dependencies entry "caret: ^4.0.6" must pin an exact npm version, including for npm aliases. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.',
+						expect.stringContaining(
+							'"catalog-without-workspace: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency',
+						),
+					]),
+				],
+			]),
+		);
+	},
+);
+
+const CATALOGS = {
+	"packages/app/package.json": '{ "dependencies": { "effect": "catalog:", "react": "catalog:web", "sibling": "workspace:*" } }',
+	"packages/misnamed/package.json": `// reported: "react: catalog:mobile" must use "catalog:" (or a named catalog) with an entry for this dependency
+{ "dependencies": { "react": "catalog:mobile" } }`,
+	"packages/missing/package.json": `// reported: "react: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency
+{ "dependencies": { "react": "catalog:" } }`,
+	"packages/pinned/package.json": `// reported: "effect: 4.0.6" must use "catalog:" (or a named catalog) with an entry for this dependency
+{ "dependencies": { "effect": "4.0.6" } }`,
+	"pnpm-workspace.yaml": `packages: [packages/*]
+"catalog": # default versions
+  "effect": "npm:effect@4.0.6" # pinned
+  vite: ^8.0.0 // reported: "vite: ^8.0.0" is not an exact version. Pin one version, including for npm aliases.
+"catalogs": # named versions
+  web:
+    react: 19.2.0
+    react-dom: ^19.2.0 // reported: "react-dom: ^19.2.0" is not an exact version. Pin one version, including for npm aliases.
+`,
+};
+
+ruleStory.it(
+	"a workspace with catalogs pins each version there once, and its packages refer to the catalog",
+	[repositoryShows(CATALOGS)],
+	function* ({ check, marked }) {
+		yield* check(manifestsDependencyPins);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(CATALOGS));
+	},
+);
+
+const UNREADABLE_CATALOGS = {
+	"pnpm-workspace.yaml": `catalog: { effect: ^4.0.6 } // reported: Write catalogs as indented block mappings
+catalogs:
+  inline: { effect: ^4.0.6 } // reported: Write this named catalog as an indented block mapping
+  merged:
+    <<: *shared // reported: Write this catalog entry as a name and an exact version in an indented block mapping.
+`,
+};
+
+ruleStory.it(
+	"a catalog in a form whose versions cannot be checked is reported instead of passing",
+	[repositoryShows(UNREADABLE_CATALOGS)],
+	function* ({ check, marked }) {
+		yield* check(manifestsDependencyPins);
+
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(UNREADABLE_CATALOGS));
+	},
+);
+
+ruleStory.it(
+	"a package that runs Quality by itself uses the nearest workspace's catalog and no catalog above it",
+	[
+		repositoryHas(
+			{ content: "catalog:\n  effect: ^4.0.6\n", path: "pnpm-workspace.yaml" },
+			{ content: '{ "dependencies": { "effect": "catalog:" } }', path: "packages/app/package.json" },
+			{ content: '{ "dependencies": { "effect": "4.0.6" } }', path: "packages/independent/package.json" },
+			{ content: "packages: []\n", path: "packages/independent/pnpm-workspace.yaml" },
+		),
+	],
+	function* ({ check }) {
+		yield* outcomes([
+			[
+				"package of the workspace",
+				() => check(manifestsDependencyPins, undefined, "packages/app"),
+				[
+					{
+						file: "../../pnpm-workspace.yaml",
+						line: 2,
+						message: 'Catalog entry "effect: ^4.0.6" is not an exact version. Pin one version, including for npm aliases.',
+					},
+				],
+			],
+			["package with a workspace file of its own", () => check(manifestsDependencyPins, undefined, "packages/independent"), []],
+		]);
 	},
 );

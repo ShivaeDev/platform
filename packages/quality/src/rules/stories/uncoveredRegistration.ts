@@ -8,7 +8,7 @@ import {
 	isStringLiteralLikeNode,
 	isTemplateExpression,
 	type Node,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import type { StoryProgram } from "#storyProgram.ts";
 
 type OriginOf = StoryProgram["origin"];

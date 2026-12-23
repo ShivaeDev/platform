@@ -4,20 +4,19 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { config } from "#testing/adapters/tree.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
-const MERGE = "Cannot merge exceptions into invalid biome.json: files, includes or overrides has the wrong shape.";
-
 const REFUSED = [
-	["files-text", { files: false }, MERGE],
-	["includes-text", { files: { includes: "src/**" } }, MERGE],
-	["overrides-object", { overrides: {} }, MERGE],
-	["vcs-boolean", { vcs: false }, "vcs has an incorrect type, expected an object"],
-	["vcs-root-number", { vcs: { root: 7 } }, "root has an incorrect type, expected a string"],
+	[
+		"includes-text",
+		{ files: { includes: "src/**" } },
+		"Cannot merge exceptions into invalid biome.json: files, includes or overrides has the wrong shape.",
+	],
+	["unknown-key", { linter: { unknownKey: true } }, "Found an unknown key `unknownKey`."],
 ] as const;
 
 const EXCEPTIONS = `{ exceptions: [{ files: ["src/value.ts"], reason: "The external format requires it.", rules: ["biome/lint/suspicious/noExplicitAny"] }] }`;
 
 repositoryStory.it(
-	"a Biome config of the wrong shape stops the lint, which names the biome rule and says what is wrong",
+	"a Biome config that Quality cannot merge or Biome cannot read stops the lint, which names the biome rule and says what is wrong",
 	[
 		qualityInstalled(...REFUSED.map(([folder]) => folder)),
 		repositoryHas(

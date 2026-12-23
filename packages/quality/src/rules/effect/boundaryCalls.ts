@@ -14,8 +14,8 @@ import {
 	isVariableDeclaration,
 	type Node,
 	SyntaxKind,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declarationsAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { inAdapters } from "#naming/unsafeFolders.ts";

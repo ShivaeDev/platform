@@ -1,4 +1,4 @@
-import { type Expression, isArrowFunction, isCallExpression, isFunctionExpression, isObjectLiteralExpression } from "@typescript/native/ast";
+import { type Expression, isArrowFunction, isCallExpression, isFunctionExpression, isObjectLiteralExpression } from "typescript/ast";
 import type { fakeReferences } from "#imports/fakeReferences.ts";
 import { memberName, unwrapped } from "#rules/stories/syntax.ts";
 

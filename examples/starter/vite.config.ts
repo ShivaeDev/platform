@@ -2,4 +2,4 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { appViteConfig } from "@shivaedev/build/appViteConfig.ts";
 
-export default appViteConfig([tailwindcss(), react()], ["@shivaedev/source"], ["/health"]);
+export default appViteConfig([tailwindcss(), react()], ["/health"]);

@@ -1,5 +1,5 @@
-import { findAncestor, isExternalModule, isModuleDeclaration, isParenthesizedExpression, isStringLiteral, type Node } from "@typescript/native/ast";
-import type { Checker, NodeHandle, Program, Type } from "@typescript/native/sync";
+import { findAncestor, isExternalModule, isModuleDeclaration, isParenthesizedExpression, isStringLiteral, type Node } from "typescript/ast";
+import type { Checker, NodeHandle, Program, Type } from "typescript/sync";
 import { typeOf } from "#compiler/symbols.ts";
 import { nameAt } from "#imports/packageName.ts";
 

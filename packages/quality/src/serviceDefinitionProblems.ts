@@ -12,7 +12,7 @@ import {
 	type Node,
 	type ObjectLiteralElementLike,
 	type ObjectLiteralExpression,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import type { ImportBindings } from "#rules/stories/importBindings.ts";
 import { singleReturn } from "#rules/stories/singleReturn.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";

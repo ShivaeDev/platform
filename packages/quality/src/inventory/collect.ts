@@ -5,15 +5,11 @@ import { FilesystemFailure, orWhenAbsent, readRequiredText } from "#inventory/fi
 import { posix } from "#inventory/ignoreScope.ts";
 import { linesOf } from "#inventory/linesOf.ts";
 import { skillCopies } from "#inventory/skillCopies.ts";
+import { SOURCE_EXTENSIONS } from "#inventory/sourceExtensions.ts";
 import { toolOwnedFiles } from "#inventory/toolOwnedFiles.ts";
 import { scopeAbove, walk } from "#inventory/walk.ts";
 import { manifestsIn } from "#manifests/sorted.ts";
 import type { RuleServices, SourceFile } from "#rule.ts";
-
-export interface InventoryScope {
-	readonly extensions: readonly string[];
-	readonly sources: readonly string[];
-}
 
 export interface Inventory {
 	readonly files: readonly string[];
@@ -49,12 +45,12 @@ function readSource(root: string, path: string): Effect.Effect<SourceFile, Files
 
 export const collectInventory = Effect.fn("Inventory.collectInventory")(function* (
 	root: string,
-	scope: InventoryScope,
+	sourceZones: readonly string[],
 ): Effect.fn.Return<Inventory, FilesystemFailure | SetupFailure, RuleServices> {
 	const paths = yield* walk(root);
 	const toolOwned = new Set(yield* toolOwnedFiles(root, paths));
 	const copies = yield* skillCopies(paths);
-	const zones = yield* Effect.forEach(scope.sources, (zone) => zoneFiles(root, zone, paths), { concurrency: READ_CONCURRENCY });
+	const zones = yield* Effect.forEach(sourceZones, (zone) => zoneFiles(root, zone, paths), { concurrency: READ_CONCURRENCY });
 	const relativePaths = zones.flat().map((absolute) => posix(relative(root, absolute)));
 	const files = [...new Set(relativePaths)]
 		.filter((path) => !toolOwned.has(path))
@@ -65,7 +61,7 @@ export const collectInventory = Effect.fn("Inventory.collectInventory")(function
 			}
 			return left < right ? -1 : 1;
 		});
-	const sourcePaths = files.filter((path) => scope.extensions.some((extension) => path.endsWith(extension)));
+	const sourcePaths = files.filter((path) => SOURCE_EXTENSIONS.some((extension) => path.endsWith(extension)));
 	const sources = yield* Effect.forEach(sourcePaths, (path) => readSource(root, path), { concurrency: READ_CONCURRENCY });
 	return { files, manifestFiles: yield* manifestsIn(root, paths), sources };
 });

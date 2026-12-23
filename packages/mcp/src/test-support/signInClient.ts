@@ -109,7 +109,7 @@ const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, auth
 	}
 	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
 		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
-		headers: { "content-type": "application/json", cookie, origin: host.baseUrl },
+		headers: { "content-type": "application/json", cookie, origin: host.pageOrigin },
 		method: "POST",
 	});
 	return new URL(allowed.answer.url).searchParams.get("code") ?? "";

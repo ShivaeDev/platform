@@ -1,5 +1,5 @@
-import { type Declaration, isClassDeclaration } from "@typescript/native/ast";
-import { type Checker, isTypeReference, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+import { type Declaration, isClassDeclaration } from "typescript/ast";
+import { type Checker, isTypeReference, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import type { DeclaredClass, Literal } from "#facts.ts";
 
 export interface TypeReading {

@@ -11,7 +11,6 @@ export interface Finding {
 	// An evidence-only finding is never reported: it keeps a module in adapters/ for something the rule accepts elsewhere.
 	readonly evidenceOnly?: true | undefined;
 	readonly file: string;
-	readonly fix?: { readonly end: number; readonly replacement: string; readonly start: number } | undefined;
 	readonly line?: number | undefined;
 	readonly message: string;
 	readonly subject?: string | undefined;

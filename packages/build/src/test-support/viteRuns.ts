@@ -33,7 +33,7 @@ function attempt<A>(start: () => Promise<A>) {
 export const viteBuild = Effect.fn("BuildStory.viteBuild")(function* (root: string, mode: "native" | "production") {
 	return yield* attempt(() =>
 		build({
-			...appViteConfig([tailwindcss()], ["@shivaedev/source"]),
+			...appViteConfig([tailwindcss()]),
 			build: { minify: false },
 			configFile: false,
 			logLevel: "silent",

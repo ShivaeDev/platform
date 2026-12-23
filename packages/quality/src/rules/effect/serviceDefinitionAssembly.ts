@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type CallExpression,
 	isArrowFunction,
@@ -11,8 +12,7 @@ import {
 	isPropertyAccessExpression,
 	type Node,
 	type SourceFile as Tree,
-} from "@typescript/native/ast";
-import { Effect } from "effect";
+} from "typescript/ast";
 import { findingAt } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { defineRule } from "#rule.ts";

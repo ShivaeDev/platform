@@ -9,29 +9,18 @@ signals.it("until subscribes before it reads, returns the first match and unsubs
 	expect(lifetime()).toStrictEqual(["subscribed", "unsubscribed"]);
 });
 
-signals.it("collectUntil returns every signal up to the match", [], function* ({ result, wait }) {
-	yield* wait(true);
+signals.it(
+	"until stops on live time, names the signal and the last value, and leaves the story's time alone",
+	[source("clock")],
+	function* ({ ending, time, wait }) {
+		yield* wait();
 
-	expect(result()).toStrictEqual([{ status: "waiting" }, { status: "ready" }]);
-});
-
-for (const [name, collect, last] of [
-	["until", false, '{"status":"waiting"}'],
-	["collectUntil", true, '[{"status":"waiting"}]'],
-] as const) {
-	signals.it(
-		`${name} stops on live time, names the signal and the last value, and leaves the story's time alone`,
-		[source("clock")],
-		function* ({ ending, time, wait }) {
-			yield* wait(collect);
-
-			expect(yield* time()).toBe(0);
-			expect(ending()).toBe(
-				`failed with SignalNotReceived: Signal "ready" never arrived: the live-time deadline expired.\nLast value seen: ${last}\nhelp: Check that the action emits this signal and that the predicate matches its expected value.`,
-			);
-		},
-	);
-}
+		expect(yield* time()).toBe(0);
+		expect(ending()).toBe(
+			'failed with SignalNotReceived: Signal "ready" never arrived: the live-time deadline expired.\nLast value seen: {"status":"waiting"}\nhelp: Check that the action emits this signal and that the predicate matches its expected value.',
+		);
+	},
+);
 
 signals.it("says that the stream ended when it ends without a value", [source("empty")], function* ({ ending, wait }) {
 	yield* wait();

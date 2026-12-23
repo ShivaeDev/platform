@@ -7,11 +7,11 @@ import { typedCreate } from "#client/adapters/operationHooks.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
 import { draftKey } from "#client/draftKey.ts";
 import type { FailureChoices, FormFailuresOption } from "#client/failures.ts";
-import type { NoticeFeedback } from "#client/notices.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, NoFixed, Unfixed } from "#client/operationForm.ts";
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
+import type { NoticeFeedback } from "#noticeTypes.ts";
 import { submission } from "#submission.ts";
 export interface CreateOptions<TFields extends Fields, TCreated, R> {
 	readonly initialValues: Encoded<TFields>;
@@ -52,7 +52,7 @@ export type LooseCreate = (
 const useLooseCreate: LooseCreate = (operation, options) => {
 	const { fixed, initialValues } = options;
 	const { runtime } = operation;
-	const fields = formFields(operation.payload, options.fields, fixed);
+	const [fields] = useState(() => formFields(operation.payload, options.fields, fixed));
 	const session = useContext(DraftSessionContext);
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), options, runtime, options.notices);
 	const [entry, hold] = useState(() => {

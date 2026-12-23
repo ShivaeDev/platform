@@ -141,7 +141,7 @@ Name the folder that `vite build` writes in what `web` returns:
 assets: { root: "dist", spa: true },
 ```
 
-With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files that carry a hash in their name. Another site cannot show your pages in a frame.
+With `spa`, an address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
@@ -285,19 +285,14 @@ An operation in which the same name is secret in one place and public in another
 
 ## Develop on your machine
 
-`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, two files do it:
+`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, [`runDevelopment`](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop) does that with the files above and one more, which creates the databases that `DATABASE_URL` and `TEST_DATABASE_URL` name:
 
 ```ts
-// setup-database.ts creates the databases that DATABASE_URL and TEST_DATABASE_URL name
+// setup-database.ts
+import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
+
 NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
 ```
-
-```ts
-// dev.ts runs the server, the worker and Vite, and restarts what you change
-runDevelopment({ server: "src/server/server.ts", worker: "src/server/worker.ts" });
-```
-
-They come from `@shivaedev/server/setupDatabases.ts` and `@shivaedev/server/adapters/development.ts`. Run the migration between the two.
 
 To open the app on your phone, start it at your computer's address in your home network:
 

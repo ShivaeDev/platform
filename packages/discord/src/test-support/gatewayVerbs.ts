@@ -14,6 +14,7 @@ type Fake = Effect.Success<ReturnType<typeof fakeDiscord>>;
 
 export function gatewayVerbs(
 	engine: Fake & {
+		answering: { takes?: Duration.Input };
 		events: Queue.Queue<GatewayDispatch>;
 		gatewayClient: typeof DiscordGateway.Service;
 		logs: LogRecorder;
@@ -27,10 +28,16 @@ export function gatewayVerbs(
 	function start() {
 		tell("the bot connects to Discord");
 		return engine.gatewayClient
-			.run((event) => Queue.offer(engine.events, event).pipe(Effect.asVoid))
+			.run((event) =>
+				Queue.offer(engine.events, event).pipe(Effect.delay(event.type === "MESSAGE_CREATE" ? (engine.answering.takes ?? 0) : 0), Effect.asVoid),
+			)
 			.pipe(Effect.provide(Layer.mergeAll(engine.recording.layer, engine.logs.layer, randomDraw(0.5))), Effect.forkScoped);
 	}
 	return {
+		answerArrives: () => {
+			tell("the bot finishes its work");
+			return passes("1 minute", nextEvent);
+		},
 		closeCodesSent: () => Effect.sync(() => [...engine.gateway.closeCodes]),
 		connect: () =>
 			Effect.gen(function* () {

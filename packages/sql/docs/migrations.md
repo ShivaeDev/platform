@@ -20,7 +20,7 @@ export default Effect.gen(function* () {
 
 ## Two branches with the same number
 
-Numbers count over the whole app, and two that are equal stop `pnpm migrate` before anything has run. Give the one that was merged later the next number. The message names both files when they are in one folder; when they are in two modules it only says that there are duplicates. A number below one that has already run is refused as well, so use the next number and not the date.
+Numbers count over the whole app, and two that are equal stop `pnpm migrate` before anything has run. Give the one that was merged later the next number. The message names both. A number below one that has already run is refused as well, so use the next number and not the date.
 
 ## Build an index on a large table
 

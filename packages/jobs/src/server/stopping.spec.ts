@@ -95,7 +95,11 @@ database.it(
 		yield* enqueue("app", First, {}, { as: "job 2" });
 		yield* enqueue("sibling", Second, {}, { as: "job 3" });
 
-		const appPaused = ["app: Worker ready to take jobs", "job 1 finished", "app: Workers paused for another database release"];
+		const appPaused = [
+			"app: Worker ready to take jobs",
+			"job 1 finished",
+			"app: Workers paused: another release owns the database, or the database is away",
+		];
 		yield* outcomes([
 			["app queues working", () => workingQueues("app"), []],
 			["sibling queues working", () => workingQueues("sibling"), []],
@@ -107,6 +111,32 @@ database.it(
 		yield* untilJob("job 3", "completed");
 
 		expect(yield* timeline("app")).toStrictEqual([...appPaused, "app: Workers resumed for database release", "job 2 finished"]);
+	},
+);
+
+database.it(
+	"another deployment that asks for the release after a runtime was told to stop waits for the job that is still running there",
+	[
+		thisDeployment,
+		running("app", [worker(First, { waitsFor: "first" })]),
+		enqueued(First, {}, { as: "job 1" }),
+		waiting("first", "job 1 is running"),
+	],
+	function* ({ handOver, handOverRelease, job, open, stopInBackground, untilHandedOver, untilPgBossStopsWorking, untilStopped }) {
+		yield* stopInBackground("app");
+		yield* untilPgBossStopsWorking();
+		yield* handOverRelease();
+
+		yield* outcomes([
+			["job 1", () => job("job 1"), expect.objectContaining({ state: "active" })],
+			["hand-over", handOver, "waiting"],
+		]);
+
+		yield* open("first");
+		yield* untilHandedOver();
+		yield* untilStopped("app");
+
+		expect(yield* job("job 1")).toMatchObject({ retryCount: 0, state: "completed" });
 	},
 );
 

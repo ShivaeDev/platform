@@ -14,7 +14,7 @@ import {
 	type SourceFile,
 	SyntaxKind,
 	type VariableDeclaration,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 
 export interface ModuleCall {
 	readonly definition: Expression | undefined;

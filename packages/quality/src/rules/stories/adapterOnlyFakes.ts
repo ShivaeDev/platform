@@ -1,5 +1,5 @@
-import { isCallExpression, isStringLiteralLikeNode, type Node } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isCallExpression, isStringLiteralLikeNode, type Node } from "typescript/ast";
 import { fakeReferences } from "#imports/fakeReferences.ts";
 import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";

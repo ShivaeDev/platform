@@ -22,7 +22,7 @@ function writeAll(root: string, files: readonly SeedFile[]): void {
 }
 
 const emit = Effect.fn("PackageBuild.emit")(function* (root: string) {
-	const compiler = join(dirname(createRequire(import.meta.url).resolve("@typescript/native/package.json")), "bin", "tsc");
+	const compiler = join(dirname(createRequire(import.meta.url).resolve("typescript/package.json")), "bin", "tsc");
 	const result = yield* runCommand(process.execPath, [compiler, "--project", "tsconfig.build.json"], { cwd: root });
 	const dist = join(root, "dist");
 	const declarations = new Map(

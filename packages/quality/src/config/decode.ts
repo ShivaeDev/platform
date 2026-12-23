@@ -18,17 +18,13 @@ function isRule(value: unknown): value is RegisteredRule {
 	);
 }
 
-const Level = Schema.Literal("error");
-
-const Setting = Schema.Union([Level, Schema.Struct({ level: Schema.optionalKey(Level), options: Schema.optionalKey(Schema.Unknown) })]);
+const Setting = Schema.Struct({ options: Schema.optionalKey(Schema.Unknown) });
 
 const LocalRule = Schema.declare(isRule, { expected: "a rule made with defineRule" });
 
 const ConfigInput = Schema.Struct({
-	baseline: Schema.optionalKey(Schema.String),
 	entries: Schema.optionalKey(Schema.Array(Schema.String)),
 	exceptions: Schema.optionalKey(Schema.Array(ExceptionDeclaration)),
-	extensions: Schema.optionalKey(Schema.Array(Schema.String)),
 	local: Schema.optionalKey(Schema.Array(LocalRule)),
 	nonEffectFolders: Schema.optionalKey(NonEffectFolders),
 	rules: Schema.optionalKey(Schema.Record(Schema.String, Setting)),

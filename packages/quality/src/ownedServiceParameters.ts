@@ -13,8 +13,8 @@ import {
 	type Node,
 	type ParameterDeclaration,
 	type SourceFile,
-} from "@typescript/native/ast";
-import type { Checker, Symbol as TypeScriptSymbol } from "@typescript/native/sync";
+} from "typescript/ast";
+import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { parameterOrigins } from "#parameterOrigins.ts";
