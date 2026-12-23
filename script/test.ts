@@ -4,10 +4,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { postgresTestEnvironment } from "#lib/postgresTestEnvironment.ts";
+import { relatedArguments } from "#test/relatedArguments.ts";
 
 const program = Effect.gen(function* () {
 	const env = yield* postgresTestEnvironment;
-	const args = process.argv.slice(2);
+	let args = process.argv.slice(2);
 	const workspace = args.includes("--workspace");
 	const ciShard = workspace && args.includes("--ci-shard");
 	const vitest = ["--config", `${process.cwd()}/script/test/vitest.config.ts`, "--configLoader", "native"];
@@ -16,13 +17,11 @@ const program = Effect.gen(function* () {
 		command = ["node", "--conditions=@shivaedev/source", "packages/vitest-rerun/src/cli.ts", "--output-dir", ".ci", "--reruns", "1", "--", ...vitest];
 	}
 	if (workspace) {
-		const { exitCode: prepared } = yield* runCommand("pnpm", ["--recursive", "--workspace-concurrency=1", "--if-present", "test:prepare"], {
-			inherit: true,
-		});
-		if (prepared !== 0) {
-			process.exitCode = prepared;
+		const related = yield* relatedArguments(`${process.cwd()}/`, args);
+		if (related === undefined) {
 			return;
 		}
+		args = related;
 	}
 	const tests = yield* runCommand(
 		"node",
