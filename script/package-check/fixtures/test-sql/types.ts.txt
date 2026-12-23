@@ -28,10 +28,9 @@ const layer = makePostgresTestLayer({
 const { effectApp } = makeEffectIt({
   layer,
   around: withTestTransaction,
-  makeHarness: () => Effect.map(SqlClient.SqlClient, sql => ({ sql })),
 })
-effectApp("retains SQL and harness types", function* ({ sql }) {
-  const client: SqlClient.SqlClient = sql
+effectApp("supplies the PostgreSQL services to a body", function* () {
+  const client: SqlClient.SqlClient = yield* SqlClient.SqlClient
   void client
   yield* Scope.Scope
   yield* withIsolatedDatabase(Effect.gen(function* () {

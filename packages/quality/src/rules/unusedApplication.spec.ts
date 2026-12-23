@@ -4,18 +4,8 @@ import { unusedApplication } from "#test/unusedApplication.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 ruleStory.it(
-	"code/unused accepts folder migrations, shadcn imports, CSS dependencies, peers and test support in a plain app",
+	"a plain app's migrations, shadcn imports, CSS dependencies, peers and test support are used, and an unused file, dependency, kit file and kit export are reported",
 	unusedApplication(),
-	function* ({ check, findings }) {
-		yield* check(unusedCode);
-
-		yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
-	},
-);
-
-ruleStory.it(
-	"code/unused still reports an unused file, dependency, kit file and kit export in the plain app",
-	unusedApplication(true),
 	function* ({ check, findings }) {
 		yield* check(unusedCode);
 

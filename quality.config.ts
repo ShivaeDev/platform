@@ -4,13 +4,16 @@ import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
-import { starterBaseline } from "#quality/starterBaseline.ts";
-import { workspaceSection } from "#quality/workspaceSection.ts";
 
 export default defineConfig({
 	// The build finds this module by its path and renders the public pages with it.
 	entries: ["examples/starter/src/client/prerender.ts"],
 	exceptions: [
+		{
+			"files": ["examples/starter/src/server/dev.ts"],
+			"reason": "Only the starter's dev script runs this file. A generated app installs build from npm, so the rule accepts the import there.",
+			"rules": ["imports/manifest"],
+		},
 		{
 			"files": ["packages/identity/src/server/better-auth/sessionAdministration.ts", "packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
@@ -79,13 +82,7 @@ export default defineConfig({
 				"A story kit's after hooks default to Record<never, never> for a generic stage union. TypeScript relates that empty default to the single optional mapped type over the stages, but not to Readonly<Partial<Record>> over a generic key, so the Record form rejects every kit without after hooks.",
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
-		{
-			"files": ["packages/test-story/src/server/compositionTypes.ts"],
-			"reason":
-				"A composition collision is a mapped type so the compiler prints its message as a property name; TypeScript prints Readonly<Record> as an alias and hides the duplicate names from the author.",
-			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
-		},
 	],
-	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports, starterBaseline, workspaceSection],
+	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });

@@ -55,7 +55,7 @@ const mounted = yield* betterAuthMount(AppAuth, {
 });
 ```
 
-The browser gets your code when you name it: `authCall(call, ["MEMBERS_ONLY"])`. This rule is asked at sign-in only, so somebody who loses their membership stays signed in until their session ends. The same hooks exist for `user`, `account` and `verification`, before and after a row is created, changed or deleted. **What a hook writes to the database stays, even when it then refuses.**
+In the browser `authCall` fails with `UNKNOWN`, and the error in its `cause` carries your `code` and `message`. This rule is asked at sign-in only, so somebody who loses their membership stays signed in until their session ends. The same hooks exist for `user`, `account` and `verification`, before and after a row is created, changed or deleted. **What a hook writes to the database stays, even when it then refuses.**
 
 ## Read which accounts a person has
 

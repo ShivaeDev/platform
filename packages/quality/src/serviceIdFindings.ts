@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
 	type CallExpression,
 	type Expression,
@@ -7,9 +8,8 @@ import {
 	isPropertyAssignment,
 	isStringLiteralLikeNode,
 	type StringLiteralLikeNode,
-} from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
-import { Effect } from "effect";
+} from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";

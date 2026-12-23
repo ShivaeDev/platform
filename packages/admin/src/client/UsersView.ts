@@ -28,7 +28,7 @@ function roleFailure(cause: Cause.Cause<unknown>): string {
 function deletionFailure(cause: Cause.Cause<unknown>): string {
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 	if (Predicate.isTagged(error, "LastRoleAssigner")) {
-		return "The last user who can assign roles cannot be deleted. Assign another user permission to change roles first.";
+		return "The last user who can manage users cannot be deleted. Give another user the same role first.";
 	}
 	if (Predicate.isTagged(error, "Forbidden")) {
 		return "Permission required to delete users.";

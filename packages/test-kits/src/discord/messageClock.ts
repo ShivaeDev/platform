@@ -12,11 +12,6 @@ export interface SentMoment {
 
 const DISCORD_EPOCH = 1_420_070_400_000n;
 const IDS_PER_MILLISECOND = 4_194_304n;
-const SNOWFLAKE_BITS = 64n;
-
-function isSnowflake(id: string) {
-	return /^[1-9]\d*$/u.test(id) && BigInt(id) >> SNOWFLAKE_BITS === 0n;
-}
 
 function idAt(millis: number): bigint {
 	return (BigInt(millis) - DISCORD_EPOCH) * IDS_PER_MILLISECOND;
@@ -41,10 +36,8 @@ export function messageClock(taken: (id: string) => boolean) {
 		return String(id);
 	}
 	const seeded = Effect.fnUntraced(function* ({ id, sentAt }: MessageMoment) {
-		if (id !== undefined && !isSnowflake(id)) {
-			return yield* Effect.die(
-				new Error(`Message id "${id}" is not a snowflake.\nhelp: Give the message a positive 64-bit number as its id, as Discord does.`),
-			);
+		if (id !== undefined && !/^\d+$/u.test(id)) {
+			return yield* Effect.die(new Error(`Message id "${id}" is not a snowflake.\nhelp: Give the message a number as its id, as Discord does.`));
 		}
 		if (id !== undefined && taken(id)) {
 			return yield* Effect.die(new Error(`The fake Discord already has a message ${id}`));

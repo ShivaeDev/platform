@@ -145,7 +145,7 @@ With `spa`, an address that is no file opens the app, so a link to `/notes/42` w
 
 [Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
 
-To tell people with an open tab that there is a new release, use `deployUpdate` from `@shivaedev/react/client/deployUpdate.ts`. It works when the server [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases).
+People with an open tab [learn of a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) by themselves.
 
 If people also type `example.com` for `www.example.com`, list it, and they are led to the same page at `PUBLIC_URL`:
 
@@ -285,19 +285,14 @@ An operation in which the same name is secret in one place and public in another
 
 ## Develop on your machine
 
-`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, two files do it:
+`pnpm dev` of an app from the starter prepares PostgreSQL, migrates and starts everything. In an app of your own, [`runDevelopment`](https://github.com/ShivaeDev/platform/blob/main/packages/build/README.md#develop) does that with the files above and one more, which creates the databases that `DATABASE_URL` and `TEST_DATABASE_URL` name:
 
 ```ts
-// setup-database.ts creates the databases that DATABASE_URL and TEST_DATABASE_URL name
+// setup-database.ts
+import { setupDatabases } from "@shivaedev/server/setupDatabases.ts";
+
 NodeRuntime.runMain(setupDatabases().pipe(Effect.provide(NodeServices.layer)));
 ```
-
-```ts
-// dev.ts runs the server, the worker and Vite, and restarts what you change
-runDevelopment({ server: "src/server/server.ts", worker: "src/server/worker.ts" });
-```
-
-They come from `@shivaedev/server/setupDatabases.ts` and `@shivaedev/server/adapters/development.ts`. Run the migration between the two.
 
 To open the app on your phone, start it at your computer's address in your home network:
 
@@ -311,15 +306,16 @@ A tool that runs only beside its user, with no database or no sign-in, is descri
 
 ## Test it
 
-A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) and calls it as a person would. Give it your description and `replacements` for what it must not reach, and its settings through Effect's `ConfigProvider`:
+A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) and calls it as a person would. Give `startedHost` your app, with `replacements` for what it must not reach:
 
 ```ts
-const settings = ConfigProvider.fromEnv({ env: { DATABASE_URL: databaseUrl, PORT: "0" } });
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-export const host = webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web).pipe(Layer.provide(ConfigProvider.layer(settings)));
+const host = yield* startedHost(webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web));
+const visitor = yield* host.visitor();
 ```
 
-`PORT: "0"` takes any free port. The [starter's kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/host.ts) is one to copy.
+[test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) shows how to change its settings and how to put it behind a proxy.
 
 ## Install
 

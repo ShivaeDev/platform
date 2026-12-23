@@ -15,8 +15,10 @@ overrides:
   # the catalog version so the Effect packages share one release.
   "@effect/platform-node-shared": "catalog:"
   # The storage plugin still asks for Capacitor 8 and works with 9, so this keeps one copy of Capacitor.
+  "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
   "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
   "@aparajita/capacitor-secure-storage>@capacitor/core": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/ios": "catalog:"
 
 catalog:
   "@aparajita/capacitor-secure-storage": 8.0.1
@@ -60,7 +62,6 @@ catalog:
   knip: 6.56.0
   sort-package-json: 4.1.0
   "@types/node": 24.19.5
-  "@typescript/native": npm:typescript@7.1.2
   effect: 4.2.1
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.30

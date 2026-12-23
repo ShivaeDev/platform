@@ -1,4 +1,4 @@
-import { type Cause, type Effect, Exit, Predicate, Result } from "effect";
+import { type Cause, type Effect, Exit, Predicate } from "effect";
 import { captureOutcome, renderOutcome } from "#server/captureOutcome.ts";
 
 export function words(name: string): string {
@@ -37,10 +37,6 @@ export function causeWords(cause: Cause.Cause<unknown>, explain: (error: unknown
 
 export function answerOf<A>(exit: Exit.Exit<A, unknown>, explain: (error: unknown) => string = errorWords): A | string {
 	return renderOutcome(exit, renderers<A>(explain));
-}
-
-export function resultOf<A>(result: Result.Result<A, unknown>, explain: (error: unknown) => string = errorWords): A | string {
-	return Result.isSuccess(result) ? result.success : `failed with ${explain(result.failure)}`;
 }
 
 export function answered<A, E, R>(effect: Effect.Effect<A, E, R>, explain: (error: unknown) => string = errorWords) {

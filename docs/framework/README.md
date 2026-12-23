@@ -59,7 +59,6 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                               |
 | [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.                  |
 | [reconciler](../../packages/reconciler/README.md) | Work in the background that wakes when your data changes or a deadline comes. |
-| [events](../../packages/events/README.md)         | The history of a thing, kept beside its current row.                          |
 
 ### Talking to something outside
 
@@ -78,7 +77,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 | Package                                                   | Its job                                                                          |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [create-app](../../packages/create-app/README.md)         | Makes a new app from the starter, and brings later changes of the starter to it. |
-| [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite and Vitest.             |
+| [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite, Vitest and `pnpm dev`. |
 | [test-story](../../packages/test-story/README.md)         | Tests that read like a short story and run the real thing.                       |
 | [test-kits](../../packages/test-kits/README.md)           | A signed-in person, an inbox, a phone or a Discord server for those stories.     |
 | [test](../../packages/test/README.md)                     | The runner below the stories, for a plain Effect test.                           |
@@ -93,7 +92,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 ### For authors of packages
 
-[script](../../packages/script/README.md) runs a script or a command line tool, [releases](../../packages/releases/README.md) turns change notes into versions, and [types](../../packages/types/README.md) holds helpers for TypeScript's types.
+[script](../../packages/script/README.md) runs a script or a command line tool, and [releases](../../packages/releases/README.md) turns change notes into versions.
 
 ## What stays yours
 

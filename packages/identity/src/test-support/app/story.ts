@@ -168,12 +168,6 @@ export function passwordMember(...names: string[]) {
 	});
 }
 
-export function accountLookupFails(times: number) {
-	return app.trait("accounts", `the first ${times} account lookups fail`, (state) => {
-		started(state).lookups.failingAccounts = times;
-	});
-}
-
 // A WebView or React Native shell has a global window; Node needs one so the plugin treats the shell as a client.
 export function deviceIn(timezone: string) {
 	return app.trait("configured", `the shell runs in a WebView on a device set to ${timezone}`, function* () {

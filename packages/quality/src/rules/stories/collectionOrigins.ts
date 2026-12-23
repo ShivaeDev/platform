@@ -1,4 +1,4 @@
-import { isForOfStatement, type Node } from "@typescript/native/ast";
+import { isForOfStatement, type Node } from "typescript/ast";
 
 export type Origin = "factory" | "function" | "kit" | "story" | "suite" | readonly Origin[] | undefined;
 

@@ -1,5 +1,5 @@
-import { type Expression, isCallExpression, isVariableDeclaration, type Node } from "@typescript/native/ast";
-import type { Checker } from "@typescript/native/sync";
+import { type Expression, isCallExpression, isVariableDeclaration, type Node } from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt, targetAt } from "#compiler/symbols.ts";
 import { isTestCode } from "#naming/testName.ts";

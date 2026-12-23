@@ -40,44 +40,13 @@ With the `updates` part, an installed app takes a newer page from your host: the
 
 6. Deploy the site first, then release the store builds with the part.
 
-## Show the offer
+## What the person sees
 
-A new page starts by itself at the next start of the app. Offer it at once like this:
+A new page starts by itself at the next start of the app. Before that, [the notice for a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) offers it with Restart, as soon as it is on the phone. You write nothing for it. After the restart the person is on the screen where they were, still signed in.
 
-```tsx
-import { useAtomValue } from "@effect/atom-react";
-import { pageUpdate, takePageUpdate } from "@shivaedev/native/client/pageUpdate.ts";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+Restart waits while a command has no answer yet.
 
-export function PageUpdateBar() {
-	const update = useAtomValue(pageUpdate);
-	const take = useAction(takePageUpdate);
-	if (update.status === "ready" && update.waitsFor === "nothing") {
-		return (
-			<button onClick={() => take.dispatch()} type="button">
-				Restart into the new version
-			</button>
-		);
-	}
-	if (update.status === "tooOld") {
-		return (
-			<button onClick={() => take.dispatch()} type="button">
-				Update the app in the store
-			</button>
-		);
-	}
-	return null;
-}
-```
-
-`waitsFor` says [what holds the restart](../README.md#update-the-page-without-a-store-release), so you can tell the person:
-
-- `"saving"`: a command has no answer yet.
-- `"nothing"`: the app can restart.
-
-While it is `"saving"`, `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
-
-`tooOld` means that the new page needs a newer store build than this one, and the action opens the store.
+When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store.
 
 ## When to raise `minimumBuild`
 
@@ -87,9 +56,9 @@ A page that calls a plugin the installed app does not have breaks on every phone
 2. Release that store build.
 3. Deploy the site.
 
-Phones with an older build keep their page and show `tooOld`.
+Phones with an older build keep their page, and the notice sends people to the store.
 
-You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and shows `tooOld`. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
+You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and sends people to the store. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
 
 ## When a new page does not start
 

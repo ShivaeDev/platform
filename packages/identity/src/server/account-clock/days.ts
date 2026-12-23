@@ -35,7 +35,6 @@ export function days(minutes: number) {
 			Arr.makeBy(count, (index) => DateTime.add(first, { days: index })),
 			(day) => Effect.map(dayBounds(day, timeZone, minutes), ({ end, start }) => ({ day: DateTime.formatIsoDateUtc(day), end, start })),
 		);
-		const window = yield* Effect.all({ first: dayBounds(first, timeZone, minutes), last: dayBounds(last, timeZone, minutes) });
-		return { days: bounds, end: window.last.end, start: window.first.start, table: table(bounds) };
+		return { days: bounds, end: Arr.lastNonEmpty(bounds).end, start: Arr.headNonEmpty(bounds).start, table: table(bounds) };
 	});
 }

@@ -9,7 +9,7 @@ import {
 	isStringLiteralLikeNode,
 	type Node,
 	type ObjectLiteralExpression,
-} from "@typescript/native/ast";
+} from "typescript/ast";
 import { type BuildBindings, buildEntryValue, buildOption, declaredValue } from "#buildEntryValue.ts";
 import type { BuildModules } from "#buildModules.ts";
 import { importedName } from "#importedName.ts";

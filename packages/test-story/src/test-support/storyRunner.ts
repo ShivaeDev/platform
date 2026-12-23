@@ -12,7 +12,6 @@ import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } fr
 
 export type Fixture =
 	| "atomFinalizerStories"
-	| "compositionStories"
 	| "consoleGuardStories"
 	| "disabledStories"
 	| "enabledStories"
@@ -29,10 +28,8 @@ export type Fixture =
 	| "requiredStories"
 	| "restartedStories"
 	| "scopedStories"
-	| "snapshotMemoryStories"
 	| "screenWaitStories"
 	| "timerStories"
-	| "tracingStories"
 	| "uninspectedStories"
 	| "unroutedDomStories"
 	| "unroutedNodeStories";

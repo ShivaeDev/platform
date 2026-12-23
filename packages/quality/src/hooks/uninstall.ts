@@ -1,5 +1,5 @@
 import { Console, Effect, FileSystem, Path } from "effect";
-import { SetupFailure } from "#failure.ts";
+import { SetupFailure, setupFailure } from "#failure.ts";
 import { gitOrFail, run } from "#git/command.ts";
 import { forwardingPath, removeForwarding } from "#hooks/forwarding.ts";
 import { hookLocation } from "#hooks/location.ts";
@@ -11,7 +11,7 @@ export const uninstallHook = Effect.fn("Hooks.uninstallHook")(function* (cwd: st
 
 	const fs = yield* FileSystem.FileSystem;
 	const { file } = yield* hookLocation(cwd);
-	const existing = yield* Effect.mapError(readOptionalText(file), (failure) => new SetupFailure({ cause: failure, message: failure.message }));
+	const existing = yield* Effect.mapError(readOptionalText(file), setupFailure);
 	if (existing === undefined) {
 		return yield* Console.log(`quality: there is no pre-commit hook at ${file}.`);
 	}
@@ -20,7 +20,7 @@ export const uninstallHook = Effect.fn("Hooks.uninstallHook")(function* (cwd: st
 	}
 	yield* Effect.mapError(fs.remove(file), (error) => new SetupFailure({ cause: error, message: `cannot remove ${file}: ${error.message}` }));
 	const local = yield* run(cwd, ["config", "--local", "--get", "core.hooksPath"]);
-	yield* removeForwarding(file).pipe(Effect.mapError((error) => new SetupFailure({ cause: error, message: error.message })));
+	yield* removeForwarding(file).pipe(Effect.mapError(setupFailure));
 	if ([dirname(file), forwardingPath(file)].includes(local.stdout.trim())) {
 		yield* gitOrFail(cwd, ["config", "--local", "--unset-all", "core.hooksPath"]);
 	}

@@ -89,6 +89,12 @@ export function personVerbs(world: World, person: Person) {
 			})),
 		notesOnTheDevice: () =>
 			Effect.map(browser, ({ kept }) => Object.fromEntries([...kept].map(([user, results]) => [user, titlesIn([...results.values()])]))),
+		noticeButtons: () =>
+			Effect.map(tab, ({ noticesIn }) =>
+				[...(noticesIn()?.querySelectorAll("button:not(:disabled)") ?? [])]
+					.map(({ textContent }) => textContent)
+					.filter((text) => text !== "Dismiss"),
+			),
 		notices: () =>
 			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll("[data-notice] > p") ?? [])].map((notice) => notice.textContent)),
 		noticesInFull: () =>
@@ -112,7 +118,11 @@ export function personVerbs(world: World, person: Person) {
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
 		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
 		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
-		presses: (name: string) => acts((driver) => driver.click({ name, role: "button" })),
+		presses: (name: string) =>
+			Effect.andThen(
+				acts((driver) => driver.click({ name, role: "button" })),
+				Effect.flatMap(browser, (open) => open.reloadsIfAsked),
+			),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.sync(remembered),

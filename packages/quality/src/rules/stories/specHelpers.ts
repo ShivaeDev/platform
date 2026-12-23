@@ -1,5 +1,5 @@
-import { isVariableDeclaration, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isVariableDeclaration, type Node, type SourceFile as Tree } from "typescript/ast";
 import { testName } from "#naming/testName.ts";
 import { pureReader } from "#pureReader.ts";
 import { defineRule } from "#rule.ts";

@@ -63,7 +63,7 @@ export default [
 				updates,
 				files("packages/native/src/nativePush.ts"),
 				pushWire,
-				packages("access", "changes", "contract", "errors", "form", "identity", "service", "types"),
+				packages("access", "changes", "contract", "errors", "form", "identity", "service"),
 				plugins,
 				partPlugins,
 				modules("effect", "react"),

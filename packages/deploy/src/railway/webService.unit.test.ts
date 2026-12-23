@@ -32,27 +32,17 @@ it("web services carry health check, tracing, migration, draining and proxy defa
 	});
 });
 
-it.each<ServiceConfigInput>([
-	{ preDeploy: "pnpm db:migrate" },
-	{ preDeployCommand: ["pnpm db:migrate"] },
-	{ run: { preDeploy: "pnpm db:migrate" } },
-	{ deploy: { preDeployCommand: ["pnpm db:migrate"] } },
-])("explicit migration options replace the default: %j", (config) => {
+it.each<ServiceConfigInput & { runs: string[] }>([
+	{ preDeploy: "pnpm db:migrate", runs: ["pnpm db:migrate"] },
+	{ deploy: { preDeployCommand: ["pnpm db:migrate"] }, runs: ["pnpm db:migrate"] },
+	{ preDeploy: [], runs: [] },
+])("the app's own migration replaces the default, and an empty list turns it off: %j", ({ runs, ...config }) => {
 	const web = webService("api", { ...config, start: "pnpm start" });
 
-	expect(web.deploy?.preDeployCommand).toStrictEqual(["pnpm db:migrate"]);
+	expect(web.deploy?.preDeployCommand).toStrictEqual(runs);
 });
 
-it.each<ServiceConfigInput>([{ preDeploy: [] }, { deploy: { preDeployCommand: [] } }])(
-	"an explicit empty migration list disables migration: %j",
-	(config) => {
-		const web = webService("api", { ...config, start: "pnpm start" });
-
-		expect(web.deploy?.preDeployCommand).toStrictEqual([]);
-	},
-);
-
-it("explicit proxy values replace the defaults, including empty strings", () => {
+it("the app's own proxy values replace the defaults, including empty strings", () => {
 	const web = webService("api", {
 		env: { "AUTH_CLIENT_IP_HEADER": "", "EXTRA": "application", "TRUSTED_PROXY": "10.0.0.0/8" },
 		start: "pnpm start",

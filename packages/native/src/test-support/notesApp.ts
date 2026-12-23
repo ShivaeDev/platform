@@ -20,7 +20,10 @@ const DEPENDENCIES = {
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
 
-const HOISTED_BY_PLATFORM = { "@shivaedev/native": join(import.meta.dirname, "../../package.json") } as const;
+const HOISTED_BY_PLATFORM = {
+	"@shivaedev/contract": join(import.meta.dirname, "../../../contract/package.json"),
+	"@shivaedev/native": join(import.meta.dirname, "../../package.json"),
+} as const;
 
 export const PART_PLUGINS: Readonly<Record<PartName, string>> = {
 	haptics: "@capacitor/haptics",
