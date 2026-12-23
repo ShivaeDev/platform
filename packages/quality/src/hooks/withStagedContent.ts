@@ -1,6 +1,6 @@
 import { Console, Effect, FileSystem, Path } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
-import { SetupFailure } from "#failure.ts";
+import { SetupFailure, setupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { shellWords } from "#hooks/shellWords.ts";
 import { orWhenAbsent } from "#inventory/filesystem.ts";
@@ -9,10 +9,6 @@ type WorkingCopy =
 	| { readonly kind: "absent"; readonly path: string }
 	| { readonly blob: string; readonly bytes: Uint8Array; readonly kind: "file"; readonly mode: number; readonly path: string }
 	| { readonly kind: "link"; readonly path: string; readonly target: string };
-
-function failed(error: { readonly message: string }): SetupFailure {
-	return new SetupFailure({ cause: error, message: error.message });
-}
 
 function recovery(copy: WorkingCopy): string {
 	const path = shellWords([copy.path]);
@@ -44,17 +40,17 @@ const setAside = Effect.fn("Hooks.setAside")(function* (
 
 	const fs = yield* FileSystem.FileSystem;
 	const at = join(root, path);
-	const info = yield* orWhenAbsent(at, fs.lstat(at), undefined).pipe(Effect.mapError(failed));
+	const info = yield* orWhenAbsent(at, fs.lstat(at), undefined).pipe(Effect.mapError(setupFailure));
 	if (info === undefined) {
 		return { kind: "absent", path };
 	}
 	if (info.type === "SymbolicLink") {
-		return { kind: "link", path, target: yield* fs.readLink(at).pipe(Effect.mapError(failed)) };
+		return { kind: "link", path, target: yield* fs.readLink(at).pipe(Effect.mapError(setupFailure)) };
 	}
 	if (info.type !== "File") {
 		return yield* new SetupFailure({ message: `${path} changed after staging into a ${info.type}, so the staged check cannot set it aside.` });
 	}
-	const bytes = yield* fs.readFile(at).pipe(Effect.mapError(failed));
+	const bytes = yield* fs.readFile(at).pipe(Effect.mapError(setupFailure));
 	const blob = (yield* gitOrFail(root, ["hash-object", "-w", "--no-filters", "--", path])).trim();
 	return { blob, bytes, kind: "file", mode: info.mode & 0o7777, path };
 });

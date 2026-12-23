@@ -4,6 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { createElement, type ReactNode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { browserTracing } from "#client/adapters/browserTracing.ts";
+import { pageRoot } from "#client/adapters/pageRoot.ts";
 
 interface StartClientOptions {
 	readonly serviceName?: string;
@@ -26,10 +27,7 @@ function render(container: Element, app: ReactNode): Root {
 }
 
 export function startClient(app: ReactNode, options: StartClientOptions = {}): Root {
-	const container = document.getElementById("root");
-	if (container === null) {
-		throw new Error('The page has no element with the id "root" to show the app in');
-	}
+	const container = pageRoot();
 	serviceName = options.serviceName;
 	Atom.runtime.addGlobalLayer(tracing);
 	const root = render(container, createElement(RegistryProvider, null, app));

@@ -62,7 +62,6 @@ catalog:
   knip: 6.56.0
   sort-package-json: 4.1.0
   "@types/node": 24.19.5
-  "@typescript/native": npm:typescript@7.1.2
   effect: 4.2.1
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.30

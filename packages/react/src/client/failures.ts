@@ -1,7 +1,7 @@
 import type { AppRejection } from "@shivaedev/contract/failureKind.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
 import type { Decoded, FieldFailure, Fields, Name } from "@shivaedev/form/shape.ts";
-import type { NoticeDescriptor } from "#client/notices.ts";
+import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 type Tag<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : never;
 type Tagged<E, TTag> = Extract<E, { readonly _tag: TTag }>;

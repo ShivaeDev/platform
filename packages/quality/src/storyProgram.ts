@@ -1,5 +1,5 @@
-import { isCallExpression, type Node, type SourceFile as Tree } from "@typescript/native/ast";
 import { Effect } from "effect";
+import { isCallExpression, type Node, type SourceFile as Tree } from "typescript/ast";
 import type { ModuleLink } from "#compiler/linkedProgram.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { Compiler } from "#compiler/service.ts";

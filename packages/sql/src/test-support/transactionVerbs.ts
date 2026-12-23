@@ -4,6 +4,7 @@ import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { Body, Step } from "#test/body.ts";
 import { attempt, outcomeOf } from "#test/outcome.ts";
+import { postgresOptions } from "#test/postgres.ts";
 import { onSqlError, Rejected, type TransactionEngine } from "#test/transactionEngine.ts";
 import { type InvalidationKeys, invalidateOnCommit, transact } from "#transact.ts";
 
@@ -108,6 +109,14 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 				yield* lock.release;
 				return ending(yield* Fiber.await(fiber));
 			}).pipe(Effect.orDie),
+		interruptWhileWaiting: <TStep extends Step, A>(body: Body<TStep, A>) =>
+			Effect.gen(function* () {
+				tell("every connection of the main client is taken, and a caller that waits for one stops waiting");
+				yield* Effect.replicateEffect(main.reserve, postgresOptions.maxConnections);
+				const fiber = yield* Effect.forkChild(transactOn(main, Effect.gen(body)), { startImmediately: true });
+				yield* Fiber.interrupt(fiber);
+				return ending(yield* Fiber.await(fiber));
+			}).pipe(Effect.scoped),
 		inUnmappedTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {
 				tell("the main client begins a transaction that maps no SqlError");

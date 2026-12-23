@@ -18,7 +18,7 @@ interface CatalogScan {
 }
 
 const HEADING = /^(?:catalog|["']catalog["'])\s*:\s*(?<default>.*)$|^(?:catalogs|["']catalogs["'])\s*:\s*(?<named>.*)$/u;
-const MEMBER = /^(?<indent> +)(?:"(?<double>[^"]+)"|'(?<single>[^']+)'|(?<plain>[^\s:][^:]*)):\s*(?<value>.*)$/u;
+const MEMBER = /^(?<indent> +)(?:"(?<double>[^"]+)"|'(?<single>[^']+)'|(?<plain>[^\s:<][^:]*)):\s*(?<value>.*)$/u;
 
 function scalar(text: string): string {
 	return text
