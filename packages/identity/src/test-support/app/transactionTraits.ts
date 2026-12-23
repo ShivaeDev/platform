@@ -48,7 +48,7 @@ export function hooksWriteNotes({ refuse }: { readonly refuse?: string } = {}) {
 
 export const signOutDuringRefresh = app.trait(
 	"configured",
-	"every read of the session refreshes it, and a sign-out in another tab deletes the session meanwhile",
+	"every check of the session at the auth route renews it, and a sign-out in another tab deletes the session meanwhile",
 	function* ({ settings }) {
 		const storage = yield* authTestDatabase;
 		settings.options = { ...settings.options, session: { updateAge: 0 } };
