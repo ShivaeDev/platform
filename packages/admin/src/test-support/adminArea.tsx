@@ -2,6 +2,7 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { clientApp } from "@shivaedev/react/client/app.ts";
+import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -49,7 +50,7 @@ const visit = Effect.fnUntraced(function* (person: Person, path: string, area: b
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const signOut = Atom.fn<void>()(() => Effect.void);
 	const view = yield* render(
-		<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} recheck={() => undefined} session={session} />,
+		<SessionApp app={app} auth={{ signOut }} history={history} notFound={NotFound} session={authSession(Effect.succeed(session))} />,
 	);
 	yield* settle(view);
 	return { history, shell: shellOf(view), view };
