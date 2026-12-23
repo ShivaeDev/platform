@@ -103,7 +103,7 @@ export function notesHost(modules: Modules, members: Members, ledger: string[], 
 			notesDescription(modules, ledger),
 			Effect.succeed({
 				...site,
-				sessions: Layer.succeed(SessionPolicy, sessions(members)),
+				sessions: sessions(members),
 			}),
 		);
 }
@@ -111,7 +111,7 @@ export function notesHost(modules: Modules, members: Members, ledger: string[], 
 // A deployment migrates the database and then starts the new release, while the hosts of the one before still answer.
 export function releasedHost(modules: Modules, members: Members, ledger: string[], release: Release) {
 	const app = notesDescription(modules, ledger, release);
-	return () => Layer.unwrap(Effect.as(migrateApp(app), webHost(app, Effect.succeed({ sessions: Layer.succeed(SessionPolicy, sessions(members)) }))));
+	return () => Layer.unwrap(Effect.as(migrateApp(app), webHost(app, Effect.succeed({ sessions: sessions(members) }))));
 }
 
 // Only the coaching module can be served without sessions; the other contracts need the middleware of a signed-in member to start.

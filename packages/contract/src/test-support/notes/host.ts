@@ -1,6 +1,6 @@
 import { Effect, ErrorReporter, Layer, Option } from "effect";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
@@ -79,7 +79,7 @@ export const openHost = Effect.fnUntraced(function* (app: {
 		},
 	);
 	const notesApp = { database: {}, modules };
-	const web = Effect.succeed({ sessions: Layer.succeed(SessionPolicy, sessions(app.signedIn)) });
+	const web = Effect.succeed({ sessions: sessions(app.signedIn) });
 	const host = Layer.unwrap(Effect.as(migrateApp(notesApp), webHost(notesApp, web)));
 	const { baseUrl } = yield* startedHost(Layer.provide(host, [app.logs.layer, app.spans.layer, reportsTo(app.reports)]));
 	return baseUrl;

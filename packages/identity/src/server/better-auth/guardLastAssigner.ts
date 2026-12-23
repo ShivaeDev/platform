@@ -5,17 +5,13 @@ import { AssignRoles, DeleteUsers, LastRoleAssigner } from "#roles.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { type AuthTableOptions, tables } from "#server/better-auth/tables.ts";
 
-// Run under lockUserRoles, after the change has been decided: it refuses a change that leaves no user who can assign roles.
-export function assignerRoles<TRole extends string>(roles: RoleTables<TRole>["roles"]): readonly string[] {
-	return roles.holders(AssignRoles);
-}
-
 // In an app where no role assigns roles, the people who can delete users are the ones it must not lose.
 export function undeletableRoles<TRole extends string>(roles: RoleTables<TRole>["roles"]): readonly string[] {
-	const assigners = assignerRoles(roles);
+	const assigners = roles.holders(AssignRoles);
 	return assigners.length === 0 ? roles.holders(DeleteUsers) : assigners;
 }
 
+// Run under lockUserRoles, after the change has been decided: it refuses a change that leaves no user who can assign roles.
 export const guardLastAssigner = Effect.fn("Identity.guardLastAssigner")(function* (
 	options: AuthTableOptions | undefined,
 	assigners: readonly string[],

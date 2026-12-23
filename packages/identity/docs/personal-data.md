@@ -23,23 +23,19 @@ const { account, owned } = yield* data.exportAccount(id);
 
 ## Hand over what others still need
 
-Deleting the account removes every row with the person's mark. When a household or a project should go on without them, pass a service that gives it to somebody else first:
+Deleting the account removes every row with the person's mark. When a household or a project should go on without them, name a service as `accountHandOver` in a registration. It gives the rows to somebody else first:
 
 ```ts
-import { Layer } from "effect";
-import { Account } from "@shivaedev/identity/Account.ts";
-import { accountDeletion } from "@shivaedev/identity/server/better-auth/accountDeletion.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
-import { AppAuth } from "#server/AppAuth.ts";
 import { HouseholdHandOver } from "#server/household-hand-over/service.ts";
 
-export const accountRegistration = {
-	module: Account,
-	services: accountDeletion(AppAuth, { handOver: HouseholdHandOver }).pipe(Layer.provide(HouseholdHandOver.layer)),
+export const householdRegistration = {
+	accountHandOver: HouseholdHandOver,
+	services: HouseholdHandOver.layer,
 } satisfies AppModule;
 ```
 
-`HouseholdHandOver` is a service of your own with one method, `handOver(userId)`. It runs in the same transaction as the deletion. When one of them fails, everything is as it was, the person can still sign in, and the log has the reason.
+`HouseholdHandOver` is a service of your own with one method, `handOver(userId)`. When several registrations name one, all of them run, in the order of the registrations. They run in the same transaction as the deletion. When one of them fails, everything is as it was, the person can still sign in, and the log has the reason.
 
 A person deletes their own account with their password. On the Users page of the admin area, somebody with `DeleteUsers` deletes it for them, with the same hand-over.
 
