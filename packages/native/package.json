@@ -48,6 +48,8 @@
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
 		"!src/**/test-support",
+		"!src/**/AGENTS.md",
+		"!src/**/CLAUDE.md",
 		"safe-area.css",
 		"CHANGELOG.md",
 		"README.md"

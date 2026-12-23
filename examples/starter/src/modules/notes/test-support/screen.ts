@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
@@ -9,7 +9,6 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const notesScreen = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const laptop = yield* appScreen({ account: { name: "alice" }, route: "/" });
 		return {

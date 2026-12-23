@@ -1,8 +1,8 @@
 import { Context, type Effect, type Layer } from "effect";
-import { requirementLayer } from "#adapters/requirementLayer.ts";
+import { type RuntimeDefinition, requirementLayer } from "#adapters/requirementLayer.ts";
 import type { GenericMethodDescriptor } from "#genericMethod.ts";
 import type { InitializerProof } from "#InitializerProof.ts";
-import type { MethodInventory, MethodProof, MethodRecord, RuntimeMethodInventory } from "#MethodProof.ts";
+import type { MethodInventory, MethodProof, MethodRecord } from "#MethodProof.ts";
 import type { RequirementProof, RequirementRecord, RequirementsOf } from "#RequirementProof.ts";
 
 type BoundMethod<TMethod, TRequirements> = TMethod extends (
@@ -24,16 +24,9 @@ interface ServiceDefinition<
 	TMethods extends MethodInventory,
 > {
 	readonly id: TIdentifier;
-	readonly initialize: TInitializer & InitializerProof<TInitializer, RequirementsOf<TRequirements>>;
+	readonly initialize?: TInitializer & InitializerProof<TInitializer, RequirementsOf<TRequirements>>;
 	readonly methods: (state: Effect.Success<TInitializer>) => TMethods & MethodProof<NoInfer<TMethods>, TRequirements>;
 	readonly requires: TRequirements & RequirementProof<TRequirements>;
-}
-
-interface RuntimeDefinition<TState> {
-	readonly id: string;
-	readonly initialize: Effect.Effect<TState, unknown, unknown>;
-	readonly methods: (state: TState) => RuntimeMethodInventory;
-	readonly requires: RequirementRecord;
 }
 
 type DefinedService<TIdentifier extends string, TShape, TFailure, TRequirements> = Context.Service<TIdentifier, TShape> & {
@@ -43,12 +36,12 @@ type DefinedService<TIdentifier extends string, TShape, TFailure, TRequirements>
 export function defineService<
 	const TIdentifier extends string,
 	const TRequirements extends RequirementRecord,
-	const TInitializer extends Effect.Effect<unknown, unknown, unknown>,
 	const TMethods extends MethodInventory,
+	const TInitializer extends Effect.Effect<unknown, unknown, unknown> = Effect.Effect<void>,
 >(
 	definition: ServiceDefinition<TIdentifier, TRequirements, TInitializer, TMethods>,
 ): DefinedService<TIdentifier, ServiceShape<TMethods, TRequirements>, Effect.Error<TInitializer>, RequirementsOf<TRequirements>>;
-export function defineService<TState>(definition: RuntimeDefinition<TState>): unknown {
+export function defineService(definition: RuntimeDefinition): unknown {
 	const service = Context.Service<string, MethodRecord>(definition.id);
 	const layer = requirementLayer(service, definition);
 	return Object.assign(service, { layer });

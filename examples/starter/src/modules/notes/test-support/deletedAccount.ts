@@ -1,4 +1,4 @@
-import { DateTime, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -8,7 +8,6 @@ import { postgres } from "#test-support/postgres.ts";
 
 export const deletedAccountNotes = storyKit({
 	...postgres,
-	clock: Effect.runSync(DateTime.now),
 	*create() {
 		const screen = yield* accountScreen();
 		return {

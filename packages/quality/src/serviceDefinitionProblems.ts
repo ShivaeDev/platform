@@ -6,7 +6,6 @@ import {
 	isComputedPropertyName,
 	isIdentifier,
 	isObjectLiteralExpression,
-	isPropertyAccessExpression,
 	isPropertyAssignment,
 	isShorthandPropertyAssignment,
 	type Node,
@@ -34,15 +33,6 @@ function listsMember(member: ObjectLiteralElementLike): boolean {
 function isImported(node: Expression, bindings: ImportBindings): boolean {
 	const value = unwrapped(node);
 	return isIdentifier(value) && bindings.has(value.text);
-}
-
-function isEffectVoid(node: Expression, bindings: ImportBindings): boolean {
-	const value = unwrapped(node);
-	if (!(isPropertyAccessExpression(value) && value.name.text === "void")) {
-		return false;
-	}
-	const effect = isIdentifier(value.expression) ? bindings.get(value.expression.text) : undefined;
-	return (effect?.module === "effect" && effect.imported === "Effect") || effect?.module === "effect/Effect";
 }
 
 function isOperation(node: Expression, bindings: ImportBindings): boolean {
@@ -91,9 +81,9 @@ export function serviceDefinitionProblems(definition: CallExpression, bindings: 
 				message: "List id, initialize, methods, and requires directly; computed members and spreads cannot hide the service inventory.",
 				node,
 			})),
-		...(initialize === undefined || isImported(initialize, bindings) || isEffectVoid(initialize, bindings)
+		...(initialize === undefined || isImported(initialize, bindings)
 			? []
-			: [{ message: "Reference a named initializer export or use Effect.void.", node: initialize }]),
+			: [{ message: "Reference a named initializer export, or leave initialize out when the service owns no state.", node: initialize }]),
 		...(methods === undefined || inventory !== undefined ? [] : [{ message: "Keep methods as a direct operation inventory.", node: methods }]),
 		...(inventory?.properties ?? [])
 			.filter((member) => !isOperationMember(member, bindings))
