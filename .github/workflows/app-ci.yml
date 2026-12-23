@@ -46,6 +46,7 @@ jobs:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: false
+          install: false
           node-version-file: false
       - run: pnpm install --frozen-lockfile
       - name: Lint, typecheck, build and test
