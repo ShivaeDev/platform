@@ -10,12 +10,15 @@ minimumReleaseAgeExclude: [ "@shivaedev/*", typescript, "@typescript/typescript-
 # Applications depend on @shivaedev/platform alone; hoisting links the pieces it brings so they resolve by their own names.
 publicHoistPattern: [ "@shivaedev/*" ]
 
+# `pnpm add` writes `catalog:` and one exact version, as Quality asks.
+catalogMode: strict
+savePrefix: ""
+
 overrides:
   "@effect/platform-node-shared": "catalog:"
 
 allowBuilds:
   esbuild: true
-  msgpackr-extract: true
 
 catalog:
   lucide-react: 1.92.0
