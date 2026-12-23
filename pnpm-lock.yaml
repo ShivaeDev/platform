@@ -2294,6 +2294,9 @@ importers:
       '@shivaedev/access':
         specifier: workspace:*
         version: link:../access
+      '@shivaedev/environment':
+        specifier: workspace:*
+        version: link:../environment
       '@shivaedev/github':
         specifier: workspace:*
         version: link:../github

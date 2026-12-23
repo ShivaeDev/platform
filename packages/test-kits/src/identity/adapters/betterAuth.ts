@@ -5,7 +5,7 @@ import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/def
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { memoryStore } from "@shivaedev/rate-limit/memoryStore.ts";
 import { type LinkContext, linkAccount, type ProviderAccount } from "#identity/adapters/providerAccounts.ts";
-import { signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
+import { cookieSameSite, signedSessionToken, testUserEmail } from "#identity/adapters/testingCredentials.ts";
 
 type TestContext = ReturnType<ReturnType<typeof testUtils>["init"]>["context"];
 type UserFields = NonNullable<Parameters<TestContext["test"]["createUser"]>[0]>;
@@ -20,15 +20,8 @@ function saveUser(context: AccountContext, fields: UserFields) {
 	);
 }
 
-function cookieSameSite(value: string | undefined) {
-	switch (value?.toLowerCase()) {
-		case "strict":
-			return "Strict";
-		case "none":
-			return "None";
-		default:
-			return "Lax";
-	}
+function savePassword(context: AccountContext, userId: string, password: string) {
+	return Effect.promise(() => context.internalAdapter.createAccount({ accountId: userId, password, providerId: "credential", userId }));
 }
 
 export const signedInUser = Effect.fnUntraced(function* (
@@ -87,9 +80,7 @@ export const passwordUser = Effect.fnUntraced(function* (
 	const context = yield* Effect.promise(() => auth.$context);
 	const user = yield* saveUser(context, fields);
 	const hash = passwordHash ?? (yield* Effect.promise(() => context.password.hash(password)));
-	yield* Effect.promise(() =>
-		context.internalAdapter.createAccount({ accountId: user.id, password: hash, providerId: "credential", userId: user.id }),
-	);
+	yield* savePassword(context, user.id, hash);
 	return user;
 });
 
@@ -123,20 +114,30 @@ export const storyAuth = Effect.fnUntraced(function* <const TOptions extends Bet
 	return auth;
 });
 
+export interface MintOptions<TAuth> {
+	readonly emailVerified?: boolean | undefined;
+	readonly password?: string | undefined;
+	readonly providerAccounts?: readonly ProviderAccount[] | undefined;
+	readonly role?: DeclaredRole<TAuth> | undefined;
+}
+
 export const mintUser = Effect.fnUntraced(function* <TAuth extends AuthDeclaration>(
 	declaration: TAuth,
 	host: StoryAuthHost,
 	name: string,
-	{
-		providerAccounts,
-		role,
-	}: { readonly providerAccounts?: readonly ProviderAccount[] | undefined; readonly role?: DeclaredRole<TAuth> | undefined } = {},
+	{ emailVerified = true, password, providerAccounts = [], role }: MintOptions<TAuth> = {},
 ) {
 	const auth = yield* storyAuth(declaration, host);
-	return yield* signedInUser(auth, {
+	const minted = yield* signedInUser(auth, {
 		email: `${name}@app.test`,
+		emailVerified,
 		name,
-		...(providerAccounts === undefined ? {} : { providerAccounts }),
+		providerAccounts,
 		...(role === undefined ? {} : { role }),
 	});
+	if (password !== undefined) {
+		const context = yield* Effect.promise(() => auth.$context);
+		yield* savePassword(context, minted.user.id, yield* Effect.promise(() => context.password.hash(password)));
+	}
+	return minted;
 });
