@@ -114,7 +114,7 @@ What she sees, on a screen made with React's hooks:
 | fails with something that no browser should know | your app's "Something went wrong"; you find the cause in the report |
 | throws, or has a bug                             | the same                                                            |
 
-So do not catch an outage and do not turn it into a defect with `Effect.orDie`. Let it fail as it is, and she gets the right text. You choose both texts with [`wording`](https://github.com/ShivaeDev/platform/tree/main/packages/server#host-the-application).
+So do not catch an outage and do not turn it into a defect with `Effect.orDie`. Let it fail as it is, and she gets the right text. You choose both texts with [`wording`](https://github.com/ShivaeDev/platform/tree/main/packages/server#find-out-what-went-wrong).
 
 ### Beside an input
 
@@ -278,7 +278,6 @@ A coach writes in a client's diary; an admin changes somebody's settings. The pe
 | `subject`             | Whose data                                                              |
 | --------------------- | ----------------------------------------------------------------------- |
 | `selfSubject`         | always her own                                                          |
-| `accountSubject(…)`   | another account's, when she has the permission                          |
 | `delegatedSubject(…)` | another account's, when your own rule allows it, such as "is her coach" |
 
 `run` then takes the account from `Subject`, and no payload carries an owner:

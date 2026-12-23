@@ -15,10 +15,8 @@ export function upsertStickyComment(state: GitHubState) {
 		const existing = yield* pages.pipe(
 			Stream.mapEffect((page) => page.decode(Schema.Array(PullRequestComment))),
 			Stream.flatMap(Stream.fromIterable),
-			Stream.filter((comment) =>
-				appId === undefined
-					? comment.body.includes(hiddenMarker)
-					: comment.body.startsWith(hiddenMarker) && comment.performedViaGithubApp?.id === appId && comment.user?.type === "Bot",
+			Stream.filter(
+				(comment) => comment.body.startsWith(hiddenMarker) && comment.performedViaGithubApp?.id === appId && comment.user?.type === "Bot",
 			),
 			Stream.runHead,
 		);

@@ -27,6 +27,7 @@ export const memoryStore = Layer.effect(Store)(
 					return Effect.void;
 				});
 			}),
+			forget: Effect.fn("RateLimit.forget")((key: string) => Effect.sync(() => windows.delete(key)).pipe(Effect.asVoid)),
 		};
 	}),
 );

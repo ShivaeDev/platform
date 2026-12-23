@@ -45,4 +45,9 @@ export const Routes = RpcServer.layerHttp({ group: Notes, path: "/rpc", protocol
 );
 ```
 
-A client gets answers from this host, but no live updates: `$changes` stays silent. For those, serve it with [the server's two pieces](https://github.com/ShivaeDev/platform/tree/main/packages/server#a-native-rpc-host-of-your-own).
+A client gets answers from this host, but no live updates: `$changes` stays silent. For those, build it from two pieces of `@shivaedev/server`:
+
+- `yield* servedGroup(Notes, true)` from `servedGroup.ts` gives you the `group` to serve and the `guards` Layer to provide. They check read policies and announce what a command changed. Pass `false` for a host without a WebSocket.
+- `servedHandlers(Notes, Handlers)` from `servedHandlers.ts` replaces the silent `$changes` with a real one.
+
+A change is announced only when the host also provides `Reactivity` and `LiveServer`.

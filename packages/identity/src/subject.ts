@@ -1,6 +1,5 @@
 import { Brand, Context, Effect, Option, Schema } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
-import type { Permission } from "@shivaedev/access/permission.ts";
 import type { TaggedRejection } from "@shivaedev/contract/rejection.ts";
 import type { SubjectDeclaration } from "@shivaedev/contract/subject.ts";
 import { DelegationRuleMissing } from "#DelegationRuleMissing.ts";
@@ -30,7 +29,6 @@ export class SubjectResolver extends Context.Service<
 	SubjectResolver,
 	{
 		readonly self: SubjectMiddleware;
-		readonly account: <E>(permission: Permission, deny: (id: string) => E) => SubjectMiddleware<E>;
 		readonly delegated: <E>(rule: DelegationRule<E>, deny: (id: string) => E) => SubjectMiddleware<E>;
 	}
 >()("@shivaedev/identity/SubjectResolver") {}
@@ -39,17 +37,6 @@ export const selfSubject = {
 	error: IdentityFailures,
 	middleware: Effect.map(SubjectResolver, (resolver) => resolver.self),
 } satisfies SubjectDeclaration;
-
-export function accountSubject<TRefusal extends TaggedRejection>(options: {
-	readonly permission: Permission;
-	readonly refusal: TRefusal;
-	readonly deny: (id: string) => NoInfer<TRefusal["Type"]>;
-}) {
-	return {
-		error: Schema.Union([IdentityFailures, options.refusal]),
-		middleware: Effect.map(SubjectResolver, (resolver) => resolver.account(options.permission, options.deny)),
-	} satisfies SubjectDeclaration;
-}
 
 export function delegatedSubject<const TService extends string, TRefusal extends TaggedRejection>(options: {
 	readonly service: TService;

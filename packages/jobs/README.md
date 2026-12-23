@@ -86,7 +86,7 @@ export const jobsConnection = pgBossLayer();
 export const jobsMigrations = { components: [pgBossSchema()] };
 ```
 
-The connection goes to `DATABASE_URL` unless you pass a `connectionString`. It never creates or upgrades those tables: only your migrations do, and without the tables the process does not start. The starter shows the whole set-up: the [worker process](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/applicationWorker.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
+The connection goes to `DATABASE_URL` unless you pass a `connectionString`. It never creates or upgrades those tables: only your migrations do, and without the tables the process does not start. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
 
 What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose how long your hosting waits for a worker to stop, or run two releases side by side.
 
@@ -215,12 +215,11 @@ Logs and the Jobs page then mask the link. **PostgreSQL stores it readable**, so
 
 ## See what the jobs do
 
-The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. `label` and `subject` say what it shows for a queue and for each of its jobs:
+The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. It writes the name of a queue in words, `send-welcome` as "Send welcome", and `subject` says what it shows for each job:
 
 ```ts
 export const SendWelcome = defineQueue({
 	name: "send-welcome",
-	label: "Welcome emails",
 	schema: Schema.Struct({ userId: Schema.Number }),
 	subject: [{ field: "userId", label: "User" }],
 });

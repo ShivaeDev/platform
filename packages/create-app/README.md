@@ -20,7 +20,7 @@ Next steps:
 
 ## Create and run
 
-The package contains a snapshot of the starter made when it is packed, without the files under `src/generated` except that folder's README, since a generated app's first install writes them. Platform dependencies use exact versions from the starter's `published-versions.json`; its self-contained pnpm catalog pins the remaining dependencies.
+The package contains a snapshot of the starter made when it is packed, without the files under `src/generated` except that folder's README, since a generated app's first install writes them. Platform dependencies use exact versions from the starter's `published-versions.json`; its self-contained pnpm catalog pins the remaining dependencies. A generated app gets only the pins that its manifest or its overrides refer to.
 
 Generated apps start with an empty Quality baseline. Code imports outside libraries directly; `adapters/` holds only what Quality forbids elsewhere because a library requires it.
 
@@ -42,11 +42,11 @@ The command also supports `--help` and `--version`.
 
 A generated app gets a README titled with its name, its own framework guidance in `AGENTS.md`, and `CLAUDE.md` linked to that guidance. Its `.env.example` uses the same database names as `.env.local`. Template maintenance documentation and the published-version manifest stay in the source repository. Non-secret application files and the installed lockfile use mode `0644`; `.env.local` uses `0600`.
 
-A generated app includes a GitHub Actions workflow that runs `pnpm ready` against PostgreSQL and a `.railway/railway.ts` that defines PostgreSQL, builds the web and worker services, runs migrations before deployment, starts both processes and checks `/health` on the web service.
+A generated app includes a GitHub Actions workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL on the Node.js version in the app's `package.json`. The call names one commit of Platform, and `create-app update` moves it together with the packages. The app chooses only the `runner`; its check is called `ci / CI`. The app also includes a `.railway/railway.ts` that defines PostgreSQL, builds the web and worker services, runs migrations before deployment, starts both processes and checks `/health` on the web service.
 
 Generated apps reference Quality’s app TypeScript preset, hook setup and CI command, `@shivaedev/build`'s Vite and test configuration, and Platform’s local database and development helpers. Their shared behavior comes from installed packages, so fixes reach existing apps with a dependency update. The app keeps its plugins, paths, environment, migration composition, CI workflow and deployment resources.
 
-Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. Review that catalog when upgrading framework versions, then run `pnpm install`.
+Published framework pins live in the generated workspace’s `framework` catalog; manifests reference them with `catalog:framework`. To use another piece, add its version to that catalog and refer to it the same way. `create-app update` sets the pins in that catalog itself: it raises each one to the release's version, keeps a newer one, adds a pin that the starter starts to use and removes the pins that no manifest refers to.
 
 ### Work in the app
 
@@ -56,7 +56,7 @@ Run `pnpm run setup` after cloning the generated repository to install dependenc
 
 After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 
-The app selects `story-testing` from `@shivaedev/skills`. Setup syncs the installed instructions to `<app>/.agents/skills/story-testing/`, and `AGENTS.md` links to that local copy. `pnpm lint` rejects edits to managed skills. After changing the skills dependency, run `pnpm skills:sync` and commit the copies and manifest.
+The app selects `story-testing` and `worth-it` from `@shivaedev/skills`. Setup syncs the installed instructions to `<app>/.agents/skills/`, and `AGENTS.md` links to those local copies. `pnpm lint` rejects edits to managed skills. After changing the skills dependency, run `pnpm skills:sync` and commit the copies and manifest.
 
 ### Add a resource
 

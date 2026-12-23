@@ -1,57 +1,42 @@
-import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
-import { getConstructionPlans, getMigrationPlans, PgBoss } from "pg-boss";
-import pgBossPackage from "pg-boss/package.json" with { type: "json" };
-import { runSchemaPlan } from "#server/adapters/runSchemaPlan.ts";
-import { resumeSchemaIndexes } from "#server/adapters/schemaIndexBuilds.ts";
+import * as PgClient from "@effect/sql-pg/PgClient";
+import { Effect, Redacted } from "effect";
+import { PgBoss } from "pg-boss";
 import { jobStorePlans } from "#server/jobStorePlans.ts";
-import { SchemaConnection } from "#server/SchemaConnection.ts";
 import type { PgBossSchemaOptions } from "#server/schema.ts";
 
-export const installSchema = Effect.fnUntraced(function* (options: PgBossSchemaOptions) {
-	const sql = yield* SqlClient.SqlClient;
-	const connection = yield* sql.reserve;
-	async function installNativeSchema(execute: <A, E>(effect: Effect.Effect<A, E>) => Promise<A>): Promise<void> {
-		const schema = options.schema ?? "pgboss";
-		const construction = getConstructionPlans(schema);
-		const client = new PgBoss({
-			db: { executeSql: async (text, values = []) => ({ rows: Array.from(await execute(connection.executeUnprepared(text, values, undefined))) }) },
-			schema,
-		});
-		if (!(await client.isInstalled())) {
-			await execute(runSchemaPlan(construction).pipe(Effect.provideService(SchemaConnection, connection)));
-			return;
+// pg-boss upgrades the tables while it starts and then builds the new indexes in the background, reporting each step as an event. It pauses between two rounds of builds, here for the shortest time it accepts, so an installation after a failed build soon repeats it.
+function upgraded(client: PgBoss) {
+	return Effect.callback<void, unknown>((resume) => {
+		function fail(error: unknown) {
+			resume(Effect.fail(error));
 		}
-		const version = await client.schemaVersion();
-		if (version === null) {
-			throw new Error("The pg-boss version table is empty");
+		async function check() {
+			const builds = await client.getBamStatus();
+			if (!builds.some(({ status }) => status === "pending" || status === "in_progress" || status === "failed")) {
+				resume(Effect.void);
+			}
 		}
-		if (version > pgBossPackage.pgboss.schema) {
-			return;
-		}
-		if (version >= 27) {
-			await resumeSchemaIndexes(client, schema);
-		}
-		if (version < pgBossPackage.pgboss.schema) {
-			await execute(
-				runSchemaPlan(getMigrationPlans(schema, version), {
-					schema,
-					version: pgBossPackage.pgboss.schema,
-				}).pipe(Effect.provideService(SchemaConnection, connection)),
-			);
-			await resumeSchemaIndexes(client, schema);
-		}
-	}
+		client.on("error", fail);
+		client.on("bam", () => void check().catch(fail));
+		client.start().then(check).catch(fail);
+	});
+}
 
-	const run = Effect.runPromiseWith(yield* Effect.context<never>());
+export const installSchema = Effect.fnUntraced(function* ({ schema = "pgboss" }: PgBossSchemaOptions) {
+	const { config } = yield* PgClient.PgClient;
+	// pg-boss sends several statements at once, which Effect SQL's connection refuses, so the installation opens its own.
+	const connectionString = Redacted.value(yield* Effect.fromNullishOr(config.url));
+	const client = yield* Effect.acquireRelease(
+		Effect.sync(() => new PgBoss({ bamIntervalSeconds: 10, connectionString, registerInstance: false, schedule: false, schema, supervise: false })),
+		(started) => Effect.promise(() => started.stop({ graceful: false })),
+	);
+	yield* upgraded(client);
 	yield* Effect.tryPromise({
 		catch: (error) => error,
-		try: async (signal) => {
-			const execute: typeof run = (effect) => run(effect, { signal });
-			await installNativeSchema(execute);
+		try: async () => {
+			for (const plan of jobStorePlans(schema)) {
+				await client.getDb().executeSql(plan);
+			}
 		},
 	});
-	for (const plan of jobStorePlans(options.schema ?? "pgboss")) {
-		yield* connection.executeRaw(plan, []);
-	}
 });

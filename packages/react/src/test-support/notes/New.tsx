@@ -1,7 +1,6 @@
 import { Option } from "effect";
 import { useState } from "react";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "#client/create.ts";
 import { Checklist } from "#test/notes/Checklist.tsx";
@@ -10,15 +9,19 @@ import type { Note } from "#test/notes/Store.ts";
 import { TextField } from "#test/notes/TextField.tsx";
 
 interface NewNoteProps {
-	readonly draft: PersistedDraftConfig;
 	readonly notes: ContractClient<typeof Notes>;
 }
 
-function wording({ created, saving }: { readonly created: Option.Option<Note>; readonly saving: boolean }) {
+interface Adding {
+	readonly created: Option.Option<Note>;
+	readonly saving: boolean;
+}
+
+function wording({ created, saving }: Adding, notebook: Note["notebook"]) {
 	if (saving) {
 		return "Adding…";
 	}
-	return Option.match(created, { onNone: () => "", onSome: ({ title }) => `Added ${title}` });
+	return Option.match(created, { onNone: () => "", onSome: ({ title }) => `Added ${title} to ${notebook}` });
 }
 
 interface NotebookPickerProps {
@@ -38,13 +41,14 @@ function NotebookPicker({ notebook, onPick }: NotebookPickerProps) {
 	);
 }
 
-export function NewNote({ draft, notes }: NewNoteProps) {
+export function NewNote({ notes }: NewNoteProps) {
 	const [notebook, setNotebook] = useState<Note["notebook"]>("Home");
+	const [addedTo, setAddedTo] = useState(notebook);
 	const create = useCreate(notes.add, {
 		failures: { ItemRepeated: ({ index, message }) => ({ field: ["items", index, "text"], message }) },
 		fixed: { notebook },
 		initialValues: { items: [], title: "" },
-		persistedDraft: draft,
+		onSuccess: () => setAddedTo(notebook),
 	});
 	return (
 		<form
@@ -59,7 +63,7 @@ export function NewNote({ draft, notes }: NewNoteProps) {
 			<Checklist form={create.form} />
 			<button type="submit">Add note</button>
 			<p aria-busy={create.saving} aria-live="polite">
-				{wording(create)}
+				{wording(create, addedTo)}
 			</p>
 		</form>
 	);

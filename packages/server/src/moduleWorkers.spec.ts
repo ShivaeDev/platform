@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector, moduleWorkers, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
+import { collector, moduleWorkers, releasedWithoutCommit, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
 
 moduleWorkers.it(
 	"a publisher the application replaces once is the one its host and both its workers use",
@@ -17,7 +17,21 @@ moduleWorkers.it(
 );
 
 moduleWorkers.it(
-	"a worker masks a password it logs while it starts, the address its stored member marks sensitive and the customerReference its config lists in every log, error report and exported span of its jobs, while the printed card keeps the address",
+	"whoever looks after the app sees which process holds a database connection, where its jobs run, and that a release without a commit cannot hand over",
+	[releasedWithoutCommit],
+	function* ({ connectedProcesses, startMessages }) {
+		const warning = expect.stringContaining("Warn: RAILWAY_GIT_COMMIT_SHA is not set, so open pages do not learn of this release");
+
+		yield* outcomes([
+			["processes with a connection", () => connectedProcesses(), ["web", "worker"]],
+			["web", () => startMessages("web"), expect.arrayContaining([warning, "Info: The jobs of this app run in its worker, not in this process"])],
+			["worker", () => startMessages("worker"), expect.arrayContaining([warning])],
+		]);
+	},
+);
+
+moduleWorkers.it(
+	"a worker masks a password it logs while it starts, the address its stored member marks sensitive and the customerReference the app lists in every log, error report and exported span of its jobs, while the printed card keeps the address",
 	[collector, sensitiveKeys("customerReference")],
 	function* ({
 		auditMember,

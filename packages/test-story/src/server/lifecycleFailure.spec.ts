@@ -16,9 +16,9 @@ storyRunner.it(
 				report(
 					"the mill is closed",
 					"",
-					"the unavailable mill story kit failed during create",
-					"help: create builds the engine before traits and the story run. Fix the create hook in the unavailable mill story kit or",
-					"      the resources it needs. If window is not defined, name the test file *.dom.spec.ts.",
+					"the story did not start, because create in the unavailable mill story kit failed",
+					"help: follow the error above. It comes from what create starts, such as the app, or from create itself. If window is not",
+					"      defined, name the test file *.dom.spec.ts.",
 					"",
 					rerun("Unavailable Mill Story: creation throws", LIFECYCLE_STORIES),
 				),

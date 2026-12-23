@@ -1,6 +1,6 @@
 # Look at the jobs
 
-The admin [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#built-in-jobs-page) does all of this already. This page is for reading queues in your own code.
+The admin [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) does all of this already. This page is for reading queues in your own code.
 
 ## Read and retry
 

@@ -72,11 +72,10 @@ export function PageUpdateBar() {
 
 `waitsFor` says [what holds the restart](../README.md#update-the-page-without-a-store-release), so you can tell the person:
 
-- `"typing"`: a form on the screen holds text that is not saved.
-- `"saving"`: a command has no answer yet. It wins over `"typing"`, because a form that saves still holds its text.
+- `"saving"`: a command has no answer yet.
 - `"nothing"`: the app can restart.
 
-In the first two cases `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
+While it is `"saving"`, `takePageUpdate` fails and the app does not restart. After the restart the person is on the screen where they were, still signed in.
 
 `tooOld` means that the new page needs a newer store build than this one, and the action opens the store.
 
@@ -89,6 +88,8 @@ A page that calls a plugin the installed app does not have breaks on every phone
 3. Deploy the site.
 
 Phones with an older build keep their page and show `tooOld`.
+
+You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and shows `tooOld`. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
 
 ## When a new page does not start
 

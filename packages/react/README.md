@@ -103,6 +103,7 @@ function DeleteNote({
 - `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
 A notice can offer an action, such as Undo:
 
@@ -175,7 +176,7 @@ function EditNote({ client, id }: { readonly client: ContractClient<typeof Notes
 }
 ```
 
-`fixed` holds what the command needs and she does not edit, such as the id. Together with the form's fields it has to make up the whole payload; otherwise the call does not compile, and the error names the missing field.
+`fixed` says what the form is for, such as the id of the record. Together with the form's fields it has to make up the whole payload; otherwise the call does not compile, and the error names the missing field.
 
 What happens to her input:
 
@@ -184,6 +185,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **The screen shows another record.** The editor starts a new form.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
+- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
@@ -199,7 +201,23 @@ const create = useCreate(client.addLine, { fields: LineFields, initialValues: { 
 
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
-**Her input has to survive a reload.** Pass [`persistedDraft`](https://github.com/ShivaeDev/platform/tree/main/packages/form#persist-input-across-reloads).
+**The command needs something that is made at the moment of saving**, such as a new id or the version that the record has by then. `fixed` says what the form is for, `input` adds what is made at the moment of saving. It gets `fixed` and the values, runs once for each press and returns the whole payload, or an Effect of it:
+
+```ts
+const create = useCreate(client.addLine, {
+	fields: LineFields,
+	fixed: { orderId },
+	initialValues: { name: "", quantity: "1" },
+	input: (values) => ({ ...values, id: crypto.randomUUID() }),
+	onSuccess: close,
+});
+```
+
+`onSuccess` gets the result and the values that were saved. It means the same as in [`useAction`](#change-data).
+
+**A form stands for one record.** Put the id of that record into `fixed`, also when `input` makes the payload: a line that she began for one order must not wait in the form of another. `useEditor` takes the record from its query. When the query is an atom of your own, `fixed` names the record, and without it nothing is kept. Values that change under her hands, such as a version, belong in `input`. Creating a record and changing one are two forms, so choose between them outside.
+
+**The save is not one command.** Pass an operation of your own with a `name`, a `run` and the `runtime` of a command, such as `{ ...client.update, name: "notes.publish", run }`. What she typed is kept under that name.
 
 ## Say what went wrong
 
@@ -253,6 +271,8 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 
 `failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"` or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
 
+The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
+
 ## A page and its address
 
 A module says which pages it has. The routes are TanStack Router's own:
@@ -278,7 +298,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
@@ -356,7 +376,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. The auth client takes it as its `baseURL`. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 
@@ -405,7 +425,7 @@ function DarkButton() {
 
 ## Time on screen
 
-Each of these is in a file of its name in `@shivaedev/react/client/`:
+Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
 - `useNow(60_000)` returns the time in milliseconds and renders again every minute, for "5 minutes ago".
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.

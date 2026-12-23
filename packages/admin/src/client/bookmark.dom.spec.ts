@@ -11,7 +11,7 @@ jobsStory.it(
 		yield* signsIn("Olivia");
 		yield* outcomes([
 			["her page", () => page(), "Jobs at /admin/jobs"],
-			["the queues on it", () => queues(), ["Email delivery", "sync", "Nightly cleanup"]],
+			["the queues on it", () => queues(), ["Mail", "Sync", "Scheduled"]],
 		]);
 
 		yield* opensAddress("Milo", "/admin/jobs");

@@ -1,5 +1,4 @@
-import { ConfigProvider, DateTime, Effect } from "effect";
-import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { DateTime, Effect } from "effect";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -13,8 +12,6 @@ import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres, testDatabase } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
-const production = ConfigProvider.fromUnknown({ "NODE_ENV": "production" });
-
 export const passwordReset = storyKit({
 	around: withIsolatedDatabase,
 	clock: Effect.runSync(DateTime.now),
@@ -22,10 +19,7 @@ export const passwordReset = storyKit({
 		const mail = yield* inbox();
 		const host = yield* startHost();
 		yield* mintUser(AppAuth, host, "alice");
-		// Only a production worker sends its emails instead of logging them.
-		const worker = yield* startWorker({ "EMAIL_FROM": "Accounts <accounts@app.test>", "RESEND_API_KEY": "re_story" }).pipe(
-			Effect.provideService(ProcessConfigProvider, production),
-		);
+		const worker = yield* startWorker();
 		const visitor = yield* httpVisitor(host.baseUrl);
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
