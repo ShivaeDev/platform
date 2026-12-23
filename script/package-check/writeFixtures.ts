@@ -8,7 +8,7 @@ import type { Package } from "#package-check/model.ts";
 // Writes the package's fixtures into the consumer and answers which packages they import.
 export const writeFixtures = Effect.fn("Packed.writeFixtures")(function* (
 	root: string,
-	pkg: Package,
+	pkg: Pick<Package, "directory">,
 	consumer: string,
 	selected?: readonly string[],
 ) {

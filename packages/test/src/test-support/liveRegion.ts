@@ -9,14 +9,13 @@ interface LiveRegionEngine {
 	clockAfterwards: string | undefined;
 	regionClock: string | undefined;
 	waitMillis: number;
-	withoutTestClock: boolean;
 }
 
 export const liveRegion = storyKit({
-	create: (): LiveRegionEngine => ({ clockAfterwards: undefined, regionClock: undefined, waitMillis: 0, withoutTestClock: false }),
+	create: (): LiveRegionEngine => ({ clockAfterwards: undefined, regionClock: undefined, waitMillis: 0 }),
 	inspect: (engine) => engine,
 	name: "live region",
-	stages: ["clock"],
+	stages: [],
 	verbs: (engine, story) => ({
 		clockAfterwards: () => Effect.sync(() => engine.clockAfterwards),
 		clockInRegion: () => Effect.sync(() => engine.regionClock),
@@ -33,12 +32,8 @@ export const liveRegion = storyKit({
 				);
 				engine.clockAfterwards = yield* clockReading;
 			});
-			return driveClock(engine.withoutTestClock ? running : Effect.provide(running, TestClock.layer()));
+			return driveClock(Effect.provide(running, TestClock.layer()));
 		},
 		waitMillis: () => Effect.sync(() => engine.waitMillis),
 	}),
-});
-
-export const withoutTestClock = liveRegion.trait("clock", "the region starts on a controlled Clock without TestClock's controls", (engine) => {
-	engine.withoutTestClock = true;
 });

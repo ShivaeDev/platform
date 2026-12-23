@@ -26,7 +26,7 @@ function foldersIn(files: readonly string[]): readonly string[] {
 }
 
 function stemsIn(files: readonly string[]): ReadonlySet<string> {
-	return new Set(files.filter((file) => CODE.test(file)).map((file) => `${posix.dirname(file)}/${posix.basename(file).replace(CODE, "")}`));
+	return new Set(files.map((file) => `${posix.dirname(file)}/${posix.basename(file).replace(CODE, "")}`));
 }
 
 function isModule(folder: string, stems: ReadonlySet<string>): boolean {

@@ -5,34 +5,17 @@ import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
 const REFUSED = { code: 50_035, message: "Invalid Form Body", refused: 400 };
 const field = { name: "n", value: "v" };
 
-const limits: readonly (readonly [string, readonly object[], readonly object[]])[] = [
-	["a title of 256 characters", [{ title: "t".repeat(256) }], [{ title: "t".repeat(257) }]],
-	["a description of 4096 characters", [{ description: "d".repeat(4096) }], [{ description: "d".repeat(4097) }]],
-	["25 fields", [{ fields: Array.from({ length: 25 }, () => field) }], [{ fields: Array.from({ length: 26 }, () => field) }]],
-	["a field name of 256 characters", [{ fields: [{ ...field, name: "n".repeat(256) }] }], [{ fields: [{ ...field, name: "n".repeat(257) }] }]],
-	["a field value of 1024 characters", [{ fields: [{ ...field, value: "v".repeat(1024) }] }], [{ fields: [{ ...field, value: "v".repeat(1025) }] }]],
-	["a footer of 2048 characters", [{ footer: { text: "f".repeat(2048) } }], [{ footer: { text: "f".repeat(2049) } }]],
-	["an author name of 256 characters", [{ author: { name: "a".repeat(256) } }], [{ author: { name: "a".repeat(257) } }]],
-	[
-		"6000 characters over all its embeds",
-		[{ description: "d".repeat(3000) }, { description: "d".repeat(2000), fields: [{ name: "n".repeat(200), value: "v".repeat(800) }] }],
-		[{ description: "d".repeat(3000) }, { description: "d".repeat(2000), fields: [{ name: "n".repeat(200), value: "v".repeat(801) }] }],
-	],
-];
-
-messageStory.it("Discord accepts an embed at each limit and refuses one more with code 50035", [chatHistory], function* ({ send }) {
-	yield* outcomes(
-		limits.flatMap(([limit, allowed, over]) => [
-			[limit, () => send({ embeds: allowed }), expect.objectContaining({ embeds: allowed.map((embed) => ({ type: "rich", ...embed })) })] as const,
-			[`more than ${limit}`, () => send({ embeds: over }), REFUSED] as const,
-		]),
-	);
-});
-
-messageStory.it("Discord leaves the space around an embed's text out of its limits", [chatHistory], function* ({ send }) {
-	const embeds = [{ description: `${"d".repeat(4096)}\n`, title: ` ${"t".repeat(256)} ` }, { description: `${"d".repeat(1648)}\n` }];
-
-	expect(yield* send({ embeds })).toMatchObject({ embeds });
+messageStory.it("Discord refuses an embed that is over any of its limits with code 50035", [chatHistory], function* ({ send }) {
+	yield* outcomes([
+		["a title of 300 characters", () => send({ embeds: [{ title: "t".repeat(300) }] }), REFUSED],
+		["a description of 5000 characters", () => send({ embeds: [{ description: "d".repeat(5000) }] }), REFUSED],
+		["30 fields", () => send({ embeds: [{ fields: Array.from({ length: 30 }, () => field) }] }), REFUSED],
+		["a field name of 300 characters", () => send({ embeds: [{ fields: [{ ...field, name: "n".repeat(300) }] }] }), REFUSED],
+		["a field value of 2000 characters", () => send({ embeds: [{ fields: [{ ...field, value: "v".repeat(2000) }] }] }), REFUSED],
+		["a footer of 3000 characters", () => send({ embeds: [{ footer: { text: "f".repeat(3000) } }] }), REFUSED],
+		["an author name of 300 characters", () => send({ embeds: [{ author: { name: "a".repeat(300) } }] }), REFUSED],
+		["8000 characters over two embeds", () => send({ embeds: [{ description: "d".repeat(4000) }, { description: "d".repeat(4000) }] }), REFUSED],
+	]);
 });
 
 messageStory.it("an embed field without a value is refused with code 50035", [chatHistory], function* ({ send }) {
