@@ -4,7 +4,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
-import { StatisticsPage } from "#modules/notes/admin/StatisticsPage.ts";
+import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
@@ -33,7 +33,7 @@ export const noteStatistics = storyKit({
 			return {
 				...screen,
 				asksServerForStatistics: Effect.fn("NoteStatistics.asksServerForStatistics")(function* () {
-					const client = yield* makeClient({ statistics: StatisticsPage.contract }, { protocol: carol.protocol }).client;
+					const client = yield* makeClient({ statistics: Statistics }, { protocol: carol.protocol }).client;
 					return yield* answered(client["admin.notes.statistics"]());
 				}),
 				statistics: () =>

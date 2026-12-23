@@ -14,7 +14,7 @@ export const notes = {
 	} satisfies NativeApp,
 	association: { appleTeam: "ABCDE12345", playCertificates: [CERTIFICATE] } satisfies NativeApp["association"],
 	certificate: CERTIFICATE,
-	// What a health reader, a barcode scanner and a voice recorder of the app's own would need.
+	// What a health reader, a barcode scanner and a voice recorder of the app's own would need, and its widgets.
 	ios: {
 		entitlements: {
 			"com.apple.developer.healthkit": true,
@@ -27,6 +27,7 @@ export const notes = {
 			"NSHealthUpdateUsageDescription": "Notes saves the walks you note down.",
 			"NSMicrophoneUsageDescription": "Notes records a voice note.",
 		},
+		widgets: "native/widgets",
 	} satisfies NativeApp["ios"],
 	// How the app declares each part.
 	parts: {
