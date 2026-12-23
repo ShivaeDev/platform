@@ -1,9 +1,12 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
+import { Cause, ConfigProvider, Effect, Exit, Layer, ManagedRuntime } from "effect";
 import { Compiler } from "#compiler/service.ts";
 
-const services = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
+// Effect's own default keeps what the process's first lookup read, so a later build in the same process would not see its own PUBLIC_URL.
+const environment = Layer.sync(ConfigProvider.ConfigProvider)(() => ConfigProvider.fromEnv());
+
+const services = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, environment);
 
 const generatorServices = Layer.merge(services, Compiler.layer);
 
@@ -15,7 +18,6 @@ function valueOrThrow<A, E>(exit: Exit.Exit<A, E>): A {
 	throw failure instanceof Error ? failure : new Error(String(failure), { cause: failure });
 }
 
-// Runs an effect for a tool that awaits a Promise, failing it with the effect's own error.
 export async function runNode<A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof services>>): Promise<A> {
 	return valueOrThrow(await Effect.runPromiseExit(Effect.provide(effect, services)));
 }

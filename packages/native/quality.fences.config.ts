@@ -27,6 +27,7 @@ const declaration = files(
 	"packages/native/src/pushLink.ts",
 );
 const updates = files(
+	"packages/native/src/feed/capacitorShell.ts",
 	"packages/native/src/feed/PageRelease.ts",
 	"packages/native/src/feed/PageVersion.ts",
 	"packages/native/src/feed/verifyRelease.ts",

@@ -10,14 +10,15 @@ import { infoPlist } from "#projects/infoPlist.ts";
 import { LAUNCH_IMAGE, launchScreen } from "#projects/launchScreen.ts";
 import { mainActivity } from "#projects/mainActivity.ts";
 import type { ProjectPart } from "#projects/Part.ts";
+import { pageViewController } from "#projects/pageViewController.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
-import { sceneDelegate } from "#projects/sceneDelegate.ts";
 import { supplied } from "#projects/supplied.ts";
-import { ANDROID_VARIABLES_EDITS, editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
+import { APP_SWIFT, SCENE_DELEGATE_SWIFT } from "#projects/swift.ts";
+import { editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
 import type { SyncedApp } from "#SyncedApp.ts";
 
 const CATALOG = "App/App/Assets.xcassets";
@@ -48,10 +49,12 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	return {
 		...Object.assign({}, ...parts.map(({ ios }) => ios?.files)),
 		...(Object.keys(entitlements).length === 0 ? {} : { "App/App/App.entitlements": plist(entitlements) }),
+		"App/App/App.swift": APP_SWIFT,
 		"App/App/Base.lproj/LaunchScreen.storyboard": launchScreen(app),
+		"App/App/CapacitorView.swift": pageViewController(parts),
 		"App/App/Info.plist": infoPlist(app, parts),
 		"App/App/PrivacyInfo.xcprivacy": privacyManifest(app),
-		"App/App/SceneDelegate.swift": sceneDelegate(parts),
+		"App/App/SceneDelegate.swift": SCENE_DELEGATE_SWIFT,
 		// The file name Capacitor's icon set lists.
 		[`${CATALOG}/AppIcon.appiconset/AppIcon-512@2x.png`]: artwork.icon,
 		[`${CATALOG}/${LAUNCH_IMAGE}.imageset/Contents.json`]: `${JSON.stringify(launchImage, undefined, "\t")}\n`,
@@ -61,7 +64,7 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 
 function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart[]): readonly (readonly [string, readonly TemplateEdit[]])[] {
 	return platform === "android"
-		? [["variables.gradle", ANDROID_VARIABLES_EDITS]]
+		? []
 		: [
 				["App/App.xcodeproj/project.pbxproj", xcodeProjectEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0)],
 				...parts.flatMap(({ ios }) => Object.entries(ios?.edits ?? {})),

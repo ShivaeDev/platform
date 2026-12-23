@@ -74,7 +74,7 @@ export function xcodeEdits(id: string): readonly TemplateEdit[] {
 		),
 		after("\t\t\t\t504EC3061FED79650016851F /* App */,\n", `\t\t\t\t${GROUP},\n`),
 		after("\t\t\t\t504EC3041FED79650016851F /* App.app */,\n", `\t\t\t\t${PRODUCT},\n`),
-		after("\t\t\t\t9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,\n", `\t\t\t\t${CENTER},\n`),
+		after("\t\t\t\t9575E848302683D5004C1ED7 /* SceneDelegate.swift */,\n", `\t\t\t\t${CENTER},\n`),
 		before(
 			"/* End PBXGroup section */",
 			`		${GROUP} = {
@@ -98,7 +98,7 @@ export function xcodeEdits(id: string): readonly TemplateEdit[] {
 		},
 		before("/* End PBXNativeTarget section */", TARGET_TEXT),
 		after(`\t\t\ttargets = (\n\t\t\t\t${APP_TARGET},\n`, `\t\t\t\t${TARGET},\n`),
-		after("\t\t\t\t9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,\n", `\t\t\t\t${CENTER_IN_APP},\n\t\t\t\t${KEY_IN_APP},\n`),
+		after("\t\t\t\t9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,\n", `\t\t\t\t${CENTER_IN_APP},\n\t\t\t\t${KEY_IN_APP},\n`),
 		before(
 			"/* End PBXSourcesBuildPhase section */",
 			`		${SOURCES} = {
