@@ -8,6 +8,7 @@ import type { noticeStore } from "#noticeStore.ts";
 function Entry({ entry, render }: { readonly entry: NoticeEntry; readonly render: (notice: Notice) => ReactNode }) {
 	const result = useAtomValue(entry.status);
 	return render({
+		about: entry.about,
 		action: entry.action === undefined ? undefined : { ...entry.action, pending: result.waiting, result },
 		dismiss: entry.dismiss,
 		id: entry.id,

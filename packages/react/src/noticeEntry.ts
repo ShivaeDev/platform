@@ -13,6 +13,7 @@ export type NoticeClock = Pick<Atom.AtomRuntime<never, unknown>, "atom">;
 // A success reports what a command did, a rejection why the server refused it, a failure that the framework could not complete it.
 export type NoticeKind = "failure" | "rejection" | "success";
 export interface NoticeEntry {
+	readonly about: string | undefined;
 	readonly action?: { readonly label: ReactNode; readonly run: () => void } | undefined;
 	readonly dismiss: () => void;
 	readonly id: number;
@@ -26,7 +27,7 @@ export function noticeEntry(
 	registry: AtomRegistry.AtomRegistry,
 	clock: NoticeClock,
 	id: number,
-	descriptor: Pick<NoticeDescriptor, "message" | "expiresIn">,
+	descriptor: Pick<NoticeDescriptor, "about" | "expiresIn" | "message">,
 	remove: (id: number) => void,
 	action: NoticeAction | undefined,
 	kind: NoticeKind,
@@ -83,6 +84,7 @@ export function noticeEntry(
 		unmount();
 	}
 	return {
+		about: descriptor.about,
 		action: action === undefined ? undefined : { label: action.label, run },
 		dismiss,
 		id,

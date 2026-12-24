@@ -18,6 +18,7 @@ import type { NoticeDescriptor } from "#noticeTypes.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
 export interface Notice {
+	readonly about?: string | undefined;
 	readonly action?:
 		| {
 				readonly label: ReactNode;

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { AtomServices } from "#AtomServices.ts";
 
 export interface NoticeDescriptor<R = never> {
+	readonly about?: string | undefined;
 	readonly action?:
 		| {
 				readonly label: ReactNode;
