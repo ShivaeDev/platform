@@ -81,7 +81,7 @@
 			},
 			{
 				"glob": "src/client/ui/button.tsx",
-				"reason": "shadcn owns this stock base-mira registry component."
+				"reason": "shadcn owns this base-mira registry component; only its default size differs from stock."
 			},
 			{
 				"glob": "src/client/ui/card.tsx",
