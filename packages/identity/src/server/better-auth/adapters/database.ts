@@ -58,7 +58,9 @@ export const betterAuthDatabase = Effect.fn("Identity.betterAuthDatabase")(funct
 				}
 				const nested = control?.(text);
 				const signal = text === "begin" || text === "commit" || text === "rollback" ? undefined : authCallSignal.getStore();
-				const statement = connection.executeRaw(text, parameters);
+				// Effect starts a query before it reads an aborted signal. When the server stops while a page asks for its session, that connection is
+				// back in the pool already, and the visitor who left would be logged as a server error.
+				const statement = signal?.aborted === true ? Effect.interrupt : connection.executeRaw(text, parameters);
 				return (
 					nested === undefined ? runQuery(statement, { signal }).then(databaseResult) : nested.then(() => ({ command: text, rowCount: 0, rows: [] }))
 				).then(Schema.decodeUnknownSync(Result));
