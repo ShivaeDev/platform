@@ -7,7 +7,7 @@ import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { AdminFrame, type AdminNavigation } from "#client/AdminFrame.tsx";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
-import { BesideErrorsContext } from "#client/besideErrors.ts";
+import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
 import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
