@@ -10,7 +10,7 @@ function refusal(status: number) {
 		case 404:
 			return new NotFound({ message: "This photo is not there." });
 		case 429:
-			return new TooManyRequests({ message: "You added a lot of photos. Try again in an hour." });
+			return new TooManyRequests({ message: "You added a lot of photos. Try again later." });
 		default:
 			return new ServiceUnavailable({ message: "The server could not do this. Try again in a moment." });
 	}

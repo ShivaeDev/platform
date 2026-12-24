@@ -54,6 +54,11 @@ const adds = Effect.fnUntraced(function* ({ people }: Engine, person: Person, ph
 	return answer.status === 201 ? (yield* decodeAdded(body)).id : `refused with ${answer.status}`;
 });
 
+const addsPhotos = Effect.fnUntraced(function* (engine: Engine, person: Person, photo: Uint8Array<ArrayBuffer>, count: number) {
+	const added = yield* Effect.replicateEffect(adds(engine, person, photo), count, { concurrency: 10 });
+	return added.filter((answer) => !answer.startsWith("refused")).length;
+});
+
 const guestAdds = Effect.fnUntraced(function* ({ guest }: Engine, photo: Uint8Array<ArrayBuffer>) {
 	yield* guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
 	return (yield* guest.request(PHOTOS_PATH, { body: photo, method: "POST" })).status;
@@ -138,6 +143,10 @@ export const diaryStory = storyKit({
 		adds: (person: Person, photo: Uint8Array<ArrayBuffer>) => {
 			story.tell(`${person} adds a photo`);
 			return adds(engine, person, photo);
+		},
+		addsPhotos: (person: Person, photo: Uint8Array<ArrayBuffer>, count: number) => {
+			story.tell(`${person} adds ${count} photos`);
+			return addsPhotos(engine, person, photo, count);
 		},
 		chooses: (count: number) => chooses(engine, count),
 		connectionReturns: () =>

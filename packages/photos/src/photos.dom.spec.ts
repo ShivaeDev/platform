@@ -75,6 +75,26 @@ diaryStory.it("a guest, who needs no account, cannot add a photo", [], function*
 });
 
 diaryStory.it(
+	"300 photos a day come in from one address, no matter how many accounts share it",
+	[],
+	function* ({ adds, addsPhotos, dayPasses, hourPasses }) {
+		yield* outcomes([
+			["ada's", yield* addsPhotos("ada", GRADIENT_BYTES, 101), 100],
+			["bob's", yield* addsPhotos("bob", GRADIENT_BYTES, 100), 100],
+			["carol's", yield* addsPhotos("carol", GRADIENT_BYTES, 100), 100],
+		]);
+		yield* hourPasses();
+		const nextHour = yield* adds("ada", GRADIENT_BYTES);
+		yield* dayPasses();
+
+		yield* outcomes([
+			["ada's in the next hour", nextHour, "refused with 429"],
+			["ada's on the next day", () => addsPhotos("ada", GRADIENT_BYTES, 1), 1],
+		]);
+	},
+);
+
+diaryStory.it(
 	"bob finds his photo in the copy of his data, and it goes with his account",
 	[],
 	function* ({ adds, copyOf, deletesAccount, storedPhotos, writes }) {

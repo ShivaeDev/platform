@@ -1,8 +1,10 @@
 import { ByteSize, DateTime, Effect } from "effect";
-import { HttpIncomingMessage, HttpServerResponse } from "effect/http";
+import { HttpIncomingMessage, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
+import { clientAddress } from "@shivaedev/http/server/clientAddress.ts";
+import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
@@ -19,6 +21,9 @@ export const addPhoto = Effect.fn("Photos.addPhoto")(function* () {
 		return yield* new Forbidden({ message: "Create an account to add photos." });
 	}
 	yield* rateLimit({ key: `photos:${ownerId}`, per: 100, window: "1 hour" });
+	const { headers } = yield* HttpServerRequest.HttpServerRequest;
+	const { address } = yield* clientAddress(yield* HostClientAddress)(new Headers(headers));
+	yield* rateLimit({ key: `photos-address:${address ?? "unknown"}`, per: 300, window: "1 day" });
 	const sent = yield* readBoundedBody().pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, LARGEST_PHOTO));
 	const photo = yield* checkedPhoto(new Uint8Array(sent));
 	const photos = yield* StoredPhotos;
