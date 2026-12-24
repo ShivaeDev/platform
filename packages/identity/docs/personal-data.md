@@ -43,4 +43,6 @@ A person deletes their own account with their password. On their page in the adm
 
 `data.check` fails and names each column that points at a person and has neither an owner mark nor `on delete set null`. Every copy and every deletion runs it first, so with such a column both fail for everybody. Run it in a story over your migrated database, and you hear of it before they do.
 
+There is one exception. A column may also refer to an owned row with `on delete cascade`, because it goes with that row. Its table needs an owner mark on a column of its own, and a key of several columns needs `not null` on all of them.
+
 A table that you use only through SQL of your own is not seen. Give it a model with an owner mark and a repository.

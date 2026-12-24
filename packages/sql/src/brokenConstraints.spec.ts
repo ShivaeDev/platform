@@ -17,6 +17,15 @@ constraints.it(
 			],
 			["a missing parent", () => insertItems([{ name: "Orphan", parentId: -1, quantity: 1 }]), "failed with parent missing"],
 			["a negative quantity", () => insertItems([{ name: "Invalid", quantity: -1 }]), "failed with invalid quantity"],
+			[
+				"a shelf that another item reaches",
+				() =>
+					insertItems([
+						{ name: "Wide", quantity: 1, shelf: 1 },
+						{ name: "Too close", quantity: 1, shelf: 2 },
+					]),
+				"failed with shelf taken",
+			],
 			["a constraint whose name PostgreSQL cuts off", () => insertItems([{ name: "n".repeat(41), quantity: 1 }]), "failed with name too long"],
 			["a failure without a constraint of its own", () => insertItemWithoutQuantity(), "failed with storage unavailable"],
 			["items", () => storedItems(), ["Original: 1"]],
