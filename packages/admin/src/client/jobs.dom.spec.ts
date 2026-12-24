@@ -197,12 +197,15 @@ jobsStory.it(
 );
 
 jobsStory.it(
-	"Ada sees that the nightly cleanup failed and runs it now, once, through its normal worker",
+	"the jobs page opens on the nightly cleanup, which failed, and so does its row on the overview when mail failed too; Ada runs it now, once, through its normal worker",
 	[nightlyRunFails, jobsOpen("Ada")],
-	function* ({ choosesQueue, clicks, detail, opensJob, refreshes, rows, scheduledRuns, text, workersFinish }) {
-		expect(yield* text()).not.toContain("Run now");
-		yield* choosesQueue("Scheduled (1 failed)");
+	function* ({ clicks, detail, follows, opensJob, refreshes, rows, scheduledRuns, sendsMail, text, workersFinish }) {
 		const failed = { Attempt: "1", Failure: rejection(0), State: "failed" };
+		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
+		yield* sendsMail(42);
+		yield* answered(workersFinish());
+		yield* follows("Overview");
+		yield* follows("Scheduled 1 failed");
 		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
 		yield* clicks("Run now");
 		expect(yield* text()).toContain("Run requested.");

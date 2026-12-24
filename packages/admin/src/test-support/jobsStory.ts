@@ -85,6 +85,7 @@ export const jobsStory = storyKit({
 			deliveries: () => Effect.sync(() => engine.deliveries.map((id) => nameOf(engine, id))),
 			detail: () => Effect.sync(() => shownDetail(engine)),
 			figures: (section: "Jobs health" | "Queue counts") => Effect.sync(() => shownFigures(pageOf(engine), section)),
+			follows: (link: string) => clicks(link, "link"),
 			heldMailIsDelivered: () => {
 				story.tell("the held mail is delivered");
 				return Effect.andThen(Deferred.succeed(engine.heldMail.released, undefined), engine.testing.runUntilIdle());

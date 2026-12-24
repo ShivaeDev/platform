@@ -8,6 +8,7 @@ import type { JobListKind } from "#client/JobTable.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunningList } from "#client/RunningList.tsx";
 import { JobsPage } from "#jobs/Page.ts";
+import type { QueueHealth } from "#jobs/schemas.ts";
 
 function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind | "running" }) {
 	if (kind === "running") {
@@ -16,9 +17,12 @@ function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind 
 	return <JobList {...jobs} key={kind} kind={kind} />;
 }
 
-export function JobsQueueView(jobs: QueueJobs) {
+type Failures = Pick<typeof QueueHealth.Type, "deadLetteredCount" | "failedCount">;
+
+export function JobsQueueView({ failures, ...jobs }: QueueJobs & { readonly failures: Failures }) {
 	const { queue } = jobs;
-	const [kind, setKind] = useState<JobListKind | "running">("failed");
+	const onlyCopies = failures.failedCount === 0 && failures.deadLetteredCount > 0;
+	const [kind, setKind] = useState<JobListKind | "running">(onlyCopies ? "deadLettered" : "failed");
 	const counts = useQuery(useClient(JobsPage.contract).counts.query({ queue }));
 	return (
 		<>
@@ -27,7 +31,7 @@ export function JobsQueueView(jobs: QueueJobs) {
 					{(value) => (
 						<Figures>
 							<Figure label="Active" value={value.activeCount} />
-							<Figure label="Failed" value={value.failedCount} />
+							<Figure label="Failed" value={value.failedCount + failures.deadLetteredCount} />
 							<Figure label="Queued" value={value.queuedCount} />
 							<Figure label="Total" value={value.totalCount} />
 						</Figures>

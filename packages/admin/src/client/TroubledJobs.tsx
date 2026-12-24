@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { type QueryState, useQuery } from "@shivaedev/react/client/resultState.ts";
@@ -34,9 +35,11 @@ function TroubledQueues({ queues }: { readonly queues: (typeof JobsHealth.Type)[
 	return (
 		<ul className="space-y-1 text-sm">
 			{troubled.map((queue) => (
-				<li className="flex min-h-8 items-center justify-between gap-4" key={queue.name}>
-					<span className="min-w-0 wrap-anywhere">{queueTitle(queue.name)}</span>
-					<span className="whitespace-nowrap tabular-nums">{failedJobs(queue)} failed</span>
+				<li key={queue.name}>
+					<Link className="flex min-h-11 items-center justify-between gap-4" search={{ queue: queue.name }} to={JobsPage.path}>
+						<span className="min-w-0 wrap-anywhere underline underline-offset-4">{queueTitle(queue.name)}</span>
+						<span className="whitespace-nowrap tabular-nums">{failedJobs(queue)} failed</span>
+					</Link>
 				</li>
 			))}
 		</ul>
