@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.3 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.72.0 to 0.72.1.
+- Update `@shivaedev/push` from 0.4.2 to 0.4.3.
+- Update `@shivaedev/react` from 0.94.0 to 0.94.1.
+
 ## 0.18.2 - 2026-12-24
 
 ### Changed

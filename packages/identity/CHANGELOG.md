@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.1 - 2026-12-24
+
+### Changed
+
+- `betterAuthOauthProvider` refuses the consent of a guest with the new code `GUEST_NEEDS_ACCOUNT`, so a program never gets a token for a guest.
+
 ## 0.72.0 - 2026-12-24
 
 ### Added

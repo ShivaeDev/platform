@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.4 - 2026-12-24
+
+### Changed
+
+- A guest who opens the page of `consentPage` reads that connecting a program needs an account of their own. An app that refused guests itself can delete that code.
+
 ## 0.22.3 - 2026-12-24
 
 ### Changed
