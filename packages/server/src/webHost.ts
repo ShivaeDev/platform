@@ -18,6 +18,7 @@ import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
 import type { ReadyPages } from "#readyPages.ts";
 import { redactedHost } from "#redactedHost.ts";
+import { waitingUses } from "#WaitingUses.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
@@ -98,7 +99,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 		),
 	).pipe(
 		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
-		Layer.provide(Layer.mergeAll(errorLines(app), hostCrypto, hostModels())),
+		Layer.provide(Layer.mergeAll(errorLines(app), waitingUses(app), hostCrypto, hostModels())),
 	);
 }
 

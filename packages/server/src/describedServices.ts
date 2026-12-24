@@ -17,9 +17,10 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 			: (yield* Effect.promise(() => import("@shivaedev/jobs/server/service.ts"))).pgBossLayer({ ...app.jobs, max: app.jobs.maxConnections });
 	const jobs = Layer.mergeAll(Layer.empty, client).pipe(Layer.provideMerge(replacements));
 	const errors = yield* errorsOf(app, process);
+	const usage = yield* usageOf(app);
 	const services = Layer.mergeAll(Layer.empty, modules?.services ?? Layer.empty).pipe(
-		// Below the services, so what they log while they stop is still written.
-		Layer.provideMerge(Layer.provideMerge(errors.writer, jobs)),
+		// Below the services, so what they log and count while they stop is still written.
+		Layer.provideMerge(Layer.provideMerge(Layer.mergeAll(errors.writer, usage), jobs)),
 		Layer.merge(replacements),
 	);
 	return app.jobs?.runIn === process
@@ -28,6 +29,12 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 				Layer.provideMerge(services),
 			)
 		: services;
+});
+
+const usageOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
+	return auth?.roles === undefined
+		? Layer.empty
+		: (yield* Effect.promise(() => import("#usageWriter.ts"))).usageWriter({ ...auth, roles: auth.roles });
 });
 
 const errorsOf = Effect.fnUntraced(function* ({ auth, jobs }: AppDescription, process: "web" | "worker") {
