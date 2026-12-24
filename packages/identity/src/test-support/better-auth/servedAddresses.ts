@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import type { BetterAuthPlugin } from "better-auth";
 import { admin } from "better-auth/plugins";
 import { ConfigProvider, Effect, Layer } from "effect";
@@ -46,7 +47,7 @@ const startApp = Effect.fnUntraced(function* (offer: Offer) {
 			),
 		),
 	);
-	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit), { disableLogger: true });
+	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit).pipe(Layer.provide(NodeCrypto.layer)), { disableLogger: true });
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	return { addresses: addressesOf(mounted.auth.api), handler: app.handler };
 });

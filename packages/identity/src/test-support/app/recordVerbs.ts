@@ -13,7 +13,10 @@ function reasonOf(error: unknown) {
 
 export function recordVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
 	function outputs() {
-		return { logs: JSON.stringify(host.logs.map(({ message }) => message)), spans: JSON.stringify(host.receiver.spans) };
+		return {
+			logs: JSON.stringify(host.logs.map(({ annotations, message }) => ({ annotations, message }))),
+			spans: JSON.stringify(host.receiver.spans),
+		};
 	}
 	function spanValue(span: Host["receiver"]["spans"][number], key: string) {
 		return span.attributes.find((attribute) => attribute.key === key)?.value.stringValue;
