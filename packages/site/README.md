@@ -1,6 +1,6 @@
 # @shivaedev/site
 
-An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives it a landing page that uses the width, and a frame that shows the signed-in app at the size it was made for. Both are plain React elements and one stylesheet, without JavaScript of their own, and they leave the phone as it is.
+An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives it a landing page that uses the width, and a frame that shows the signed-in app at the size it was made for. Both are plain React elements and one stylesheet, and they leave the phone as it is.
 
 ```css
 @import "tailwindcss";
@@ -8,7 +8,8 @@ An app made for the phone looks lost on a computer: a thin column in an empty wi
 ```
 
 ```tsx
-import { Closing, Opening, Point, Points, SiteFooter, SiteHeader } from "@shivaedev/site/landing.ts";
+import { Opening, Scene, SiteFooter, SiteHeader } from "@shivaedev/site/landing.ts";
+import { Pen, Readers } from "#client/front/pictures.tsx";
 
 export function Front() {
 	return (
@@ -21,17 +22,10 @@ export function Front() {
 				<Opening
 					actions={<a href="/sign-up">Create an account</a>}
 					picture={<img alt="A list of notes" src="/front/notes.webp" />}
-					text="Write it down once and find it on every device."
 					title="Notes that stay with you"
 				/>
-				<Points title="What it does">
-					<Point picture={<img alt="" src="/front/share.svg" />} title="Share">
-						Send a note to somebody you know.
-					</Point>
-				</Points>
-				<Closing title="Start with one note">
-					<a href="/sign-up">Create an account</a>
-				</Closing>
+				<Scene picture={<Pen />} title="Write it." />
+				<Scene picture={<Readers />} title="Share it." />
 			</main>
 			<SiteFooter>
 				<a href="/privacy">Privacy</a>
@@ -43,27 +37,42 @@ export function Front() {
 
 Make this the component of a [marketing route](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript), and the build writes it as HTML.
 
-| Piece   | On a phone                                | From 1024 px                                   |
-| ------- | ----------------------------------------- | ---------------------------------------------- |
-| Opening | Title, picture, text, actions             | The words on the left, the picture beside them |
-| Points  | A list, each with its picture at the left | One row, each with its picture on top          |
-| Closing | Title above its content                   | Title on the left, content on the right        |
+| Piece   | On a phone              | From 1024 px                                               |
+| ------- | ----------------------- | ---------------------------------------------------------- |
+| Opening | Title, picture, actions | The title and actions on the left, the picture beside them |
+| Scene   | The whole width, 600 px | The whole width, as tall as the window up to 900 px        |
+
+The pictures tell it: both take a title and no text, because a visitor looks before they read. A scene can go without the title too.
+
+## Let a scene move
+
+A scene plays once, when half of it is in the window. Draw the picture as it looks at the end, and start its animations from the scene's `data-scene`:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+	[data-scene="waiting"] .pen {
+		opacity: 0;
+	}
+	[data-scene="playing"] .pen {
+		animation: write 1s both;
+	}
+}
+```
+
+It is `waiting` until it comes into view and `playing` from then on. In the HTML of the build and without JavaScript it is `still`, so the finished picture shows.
+
+An `svg` as the picture fills the scene. Give it `preserveAspectRatio="xMidYMid slice"` and keep what matters in the middle, because a phone cuts off both sides.
 
 ## Give the pieces your look
 
-They take the theme variables `--card`, `--border`, `--muted` and `--muted-foreground`, and the font of the page. For everything else pass a `className`: a utility class of yours always wins over the stylesheet. Reach the parts inside with a variant, and keep a change to one size with `max-lg:` or `lg:`:
+They take the theme variables `--border`, `--muted` and `--muted-foreground`, and the font of the page. For everything else pass a `className`: a utility class of yours always wins over the stylesheet. Reach the parts inside with a variant, and keep a change to one size with `max-lg:` or `lg:`:
 
 ```tsx
-import { Point, Points } from "@shivaedev/site/landing.ts";
+import { Scene } from "@shivaedev/site/landing.ts";
+import { Pen } from "#client/front/pictures.tsx";
 
-export function Promises() {
-	return (
-		<Points className="[&_h2]:font-black max-lg:px-6" title="What we promise">
-			<Point picture={<span>1</span>} title="Yours">
-				Nobody else reads your notes.
-			</Point>
-		</Points>
-	);
+export function Write() {
+	return <Scene className="bg-secondary max-lg:h-120 [&_h2]:font-black" picture={<Pen />} title="Write it." />;
 }
 ```
 
