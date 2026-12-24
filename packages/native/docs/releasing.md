@@ -11,6 +11,8 @@ It asks for a checkout with everything in a commit. Run `sync` and commit `.giti
 
 With `--dry-run` it uploads nothing. On iOS the signature still comes from Apple, so a dry run may also make a certificate or a provisioning profile in your account.
 
+**A TestFlight build stops opening 90 days after its upload,** so release a new one to your testers before then.
+
 ## Where the keys live
 
 Keys stay outside the repository. The command finds them through these variables:
