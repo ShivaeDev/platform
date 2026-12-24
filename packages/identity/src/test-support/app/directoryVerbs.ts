@@ -49,6 +49,10 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 		return name === "nobody" ? NOBODY : account(name).user.id;
 	}
 	return {
+		addressesOf: Effect.fnUntraced(function* (...names: string[]) {
+			const found = yield* directory.addresses(names.map(idOf));
+			return names.map((name) => found.get(idOf(name)) ?? "no address");
+		}),
 		assigns: (name: string, role: string) => {
 			tell(`${name} is made ${role} in the people list`);
 			return answered(assign(idOf(name), role));
