@@ -1,6 +1,6 @@
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
-import { Config, ConfigProvider, DateTime, Effect, Layer, References, ScopedRef } from "effect";
+import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
@@ -20,6 +20,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { betterAuthMcp, mcpProvider } from "#server/adapters/betterAuth.ts";
 import { BrowserApi, browserHandlers } from "#test/browserRpc.ts";
 import { openDesk } from "#test/Desk.ts";
+import { deployed } from "#test/deployed.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { audiences, Roles } from "#test/tools.ts";
 
@@ -97,16 +98,9 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		}
 		return listening.port;
 	});
-	const running = yield* ScopedRef.fromAcquire(serve(0));
-	const port = yield* ScopedRef.get(running);
+	const { deploys, port } = yield* deployed(serve);
 	const hostUrl = `http://127.0.0.1:${port}`;
 	const baseUrl = address === "public" ? hostUrl : (yield* forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } })).url;
-	// The old process gives its port back before the new one listens on it, and the deploy is over once the app answers again.
-	const deploys = Effect.gen(function* () {
-		yield* ScopedRef.set(running, Effect.succeed(port));
-		yield* ScopedRef.set(running, serve(port));
-		yield* Effect.tryPromise(() => fetch(`${baseUrl}/.well-known/oauth-protected-resource/mcp`)).pipe(Effect.retry({ times: 5 }));
-	});
 	const { adapter, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	// The team signed up long ago, so its members are stored without going through the sign-up that the list of accounts guards.
 	const join = Effect.fnUntraced(function* (name: Member) {
