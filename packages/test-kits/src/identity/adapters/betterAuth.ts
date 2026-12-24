@@ -50,6 +50,7 @@ export const signInAgain = Effect.fnUntraced(function* (
 	}
 	const value = yield* signedSessionToken(session.token, secret);
 	const { name, attributes } = authCookies.sessionToken;
+	// Without an expiry the cookie lives as long as the story's browser, so only the session's own end signs the person out.
 	const cookies: Login["cookies"] = [
 		{
 			domain: URL.canParse(baseURL) ? new URL(baseURL).hostname : "localhost",
@@ -59,7 +60,6 @@ export const signInAgain = Effect.fnUntraced(function* (
 			sameSite: cookieSameSite(attributes.sameSite),
 			secure: attributes.secure ?? false,
 			value,
-			...(attributes.maxAge ? { expires: Math.floor(now / 1000) + attributes.maxAge } : {}),
 		},
 	];
 	return { cookies, headers: new Headers({ cookie: `${name}=${value}` }), session: { ...session, expiresAt }, token: session.token, user };

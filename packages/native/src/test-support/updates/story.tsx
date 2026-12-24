@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { act, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
@@ -46,21 +47,19 @@ export const pageUpdates = storyKit({
 		function reloads() {
 			return waitsForUpdater(engine, openOf(engine).phone.reloadsPage());
 		}
+		const steps = phoneSteps(engine, story.tell);
 		return {
+			...steps,
 			canRestart: () => Effect.sync(() => document.querySelector("[data-notice=success] button:not(:disabled)")?.textContent === "Restart"),
 			click: Effect.fnUntraced(function* (name: string) {
 				const before = restartCount(engine);
 				yield* driver(engine, story.tell).click({ name, role: "button" });
 				yield* settles(engine);
 				if (restartCount(engine) > before) {
-					story.tell("the phone loads the page that it started");
-					yield* reloads();
+					yield* waitsForUpdater(engine, steps.restartsIntoNewPage());
 				}
 			}),
-			closesAndReopens: (link?: string) => {
-				story.tell(`the phone ends the app, and the person opens it again${link === undefined ? "" : ` through the link ${link}`}`);
-				return waitsForUpdater(engine, openOf(engine).phone.closesAndReopens(link));
-			},
+			closesAndReopens: () => waitsForUpdater(engine, steps.closesAndReopens()),
 			damagesDownloads: (damages: boolean) => {
 				story.tell(damages ? "downloads arrive damaged from now on" : "downloads arrive whole again");
 				return openOf(engine).updates.damagesDownloads(damages);
@@ -93,10 +92,8 @@ export const pageUpdates = storyKit({
 				return reloads();
 			},
 			pressesBack: Effect.fnUntraced(function* () {
-				const { phone } = openOf(engine);
-				story.tell("the person presses back");
-				yield* phone.happens(phone.pressesBack());
-				return phone.inFront() ? routeShown() : "another app";
+				yield* steps.pressesBack();
+				return openOf(engine).phone.inFront() ? routeShown() : "another app";
 			}),
 			pressesPageBack: Effect.fnUntraced(function* () {
 				const { history } = yield* Effect.provide(PhonePlugins, openOf(engine).phone.layer);
@@ -110,17 +107,16 @@ export const pageUpdates = storyKit({
 				return routeShown();
 			}),
 			problem: () => Effect.sync(() => document.querySelector("[data-notice=failure] p")?.textContent),
-			publishes: (name: string, options: Publication = {}) => {
-				const { blank = false, flickers = false, forged } = options;
-				const drawn = [blank ? ", which draws nothing" : "", flickers ? ", which empties what it drew at once" : ""].join("");
-				story.tell(`the host publishes ${name}${drawn}${forged === undefined ? "" : `, ${forged}`}`);
+			publishes: (name: string, { blank = false, flickers = false, ...options }: Publication = {}) => {
 				if (blank) {
+					story.tell(`${name} draws nothing`);
 					engine.blankPages.add(name);
 				}
 				if (flickers) {
+					story.tell(`${name} empties what it drew at once`);
 					engine.flickeringPages.add(name);
 				}
-				return openOf(engine).updates.publishes(name, options);
+				return steps.hostPublishes(name, options);
 			},
 			received: () =>
 				Effect.andThen(

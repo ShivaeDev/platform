@@ -5,6 +5,7 @@ import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/ad
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { haptics } from "#client/parts/haptics.ts";
@@ -48,12 +49,9 @@ export const phoneParts = storyKit({
 			};
 		}
 		return {
+			...phoneSteps(engine, story.tell),
 			canShare: () => Effect.sync(() => [...document.querySelectorAll("button")].some(({ textContent }) => textContent === "Share note")),
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closesAndReopens: () => {
-				story.tell("the phone ends the app, and the person opens it again");
-				return phoneOf(engine).closesAndReopens();
-			},
 			comesOnline: happens("the phone has its connection again", () => engine.store.goesOffline(false)),
 			downloadFails: happens("the store's download fails", () => engine.store.failsDownload()),
 			downloadFinishes: happens("the store's download finishes", () => engine.store.finishesDownload()),

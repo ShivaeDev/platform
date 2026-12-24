@@ -7,6 +7,7 @@ import { withLive } from "@shivaedev/test/withLive.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -59,11 +60,13 @@ export const nativeShell = storyKit({
 			return [...document.querySelectorAll("dialog[open], [data-open='true']")].map((dialog) => dialog.getAttribute("aria-label"));
 		}
 		const settles = Effect.suspend(() => screen().settle());
+		const steps = phoneSteps(shell, story.tell);
 		function phoneActs<R>(line: string, action: Effect.Effect<void, never, R>) {
 			story.tell(line);
 			return phoneOf(shell).happens(action);
 		}
 		return {
+			...steps,
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
 			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
 			canStart: () => {
@@ -106,16 +109,12 @@ export const nativeShell = storyKit({
 				return yield* Fiber.join(starting);
 			}),
 			click: (name: string) => screen().click({ name, role: "button" }).pipe(Effect.andThen(settles)),
-			closesAndReopens: (link?: string) => {
-				story.tell(`the phone ends the app, and ${link === undefined ? "the person opens it again" : `the link ${link} opens it again`}`);
-				return phoneOf(shell).closesAndReopens(link);
-			},
 			dialogs: () => Effect.sync(dialogs),
 			dialogUntilBack: Effect.fnUntraced(function* (button: string) {
 				yield* screen().click({ name: button, role: "button" });
 				yield* settles;
 				const opened = dialogs();
-				yield* phoneActs("the person presses back", phoneOf(shell).pressesBack());
+				yield* steps.pressesBack();
 				return { left: dialogs(), opened };
 			}),
 			findsText: (text: RegExp | string) => screen().findText(text).pipe(Effect.asVoid),
@@ -128,7 +127,6 @@ export const nativeShell = storyKit({
 			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
 			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
-			opensLink: (url: string) => phoneActs(`the link ${url} opens the running app`, phoneOf(shell).opensLink(url)),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
 				yield* hostOf(shell).writeNote(title);
@@ -153,7 +151,6 @@ export const nativeShell = storyKit({
 			},
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
 			phoneTurns: (theme: "dark" | "light") => phoneActs(`the phone turns ${theme}`, phoneTheme(theme)),
-			pressesBack: () => phoneActs("the person presses back", phoneOf(shell).pressesBack()),
 			reinstalls: () => {
 				story.tell("the person deletes the app, installs it again and opens it");
 				return phoneOf(shell).reinstalls();

@@ -1,7 +1,10 @@
-import { Cause, Effect, Exit, Layer, Schema, type Scope } from "effect";
+import { Cause, DateTime, type Duration, Effect, Exit, Layer, Schema, type Scope } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
+import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
@@ -27,12 +30,15 @@ const letterJobs = jobModule(Letters.layer, {
 	jobs: [Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid)))],
 });
 
+const auth = defineAuth({ options: { logger: { disabled: true } } });
+
 const app = {
+	auth,
 	database: {},
 	jobs: { runIn: "web" },
 	modules: appModules([
 		{
-			migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters }) },
+			migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 			name: "letters",
 			queues: letterJobs.queues,
 			services: letterJobs.producer,
@@ -41,8 +47,9 @@ const app = {
 	]),
 } as const satisfies AppDescription;
 
-const web = Effect.succeed({
+const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
 	routes: Layer.mergeAll(
+		routes,
 		HttpRouter.add(
 			"POST",
 			"/letters/:to",
@@ -61,7 +68,8 @@ const web = Effect.succeed({
 			}),
 		),
 	),
-});
+	sessions,
+}));
 
 interface State {
 	host?: Effect.Success<ReturnType<typeof start>>;
@@ -70,7 +78,7 @@ interface State {
 }
 
 function start(options: StartedHostOptions) {
-	return startedHost(webHost(app, web), options);
+	return startedHost(webHost(app, web), { ...options, auth });
 }
 
 export const letters = storyKit({
@@ -112,6 +120,17 @@ export const letters = storyKit({
 				}
 				yield* reportsSent.pipe(Effect.provideContext(host.context));
 				return host.logs.map(({ message }) => message).filter((message) => String(message).startsWith("sent to"));
+			}),
+			staysSignedIn: Effect.fnUntraced(function* (name: string, duration: Duration.Input) {
+				if (host === undefined) {
+					return yield* Effect.die("The app did not start");
+				}
+				const person = yield* host.signedIn(name);
+				story.tell(`${name} signs in, and ${duration} pass`);
+				yield* host.timePasses(duration);
+				const response = yield* person.request("/api/auth/get-session");
+				const session: { readonly user: { readonly name: string } } | null = yield* Effect.promise(() => response.json());
+				return { now: yield* DateTime.now, signedIn: session?.user.name };
 			}),
 			writesTo: (name: string) => {
 				story.tell(`a visitor writes to ${name}`);

@@ -1,3 +1,4 @@
+import { DateTime } from "effect";
 import { expect } from "vitest";
 import { behindProxy, letters, without } from "#test/letters.ts";
 
@@ -19,4 +20,8 @@ letters.it("an app behind a proxy is visited at its public address", [behindProx
 
 letters.it("a story takes a setting away and reads why the app does not start", [behindProxy, without("TRUSTED_PROXY")], function* ({ refusal }) {
 	expect(yield* refusal()).toContain("TRUSTED_PROXY");
+});
+
+letters.it("a month passes, and alice is still signed in", [], function* ({ staysSignedIn }) {
+	expect(yield* staysSignedIn("alice", "31 days")).toStrictEqual({ now: DateTime.makeUnsafe("2026-11-14T12:00:00Z"), signedIn: "alice" });
 });

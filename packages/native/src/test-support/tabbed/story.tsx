@@ -4,6 +4,7 @@ import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeTabBarOptions, fakeTabBar } from "@shivaedev/test-kits/native/adapters/fakeTabBar.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { act, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
@@ -71,6 +72,7 @@ export const phoneTabs = storyKit({
 			};
 		}
 		return {
+			...phoneSteps(engine, story.tell),
 			badges: () =>
 				Effect.sync(() => {
 					const bar = engine.tabs.bar();
@@ -105,8 +107,6 @@ export const phoneTabs = storyKit({
 						phoneOf(engine).opensKeyboard(),
 					),
 				)(),
-			opensLink: (url: string) => happens(`the link ${url} opens the running app`, () => phoneOf(engine).opensLink(url))(),
-			pressesBack: happens("the person presses back", () => phoneOf(engine).pressesBack()),
 			refusals: () => Effect.sync(() => document.querySelector("output")?.textContent),
 			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			room: () => Effect.sync(() => lengthOf("--safe-bar-bottom", engine.phone?.safeAreaBottom() ?? 0)),

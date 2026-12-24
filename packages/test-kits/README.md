@@ -51,6 +51,8 @@ const alice = yield* host.signedIn("alice", { role: "owner" });
 
 `visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `signedIn` is somebody with an account who has signed in already, with the account in `user`. She is `alice@app.test`, and gives a `password` when the story asks for it later. It takes the [same options as `mintUser`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md#start-signed-in) and needs `auth`, your declaration of the sign-in. `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
 
+`host.timePasses("31 days")` lets that time pass, and everybody stays signed in. Move the clock with it instead of `TestClock.adjust`, which also lets the sessions run out. It needs `auth` as well, and moves the sessions in the story's database. Somebody who signed in through the real form is signed out all the same once the cookie from the host ends.
+
 The database, the port and the secret of the sign-in are set. Add the settings of your app in `env`, and give `undefined` to take one away. This app runs behind a proxy at `https://app.example`, and does not start, because it does not know whom to trust:
 
 ```ts

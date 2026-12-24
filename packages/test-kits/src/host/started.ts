@@ -1,7 +1,10 @@
-import { ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { ConfigProvider, Duration, Effect, Layer, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
+import { tables } from "@shivaedev/identity/server/better-auth/tables.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
@@ -63,5 +66,15 @@ export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R,
 		yield* person.seedCookies(cookies);
 		return { ...person, user };
 	});
-	return { baseUrl, context, jobs, logs, origin, signedIn, visitor };
+	const timePasses = Effect.fnUntraced(function* (duration: Duration.Input) {
+		if (auth !== undefined) {
+			const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+			const { session } = tables(auth.options);
+			const [expiresAt, updatedAt] = [sql(session.expiresAt), sql(session.updatedAt)];
+			const passed = sql`${Duration.toMillis(duration)} * interval '1 millisecond'`;
+			yield* sql`update ${sql(session.table)} set ${expiresAt} = ${expiresAt} + ${passed}, ${updatedAt} = ${updatedAt} + ${passed}`;
+		}
+		yield* TestClock.adjust(duration);
+	});
+	return { baseUrl, context, jobs, logs, origin, signedIn, timePasses, visitor };
 });
