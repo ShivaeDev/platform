@@ -9,7 +9,6 @@ import { AuthenticatedUser, RequestTracing } from "@shivaedev/identity/middlewar
 import { selfSubject } from "@shivaedev/identity/subject.ts";
 import { OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
-import { visitService } from "#test/notes-app/visit/service.ts";
 
 function ownNotes({ owner }: { readonly owner: string }, viewer: Option.Option<Viewer>) {
 	return Effect.succeed(Option.exists(viewer, ({ id }) => id === owner));
@@ -51,11 +50,7 @@ export const Visits = contract("visits", {
 	queries: [
 		query("read", {
 			payload: { together: Schema.Boolean },
-			readPolicy: () =>
-				Effect.map(
-					visitService.use((visit) => visit.read()),
-					({ visitor }) => visitor !== "nobody",
-				),
+			readPolicy: signedIn,
 			reads: () => [],
 			success: Schema.String,
 		}),

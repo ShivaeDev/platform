@@ -60,7 +60,7 @@ const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 	for (const host of app.onSecondHost.size === 0 ? [app.first] : [app.first, app.second]) {
 		Object.assign(host.env, app.env);
 		host.build = {
-			"a database": hostWithoutDatabase(app.members, app.ledger),
+			"a database": hostWithoutDatabase(app.members),
 			calls: hostWithoutCalls(app.site),
 			nothing: notesHost(app.modules, app.members, app.ledger, app.site),
 			sessions: hostWithoutSessions,

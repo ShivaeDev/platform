@@ -18,20 +18,8 @@ export type AppHttpHostOptions<
 	TServiceRequirements = never,
 	TRouteError = never,
 	TRouteRequirements = HostRouteRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
 	TSessions extends SessionPolicy = never,
-> = HostCoreOptions<
-	TRpcs,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRequestServices,
-	TRequestRequirements
-> &
+> = HostCoreOptions<TRpcs, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> &
 	HostRoutes<TRouteError, TRouteRequirements> &
 	HostSessions<TSessions> & { readonly migrations?: undefined };
 
@@ -45,8 +33,6 @@ export function appHost<
 	TServiceRequirements = never,
 	TRouteError = never,
 	TRouteRequirements = HostRouteRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
 	TSessions extends SessionPolicy = never,
 >(
 	options: AppHttpHostOptions<
@@ -59,8 +45,6 @@ export function appHost<
 		TServiceRequirements,
 		TRouteError,
 		TRouteRequirements,
-		TRequestServices,
-		TRequestRequirements,
 		TSessions
 	>,
 ) {
