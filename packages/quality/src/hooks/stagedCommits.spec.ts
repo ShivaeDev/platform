@@ -43,8 +43,8 @@ checkoutStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["commit", () => commitOutcome(), "rejected"],
-				["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix`.")],
-				["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix`.")],
+				["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix src/value.ts`.")],
+				["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix src/other.ts`.")],
 				["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: Biome on the staged files.")],
 				["history", () => history(), ["Base"]],
 				["fixed copy on disk", () => reads(FORMATTED.path), FORMATTED.content],

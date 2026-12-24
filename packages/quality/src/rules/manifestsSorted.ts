@@ -13,7 +13,7 @@ export const manifestsSorted = defineRule({
 						const text = yield* manifestText(inputs.readText, file);
 						return text === undefined || sortingOf(text)._tag === "Sorted"
 							? []
-							: [{ file, message: "Keys are not in sort-package-json order. Run `quality fix`." }];
+							: [{ file, message: `Keys are not in sort-package-json order. Run \`quality fix ${file}\`.` }];
 					}),
 				{ concurrency: "unbounded" },
 			);

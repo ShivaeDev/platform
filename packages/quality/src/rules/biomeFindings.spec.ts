@@ -19,7 +19,11 @@ repositoryStory.it(
 					() => stdout(),
 					expect.stringContaining("error biome/lint/suspicious/noExplicitAny (1)\n  src/parse.ts:1  Unexpected any. Specify a different type."),
 				],
-				["format finding", () => stdout(), expect.stringContaining("error biome/format (1)\n  src/b.ts  Is not formatted. Run `quality fix`.")],
+				[
+					"format finding",
+					() => stdout(),
+					expect.stringContaining("error biome/format (1)\n  src/b.ts  Is not formatted. Run `quality fix src/b.ts`."),
+				],
 			]),
 		);
 	},

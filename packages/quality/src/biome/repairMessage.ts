@@ -1,7 +1,8 @@
 import type { Diagnostic } from "#biome/report.ts";
 
-const REPAIRS: Readonly<Record<string, (message: string) => string>> = {
-	"format": (message) => (message.startsWith("Formatter would have printed") ? "Is not formatted. Run `quality fix`." : message),
+const REPAIRS: Readonly<Record<string, (message: string, path: string) => string>> = {
+	"format": (message, path) =>
+		message.startsWith("Formatter would have printed") ? `Is not formatted. Run \`${["quality fix", path].join(" ").trim()}\`.` : message,
 	"lint/correctness/noComponentHookFactories": (message) =>
 		`${message} Every call makes a new one, so React loses its state. Move it to module level and pass what it reads as props or arguments.`,
 	"lint/correctness/noProcessGlobal": () =>
@@ -16,6 +17,6 @@ const REPAIRS: Readonly<Record<string, (message: string) => string>> = {
 		`${message} Repair the test, or delete it when it proves nothing. Only a test without its PostgreSQL URL may skip, through postgresTestUrl(name) from @shivaedev/test-sql/server/adapters/postgresTestUrl.ts.`,
 };
 
-export function repairMessage({ category, message }: Diagnostic): string {
-	return REPAIRS[category ?? ""]?.(message) ?? message;
+export function repairMessage({ category, location, message }: Diagnostic): string {
+	return REPAIRS[category ?? ""]?.(message, location.path ?? "") ?? message;
 }
