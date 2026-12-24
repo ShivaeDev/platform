@@ -66,21 +66,17 @@ function ByEmail({ children, onClose, ownEmail }: DeleteSheetProps & { readonly 
 }
 
 interface AskingProps extends DeleteSheetProps {
-	readonly attempt: Pick<SaveState<unknown>, "cause" | "revert" | "save" | "saving">;
+	readonly attempt: Pick<SaveState<unknown>, "cause" | "save" | "saving">;
 	readonly consequence: ReactNode;
 }
 
 function Asking({ attempt, children, consequence, onClose }: AskingProps) {
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description={consequence} onClose={handleClose} title="Delete your account">
+		<Sheet description={consequence} onClose={onClose} title="Delete your account">
 			<SheetForm attempt={attempt} label="Delete for good" look="destructive" savingLabel="Deleting…">
 				{children}
 			</SheetForm>
-			<button className="mt-2 min-h-11 w-full cursor-pointer rounded-md px-4 font-medium" onClick={handleClose} type="button">
+			<button className="mt-2 min-h-11 w-full cursor-pointer rounded-md px-4 font-medium" onClick={onClose} type="button">
 				Keep my account
 			</button>
 		</Sheet>

@@ -28,12 +28,8 @@ function Removal({ onClose, way: { email, id, name } }: RemoveWaySheetProps) {
 		onSuccess: onClose,
 		silent: true,
 	});
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description={`You can then no longer sign in with ${email ?? name}. Your account stays.`} onClose={handleClose} title={name}>
+		<Sheet description={`You can then no longer sign in with ${email ?? name}. Your account stays.`} onClose={onClose} title={name}>
 			<SheetForm attempt={attempt} label={`Remove ${name}`} look="destructive" savingLabel="Removing…" />
 		</Sheet>
 	);

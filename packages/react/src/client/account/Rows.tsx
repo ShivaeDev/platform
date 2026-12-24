@@ -13,11 +13,11 @@ export function Rows({ children, title }: { readonly children: ReactNode; readon
 }
 
 export function RowGroup({ children }: { readonly children: ReactNode }) {
-	return <div className="bg-card text-card-foreground divide-y overflow-hidden rounded-xl border">{children}</div>;
+	return <div className="bg-card divide-y overflow-hidden rounded-xl border">{children}</div>;
 }
 
 export function Note({ children }: { readonly children: ReactNode }) {
-	return <div className="bg-card text-card-foreground rounded-xl border p-4 text-sm wrap-anywhere">{children}</div>;
+	return <div className="bg-card rounded-xl border p-4 text-sm wrap-anywhere">{children}</div>;
 }
 
 interface RowProps {

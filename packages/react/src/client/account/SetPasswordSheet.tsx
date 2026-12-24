@@ -19,14 +19,10 @@ export function SetPasswordSheet({ email, onClose, request }: SetPasswordSheetPr
 		onSuccess: onClose,
 		silent: true,
 	});
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
 		<Sheet
 			description={`We send a link to ${email}. You choose the password there. Then you are signed out everywhere and sign in again.`}
-			onClose={handleClose}
+			onClose={onClose}
 			title="Set a password"
 		>
 			<SheetForm attempt={attempt} label="Send link" savingLabel="Sending…" />

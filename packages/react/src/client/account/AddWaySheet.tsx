@@ -51,17 +51,13 @@ function WithoutPassword(props: AddWaySheetProps) {
 }
 
 interface LeadingProps extends AddWaySheetProps {
-	readonly attempt: Pick<SaveState<unknown>, "cause" | "revert" | "save" | "saving">;
+	readonly attempt: Pick<SaveState<unknown>, "cause" | "save" | "saving">;
 	readonly children?: ReactNode;
 }
 
 function Leading({ attempt, children, label, onClose, provider: { name } }: LeadingProps) {
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description={`You choose your ${name} account next. It may have another address than yours here.`} onClose={handleClose} title={label}>
+		<Sheet description={`You choose your ${name} account next. It may have another address than yours here.`} onClose={onClose} title={label}>
 			<SheetForm attempt={attempt} label={`Go to ${name}`} savingLabel="One moment…">
 				{children}
 			</SheetForm>

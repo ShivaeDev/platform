@@ -18,7 +18,7 @@ export function ConfirmEmail({ email, send }: ConfirmEmailProps) {
 		<div className="flex flex-wrap items-center justify-between gap-3">
 			<p className="min-w-0 flex-1 basis-60">Your email isn't confirmed yet. Confirm it so you can reset your password if you forget it.</p>
 			<button
-				className="border-input min-h-11 cursor-pointer rounded-md border px-4 font-medium disabled:cursor-default disabled:opacity-50"
+				className="min-h-11 cursor-pointer rounded-md border px-4 font-medium disabled:cursor-default disabled:opacity-50"
 				disabled={pending}
 				onClick={() => dispatch({ "callbackURL": path, email })}
 				type="button"
