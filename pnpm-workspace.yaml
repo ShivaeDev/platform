@@ -12,10 +12,7 @@ ignoreWorkspaceCycles: true
 
 overrides:
   # The storage plugin still asks for Capacitor 8 and works with 9, so this keeps one copy of Capacitor.
-  "@aparajita/capacitor-secure-storage>@capacitor/android": "catalog:"
-  "@aparajita/capacitor-secure-storage>@capacitor/app": "catalog:"
-  "@aparajita/capacitor-secure-storage>@capacitor/core": "catalog:"
-  "@aparajita/capacitor-secure-storage>@capacitor/ios": "catalog:"
+  "@aparajita/capacitor-secure-storage>@capacitor/*": "catalog:"
 
 catalog:
   "@aparajita/capacitor-secure-storage": 8.0.1
@@ -30,13 +27,13 @@ catalog:
   "@capgo/capacitor-native-navigation": 9.2.2
   "@capgo/capacitor-updater": 9.1.4
   "@zip.js/zip.js": 2.27.0
-  resend: 6.45.0
+  resend: 6.48.0
   playwright: 1.66.0
   "cn": 0.5.2
   "@base-ui/react": 1.9.0
   "@tanstack/react-table": 9.3.1
-  railway: 3.23.1
-  satori: 0.66.1
+  railway: 3.26.0
+  satori: 0.67.0
   "@resvg/resvg-js": 2.6.2
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-router": 1.171.0
@@ -44,7 +41,7 @@ catalog:
   vite: 8.4.4
   tailwindcss: 4.3.5
   class-variance-authority: 0.7.1
-  lucide-react: 1.93.0
+  lucide-react: 1.94.0
   "@biomejs/biome": 2.6.11
   "@effect/vitest": 4.2.1
   "@effect/atom-react": 4.2.1
@@ -65,10 +62,14 @@ catalog:
   esbuild: 0.28.2
   "@better-auth/oauth-provider": 1.7.30
   better-auth: 1.7.30
-  pg-boss: 12.42.1
+  pg-boss: 12.42.2
   typescript: 7.1.2
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
+
+# `shivaedev-skills` brings the agent skills, so pnpm does not ask at every install to approve those that packages ship.
+skills:
+  dirs: []
 
 # `pnpm add` writes `catalog:` and one exact version, as the lint asks.
 catalogMode: strict

@@ -8,16 +8,20 @@ minimumReleaseAgeExclude: [ "@shivaedev/*", typescript, "@typescript/typescript-
 # Applications depend on @shivaedev/platform alone; hoisting links the pieces it brings so they resolve by their own names.
 publicHoistPattern: [ "@shivaedev/*" ]
 
+# `shivaedev-skills` brings the agent skills, so pnpm does not ask at every install to approve those that packages ship.
+skills:
+  dirs: []
+
 # `pnpm add` writes `catalog:` and one exact version, as Quality asks.
 catalogMode: strict
 savePrefix: ""
 
 catalog:
-  lucide-react: 1.93.0
+  lucide-react: 1.94.0
   "cn": 0.5.2
   "@base-ui/react": 1.9.0
   "@tanstack/react-table": 9.3.1
-  railway: 3.23.1
+  railway: 3.26.0
   "@effect/atom-react": 4.2.1
   "@effect/platform-node": 4.2.1
   "@effect/sql-pg": 4.2.1
