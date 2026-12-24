@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-24
+
+### Breaking
+
+- `definePush` returns `registration` in place of `producerLayer`, `workerLayer` and `worker`. Export it `satisfies AppModule` from any source file, and delete push from your own module's `services` and `workers`, together with your `pushTransportLayer()`. A story puts the `layer` of `pushPhones()` into the app's `replacements`.
+- `pushMigration` is gone, because `registration` makes the tables. In a migration that has run, replace the import with the statements it ran, which are the two `create table` and two `create index` of `pushTables` without `if not exists`. Delete a migration that has not run anywhere.
+
 ## 0.2.10 - 2026-12-24
 
 ### Fixed

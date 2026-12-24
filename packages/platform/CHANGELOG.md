@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.92.0 - 2026-12-24
+
+### Added
+
+- Bring `@shivaedev/photos`, which keeps the photos of an app's people.
+
+### Breaking
+
+- `@shivaedev/contract`: `adapters/sendErrorReport.ts` moved to `sendErrorReport.ts`, and `reportCredential` from `reportCredential.ts` is now `hostCredential` from `hostCredential.ts`. Change the imports.
+- `@shivaedev/push`: `definePush` returns `registration` in place of `producerLayer`, `workerLayer` and `worker`. Export it `satisfies AppModule` from any source file, and delete push from your own module's `services` and `workers`, together with your `pushTransportLayer()`. A story puts the `layer` of `pushPhones()` into the app's `replacements`.
+- `@shivaedev/push`: `pushMigration` is gone, because `registration` makes the tables. In a migration that has run, replace the import with the statements it ran, which are the two `create table` and two `create index` of `pushTables` without `if not exists`. Delete a migration that has not run anywhere.
+
 ## 0.91.0 - 2026-12-24
 
 ### Changed
