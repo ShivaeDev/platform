@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.5 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/react` from 0.89.1 to 0.90.0.
+
 ## 0.20.4 - 2026-12-24
 
 ### Changed
