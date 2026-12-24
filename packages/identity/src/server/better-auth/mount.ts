@@ -1,14 +1,15 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Layer, type Scope } from "effect";
 import { SqlClient } from "effect/sql";
+import { forgetDevices } from "#server/account-data/forgetDevices.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
 import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
-import { disconnectOnNewPassword } from "#server/better-auth/adapters/disconnectOnNewPassword.ts";
 import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
 import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
+import { endAccessOnNewPassword } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
@@ -67,7 +68,12 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const runtime = yield* hookRuntime<R>();
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
-	const reset = disconnectOnNewPassword(preferences, (): Promise<GrantStorage> => auth.$context);
+	const sql = yield* SqlClient.SqlClient;
+	const reset = endAccessOnNewPassword(preferences, {
+		forgetDevices: (userId, signal): Promise<void> =>
+			runtime.runHook(() => forgetDevices(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
+		storage: (): Promise<GrantStorage> => auth.$context,
+	});
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
 	const welcoming = effectHookOptions(announced, guestHooks(declaration, mount.prepareGuest), runtime);
 	const hooked = effectHookOptions(welcoming, mount.databaseHooks, runtime);

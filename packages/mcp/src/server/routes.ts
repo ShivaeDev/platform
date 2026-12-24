@@ -33,9 +33,11 @@ export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			const endpoint = yield* HttpRouter.toHttpEffect(
-				McpServer.layerHttpRequestScoped({
+				McpServer.layerHttp({
 					...options,
-					protocols: [McpProtocol.v2026_07_28],
+					// A subscription is a request that never ends, and it would hold every deploy until the drain gives up.
+					allowSubscriptions: false,
+					protocols: [McpProtocol.v2026_07_28, McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
 					registrations: audienceTools(options.audiences),
 				}),
 			);

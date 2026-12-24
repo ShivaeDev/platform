@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
+import { notifiedPhones } from "#test/app/ownedDataTraits.ts";
 import { allowedList, twoPasswordChangesPerMinute } from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
@@ -69,9 +70,9 @@ app.it(
 );
 
 app.it(
-	"alice, who forgot her password, sets a new one through the link in her email, and each refusal on the way stands at the field it is about",
-	[sendsEmails(), passwordMember("alice")],
-	function* ({ forgotPassword, passwordSignIn, resetsPassword, sentEmails }) {
+	"alice, who forgot her password, sets a new one through the link in her email, which stops the notifications to her phones, and each refusal on the way stands at the field it is about",
+	[sendsEmails(), passwordMember("alice", "bob"), notifiedPhones],
+	function* ({ forgotPassword, ownersIn, passwordSignIn, resetsPassword, sentEmails }) {
 		yield* outcomes([
 			["a link that nobody sent", () => resetsPassword(NEW_PASSWORD), SPENT],
 			["half an address", () => forgotPassword("alice", "alice@"), NO_ADDRESS],
@@ -79,7 +80,9 @@ app.it(
 			["the emails", () => sentEmails(), ["ResetPassword to alice"]],
 			["a short password", () => resetsPassword("short"), TOO_SHORT],
 			["a long password", () => resetsPassword("long".repeat(33)), TOO_LONG],
+			["whose phones get notifications", () => ownersIn("phones"), { phones: ["alice", "bob"] }],
 			["a good password", () => resetsPassword(NEW_PASSWORD), "accepted"],
+			["whose phones get them now", () => ownersIn("phones", "projects"), { phones: ["bob"], projects: ["alice", "bob"] }],
 			["the same link again", () => resetsPassword(NEW_PASSWORD), SPENT],
 			["her sign-in", () => passwordSignIn("alice", { password: NEW_PASSWORD }), "signed in"],
 		]);
@@ -87,9 +90,9 @@ app.it(
 );
 
 app.it(
-	"alice changes her password, which signs out her other devices, and each refusal on the way stands at the field it is about",
-	[passwordMember("alice"), signedIn("bob")],
-	function* ({ changesName, changesPassword, passwordSignIn, storedSessions }) {
+	"alice changes her password, which signs out her other devices and stops the notifications to her phones, and each refusal on the way stands at the field it is about",
+	[passwordMember("alice"), signedIn("bob"), notifiedPhones],
+	function* ({ changesName, changesPassword, ownersIn, passwordSignIn, storedSessions }) {
 		const alice = { cookie: "alice" };
 		yield* passwordSignIn("alice");
 		yield* outcomes([
@@ -98,8 +101,10 @@ app.it(
 			["a short password", () => changesPassword(alice, "short"), TOO_SHORT],
 			["a long password", () => changesPassword(alice, "long".repeat(33)), TOO_LONG],
 			["her sessions so far", () => storedSessions("alice"), ["valid", "valid"]],
+			["whose phones get notifications", () => ownersIn("phones"), { phones: ["alice", "bob"] }],
 			["a good password", () => changesPassword(alice, NEW_PASSWORD), "accepted"],
 			["her sessions now", () => storedSessions("alice"), ["valid"]],
+			["whose phones get them now", () => ownersIn("phones", "projects"), { phones: ["bob"], projects: ["alice", "bob"] }],
 			["the browser that changed it", () => changesName({ cookie: "the browser that changed it" }, "Alice B."), "accepted"],
 			["the device she left behind", () => changesPassword(alice, NEW_PASSWORD), SIGNED_OUT],
 			["her sign-in", () => passwordSignIn("alice", { password: NEW_PASSWORD }), "signed in"],

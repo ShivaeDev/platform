@@ -144,7 +144,7 @@ export const push = storyKit({
 			ownedTables: () =>
 				Effect.gen(function* () {
 					const owned = yield* (yield* RepositoryModels).owned;
-					return owned.map(({ owner, table }) => `${table}.${owner.column}`);
+					return owned.map(({ owner, table }) => `${table}.${owner.column}${owner.device ? " of a device" : ""}`);
 				}).pipe(
 					Effect.provide(
 						Layer.mergeAll(PushDevices.layer, PushAnswers.layer).pipe(Layer.provide(pushCrypto), Layer.provideMerge(collectRepositoryModels)),

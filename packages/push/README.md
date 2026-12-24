@@ -74,7 +74,7 @@ Without them, a worker on your own machine prints each notification in the termi
 
 ## Remember a person's phones
 
-The app sends its registration after a sign-in and whenever it changes. Store it for the signed-in person, and forget it when they sign out:
+The app sends its registration at each start, after a sign-in and whenever it changes. Store it for the signed-in person, and forget it when they sign out:
 
 ```ts
 import { Option, Schema } from "effect";
@@ -103,7 +103,7 @@ export const ForgetPhone = command("forgetPhone", {
 });
 ```
 
-A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
+**A new password removes all of a person's phones**, so a lost phone gets no more of their messages. The phone they keep is back once the app has sent its registration again. A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
 
 ## Answer a button
 

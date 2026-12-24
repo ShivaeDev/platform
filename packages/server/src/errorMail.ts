@@ -16,7 +16,7 @@ function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place
 	const lines = Arr.dedupe(errors.map(({ place, what }) => (place === null ? what : `${place}: ${what}`)));
 	const { host } = new URL(origin);
 	const page = `${origin}/admin/errors`;
-	const opening = `Something failed in ${host} that was not known before:`;
+	const opening = `Something failed in ${host} that is new or had been quiet for a week:`;
 	return {
 		html: `<p>${escaped(opening)}</p>\n<ul>${lines.map((line) => `<li>${escaped(line)}</li>`).join("")}</ul>\n<p><a href="${escaped(page)}">Open the Errors page</a></p>`,
 		subject: errors.length === 1 ? `New error in ${host}` : `${errors.length} new errors in ${host}`,

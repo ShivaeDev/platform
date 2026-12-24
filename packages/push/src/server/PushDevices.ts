@@ -10,7 +10,7 @@ import { DeviceKey, type PushRegistration } from "#wire.ts";
 export class PushDevice extends Model.Class<PushDevice>("PushDevice")({
 	apns: Schema.NullOr(Schema.Literals(["development", "production"])),
 	key: serverOnly(DeviceKey),
-	owner: owner(Schema.String),
+	owner: owner(Schema.String, { device: true }),
 	platform: Schema.Literals(["ios", "android"]),
 	token: Schema.String,
 }) {}
