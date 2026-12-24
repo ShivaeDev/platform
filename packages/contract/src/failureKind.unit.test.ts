@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
 import { expect, it } from "vitest";
 import { Conflict, Forbidden, InternalServerError, NotFound, ServiceUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { failureKind } from "#failureKind.ts";
@@ -16,6 +16,7 @@ it.each([
 	["ServiceUnavailable", new ServiceUnavailable({ message: "Down" }), "framework"],
 	["QueryReadDenied", new QueryReadDenied({ message: "Denied" }), "framework"],
 	["WebSocketRequired", new WebSocketRequired({ message: "Live" }), "framework"],
+	["an answer the page cannot read", Result.getOrThrow(Result.flip(Schema.decodeUnknownResult(Schema.String)(1))), "framework"],
 	["an untagged failure", "Title required", "framework"],
 	["an app-defined rejection", new SubtitleRejected({ message: "Too long" }), "app"],
 ] as const)("classifies %s as a %s failure", (_name, error, kind) => {
