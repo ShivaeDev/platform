@@ -31,10 +31,11 @@ ruleStory.it(
 );
 
 ruleStory.it(
-	"effect/service-folders asks for a service.ts beside operations and declarations, and for a folder of its own for a second service",
+	"effect/service-folders asks for a service.ts beside operations and declarations, a folder of its own for a second service, and nothing of test helpers under the path of a service",
 	[
 		repositoryHas(
 			{ content: "export const send = 1;", path: "src/services/mail/send.ts" },
+			{ content: "export const sentAt = 1;", path: "test-support/services/mail/sentAt.ts" },
 			{ content: `${IMPORT}\n${MAIL}`, path: "src/post/Mail.ts" },
 			{ content: `${IMPORT}\n${MAIL}`, path: "src/shared/service.ts" },
 			{ content: `${IMPORT}\nexport const Other = service({ id: "app/Other" });`, path: "src/shared/Other.ts" },

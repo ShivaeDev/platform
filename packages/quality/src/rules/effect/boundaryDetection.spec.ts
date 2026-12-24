@@ -45,6 +45,13 @@ export const reads = [
 
 check(input); // reported: throwing helper call (check)
 check(input); // reported: throwing helper call (check)
+export const tried = [
+	Effect.try(() => fail()),
+	E.try({ catch: String, try: () => check(input) }),
+	E.try({ catch: () => fail(), try: () => 1 }), // reported: throwing helper call (fail)
+	E.try({ catch: String, try: () => read("file", "utf8") }), // reported: synchronous IO (node:fs.readFileSync)
+	disk.try(() => fail()), // reported: throwing helper call (fail)
+];
 
 type Load = () => Promise<string>;
 export const awaited = (promised: Promise<string>) => promised; // reported: Promise-typed parameter (promised)

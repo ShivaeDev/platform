@@ -19,7 +19,8 @@ import type { Finding, RuleInputs } from "#rule.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 import { DEFINE_SERVICE, directServiceDefinitions } from "#serviceAssemblySyntax.ts";
 
-const SERVICE_FOLDER = /^(?<folder>(?:.*\/)?services\/[^/]+)\//u;
+// A folder of test helpers may mirror the path of the service it helps to test.
+const SERVICE_FOLDER = /^(?!(?:.*\/)?test-support\/)(?<folder>(?:.*\/)?services\/[^/]+)\//u;
 
 function runtimeReexport(node: Statement): boolean {
 	if (!isExportDeclaration(node) || node.isTypeOnly) {

@@ -108,7 +108,10 @@
 				"noDistractingElements": "error",
 				"noHeaderScope": "error",
 				"noInteractiveElementToNoninteractiveRole": { "fix": "none", "level": "error" },
-				"noLabelWithoutControl": "error",
+				"noLabelWithoutControl": {
+					"level": "error",
+					"options": { "inputComponents": ["Checkbox", "Input", "RadioGroupItem", "Switch", "Textarea"] }
+				},
 				"noNoninteractiveElementInteractions": "error",
 				"noNoninteractiveElementToInteractiveRole": { "fix": "none", "level": "error" },
 				"noNoninteractiveTabindex": { "fix": "none", "level": "error" },
@@ -663,8 +666,7 @@
 				"useThrowOnlyError": "error",
 				"useTrimStartEnd": "error",
 				"useUnicodeRegex": { "fix": "none", "level": "error" },
-				"useUnifiedTypeSignatures": "error",
-				"useVarsOnTop": "error"
+				"useUnifiedTypeSignatures": "error"
 			},
 			"suspicious": {
 				"noAlert": "error",

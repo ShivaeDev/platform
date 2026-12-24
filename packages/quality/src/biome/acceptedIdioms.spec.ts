@@ -7,6 +7,9 @@ const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
 const TITLE = "lint/nursery/useValidTestTitle";
 const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
 const INCREMENT = "lint/style/noIncrementDecrement";
+const BRACES = "lint/style/useConsistentCurlyBraces";
+const LABEL = "lint/a11y/noLabelWithoutControl";
+const VAR = "lint/suspicious/noVar";
 const HTML = "lint/security/noDangerouslySetInnerHtml";
 
 const SHADOWING = [
@@ -49,6 +52,41 @@ const COUNTING = {
 	path: "src/counted.ts",
 };
 
+const MARKUP = {
+	content: [
+		"export const Legend = ({ from, to }: { from: string; to: string }) => (",
+		"\t<p>",
+		"\t\t<b>{from}</b>",
+		'\t\t{" → "}',
+		"\t\t<b>{to}</b>",
+		'\t\t{"content/**/*.json"}',
+		"\t</p>",
+		");",
+		"",
+	].join("\n"),
+	path: "src/Legend.tsx",
+};
+
+const LABELS = {
+	content: [
+		'import { Checkbox } from "./checkbox.tsx";',
+		"export const Option = ({ checked }: { checked: boolean }) => (",
+		"\t<label>",
+		"\t\t<Checkbox checked={checked} />",
+		"\t\tOn",
+		"\t</label>",
+		");",
+		"export const Unbound = () => <label>On</label>;",
+		"",
+	].join("\n"),
+	path: "src/Option.tsx",
+};
+
+const AMBIENT = {
+	content: "declare global {\n\tvar measured: number | undefined;\n}\nexport function measure() {\n\tvar next = 1;\n\treturn next;\n}\n",
+	path: "src/measured.ts",
+};
+
 const HELPERS = ["describe", "it", "test"].map(helperNamed);
 const WRONG_TITLES = ["src/titles.spec.ts", "src/titles.test.ts", "src/test-support/titles.ts"].map(invalidTestTitle);
 
@@ -61,6 +99,9 @@ biomeStory.it(
 			...SHADOWING,
 			RETITLE,
 			COUNTING,
+			MARKUP,
+			LABELS,
+			AMBIENT,
 			...HELPERS,
 			...WRONG_TITLES,
 			{
@@ -87,6 +128,9 @@ biomeStory.it(
 			...HELPERS.map(({ path }) => [`a function of the application in ${path}`, () => linesOf(TITLE, path), []] as const),
 			...WRONG_TITLES.map(({ path }) => [`a number as the title of a test in ${path}`, () => linesOf(TITLE, path), [3]] as const),
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
+			["braces that keep a space, and braces around a plain string", () => linesOf(BRACES, MARKUP.path), [6]],
+			["a label around a checkbox component, and one around nothing", () => linesOf(LABEL, LABELS.path), [8]],
+			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
 			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],
 			["HTML from anywhere else", () => linesOf(HTML, "src/Undeclared.tsx"), [1]],
 		]);

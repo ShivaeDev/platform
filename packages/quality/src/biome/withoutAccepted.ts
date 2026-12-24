@@ -6,6 +6,8 @@ import { toolContractDefaults } from "#biome/toolContractDefaults.ts";
 import { Compiler } from "#compiler/service.ts";
 
 const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
+const BRACES = "lint/style/useConsistentCurlyBraces";
+const SPACED = /^\{["'] | ["']\}$/u;
 
 // Effect names these root modules after the globals they extend, and its own docs import them unaliased.
 const EFFECT_GLOBALS: ReadonlySet<string> = new Set(["Array", "BigInt", "Boolean", "Function", "Number", "RegExp", "String", "Symbol"]);
@@ -45,12 +47,36 @@ const importedGlobals = Effect.fn("Biome.importedGlobals")(function* (root: stri
 	return new Set([...trees].flatMap(([{ path }, tree]) => effectGlobals(path, tree)));
 });
 
+// JSX drops a space beside a line break, so `{" · "}` keeps its braces.
+const spacedTexts = Effect.fn("Biome.spacedTexts")(function* (root: string, diagnostics: readonly Diagnostic[]) {
+	const files = yield* FileSystem.FileSystem;
+	const kept = yield* Effect.forEach(diagnostics, (diagnostic) => {
+		const { end, path, start } = diagnostic.location;
+		if (diagnostic.category !== BRACES || path === undefined || start === undefined || start.line !== end?.line) {
+			return Effect.succeed([]);
+		}
+		return Effect.map(files.readFileString(resolve(root, path)), (text) => {
+			const braces = text.split("\n")[start.line - 1]?.slice((start.column ?? 1) - 1, (end.column ?? 1) - 1) ?? "";
+			return SPACED.test(braces) ? [diagnostic] : [];
+		});
+	});
+	return new Set(kept.flat());
+});
+
 export const withoutAccepted = Effect.fn("Biome.withoutAccepted")(function* (root: string, diagnostics: readonly Diagnostic[]) {
 	const toolDefaults = yield* toolContractDefaults(root, diagnostics);
 	const globals = yield* importedGlobals(root, diagnostics);
-	return diagnostics.filter(({ category, location: { path, start } }) => {
+	const spaced = yield* spacedTexts(root, diagnostics);
+	return diagnostics.filter((diagnostic) => {
+		const {
+			category,
+			location: { path, start },
+		} = diagnostic;
 		if (path === undefined) {
 			return true;
+		}
+		if (spaced.has(diagnostic)) {
+			return false;
 		}
 		if (category === "lint/style/noDefaultExport") {
 			return !toolDefaults.has(resolve(root, path));

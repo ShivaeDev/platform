@@ -9,13 +9,15 @@ export function exportFits(name: string, stem: string, folders: readonly string[
 	if (!(CAMEL.test(stem) || PASCAL.test(stem)) || isUpper(stem) !== isUpper(name)) {
 		return false;
 	}
-	const named = wordsOf(name);
 	const filed = wordsOf(stem);
-	for (let start = 0; start + filed.length <= named.length; start += 1) {
-		const matches = filed.every((word, offset) => word === named[start + offset]);
-		if (matches && restIsFolders([...named.slice(0, start), ...named.slice(start + filed.length)], folders)) {
-			return true;
+	const rest: string[] = [];
+	let found = 0;
+	for (const word of wordsOf(name)) {
+		if (word === filed[found]) {
+			found += 1;
+		} else {
+			rest.push(word);
 		}
 	}
-	return false;
+	return found === filed.length && restIsFolders(rest, folders);
 }
