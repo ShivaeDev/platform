@@ -99,7 +99,7 @@ export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, tem
 			props: {
 				children: [
 					{ props: { children: { props: { children: styles }, type: "style" } }, type: "head" },
-					{ props: { children: content, style: { display: "flex", flexGrow: 1, fontSynthesisWeight: "auto" } }, type: "body" },
+					{ props: { children: content, style: { display: "flex", flexGrow: 1, fontSynthesisWeight: "auto", margin: 0 } }, type: "body" },
 				],
 				className: theme,
 				style: { display: "flex", height: "100%", width: "100%" },
