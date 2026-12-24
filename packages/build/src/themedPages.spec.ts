@@ -7,7 +7,7 @@ const TURNS_BEFORE_THE_FIRST_PAINT = expect.stringMatching(/<head>.*<script>[^<]
 
 project.it(
 	"every page of an app whose index.html names a theme turns light or dark before its first paint",
-	[marketingPages("https://example.com/app")],
+	[marketingPages()],
 	function* ({ browserOpensThePage, builds, edits, generatedFile, prerendered, startsTheDevServer }) {
 		yield* outcomes([
 			["the build without a theme", () => builds(), "built"],

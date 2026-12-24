@@ -35,6 +35,40 @@ export const websiteVariants = {
 		createRoute({ beforeLoad: () => undefined, component: Plain, getParentRoute: () => root, path: "/trial", staticData: PUBLIC }),
 	]),
 	"a page with a parameter": site((root) => [createRoute({ component: Plain, getParentRoute: () => root, path: "/blog/$slug", staticData: PUBLIC })]),
+	"a page with its own words and picture": site((root) => [
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "Prices" }, { content: "Free for a year", property: "og:title" }] }),
+			path: "/prices",
+			staticData: PUBLIC,
+		}),
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ content: "https://images.example.com/team.png", property: "og:image" }] }),
+			path: "/team",
+			staticData: PUBLIC,
+		}),
+	]),
+	"an invitation": site((root) => [
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "You are invited" }] }),
+			path: "/join/$code",
+			staticData: { invitation: true, signedIn: true },
+		}),
+	]),
+	"an invitation that shows its code": site((root) => [
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			head: ({ params }) => ({ meta: [{ title: `Invitation ${String(params.code)}` }] }),
+			path: "/join/$code",
+			staticData: { invitation: true },
+		}),
+	]),
 	"no marketing page": site((root) => [
 		createRoute({ component: Plain, getParentRoute: () => root, path: "/notes", staticData: { signedIn: true } }),
 	]),

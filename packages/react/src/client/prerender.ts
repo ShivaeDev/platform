@@ -1,11 +1,10 @@
 import { RegistryContext } from "@effect/atom-react";
-import { type AnyRouteMatch, createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
+import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, type ReactElement, Suspense } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { type ComponentType, createElement, Suspense } from "react";
 import { routerLoad } from "#client/adapters/routerLoad.ts";
 import { staticMarkup } from "#client/adapters/staticMarkup.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
@@ -14,66 +13,31 @@ import { marketingPages } from "#client/marketingPages.ts";
 import type { ClientModule, RegisteredAuth } from "#client/module.ts";
 import { offlineProtocol } from "#client/offlineProtocol.ts";
 import { PrerenderFailure } from "#client/PrerenderFailure.ts";
+import { type PrerenderedPage, pageHead } from "#client/pageHead.ts";
+import { prerenderInvitation } from "#client/prerenderInvitation.ts";
 import { SessionApp, type SessionAppProps } from "#client/SessionApp.ts";
+import type { SharePictureProps } from "#client/SharedWords.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 
-export interface PrerenderedPage {
-	readonly body: string;
-	readonly head: string;
-	readonly path: string;
-}
-
 export interface PrerenderRouting extends SessionRouting {
 	readonly auth: RegisteredAuth;
-	readonly image?: string | undefined;
+	readonly picture?: ComponentType<SharePictureProps> | undefined;
 }
 
 const UNANSWERED: SessionAppProps["session"] = { atom: Atom.make(AsyncResult.initial<null, unknown>(true)), refresh: Effect.never };
-
-type Meta = NonNullable<NonNullable<AnyRouteMatch["meta"]>[number]>;
-
-function headElement(meta: Meta, index: number): ReactElement | undefined {
-	if ("title" in meta && typeof meta.title === "string") {
-		return createElement("title", { key: index }, meta.title);
-	}
-	const attributes = Object.fromEntries(Object.entries(meta).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-	return Object.keys(attributes).length === 0 ? undefined : createElement("meta", { ...attributes, key: index });
-}
 
 function routerAt(app: ClientApp, routing: PrerenderRouting, history: RouterHistory) {
 	return signedOutRouter(app, { ...routing, history }, AtomRegistry.make());
 }
 
-function attributeOf(meta: Meta, name: string): unknown {
-	return Object.entries(meta).find(([key]) => key === name)?.[1];
-}
-
-function contentNamed(metas: readonly Meta[], key: "name" | "property", value: string): unknown {
-	const found = metas.findLast((meta) => attributeOf(meta, key) === value);
-	return found === undefined ? undefined : attributeOf(found, "content");
-}
-
-function openGraph(metas: readonly Meta[], image: string | undefined): readonly Meta[] {
-	const derived = [
-		["og:title", metas.map((meta) => attributeOf(meta, "title")).findLast((title) => typeof title === "string")],
-		["og:description", contentNamed(metas, "name", "description")],
-		["og:image", image],
-	] as const;
-	return derived.flatMap(([property, content]) =>
-		typeof content === "string" && contentNamed(metas, "property", property) === undefined ? [{ content, property }] : [],
-	);
-}
-
 const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = routerAt(app, routing, createMemoryHistory({ initialEntries: [path] }));
 	yield* routerLoad(path, router);
-	const metas = router.stores.matches
-		.get()
-		.flatMap((match) => match.meta ?? [])
-		.filter((meta) => meta !== undefined);
-	const elements = [...metas, ...openGraph(metas, routing.image)].flatMap((meta, index) => headElement(meta, index) ?? []);
-	return elements.length === 0 ? "" : renderToStaticMarkup(createElement("head", null, elements)).replace(/^<head>|<\/head>$/gu, "");
+	return pageHead(
+		router.stores.matches.get().flatMap((match) => match.meta ?? []),
+		routing.picture,
+	);
 });
 
 const prerenderPage = Effect.fn("React.prerenderPage")(function* (
@@ -111,10 +75,10 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 	if (Option.isSome(crash)) {
 		return yield* new PrerenderFailure({ message: `the marketing page ${path} shows a query that crashed: ${crash.value}` });
 	}
-	return { body, head: yield* prerenderHead(path, app, routing), path } satisfies PrerenderedPage;
+	return { body, ...(yield* prerenderHead(path, app, routing)), path } satisfies PrerenderedPage;
 });
 
-// Renders every route marked `staticData: { marketing: true }` the way SessionApp renders it while the session check runs, with no session and a client that makes no requests.
+// Renders every route marked `staticData: { marketing: true }` the way SessionApp renders it while the session check runs, with no session and a client that makes no requests, and the preview of every route marked `invitation: true`.
 export const prerenderPages = Effect.fn("React.prerenderPages")(function* (modules: readonly ClientModule[], routing: PrerenderRouting) {
 	const requests = { count: 0 };
 	const app = clientApp(modules, {
@@ -127,15 +91,11 @@ export const prerenderPages = Effect.fn("React.prerenderPages")(function* (modul
 		catch: (cause) => new PrerenderFailure({ message: cause instanceof Error ? cause.message : String(cause) }),
 		try: () => routerAt(app, routing, createMemoryHistory({ initialEntries: ["/"] })),
 	});
-	const { image } = routing;
-	if (image !== undefined && !/^(?:\/(?!\/)|https?:\/\/)/u.test(image)) {
-		return yield* new PrerenderFailure({
-			message: `the preview image ${image} is neither a path from the site's root, such as /social.png, nor an http or https address`,
-		});
-	}
-	const { paths, refusals } = marketingPages(router);
+	const { invitations, paths, refusals } = marketingPages(router);
 	if (refusals.length > 0) {
 		return yield* new PrerenderFailure({ message: refusals.join("\n") });
 	}
-	return yield* Effect.forEach(paths, (path) => prerenderPage(path, app, routing, requests));
+	const previews = yield* Effect.forEach(invitations, (invitation) => prerenderInvitation(invitation, routing.picture));
+	const pages: readonly PrerenderedPage[] = [...(yield* Effect.forEach(paths, (path) => prerenderPage(path, app, routing, requests))), ...previews];
+	return pages;
 });

@@ -9,6 +9,7 @@ import type { sessionRoot } from "#client/sessionRoot.ts";
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
+		readonly invitation?: true;
 		readonly marketing?: true;
 		readonly title?: string;
 	}

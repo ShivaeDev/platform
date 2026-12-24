@@ -1,14 +1,23 @@
 import { Data, Effect, FileSystem, Option, Path, Schema } from "effect";
-import { HttpServerRequest } from "effect/http";
+import { HttpBody, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
-const Manifest = Schema.fromJsonString(Schema.Struct({ pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String })) }));
+const Manifest = Schema.fromJsonString(
+	Schema.Struct({ origin: Schema.String, pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String })) }),
+);
 
 export class PrerenderedManifestInvalid extends Data.TaggedError("PrerenderedManifestInvalid")<{ readonly message: string }> {}
 
 export const PRERENDERED = "/prerendered/";
+export const PICTURES = `${PRERENDERED}assets/`;
 
-// The build writes the marketing pages and their manifest under prerendered/; a root without one serves the app shell everywhere.
+function addressesOf(path: string): RegExp {
+	const segments = path.split("/").map((segment) => (segment.includes("$") ? "[^/]+" : RegExp.escape(segment)));
+	return new RegExp(`^${segments.join("/")}$`, "u");
+}
+
+// The build writes the marketing pages, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
 export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -20,12 +29,24 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 		Effect.mapError((error) => new PrerenderedManifestInvalid({ message: `${manifest}: ${error.message}` })),
 	);
 	if (Option.isNone(read)) {
-		return new Map<string, string>();
+		return [];
 	}
-	const { pages } = yield* Schema.decodeUnknownEffect(Manifest)(read.value).pipe(
+	const { origin: placeholder, pages } = yield* Schema.decodeUnknownEffect(Manifest)(read.value).pipe(
 		Effect.mapError((error) => new PrerenderedManifestInvalid({ message: `${manifest} is not the manifest the build writes: ${error.message}` })),
 	);
-	return new Map(pages.map((page) => [page.path, path.join(folder, page.file)]));
+	const { origin } = yield* publicOrigin;
+	return yield* Effect.forEach(pages, (page) =>
+		Effect.gen(function* () {
+			const file = path.join(folder, page.file);
+			const written = yield* HttpServerResponse.file(file);
+			const type = written.headers["content-type"] ?? "text/html";
+			const text = (yield* fs.readFileString(file)).replaceAll(placeholder, origin);
+			return {
+				addresses: addressesOf(page.path),
+				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
+			};
+		}),
+	);
 });
 
 // `/` is the marketing home to a visitor without a session and the app to one with a session. A visitor without cookies has none.

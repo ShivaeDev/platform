@@ -1,11 +1,13 @@
 const TITLE = /<title\b[^>]*>(?<text>[\s\S]*?)<\/title>/iu;
 const DESCRIPTION = /<meta\b(?=[^>]*\bname=(?<quote>["'])description\k<quote>)[^>]*>/iu;
 const CONTENT = /\bcontent=(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/iu;
-const IMAGE = /<meta\b(?=[^>]*\bproperty="og:image")[^>]*>/giu;
-const IMAGE_PATH = /\bcontent="(?<path>\/(?!\/)[^"]*)"/u;
 
-function attribute(raw: string): string {
+function quoted(raw: string): string {
 	return raw.replaceAll('"', "&quot;");
+}
+
+function plain(markup: string): string {
+	return markup.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 }
 
 function contentOf(meta: string): string {
@@ -20,7 +22,7 @@ function replaced(templateHead: string, pageHead: string, tag: RegExp, value: (f
 		return { pageHead, templateHead };
 	}
 	const found = tag.exec(templateHead);
-	const recorded = ` data-default="${attribute(found === null ? "" : value(found))}"`;
+	const recorded = ` data-default="${quoted(found === null ? "" : value(found))}"`;
 	const marked = own[0].replace(/^<(?:title|meta)\b/iu, (opening) => `${opening}${recorded}`);
 	return {
 		pageHead: `${pageHead.slice(0, own.index)}${marked}${pageHead.slice(own.index + own[0].length)}`,
@@ -28,19 +30,16 @@ function replaced(templateHead: string, pageHead: string, tag: RegExp, value: (f
 	};
 }
 
-export function namesImagePath(pageHead: string): boolean {
-	return [...pageHead.matchAll(IMAGE)].some(([meta]) => IMAGE_PATH.test(meta));
+export function prerenderedHead(templateHead: string, pageHead: string) {
+	const titled = replaced(templateHead, pageHead, TITLE, (found) => found.groups?.text ?? "");
+	return replaced(titled.templateHead, titled.pageHead, DESCRIPTION, (found) => contentOf(found[0]));
 }
 
-// A link preview fetches its image from wherever the page was shared, so a path becomes an address under the app's origin.
-export function prerenderedHead(templateHead: string, pageHead: string, origin: string | undefined) {
-	const titled = replaced(templateHead, pageHead, TITLE, (found) => found.groups?.text ?? "");
-	const described = replaced(titled.templateHead, titled.pageHead, DESCRIPTION, (found) => contentOf(found[0]));
-	const addressed =
-		origin === undefined
-			? described.pageHead
-			: described.pageHead.replace(IMAGE, (meta) =>
-					meta.replace(IMAGE_PATH, (_content, path: string) => `content="${attribute(new URL(path, origin).href)}"`),
-				);
-	return { pageHead: addressed, templateHead: described.templateHead };
+// What index.html says about the whole app, for a page that says nothing itself.
+export function templateWords(template: string) {
+	const description = DESCRIPTION.exec(template);
+	return {
+		description: description === null ? undefined : plain(contentOf(description[0])),
+		name: plain(TITLE.exec(template)?.groups?.text ?? "").trim(),
+	};
 }

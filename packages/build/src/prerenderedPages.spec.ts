@@ -1,15 +1,25 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
 
 project.it(
-	"vite build writes each marketing page as a page of its own that the browser hydrates, with its title and preview image, and lists the pages for the server and the service worker",
-	[marketingPages("https://example.com/app")],
-	function* ({ builds, prerendered, prerenderedPaths }) {
+	"vite build writes each marketing page as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the pages for the server, the service worker and search engines",
+	[marketingPages()],
+	function* ({ builds, pictureSize, prerendered, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
 
 		const pages = yield* prerendered();
-		expect(Object.keys(pages)).toStrictEqual(["about.html", "index.html", "manifest.json"]);
+		const pictures = Object.keys(pages).filter((file) => file.endsWith(".png"));
+		expect(Object.keys(pages)).toStrictEqual([
+			"about.html",
+			...pictures,
+			"index.html",
+			"join/$code.html",
+			"manifest.json",
+			"robots.txt",
+			"sitemap.xml",
+		]);
 		yield* outcomes([
 			[
 				"the welcome page's root",
@@ -24,15 +34,45 @@ project.it(
 				expect.stringMatching(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js">/u),
 			],
 			["the welcome page's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
-			[
-				"the welcome page's image",
-				pages["index.html"],
-				expect.stringContaining('<meta content="https://example.com/social.png" property="og:image"/>'),
-			],
+			["the pictures", () => Effect.forEach(pictures, pictureSize), pictures.map(() => ({ height: 630, type: "PNG", width: 1200 }))],
+			["one picture for each page and the invitation", pictures.length, 3],
 			["the about page's title", pages["about.html"], expect.stringContaining('<title data-default="Tally">About Tally</title>')],
+			[
+				"the about page's address and picture",
+				pages["about.html"],
+				expect.stringMatching(
+					/<link href="%PUBLIC_ORIGIN%\/about" rel="canonical"\/>.*<meta content="%PUBLIC_ORIGIN%\/prerendered\/assets\/share-[a-f0-9]{12}\.png" property="og:image"\/>/u,
+				),
+			],
+			["the invitation opens the app", pages["join/$code.html"], expect.stringContaining('<div id="root"><div class="boot-outline">')],
+			[
+				"the invitation in a search",
+				pages["join/$code.html"],
+				expect.stringMatching(/<title data-default="Tally">You are invited<\/title>.*<meta content="noindex" name="robots"\/>/u),
+			],
+			[
+				"the pages for search engines",
+				pages["sitemap.xml"],
+				expect.stringMatching(/<loc>%PUBLIC_ORIGIN%\/<\/loc><\/url>\s*<url><loc>%PUBLIC_ORIGIN%\/about<\/loc><\/url>\s*<\/urlset>/u),
+			],
+			["where they find that list", pages["robots.txt"], expect.stringContaining("Sitemap: %PUBLIC_ORIGIN%/sitemap.xml")],
 			["the manifest", pages["manifest.json"], expect.stringContaining('"about.html"')],
 			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
 		]);
+	},
+);
+
+project.it(
+	"an application that designs no picture still gets one, and a picture that cannot be drawn stops the build with the page's address",
+	[marketingPages()],
+	function* ({ builds, edits, pictureSize, prerendered }) {
+		yield* edits("src/client/prerender.ts", "picture: SharePicture, ", "");
+		expect(yield* builds()).toBe("built");
+		const pictures = Object.keys(yield* prerendered()).filter((file) => file.endsWith(".png"));
+		expect(yield* Effect.forEach(pictures, pictureSize)).toContainEqual({ height: 630, type: "PNG", width: 1200 });
+
+		yield* edits("src/client/prerender.ts", "prerenderPages([marketing], {", "prerenderPages([marketing], { picture: () => missing.mark,");
+		expect(yield* builds()).toStrictEqual({ failed: expect.stringContaining("the share picture of / could not be drawn: missing is not defined") });
 	},
 );
 
@@ -44,7 +84,7 @@ project.it("vite build fails with the route and the rule when a marketing page h
 
 project.it(
 	"vite build prerenders nothing for an installed app, whose phone opens index.html, nor for an application without src/client/prerender.ts",
-	[marketingPages("https://example.com/app")],
+	[marketingPages()],
 	function* ({ builds, prerendered, prerenderedPaths, removes }) {
 		yield* outcomes([
 			["the installed app's build", () => builds("native"), "built"],
@@ -60,15 +100,3 @@ project.it(
 		]);
 	},
 );
-
-project.it("a deployment without PUBLIC_URL refuses a page only when it names its preview image by a path", [], function* ({ deploymentWritesPage }) {
-	yield* outcomes([
-		["no image", () => deploymentWritesPage(), "written"],
-		["an image with its whole address", () => deploymentWritesPage("https://images.example.com/social.png"), "written"],
-		[
-			"an image by its path",
-			() => deploymentWritesPage("/social.png"),
-			"refused: src/client/prerender.ts names a preview image by its path, which the build addresses from PUBLIC_URL; set PUBLIC_URL to the app's URL",
-		],
-	]);
-});

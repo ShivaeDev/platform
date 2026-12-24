@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpPlatform, HttpServerError, HttpServerRequest, HttpServerRespondable, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
-import { PRERENDERED, prerenderedPages, servesMarketingHome } from "#prerenderedPages.ts";
+import { PICTURES, PRERENDERED, prerenderedPages, servesMarketingHome } from "#prerenderedPages.ts";
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;
@@ -30,17 +30,14 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const pathname = new URL(request.url, "http://localhost").pathname;
-		if (pathname.startsWith(PRERENDERED)) {
+		if (pathname.startsWith(PRERENDERED) && !pathname.startsWith(PICTURES)) {
 			return HttpServerResponse.empty({ status: 404 });
 		}
-		const page = pages.get(pathname);
+		const page = pages.find(({ addresses }) => addresses.test(pathname));
 		if (page === undefined || (pathname === "/" && !(yield* servesMarketingHome()))) {
 			const response = yield* staticFile;
-			return pathname === "/" && pages.has("/") ? HttpServerResponse.setHeader(response, "vary", "Cookie") : response;
+			return pathname === "/" && page !== undefined ? HttpServerResponse.setHeader(response, "vary", "Cookie") : response;
 		}
-		const response = yield* HttpServerResponse.file(page, { contentType: "text/html; charset=utf-8" }).pipe(
-			Effect.mapError((cause) => new HttpServerError.HttpServerError({ reason: new HttpServerError.InternalError({ cause, request }) })),
-		);
-		return HttpServerResponse.setHeaders(response, pageHeaders(pathname));
+		return HttpServerResponse.setHeaders(page.response, pageHeaders(pathname));
 	}).pipe(Effect.catch(HttpServerRespondable.toResponse));
 });
