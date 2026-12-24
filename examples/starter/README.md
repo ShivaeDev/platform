@@ -119,7 +119,7 @@ To add an adoption proof, add one folder under [`script/starter-published/adopti
 
 ### Transactional email
 
-The web process enqueues identity's auth emails on `email.auth-emails` through `@shivaedev/email`. Run the worker to deliver them. The worker logs rendered messages under `NODE_ENV=development` or `test`; in a deployment, which is any other `NODE_ENV` or none, set `RESEND_API_KEY` and `EMAIL_FROM` on the worker to send through Resend. Deployed startup fails with a typed configuration error naming either missing variable. Set `PUBLIC_URL` on web to the public app URL; web uses it to build the links before queueing, and a deployed web process without it fails at startup with a configuration error naming it. `.railway/railway.ts` supplies the worker's `RESEND_API_KEY` and `EMAIL_FROM` through shared variables. Create those shared values before the first plan/apply.
+The web process enqueues identity's auth emails on `email.auth-emails` through `@shivaedev/email`. Run the worker to deliver them. The worker logs rendered messages under `NODE_ENV=development` or `test`; in a deployment, which is any other `NODE_ENV` or none, set `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL` on the worker to send through Resend. Set `PUBLIC_URL` on web too: both processes build links with it. Deployed startup fails with a typed configuration error naming a missing variable. `.railway/railway.ts` supplies the worker's `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL` through shared variables. Create those shared values before the first plan/apply.
 
 `src/client/passwordReset.dom.spec.ts` and `src/client/signUp.dom.spec.ts` read the email from the email package's fake Resend inbox and follow its link.
 
