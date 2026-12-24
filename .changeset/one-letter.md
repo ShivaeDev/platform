@@ -3,6 +3,7 @@
 "@shivaedev/feedback": minor
 "@shivaedev/server": patch
 "@shivaedev/test-kits": patch
+"@shivaedev/create-app": patch
 ---
 
 ### Breaking
@@ -22,3 +23,7 @@
 - `@shivaedev/feedback`: The feedback mail is written by the same letter as every other mail.
 - `@shivaedev/server`: The error mail is written by the same letter as every other mail. Its list has dashes in place of bullets.
 - `@shivaedev/test-kits`: The email inbox shows the `replyTo` of a received email.
+
+### Fixed
+
+- `@shivaedev/create-app`: The worker of a new app on Railway gets `PUBLIC_URL`, so its error and feedback mails can link to the app.
