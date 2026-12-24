@@ -80,6 +80,8 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		defaultErrorComponent: RouteLoadFailure,
 		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
+		// On "viewport" every row of a long list would open its page's query, wanted or not.
+		defaultPreload: "intent",
 		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
 		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,

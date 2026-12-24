@@ -329,7 +329,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
