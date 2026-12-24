@@ -1,6 +1,6 @@
 import { Result, Schema } from "effect";
-import { prerenderedHead } from "#prerenderedHead.ts";
-import { ORIGIN, shareTags } from "#shareTags.ts";
+import { prerenderedHead, templateWords } from "#prerenderedHead.ts";
+import { ORIGIN, pictureTags, shareTags, wordTags } from "#shareTags.ts";
 
 export const RenderedPage = Schema.Struct({
 	body: Schema.optional(Schema.String),
@@ -20,7 +20,7 @@ export type RenderedPage = typeof RenderedPage.Type;
 export interface PrerenderedDocument {
 	readonly file: string;
 	readonly html: string;
-	readonly kind: RenderedPage["kind"];
+	readonly kind: RenderedPage["kind"] | "app";
 	readonly path: string;
 }
 
@@ -41,7 +41,6 @@ export function fileOf(path: string): string {
 	return path === "/" ? "index.html" : `${path.slice(1)}.html`;
 }
 
-// The root element's own closing tag is the first </div> that closes as many divs as opened after it.
 function rootContentEnd(html: string, start: number): number | undefined {
 	let depth = 1;
 	DIV_TAG.lastIndex = start;
@@ -52,6 +51,24 @@ function rootContentEnd(html: string, start: number): number | undefined {
 		}
 	}
 	return undefined;
+}
+
+function addressed(picture: PagePicture) {
+	return { ...picture, address: `/${PRERENDERED_FOLDER}/${picture.file}` };
+}
+
+export function withTags(template: string, tags: string): string {
+	return template.replace(HEAD_END, (end) => `${tags}${end}`);
+}
+
+// Every address without a page of its own gets this one, so it says only what index.html says about the whole app.
+export function appDocument(template: string, picture: PagePicture): PrerenderedDocument {
+	return {
+		file: "app.html",
+		html: withTags(template, `${wordTags(templateWords(template))}${pictureTags(addressed(picture))}`),
+		kind: "app",
+		path: "*",
+	};
 }
 
 // The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element. An invitation that opens without a session has none, because the app itself starts there.
@@ -70,7 +87,7 @@ export function prerenderedDocument(template: string, page: RenderedPage, pictur
 		return Result.fail("index.html has no </head> before its root element; the prerendered pages put their title and meta tags there");
 	}
 	const head = prerenderedHead(template.slice(0, headEnd.index), page.head);
-	const tags = shareTags(page, picture === undefined ? undefined : { ...picture, address: `/${PRERENDERED_FOLDER}/${picture.file}` });
+	const tags = shareTags(page, picture === undefined ? undefined : addressed(picture));
 	const root =
 		page.body === undefined ? template.slice(opening.index) : `${opening[0].replace(/>$/u, " data-prerendered>")}${page.body}${template.slice(end)}`;
 	const html = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;

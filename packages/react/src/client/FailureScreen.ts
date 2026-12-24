@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { type CSSProperties, createElement, type ReactNode } from "react";
 import type { FailureLayout } from "#client/QueryView.ts";
 
@@ -63,5 +64,11 @@ export function FailureScreen({ action, heading, message, retry, retrying }: Omi
 }
 
 export function NotFoundScreen(): ReactNode {
-	return createElement("div", { style: page }, createElement("p", { style: text }, "Not Found"));
+	return createElement(
+		"div",
+		{ style: page },
+		createElement("h1", { style: title }, "Page not found"),
+		createElement("p", { style: text }, "The address may be old or incomplete."),
+		createElement(Link, { style: { ...button, textDecoration: "none" }, to: "/" }, "Go to the start page"),
+	);
 }

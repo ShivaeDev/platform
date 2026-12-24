@@ -5,7 +5,9 @@ import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 const Manifest = Schema.fromJsonString(
 	Schema.Struct({
 		origin: Schema.String,
-		pages: Schema.Array(Schema.Struct({ file: Schema.String, kind: Schema.Literals(["invitation", "marketing", "signedOut"]), path: Schema.String })),
+		pages: Schema.Array(
+			Schema.Struct({ file: Schema.String, kind: Schema.Literals(["app", "invitation", "marketing", "signedOut"]), path: Schema.String }),
+		),
 	}),
 );
 
@@ -19,7 +21,7 @@ function addressesOf(path: string): RegExp {
 	return new RegExp(`^${segments.join("/")}$`, "u");
 }
 
-// The build writes the marketing pages, the pages for visitors, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
+// The build writes the marketing pages, the pages for visitors, the previews of invitations, the app's own page with its preview, the files for search engines and their manifest under prerendered/; a root without one serves index.html everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
 export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -47,13 +49,13 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 				addresses: addressesOf(page.path),
 				kind: page.kind,
 				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
-				visitors: page.kind !== "marketing" || page.path === "/",
+				visitors: page.kind === "invitation" || page.kind === "signedOut" || page.path === "/",
 			};
 		}),
 	);
 });
 
 // The build renders a page such as a password reset without the code in its address, so a page with anything but the way back in its search is left to the app.
-export function builtFor({ kind }: { readonly kind: "invitation" | "marketing" | "signedOut" }, search: URLSearchParams): boolean {
+export function builtFor({ kind }: { readonly kind: string }, search: URLSearchParams): boolean {
 	return kind !== "signedOut" || [...search.keys()].every((name) => name === "returnTo");
 }

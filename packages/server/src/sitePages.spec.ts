@@ -45,13 +45,13 @@ notesApp.it(
 	[servesSite],
 	function* ({ asksFor }) {
 		const { etag: script = "" } = yield* asksFor("/assets/app-a1b2c3d4.js");
-		const { etag: index = "" } = yield* asksFor("/index.html");
+		const { etag: notes = "" } = yield* asksFor("/release-a1b2c3d4.html");
 		const kept = { cached: "no-store", frames: UNFRAMED };
 		yield* outcomes([
 			["the script again", () => asksFor("/assets/app-a1b2c3d4.js", { headers: { "if-none-match": script } }), { ...FOREVER, status: 304 }],
-			["the page again", () => asksFor("/index.html", { headers: { "if-none-match": index } }), { ...kept, status: 304 }],
-			["a part of the page", () => asksFor("/index.html", { headers: { range: "bytes=0-2" } }), { ...kept, body: "the", status: 206 }],
-			["its headers", () => asksFor("/index.html", { method: "HEAD" }), { ...kept, body: "", status: 200 }],
+			["the page again", () => asksFor("/release-a1b2c3d4.html", { headers: { "if-none-match": notes } }), { ...kept, status: 304 }],
+			["a part of the page", () => asksFor("/release-a1b2c3d4.html", { headers: { range: "bytes=0-2" } }), { ...kept, body: "the", status: 206 }],
+			["its headers", () => asksFor("/release-a1b2c3d4.html", { method: "HEAD" }), { ...kept, body: "", status: 200 }],
 		]);
 	},
 );
@@ -74,6 +74,8 @@ notesApp.it(
 			["a password reset with its token", () => asksFor("/reset-password?token=k3", { headers: page }), APP],
 			["a password reset without one", () => asksFor("/reset-password?returnTo=/notes", { headers: page }), { body: "this link has expired" }],
 			["a page below the invitation", () => asksFor("/join/k3Jx-9/members", { headers: page }), APP],
+			["any other page, for a chat that accepts anything", () => asksFor("/notes", { headers: { accept: "*/*", range: "bytes=0-2" } }), APP],
+			["a missing API address, for a program", () => asksFor("/api/missing", { headers: { accept: "*/*" } }), { status: 404 }],
 			["the list for search engines", () => asksFor("/sitemap.xml"), { body: "<loc>https://www.notes.example/about</loc>", status: 200 }],
 		]);
 	},

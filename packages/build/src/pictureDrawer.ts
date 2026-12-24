@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Digest } from "effect/crypto";
-import { pngOf } from "#adapters/pngOf.ts";
-import { appLook } from "#appLook.ts";
+import { drawn } from "#adapters/drawn.ts";
+import type { AppLook } from "#appLook.ts";
 import { BuildFailure } from "#BuildFailure.ts";
 import { defaultPicture, type PictureComponent, type PictureElement } from "#defaultPicture.ts";
 import type { PagePicture, RenderedPage } from "#prerenderedDocuments.ts";
@@ -24,16 +24,15 @@ function isComponent(value: unknown): value is PictureComponent {
 	return typeof value === "function";
 }
 
-export const pictureDrawer = Effect.fn("Build.pictureDrawer")(function* (outDir: string, template: string) {
+export const pictureDrawer = Effect.fn("Build.pictureDrawer")(function* (template: string, look: AppLook) {
 	const digest = yield* Digest.Digest;
 	const app = templateWords(template);
-	const look = yield* appLook(outDir, template);
 	return Effect.fn("Build.drawPicture")(function* (page: string, share: SharedWords) {
 		const words = headlineOf(share, app);
 		const content: PictureElement = isComponent(share.picture)
 			? { key: null, props: words, type: share.picture }
 			: defaultPicture({ ...words, mark: look.mark, name: app.name });
-		const png = yield* pngOf(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
+		const { png } = yield* drawn(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
 			Effect.mapError((failure) => new BuildFailure({ message: `the share picture of ${page} could not be drawn: ${failure.message}` })),
 		);
 		const hash = (yield* digest.digestHex(Digest.sha256, png)).slice(0, 12);
