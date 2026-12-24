@@ -2,13 +2,13 @@ import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
-import { photoDraft } from "#client/photoDraft.ts";
+import { type ChosenPhoto, photoDraft } from "#client/photoDraft.ts";
 import { unreadablePhoto } from "#unreadablePhoto.ts";
 
 // `upload` belongs into the command that saves the entry, so its button is also the second try after a lost connection.
 export function usePhotos() {
 	const [draft] = useState(photoDraft);
-	const chosen = useAtomValue(draft.photos);
+	const chosen: readonly ChosenPhoto[] = useAtomValue(draft.photos);
 	const set = useAtomSet(draft.photos);
 	const add = useAction(draft.add);
 	return {

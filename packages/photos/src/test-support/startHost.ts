@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
+import { Account } from "@shivaedev/identity/Account.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -57,6 +58,7 @@ const app = {
 			services: StoredEntries.layer,
 		},
 		photos(),
+		{ module: Account },
 	]),
 };
 

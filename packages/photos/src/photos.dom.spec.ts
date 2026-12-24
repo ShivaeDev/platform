@@ -1,3 +1,4 @@
+import * as Base64 from "effect/encoding/Base64";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { diaryStory } from "#test/diaryStory.ts";
@@ -65,11 +66,20 @@ diaryStory.it("a file that is no photo and one of five megabytes are refused, an
 	]);
 });
 
-diaryStory.it("bob's photos go with his account", [], function* ({ adds, deletesAccount, storedPhotos, writes }) {
-	yield* writes("bob", "Lake", { photos: [yield* adds("bob", GRADIENT_BYTES)], shownTo: "ada" });
-	yield* deletesAccount("bob");
-	expect(yield* storedPhotos()).toBe(0);
-});
+diaryStory.it(
+	"bob finds his photo in the copy of his data, and it goes with his account",
+	[],
+	function* ({ adds, copyOf, deletesAccount, storedPhotos, writes }) {
+		yield* writes("bob", "Lake", { photos: [yield* adds("bob", GRADIENT_BYTES)], shownTo: "ada" });
+		const copy = yield* copyOf("bob");
+		yield* deletesAccount("bob");
+
+		yield* outcomes([
+			["the copy of his data", copy, expect.stringContaining(Base64.encode(GRADIENT_BYTES))],
+			["photos kept", () => storedPhotos(), 0],
+		]);
+	},
+);
 
 diaryStory.it(
 	"when the connection drops after the first of bob's two photos, he presses Save again and both are in his entry once",

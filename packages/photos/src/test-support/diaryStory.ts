@@ -2,6 +2,7 @@ import { Context, DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
+import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
@@ -75,6 +76,13 @@ const tears = Effect.fnUntraced(function* ({ people }: Engine, person: Person, t
 	yield* rpc["diary.tear"]({ title });
 }, Effect.scoped);
 
+const copyOf = Effect.fnUntraced(function* ({ people }: Engine, person: Person) {
+	const rpc = yield* people[person].rpc(Account);
+	const link = yield* rpc["identity.account.copyLink"]();
+	const answer = yield* people[person].request(link);
+	return yield* Effect.promise(() => answer.text());
+}, Effect.scoped);
+
 const deletesAccount = Effect.fnUntraced(function* ({ people }: Engine, person: Person) {
 	const rpc = yield* people.carol.rpc(UsersPage.contract);
 	yield* rpc["admin.users.delete"]({ userId: people[person].user.id });
@@ -130,6 +138,7 @@ export const diaryStory = storyKit({
 			Effect.sync(() => {
 				engine.connection.lostAfter = Number.POSITIVE_INFINITY;
 			}),
+		copyOf: (person: Person) => copyOf(engine, person),
 		dayPasses: () => Effect.andThen(TestClock.adjust("25 hours"), sweep(engine)),
 		deletesAccount: (person: Person) => {
 			story.tell(`carol deletes the account of ${person}`);
