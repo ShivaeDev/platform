@@ -93,3 +93,21 @@ notesApp.it(
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Call mum", "Deleted Buy milk"]);
 	},
 );
+
+notesApp.it(
+	"a note that could not be deleted keeps its notice when another one she pressed before that is gone",
+	[notes, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("remove");
+		yield* alice.presses("Delete Call mum");
+		yield* theServer.stopsAnswering("remove");
+		yield* alice.presses("Delete Buy milk");
+
+		yield* theServer.letsGo("remove");
+
+		yield* outcomes([
+			["list", () => alice.list(), ["Buy milk in Home"]],
+			["notices", () => alice.notices(), ["Your notes are out of reach. Try again in a minute.", "Deleted Call mum"]],
+		]);
+	},
+);
