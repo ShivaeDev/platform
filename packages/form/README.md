@@ -49,15 +49,16 @@ const newOrder = () =>
 	});
 ```
 
-Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`. For a number that may stay empty, wrap everything after the trim in `emptyAsNull` from `@shivaedev/form/emptyAsNull.ts`, which decodes `""` to `null`.
+Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
 ### Show it
 
 ```tsx
+import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
-import { useDirty, useField, useSubmit } from "@shivaedev/form/react.ts";
+import { useField, useSubmit } from "@shivaedev/form/react.ts";
 
 function FieldError({ message }: { readonly message: string | undefined }) {
 	if (message === undefined) return null;
@@ -68,7 +69,7 @@ export function OrderEditor() {
 	const [order] = useState(newOrder);
 	const name = useField(order, "name");
 	const submit = useSubmit(order);
-	const dirty = useDirty(order);
+	const dirty = useAtomValue(order.dirty);
 
 	return (
 		<>
@@ -91,17 +92,7 @@ A field shows no message until she edits it or saves, so one that she only passe
 
 `useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
 
-A field holds any value, not only text. A choice that she has to save, such as a picked photo or a chosen day, is a field as well, so do not keep it in `useState`:
-
-```tsx
-const NewPhoto = Schema.Struct({ day: Schema.String, photo: Schema.NullOr(Schema.File) });
-
-export function PhotoInput({ day }: { readonly day: string }) {
-	const [newPhoto] = useState(() => form(NewPhoto, { initialValues: { day, photo: null }, onSubmit: Effect.succeed }));
-	const photo = useField(newPhoto, "photo");
-	return <input accept="image/*" onChange={(event) => photo.onChange(event.target.files?.item(0) ?? null)} type="file" />;
-}
-```
+A field holds any value, not only text. A choice that she has to save, such as a day in a calendar, is a field as well, so do not keep it in `useState`. Photos come from [photos](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme).
 
 The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 
@@ -155,7 +146,7 @@ After a reload her edits come back and every other field shows the server's newe
 
 Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days or damaged. A browser that refuses storage leaves the form working without drafts.
 
-A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a picked photo or a text that does not fit into 256 KiB; the other fields come back.
+A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a file or a text that does not fit into 256 KiB; the other fields come back.
 
 ### Secret inputs
 

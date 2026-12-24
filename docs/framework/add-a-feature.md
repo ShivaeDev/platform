@@ -39,7 +39,7 @@ A book has only a title, and nobody can tick it off yet. That is your part.
 
 ## 1. Give the table a column
 
-A migration that has run never changes. So the new column gets a file of its own, `server/migrations/0007_finished_books.ts`. Take the number after the highest one in your app:
+A migration that has run never changes. So the new column gets a file of its own, `server/migrations/0006_finished_books.ts`. Take the number after the highest one in your app:
 
 ```ts
 import { Effect } from "effect";
@@ -176,39 +176,24 @@ export function BookFinish({ book }: { readonly book: typeof Item.Type }): React
 }
 ```
 
-And `client/Screen.tsx` puts it beside each book:
+In `client/Screen.tsx`, replace `listOf` to put it beside each book:
 
 ```tsx
-import type { ReactElement } from "react";
-import { QueryView } from "@shivaedev/react/client/QueryView.ts";
-import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { Books } from "#generated/modules/books/Books.ts";
-import { BooksCreate } from "#modules/books/client/Create.tsx";
 import { BookFinish } from "#modules/books/client/Finish.tsx";
 import type { Item } from "#modules/books/model.ts";
 
-export function BooksScreen(): ReactElement {
-	function listOf(books: readonly (typeof Item.Type)[]): ReactElement {
-		if (books.length === 0) {
-			return <p>No books yet.</p>;
-		}
-		return (
-			<ul aria-label="Books">
-				{books.map((book) => (
-					<li key={book.id}>
-						{book.title} <BookFinish book={book} />
-					</li>
-				))}
-			</ul>
-		);
+function listOf(books: readonly (typeof Item.Type)[]): ReactElement {
+	if (books.length === 0) {
+		return <p>No books yet.</p>;
 	}
 	return (
-		<main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6">
-			<h1 className="text-3xl font-semibold tracking-tight">Books</h1>
-			<BooksCreate />
-			<QueryView content={listOf} query={useQuery(useClient(Books).list.query())} />
-		</main>
+		<ul aria-label="Books">
+			{books.map((book) => (
+				<li key={book.id}>
+					{book.title} <BookFinish book={book} />
+				</li>
+			))}
+		</ul>
 	);
 }
 ```
@@ -258,6 +243,9 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | to edit a book, with two people at it                 | [Edit a record](../../packages/react/README.md#edit-a-record)                    |
 | a page for one book                                   | [A page and its address](../../packages/react/README.md#a-page-and-its-address)  |
 | SQL of your own, relations, or a value to keep secret | [sql](../../packages/sql/README.md)                                              |
+| a photo of the book                                   | [photos](../../packages/photos/README.md)                                        |
+| to send a mail                                        | [email](../../packages/email/README.md)                                          |
+| a message on her phone                                | [push](../../packages/push/README.md)                                            |
 | something slow, or something at three in the morning  | [jobs](../../packages/jobs/README.md)                                            |
 | to ask another service for the book's cover           | [http](../../packages/http/README.md)                                            |
 | a page for the people who run the app                 | [admin](../../packages/admin/README.md)                                          |

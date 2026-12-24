@@ -76,14 +76,15 @@ The status is `unavailable` on the web and in an app without the part.
 
 ## Tell your host which phone it is
 
-Add `phonesModule` to your client modules, beside the [server module](https://github.com/ShivaeDev/platform/tree/main/packages/push#add-it-to-the-app) of push:
+Add `phonesModule` to the list in `src/client/modules.ts`, beside the [server module](https://github.com/ShivaeDev/platform/tree/main/packages/push#add-it-to-the-app) of push:
 
 ```ts
+import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { phonesModule } from "@shivaedev/native/client/phonesModule.ts";
-import { clientApp } from "@shivaedev/react/client/app.ts";
+import { adminScreens } from "#generated/client/adminScreens.ts";
 import { modules } from "#generated/client/modules.ts";
 
-export const clientModules = clientApp([...modules, phonesModule]);
+export const appModules = [...modules, phonesModule, adminApp({ screens: adminScreens })] as const;
 ```
 
 Once the person has allowed notifications, it registers the phone for whoever is signed in: at each start, after each sign-in and when the phone changes its address. A sign-out with [`useSignOut`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) forgets the phone first, so the next person does not see somebody else's messages. On the web the module does nothing.
