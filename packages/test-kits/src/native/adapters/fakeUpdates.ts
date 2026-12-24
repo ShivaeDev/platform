@@ -23,7 +23,7 @@ export interface FakeUpdatesOptions<TPart extends PartName> {
 	readonly build?: number;
 }
 
-interface Publication {
+export interface Publication {
 	readonly capacitor?: number;
 	readonly forged?: Forgery;
 	readonly minimumBuild?: { readonly android: number; readonly ios: number };

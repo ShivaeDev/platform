@@ -2,15 +2,13 @@ import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { fakeTabBar } from "#native/adapters/fakeTabBar.ts";
-import type { fakeUpdates } from "#native/adapters/fakeUpdates.ts";
+import type { fakeUpdates, Publication } from "#native/adapters/fakeUpdates.ts";
 import type { InstalledPhone } from "#native/installedPhone.ts";
-
-type PublishesPage = Effect.Success<ReturnType<typeof fakeUpdates>>["publishes"];
 
 interface PhoneEngine {
 	readonly phone?: InstalledPhone | undefined;
 	readonly tabs?: Pick<ReturnType<typeof fakeTabBar>, "taps"> | undefined;
-	readonly updates?: { readonly publishes: PublishesPage } | undefined;
+	readonly updates?: Pick<Effect.Success<ReturnType<typeof fakeUpdates>>, "publishes"> | undefined;
 }
 
 // The tabBar part puts the bar back on the open screen's tab when the app has not followed a tap within half a second.
@@ -29,7 +27,7 @@ export function phoneSteps(engine: PhoneEngine, tell: (line: string) => void) {
 			tell("the phone ends the app, and the person opens it again");
 			yield* (yield* installed).closesAndReopens();
 		}),
-		hostPublishes: Effect.fn("PhoneSteps.hostPublishes")(function* (...[name, options = {}]: Parameters<PublishesPage>) {
+		hostPublishes: Effect.fn("PhoneSteps.hostPublishes")(function* (name: string, options: Publication = {}) {
 			const { forged, minimumBuild } = options;
 			tell(`the host publishes ${name}${minimumBuild === undefined ? "" : " for newer store builds"}${forged === undefined ? "" : `, ${forged}`}`);
 			const updates = yield* given(engine.updates, "The host serves no pages; give the story's engine its fakeUpdates");
