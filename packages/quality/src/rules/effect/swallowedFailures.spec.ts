@@ -66,7 +66,7 @@ export const unpaced = work.pipe(Effect.retry({ while: isConflict })); // report
 export const paced = work.pipe(Effect.retry({ while: isConflict, schedule: Schedule.spaced("1 second") }));
 export const counted = work.pipe(Effect.retry({ while: isConflict, times: 3 }));
 
-export const swallowed = work.pipe(Effect.catch(() => Effect.succeed(false))); // reported: Catch turns every failure into success. Catch a named reason with catchTag or catchIf and re-fail the rest, or model an explicit unavailable state.
+export const swallowed = work.pipe(Effect.catch(() => Effect.succeed(false))); // reported: Catch turns every failure into success. Catch a named reason with catchTag or catchIf, collect failures with Effect.validate or Effect.partition, or model an unavailable state.
 export const missing = work.pipe(Effect.catchTag("Missing", () => Effect.succeed(false)));
 export const refails = work.pipe(
 	Effect.catch((error) => (error.reason._tag === "NotFound" ? Effect.succeed(undefined) : Effect.fail(error))),

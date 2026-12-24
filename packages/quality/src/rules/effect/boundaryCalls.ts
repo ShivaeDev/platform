@@ -2,14 +2,17 @@ import {
 	type CallExpression,
 	type ConciseBody,
 	type Expression,
+	findAncestor,
 	isArrowFunction,
 	isCallExpression,
 	isFunctionDeclaration,
 	isFunctionExpression,
 	isIdentifier,
 	isMethodDeclaration,
+	isObjectLiteralExpression,
 	isPrivateIdentifier,
 	isPropertyAccessExpression,
+	isPropertyAssignment,
 	isThrowStatement,
 	isVariableDeclaration,
 	type Node,
@@ -69,6 +72,22 @@ function functionBody(checker: Checker, expression: Expression, follows: boolean
 	return undefined;
 }
 
+// `Effect.try(() => parse(text))` or `Effect.try({ catch, try: () => parse(text) })`, which turns the throw into a typed failure
+function triedByEffect(checker: Checker, node: Node): boolean {
+	const callback = findAncestor(node, isFunctionLike);
+	const member = callback !== undefined && isPropertyAssignment(callback.parent) ? callback.parent : callback;
+	if (member === undefined) {
+		return false;
+	}
+	const named = (isPropertyAssignment(member) || isMethodDeclaration(member)) && isObjectLiteralExpression(member.parent);
+	const call = named ? member.parent.parent : member.parent;
+	return (
+		isCallExpression(call)
+		&& (!named || member.name.getText() === "try")
+		&& /^effect(?:\.Effect|\/Effect)\.try$/u.test(boundaryReference(checker, call.expression) ?? "")
+	);
+}
+
 export function boundaryCalls(checker: Checker) {
 	const known = new Map<Node, boolean>();
 	function throws(body: Node): boolean {
@@ -118,7 +137,7 @@ export function boundaryCalls(checker: Checker) {
 		if (/^effect(?:\.Effect|\/Effect)\.sync$/u.test(boundaryReference(checker, node.expression) ?? "") && unsafeSync(node, follows)) {
 			return "Effect.sync with a throwing body";
 		}
-		return guard(node, follows) ? `throwing helper call (${node.expression.getText()})` : undefined;
+		return guard(node, follows) && !triedByEffect(checker, node) ? `throwing helper call (${node.expression.getText()})` : undefined;
 	}
 	function io(node: Node): string | undefined {
 		const reference = isCallExpression(node) ? (boundaryReference(checker, node.expression) ?? "") : "";

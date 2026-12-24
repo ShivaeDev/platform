@@ -20,6 +20,7 @@ const NAMED = {
 	"packages/app/src/Card.tsx": "export default memo(function Card() {});",
 	"packages/app/src/client/useClient.ts": "export function useClient() {}",
 	"packages/app/src/env.d.ts": "export interface Bindings {}",
+	"packages/app/src/game/plan/commitAndStart.ts": "export function commitPlanAndStart() {}",
 	"packages/app/src/helpers.ts": "export const MAX_ITEMS = 10; export function list() {} export function count() {}",
 	"packages/app/src/ItemPanel.tsx": "export default function ItemPanel() {}",
 	"packages/app/src/item/Panel.tsx": "export function ItemPanel() {} export interface ItemPanelProps {}",
@@ -48,6 +49,7 @@ const NAMED = {
 	"packages/app/src/Table.tsx": "function Table() {} export default (Table satisfies Component);",
 	"packages/app/src/Toast.tsx": "function Toast() {} export { Toast as default };",
 	"packages/app/src/tool-cli.ts": "export function run() {}",
+	"packages/app/src/top-nav/DesktopGroup.tsx": "export function DesktopNavGroup() {}",
 	"packages/app/vitest.config.ts": "export default {};",
 };
 
@@ -97,6 +99,8 @@ const MISNAMED = {
 		'"runTool" is run as a script, so it is named in kebab-case, such as build-docs.ts.',
 	],
 	"packages/app/src/SetupTests.ts": ["import 'x';", '"SetupTests" exports nothing, so it is named in camelCase, such as setupTests.ts.'],
+	"packages/app/src/top-nav/GroupDesktop.tsx": ["export function DesktopNavGroup() {}", '"GroupDesktop" does not name its export DesktopNavGroup.'],
+	"packages/app/src/top-nav/MobileGroup.tsx": ["export function MobileFooterGroup() {}", '"MobileGroup" does not name its export MobileFooterGroup.'],
 	"src/fetch.ts": [
 		"export function loadItem() {}",
 		"\"fetch\" does not name its export loadItem. The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.tsx or item/Panel.tsx. Rename the file or the export.",
