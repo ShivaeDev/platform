@@ -29,8 +29,10 @@ import {
 } from "#modules/refused/ids.ts";
 import {
 	DeniesLocal,
+	FailsFromLibrary,
 	FailsFromPackage,
 	FailsTwice,
+	FailsUnknown,
 	FailsDataTagged,
 	FailsLocal,
 	FailsUnexported,
@@ -90,8 +92,10 @@ export const Refused = defineModule({
 		FailsDataTagged,
 		FailsLocal,
 		DeniesLocal,
+		FailsFromLibrary,
 		FailsFromPackage,
 		FailsTwice,
+		FailsUnknown,
 		LocalPayload,
 		RelativePayload,
 	],

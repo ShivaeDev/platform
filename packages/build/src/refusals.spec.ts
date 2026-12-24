@@ -13,6 +13,8 @@ const REFUSALS = {
 	deniesLocal: `refused.deniesLocal: readPolicy fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 	failsDataTagged:
 		'refused.failsDataTagged: run fails with Busy (Busy), which is not a Schema class, so the browser cannot decode it; declare it as a Schema tagged error, such as class Busy extends Schema.TaggedError<Busy>()("Busy", { ... })',
+	failsFromLibrary:
+		'refused.failsFromLibrary: run fails with NoSuchElementError of a package, which the browser cannot decode; answer it in run with a failure of your own, such as Effect.catchTag("NoSuchElementError", () => Effect.fail(new NotFound({ message: "..." }))) with NotFound from @shivaedev/errors/taxonomy.ts',
 	failsFromPackage:
 		"refused.failsFromPackage: SoldOut in node_modules/@acme/stock/internal.ts cannot be imported by the generated file; export it from a module its package exports",
 	failsLocal: `refused.failsLocal: run fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
@@ -20,12 +22,15 @@ const REFUSALS = {
 		"refused.failsTwice: run fails with two classes tagged Worn, from src/modules/refused/shared.ts and src/modules/refused/payloads.ts; raise one of them",
 	failsUnexported:
 		"refused.failsUnexported: run fails with Hidden (Hidden), which is not an exported class; export its class so the browser can decode it",
+	failsUnknown:
+		"refused.failsUnknown: run fails with unknown, which has no _tag; check that the imports behind it exist, since a missing one has this type, or fail with an exported tagged error class instead",
 	failsUntagged: "refused.failsUntagged: run fails with string, which has no _tag; fail with an exported tagged error class instead",
 	localPayload: `refused.localPayload payload uses Draft, which is declared in ${OPERATIONS}; move it to a module the operation imports it from, such as the module's model file`,
 	relativePayload: `refused.relativePayload payload imports RefusedDraft by the relative path "./payloads.ts" in ${OPERATIONS}; import it through a package import, such as a # specifier, so the generated file can import it too`,
 	returnsAliasWithOtherFields:
 		'refused.returnsAliasWithOtherFields: run returns TipInDollars at success, which has no exact wire form; export one schema for the brand Tip, built with Schema.brand("Tip"), from a module the operation imports',
-	returnsAny: "refused.returnsAny: run returns any at success, which has no exact wire form; decode the value with a schema, or give it a type",
+	returnsAny:
+		"refused.returnsAny: run returns any at success, which has no exact wire form; check that the imports behind it exist, since a missing one has this type, or decode the value with a schema",
 	returnsBrand:
 		'refused.returnsBrand: run returns NoteId at success, which has no exact wire form; export one schema for the brand NoteId, built with Schema.brand("NoteId"), from a module the operation imports',
 	returnsBrandOrNone:
@@ -78,7 +83,7 @@ const REFUSALS = {
 	returnsUnexportedTemplate:
 		"refused.returnsUnexportedTemplate: run returns `tag-${string}` at success, which has no exact wire form; export one schema whose Type is `tag-${string}`, such as Schema.TemplateLiteral([...]), from a module the operation imports",
 	returnsUnknown:
-		"refused.returnsUnknown: run returns unknown at success, which has no exact wire form; decode the value with a schema, or give it a type",
+		"refused.returnsUnknown: run returns unknown at success, which has no exact wire form; check that the imports behind it exist, since a missing one has this type, or decode the value with a schema",
 } as const;
 
 const MODULE_REFUSALS = {

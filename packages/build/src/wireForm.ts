@@ -16,9 +16,12 @@ const PRIMITIVES: readonly (readonly [TypeFlags, Primitive])[] = [
 	[TypeFlags.Undefined, "Undefined"],
 ];
 
+export const MISSING_IMPORT = "check that the imports behind it exist, since a missing one has this type";
+export const DECODE_IT = `${MISSING_IMPORT}, or decode the value with a schema`;
+
 const UNMAPPED: readonly (readonly [TypeFlags, string])[] = [
-	[TypeFlags.Any, "decode the value with a schema, or give it a type"],
-	[TypeFlags.Unknown, "decode the value with a schema, or give it a type"],
+	[TypeFlags.Any, DECODE_IT],
+	[TypeFlags.Unknown, DECODE_IT],
 	[TypeFlags.Never, "return a value, or nothing"],
 	[TypeFlags.EnumLike, "return string or number literals instead of an enum"],
 	[TypeFlags.ESSymbolLike, "return a string instead of a symbol"],
