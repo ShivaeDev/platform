@@ -39,24 +39,19 @@ The whole message has to fit into 4 KB, so keep the body well under 3 KB. Otherw
 
 ## Add it to the app
 
-1. Make the tables, with a numbered migration of yours that exports `pushMigration`:
+`registration` is the server module: the tables, the phones, the queue and its worker. Export it from any source file of yours, and the [generated module list](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme) takes it in:
 
-   ```ts
-   export { pushMigration as default } from "@shivaedev/push/server/pushMigration.ts";
-   ```
+```ts
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-2. Give the web process `Push.producerLayer`, which holds the phones and sends, and the route for the buttons.
-3. Run `Push.workerLayer` in the worker process:
+export const pushRegistration = Push.registration satisfies AppModule;
+```
 
-   ```ts
-   import { Layer } from "effect";
-   import { FetchHttpClient } from "effect/http";
-   import { pushTransportLayer } from "@shivaedev/push/server/pushTransportLayer.ts";
+An app that writes its list by hand names it in `appModules([...])`. The description of the app needs [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), because every message is a job. Define push once per app.
 
-   export const pushWorker = Push.workerLayer.pipe(Layer.provide(pushTransportLayer()), Layer.provide(FetchHttpClient.layer));
-   ```
+In the browser, add [`phonesModule`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#tell-your-host-which-phone-it-is) to your client modules. It registers the phone for whoever is signed in on it.
 
-In a module's registration, `Push.producerLayer` goes into `services` and `pushWorker` into `workers`. The host connects both to the app's database, and to pg-boss when the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). Define push once per app.
+`pnpm migrate` makes the tables. An app that made them in a migration of its own keeps that migration, and nothing is made twice.
 
 ## Set the keys
 
@@ -72,38 +67,9 @@ The worker reads them at its start. [Native's guide](https://github.com/ShivaeDe
 
 Without them, a worker on your own machine prints each notification in the terminal. **A deployment starts without them too, and then every message fails for good**, with `APNs is not configured: set APNS_KEY` as the reason.
 
-## Remember a person's phones
+## Whose phone it is
 
-The app sends its registration at each start, after a sign-in and whenever it changes. Store it for the signed-in person, and forget it when they sign out:
-
-```ts
-import { Option, Schema } from "effect";
-import { command } from "@shivaedev/contract/operation.ts";
-import { Subject } from "@shivaedev/identity/subject.ts";
-import { PushDevices } from "@shivaedev/push/server/PushDevices.ts";
-import { PushRegistration } from "@shivaedev/push/wire.ts";
-
-export const RegisterPhone = command("registerPhone", {
-	payload: PushRegistration,
-	*run(registration) {
-		const { id } = yield* Subject;
-		yield* (yield* PushDevices).register(id, registration);
-	},
-});
-
-export const ForgetPhone = command("forgetPhone", {
-	payload: Schema.Struct({ token: Schema.String }),
-	*run({ token }) {
-		const { id } = yield* Subject;
-		const devices = yield* PushDevices;
-		if (Option.exists(yield* devices.find(token), ({ owner }) => owner === id)) {
-			yield* devices.forget(token);
-		}
-	},
-});
-```
-
-**A new password removes all of a person's phones**, so a lost phone gets no more of their messages. The phone they keep is back once the app has sent its registration again. A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
+**A new password removes all of a person's phones**, so a lost phone gets no more of their messages. The phone they keep is back at the next start of the app. A sign-out on the phone removes that phone. A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
 
 ## Answer a button
 
@@ -137,7 +103,7 @@ Apple, Google, the job queue and the logs see the placeholder and sealed text. *
 
 ## Test it
 
-`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` to `Push.workerLayer` in place of `pushTransportLayer()`:
+`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` to your app's `replacements`, where it takes the place of both:
 
 ```ts
 import { pushPhones } from "@shivaedev/push/server/pushPhones.ts";
@@ -145,14 +111,14 @@ import { pushPhones } from "@shivaedev/push/server/pushPhones.ts";
 const phones = yield* pushPhones();
 
 const registration = yield* phones.askForPush("Ada's phone");
-yield* registerPhone(registration);
+yield* ada["phones.register"](registration);
 yield* remind;
 
 const shown = yield* phones.nextPush("Ada's phone");
 const answered = yield* phones.answer(appUrl, shown, "log");
 ```
 
-`shown` is the notification as the phone shows it. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
+`ada` is the RPC client of a signed-in person, and `shown` is the notification as the phone shows it. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
 
 ## Install
 

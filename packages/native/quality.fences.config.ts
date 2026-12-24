@@ -35,6 +35,8 @@ const updates = files(
 );
 // What a phone tells the server that sends to it.
 const pushWire = files("packages/push/src/wire.ts");
+// The one file for the application's list of client modules, which a page without Platform's React client leaves out.
+const phonesModule = files("packages/native/src/client/phonesModule.ts");
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
 const partPlugins = modules(
 	"@capacitor/haptics",
@@ -55,7 +57,7 @@ export default [
 		}),
 	fence("native-client-never-imports-the-projects")
 		.because("The phone's page ships what the client reaches, so it reaches no code that generates the projects and nothing of the host.")
-		.from(folders("packages/native/src/client"))
+		.from(folders("packages/native/src/client").except(phonesModule))
 		.mayNotReach(
 			anything.except(
 				folders("packages/native/src/client"),
@@ -72,6 +74,14 @@ export default [
 		.demonstratedBy({
 			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/sync.ts"],
 			legal: ["packages/native/src/client/startNative.ts", "packages/contract/src/namedHost.ts"],
+		}),
+	fence("native-phones-module-never-imports-a-server")
+		.because("The phones module ships to browsers, so it reaches push only through its generated contract.")
+		.from(phonesModule)
+		.mayNotReach(folders("packages/push/src/server"), folders("packages/native/src").except(folders("packages/native/src/client"), declaration))
+		.demonstratedBy({
+			illegal: ["packages/native/src/client/phonesModule.ts", "packages/push/src/server/PushDevices.ts"],
+			legal: ["packages/native/src/client/phonesModule.ts", "packages/native/src/client/pushPermission.ts"],
 		}),
 	fence("native-client-leaves-out-its-parts")
 		.because("An app ships an optional part only when its phone entry imports it, so nothing else in the client reaches a part or its plugin.")

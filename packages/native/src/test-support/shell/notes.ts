@@ -5,6 +5,7 @@ import { collection } from "@shivaedev/changes/keys.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { definePush } from "@shivaedev/push/server/definePush.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 
 class Note extends Model.Class<Note>("NativeStoryNote")({
@@ -19,6 +20,8 @@ export const Notes = contract("notes", {
 }).middleware(AuthenticatedUser);
 
 export const repository = makeRepository(Note, { collection: notes });
+
+export const Push = definePush({ placeholder: { body: "You have a new reminder", title: "Notes" } });
 
 export const migrations = {
 	loader: Migrator.fromRecord({

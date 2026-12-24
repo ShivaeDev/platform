@@ -7,16 +7,18 @@ import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { AUTH_TEST_SECRET, passwordUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
+import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
-import { migrations, Notes, repository } from "#test/shell/notes.ts";
+import { migrations, Notes, Push, repository } from "#test/shell/notes.ts";
 
 export const PASSWORD = "correct horse battery staple";
 
@@ -55,7 +57,12 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 		Effect.sync(() =>
 			ManagedRuntime.make(
 				webHost(
-					{ database: {}, modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }]) },
+					{
+						database: {},
+						jobs: { runIn: "worker" },
+						modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }, Push.registration]),
+						replacements: Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory),
+					},
 					Effect.succeed({ routes: mounted.routes, sessions: mounted.sessions }),
 				).pipe(
 					Layer.provide(recorder.layer),
@@ -82,7 +89,12 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 			earlierLogs = recorder.logs.length;
 			return Effect.promise(() =>
 				worker.runPromise(
-					Effect.flatMap(SqlClient.SqlClient, (sql) => Effect.andThen(sql`delete from notes`, sql`insert into notes (title) values ('Buy milk')`)),
+					Effect.flatMap(SqlClient.SqlClient, (sql) =>
+						sql`delete from notes`.pipe(
+							Effect.andThen(sql`delete from push_devices`),
+							Effect.andThen(sql`insert into notes (title) values ('Buy milk')`),
+						),
+					),
 				),
 			);
 		}),
@@ -91,6 +103,17 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 			return decodeURIComponent(sessionCookie(cookies)?.value ?? "");
 		}),
 		emailOf: (name: string) => person(name).email,
+		notifiedPhones: (name: string) =>
+			Effect.promise(async () => {
+				const { internalAdapter } = await mounted.auth.$context;
+				const found = await internalAdapter.findUserByEmail(person(name).email);
+				return worker.runPromise(
+					Effect.flatMap(
+						SqlClient.SqlClient,
+						(sql) => sql<{ readonly token: string }>`select token from push_devices where owner = ${found?.user.id ?? ""}`,
+					),
+				);
+			}).pipe(Effect.map((phones) => phones.map(({ token }) => token))),
 		register: (name: string) => passwordUser(mounted.auth, { ...person(name), password: PASSWORD }),
 		reportedErrors: () =>
 			recorder.logs
