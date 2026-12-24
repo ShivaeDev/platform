@@ -47,3 +47,24 @@ notesApp.it(
 		]);
 	},
 );
+
+notesApp.it(
+	"a call that an older app still makes is logged as an error under its operation with the reason and without what was in it, and a stranger's made-up name makes no entry of its own",
+	[signedIn("alice")],
+	function* ({ callsTogether, errors, logMentions }) {
+		const renamed = { payload: { text: "Call Bob" }, tag: "notes.rename" };
+		const outgrown = { payload: { colour: "Call Bob" }, tag: "theme.save" };
+
+		yield* callsTogether([outgrown], "alice");
+		yield* callsTogether([renamed], "alice");
+		yield* callsTogether([renamed, outgrown], "nobody");
+
+		const message = "Turned away a call that this version of the app does not take";
+		const missing = { annotations: { "rpc.method": "theme.save" }, message, reason: 'Missing key\n  at ["theme"]' };
+		const unknown = { message, reason: "Unknown request tag: notes.rename" };
+		yield* outcomes([
+			["errors", () => errors(), [missing, { ...unknown, annotations: { "rpc.method": "notes.rename" } }, { ...unknown, annotations: {} }, missing]],
+			["leaked into the log", () => logMentions("Call Bob"), []],
+		]);
+	},
+);

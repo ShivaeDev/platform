@@ -316,7 +316,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 			component: () => <h1>{noteQuery.useQuery().data.title}</h1>,
 			getParentRoute: () => root,
 			path: "/notes/$id",
-			staticData: { signedIn: true },
+			staticData: { signedIn: true, title: "Note" },
 			...noteQuery,
 		});
 		return [note];
@@ -333,6 +333,10 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 **An error of your own** needs its words here too: `queryRoute(build, { failures: { … } })`.
 
 **A loader that does more than one read** calls `loadQuery(context.registry, atom, loaderContext)` from `@shivaedev/react/adapters/loadQuery.ts`. The page then reads with `useLoaderQuery(atom, route.useLoaderData())` from `@shivaedev/react/client/useLoaderQuery.ts`.
+
+**Its name** is `title` in `staticData`. The tab and the browser history say "Note · Notes", with the app's name from `index.html`, and it is the heading when the page cannot load. A name that comes from data goes into the route's `head`, which the tab shows as you write it: `head: ({ loaderData }) => ({ meta: [{ title: … }] })`.
+
+A new page puts the keyboard and the screen reader at its `<h1>`, so give each page one. A page that focuses a field of its own keeps it.
 
 ### Who may open it
 
@@ -422,7 +426,7 @@ createRoute({
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
 
-`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
+The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 

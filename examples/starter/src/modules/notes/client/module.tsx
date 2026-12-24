@@ -35,6 +35,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 				stringify: ({ noteId }: { readonly noteId: number }) => ({ noteId: String(noteId) }),
 			},
 			path: "/notes/$noteId",
+			staticData: { title: "Edit note" },
 		});
 		return [parent.addChildren([index, note])];
 	},
