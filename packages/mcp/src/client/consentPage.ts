@@ -14,7 +14,7 @@ function consentRoute(root: RootRoute, app: string) {
 		component: () => createElement(ConsentView, { app, calls }),
 		getParentRoute: () => root,
 		path: "/consent",
-		staticData: { signedIn: true },
+		staticData: { signedIn: true, title: "Connect a program" },
 	});
 }
 

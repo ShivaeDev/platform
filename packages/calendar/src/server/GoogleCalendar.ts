@@ -1,5 +1,5 @@
 import { Context, type Effect, type Option, type Redacted } from "effect";
-import type { CalendarAccessLost, CalendarUnavailable } from "#server/failures.ts";
+import type { CalendarAccessLost, CalendarUnavailable } from "#failures.ts";
 
 export interface TimeRange {
 	readonly end: Date;

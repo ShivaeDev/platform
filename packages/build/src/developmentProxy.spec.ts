@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { development, INSIDE_MODULE, OUTSIDE_MODULE, publicUrl } from "#test/development.ts";
 
 development.it(
-	"Vite forwards sign-in, RPC, MCP and every address of the application under /api/ with the Host header the browser sent to Vite, but not a page of the application",
+	"Vite forwards sign-in, RPC, MCP, the routes that other packages bring and every address of the application under /api/ with the Host header the browser sent to Vite, but not a page of the application",
 	[],
 	function* ({ hostReceives, viteAddress, viteHost }) {
 		const host = yield* viteHost();
@@ -20,6 +20,8 @@ development.it(
 				{ host, path: "/.well-known/oauth-protected-resource/mcp" },
 			],
 			["Platform's telemetry", () => hostReceives("/_platform/otlp/v1/traces"), { host, path: "/_platform/otlp/v1/traces" }],
+			["Google's answer about a calendar", () => hostReceives("/calendar/callback?state=s"), { host, path: "/calendar/callback?state=s" }],
+			["a button of a notification", () => hostReceives("/push/answer"), { host, path: "/push/answer" }],
 			["the admin's page", () => hostReceives("/admin/jobs"), "not forwarded: Vite answered HTTP 404"],
 			["a page whose name begins with api", () => hostReceives("/api-keys"), "not forwarded: Vite answered HTTP 404"],
 		]);
