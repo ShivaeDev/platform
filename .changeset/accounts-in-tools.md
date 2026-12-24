@@ -12,3 +12,4 @@
 ### Changed
 
 - `@shivaedev/identity`: `resolveGrant` of `OauthGrants` returns the person with `providerAccounts`, which are read when somebody asks for them.
+- `@shivaedev/identity`: When your own session provider returns a user without `providerAccounts`, only a request that asks for the accounts fails. The log names what is missing.
