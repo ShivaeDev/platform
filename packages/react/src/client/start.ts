@@ -11,8 +11,9 @@ interface StartClientOptions {
 }
 
 let serviceName: string | undefined;
-// One layer for the page: a second start, as after a phone's failed one, shares it instead of tracing twice.
-const tracing = Layer.suspend(() => browserTracing({ serviceName }));
+let page: Element | undefined;
+// One layer for the page: a second start, as after a phone's failed one, shares it instead of tracing twice. Nothing can take it out of the runtime, so in a story that runs after the page has gone it is empty.
+const tracing = Layer.suspend(() => (page?.isConnected === true ? browserTracing({ serviceName }) : Layer.empty));
 const roots = new WeakMap<Element, Root>();
 
 function render(container: Element, app: ReactNode): Root {
@@ -29,6 +30,7 @@ function render(container: Element, app: ReactNode): Root {
 export function startClient(app: ReactNode, options: StartClientOptions = {}): Root {
 	const container = pageRoot();
 	serviceName = options.serviceName;
+	page = container;
 	Atom.runtime.addGlobalLayer(tracing);
 	const root = render(container, createElement(RegistryProvider, null, app));
 	roots.set(container, root);
