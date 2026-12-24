@@ -10,8 +10,7 @@ export function JobsHealthFigures({ state }: { readonly state: QueryState<typeof
 				{(value) => (
 					<Figures>
 						<Figure label="Active" value={value.activeTotal} />
-						<Figure label="Dead-lettered" value={value.deadLetteredTotal} />
-						<Figure label="Failed" value={value.failedTotal} />
+						<Figure label="Failed" value={value.failedTotal + value.deadLetteredTotal} />
 						<Figure label="Queued" value={value.queuedTotal} />
 						<Figure label="Ready" value={value.readyTotal} />
 					</Figures>

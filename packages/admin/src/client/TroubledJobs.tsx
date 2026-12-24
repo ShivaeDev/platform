@@ -2,6 +2,7 @@ import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { type QueryState, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { failedJobs } from "#client/failedJobs.ts";
 import { Panel } from "#client/Panel.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { JobsPage } from "#jobs/Page.ts";
@@ -26,16 +27,16 @@ function JobsPanel() {
 }
 
 function TroubledQueues({ queues }: { readonly queues: (typeof JobsHealth.Type)["jobs"] }) {
-	const troubled = queues.filter(({ deadLetteredCount, failedCount }) => deadLetteredCount + failedCount > 0);
+	const troubled = queues.filter((queue) => failedJobs(queue) > 0);
 	if (troubled.length === 0) {
 		return <p className="text-muted-foreground text-sm">All jobs are fine.</p>;
 	}
 	return (
 		<ul className="space-y-1 text-sm">
-			{troubled.map(({ deadLetteredCount, failedCount, name }) => (
-				<li className="flex min-h-8 items-center justify-between gap-4" key={name}>
-					<span className="min-w-0 wrap-anywhere">{queueTitle(name)}</span>
-					<span className="whitespace-nowrap tabular-nums">{failedCount + deadLetteredCount} failed</span>
+			{troubled.map((queue) => (
+				<li className="flex min-h-8 items-center justify-between gap-4" key={queue.name}>
+					<span className="min-w-0 wrap-anywhere">{queueTitle(queue.name)}</span>
+					<span className="whitespace-nowrap tabular-nums">{failedJobs(queue)} failed</span>
 				</li>
 			))}
 		</ul>

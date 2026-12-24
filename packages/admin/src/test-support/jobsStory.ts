@@ -33,7 +33,6 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 }
 
 const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
-	yield* engine.onClient((client) => client.supervise());
 	engine.open.page = yield* openTeamPage(engine, person, "/admin/jobs");
 });
 

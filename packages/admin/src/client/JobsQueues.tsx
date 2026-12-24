@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import type { QueryState } from "@shivaedev/react/client/resultState.ts";
 import { AdminSelect } from "#client/AdminSelect.tsx";
 import { EmptyState } from "#client/EmptyState.ts";
+import { failedJobs } from "#client/failedJobs.ts";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
@@ -15,8 +16,8 @@ interface JobsQueuesProps {
 }
 
 function failures(health: JobsQueuesProps["health"], queue: string): string {
-	const failed = Option.getOrUndefined(health.data)?.jobs.find(({ name }) => name === queue)?.failedCount ?? 0;
-	return failed === 0 ? "" : ` (${failed} failed)`;
+	const failed = Option.getOrUndefined(health.data)?.jobs.find(({ name }) => name === queue);
+	return failed === undefined || failedJobs(failed) === 0 ? "" : ` (${failedJobs(failed)} failed)`;
 }
 
 export function JobsQueues({ health, queues }: JobsQueuesProps) {
