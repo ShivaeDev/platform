@@ -2,46 +2,55 @@ import { Effect } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { Email } from "#Email.ts";
 import { emailSender } from "#server/emailSender.ts";
+import { MailLook } from "#server/MailLook.ts";
+import { mailFrame } from "#server/mailFrame.ts";
 
 export interface LetterLink {
 	readonly label: string;
 	readonly path: string;
 }
 
+export type LetterLine = string | { readonly bold: string; readonly rest: string };
+
 export interface Letter {
 	readonly action: LetterLink;
 	readonly footer?: string | LetterLink;
-	readonly lines: readonly string[];
+	readonly heading?: string;
+	readonly lines: readonly LetterLine[];
 	readonly replyTo?: string;
 	readonly subject: string;
 	readonly to: string;
 }
 
-export interface EmailLayoutParts {
-	readonly action: { readonly href: string; readonly label: string };
-	readonly body: string;
-	readonly footer?: string;
-	readonly subject: string;
-}
-
-export type EmailLayout = (parts: EmailLayoutParts) => string;
-
-export const writeEmail = Effect.fnUntraced(function* ({ action, footer, lines, replyTo, subject, to }: Letter, layout: EmailLayout = plainLayout) {
+export const writeEmail = Effect.fnUntraced(function* ({ action, footer, heading, lines, replyTo, subject, to }: Letter) {
 	const from = yield* emailSender;
 	const { origin } = yield* publicOrigin;
+	const look = yield* MailLook;
 	const href = new URL(action.path, origin).href;
 	const closing = footer === undefined ? undefined : written(footer, origin);
 	return {
 		from,
-		html: layout({
-			action: { href: escapeHtml(href), label: escapeHtml(action.label) },
-			body: lines.map((line) => `<p>${escapeHtml(line).replaceAll("\n", "<br>")}</p>`).join("\n"),
-			...(closing === undefined ? {} : { footer: closing.html }),
-			subject: escapeHtml(subject),
-		}),
+		html: mailFrame(
+			{
+				action: { href: escapeHtml(href), label: escapeHtml(action.label) },
+				icon: escapeHtml(new URL(look.icon, origin).href),
+				lines: lines.map(htmlLine),
+				name: escapeHtml(look.name),
+				subject: escapeHtml(subject),
+				...(closing === undefined ? {} : { footer: closing.html }),
+				...(heading === undefined ? {} : { heading: escapeHtml(heading) }),
+			},
+			look,
+		),
 		...(replyTo === undefined ? {} : { replyTo }),
 		subject,
-		text: [...lines, "", `${action.label}: ${href}`, ...(closing === undefined ? [] : ["", closing.text])].join("\n"),
+		text: [
+			...(heading === undefined ? [] : [heading]),
+			...lines.map((line) => (typeof line === "string" ? line : `${line.bold}${line.rest}`)),
+			"",
+			`${action.label}: ${href}`,
+			...(closing === undefined ? [] : ["", closing.text]),
+		].join("\n"),
 		to,
 	} satisfies Email;
 });
@@ -51,13 +60,13 @@ function written(footer: string | LetterLink, origin: string) {
 		return { html: escapeHtml(footer), text: footer };
 	}
 	const { href } = new URL(footer.path, origin);
-	return { html: `<a href="${escapeHtml(href)}">${escapeHtml(footer.label)}</a>`, text: `${footer.label}: ${href}` };
+	return { html: `<a href="${escapeHtml(href)}" style="color:inherit">${escapeHtml(footer.label)}</a>`, text: `${footer.label}: ${href}` };
 }
 
-function plainLayout({ action, body, footer }: EmailLayoutParts) {
-	const opening = body === "" ? [] : [body];
-	const closing = footer === undefined ? [] : [`<p>${footer}</p>`];
-	return [...opening, `<p><a href="${action.href}">${action.label}</a></p>`, ...closing].join("\n");
+function htmlLine(line: LetterLine) {
+	return typeof line === "string"
+		? escapeHtml(line).replaceAll("\n", "<br>")
+		: `<strong style="font-weight:600">${escapeHtml(line.bold)}</strong>${escapeHtml(line.rest)}`;
 }
 
 function escapeHtml(value: string) {
