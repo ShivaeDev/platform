@@ -1,4 +1,4 @@
-import { Option, Predicate, Schema } from "effect";
+import { Option, Schema } from "effect";
 import { maskPostgresValues } from "#maskPostgresValues.ts";
 import { privateKeyBlocks } from "#privateKeyBlocks.ts";
 import { sensitiveAssignmentValues } from "#sensitiveAssignmentValues.ts";
@@ -84,12 +84,6 @@ export function redactText(text: string, sensitive: SensitiveKey, maxLength = MA
 	const masked = sensitive.maskText?.(text) ?? text;
 	const scrubbed = scrub(redactUrl(maskPostgresValues(redactQuotedValues(masked), REDACTED), key), sensitive);
 	return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…<${scrubbed.length - maxLength} more chars>` : scrubbed;
-}
-export function redactErrorStack(error: Error, sensitive: SensitiveKey): string | undefined {
-	if (!Predicate.isString(error.stack)) {
-		return undefined;
-	}
-	return ["message", "name", "stack"].some((key) => sensitive(key)) ? REDACTED : redactText(error.stack, sensitive);
 }
 
 function maskAddress(address: string): string {

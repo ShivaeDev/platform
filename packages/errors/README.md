@@ -119,6 +119,8 @@ Every host that builds the repository then masks the field by its name. Three ki
 
 Masking goes by the field's name, not by its value. A weight inside a sentence, as in ``Effect.logInfo(`Saved ${weight} kg`)``, stays readable. Log it as a field: `Effect.logInfo("Saved", { weight })`.
 
+An error's own name and the function, file and line of its stack stay readable in your logs, also when a field called `name` or `message` is marked. The error's message is masked when `message` is.
+
 A failure that you send to the browser on purpose loses a marked field too. Give the field another name there when the person has to see the value.
 
 When a mark cannot work, the host does not start, and its message names the field:

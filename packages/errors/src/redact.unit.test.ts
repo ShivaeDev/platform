@@ -82,18 +82,16 @@ it("cyclic payloads stop at the depth limit while nearby secrets are redacted", 
 	expect(redact(payload)).toStrictEqual(expected);
 });
 
-it.each(maskers)(
-	"%s keeps the public fields of an error inside a value and masks its sensitive message with the stack that repeats it",
-	(_name, mask) => {
-		const failure = Object.assign(new Error("private words", { cause: new Error("private cause") }), { step: "charge" });
+it.each([
+	["redact", redact, "Error: <redacted>\n    at charge (/srv/charge.ts:1:1)"],
+	["redactWire", redactWire, "<redacted>"],
+] as const)(
+	"%s keeps the public fields of an error inside a value and masks its sensitive message, also where the stack repeats it",
+	(_name, mask, stack) => {
+		const failure = Object.assign(new Error("private words"), { step: "charge" });
+		failure.stack = "Error: private words\n    at charge (/srv/charge.ts:1:1)";
 		expect(mask({ failure }, (key) => key === "message")).toStrictEqual({
-			failure: {
-				cause: { message: "<redacted>", name: "Error", stack: "<redacted>" },
-				message: "<redacted>",
-				name: "Error",
-				stack: "<redacted>",
-				step: "charge",
-			},
+			failure: { message: "<redacted>", name: "Error", stack, step: "charge" },
 		});
 	},
 );

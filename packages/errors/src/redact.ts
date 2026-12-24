@@ -1,5 +1,6 @@
 import { Predicate, Redacted, SchemaIssue } from "effect";
-import { isSensitiveKey, REDACTED, redactErrorStack, redactText, type SensitiveKey } from "#sensitive.ts";
+import { redactErrorName, redactErrorStack } from "#redactError.ts";
+import { isSensitiveKey, REDACTED, redactText, type SensitiveKey } from "#sensitive.ts";
 
 const MAX_DEPTH = 8;
 const MAX_ENTRIES = 50;
@@ -12,7 +13,7 @@ function binary(value: object): string | undefined {
 	}
 	return undefined;
 }
-function entriesOf(value: object, sensitive: SensitiveKey, bounded: boolean): [string, unknown][] {
+function entriesOf(value: object): [string, unknown][] {
 	const entries = Object.entries(value);
 	if (!Predicate.isError(value)) {
 		return entries;
@@ -20,7 +21,7 @@ function entriesOf(value: object, sensitive: SensitiveKey, bounded: boolean): [s
 	const shape: [string, unknown][] = [
 		["name", value.name],
 		["message", value.message],
-		["stack", bounded ? redactErrorStack(value, sensitive) : value.stack],
+		["stack", value.stack],
 	];
 	const extra = entries.filter(([key]) => !["name", "message", "stack", "cause"].includes(key));
 	return value.cause === undefined ? [...shape, ...extra] : [...shape, ...extra, ["cause", value.cause]];
@@ -30,8 +31,20 @@ function collection(value: object, sensitive: SensitiveKey, depth: number, bound
 		const items = value.slice(0, bounded ? MAX_ENTRIES : value.length).map((item) => walk(item, sensitive, depth + 1, bounded, parentKey));
 		return bounded && value.length > MAX_ENTRIES ? [...items, `<${value.length - MAX_ENTRIES} more items>`] : items;
 	}
-	const entries = entriesOf(value, sensitive, bounded);
+	const entries = entriesOf(value);
+	// A browser gets neither the name nor the stack of an error whose name or message is sensitive.
+	const readable = new Map(
+		bounded && Predicate.isError(value)
+			? [
+					["name", redactErrorName(value, sensitive)],
+					["stack", redactErrorStack(value, sensitive)],
+				]
+			: [],
+	);
 	const kept = entries.slice(0, bounded ? MAX_ENTRIES : entries.length).map(([key, nested]): [string, unknown] => {
+		if (readable.has(key)) {
+			return [key, readable.get(key)];
+		}
 		const stackHeader = key === "stack" && typeof nested === "string" && (sensitive("name") || sensitive("message"));
 		const schemaInput = key === "input" && SchemaIssue.isIssue(value);
 		return [key, sensitive(key) || stackHeader || schemaInput ? REDACTED : walk(nested, sensitive, depth + 1, bounded, key)];

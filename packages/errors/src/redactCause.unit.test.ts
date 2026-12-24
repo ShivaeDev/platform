@@ -24,15 +24,15 @@ it("redactDefect masks an error's message, stack and fields and keeps its name a
 const STACK = "private name: private message\n    at charge (/srv/charge.ts:1:1)";
 
 it.each([
-	["cause", STACK],
-	["message", "<redacted>"],
-	["name", "<redacted>"],
-	["stack", "<redacted>"],
-])("redactDefect masks an error's %s when the policy names it, also where the stack repeats it", (field, stack) => {
+	["cause", "<redacted>", STACK],
+	["message", "<redacted>", "private name: <redacted>\n    at charge (/srv/charge.ts:1:1)"],
+	["name", "Error", "Error: private message\n    at charge (/srv/charge.ts:1:1)"],
+	["stack", "<redacted>", "<redacted>"],
+])("redactDefect masks an error's %s when the policy names it, also where the stack repeats it", (field, shown, stack) => {
 	const error = Object.assign(new Error("private message", { cause: "private cause" }), { name: "private name" });
 	error.stack = STACK;
 	const defect = redactDefect(error, (key) => key === field);
-	expect(defect).toHaveProperty(field, "<redacted>");
+	expect(defect).toHaveProperty(field, shown);
 	expect(defect).toHaveProperty("stack", stack);
 });
 
