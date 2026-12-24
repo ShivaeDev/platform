@@ -86,12 +86,14 @@ const discover = Effect.fnUntraced(function* (host: McpHost) {
 	};
 });
 
-const register = Effect.fnUntraced(function* (
+function registration(
 	endpoint: string,
 	{ callback = CALLBACK, name = "Story client", offline = false, origin, secret = false }: ClientKind,
+	demands: object = {},
 ) {
-	const { answer } = yield* ask(Registered, endpoint, {
+	return new Request(endpoint, {
 		body: JSON.stringify({
+			...demands,
 			"application_type": "native",
 			...(name === null ? {} : { "client_name": name }),
 			"grant_types": offline ? ["authorization_code", "refresh_token"] : ["authorization_code"],
@@ -103,7 +105,13 @@ const register = Effect.fnUntraced(function* (
 		headers: { "content-type": "application/json", ...(origin === undefined ? {} : { origin }) },
 		method: "POST",
 	});
-	return answer;
+}
+
+export const registerUnasked = Effect.fnUntraced(function* (host: McpHost) {
+	const { server } = yield* discover(host);
+	const request = registration(reach(host, server.registrationEndpoint), {}, { "skip_consent": true });
+	const response = yield* Effect.promise(() => fetch(request));
+	return `${response.status} ${yield* Effect.promise(() => response.text())}`;
 });
 
 export const pageFor = Effect.fnUntraced(function* (host: McpHost, authorization: URL, person?: Member) {
@@ -134,7 +142,9 @@ const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, auth
 export const startSignIn = Effect.fnUntraced(function* (host: McpHost, kind: ClientKind = {}, registered?: string) {
 	const { documents, resource, server } = yield* discover(host);
 	const client =
-		registered === undefined ? yield* register(reach(host, server.registrationEndpoint), kind) : { clientId: registered, clientSecret: undefined };
+		registered === undefined
+			? (yield* ask(Registered, registration(reach(host, server.registrationEndpoint), kind))).answer
+			: { clientId: registered, clientSecret: undefined };
 	const callback = kind.callback ?? CALLBACK;
 	const authorization = new URL(reach(host, server.authorizationEndpoint));
 	authorization.search = new URLSearchParams({
