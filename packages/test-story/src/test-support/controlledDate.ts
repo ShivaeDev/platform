@@ -9,7 +9,14 @@ const EVERY_SECOND = Cron.parseUnsafe("* * * * * *", "UTC");
 
 // Effect's own unsafe readers stand in for a library outside the runtime: DateTime.nowUnsafe reads Date.now() and Cron.next constructs new Date().
 function readJavaScriptDates() {
-	return Effect.sync(() => ({ nextSecond: Cron.next(EVERY_SECOND).toISOString(), now: DateTime.formatIso(DateTime.nowUnsafe()) }));
+	return Effect.sync(() => {
+		const now = DateTime.nowUnsafe();
+		return {
+			nextSecond: Cron.next(EVERY_SECOND).toISOString(),
+			now: DateTime.formatIso(now),
+			wholeMilliseconds: Number.isInteger(DateTime.toEpochMillis(now)),
+		};
+	});
 }
 
 export const controlledDate = storyKit({
@@ -21,6 +28,10 @@ export const controlledDate = storyKit({
 		aDayPasses: () => {
 			story.tell("a day passes on the story's clock");
 			return TestClock.adjust("1 day");
+		},
+		aFractionPasses: () => {
+			story.tell("a quarter of a millisecond passes on the story's clock, as after a jittered wait");
+			return TestClock.adjust("250 micros");
 		},
 		datesInside: () => {
 			story.tell("a library reads JavaScript dates inside withControlledDate");

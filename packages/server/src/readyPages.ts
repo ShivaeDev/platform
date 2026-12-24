@@ -9,13 +9,12 @@ import { Users } from "@shivaedev/admin/Users.ts";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import type { DescribedModules, RoleAuth } from "#AppDescription.ts";
-import { MailNewErrors } from "#errorMailQueue.ts";
 import { SweepExpiredSessions } from "#sessionSweep.ts";
 
 export type ReadyPages<TAuth> = TAuth extends { readonly roles: object } ? Effect.Success<ReturnType<typeof readyPages>> : never;
 
 export function readyPages(auth: RoleAuth, modules: DescribedModules | undefined) {
-	const queues = Layer.succeed(AppQueues, [...(modules?.queues ?? []), SweepExpiredSessions, MailNewErrors]);
+	const queues = Layer.succeed(AppQueues, [...(modules?.queues ?? []), SweepExpiredSessions]);
 	const pages = {
 		...adminPages(Errors, Jobs, Sessions, Users),
 		services: Layer.merge(Layer.provide(RegisteredQueues.layer, queues), betterAuthUserDirectory(auth)),

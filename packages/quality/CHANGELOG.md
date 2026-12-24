@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.113.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.74.7 to 0.74.8.
+
+## 0.113.0 - 2026-12-24
+
+### Added
+
+- `code/duplicate-function` reports a function of about four lines or more that another file of the same package already holds, also when its own parameters and variables have other names. A function that uses something its own file declares is not reported, because the other file means another thing by that name. The message names the other place. Migrations keep their copies.
+- `tests/wait-on-events` also reports a clock that is read outside the story, such as `clock: Effect.runSync(DateTime.now)` on a story kit, and `DateTime.nowUnsafe()`. Such a story passes or fails by the hour and the date of the run. Give the kit a fixed `DateTime`, and wrap the work of a library that reads JavaScript's `Date`, such as Better Auth, in `withControlledDate`.
+- `tests/grouped-outcomes` reports a row of `outcomes` that wraps a value or a plain function in an Effect, such as `() => Effect.succeed(report)`, and names what to write instead.
+- `tests/grouped-outcomes` reports an expected value that a condition chooses, in `outcomes` rows and in `expect` matchers. Write the expected value beside the input of each case.
+
 ## 0.112.3 - 2026-12-23
 
 ### Changed

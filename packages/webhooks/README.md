@@ -89,7 +89,7 @@ Its second argument is the delivery, with the sender's `id` for it.
 
 ## When a delivery fails
 
-The answer is plain text that the sender shows in its delivery log. `401` means that the signature is wrong, nearly always because of the key. `400` means that the body does not fit your Schema, and `503` that your function, the database or the queue failed. The app then logs `Webhook receipt failed` with an `errorTag` and nothing else about the error, because its text could contain the payload.
+The answer is plain text that the sender shows in its delivery log. `401` means that the signature is wrong, nearly always because of the key. `400` means that the body does not fit your Schema, and `503` that your function, the database or the queue failed. The app then logs `Webhook receipt failed` with the `webhook.source`, the `webhook.delivery`, which is the id in the sender's delivery log, and an `errorTag`. It logs nothing else about the error, because its text could contain the payload.
 
 GitHub does not repeat a failed delivery by itself. [Send it again](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks) from the webhook's settings within three days.
 

@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
-import { Timestamp } from "#client/Timestamp.tsx";
+import { Timestamp } from "#client/Timestamp.ts";
 import { UserActions } from "#client/UserActions.tsx";
 import { UserCell } from "#client/UserCell.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";

@@ -6,6 +6,7 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
+import { shellKnowing } from "#client/besideErrors.ts";
 import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
@@ -83,7 +84,7 @@ function AdminLayout({ shell }: { readonly shell: ComponentType<AdminShellProps>
 	return createElement(shell, { pages: useAdminNavigation(), title: useTitle() }, createElement(Outlet));
 }
 
-function routeOptions({ detail: _detail, ...options }: AdminScreenRoute): object {
+function routeOptions({ besideError: _besideError, detail: _detail, ...options }: AdminScreenRoute): object {
 	return options;
 }
 
@@ -138,8 +139,9 @@ export function adminApp({ screens: own, shell }: AdminAppOptions): ClientModule
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
-				const layout = layoutRoute(root, routes, shell);
-				const pages = screens.flatMap((screen) => screenRoutes(layout, screen, screen.bind(clientsFor, connection)));
+				const written = screens.map((screen) => screen.bind(clientsFor, connection));
+				const layout = layoutRoute(root, routes, shellKnowing(written, shell));
+				const pages = Arr.zip(screens, written).flatMap(([screen, routed]) => screenRoutes(layout, screen, routed));
 				return [adminIndexRoute(root, routes), layout.addChildren(pages)];
 			},
 		};

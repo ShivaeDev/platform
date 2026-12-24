@@ -81,19 +81,19 @@ export const inbox = storyKit({
 		},
 		exportedTelemetry: () => exportedTelemetry(state),
 		failedRequests: () => Effect.sync(() => failedRequests(state)),
-		// What the host logged while it answered this one delivery, because its log lines do not name the delivery.
+		// What the host logged while it answered this one delivery. Several deliveries of a story can have the same id.
 		failureOf: Effect.fn("InboxStory.failureOf")(function* (delivery: Delivery) {
 			story.tell(`github sends ${delivery}`);
 			const before = errorLogs(state).length;
 			const answer = yield* deliver(state, delivery);
+			const lines = errorLogs(state).slice(before);
 			return {
 				answer,
-				logged: errorLogs(state)
-					.slice(before)
-					.map(({ annotations, cause }) => {
-						const tag = String(annotations.errorTag);
-						return String(cause).includes(tag) ? tag : `${tag}, caused by ${String(cause)}`;
-					}),
+				logged: lines.map(({ annotations, cause }) => {
+					const tag = String(annotations.errorTag);
+					return String(cause).includes(tag) ? tag : `${tag}, caused by ${String(cause)}`;
+				}),
+				named: lines.map(({ annotations }) => `${annotations["webhook.source"]} ${annotations["webhook.delivery"]}`),
 			};
 		}),
 		handledJobs: () => Effect.map(workersIdle(state), () => state.handled.map(({ issue, queue }) => `${queue} for issue ${issue}`).toSorted()),

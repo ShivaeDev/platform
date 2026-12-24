@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.6 - 2026-12-24
+
+### Changed
+
+- `Webhook receipt failed` in the log now has the `webhook.source` and the `webhook.delivery`, so you know which delivery to send again.
+
 ## 0.17.5 - 2026-12-23
 
 ### Changed

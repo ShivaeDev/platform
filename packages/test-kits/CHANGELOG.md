@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.52.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.44.1 to 0.45.0.
+- Update `@shivaedev/server` from 0.69.0 to 0.70.0.
+- Update `@shivaedev/test-story` from 0.74.7 to 0.74.8.
+- Update `@shivaedev/webhooks` from 0.17.5 to 0.17.6.
+
+## 0.52.0 - 2026-12-24
+
+### Breaking
+
+- The stories of `appTestDatabase` start on 14 October 2026 at 12:00 UTC and no longer at the moment of the run, and JavaScript's `Date` follows the story's clock, so a story gives the same result at every hour. Remove a `clock` line and a `withControlledDate` that your kit added for this. A story that expects today's date reads it from the kit's `clock`. A query that compares with SQL's `now()` takes the time from Effect's clock instead.
+
 ## 0.51.3 - 2026-12-23
 
 ### Changed

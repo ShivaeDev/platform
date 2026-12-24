@@ -18,6 +18,7 @@ import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
 import type { ReadyPages } from "#readyPages.ts";
 import { redactedHost } from "#redactedHost.ts";
+import { waitingUses } from "#WaitingUses.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
@@ -25,7 +26,6 @@ type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<P
 type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
 type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
 type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
-type RequestLayer<TApp> = LayerPart<ModulesOf<TApp>, "requestServices">;
 type Routes<TWeb> = LayerPart<TWeb, "routes">;
 type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
 type ServedApp<TApp, TWeb> = ReturnType<
@@ -39,8 +39,6 @@ type ServedApp<TApp, TWeb> = ReturnType<
 		Layer.Services<WebServices<TApp, TWeb>>,
 		Layer.Error<Routes<TWeb>>,
 		[Routes<TWeb>] extends [never] ? HostRouteRequirements : Layer.Services<Routes<TWeb>>,
-		Layer.Success<RequestLayer<TApp>>,
-		Layer.Services<RequestLayer<TApp>>,
 		Sessions<TWeb>
 	>
 >;
@@ -101,7 +99,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 		),
 	).pipe(
 		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
-		Layer.provide(Layer.mergeAll(errorLines(app), hostCrypto, hostModels())),
+		Layer.provide(Layer.mergeAll(errorLines(app), waitingUses(app), hostCrypto, hostModels())),
 	);
 }
 
@@ -126,7 +124,6 @@ function webOptions(
 	const served = {
 		group,
 		handlers: Layer.mergeAll(pages?.handlers ?? Layer.empty, modules?.handlers ?? Layer.empty),
-		requestServices: modules?.requestServices ?? Layer.empty,
 	};
 	if (sessions !== undefined) {
 		return {

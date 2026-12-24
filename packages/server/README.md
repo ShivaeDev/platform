@@ -86,7 +86,6 @@ export const notes = {
 
 | Field                 | What it brings                                                                                                                                      |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requestServices`     | services that are built for each call because they need to know who is calling                                                                      |
 | `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts`     |
 | `ports`               | services from outside that a test may want to replace                                                                                               |
 | `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
@@ -164,7 +163,7 @@ assets: { root: "dist" },
 
 An address that is no file opens the app, so a link to `/notes/42` works. A new release shows at once: the browser asks for pages again each time, and keeps forever only the files in `assets/` that carry a hash in their name. Another site cannot show your pages in a frame.
 
-[Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app.
+[Marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) that the build wrote are served at their own addresses. At `/`, a visitor sees the marketing page and somebody who is signed in sees the app. The host puts `PUBLIC_URL` into their links and pictures, and answers `/sitemap.xml` and `/robots.txt` with what the build wrote.
 
 People with an open tab [learn of a new version](https://github.com/ShivaeDev/platform/tree/main/packages/react#after-a-deployment) by themselves.
 

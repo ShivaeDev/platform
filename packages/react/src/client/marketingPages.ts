@@ -1,6 +1,12 @@
 import { type AnyRouter, trimPathRight } from "@tanstack/react-router";
 
+export interface InvitationPage {
+	readonly head: (() => unknown) | undefined;
+	readonly path: string;
+}
+
 export interface MarketingPages {
+	readonly invitations: readonly InvitationPage[];
 	readonly paths: readonly string[];
 	readonly refusals: readonly string[];
 }
@@ -10,8 +16,14 @@ interface RouteFacts {
 	readonly isRoot: boolean;
 	readonly options: {
 		readonly beforeLoad?: unknown;
+		readonly head?: () => unknown;
 		readonly loader?: unknown;
-		readonly staticData?: { readonly marketing?: boolean; readonly permission?: unknown; readonly signedIn?: boolean };
+		readonly staticData?: {
+			readonly invitation?: boolean;
+			readonly marketing?: boolean;
+			readonly permission?: unknown;
+			readonly signedIn?: boolean;
+		};
 	};
 	readonly parentRoute?: RouteFacts | undefined;
 }
@@ -38,6 +50,9 @@ export function marketingPages(router: AnyRouter): MarketingPages {
 	const all: readonly RouteFacts[] = Object.values(router.routesById);
 	const routes = all.filter((route) => route.options.staticData?.marketing === true);
 	return {
+		invitations: all
+			.filter((route) => route.options.staticData?.invitation === true)
+			.map((route) => ({ head: route.options.head, path: trimPathRight(route.fullPath) })),
 		paths: [...new Set(routes.map((route) => trimPathRight(route.fullPath)))].sort((left, right) => left.localeCompare(right)),
 		refusals: routes.flatMap(refusalsOf),
 	};

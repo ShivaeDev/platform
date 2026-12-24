@@ -68,6 +68,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					if (HttpServerResponse.isHttpServerResponse(body)) {
 						return body;
 					}
+					yield* Effect.annotateLogsScoped({ "webhook.delivery": source.strategy.delivery(request.headers).id, "webhook.source": name });
 					return yield* receive(name, source, key, body, request.headers, table).pipe(
 						Effect.provideService(WebhookEnqueue, { enqueue: jobs.enqueue }),
 					);

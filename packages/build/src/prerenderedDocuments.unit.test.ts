@@ -11,9 +11,10 @@ function written({ body = "", head = "", path = "/about", root = ROOT, template 
 }
 
 function document({ file = "about.html", head = `${TITLE}${SCRIPT}`, path = "/about", root = "" }) {
+	const address = `<link href="%PUBLIC_ORIGIN%${path}" rel="canonical"/><meta content="%PUBLIC_ORIGIN%${path}" property="og:url"/>`;
 	return Result.succeed({
 		file,
-		html: `<html><head>${head}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
+		html: `<html><head>${head}${address}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
 		path,
 	});
 }
@@ -53,6 +54,20 @@ it.each([
 	],
 ])("%s", (_rule, actual, expected) => {
 	expect(actual).toStrictEqual(expected);
+});
+
+it("a chat is told the size and the words of a page's picture", () => {
+	const page = { body: "", head: "", path: "/about", share: {} };
+	const pictured = prerenderedDocument(`<head></head>${ROOT}`, page, { alt: 'Say "yes" & go', file: "assets/share-1.png" });
+	expect(Result.getOrThrow(pictured).html).toContain(
+		[
+			'<meta content="%PUBLIC_ORIGIN%/prerendered/assets/share-1.png" property="og:image"/>',
+			'<meta content="1200" property="og:image:width"/>',
+			'<meta content="630" property="og:image:height"/>',
+			'<meta content="Say &quot;yes&quot; &amp; go" property="og:image:alt"/>',
+			'<meta content="summary_large_image" name="twitter:card"/>',
+		].join(""),
+	);
 });
 
 function refusal(template: string) {

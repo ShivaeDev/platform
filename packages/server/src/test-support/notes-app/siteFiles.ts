@@ -13,16 +13,22 @@ const FILES = {
 	"assets/theme-switcher.js": "console.log('theme')",
 	"icon-maskable-192.png": "the icon on the home screen",
 	"index.html": APP_PAGE,
-	// The `prerendered` files are what `vite build` adds for an app with a marketing home and an about page.
+	// The `prerendered` files are what `vite build` adds for an app with a marketing home, an about page and an invitation.
 	"prerendered.json": JSON.stringify({ paths: ["/", "/about"] }),
-	"prerendered/about.html": "about the notes",
+	"prerendered/about.html": "about the notes at %PUBLIC_ORIGIN%/about",
+	"prerendered/assets/share-a1b2c3d4e5f6.png": "the picture of the about page",
 	"prerendered/index.html": "welcome to the notes",
+	"prerendered/join/$code.html": "the app, with an invitation as its preview",
 	"prerendered/manifest.json": JSON.stringify({
+		origin: "%PUBLIC_ORIGIN%",
 		pages: [
 			{ file: "index.html", path: "/" },
 			{ file: "about.html", path: "/about" },
+			{ file: "join/$code.html", path: "/join/$code" },
+			{ file: "sitemap.xml", path: "/sitemap.xml" },
 		],
 	}),
+	"prerendered/sitemap.xml": "<loc>%PUBLIC_ORIGIN%/about</loc>",
 	"release-a1b2c3d4.html": "the release notes",
 	"service-worker.js": "self.addEventListener('fetch', () => {})",
 };

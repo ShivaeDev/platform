@@ -101,7 +101,7 @@ Sessions that have expired stay in the table until something removes them. With 
 
 `SessionUser` has `id`, `name`, `email`, `emailVerified` and, in an app with roles, `role` and `permissions`. It is read from the database for each request, so a changed name or role counts at once.
 
-Yield the caller where you need them, also deep inside a service, instead of passing an id along. A service that does so names `SessionUser` in its `requires` and goes into the module's `requestServices`.
+Yield the caller in the operation, or in a function that operations share, instead of passing an id along. A [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) is built once for everybody, so it gets the values it works with, such as an address.
 
 Use `subject` when an operation works on somebody's data. `(yield* Subject).id` is the person whose data it is, and the same operation later works for a coach or a parent who [acts for them](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/acting-for-others.md).
 
@@ -216,7 +216,7 @@ Each command of `accountClient` goes into a form as it is, for example `useCreat
 | forgot it, and asks for a link       | `requestPasswordReset`                                                                |
 | chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions                            |
 
-`signUp`, `signIn`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. After `signIn` the browser itself also loads that page, so leave it out where your router moves on by itself.
+`signUp`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. `signIn` takes none: when it succeeds, call `useSessionRecheck()`, and the app goes on to the page the person came for.
 
 **A refusal** brings its own sentence, at the field that it is about. To say it in your words, choose them by its `code`:
 

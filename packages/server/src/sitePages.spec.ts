@@ -25,7 +25,13 @@ notesApp.it(
 			[
 				"a prerendered page",
 				() => asksFor("/about", { headers: page }),
-				{ body: "about the notes", cached: "public, no-cache", contentType: "text/html; charset=utf-8", frames: UNFRAMED, status: 200 },
+				{
+					body: "about the notes at https://www.notes.example/about",
+					cached: "public, no-cache",
+					contentType: "text/html; charset=utf-8",
+					frames: UNFRAMED,
+					status: 200,
+				},
 			],
 			["the list of prerendered pages", () => asksFor("/prerendered.json"), { body: '{"paths":["/","/about"]}', cached: "no-cache", status: 200 }],
 			["that page under its build path", () => asksFor("/prerendered/about.html"), { status: 404 }],
@@ -46,6 +52,20 @@ notesApp.it(
 			["the page again", () => asksFor("/index.html", { headers: { "if-none-match": index } }), { ...kept, status: 304 }],
 			["a part of the page", () => asksFor("/index.html", { headers: { range: "bytes=0-2" } }), { ...kept, body: "the", status: 206 }],
 			["its headers", () => asksFor("/index.html", { method: "HEAD" }), { ...kept, body: "", status: 200 }],
+		]);
+	},
+);
+
+notesApp.it(
+	"a chat or a search engine that is sent to the app learns the app's own address, gets each page's picture and sees that a link is an invitation, whatever its code",
+	[servesSite],
+	function* ({ asksFor }) {
+		const invitation = { body: "the app, with an invitation as its preview", contentType: "text/html; charset=utf-8", status: 200 };
+		yield* outcomes([
+			["the picture of a page", () => asksFor("/prerendered/assets/share-a1b2c3d4e5f6.png"), { ...FOREVER, contentType: "image/png" }],
+			["an invitation", () => asksFor("/join/k3Jx-9", { headers: page }), invitation],
+			["a page below it", () => asksFor("/join/k3Jx-9/members", { headers: page }), APP],
+			["the list for search engines", () => asksFor("/sitemap.xml"), { body: "<loc>https://www.notes.example/about</loc>", status: 200 }],
 		]);
 	},
 );

@@ -57,19 +57,21 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                                   |
 | [site](../../packages/site/README.md)             | The landing page, and a frame around a phone app on a computer.               |
 | [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.               |
+| [feedback](../../packages/feedback/README.md)     | What people say about the app, with an inbox in the admin area.               |
 | [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                               |
 | [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.                  |
 | [reconciler](../../packages/reconciler/README.md) | Work in the background that wakes when your data changes or a deadline comes. |
 
 ### Talking to something outside
 
-| Package                                     | Its job                                                           |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| [http](../../packages/http/README.md)       | Any JSON API, with a time limit, a size limit and typed failures. |
-| [github](../../packages/github/README.md)   | GitHub's API, with care for its rate limits.                      |
-| [discord](../../packages/discord/README.md) | Discord's API and its live connection.                            |
-| [mcp](../../packages/mcp/README.md)         | Tools that AI clients call as a signed-in person.                 |
-| [command](../../packages/command/README.md) | Other programs on the same machine, stopped when your code stops. |
+| Package                                       | Its job                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| [http](../../packages/http/README.md)         | Any JSON API, with a time limit, a size limit and typed failures.      |
+| [github](../../packages/github/README.md)     | GitHub's API, with care for its rate limits.                           |
+| [discord](../../packages/discord/README.md)   | Discord's API and its live connection.                                 |
+| [mcp](../../packages/mcp/README.md)           | Tools that AI clients call as a signed-in person.                      |
+| [calendar](../../packages/calendar/README.md) | A person's Google Calendar: when they are busy, and your events in it. |
+| [command](../../packages/command/README.md)   | Other programs on the same machine, stopped when your code stops.      |
 
 ### Building, testing and running it
 

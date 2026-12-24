@@ -24,7 +24,10 @@ export class AuthUnavailable extends Schema.TaggedError<AuthUnavailable>()("Auth
 		return true;
 	}
 }
-export class InternalServerError extends Schema.TaggedError<InternalServerError>()("InternalServerError", described) {}
+export class InternalServerError extends Schema.TaggedError<InternalServerError>()("InternalServerError", {
+	...described,
+	requestId: Schema.optionalKey(Schema.String),
+}) {}
 export class ServiceUnavailable extends Schema.TaggedError<ServiceUnavailable>()("ServiceUnavailable", described) {
 	get isTransient(): true {
 		return true;

@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/build",
-	"version": "0.28.6",
+	"version": "0.28.8",
 	"description": "An application's build setup and development runner: its Vite and Vitest configuration, and the generated wire and browser contract of each defined module",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/build#readme",
 	"bugs": {
@@ -36,6 +36,7 @@
 	},
 	"files": [
 		"dist",
+		"fonts",
 		"src",
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
@@ -50,11 +51,13 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@resvg/resvg-js": "catalog:",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/script": "workspace:*",
 		"@shivaedev/service": "workspace:*",
+		"satori": "catalog:",
 		"typescript": "catalog:"
 	},
 	"devDependencies": {

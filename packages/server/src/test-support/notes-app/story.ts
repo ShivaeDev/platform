@@ -60,7 +60,7 @@ const openHosts = Effect.fnUntraced(function* (app: NotesApp) {
 	for (const host of app.onSecondHost.size === 0 ? [app.first] : [app.first, app.second]) {
 		Object.assign(host.env, app.env);
 		host.build = {
-			"a database": hostWithoutDatabase(app.members, app.ledger),
+			"a database": hostWithoutDatabase(app.members),
 			calls: hostWithoutCalls(app.site),
 			nothing: notesHost(app.modules, app.members, app.ledger, app.site),
 			sessions: hostWithoutSessions,
@@ -134,6 +134,8 @@ export const notesApp = storyKit({
 				story.tell(`${device} asks for the ${question} with a message that names ${account}'s account`);
 				return answered(Effect.flatMap(page(device), (opened) => ask(opened, question, { of: personOf(device), subject: account })));
 			},
+			comeBack: (devices: readonly string[]) =>
+				Effect.forEach(devices, (device) => Effect.flatMap(page(device), ({ reopened }) => reopened), { concurrency: "unbounded", discard: true }),
 			countsFromNow: () =>
 				Effect.sync(() => {
 					app.ledger.length = 0;
@@ -175,11 +177,6 @@ export const notesApp = storyKit({
 					),
 				);
 			},
-			reconnectSpread: (devices: readonly string[]) =>
-				Effect.map(
-					Effect.forEach(devices, (device) => Effect.flatMap(page(device), ({ reopened }) => reopened), { concurrency: "unbounded" }),
-					(moments) => Math.max(...moments) - Math.min(...moments),
-				),
 			roleBecomes: (person: string, role: string) => {
 				story.tell(`${person}'s role becomes ${role}`);
 				return Effect.sync(() => app.members.roles.set(person, role));
@@ -217,7 +214,7 @@ export const notesApp = storyKit({
 				story.tell(`${device} signs out`);
 				return Effect.sync(() => app.members.devices.delete(device));
 			},
-			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets.length),
+			socketsOpened: (device: string) => Effect.map(page(device), ({ sockets }) => sockets()),
 			themeSaves: () => Effect.sync(() => app.ledger.filter((line) => line.endsWith("saved a theme"))),
 			unassigned: (coach: string, client: string) => {
 				story.tell(`${coach} stops being ${client}'s coach`);

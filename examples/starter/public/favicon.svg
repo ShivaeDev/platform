@@ -1,0 +1,5 @@
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+	<title>Notes</title>
+	<rect fill="#171717" height="32" rx="8" width="32" />
+	<path d="M10 11h12M10 16h12M10 21h7" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.5" />
+</svg>

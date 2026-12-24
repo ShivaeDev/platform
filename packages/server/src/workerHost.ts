@@ -10,6 +10,7 @@ import { hostCrypto } from "#hostCrypto.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { redactedHost } from "#redactedHost.ts";
+import { waitingUses } from "#WaitingUses.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
 export type WorkerDescription = AppDescription & { readonly jobs: DescribedJobs & { readonly runIn: "worker" } };
@@ -30,6 +31,6 @@ export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, 
 		),
 	).pipe(
 		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
-		Layer.provide(Layer.mergeAll(errorLines(app), hostCrypto, hostModels())),
+		Layer.provide(Layer.mergeAll(errorLines(app), waitingUses(app), hostCrypto, hostModels())),
 	);
 }

@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { Option } from "effect";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { runNode } from "#adapters/runNode.ts";
-import { prerenderEntry, writePrerendered } from "#prerenderedSite.ts";
+import { prerenderEntry } from "#prerenderEntry.ts";
 import { virtualEntry } from "#virtualEntry.ts";
 
 const ENTRY = "virtual:shivaedev-prerender";
@@ -34,7 +34,6 @@ async function renderedPages(config: ResolvedConfig, entry: string): Promise<unk
 		},
 	});
 	renders += 1;
-	// Node caches a module by its URL, and each build rewrites the same file.
 	const rendered: { readonly render: () => Promise<unknown> } = await import(`${pathToFileURL(join(outDir, RENDER_FILE)).href}?build=${renders}`);
 	return rendered.render();
 }
@@ -53,6 +52,8 @@ export function prerenderPlugin(): Plugin {
 				return;
 			}
 			const pages = await renderedPages(config, entry.value);
+			// Only a build draws pictures, so the dev server never loads what draws them.
+			const { writePrerendered } = await import("#writePrerendered.ts");
 			await runNode(writePrerendered(resolve(config.root, config.build.outDir), pages));
 		},
 		configResolved(resolved) {

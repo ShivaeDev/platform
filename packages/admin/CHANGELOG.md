@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.45.0 - 2026-12-24
+
+### Added
+
+- `server/usage/tables.ts` and `server/usage/record.ts` hold the tables and the write that the host uses.
+
+## 0.44.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.66.0 to 0.67.0.
+- Update `@shivaedev/react` from 0.88.0 to 0.88.1.
+
 ## 0.44.0 - 2026-12-23
 
 ### Added

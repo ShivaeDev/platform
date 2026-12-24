@@ -11,14 +11,14 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 	readonly missingServices: TMissing;
 	readonly module: TModule;
 	readonly operation: TOperation;
-	readonly problem: "run or readPolicy uses services that no registration's services, ports, requestServices or applicationServices provide and the host does not provide";
+	readonly problem: "run or readPolicy uses services that no registration's services, ports or applicationServices provide and the host does not provide";
 }
 
 type HostServices = AccountDeletion | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto | typeof hostHttpServices>;
 type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
 type Declared<TDeclaration> = TDeclaration extends ApplicationServices<infer TServices> ? TServices : never;
 type Provided<TModules extends readonly AppModule[]> =
-	| Layer.Success<Extract<Field<TModules[number], "services" | "ports" | "requestServices">, Layer.Any>>
+	| Layer.Success<Extract<Field<TModules[number], "services" | "ports">, Layer.Any>>
 	| Declared<Field<TModules[number], "applicationServices">>
 	| HostServices;
 type Unprovided<TDefined extends AnyModule, TProvided> = {

@@ -1,12 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { DELIVERY_ID } from "#test/deliver.ts";
 import { inbox, ledgerKept, telemetryCollector } from "#test/inbox.ts";
 
 const NOTHING = { jobs: [], receipts: [] };
 const UNAVAILABLE = "503 Service Unavailable problem";
 
 inbox.it(
-	"whatever fails while a delivery is received is answered 503, or 500 for a defect, is logged by its tag alone and leaves nothing",
+	"whatever fails while a delivery is received is answered 503, or 500 for a defect, is logged by its tag and the delivery alone and leaves nothing",
 	[telemetryCollector],
 	function* ({ exportedTelemetry, failedRequests, failureOf, losesTheReceiptsTable, secretsSeenIn, stored }) {
 		yield* outcomes([
@@ -42,7 +43,11 @@ inbox.it(
 
 		yield* losesTheReceiptsTable();
 		yield* outcomes([
-			["a lost receipts table", () => failureOf("the signed issue 42 delivery"), { answer: UNAVAILABLE, logged: ["SqlError"] }],
+			[
+				"a lost receipts table",
+				() => failureOf("the signed issue 42 delivery"),
+				{ answer: UNAVAILABLE, logged: ["SqlError"], named: [`github ${DELIVERY_ID}`] },
+			],
 			["the exported telemetry", () => exportedTelemetry(), expect.stringContaining("PayloadRejected")],
 			["secrets seen in", () => secretsSeenIn(), []],
 			[

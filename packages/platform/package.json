@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.85.2",
+	"version": "0.86.1",
 	"description": "One dependency for the ShivaeDev Effect application stack",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/platform#readme",
 	"bugs": {
@@ -23,6 +23,7 @@
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/calendar": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -30,6 +31,7 @@
 		"@shivaedev/email": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/feedback": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",

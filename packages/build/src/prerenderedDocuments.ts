@@ -1,13 +1,30 @@
 import { Result, Schema } from "effect";
 import { prerenderedHead } from "#prerenderedHead.ts";
+import { ORIGIN, shareTags } from "#shareTags.ts";
 
-export const RenderedPage = Schema.Struct({ body: Schema.String, head: Schema.String, path: Schema.String });
+export const RenderedPage = Schema.Struct({
+	body: Schema.optional(Schema.String),
+	head: Schema.String,
+	path: Schema.String,
+	share: Schema.optional(
+		Schema.Struct({
+			description: Schema.optional(Schema.String),
+			picture: Schema.optional(Schema.Unknown),
+			title: Schema.optional(Schema.String),
+		}),
+	),
+});
 export type RenderedPage = typeof RenderedPage.Type;
 
 export interface PrerenderedDocument {
 	readonly file: string;
 	readonly html: string;
 	readonly path: string;
+}
+
+export interface PagePicture {
+	readonly alt: string;
+	readonly file: string;
 }
 
 export const PRERENDERED_FOLDER = "prerendered";
@@ -35,8 +52,8 @@ function rootContentEnd(html: string, start: number): number | undefined {
 	return undefined;
 }
 
-// The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element.
-export function prerenderedDocument(template: string, page: RenderedPage, origin?: string): Result.Result<PrerenderedDocument, string> {
+// The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element. An invitation has none, because the app itself starts there.
+export function prerenderedDocument(template: string, page: RenderedPage, picture?: PagePicture): Result.Result<PrerenderedDocument, string> {
 	const opening = ROOT_OPENING.exec(template);
 	if (opening === null) {
 		return Result.fail('index.html has no <div id="root">; the prerendered pages put their markup in the element the browser hydrates');
@@ -50,14 +67,16 @@ export function prerenderedDocument(template: string, page: RenderedPage, origin
 	if (headEnd === null || headEnd.index > opening.index) {
 		return Result.fail("index.html has no </head> before its root element; the prerendered pages put their title and meta tags there");
 	}
-	const head = prerenderedHead(template.slice(0, headEnd.index), page.head, origin);
-	const marked = opening[0].replace(/>$/u, " data-prerendered>");
-	const html = `${head.templateHead}${head.pageHead}${template.slice(headEnd.index, opening.index)}${marked}${page.body}${template.slice(end)}`;
+	const head = prerenderedHead(template.slice(0, headEnd.index), page.head);
+	const tags = shareTags(page, picture === undefined ? undefined : { ...picture, address: `/${PRERENDERED_FOLDER}/${picture.file}` });
+	const root =
+		page.body === undefined ? template.slice(opening.index) : `${opening[0].replace(/>$/u, " data-prerendered>")}${page.body}${template.slice(end)}`;
+	const html = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;
 	return Result.succeed({ file: fileOf(page.path), html, path: page.path });
 }
 
-export function manifestOf(documents: readonly PrerenderedDocument[]): string {
-	return `${JSON.stringify({ pages: documents.map(({ file, path }) => ({ file, path })) }, undefined, "\t")}\n`;
+export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "path">[]): string {
+	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, path }) => ({ file, path })) }, undefined, "\t")}\n`;
 }
 
 export function pathsOf(documents: readonly PrerenderedDocument[]): string {

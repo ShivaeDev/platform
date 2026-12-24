@@ -19,7 +19,6 @@ import type { Release } from "#test/notes-app/releases.ts";
 import type { siteRoutes } from "#test/notes-app/siteRoutes.ts";
 import type { statisticsModule } from "#test/notes-app/statistics.ts";
 import { migrations } from "#test/notes-app/tables.ts";
-import { visitService } from "#test/notes-app/visit/service.ts";
 import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
 import { webHost } from "#webHost.ts";
 
@@ -65,7 +64,6 @@ export function notesModule(ledger: string[]) {
 		handlers: handlers.pipe(Layer.provideMerge(ownSignIn)),
 		migrations,
 		name: "notes",
-		requestServices: visitService.layer,
 		services: Layer.effect(
 			Ledger,
 			Effect.sync(() => {
@@ -123,13 +121,11 @@ export function hostWithoutCalls({ routes }: Site) {
 	return () => webHost({ database: {} }, Effect.succeed(routes === undefined ? {} : { routes }));
 }
 
-export function hostWithoutDatabase(members: Members, ledger: string[]) {
+export function hostWithoutDatabase(members: Members) {
 	return () =>
 		appHost({
 			group: Visits,
 			handlers: visits,
-			requestServices: visitService.layer,
-			services: Layer.succeed(Ledger, ledger),
 			sessions: Layer.succeed(SessionPolicy, sessions(members)),
 		});
 }
