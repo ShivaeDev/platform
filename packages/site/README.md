@@ -1,6 +1,6 @@
 # @shivaedev/site
 
-An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives it a landing page that uses the width, and a frame that shows the signed-in app at the size it was made for. Both are plain React elements and one stylesheet, and they leave the phone as it is.
+An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives it a landing page that uses the width, made of plain React elements and one stylesheet, and leaves the phone as it is. For the signed-in screens, `@shivaedev/react` tells you [when somebody sits at a computer](https://github.com/ShivaeDev/platform/tree/main/packages/react#at-a-computer).
 
 ```css
 @import "tailwindcss";
@@ -77,32 +77,6 @@ export function Write() {
 ```
 
 Leave a piece out when you have nothing to say in it.
-
-## Frame the signed-in app
-
-Render `AppFrame` once, in the layout around every signed-in page:
-
-```tsx
-import type { ReactNode } from "react";
-import { AppFrame } from "@shivaedev/site/AppFrame.ts";
-
-export function SignedIn({ children }: { readonly children: ReactNode }) {
-	return (
-		<>
-			{children}
-			<AppFrame className="bg-secondary" />
-		</>
-	);
-}
-```
-
-A window of at least 1024 px with a mouse then shows the app 512 px wide between rounded edges, with the background you gave the frame around it. Phones, tablets and the installed phone app show no frame. The window still scrolls, so the wheel works everywhere and going back finds the same place.
-
-The frame sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` of [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#what-your-screens-have-to-do), so a page that keeps clear of a phone's edges fits already. Import `site.css` after `@shivaedev/native/safe-area.css`. What is fixed or sticky counts from the window, so look at these once:
-
-- A bar that sticks to `top-0` belongs at `top-(--safe-top)`, at every width, because a phone has its clock there.
-- A notice at `right-4` belongs at `right-[calc(1rem+var(--safe-right))]`.
-- A sheet that floats on wide screens belongs at the lower edge again, with `lg:pointer-fine:bottom-0`.
 
 ## Install
 

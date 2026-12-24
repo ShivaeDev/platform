@@ -1,21 +1,6 @@
-import { AppFrame } from "#AppFrame.ts";
 import { Opening, Scene, SiteFooter, SiteHeader } from "#landing.ts";
 
-function AppPage() {
-	return (
-		<>
-			<main>
-				<div data-name="notes" style={{ height: "200rem" }} />
-			</main>
-			<nav>
-				<a href="/new">New</a>
-			</nav>
-			<AppFrame />
-		</>
-	);
-}
-
-function FrontPage() {
+export function ShownPage() {
 	return (
 		<>
 			<SiteHeader>Notes</SiteHeader>
@@ -29,11 +14,4 @@ function FrontPage() {
 			<SiteFooter>Privacy</SiteFooter>
 		</>
 	);
-}
-
-export function ShownPage({ path }: { readonly path: string }) {
-	if (path === "/app") {
-		return <AppPage />;
-	}
-	return <FrontPage />;
 }

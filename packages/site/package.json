@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/site",
 	"version": "0.2.0",
-	"description": "The pieces of a landing page and the frame of a phone app on a computer",
+	"description": "The pieces of a landing page",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/site#readme",
 	"bugs": {
 		"url": "https://github.com/ShivaeDev/platform/issues"

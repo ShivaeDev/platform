@@ -55,7 +55,7 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [email](../../packages/email/README.md)           | Mail through Resend, sent by a job.                                |
 | [push](../../packages/push/README.md)             | Notifications on phones that only the receiving phone can read.    |
 | [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                        |
-| [site](../../packages/site/README.md)             | The landing page, and a frame around a phone app on a computer.    |
+| [site](../../packages/site/README.md)             | The landing page.                                                  |
 | [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.    |
 | [feedback](../../packages/feedback/README.md)     | What people say about the app, with an inbox in the admin area.    |
 | [photos](../../packages/photos/README.md)         | Photos in what people write, shown only to those who may see them. |
