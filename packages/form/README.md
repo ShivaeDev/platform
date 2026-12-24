@@ -7,9 +7,7 @@ Keep input values, decoded submissions and fresh server data in one form. Define
 An input gives you a string; your service needs a number. Meanwhile, fresh server data can arrive beside an unsaved edit. Repeating those conversions and merge rules in components makes every form another state machine. Here, the schema owns the conversion and the form owns the editing session:
 
 ```ts
-const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
-
-const order = form(Schema.Struct({ name: Schema.String, quantity: Quantity }), {
+const order = form(Schema.Struct({ name: Schema.String, quantity: NumberFromInput }), {
 	initialValues: { name: "Paper", quantity: "300" },
 	onSubmit: Effect.succeed,
 });
@@ -38,9 +36,9 @@ The second line is for the React hooks; the form itself needs only `effect`. The
 ```ts
 import { Effect, Schema } from "effect";
 import { form } from "@shivaedev/form/form.ts";
+import { NumberFromInput } from "@shivaedev/form/numberFromInput.ts";
 
-const Quantity = Schema.Trim.pipe(Schema.decodeTo(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString))));
-const Order = Schema.Struct({ name: Schema.NonEmptyString, quantity: Quantity });
+const Order = Schema.Struct({ name: Schema.NonEmptyString, quantity: NumberFromInput });
 
 const newOrder = () =>
 	form(Order, {
@@ -49,7 +47,7 @@ const newOrder = () =>
 	});
 ```
 
-Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`.
+`NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 

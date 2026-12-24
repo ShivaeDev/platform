@@ -1,6 +1,6 @@
 import { Context, type Effect, Equal, Schema, SchemaGetter, type SchemaIssue } from "effect";
 import * as Effects from "effect/Effect";
-import { RequiredNumber } from "#test/RequiredNumber.ts";
+import { NumberFromInput } from "#numberFromInput.ts";
 
 export class Names extends Context.Service<Names, { readonly read: (typed: string) => Effect.Effect<string, SchemaIssue.Issue> }>()(
 	"@shivaedev/form/test-support/order/Names",
@@ -15,7 +15,7 @@ const Name = Schema.String.pipe(
 
 export const Order = Schema.Struct({
 	again: Schema.Redacted(Schema.String),
-	boxes: Schema.Struct({ least: RequiredNumber, most: RequiredNumber }),
+	boxes: Schema.Struct({ least: NumberFromInput, most: NumberFromInput }),
 	// Somebody forgot Redacted here.
 	currentPassword: Schema.optionalKey(Schema.String),
 	name: Name,

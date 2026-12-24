@@ -1,8 +1,13 @@
 ---
 "@shivaedev/build": patch
 "@shivaedev/create-app": patch
+"@shivaedev/form": minor
 "@shivaedev/react": patch
 ---
+
+### Added
+
+- `@shivaedev/form`: `NumberFromInput` and `OptionalNumberFromInput` from `@shivaedev/form/numberFromInput.ts` read the text of a number input. The first refuses a blank, the second reads it as `null`.
 
 ### Changed
 
