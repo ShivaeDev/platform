@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 - 2026-12-24
+
+### Added
+
+- While you develop an app with a `src/nativeApp.ts`, a window as narrow as a phone shows a clock and leaves the space of a phone's bars, so you see what slides under them.
+
 ## 0.31.1 - 2026-12-24
 
 ### Changed

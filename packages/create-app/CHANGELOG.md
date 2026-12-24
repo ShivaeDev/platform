@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.60.3 - 2026-12-24
+
+### Changed
+
+- A new app starts with 19 stories instead of 29, so its tests run faster. The stories about the ready account page and the sign-in with Google stay in Platform.
+- An app that updates loses `src/test-support/account.ts` and the `accountRows` verb. A story that uses them opens the account page with `appScreen({ account, route: "/account" })` and reads its rows with `controlTexts("section button[aria-label]")`.
+- `create-app resource` prints only the two commands that are left to run, `pnpm format` and `pnpm dev`.
+- The fields of a new app stay quiet when somebody only passes through them.
+- The `index.html` of a new app has a description to fill in, which a shared link to any page shows.
+
+### Fixed
+
+- The sign-up page of a new app no longer says "Sign in to your app."
+- The README of a new app no longer tells you to add a package that `@shivaedev/platform` already brings, which made `pnpm lint` fail. It is also much shorter.
+
 ## 0.60.2 - 2026-12-24
 
 ### Changed

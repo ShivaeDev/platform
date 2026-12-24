@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0 - 2026-12-24
+
+### Added
+
+- `connectedAssistant(baseUrl, person)` from `mcp/assistant.ts` lets a signed-in person connect Claude to the running app and allow it, and then calls the app's tools over HTTP. `assistantAsks(person)` stops at the consent page and gives its path.
+- `sessionLogin(cookies)` from `identity/sessionCookie.ts` reads the login that `installedPhone` takes out of a minted session's cookies.
+- `phoneOf(engine)` from `native/adapters/phoneOf.ts` is the phone that a trait installed, and fails the story when there is none.
+
 ## 0.54.0 - 2026-12-24
 
 ### Added

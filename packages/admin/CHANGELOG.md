@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.2 - 2026-12-24
+
+### Fixed
+
+- The question before a person is deleted stays above the phone's lower bar.
+
 ## 0.50.1 - 2026-12-24
 
 ### Changed

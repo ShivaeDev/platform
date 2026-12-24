@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.1 - 2026-12-24
+
+### Fixed
+
+- Recording a trace no longer checks each attribute name against every operation of the app, one after the other. A request that writes a lot is answered faster, most of all under `pnpm dev`, where each span is recorded.
+
 ## 0.25.0 - 2026-12-24
 
 ### Added
