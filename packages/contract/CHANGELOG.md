@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.1 - 2026-12-24
+
+### Fixed
+
+- When a page cannot read the server's answer, the failure screen says that something went wrong, or that the page is out of date, with Reload or Restart. It showed the schema's own message, such as `Missing key at ["value"]`.
+
 ## 0.77.0 - 2026-12-24
 
 ### Added

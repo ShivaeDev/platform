@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.0 - 2026-12-24
+
+### Added
+
+- Guests are not among the people, the sessions, the new people or what is used. A number from `countUsage` includes them without naming anybody.
+
 ## 0.47.1 - 2026-12-24
 
 ### Changed
