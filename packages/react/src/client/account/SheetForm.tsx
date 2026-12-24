@@ -11,7 +11,7 @@ const LOOKS = {
 
 interface SheetFormProps {
 	readonly attempt: Pick<SaveState<unknown>, "cause" | "save" | "saving">;
-	readonly children: ReactNode;
+	readonly children?: ReactNode;
 	readonly label: string;
 	readonly look?: keyof typeof LOOKS;
 	readonly savingLabel: string;

@@ -10,8 +10,8 @@ import { AppAuth } from "#server/AppAuth.ts";
 import { web } from "#server/web.ts";
 import { environment, testApp } from "#test-support/app.ts";
 
-export function startHost(replacements: Layer.Layer<never> = Layer.empty) {
-	return startedHost(webHost({ ...testApp, replacements }, web), { auth: AppAuth });
+export function startHost(replacements: Layer.Layer<never> = Layer.empty, env: Readonly<Record<string, string>> = {}) {
+	return startedHost(webHost({ ...testApp, replacements }, web), { auth: AppAuth, env });
 }
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;

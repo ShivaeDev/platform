@@ -23,8 +23,8 @@ export function mountedAccountDeletion(auth: Pick<AuthSchemaDeclaration, "option
 				handOver: (userId: string) => Effect.forEach(handOvers, (service) => Effect.orDie(service.handOver(userId)), { discard: true }),
 			};
 			return AccountDeletion.of({
-				delete: (password) =>
-					deleteAccount(password).pipe(
+				delete: (proof) =>
+					deleteAccount(proof).pipe(
 						Effect.provideService(AccountDeletionPolicy, policy),
 						Effect.provideService(SqlClient.SqlClient, sql),
 						Effect.provideService(Reactivity.Reactivity, reactivity),

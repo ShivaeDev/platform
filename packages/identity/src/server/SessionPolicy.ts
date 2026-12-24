@@ -14,7 +14,7 @@ export class SessionPolicy extends Context.Service<
 		readonly accountDeletion?: Layer.Layer<AccountDeletion, never, Reactivity.Reactivity | SqlClient.SqlClient>;
 		// The names that the app gave the tables and columns of its sign-in.
 		readonly authTables?: {
-			readonly account: Readonly<Record<"password" | "providerId" | "table" | "userId", string>>;
+			readonly account: Readonly<Record<"idToken" | "password" | "providerId" | "table" | "userId", string>>;
 			readonly session: Readonly<Record<"createdAt" | "expiresAt" | "table" | "updatedAt" | "userId", string>>;
 			readonly user: Readonly<Record<"email" | "emailVerified" | "name" | "table", string>> & { readonly isAnonymous?: string | undefined };
 			readonly verification: Readonly<Record<"createdAt" | "expiresAt" | "identifier" | "table" | "updatedAt" | "value", string>>;
@@ -23,5 +23,6 @@ export class SessionPolicy extends Context.Service<
 		readonly origin: OriginPolicy;
 		readonly provider: SessionProvider<SessionShape>;
 		readonly roles?: RoleSet;
+		readonly signInProviders?: readonly { readonly id: string; readonly name: string }[];
 	}
 >()("@shivaedev/identity/SessionPolicy") {}

@@ -3,6 +3,7 @@ import { Redacted } from "effect";
 import { type ReactNode, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
+import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 import type { SaveState } from "@shivaedev/react/client/saveState.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { TextField } from "#client/TextField.tsx";
@@ -36,7 +37,7 @@ export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & 
 	);
 }
 
-function SignIn({ onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
+function SignIn({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormProps) {
 	const signIn = useCreate(useAuth().signIn, {
 		failures: { BadRequest: ({ field, message }) => ({ field: field === "email" ? "email" : "password", message }) },
 		initialValues: { email: typedEmail, password: Redacted.make("") },
@@ -48,6 +49,7 @@ function SignIn({ onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
 		<LoginLayout
 			onSubmit={signIn.save}
 			onSwitch={() => onSwitch(email.value)}
+			returnTo={returnTo}
 			saving={signIn.saving}
 			submitLabel="Sign in"
 			switchLabel="Create an account"
@@ -62,9 +64,9 @@ function SignIn({ onAuthenticated, onSwitch, typedEmail }: LoginFormProps) {
 	);
 }
 
-function SignUp({ onAuthenticated, onSwitch, returnTo = "/", typedEmail }: LoginFormProps) {
+function SignUp({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormProps) {
 	const signUp = useCreate(useAuth().signUp, {
-		fixed: { "callbackURL": returnTo },
+		fixed: { "callbackURL": returnTo ?? "/" },
 		initialValues: { email: typedEmail, name: "", password: Redacted.make("") },
 		onSuccess: onAuthenticated,
 	});
@@ -75,6 +77,7 @@ function SignUp({ onAuthenticated, onSwitch, returnTo = "/", typedEmail }: Login
 		<LoginLayout
 			onSubmit={signUp.save}
 			onSwitch={() => onSwitch(email.value)}
+			returnTo={returnTo}
 			saving={signUp.saving}
 			submitLabel="Create account"
 			switchLabel="Use an existing account"
@@ -91,13 +94,14 @@ interface LoginLayoutProps {
 	readonly children: ReactNode;
 	readonly onSubmit: SaveState<unknown>["save"];
 	readonly onSwitch: () => void;
+	readonly returnTo: string | undefined;
 	readonly saving: boolean;
 	readonly submitLabel: string;
 	readonly switchLabel: string;
 	readonly title: string;
 }
 
-function LoginLayout({ children, onSubmit, onSwitch, saving, submitLabel, switchLabel, title }: LoginLayoutProps) {
+function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLabel, switchLabel, title }: LoginLayoutProps) {
 	const buttonLabel = saving ? "Please wait…" : submitLabel;
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
@@ -109,6 +113,7 @@ function LoginLayout({ children, onSubmit, onSwitch, saving, submitLabel, switch
 					{buttonLabel}
 				</Button>
 			</form>
+			<SignInWays returnTo={returnTo} />
 			<Button disabled={saving} onClick={onSwitch} variant="outline">
 				{switchLabel}
 			</Button>
