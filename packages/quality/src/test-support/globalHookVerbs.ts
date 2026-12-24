@@ -5,7 +5,7 @@ import { runCommand } from "@shivaedev/command/runCommand.ts";
 import type { CheckoutEngine } from "#test/checkoutVerbs.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
 
-const QUALITY_RAN = /^quality: checking .* with Biome\.$/gmu;
+const QUALITY_RAN = /^quality: checking .* with Biome and the comment rules\.$/gmu;
 
 export function homeOf({ root }: CheckoutEngine): string {
 	return join(root, ".home of the author");

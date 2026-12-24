@@ -45,7 +45,7 @@ checkoutStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["commit", () => commitOutcome(), "rejected"],
-				["Quality's checks", () => qualityChecks(), ["quality: checking the 0 staged files with Biome."]],
+				["Quality's checks", () => qualityChecks(), ["quality: checking the 0 staged files with Biome and the comment rules."]],
 				["global hook", () => globalHookLog(), ["pre-commit"]],
 				["push", () => pushes(), "rejected"],
 				[
