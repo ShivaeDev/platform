@@ -19,12 +19,12 @@ Without the keys the app runs as before and shows nothing about Google. So nobod
 
 All of this is in the [Google Cloud console](https://console.cloud.google.com/auth/overview), and costs nothing.
 
-1. Make a project for the app, or choose the one you have.
-2. Under "Google Auth Platform", fill in the page on which people agree: the app's name, an address for questions, and "External" for who may use it.
-3. Under "Data Access", add the scopes `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`. The app asks for no others.
-4. Under "Clients", create one of the type "Web application". Its authorized redirect URI is your `PUBLIC_URL` with `/api/auth/callback/google` behind it, such as `https://notes.example.com/api/auth/callback/google`. To try it with `pnpm dev`, add `http://127.0.0.1:5173/api/auth/callback/google` too.
-5. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the web server to what Google shows, and start it again.
-6. Under "Audience", publish the app. Until then only the test users that you list there can sign in.
+1. Make a project for the app, or choose the one you have, and press "Get started". It asks for the app's name, an address for questions, and who may use it: "External" is everybody with a Google account.
+2. Under "Data Access", add the scopes `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`. The app asks for no others.
+3. Under "Clients", create one of the type "Web application". Its authorized redirect URI is your `PUBLIC_URL` with `/api/auth/callback/google` behind it, such as `https://notes.example.com/api/auth/callback/google`. To try it with `pnpm dev`, add `http://127.0.0.1:5173/api/auth/callback/google` too. A changed URI can take some hours to work.
+4. **Copy the secret at once, because Google shows it only this time.** If it is lost, add a new one to the client.
+5. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the web server, and start it again.
+6. Under "Audience", publish the app. Google shows the app's name to people who sign in only after it has verified the app, which you ask for under "Verification Center".
 
 On Railway, add both as shared variables first. Then hand them to `web` in `.railway/project.ts`, and plan and apply again:
 
