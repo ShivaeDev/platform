@@ -2,12 +2,13 @@ import { expect } from "vitest";
 import { ALICE_PASSWORD, account } from "#test-support/account.ts";
 import { emailedLinks } from "#test-support/emailedLinks.ts";
 
-account.it("alice gives herself another name and reads it on her account page", [], function* ({ accountRows, click, enter, settle }) {
+account.it("alice gives herself another name and reads it on her account page", [], function* ({ accountRows, click, enter, settle, sync }) {
 	yield* settle();
 	yield* click({ name: "Name", role: "button" });
 	yield* enter({ label: "Name" }, "Alice Liddell");
 	yield* click({ name: "Save name", role: "button" });
 	yield* settle();
+	yield* sync();
 
 	expect((yield* accountRows())[0]).toBe("Name: Alice Liddell");
 });
