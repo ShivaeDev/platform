@@ -263,6 +263,10 @@ export const prerender = prerenderPages(modules, { ...routing, auth: auth.action
 
 It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.
 
+### Every other address
+
+A link to any other page of your app, such as a note, says only what `index.html` says: the app's name and its description, with the picture of the page at `/` or one drawn from these words. This needs no `src/client/prerender.ts`. A page behind a sign-in never gets words of its own, because everybody with the link sees the preview.
+
 ### The preview of an invitation
 
 Mark a route whose address carries a code, and its links say that they are an invitation:
@@ -284,6 +288,10 @@ Everybody who gets the link sees the preview, so it is the same for every code: 
 For a service worker, `dist/prerendered.json` lists the paths that it must leave to the server.
 
 `vite build --mode native` writes none of these pages, because an [installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) starts from its own bundle.
+
+## The icon on a home screen
+
+Name one SVG in `index.html`, as `<link href="/favicon.svg" rel="icon" />`. `vite build` draws the icon for an iPhone's home screen and two for Android from it, and writes a web manifest with the app's name and the stylesheet's `--background`. An icon that leaves its edges empty stands on that color. If your `index.html` names an `apple-touch-icon` or a `manifest` itself, yours stays.
 
 ## Light and dark
 

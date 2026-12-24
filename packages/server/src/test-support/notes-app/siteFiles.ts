@@ -4,7 +4,8 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 
 // The page as Vite writes it, with a script of its own before the one that starts the app.
-export const APP_PAGE = `the app<script>theme()</script><script type="module" crossorigin src="/assets/app-a1b2c3d4.js"></script>`;
+const INDEX = `the app<script>theme()</script><script type="module" crossorigin src="/assets/app-a1b2c3d4.js"></script>`;
+export const APP_PAGE = `${INDEX}picture at https://www.notes.example/share.png`;
 
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
@@ -12,16 +13,18 @@ const FILES = {
 	"assets/app-DiwrgTda.css": "main { color: red }",
 	"assets/theme-switcher.js": "console.log('theme')",
 	"icon-maskable-192.png": "the icon on the home screen",
-	"index.html": APP_PAGE,
+	"index.html": INDEX,
 	// The `prerendered` files are what `vite build` adds for an app with a marketing home, an about page and an invitation.
 	"prerendered.json": JSON.stringify({ paths: ["/", "/about"] }),
 	"prerendered/about.html": "about the notes at %PUBLIC_ORIGIN%/about",
+	"prerendered/app.html": `${INDEX}picture at %PUBLIC_ORIGIN%/share.png`,
 	"prerendered/assets/share-a1b2c3d4e5f6.png": "the picture of the about page",
 	"prerendered/index.html": "welcome to the notes",
 	"prerendered/join/$code.html": "sign up, you are invited",
 	"prerendered/manifest.json": JSON.stringify({
 		origin: "%PUBLIC_ORIGIN%",
 		pages: [
+			{ file: "app.html", kind: "app", path: "*" },
 			{ file: "index.html", kind: "marketing", path: "/" },
 			{ file: "about.html", kind: "marketing", path: "/about" },
 			{ file: "join/$code.html", kind: "invitation", path: "/join/$code" },

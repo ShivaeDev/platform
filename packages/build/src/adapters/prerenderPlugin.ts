@@ -43,22 +43,19 @@ export function prerenderPlugin(): Plugin {
 	return {
 		apply: "build",
 		applyToEnvironment: (environment) => environment.config.consumer === "client",
-		async closeBundle() {
-			if (config === undefined || config.build.ssr !== false || !config.build.write || config.mode === "native") {
-				return;
-			}
-			const entry = await runNode(prerenderEntry(config.root));
-			if (Option.isNone(entry)) {
-				return;
-			}
-			const pages = await renderedPages(config, entry.value);
-			// Only a build draws pictures, so the dev server never loads what draws them.
-			const { writePrerendered } = await import("#writePrerendered.ts");
-			await runNode(writePrerendered(resolve(config.root, config.build.outDir), pages));
-		},
 		configResolved(resolved) {
 			config = resolved;
 		},
 		name: "shivaedev:build-prerender",
+		async writeBundle() {
+			if (config === undefined || config.build.ssr !== false || !config.build.write || config.mode === "native") {
+				return;
+			}
+			const entry = await runNode(prerenderEntry(config.root));
+			const pages = Option.isNone(entry) ? [] : await renderedPages(config, entry.value);
+			// Only a build draws pictures, so the dev server never loads what draws them.
+			const { writePrerendered } = await import("#writePrerendered.ts");
+			await runNode(writePrerendered(resolve(config.root, config.build.outDir), pages));
+		},
 	};
 }

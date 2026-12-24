@@ -11,7 +11,7 @@ const MARK_TYPES = [
 	[".png", "image/png"],
 ] as const;
 
-function linked(template: string, rel: string): readonly string[] {
+export function linked(template: string, rel: string): readonly string[] {
 	return [...template.matchAll(LINK)]
 		.filter(([tag]) => new RegExp(`\\brel=["']${rel}["']`, "iu").test(tag))
 		.flatMap(([tag]) => /\bhref=["'](?<href>[^"']+)["']/iu.exec(tag)?.groups?.href ?? []);
@@ -110,3 +110,5 @@ export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, tem
 		mark: yield* markOf(outDir, template),
 	};
 });
+
+export type AppLook = Effect.Success<ReturnType<typeof appLook>>;

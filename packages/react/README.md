@@ -377,7 +377,6 @@ startClient(
 		auth={auth.actions}
 		checking={<p role="status">Checking your session…</p>}
 		home={Home}
-		notFound={NotFound}
 		notices={Notices}
 		session={auth.session}
 		shell={Shell}
@@ -389,6 +388,7 @@ startClient(
 - `auth` and `session` come from [the session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md). `checking` shows until the first session check has answered; when it fails, `loadFailure` shows until a later try succeeds.
 - `shell` is the frame around every page: menu, header, footer. A module can add to it with `menu`, `overlays` and `footer` beside its `routes`; the shell reads them from `useRouter().options.context.modules`.
 - A module's `crashed` is a component that shows under the page's failure to signed-in people. It gets `{ crash }`, the request id that the error log has for this failure.
+- An address that does not exist shows a short page with a button to `/`. `notFound` replaces it.
 - `home` is the page at `/` for signed-in people, if no module has one.
 - `loadFailure` replaces the page that says a page, or the session, could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
 
