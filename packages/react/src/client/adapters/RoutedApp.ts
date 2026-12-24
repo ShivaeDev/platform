@@ -2,6 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { AppConnection } from "#client/app.ts";
+import type { ShownPath } from "#client/focusHeading.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
@@ -13,6 +14,7 @@ export interface RoutedProps extends SessionRouting {
 	readonly onShown: () => void;
 	readonly preload: boolean;
 	readonly session: RegisteredSession | null | undefined;
+	readonly shownRef: ShownPath;
 }
 
 type SessionRouter = ReturnType<typeof sessionRouter>;
@@ -35,14 +37,14 @@ function ShownRoutes({
 	return createElement(RouterProvider, { router });
 }
 
-export function RoutedApp({ connection, onShown, preload, session, ...routing }: RoutedProps): ReactNode {
+export function RoutedApp({ connection, onShown, preload, session, shownRef, ...routing }: RoutedProps): ReactNode {
 	const registry = useContext(RegistryContext);
 	const sessionRef = useRef(session);
 	sessionRef.current = session;
 	const [router] = useState(() => sessionRouter({ ...routing, connection, registry, session: () => sessionRef.current }));
 	// A load that rejects still renders the router, which loads again and shows its own failure screen instead of throwing past it.
 	const [loaded] = useState(() => (preload ? router.load().catch(() => undefined) : undefined));
-	useRouteHead(router);
+	useRouteHead(router, shownRef);
 	if (loaded === undefined) {
 		return createElement(RouterProvider, { router });
 	}

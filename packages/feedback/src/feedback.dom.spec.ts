@@ -52,6 +52,21 @@ feedbackStory.it(
 );
 
 feedbackStory.it(
+	"what a guest and bob write is in ada's inbox, and only bob's words bring her a mail",
+	[],
+	function* ({ cards, guestSays, mails, opens, says }) {
+		yield* guestSays("Nice demo");
+		yield* says("bob", WORDS);
+
+		yield* opens("ada", "/admin/feedback");
+		yield* outcomes([
+			["the inbox", () => cards("Feedback received"), [{ text: WORDS }, { text: "Nice demo" }]],
+			["the mails", () => mails(), [expect.objectContaining({ subject: "Feedback from bob" })]],
+		]);
+	},
+);
+
+feedbackStory.it(
 	"when a page breaks, bob writes on the crash screen what he did, and ada reads it beside that error",
 	[pageFailsWith("the page is torn")],
 	function* ({ cards, clicks, errorRecorded, opens, text, writes }) {
