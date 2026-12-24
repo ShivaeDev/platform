@@ -1,6 +1,7 @@
 import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { backInBrowser } from "#test/back/inBrowser.tsx";
+import { backInBrowser, recipeFromLink } from "#test/back/inBrowser.tsx";
 
 backInBrowser.it(
 	"back closes an open sheet and stays on its page, and the next back leaves the page",
@@ -31,3 +32,17 @@ backInBrowser.it(
 		]);
 	},
 );
+
+backInBrowser.it("the back button of a page returns to the page it was opened from", [], function* ({ click, follow, shows }) {
+	yield* follow("Recipe");
+
+	yield* click("Back");
+
+	expect(yield* shows()).toStrictEqual(["Today"]);
+});
+
+backInBrowser.it("the back button of a page opened from a link leads to the page it names", [recipeFromLink], function* ({ click, shows }) {
+	yield* click("Back");
+
+	expect(yield* shows()).toStrictEqual(["Food"]);
+});

@@ -1,6 +1,7 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, useRouter, useSearch } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { browserHistory } from "#client/browserHistory.ts";
+import { useBack } from "#client/useBack.ts";
 
 interface SheetProps {
 	readonly label: string;
@@ -35,6 +36,20 @@ function Today() {
 		<>
 			<h1>Today</h1>
 			<Link to="/food">Food</Link>
+			<Link to="/recipe">Recipe</Link>
+		</>
+	);
+}
+
+function Recipe() {
+	const navigate = useNavigate();
+	const handleBack = useBack(() => void navigate({ to: "/food" }));
+	return (
+		<>
+			<h1>Recipe</h1>
+			<button onClick={handleBack} type="button">
+				Back
+			</button>
 		</>
 	);
 }
@@ -61,6 +76,7 @@ function Food() {
 const root = createRootRoute({ component: Outlet });
 const routeTree = root.addChildren([
 	createRoute({ component: Today, getParentRoute: () => root, path: "/" }),
+	createRoute({ component: Recipe, getParentRoute: () => root, path: "/recipe" }),
 	createRoute({
 		component: Food,
 		getParentRoute: () => root,
