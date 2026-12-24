@@ -1,4 +1,5 @@
 import { createElement, type ReactNode } from "react";
+import { useScene } from "#useScene.ts";
 
 interface Piece {
 	readonly children: ReactNode;
@@ -17,38 +18,31 @@ interface OpeningProps {
 	readonly actions: ReactNode;
 	readonly className?: string;
 	readonly picture: ReactNode;
-	readonly text: ReactNode;
 	readonly title: ReactNode;
 }
 
-export function Opening({ actions, className, picture, text, title }: OpeningProps) {
+export function Opening({ actions, className, picture, title }: OpeningProps) {
 	return createElement(
 		"section",
 		{ className, "data-site": "opening" },
 		createElement("h1", null, title),
 		createElement("div", { "data-site": "picture" }, picture),
-		createElement("p", null, text),
 		createElement("div", { "data-site": "actions" }, actions),
 	);
 }
 
-interface TitledPiece extends Piece {
-	readonly title: ReactNode;
+interface SceneProps {
+	readonly className?: string;
+	readonly picture: ReactNode;
+	readonly title?: ReactNode;
 }
 
-export function Points({ children, className, title }: TitledPiece) {
-	return createElement("section", { className, "data-site": "points" }, createElement("h2", null, title), createElement("ul", null, children));
-}
-
-export function Point({ children, picture, title }: { readonly children: ReactNode; readonly picture: ReactNode; readonly title: ReactNode }) {
+export function Scene({ className, picture, title }: SceneProps) {
+	const [ref, state] = useScene();
 	return createElement(
-		"li",
-		null,
-		createElement("div", { "aria-hidden": true, "data-site": "picture" }, picture),
-		createElement("div", null, createElement("h3", null, title), createElement("p", null, children)),
+		"section",
+		{ className, "data-scene": state, "data-site": "scene", ref },
+		title === undefined ? null : createElement("h2", null, title),
+		createElement("div", { "data-site": "picture" }, picture),
 	);
-}
-
-export function Closing({ children, className, title }: TitledPiece) {
-	return createElement("section", { className, "data-site": "closing" }, createElement("h2", null, title), createElement("div", null, children));
 }

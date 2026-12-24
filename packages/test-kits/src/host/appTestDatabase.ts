@@ -5,14 +5,15 @@ import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { present } from "#host/adapters/present.ts";
+import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
+import { storyStart } from "#host/adapters/storyStart.ts";
 
 export function appTestDatabase<const TApp extends AppDescription>(app: TApp) {
 	const runIf = postgresTestUrl("TEST_DATABASE_URL");
 	return {
-		around: withIsolatedDatabase,
-		// Better Auth reads the wall clock and would call a session from 1970 expired.
-		clock: present(),
+		// Better Auth reads JavaScript's Date, so Date follows the story's clock too.
+		around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
+		clock: storyStart,
 		layer: makePostgresTestLayer({
 			...clientOptions({ url: runIf.url }),
 			initialize: (url) =>

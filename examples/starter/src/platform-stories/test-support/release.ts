@@ -1,4 +1,4 @@
-import { DateTime, Effect, Option, Redacted, Stream } from "effect";
+import { Effect, Option, Redacted, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -24,11 +24,8 @@ const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 	return yield* heldLock(sql`select id from notes where id = ${id} for update`);
 });
 
-const clock = Effect.runSync(DateTime.now);
-
 export const release = storyKit({
 	...postgres,
-	clock,
 	*create() {
 		const host = yield* startHost();
 		const alice = yield* host.signedIn("alice");
@@ -55,7 +52,7 @@ export const release = storyKit({
 		const alicesNotes = engine.notes("alice", story.tell);
 		const workerStarts = Effect.fn("ReleaseStory.workerStarts")(function* (version: string) {
 			story.tell(`the ${version} worker starts`);
-			engine.workers.set(version, yield* startWorkerProcess(version, clock));
+			engine.workers.set(version, yield* startWorkerProcess(version, postgres.clock));
 		});
 		return {
 			alicesNotes,

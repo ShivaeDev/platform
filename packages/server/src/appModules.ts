@@ -6,7 +6,9 @@ import type { ChecksPermission } from "@shivaedev/admin/page.ts";
 import type { AdminHandlers, AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
+import type { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
 import { AccountHandOvers } from "@shivaedev/identity/server/AccountHandOvers.ts";
+import type { Subject } from "@shivaedev/identity/subject.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import type { AppModule, ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
@@ -14,7 +16,6 @@ import type { MigrationOptions } from "#MigrationOptions.ts";
 import { ModuleReplacements } from "#ModuleReplacements.ts";
 import { moduleQueues } from "#moduleQueues.ts";
 import type { ProvidedModules } from "#providedModules.ts";
-import type { GlobalServices } from "#requestServices.ts";
 import { servedPages } from "#servedPages.ts";
 
 interface ModuleOptions {
@@ -22,7 +23,7 @@ interface ModuleOptions {
 }
 
 type ModuleField<TModules, TKey extends PropertyKey> = TModules extends unknown ? (TKey extends keyof TModules ? TModules[TKey] : never) : never;
-type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "services" | "ports" | "workers" | "requestServices"> = Extract<
+type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "services" | "ports" | "workers"> = Extract<
 	ModuleField<TModules[number], TKey>,
 	Layer.Any
 >;
@@ -49,8 +50,10 @@ type Handlers<TModules extends readonly AppModule[]> =
 	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | AdminHandlers<Served<TModules>>;
 type Queues<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "queues">, readonly JobsEntry[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
-type RequestLayer<TModule> = TModule extends { readonly requestServices: infer TLayer extends Layer.Any } ? TLayer : never;
-type RequestServices<TModules extends readonly AppModule[]> = RequestLayer<TModules[number]>;
+type Caller = Identity | OptionalIdentity | SessionUser | SessionUserWithProviderAccounts | Subject;
+type WithoutCaller<TRequirements> = [Extract<TRequirements, Caller>] extends [never]
+	? unknown
+	: { readonly "A service cannot need the caller. Yield the caller in the operation and give the service the values it works with": never };
 type Services<TModules extends readonly AppModule[]> = Layers<TModules, "services">;
 type Migrations<TModules extends readonly AppModule[]> = ModuleField<TModules[number], "migrations">;
 type MigrationRequirements<TModules extends readonly AppModule[]> = Effect.Services<ModuleField<Migrations<TModules>, "loader">>;
@@ -59,7 +62,7 @@ type ModuleComponents<TModules extends readonly AppModule[]> = Components<Module
 
 export function appModules<const TModules extends readonly AppModule[]>(
 	modules: TModules &
-		GlobalServices<Layer.Services<Services<NoInfer<TModules>>>, Layer.Success<RequestServices<NoInfer<TModules>>>> &
+		WithoutCaller<Layer.Services<Services<NoInfer<TModules>>>> &
 		ExactModules<NoInfer<TModules>> &
 		ProvidedModules<NoInfer<TModules>>,
 	options?: ModuleOptions,
@@ -73,11 +76,6 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly queues: readonly Queues<TModules>[];
 		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | Served<TModules>>>;
 		readonly handlers: Layer.Layer<Layer.Success<Handlers<TModules>>, Layer.Error<Handlers<TModules>>, Layer.Services<Handlers<TModules>>>;
-		readonly requestServices: Layer.Layer<
-			Layer.Success<Layers<TModules, "requestServices">>,
-			never,
-			Layer.Services<Layers<TModules, "requestServices">>
-		>;
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
@@ -102,7 +100,6 @@ export function appModules(
 		readonly group: RpcGroup.Any;
 		readonly handlers: ModuleLayer;
 		readonly migrations: MigrationOptions<unknown, unknown>;
-		readonly requestServices: Layer.Layer<never, never, unknown>;
 		readonly services: ModuleLayer;
 	},
 	DuplicateModuleQueue
@@ -128,7 +125,6 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 			),
 		},
 		queues,
-		requestServices: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.requestServices ?? Layer.empty)),
 		services: Layer.effect(AccountHandOvers, Effect.all(handOvers)).pipe(Layer.provideMerge(services)),
 		workers: Layer.mergeAll(Layer.empty, ...modules.map((module) => module.workers ?? Layer.empty)),
 	};
