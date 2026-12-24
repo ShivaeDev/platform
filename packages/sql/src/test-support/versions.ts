@@ -100,6 +100,14 @@ function versionVerbs(engine: VersionEngine, tell: (line: string) => void) {
 			}),
 		document: () => stored(documents.findById(1)),
 		documentUpdatedAt: () => Effect.map(documents.findById(1), ({ updatedAt }) => DateTime.formatIso(updatedAt)),
+		insertOwnedOrFind: (key: OwnedKey, name: string) =>
+			Effect.suspend(() => {
+				tell(`insertOrFind offers ${owner(key)} named ${name}`);
+				return Effect.match(owned.insertOrFind({ ...key, name }), {
+					onFailure: failureOf,
+					onSuccess: (written) => `${written.inserted ? "inserted" : "found"} ${written.row.name}`,
+				});
+			}),
 		insertOwnedOrIgnore: (key: OwnedKey, name: string) =>
 			Effect.suspend(() => {
 				tell(`insertOrIgnore offers ${owner(key)} named ${name}`);

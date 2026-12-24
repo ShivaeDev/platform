@@ -7,6 +7,7 @@ import type { ColumnKey } from "#ColumnKey.ts";
 import { makeCompositeCrud, type PrimaryKey, type Repository } from "#compositeRepository.ts";
 import { type ConflictColumns, type ConflictWrites, makeConflictWrites } from "#conflictWrites.ts";
 import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryptedKeys.ts";
+import { type InsertOrFind, makeInsertOrFind } from "#insertOrFind.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
 import { type RepositoryOptions, resolveRepositoryOptions, validateRepositoryCollection } from "#repositoryCollection.ts";
@@ -57,7 +58,10 @@ export function makeRepository<
 		readonly versionColumn: TVersion;
 		readonly conflictColumns: TConflict;
 	},
-): RepositoryBuild<TModel, VersionedRepositoryShape<TModel, TId, TVersion> & Pick<ConflictWrites<TModel, never>, "insertOrIgnore">>;
+): RepositoryBuild<
+	TModel,
+	VersionedRepositoryShape<TModel, TId, TVersion> & Pick<ConflictWrites<TModel, never>, "insertOrIgnore"> & InsertOrFind<TModel, TId, TConflict>
+>;
 export function makeRepository<
 	TModel extends Model.Any,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
@@ -84,7 +88,8 @@ export function makeRepository<
 	Repository<TModel, TId> &
 		BatchWrites<TModel> &
 		Queries<TModel> &
-		ConflictWrites<TModel, TConflict[number] | (TId extends readonly PropertyKey[] ? TId[number] : TId)>
+		ConflictWrites<TModel, TConflict[number] | (TId extends readonly PropertyKey[] ? TId[number] : TId)> &
+		InsertOrFind<TModel, TId, TConflict>
 >;
 export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
 	model: TModel,
@@ -111,23 +116,28 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 			deleteBatched: yield* makeBatchedDelete(model, resolved, changes),
 		};
 		const queries = yield* makeQueries(model, { ...resolved, recordRead });
-		return {
-			...crud,
-			...queries,
-			...(options.versionColumn === undefined
+		const { conflictColumns, versionColumn } = options;
+		const writes =
+			versionColumn === undefined
 				? {
 						insertMany: yield* makeInsertMany(model, { ...resolved, changes }, "insertMany"),
-						...(options.conflictColumns === undefined
-							? {}
-							: yield* makeConflictWrites(model, { ...resolved, changes, conflictColumns: options.conflictColumns, idColumns })),
+						...(conflictColumns === undefined ? {} : yield* makeConflictWrites(model, { ...resolved, changes, conflictColumns, idColumns })),
 					}
 				: yield* makeVersionedWrites(model, {
 						...resolved,
 						changes,
 						conflict: (id, expectedVersion, reason) => new OptimisticConcurrencyError({ expectedVersion, id, reason, tableName }),
 						idColumns,
-						versionColumn: options.versionColumn,
-					})),
+						versionColumn,
+					});
+		const { insertOrIgnore } = writes;
+		return {
+			...crud,
+			...queries,
+			...writes,
+			...(insertOrIgnore === undefined
+				? {}
+				: { insertOrFind: makeInsertOrFind({ ...resolved, findById: crud.findById, idColumns, insertOrIgnore }) }),
 		};
 	})();
 }
