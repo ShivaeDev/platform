@@ -7,8 +7,7 @@ import { shrinkPhoto } from "#client/adapters/shrinkPhoto.ts";
 import { askForPhoto } from "#client/askForPhoto.ts";
 import { PhotoId } from "#PhotoId.ts";
 
-// An empty picture for the moment that a phone takes to read a large photo, because an image without one shows as broken.
-const STILL_READING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const EMPTY_PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 export interface ChosenPhoto {
 	readonly key: number;
@@ -33,18 +32,27 @@ export function photoDraft() {
 	const change = Effect.fnUntraced(function* (key: number, changed: Partial<HeldPhoto>) {
 		(yield* AtomRegistry).update(photos, (held) => held.map((photo) => (photo.key === key ? { ...photo, ...changed } : photo)));
 	});
-	const read = Effect.fnUntraced(function* (file: Blob) {
-		const key = next;
-		next += 1;
-		const shrunk = yield* Deferred.make<Blob, BadRequest>();
+	const read = Effect.fnUntraced(function* (file: Blob, { key, shrunk }: HeldPhoto) {
 		const registry = yield* AtomRegistry;
-		registry.update(photos, (held) => [...held, { id: undefined, key, preview: STILL_READING, shrunk }]);
 		yield* shrinkPhoto(file).pipe(
 			Effect.onExit((exit) => Deferred.done(shrunk, exit)),
 			Effect.tapError(() => Effect.sync(() => registry.update(photos, (held) => held.filter((photo) => photo.key !== key)))),
 			Effect.flatMap(pictureUrl),
 			Effect.flatMap((preview) => change(key, { preview })),
 		);
+	});
+	// All are held before the first is read, so that a Save in the meantime waits for every one of them.
+	const add = Effect.fnUntraced(function* (files: readonly Blob[]) {
+		const registry = yield* AtomRegistry;
+		const added = yield* Effect.forEach(
+			files,
+			Effect.fnUntraced(function* (file) {
+				next += 1;
+				return { file, held: { id: undefined, key: next, preview: EMPTY_PICTURE, shrunk: yield* Deferred.make<Blob, BadRequest>() } };
+			}),
+		);
+		registry.update(photos, (held) => [...held, ...added.map((photo) => photo.held)]);
+		yield* Effect.validate(added, ({ file, held }) => read(file, held), { concurrency: 2, discard: true });
 	});
 	const arrive = Effect.fnUntraced(function* ({ id, key, shrunk }: HeldPhoto) {
 		if (id !== undefined) {
@@ -55,11 +63,9 @@ export function photoDraft() {
 		return added;
 	});
 	return {
-		add: Atom.fn<readonly Blob[]>()((files) => Effect.validate(files, read, { concurrency: 2, discard: true }), {
-			concurrent: true,
-		}),
+		add: Atom.fn<readonly Blob[]>()(add, { concurrent: true }),
 		photos,
-		// After a lost connection only the missing ones are sent again. Each is sent to its end, also when another has failed meanwhile.
+		// Each is sent to its end, also when another has failed meanwhile, so the next Save sends only the missing ones.
 		upload: Effect.gen(function* () {
 			const held = (yield* AtomRegistry).get(photos);
 			const sent = yield* Effect.forEach(held, (photo) => Effect.exit(arrive(photo)), { concurrency: 3 });
