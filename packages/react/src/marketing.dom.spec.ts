@@ -42,7 +42,7 @@ notesApp.it(
 		yield* alice.follows("Home");
 		yield* outcomes([
 			["page", () => alice.page(), "Your notes"],
-			["title bar", () => alice.titleBar(), { description: "Every note you wrote", title: "Your notes" }],
+			["title bar", () => alice.titleBar(), { description: "Every note you wrote", title: "Your notes · Notes" }],
 		]);
 
 		yield* alice.presses("Sign out");
