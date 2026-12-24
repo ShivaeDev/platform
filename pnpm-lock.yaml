@@ -301,8 +301,8 @@ catalogs:
       specifier: 1.94.0
       version: 1.94.0
     pg-boss:
-      specifier: 12.42.2
-      version: 12.42.2
+      specifier: 12.43.0
+      version: 12.43.0
     playwright:
       specifier: 1.66.0
       version: 1.66.0
@@ -1495,7 +1495,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.42.2(@opentelemetry/api@1.9.1)
+        version: 12.43.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -1955,7 +1955,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.42.2(@opentelemetry/api@1.9.1)
+        version: 12.43.0(@opentelemetry/api@1.9.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2339,7 +2339,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.42.2(@opentelemetry/api@1.9.1)
+        version: 12.43.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2575,7 +2575,7 @@ importers:
         version: link:../webhooks
       pg-boss:
         specifier: 'catalog:'
-        version: 12.42.2(@opentelemetry/api@1.9.1)
+        version: 12.43.0(@opentelemetry/api@1.9.1)
     devDependencies:
       '@aparajita/capacitor-secure-storage':
         specifier: 'catalog:'
@@ -2841,7 +2841,7 @@ importers:
         version: 4.2.1
       pg-boss:
         specifier: 'catalog:'
-        version: 12.42.2(@opentelemetry/api@1.9.1)
+        version: 12.43.0(@opentelemetry/api@1.9.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -4786,8 +4786,8 @@ packages:
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
-  pg-boss@12.42.2:
-    resolution: {integrity: sha512-5Wodr479J/aC+ishCkv4dl7WodjNFCUB8dWNHYrkBGIKaG7rg8BDWufP0tADGRkxsZukMkEUk8IJxybDqnFF/Q==}
+  pg-boss@12.43.0:
+    resolution: {integrity: sha512-24nRSYpLbPaIzHJ4xyRlfSUDX2UvLcs9QKzZe9sq5uWL15Yh6d/LJXD4NftdhoKZM0qvmbv3QEHamAGBPEB/ng==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -6782,7 +6782,7 @@ snapshots:
 
   pend@1.2.0: {}
 
-  pg-boss@12.42.2(@opentelemetry/api@1.9.1):
+  pg-boss@12.43.0(@opentelemetry/api@1.9.1):
     dependencies:
       '@opentelemetry/api': 1.9.1
       cron-parser: 5.10.7
