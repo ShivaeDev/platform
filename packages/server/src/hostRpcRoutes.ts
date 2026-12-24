@@ -18,59 +18,44 @@ import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
 import type { hostTransport } from "#hostTransport.ts";
 import { pageScript } from "#pageScript.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
-import type { RequestRequirements } from "#requestServices.ts";
 import { rpcRequestTracing } from "#rpcRequestTracing.ts";
 import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
 import { UnixSocketRequest } from "#UnixSocketRequest.ts";
 
-type BuiltRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never> = ReturnType<
-	typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>
+type BuiltRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = ReturnType<
+	typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>
 >;
-type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never> = {
+type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = {
 	readonly assets?: AssetOptions;
 	readonly group: RpcGroup.RpcGroup<TRpcs>;
 	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
-	readonly requestServices?: Layer.Layer<TRequestServices, never, TRequestRequirements>;
 	readonly rpcPath?: HttpRouter.PathInput;
 } & HostSessions<never>;
 
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
-	options: RouteOptions<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements> & { readonly policy: "loopback" },
+export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
+	options: RouteOptions<TRpcs, THandlers, TError, TRequirements> & { readonly policy: "loopback" },
 	transport: Effect.Success<ReturnType<typeof hostTransport>>,
 	sensitive: Effect.Success<ReturnType<typeof schemaSensitiveKeys>>,
 ): Layer.Layer<
-	Layer.Success<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-	Layer.Error<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-	| Exclude<TRequirements, TRequestServices>
-	| RequestRequirements<TRpcs, TRequestRequirements>
+	Layer.Success<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>,
+	Layer.Error<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>,
+	| TRequirements
 	| Exclude<Rpc.ServicesServer<TRpcs>, THandlers>
-	| Exclude<
-			Layer.Services<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-			SessionPolicy | HttpRouter.Request<"Requires", SessionPolicy> | TRequestServices | TRequestRequirements
-	  >
+	| Exclude<Layer.Services<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>, SessionPolicy | HttpRouter.Request<"Requires", SessionPolicy>>
 >;
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
-	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>
-): Layer.Layer<
-	Layer.Success<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-	Layer.Error<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-	| Exclude<
-			Layer.Services<BuiltRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>,
-			TRequestServices | TRequestRequirements
-	  >
-	| Exclude<TRequirements, TRequestServices>
-	| RequestRequirements<TRpcs, TRequestRequirements>
->;
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
-	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>>
+export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
+	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>>
+): BuiltRoutes<TRpcs, THandlers, TError, TRequirements>;
+export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
+	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>>
 ) {
 	return buildRpcRoutes(...args);
 }
 
-function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements, TRequestServices = never, TRequestRequirements = never>(
-	options: RouteOptions<TRpcs, THandlers, TError, TRequirements, TRequestServices, TRequestRequirements>,
+function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
+	options: RouteOptions<TRpcs, THandlers, TError, TRequirements>,
 	{ bodySize, trustedProxy }: Effect.Success<ReturnType<typeof hostTransport>>,
 	sensitive: Effect.Success<ReturnType<typeof schemaSensitiveKeys>>,
 ) {
@@ -98,9 +83,9 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements,
 				},
 			};
 			const group = options.group;
-			const handler = yield* hostRpc(group, false, options.requestServices).pipe(Effect.provideService(RpcSerialization.RpcSerialization, httpWire));
+			const handler = yield* hostRpc(group, false).pipe(Effect.provideService(RpcSerialization.RpcSerialization, httpWire));
 			const guarded = Effect.flatMap(UnixSocketRequest, (unix) => (unix ? handler : localRpcGuard(handler, trustedProxy)));
-			const websocket = yield* hostRpc(group, true, options.requestServices).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire));
+			const websocket = yield* hostRpc(group, true).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire));
 			yield* router.add(
 				"OPTIONS",
 				options.rpcPath ?? "/rpc",

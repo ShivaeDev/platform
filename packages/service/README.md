@@ -1,27 +1,24 @@
 # @shivaedev/service
 
-Declare once what an Effect service requires, and write its operations as ordinary `Effect.fn` exports that `yield*` their dependencies and the caller. Callers use the service without providing those dependencies again. The service remains a native Context service with a native Layer, and its Layer is its lifetime.
+Declare once what an Effect service requires, and write its operations as ordinary `Effect.fn` exports that `yield*` their dependencies. Callers use the service without providing those dependencies again. The service remains a native Context service with a native Layer, and its Layer is its lifetime.
 
 ## Why you want this
 
-A service should say what it needs and what callers can do with it. When operations take a mail client, a repository or the user's id as arguments, that knowledge spreads into every caller and every caller can get it wrong. Here each operation reads what it needs from the environment, including who asked:
+A service should say what it needs and what callers can do with it. When its operations take a mail client or a repository as arguments, that knowledge spreads into every caller and every caller can get it wrong. Here each operation reads what it needs from the environment:
 
 ```ts
 import { Effect } from "effect";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { MailTransport } from "#welcome/MailTransport.ts";
 
-export const send = Effect.fn("Welcome.send")(function* () {
-	const user = yield* SessionUser;
+export const send = Effect.fn("Welcome.send")(function* (person: { readonly email: string; readonly name: string }) {
 	const mail = yield* MailTransport;
-	yield* mail.send({ subject: "Welcome", text: `Hello ${user.name}, your account is ready.`, to: user.email });
+	yield* mail.send({ subject: "Welcome", text: `Hello ${person.name}, your account is ready.`, to: person.email });
 });
 ```
 
 The service lists its requirements once and names its operations:
 
 ```ts
-import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { MailTransport } from "#welcome/MailTransport.ts";
 import { send } from "#welcome/send.ts";
@@ -29,19 +26,28 @@ import { send } from "#welcome/send.ts";
 export const Welcome = defineService({
 	id: "app/Welcome",
 	methods: () => ({ send }),
-	requires: [MailTransport, SessionUser],
+	requires: [MailTransport],
 });
 ```
 
-An application operation's `run` calls it with `yield* (yield* Welcome).send()`. It passes no address and no mail transport, so nothing a caller passes can send another account's welcome, and the transport stays one port that the application provides to the service's Layer. A service earns its place by holding such a port, or state its callers share; an operation that only reads a repository yields the repository itself.
+An application operation knows who asked, so its `run` yields the caller and gives the service the values it works with:
+
+```ts
+*run() {
+	const { email, name } = yield* SessionUser;
+	yield* (yield* Welcome).send({ email, name });
+}
+```
+
+It passes no mail transport, because the application provides that port once, to the service's Layer. A service earns its place by holding such a port, or state its callers share. Work that holds nothing is a plain `Effect.fn`, which may yield the caller itself.
 
 ## Using it
 
 ### How to think about it
 
 - **`requires`** lists every service that `initialize` and the operations read. The Layer captures them once and binds them: a caller does not provide them again, and one that provides its own value around a call does not replace them.
-- **`initialize`** makes the state the service owns: caches, refs, locks, or a value captured at setup. It never holds a dependency. Leave it out when there is none. Callers receive only the operations.
-- **The Layer is the lifetime.** Each build runs `initialize` once, and every call on that build shares its state. Built once by the host, the service is global. Built for each request, it may require the caller, such as `SessionUser`, which the host provides for that request.
+- **`initialize`** makes the state the service owns: caches, refs or locks. It never holds a dependency. Leave it out when there is none. Callers receive only the operations.
+- **The Layer is the lifetime.** Each build runs `initialize` once, and every call on that build shares its state. The host builds a service once for everybody, so a service cannot require the caller.
 - **Resources end with their owner.** What `initialize` acquires is released when the Layer's scope closes, or when the build fails or is interrupted. An operation that acquires a resource keeps `Scope.Scope` in its type, and its caller supplies that scope, for example with `Effect.scoped`.
 - **Failures reach the caller** with the operation's own type, and the service handles the next call. A failure of `initialize` fails the Layer.
 

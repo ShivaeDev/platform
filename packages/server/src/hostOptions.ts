@@ -6,17 +6,7 @@ import type { AssetOptions } from "#AssetOptions.ts";
 
 export type HostRouteRequirements = HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>;
 
-export type HostCoreOptions<
-	TRpcs extends Rpc.Any,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
-> = {
+export type HostCoreOptions<TRpcs extends Rpc.Any, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> = {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly config?: {
@@ -28,7 +18,6 @@ export type HostCoreOptions<
 		readonly disablePreemptiveShutdown?: boolean;
 		readonly gracefulShutdownTimeout?: Duration.Input;
 	};
-	readonly requestServices?: Layer.Layer<TRequestServices, never, TRequestRequirements>;
 	readonly rpcPath?: HttpRouter.PathInput;
 } & (
 	| { readonly group: RpcGroup.RpcGroup<TRpcs>; readonly handlers: Layer.Layer<THandlers, THandlerError, THandlerRequirements> }
@@ -53,19 +42,7 @@ export type HostOptions<
 	TServiceRequirements,
 	TRouteError = never,
 	TRouteRequirements = HostRouteRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
-> = HostCoreOptions<
-	TRpcs,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRequestServices,
-	TRequestRequirements
-> &
+> = HostCoreOptions<TRpcs, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> &
 	HostRoutes<TRouteError, TRouteRequirements>;
 
 // The host infers what its sessions Layer provides, so a host given none leaves SessionPolicy unmet for the routes that read it.
