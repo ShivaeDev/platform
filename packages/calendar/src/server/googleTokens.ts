@@ -2,9 +2,9 @@ import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { type ApiClientFailure, makeApiClient } from "@shivaedev/http/apiClient.ts";
+import { CalendarAccessLost } from "#failures.ts";
 import { CALLBACK_PATH } from "#server/calendarCallback.ts";
 import { calendarUnavailable } from "#server/calendarUnavailable.ts";
-import { CalendarAccessLost } from "#server/failures.ts";
 
 // The first may only see when the person is busy. The second may only touch calendars that this app made.
 const SCOPES = ["https://www.googleapis.com/auth/calendar.freebusy", "https://www.googleapis.com/auth/calendar.app.created"];
