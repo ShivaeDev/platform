@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-24
+
+### Breaking
+
+- Remove `appPostgres`, `migrateAppPostgres`, `prepareAppPostgresData`, `hostPostgresBinaries` and their errors, the PostgreSQL that an installed app brings along; an app that needs it stays on the last version or carries the code itself.
+
 ## 0.20.0 - 2026-12-23
 
 ### Added

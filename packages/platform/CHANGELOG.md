@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.95.0 - 2026-12-24
+
+### Breaking
+
+- `@shivaedev/reconciler` is removed and gets no more releases: use a stream of passes with Effect's `Reactivity.stream` instead.
+- `@shivaedev/identity`: Remove `localOwner`, `machineTokens` and `machineTokenMigration`, the sign-in for an app that one person runs on their own computer; an app that needs them stays on the last version or carries the code itself.
+- `@shivaedev/local-postgres`: Remove `appPostgres`, `migrateAppPostgres`, `prepareAppPostgresData`, `hostPostgresBinaries` and their errors, the PostgreSQL that an installed app brings along; an app that needs it stays on the last version or carries the code itself.
+- `@shivaedev/server`: Remove `config.socketPath` of `appHost`, which served an app on a Unix socket; an app that needs it stays on the last version or carries the code itself, and every other app listens on its port as before.
+- `@shivaedev/identity`: An app that registers `accountPreferencesStore` needs one more table, also when nobody changes a time zone, because every read of the preferences asks for the past zones. Add a migration with the next free number that runs `pastZonesMigration` from `@shivaedev/identity/server/pastZonesMigration.ts`, such as `0008_past_zones.ts` with `export { pastZonesMigration as default } from "@shivaedev/identity/server/pastZonesMigration.ts";`. Existing rows and days stay as they are. An app without account preferences changes nothing.
+
 ## 0.94.0 - 2026-12-24
 
 ### Breaking
