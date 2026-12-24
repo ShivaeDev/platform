@@ -8,7 +8,7 @@ export interface SessionRouteContext {
 	readonly modules: readonly ModuleParts[];
 	readonly navigate: (path: string) => void;
 	// Naming the guard's type here carries its staticData augmentation into every app that reads the root route's type.
-	readonly redirects: { readonly signedOut: PermissionGuardOptions["signedOut"] };
+	readonly redirects: { readonly invited: PermissionGuardOptions["signedOut"]; readonly signedOut: PermissionGuardOptions["signedOut"] };
 	readonly registry: AtomRegistry.AtomRegistry;
 	readonly session: () => RegisteredSession | null | undefined;
 }

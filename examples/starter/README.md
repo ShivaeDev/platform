@@ -22,7 +22,7 @@ To remove the example, delete `src/modules/notes` and the `@tanstack/react-table
 
 A client module's parts, from `clientModule` in `@shivaedev/react/client/module.ts`, include optional `menu` and `overlays` arrays of React nodes and a `footer` React node beside `routes`. The shared route shell shows signed-in people a Main navigation with Home, the menu entries, Administration for those who may open it, Your account and Sign out ([`src/client/MainMenu.tsx`](src/client/MainMenu.tsx)), then route content, overlays and footer content. Each slot follows the generated list's path order, preserving array order within a module. A module without slots adds nothing to them. A route that sets `fullScreen: true` in its `staticData`, or sits under a parent route that does, renders without the Main navigation and footer; the shell's loading line and the overlays stay. A page that throws while it renders shows Platform's failure screen with Retry inside the shell and is reported to the server, so the app needs no error boundary for its pages; give a route its own `errorComponent` to show something else there.
 
-Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The Better Auth client bridge lives in `src/client/adapters/auth.ts`. The starter and generated apps start with an empty Quality baseline.
+Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The starter and generated apps start with an empty Quality baseline.
 
 ## Create or run it
 
@@ -82,7 +82,7 @@ To add an app page, follow notes: write its operations once in a module such as 
 
 When the worker finds pending migrations, the host logs `Waiting for database migrations`, then `Still waiting for database migrations` every 30 seconds, with pending migration IDs and names and component names and details. It logs `Database migrations current` when the worker can proceed, or `Timed out waiting for database migrations` before failing. An already current schema emits none of these host lines. The jobs Layer logs `Worker ready to take jobs` once its workers fetch; with a release, that waits until the old release's workers have drained. These lines use Effect’s logger.
 
-The browser entry point creates `makeAuth()` and supplies it to `App`. Session checking and auth actions use that instance. An installed app on a phone calls `makeAuth(credential)` instead, as [the phone guide](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) shows.
+The browser entry point creates `makeAuth()` and supplies it to `App`. Session checking and auth actions use that instance. An installed app on a phone calls `makeAuth({ credential })` instead, as [the phone guide](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) shows.
 
 The TypeScript configuration keeps strict application checking and sets `skipLibCheck: true` for dependencies that declare unused runtime types.
 
@@ -119,7 +119,7 @@ To add an adoption proof, add one folder under [`script/starter-published/adopti
 
 ### Transactional email
 
-The web process enqueues identity's auth emails on `email.auth-emails` through `@shivaedev/email`. Run the worker to deliver them. The worker logs rendered messages under `NODE_ENV=development` or `test`; in a deployment, which is any other `NODE_ENV` or none, set `RESEND_API_KEY` and `EMAIL_FROM` on the worker to send through Resend. Deployed startup fails with a typed configuration error naming either missing variable. Set `PUBLIC_URL` on web to the public app URL; web uses it to build the links before queueing, and a deployed web process without it fails at startup with a configuration error naming it. `.railway/railway.ts` supplies the worker's `RESEND_API_KEY` and `EMAIL_FROM` through shared variables. Create those shared values before the first plan/apply.
+The web process enqueues identity's auth emails on `email.auth-emails` through `@shivaedev/email`. Run the worker to deliver them. The worker logs rendered messages under `NODE_ENV=development` or `test`; in a deployment, which is any other `NODE_ENV` or none, set `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL` on the worker to send through Resend. Set `PUBLIC_URL` on web too: both processes build links with it. Deployed startup fails with a typed configuration error naming a missing variable. `.railway/railway.ts` supplies the worker's `RESEND_API_KEY`, `EMAIL_FROM` and `PUBLIC_URL` through shared variables. Create those shared values before the first plan/apply.
 
 `src/client/passwordReset.dom.spec.ts` and `src/client/signUp.dom.spec.ts` read the email from the email package's fake Resend inbox and follow its link.
 

@@ -1,3 +1,4 @@
+import { Redacted } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
@@ -20,7 +21,7 @@ export function SignIn() {
 				onSubmit={(event) => {
 					event.preventDefault();
 					const fields = new FormData(event.currentTarget);
-					signIn.dispatch({ email: String(fields.get("email")), password: String(fields.get("password")) });
+					signIn.dispatch({ email: String(fields.get("email")), password: Redacted.make(String(fields.get("password"))) });
 				}}
 			>
 				<label>

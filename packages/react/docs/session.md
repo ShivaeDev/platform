@@ -1,26 +1,30 @@
 # The session
 
-Who is signed in decides what the app shows and which connection it uses. An app from create-app has everything on this page in `src/client/adapters/auth.ts`, `src/client/App.tsx` and `src/client/accountModule.tsx`.
+Who is signed in decides what the app shows and which connection it uses. An app from create-app has everything on this page in `src/client/main.tsx`, `src/client/App.tsx` and `src/client/accountModule.tsx`.
 
 ## Know who is signed in
 
-`authSession` keeps the session in an atom. It asks the server when the app starts, when she comes back to the tab and when the server refuses a request, and tries again by itself when the server does not answer:
+`makeAuth` makes the session, the account actions and Better Auth's client in one call. It needs `better-auth` in your app. The session is an atom. It asks the server when the app starts, when she comes back to the tab and when the server refuses a request, and tries again by itself when the server does not answer:
 
 ```ts
-import { createAuthClient } from "better-auth/react";
-import * as Atom from "effect/reactivity/Atom";
-import { accountClient } from "@shivaedev/identity/client/account.ts";
-import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
-import { authSession } from "@shivaedev/react/client/authSession.ts";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 
-const client = createAuthClient({ baseURL: window.location.origin });
+export const { actions, client, session } = makeAuth();
+```
 
-export const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
+- `plugins` takes Better Auth plugins that add something to every request, such as [`preferencesPlugin()`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). For a plugin with calls of its own, such as a sign-in as a guest, make a client with `createAuthClient` beside it.
+- `credential` is the login that an [installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) stores.
+- `fetch` sends the requests in a story.
 
-const account = accountClient(client);
+For sign-in with GitHub or another provider, add an action that calls the client:
 
-export const actions = { ...account, signOut: Atom.fn<void>()(() => account.signOut.run({})) };
-export type AuthActions = typeof actions;
+```ts
+import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+import { authAction } from "@shivaedev/react/client/authAction.ts";
+
+const signInWithGitHub = authAction(
+	authCall((_: undefined, signal) => client.signIn.social({ callbackURL: "/", fetchOptions: { signal }, provider: "github" })),
+);
 ```
 
 `SessionApp` takes `actions` as its `auth`. Every component below it, signed in or not, gets them with `useAuth()` from `@shivaedev/react/client/useAuth.ts`, so nothing passes them down. Their type is the one that your app [tells TypeScript once](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app).

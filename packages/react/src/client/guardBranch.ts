@@ -1,17 +1,18 @@
-import type { AnyRoute } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouteMatch } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import { type PermissionGuardContext, type PermissionGuardOptions, permissionGuard } from "#adapters/permissionGuard.ts";
 import { childrenOf, marketing } from "#client/marketingRoutes.ts";
+import type { SessionRouteContext } from "#client/sessionRoot.ts";
 
 interface GuardedContext {
-	readonly redirects: { readonly signedOut: PermissionGuardOptions["signedOut"] };
+	readonly redirects: SessionRouteContext["redirects"];
 	readonly session: PermissionGuardOptions["session"];
 }
 
 interface GuardInput {
 	readonly context: GuardedContext;
 	readonly location: PermissionGuardContext["location"];
-	readonly matches: PermissionGuardContext["matches"];
+	readonly matches: readonly Pick<AnyRouteMatch, "staticData">[];
 }
 
 // A refusal thrown from the root would skip the root's loader and leave the shell without its data, so each top-level route throws it.
@@ -27,7 +28,9 @@ export function guardBranch(route: AnyRoute): void {
 	const own = options.beforeLoad;
 	options.beforeLoad = (input: GuardInput) => {
 		const { context, location, matches } = input;
-		permissionGuard({ location, matches, session: context.session, signedOut: context.redirects.signedOut });
+		const { invited, signedOut } = context.redirects;
+		const invitation = matches.some(({ staticData }) => staticData.invitation === true);
+		permissionGuard({ location, matches, session: context.session, signedOut: invitation ? invited : signedOut });
 		return Predicate.isFunction(own) ? own(input) : undefined;
 	};
 }

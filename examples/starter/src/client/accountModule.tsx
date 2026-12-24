@@ -5,32 +5,36 @@ import { clientModule } from "@shivaedev/react/client/module.ts";
 import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
 import { AccountScreen } from "#client/AccountScreen.tsx";
 import { ForgotPassword } from "#client/ForgotPassword.tsx";
-import { type LoginMode, LoginScreen } from "#client/LoginScreen.tsx";
+import { LoginScreen } from "#client/LoginScreen.tsx";
 import { ResetPassword } from "#client/ResetPassword.tsx";
+
+function returnSearch({ returnTo }: Record<string, unknown>): { readonly returnTo?: string } {
+	return typeof returnTo === "string" ? { returnTo } : {};
+}
 
 export const accountModule = clientModule({ account: Account }, () => ({
 	routes: (root) => {
 		const signIn = createRoute({
-			component: (): ReactElement => (
-				<LoginScreen
-					initialMode={signIn.useSearch().mode ?? "sign-in"}
-					onAuthenticated={useSessionRecheck()}
-					returnTo={signIn.useSearch().returnTo}
-				/>
-			),
+			component: (): ReactElement => <LoginScreen onAuthenticated={useSessionRecheck()} returnTo={signIn.useSearch().returnTo} />,
 			getParentRoute: () => root,
 			path: "/sign-in",
-			staticData: { title: "Sign in" },
-			validateSearch: (search: Record<string, unknown>): { readonly mode?: LoginMode; readonly returnTo?: string } => ({
-				...(search.mode === "sign-up" ? { mode: "sign-up" } : {}),
-				...(typeof search.returnTo === "string" ? { returnTo: search.returnTo } : {}),
-			}),
+			staticData: { signedOut: true, title: "Sign in" },
+			validateSearch: returnSearch,
+		});
+		const signUp = createRoute({
+			component: (): ReactElement => (
+				<LoginScreen initialMode="sign-up" onAuthenticated={useSessionRecheck()} returnTo={signUp.useSearch().returnTo} />
+			),
+			getParentRoute: () => root,
+			path: "/sign-up",
+			staticData: { signedOut: true, title: "Create an account" },
+			validateSearch: returnSearch,
 		});
 		const forgotPassword = createRoute({
 			component: ForgotPassword,
 			getParentRoute: () => root,
 			path: "/forgot-password",
-			staticData: { title: "Forgot your password?" },
+			staticData: { signedOut: true, title: "Forgot your password?" },
 		});
 		const resetPassword = createRoute({
 			component: (): ReactElement => <ResetPassword token={resetPassword.useSearch().token} />,
@@ -45,6 +49,6 @@ export const accountModule = clientModule({ account: Account }, () => ({
 			path: "/account",
 			staticData: { signedIn: true, title: "Your account" },
 		});
-		return [signIn, forgotPassword, resetPassword, accountPage];
+		return [signIn, signUp, forgotPassword, resetPassword, accountPage];
 	},
 }));

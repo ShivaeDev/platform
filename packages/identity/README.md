@@ -74,7 +74,7 @@ An app from create-app has all of this already.
    export const readSession = authSession((signal) => client.getSession({ fetchOptions: { signal } }));
    ```
 
-   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) has `makeAuth`, which does this in one call, and the sign-in page, the sign-out button and the signed-in app.
 
    Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
@@ -285,6 +285,8 @@ const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.use
 ```
 
 It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so a job can also read the address to mail with `user(userId)`. For a screen, say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+
+To write to people, `addresses` takes ids in the same way and answers a `Map` from id to email address. Guests and people who left are not in it.
 
 ## Start from the last session
 
