@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.91.0 - 2026-12-24
+
+### Added
+
+- The account page is ready. `AccountSection` from `@shivaedev/react/client/AccountSection.ts` changes the name, the email address and the password. `DataSection` from `@shivaedev/react/client/DataSection.ts` gives people a file with everything that is theirs and deletes their account. A guest sees neither, only what the app gives as `forGuest`. Both need the `Account` module of `@shivaedev/identity` on the server.
+- `makeAuth()` from `@shivaedev/react/client/adapters/makeAuth.ts` makes the session, the account actions and Better Auth's client in one call. It takes `plugins`, the `credential` of an installed app and, for a story, a `fetch`. Delete `src/client/adapters/auth.ts` and import `makeAuth`, `Auth` and `AuthActions` from there; `Register.session` is `RememberedSession` from `@shivaedev/identity/client/SessionMemory.ts`. An app with a sign-in of its own, such as GitHub, keeps that action and takes `client` and `session` from the call.
+- `title` in a route's `staticData` names the page in the browser tab and the history too, with the app's name from `index.html` behind it, such as "Note · Notes". A title in the route's `head` still shows as you write it.
+- A new page puts the keyboard and the screen reader at its `<h1>`, unless something on it already has the focus.
+- After a save or an action, the button that was disabled meanwhile has the focus again, and a refused form puts the person into the first field with `aria-invalid`.
+- `useCreate` and `useEditor` take `keepText: true`, for a form that people leave half written on purpose, such as a chat message. What was typed is there again when they come back.
+- Pages with `staticData: { signedOut: true }`, such as sign-up and sign-in, are written as HTML by the build and show before the app has started. What a visitor types stays when the app starts.
+
+### Changed
+
+- A notice with the same words and the same kind replaces the one before it, so pressing a button again after a refusal no longer piles up cards. Notices that offer an action, such as Undo, each stay.
+- A notice with `expiresIn` no longer goes while the pointer or the keyboard's focus is on the notices. Its time starts again.
+- A page starts to load when somebody points at its link or touches it, not only when they let go, so it opens sooner. Links nobody points at load nothing. A `beforeLoad` or a loader that does more than read, throw or redirect now also does it for a link that is only pointed at; move that into the page.
+
+### Fixed
+
+- Someone who presses several buttons of one `useAction` quickly, such as ticking three entries of a list while the connection is away, gets all of them saved. Only the last one was, without a word.
+- When one of several presses fails, its notice stays when another one that was already running succeeds.
+
+### Breaking
+
+- `useAction` has no `concurrent` option any more, because every press now runs to its answer. Delete `concurrent: true`. Where a second press must not count, or must not overtake the first, such as a control that saves its whole state at each change, disable the control while the action is `pending`.
+- Text in a form of `useCreate` or `useEditor` goes when the person leaves the form without saving: they close its sheet, open another page or another record. Until now it came back when they opened the form again, and one press on Save could store what they had given up. Text still survives a reload, a closed tab, a crashed page and a refused save.
+  - Delete what the app wrote for this, such as a hook that calls `revert` when a sheet closes, and `revert` on a Cancel button that also takes the form off the screen. A form that stays on the page while its dialog is closed still needs its `revert`, or moves into the dialog.
+  - Add `keepText: true` to the forms that should wait for their writer, such as a message, a note or an editor on a page of its own. Go through them before you update, because without it a click on another page now discards what was typed there.
+- A visitor who opens a route with `invitation: true` goes to `/sign-up` instead of `/sign-in`, if the app has that route. Let `/sign-up` keep `returnTo` in its search, as `/sign-in` does. A component of a page for visitors now also renders in the build, and so does its `validateSearch`: read `window` only in an effect or an event, and give `returnPath` `hostOrigin()` as its page.
+
 ## 0.90.1 - 2026-12-24
 
 ### Changed

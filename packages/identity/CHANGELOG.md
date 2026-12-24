@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.70.0 - 2026-12-24
+
+### Added
+
+- The `Account` module has a `profile` query and a `copyLink` command. `copyLink` answers an address at which the host gives out the person's data, once and within five minutes. A new password ends an address that is still open.
+- `receivesNoMail(email)` from `@shivaedev/identity/receivesNoMail.ts` says whether an address, such as a guest's, belongs to nobody who reads mail.
+- `UserDirectory` has `addresses(ids)`, which answers the email addresses of those people by id. Guests and people who left are not in it. Delete a loop that walks the whole list of accounts to find a few addresses.
+
+### Fixed
+
+- A changed or reset password also deletes the person's rows that are marked with `owner(schema, { device: true })`, so a lost phone gets no more notifications.
+- An account's export and deletion accept a column that refers to an owned row with `on delete cascade`, because PostgreSQL deletes it with that row. Its table needs an owner mark on a column of its own, and a key of several columns needs `not null` on all of them. Any other such column is still refused by name.
+
+### Breaking
+
+- `accountData(auth).exportAccount` is gone. Place `DataSection` and delete your own export, or open the address that `copyLink` answers.
+- A `SessionPolicy` of your own that names `authTables` also needs `account`, `verification` and `user.emailVerified`.
+
 ## 0.69.0 - 2026-12-24
 
 ### Added
