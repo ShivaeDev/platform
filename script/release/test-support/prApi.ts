@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { ReleaseCiRun } from "#release/holdReason.ts";
 
@@ -80,6 +81,13 @@ export function releasePrApi(branchHead: () => string) {
 					state.releases.push(Schema.decodeUnknownSync(Release)(body.toString()));
 					return { body: { id: 1 } };
 				},
+			},
+			releaseByTag: {
+				path: "/repos/:owner/:repo/releases/tags/:tag",
+				reply: ({ params }) =>
+					state.releases.some(({ tagName }) => tagName === params.tag)
+						? { body: { id: 1 } }
+						: { body: { message: "Not Found" }, status: HttpStatus.fromLiteral("NotFound") },
 			},
 			runs: { path: "/repos/:owner/:repo/actions/workflows/ci.yml/runs", reply: runs },
 		},
