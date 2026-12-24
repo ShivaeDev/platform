@@ -61,7 +61,7 @@ A story starts while the page still loads, so its first line is often `yield* se
 `settle()` can only wait for what it knows. Give the driver at least one signal, and all that your page has:
 
 - `activity` for a contract client. It covers its commands, first results and retries. A live query that another person's change runs again does not keep `settle()` waiting; that is what `sync()` is for.
-- `transport` for requests outside the contract: the `pending` stream of `domFetch` or `domPage` below.
+- `transport` for requests outside the contract: the `pending` stream of `domFetch` below.
 - `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page.
 
 `settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
@@ -192,10 +192,11 @@ Then add the domain's own verbs beside the driver's, such as `addsNote`.
 
 ## Requests from the page
 
-- `domPage(url)` from `@shivaedev/test-story/server/domPage.ts` puts the page at an address. Until the story ends, the page's global `fetch` accepts paths such as `/api/notes`. Acquire it before the render.
-- `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` also returns a `fetch` that keeps and sends the document's cookies, as an auth client needs: `makeAuth({ fetch })`.
+`yield* domFetch(url)` from `@shivaedev/test-story/server/domFetch.ts` puts the page at an address until the story ends. Acquire it before the render. The page's own requests, such as one for a photo by its path, then reach that host with the document's cookies.
 
-Both have a `pending` stream for the driver's `transport`.
+It returns the same `fetch` for a client that takes one, as in `makeAuth({ fetch })`, and `fetch.pending` for the driver's `transport`.
+
+The server and other people of a story share the global `fetch` with the page, so a request that brings a `cookie` header of its own goes out as it is. Anybody without one is an [`httpVisitor`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#visit-the-app). With several pages open, such requests carry the cookies of the page that was opened last.
 
 ## Go back
 

@@ -1,26 +1,25 @@
-import { Context, DateTime, Effect, Schema } from "effect";
+import { Context, DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
+import { photoPicker } from "@shivaedev/test-kits/photos/picker.ts";
+import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
+import { sentPhoto } from "@shivaedev/test-kits/photos/sent.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
-import { PhotoId } from "#PhotoId.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
-import { installCanvas, installConnection, pickPhotos } from "#test/adapters/phone.ts";
+import { installConnection } from "#test/adapters/installConnection.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
 import { openPage, type Page } from "#test/openPage.tsx";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { startHost } from "#test/startHost.ts";
-
-const decodeAdded = Schema.decodeUnknownEffect(Schema.Struct({ id: PhotoId }));
 
 const diaryEngine = Effect.fnUntraced(function* () {
 	const host = yield* startHost();
@@ -30,14 +29,11 @@ const diaryEngine = Effect.fnUntraced(function* () {
 		carol: host.signedIn("carol", { role: TEAM.carol }),
 	});
 	const guest = yield* host.visitor();
-	yield* Effect.acquireRelease(Effect.sync(installCanvas), (restore) => Effect.sync(restore));
-	const fetch = domFetch(host.baseUrl);
-	const { connection } = yield* Effect.acquireRelease(
-		Effect.sync(() => installConnection(fetch)),
-		({ restore }) => Effect.sync(restore),
-	);
+	const picker = yield* photoPicker;
+	const fetch = yield* domFetch(host.baseUrl);
+	const { connection } = yield* Effect.acquireRelease(Effect.sync(installConnection), ({ restore }) => Effect.sync(restore));
 	const screen: { page?: Page } = {};
-	return { connection, guest, host, people, screen, transport: fetch.pending };
+	return { connection, guest, host, people, picker, screen, transport: fetch.pending };
 });
 type Engine = Effect.Success<ReturnType<typeof diaryEngine>>;
 
@@ -48,11 +44,9 @@ function pageOf({ screen: { page } }: Engine) {
 	return page;
 }
 
-const adds = Effect.fnUntraced(function* ({ people }: Engine, person: Person, photo: Uint8Array<ArrayBuffer>) {
-	const answer = yield* people[person].request(PHOTOS_PATH, { body: photo, method: "POST" });
-	const body = yield* Effect.promise(() => answer.json());
-	return answer.status === 201 ? (yield* decodeAdded(body)).id : `refused with ${answer.status}`;
-});
+function adds({ people }: Engine, person: Person, photo: Uint8Array<ArrayBuffer>) {
+	return sentPhoto(people[person], photo).pipe(Effect.catchTag("PhotoNotStored", ({ status }) => Effect.succeed(`refused with ${status}`)));
+}
 
 const addsPhotos = Effect.fnUntraced(function* (engine: Engine, person: Person, photo: Uint8Array<ArrayBuffer>, count: number) {
 	const added = yield* Effect.replicateEffect(adds(engine, person, photo), count, { concurrency: 10 });
@@ -111,11 +105,10 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell:
 });
 
 const chooses = Effect.fnUntraced(function* (engine: Engine, count: number) {
-	const input = document.querySelector<HTMLInputElement>("input[type=file]");
-	if (input === null) {
-		return yield* Effect.die("The page asks for no photo");
-	}
-	yield* Effect.promise(() => reactAct(() => Promise.resolve(pickPhotos(input, count))));
+	yield* engine.picker.chooses(
+		Array.from({ length: count }, () => samplePhoto),
+		"Add photos",
+	);
 	yield* pageOf(engine).settle();
 });
 
