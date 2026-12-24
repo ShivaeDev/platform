@@ -44,7 +44,6 @@
 		"@shivaedev/push": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
-		"@shivaedev/reconciler": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/site": "workspace:*",
