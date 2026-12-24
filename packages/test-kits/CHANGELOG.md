@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.0 - 2026-12-24
+
+### Added
+
+- Stories about photos have a kit. `photoPicker` chooses photos in a field of the page, `sentPhoto(visitor)` sends one and returns its id, and `samplePhoto` is a real JPEG. An app can delete its own canvas, file picker and upload.
+
 ## 0.56.4 - 2026-12-24
 
 ### Changed

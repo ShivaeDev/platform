@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/push",
-	"version": "0.4.4",
+	"version": "0.4.5",
 	"description": "Sealed phone notifications through APNs and FCM with durable Effect jobs",
 	"keywords": [
 		"effect"

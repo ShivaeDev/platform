@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.61.0 - 2026-12-24
+
+### Added
+
+- The catalog of a new app names `@better-auth/oauth-provider` at the version of `better-auth`, so `pnpm add` for a connected agent takes the one that fits.
+
+### Changed
+
+- The start page of a new app without a page of its own greets the signed-in person by name. It offered to sign in again.
+- An enabled button of a new app shows the hand.
+- `startWorker` of a new app's stories takes replacements, as `startHost` does.
+- Somebody who followed an invitation reads that on the sign-in page of a new app.
+- `pnpm typecheck` in a new app runs `generate` first, so it checks the code that your operations have now. An existing app gets this with `"typecheck": "pnpm generate && …"` before its own command.
+
 ## 0.60.8 - 2026-12-24
 
 ### Changed
