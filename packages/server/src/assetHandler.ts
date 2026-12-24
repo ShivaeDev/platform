@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import { HttpPlatform, HttpServerError, HttpServerRequest, HttpServerRespondable, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
+import { askedByVisitor } from "#askedByVisitor.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
-import { askedByVisitor, builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
+import { builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;

@@ -1,7 +1,7 @@
 import { createBrowserHistory } from "@tanstack/react-router";
 import { startTransition, useEffect, useState } from "react";
-import { handOverTyped } from "#client/adapters/handOverTyped.ts";
 import type { SignedOutStart } from "#client/adapters/SignedOutRoutes.ts";
+import { handOverTyped } from "#client/handOverTyped.ts";
 
 // React hydrates every boundary that is still waiting before a changed context passes through it. So once this change is on the screen the whole page is hydrated, and the router may move to the browser's own address.
 export function useRealAddress({ history, router, sent }: SignedOutStart): boolean {
