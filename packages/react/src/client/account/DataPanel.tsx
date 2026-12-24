@@ -2,6 +2,7 @@ import { Effect, Option } from "effect";
 import { type ReactNode, useState } from "react";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { DeleteSheet } from "#client/account/DeleteSheet.tsx";
+import type { Profile } from "#client/account/ProfileRows.tsx";
 import { Row, RowGroup, Rows } from "#client/account/Rows.tsx";
 import { hostOrigin } from "#client/hostOrigin.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
@@ -36,26 +37,33 @@ function Download() {
 	);
 }
 
-// The password proves that the person means it, so without one there is no deletion here.
+// A guest's account goes by itself after a day.
 function Deletion({ children }: { readonly children: ReactNode }) {
 	const { data } = useQuery(useClient(Account).profile.query());
 	const [open, setOpen] = useState(false);
-	if (!Option.exists(data, ({ hasPassword }) => hasPassword)) {
+	if (Option.isNone(data) || data.value.guest) {
 		return null;
 	}
 	return (
 		<>
 			<Row label="Delete account" onPress={() => setOpen(true)} />
-			<Asked onClose={() => setOpen(false)} open={open}>
+			<Asked onClose={() => setOpen(false)} open={open} profile={data.value}>
 				{children}
 			</Asked>
 		</>
 	);
 }
 
-function Asked({ children, onClose, open }: { readonly children: ReactNode; readonly onClose: () => void; readonly open: boolean }) {
+interface AskedProps {
+	readonly children: ReactNode;
+	readonly onClose: () => void;
+	readonly open: boolean;
+	readonly profile: Profile;
+}
+
+function Asked({ open, ...props }: AskedProps) {
 	if (!open) {
 		return null;
 	}
-	return <DeleteSheet onClose={onClose}>{children}</DeleteSheet>;
+	return <DeleteSheet {...props} />;
 }

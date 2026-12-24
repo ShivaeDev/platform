@@ -11,6 +11,7 @@ export const AppAuth = defineAuth({
 		emailVerification: { sendOnSignUp: true },
 		user: { changeEmail: { enabled: true } },
 	},
+	providers: ["google"],
 	roles: AppAccess,
 });
 

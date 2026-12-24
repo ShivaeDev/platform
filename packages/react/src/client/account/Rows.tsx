@@ -22,7 +22,7 @@ export function Note({ children }: { readonly children: ReactNode }) {
 
 interface RowProps {
 	readonly busy?: boolean;
-	readonly detail?: string;
+	readonly detail?: string | undefined;
 	readonly label: string;
 	readonly onPress: () => void;
 	readonly value?: string;
