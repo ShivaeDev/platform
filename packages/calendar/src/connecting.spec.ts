@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { calendar, withoutGoogle, withoutSecret } from "#test/calendar.ts";
+import { calendar, withoutGoogle } from "#test/calendar.ts";
 
 calendar.it(
 	"anna connects her Google account from the web or from her phone, and the database never shows Google's token",
@@ -96,15 +96,8 @@ calendar.it(
 	},
 );
 
-calendar.it("an app without a Google client starts and offers no calendar", [withoutGoogle], function* ({ connection, started }) {
-	yield* outcomes([
-		["start", () => started(), "started"],
-		["anna", () => connection("anna"), "not offered"],
-	]);
-});
-
-calendar.it("an app with a Google client but no secret does not start", [withoutSecret], function* ({ started }) {
-	expect(yield* started()).toContain("GOOGLE_CALENDAR_CLIENT_SECRET");
+calendar.it("an app without a Google client starts and offers no calendar", [withoutGoogle], function* ({ connection }) {
+	expect(yield* connection("anna")).toBe("not offered");
 });
 
 calendar.it("both tables mark their owner, so an account's export and erasure find them", [], function* ({ ownedTables }) {

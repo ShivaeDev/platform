@@ -5,35 +5,41 @@ Lets the people who use an app add photos to what they write, taken with the cam
 A form with a photo:
 
 ```tsx
-import { Effect } from "effect";
-import { useState } from "react";
+import { Effect, Schema } from "effect";
+import { useField } from "@shivaedev/form/react.ts";
 import { PhotoInput } from "@shivaedev/photos/client/PhotoInput.ts";
 import { usePhotos } from "@shivaedev/photos/client/usePhotos.ts";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { Diary } from "#generated/modules/diary/Diary.ts";
 
+const Written = Schema.Struct({ text: Schema.String });
+
 export function WriteEntry() {
 	const { write } = useClient(Diary);
-	const [text, setText] = useState("");
 	const photos = usePhotos();
-	const save = useAction(
-		{ ...write, run: () => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, text })) },
-		{ notices: { onSuccess: () => ({ expiresIn: "5 seconds", message: "Saved" }) }, onSuccess: photos.clear },
+	const entry = useCreate(
+		{
+			...write,
+			payload: Written,
+			run: ({ text }: typeof Written.Type) => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, text })),
+		},
+		{ initialValues: { text: "" }, onSuccess: photos.clear },
 	);
+	const today = useField(entry.form, "text");
 	return (
-		<form action={() => save.dispatch(undefined)}>
-			<textarea aria-label="Today" onChange={(event) => setText(event.target.value)} value={text} />
+		<form onSubmit={entry.save}>
+			<textarea aria-label="Today" onChange={(event) => today.onChange(event.target.value)} value={today.value} />
 			<PhotoInput multiple onPick={photos.add}>
 				Add photos
 			</PhotoInput>
 			<p role="alert">{photos.problem}</p>
 			{photos.chosen.map(({ key, preview }) => (
 				<button key={key} onClick={() => photos.remove(key)} type="button">
-					<img alt="Remove this photo" src={preview} />
+					<img alt="Remove" src={preview} />
 				</button>
 			))}
-			<button disabled={save.pending} type="submit">
+			<button disabled={entry.saving} type="submit">
 				Save
 			</button>
 		</form>
@@ -41,11 +47,11 @@ export function WriteEntry() {
 }
 ```
 
-`photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived.
+`photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived. After a reload the text is still there, and the photos have to be chosen again.
 
 ## Set it up
 
-1. **Make the tables.** The photos get a numbered migration of your app, and a later one points a table of yours at them:
+1. **Make the tables.** The photos get a numbered migration of your app, and a later one points a table of yours at them. Take the next free numbers:
 
    ```ts
    // src/server/migrations/0005_photos.ts
@@ -76,18 +82,15 @@ export function WriteEntry() {
 2. **Say who else may see a photo,** and serve the photos beside your sign-in:
 
    ```ts
-   // src/server/web.ts
-   import { Effect, Layer, Schema } from "effect";
+   // src/server/diaryPhotos.ts
+   import { Effect, Schema } from "effect";
    import { SessionUser } from "@shivaedev/identity/identity.ts";
-   import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
    import { photoRoutes } from "@shivaedev/photos/server/photoRoutes.ts";
-   import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
    import { readSql } from "@shivaedev/sql/readSql.ts";
-   import { AppAuth } from "#server/AppAuth.ts";
 
    const Shown = Schema.Struct({ entryId: Schema.Int });
 
-   const diaryPhotos = photoRoutes(
+   export const diaryPhotos = photoRoutes(
    	Effect.fnUntraced(function* ({ id }) {
    		const reader = yield* SessionUser;
    		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id
@@ -95,12 +98,9 @@ export function WriteEntry() {
    		return entries.length > 0;
    	}),
    );
-
-   export const web = Effect.gen(function* () {
-   	const { routes, sessions } = yield* betterAuthMount(AppAuth);
-   	return { assets: { root: "dist" }, routes: Layer.merge(routes, diaryPhotos), sessions } satisfies WebOptions;
-   });
    ```
+
+   In `src/server/web.ts`, return `routes: Layer.merge(routes, diaryPhotos)` in place of `routes`.
 
    For photos that nobody but their owner sees, write `photoRoutes(() => Effect.succeed(false))`.
 
@@ -156,7 +156,7 @@ const photos = yield* readSql(PhotoRef)`select id, width, height from photos joi
 <Photo alt="The lake in the evening" className="w-full rounded-xl" photo={photo} />;
 ```
 
-`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. It is asked for anew each time and never stored on the device. When it cannot be loaded, a button in its place tries again.
+`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. Places that show the same photo at the same time share one load. Once none shows it, it is forgotten and asked for anew, and it is never stored on the device. When it cannot be loaded, a button in its place tries again.
 
 Code on the server that needs the picture itself, for example to show it to an assistant, reads `bytes` from `StoredPhotos` in `@shivaedev/photos/server/StoredPhotos.ts`. It is a JPEG of at most 2,576 pixels on its long side.
 

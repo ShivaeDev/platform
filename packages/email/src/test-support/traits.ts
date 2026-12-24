@@ -7,7 +7,7 @@ export const logMailerInProduction = email.trait("mailer", "the worker runs the 
 	engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
 });
 
-export const throughResend = email.trait("mailer", "the app gives its mailer its name, icon and colours, and sends through Resend", (engine) => {
+export const throughResend = email.trait("mailer", "the app gives its mailer its look, and sends through Resend", (engine) => {
 	engine.environment.RESEND_API_KEY = "re_story";
 	engine.mailer = "selected";
 	engine.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));

@@ -99,5 +99,4 @@ app.it("keeps ada's session separate from bob's", [visiting("ada"), visiting("bo
 `forwardingProxy(upstream, options?)` from `@shivaedev/test-story/server/forwardingProxy.ts` stands between the caller and the app, for a story about client addresses or a lost connection. Send the requests to `proxy.url`.
 
 - It adds the caller's address to `x-forwarded-for`, or the addresses in `forwardedHops`. `headers` replaces any header.
-- `localAddress` chooses the address from which the app sees the connection, such as `"::1"`.
 - `proxy.disconnect` cuts all connections and refuses new ones. `proxy.hold` leaves them open without an answer. `proxy.online` ends both.

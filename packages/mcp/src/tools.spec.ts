@@ -55,9 +55,9 @@ mcpStory.it(
 );
 
 mcpStory.it(
-	"Alice and Bob call at the same time, and each acts as themselves",
+	"Alice and Bob call at the same time, and each acts as themselves and reads the accounts they sign in with",
 	[connected("Alice"), connected("Bob")],
-	function* ({ callsTogether }) {
+	function* ({ calls, callsTogether }) {
 		yield* outcomes([
 			[
 				"who each call acts for, before and after the other",
@@ -67,15 +67,6 @@ mcpStory.it(
 					{ after: "Bob, bob@app.test", before: "Bob, bob@app.test" },
 				],
 			],
-		]);
-	},
-);
-
-mcpStory.it(
-	"a tool reads which accounts its caller signs in with, as the app's screens do",
-	[connected("Alice"), connected("Bob")],
-	function* ({ calls }) {
-		yield* outcomes([
 			["Alice's accounts", () => calls("Alice", "accounts"), "Alice at story"],
 			["Bob's accounts", () => calls("Bob", "accounts"), "Bob at story"],
 		]);
