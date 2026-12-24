@@ -90,6 +90,11 @@ websiteBuild.it("a page that needs a server, a person or an address of its own s
 		],
 		["a crash", () => theBuild.stopsAt("a page that crashes"), "the page /press failed to render: The press page is not written yet"],
 		[
+			"an address only a browser knows",
+			() => theBuild.stopsAt("a page whose address needs a browser"),
+			"the page /sign-up failed to load: window is not defined",
+		],
+		[
 			"a crashed query",
 			() => theBuild.stopsAt("a page whose query crashes"),
 			"the page /quotes shows a query that crashed: The quotes are not sorted yet",

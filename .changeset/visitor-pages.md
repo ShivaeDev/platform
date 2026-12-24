@@ -12,6 +12,6 @@
 
 ### Breaking
 
-- `@shivaedev/react`: A visitor who opens a route with `invitation: true` goes to `/sign-up` instead of `/sign-in`, if the app has that route. Let `/sign-up` keep `returnTo` in its search, as `/sign-in` does. A component of a page for visitors now also renders in the build, so it reads `window` only in an effect or an event.
+- `@shivaedev/react`: A visitor who opens a route with `invitation: true` goes to `/sign-up` instead of `/sign-in`, if the app has that route. Let `/sign-up` keep `returnTo` in its search, as `/sign-in` does. A component of a page for visitors now also renders in the build, and so does its `validateSearch`: read `window` only in an effect or an event, and give `returnPath` `hostOrigin()` as its page.
 - `@shivaedev/build`: Update it together with `@shivaedev/react` and `@shivaedev/server`: each page that `prerenderPages` returns names its `kind`, and the build's manifest says it too.
 - `@shivaedev/server`: Needs pages from this version of `@shivaedev/build`. Build the app again when you update.

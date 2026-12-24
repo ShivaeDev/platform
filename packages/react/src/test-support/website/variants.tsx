@@ -30,6 +30,15 @@ export const websiteVariants = {
 		const members = createRoute({ getParentRoute: () => root, id: "members", staticData: { signedIn: true } });
 		return [members.addChildren([createRoute({ component: Plain, getParentRoute: () => members, path: "/perks", staticData: PUBLIC })])];
 	}),
+	"a page whose address needs a browser": site((root) => [
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			path: "/sign-up",
+			staticData: { signedOut: true },
+			validateSearch: () => ({ from: window.location.href }),
+		}),
+	]),
 	"a page whose query crashes": site((root) => [createRoute({ component: Quotes, getParentRoute: () => root, path: "/quotes", staticData: PUBLIC })]),
 	"a page with a guard": site((root) => [
 		createRoute({ beforeLoad: () => undefined, component: Plain, getParentRoute: () => root, path: "/trial", staticData: PUBLIC }),

@@ -27,16 +27,9 @@ export interface PrerenderRouting extends SessionRouting {
 
 const UNANSWERED: SessionAppProps["session"] = { atom: Atom.make(AsyncResult.initial<null, unknown>(true)), refresh: Effect.never };
 
-const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
+const prerenderBody = Effect.fn("React.prerenderBody")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = builtPageRouter(app, routing, AtomRegistry.make(), path);
 	yield* routerLoad(path, router);
-	return pageHead(
-		router.stores.matches.get().flatMap((match) => match.meta ?? []),
-		routing.picture,
-	);
-});
-
-const prerenderBody = Effect.fn("React.prerenderBody")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const registry = AtomRegistry.make();
 	const rendered = createElement(
 		RegistryContext.Provider,
@@ -55,7 +48,7 @@ const prerenderBody = Effect.fn("React.prerenderBody")(function* (path: string, 
 	if (Option.isSome(crash)) {
 		return yield* new PrerenderFailure({ message: `the page ${path} shows a query that crashed: ${crash.value}` });
 	}
-	return body;
+	return { body, meta: router.stores.matches.get().flatMap((match) => match.meta ?? []) };
 });
 
 const prerenderPage = Effect.fn("React.prerenderPage")(function* (
@@ -64,8 +57,8 @@ const prerenderPage = Effect.fn("React.prerenderPage")(function* (
 	app: ClientApp,
 	routing: PrerenderRouting,
 ) {
-	const body = yield* prerenderBody(path, app, routing);
-	return { body, ...(yield* prerenderHead(path, app, routing)), kind, path } satisfies PrerenderedPage;
+	const { body, meta } = yield* prerenderBody(path, app, routing);
+	return { body, ...pageHead(meta, routing.picture), kind, path } satisfies PrerenderedPage;
 });
 
 // Renders every route marked `marketing: true` or `signedOut: true` the way SessionApp renders it while the session check runs, with no session and a client that makes no requests. An invitation renders the page that its guard sends a visitor to.
@@ -101,7 +94,7 @@ export const prerenderPages = Effect.fn("React.prerenderPages")(function* (modul
 	const invited = yield* Effect.forEach(invitations, ({ head, path, rendered }) =>
 		Effect.gen(function* () {
 			const words = yield* prerenderInvitation({ head, path }, routing.picture);
-			return { ...words, ...(rendered ? { body: yield* prerenderBody(path, app, routing) } : {}), kind: "invitation" as const, path };
+			return { ...words, ...(rendered ? { body: (yield* prerenderBody(path, app, routing)).body } : {}), kind: "invitation" as const, path };
 		}),
 	);
 	const pages: readonly PrerenderedPage[] = [...website, ...doors, ...invited];
