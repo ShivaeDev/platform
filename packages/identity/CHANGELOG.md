@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.68.0 - 2026-12-24
+
+### Added
+
+- `UserDirectory` has `user(id)` and `signUpsSince(time)`.
+
+### Breaking
+
+- An own implementation of `UserDirectory` needs the two new methods.
+
 ## 0.67.1 - 2026-12-24
 
 ### Changed
