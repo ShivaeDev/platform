@@ -13,7 +13,7 @@ function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place
 	const { host } = new URL(origin);
 	return {
 		action: { label: "Open the Errors page", path: "/admin/errors" },
-		lines: [`Something failed in ${host} that was not known before:`, lines.map((line) => `- ${line}`).join("\n")],
+		lines: [`Something failed in ${host} that is new or had been quiet for a week:`, lines.map((line) => `- ${line}`).join("\n")],
 		subject: errors.length === 1 ? `New error in ${host}` : `${errors.length} new errors in ${host}`,
 	};
 }

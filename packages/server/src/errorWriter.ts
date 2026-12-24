@@ -3,11 +3,11 @@ import { recordError, type SeenError } from "@shivaedev/admin/server/appErrors.t
 import { transact } from "@shivaedev/sql/transact.ts";
 import { ErrorLines } from "#errorLines.ts";
 
-export function errorWriter<E, R>(onNew: Effect.Effect<unknown, E, R>) {
+export function errorWriter<E, R>(onNews: Effect.Effect<unknown, E, R>) {
 	const record = Effect.fnUntraced(function* (same: Arr.NonEmptyReadonlyArray<SeenError>) {
-		const { isNew } = yield* recordError({ ...Arr.lastNonEmpty(same), firstAt: Arr.headNonEmpty(same).at, times: same.length });
-		if (isNew) {
-			yield* onNew;
+		const { isNews } = yield* recordError({ ...Arr.lastNonEmpty(same), firstAt: Arr.headNonEmpty(same).at, times: same.length });
+		if (isNews) {
+			yield* onNews;
 		}
 	}, transact());
 	function write(lines: readonly SeenError[]) {

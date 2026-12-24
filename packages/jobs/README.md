@@ -41,6 +41,14 @@ yield* jobs.enqueue(SendWelcome, { userId }, { startAfter: 3600 });
 
 A handler can enqueue too: yield `Jobs` in it.
 
+To mail the person a job is about, put their id in the payload and look them up when it runs. The worker of an app with a sign-in brings the lookup:
+
+```ts
+import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
+
+const { email, name } = yield* (yield* UserDirectory).user(userId);
+```
+
 ## Run something at fixed times
 
 ```ts

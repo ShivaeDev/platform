@@ -1,6 +1,8 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { Children, type ReactElement, type ReactNode } from "react";
+import { MainMenu } from "#client/MainMenu.tsx";
 import { ThemeToggle } from "#client/ThemeToggle.tsx";
+import { useSignedIn } from "#client/useSignedIn.ts";
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
@@ -19,15 +21,17 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 				: router.getMatchedRoutes(state.location.pathname)[0].some((route) => route.options.staticData?.fullScreen === true),
 	});
 	const modules = router.options.context?.modules ?? [];
-	const menu = Children.toArray(modules.map((module) => module.menu));
+	const links = Children.toArray(modules.map((module) => module.menu));
 	const overlays = Children.toArray(modules.map((module) => module.overlays));
 	const footer = Children.toArray(modules.map((module) => Children.toArray(module.footer)));
 	return (
 		<>
-			<div className="mx-auto w-full max-w-2xl px-4 pt-4 sm:px-6">
-				<ThemeToggle />
+			<div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 sm:px-6">
+				<Menu fullScreen={fullScreen} links={links} />
+				<div className="ml-auto">
+					<ThemeToggle />
+				</div>
 			</div>
-			<MainMenu fullScreen={fullScreen} menu={menu} />
 			<Loading pending={pending} />
 			{children}
 			{overlays}
@@ -36,11 +40,12 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	);
 }
 
-function MainMenu({ fullScreen, menu }: { readonly fullScreen: boolean; readonly menu: readonly ReactNode[] }) {
-	if (fullScreen || menu.length === 0) {
+function Menu({ fullScreen, links }: { readonly fullScreen: boolean; readonly links: readonly ReactNode[] }) {
+	const signedIn = useSignedIn();
+	if (fullScreen || !signedIn) {
 		return null;
 	}
-	return <nav aria-label="Main">{menu}</nav>;
+	return <MainMenu links={links} />;
 }
 
 function Loading({ pending }: { readonly pending: boolean }) {

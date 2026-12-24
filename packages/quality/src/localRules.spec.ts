@@ -77,7 +77,7 @@ repositoryStory.it(
 					"a finding with the exception that would allow it",
 					() => stdout(),
 					expect.stringContaining(
-						'error local/no-console-log (1)\n  Log through the logger.\n  src/log.ts  logs to the console. For a permanent exception, add to exceptions in quality.config.ts: {"files":["src/log.ts"],"reason":"Explain why this exception is permanent.","rules":["local/no-console-log"]}.',
+						'error local/no-console-log (1)\n  Log through the logger.\n  src/log.ts  logs to the console.\n  For a permanent exception, add to exceptions in quality.config.ts: {"files":["src/log.ts"],"reason":"Explain why this exception is permanent.","rules":["local/no-console-log"]}.',
 					),
 				],
 				...["dotted", "absolute", "backslashed"].map(

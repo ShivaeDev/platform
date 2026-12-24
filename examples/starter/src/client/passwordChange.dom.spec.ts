@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ALICE_PASSWORD, account } from "#test-support/account.ts";
 
 account.it(
@@ -12,8 +13,6 @@ account.it(
 		yield* settle();
 		expect(yield* heading()).toBe("Your account");
 
-		yield* click({ name: "Back to the app", role: "link" });
-		yield* settle();
 		yield* click({ name: "Sign out", role: "button" });
 		yield* settle();
 		yield* click({ name: "Sign in", role: "link" });
@@ -22,7 +21,10 @@ account.it(
 		yield* enter({ label: "Password" }, ALICE_PASSWORD);
 		yield* click({ name: "Sign in", role: "button" });
 		yield* settle();
-		expect(yield* controlTexts("[role=alert]")).toStrictEqual(["The email address or the password is incorrect."]);
+		yield* outcomes([
+			["message", () => controlTexts("[role=alert]"), ["The email address or the password is incorrect."]],
+			["menu for a visitor", () => controlTexts("nav"), []],
+		]);
 
 		yield* enter({ label: "Password" }, "a-new-password");
 		yield* click({ name: "Sign in", role: "button" });

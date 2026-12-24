@@ -211,7 +211,7 @@ renamedStory.it(
 			],
 		]);
 
-		yield* picksRole("Ada", "Bob", "auditor");
+		yield* picksRole("Ada", "Bob", "Read-only reviewer");
 		yield* picksRole("Ada", "Ada", "admin");
 
 		yield* outcomes([

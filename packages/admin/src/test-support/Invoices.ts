@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { AiError, InternalProviderError, QuotaExhaustedError } from "effect/ai/AiError";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
@@ -22,4 +23,13 @@ const Due = query("due", {
 	},
 });
 
-export const Invoices = defineModule({ middleware: AuthenticatedUser, name: "invoices", operations: [Print, Due], wire: invoicesWire });
+const Remind = command("remind", {
+	invalidates: () => [],
+	payload: { creditIsUsedUp: Schema.Boolean },
+	*run({ creditIsUsedUp }) {
+		const reason = creditIsUsedUp ? new QuotaExhaustedError({}) : new InternalProviderError({ description: "overloaded" });
+		yield* Effect.logError("Reminder not written", new AiError({ method: "generateText", module: "Assistant", reason }));
+	},
+});
+
+export const Invoices = defineModule({ middleware: AuthenticatedUser, name: "invoices", operations: [Print, Remind, Due], wire: invoicesWire });

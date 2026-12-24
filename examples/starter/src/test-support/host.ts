@@ -30,6 +30,7 @@ export const startWorker = Effect.fn("AppStory.startWorker")(
 		);
 		return {
 			finishesJobs: () => jobs.runUntilIdle(),
+			trigger: jobs.trigger,
 		};
 	},
 	Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),

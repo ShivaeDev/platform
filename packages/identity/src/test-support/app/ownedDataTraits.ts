@@ -63,6 +63,15 @@ export const notesAndProjects = tables(
 	}),
 );
 
+export const notifiedPhones = tables("alice and bob each own a project and a phone that gets notifications", ["phones", "projects"], (sql, state) =>
+	Effect.forEach(["phones", "projects"], (table) =>
+		Effect.andThen(
+			sql`create table ${sql(table)} (id integer primary key, user_id text not null)`,
+			ofEach(state, (_name, userId, id) => sql`insert into ${sql(table)} (id, user_id) values (${id}, ${userId})`),
+		),
+	),
+);
+
 export const memoTables = tables(
 	"alice and bob each have a memo in memos and in archived_memos, two tables whose repositories share one model",
 	["memos", "archivedMemos"],
@@ -132,6 +141,33 @@ export const reviewedSettings = tables(
 		Effect.andThen(
 			sql`create table account_settings (owner_id text primary key references "user" (id) on delete cascade, theme text not null)`,
 			sql`create table reviews (id serial primary key, reviewer_id text not null references account_settings (owner_id))`,
+		),
+);
+
+// A message is kept once for each of the two, so its owner is not always the client whose conversation it goes with.
+export const coaching = tables(
+	"alice and bob are each other's coach, and both conversations have a copy of one message for alice and one for bob, which go with the conversation",
+	["conversations", "messages"],
+	Effect.fnUntraced(function* (sql, state) {
+		yield* sql`create table conversations (user_id text, coach_id text, primary key (user_id, coach_id))`;
+		yield* sql`create table messages (id serial primary key, user_id text not null, client_id text not null, coach_id text not null,
+			unique (client_id, id), foreign key (client_id, coach_id) references conversations (user_id, coach_id) on delete cascade)`;
+		const [alice, bob] = [idOf(state, "alice"), idOf(state, "bob")];
+		yield* sql`insert into conversations (user_id, coach_id) values (${alice}, ${bob}), (${bob}, ${alice})`;
+		yield* sql`insert into messages (user_id, client_id, coach_id) select owner, user_id, coach_id
+			from conversations, (values (${alice}), (${bob})) as people (owner)`;
+	}),
+);
+
+export const besideCoaching = tables(
+	"a message has reactions, whose table has no repository, and a conversation has plans, which may leave the coach open; both would go with it",
+	["plans"],
+	(sql) =>
+		Effect.andThen(
+			sql`create table reactions (client_id text not null, message_id integer not null,
+				foreign key (client_id, message_id) references messages (client_id, id) on delete cascade)`,
+			sql`create table plans (id serial primary key, user_id text not null, client_id text not null, coach_id text,
+				foreign key (client_id, coach_id) references conversations (user_id, coach_id) on delete cascade)`,
 		),
 );
 

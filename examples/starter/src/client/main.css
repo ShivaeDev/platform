@@ -1,4 +1,5 @@
 @import "tailwindcss" source("../");
+@import "@shivaedev/native/safe-area.css";
 @source "../../index.html";
 
 @theme inline {
@@ -43,6 +44,9 @@
 	}
 	body {
 		@apply bg-background text-foreground;
+		/* Keeps the page clear of a phone's clock, notch and home bar. All four are 0 on a computer. */
+		padding-block: var(--safe-top) var(--safe-bar-bottom);
+		padding-inline: var(--safe-left) var(--safe-right);
 	}
 }
 

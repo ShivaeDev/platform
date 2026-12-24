@@ -12,10 +12,12 @@ import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 const ListNotes = Tool.make("list_notes", {
 	description: "List the notes of the connected person, newest first.",
-	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Number, title: Schema.String })) }),
+	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Int, title: Schema.String })) }),
 	failure: Schema.Union([ServiceUnavailable, InternalServerError]),
 	dependencies: [SessionUser, NotesRepository],
-}).annotate(Tool.Readonly, true);
+})
+	.annotate(Tool.Title, "List notes")
+	.annotate(Tool.Readonly, true);
 
 export const NoteTools = Toolkit.make(ListNotes);
 
@@ -96,7 +98,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
 People now add `https://app.example.com/mcp` to their client, or `http://127.0.0.1:5173/mcp` while you develop.
 
-**Clients that do not speak MCP `2026-07-28` cannot connect.** They get a `400`. Try the clients that your people use before you announce it.
+Every client that speaks MCP over HTTP can connect, from version `2025-03-26` on. A client older than `2026-07-28`, such as Codex, works in a session, and your next deploy ends that session. Codex then starts a new one by itself. In a client that does not, people connect again, without a new sign-in.
 
 A person can also [see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md), with a module that is ready and a page that you make.
 
@@ -107,11 +109,13 @@ A tool takes `parameters`, may use any service of your host that it names in `de
 ```ts
 const ReadNote = Tool.make("read_note", {
 	description: "Read one note of the connected person. Its id comes from list_notes.",
-	parameters: Schema.Struct({ id: Schema.Number }),
+	parameters: Schema.Struct({ id: Schema.Int }),
 	success: Schema.Struct({ title: Schema.String }),
 	failure: Schema.Union([NotFound, ServiceUnavailable, InternalServerError]),
 	dependencies: [SessionUser, NotesRepository],
-}).annotate(Tool.Readonly, true);
+})
+	.annotate(Tool.Title, "Read a note")
+	.annotate(Tool.Readonly, true);
 ```
 
 | The handler                                  | The client gets                                               |
@@ -134,7 +138,7 @@ A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/pac
 list_spaces: () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
 ```
 
-A tool can ask the person for more before it acts, by failing with Effect's `McpSchema.InputRequired`. **The answer and the `requestState` that come back are unsigned, so check them like any other input**, and check again what the person may do.
+A tool can ask the person for more before it acts, by failing with Effect's `McpSchema.InputRequired`. **The answer and the `requestState` that come back are unsigned, so check them like any other input**, and check again what the person may do. Clients older than `2026-07-28` cannot be asked, and get an error instead.
 
 ## Give a tool to some people only
 

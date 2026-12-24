@@ -11,7 +11,8 @@ notesApp.it(
 	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.types("New note", "Call mum");
-		yield* alice.follows("Buy milk");
+		yield* alice.closesTheTab();
+		yield* alice.opensTab("/notes/1");
 		yield* alice.types("Title", "Buy oat milk");
 		yield* alice.closesTheTab();
 		yield* alicesPhone.saves(1, { text: "2 litres" });
@@ -58,6 +59,28 @@ notesApp.it(
 		yield* outcomes([
 			["editor, once her phone has saved the same", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy milk" }],
 			["notices, once her phone has saved the same", () => alice.notices(), []],
+		]);
+	},
+);
+
+notesApp.it(
+	"what she typed and walked away from is gone when she comes back, in a new note and in one she was changing",
+	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
+	function* ({ alice }) {
+		yield* alice.types("New note", "Call mum");
+		yield* alice.follows("Buy milk");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alice.follows("Next note");
+		yield* alice.types("Title", "Water the cactus");
+		yield* alice.follows("All notes");
+
+		expect(yield* alice.field("New note")).toBe("");
+		yield* alice.follows("Buy milk");
+		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy milk" });
+		yield* alice.follows("Next note");
+		yield* outcomes([
+			["next note", () => alice.editor(), { status: "All changes saved", text: "Twice a week", title: "Water the plants" }],
+			["stored", () => alice.draftsOnTheDevice(), []],
 		]);
 	},
 );

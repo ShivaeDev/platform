@@ -17,6 +17,8 @@ import { withMatchers } from "#testing/assertThat.ts";
 
 const FORMATTED = { content: "export function value(): number {\n\treturn 1;\n}\n", path: "src/value.ts" };
 const UNFORMATTED = { content: "export function value(): number {\nreturn 1;\n}\n", path: "src/value.ts" };
+const COMMENTED = { content: "// Repairs #731.\nexport function commented(): number {\n\treturn 1;\n}\n", path: "src/commented.ts" };
+const COMMENT_REMOVED = { content: FORMATTED.content, path: COMMENTED.path };
 const OTHER_UNFORMATTED = { content: "export function other(): number {\nreturn 2;\n}\n", path: "src/other.ts" };
 const TARGET = { content: "export function target(): number {\n\treturn 1;\n}\n", path: "src/target.ts" };
 const TOOL = { content: "export function tool(): number {\n\treturn 1;\n}\n", path: "src/tool.ts" };
@@ -35,8 +37,8 @@ const VENDOR_STAGED = { content: "export function vendor(): number {\n\treturn 1
 const VENDOR_EDITED = { content: "export function vendor(): number {\n\treturn 2;\n}\n", path: "src/vendor.ts" };
 
 checkoutStory.it(
-	"a commit that stages a file Biome would format is refused, names the file and what to run, and leaves the copy already fixed on disk",
-	[stages(UNFORMATTED, OTHER_UNFORMATTED), projectHas(FORMATTED), hookInstalled()],
+	"a commit that stages a file Biome would format or a comment that names an issue is refused, names each file and its repair, and leaves the copies already fixed on disk",
+	[stages(UNFORMATTED, OTHER_UNFORMATTED, COMMENTED), projectHas(FORMATTED, COMMENT_REMOVED), hookInstalled()],
 	function* ({ commitErrors, commitOutcome, commits, history, reads }) {
 		yield* commits("Unformatted");
 
@@ -45,7 +47,8 @@ checkoutStory.it(
 				["commit", () => commitOutcome(), "rejected"],
 				["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix src/value.ts`.")],
 				["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix src/other.ts`.")],
-				["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: Biome on the staged files.")],
+				["comment", () => commitErrors(), expect.stringContaining('src/commented.ts:1  Refers to a pull request or issue: "#731".')],
+				["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: the staged files have findings.")],
 				["history", () => history(), ["Base"]],
 				["fixed copy on disk", () => reads(FORMATTED.path), FORMATTED.content],
 			]),
@@ -72,7 +75,7 @@ checkoutStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["commit", () => commitOutcome(), "committed"],
-				["check", () => commitErrors(), expect.stringContaining("quality: checking the 6 staged files with Biome.")],
+				["check", () => commitErrors(), expect.stringContaining("quality: checking the 6 staged files with Biome and the comment rules.")],
 				["edited copy", () => reads(UNFORMATTED.path), UNFORMATTED.content],
 				["deleted file", () => reads(GONE.path), undefined],
 				["link", () => linkTarget("src/current.ts"), "tool.ts"],
