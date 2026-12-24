@@ -116,3 +116,16 @@ notesApp.it(
 		]);
 	},
 );
+
+notesApp.it(
+	"a page that reads her name from the session shows the new one once the app has checked the session, without a reload",
+	[opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* outcomes([["before", () => alice.readsHerName(), "alice"]]);
+
+		yield* theServer.renames("alice", "Alice Liddell");
+		yield* alice.comesBack();
+
+		yield* outcomes([["after", () => alice.readsHerName(), "Alice Liddell"]]);
+	},
+);

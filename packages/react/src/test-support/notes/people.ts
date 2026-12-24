@@ -32,6 +32,7 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 	const clock = yield* Clock.Clock;
 	const admins = new Set<Person>();
 	const clients = new Map<string, readonly string[]>();
+	const names = new Map<Person, string>();
 	const sessions = new Map<string, Session>();
 	let doubted: Person | undefined;
 	let signIns = 0;
@@ -52,7 +53,7 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 				email: `${person}@notes.example`,
 				emailVerified: true,
 				id: person,
-				name: person,
+				name: names.get(person) ?? person,
 				permissions: admins.has(person) ? [ReadEverything.any] : [],
 			},
 		}));
@@ -127,6 +128,9 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 			origin: () => true,
 			provider: { get: (headers) => Effect.sync(() => Option.filter(current(headers), ({ user }) => user.id !== doubted)) },
 		}),
+		renames: (person: Person, name: string) => {
+			names.set(person, name);
+		},
 		routes,
 		signsIn,
 	};
