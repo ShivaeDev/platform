@@ -26,6 +26,8 @@ email.it(
 					`Email to alice@example.test from App <app@example.test> (idempotency key ${id})`,
 					"Subject: Reset your account",
 					"",
+					"Welcome <back>",
+					"Al & Bo wrote:",
 					"Dear Alice,",
 					"you have an account.",
 					"",

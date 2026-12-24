@@ -2,7 +2,7 @@ import { Cause, Effect, ErrorReporter, Layer, Logger, LogLevel, Predicate, type 
 import { McpProtocol, type McpSchema, McpServer, McpTest } from "effect/ai";
 import { Identity, SessionUser, type SessionUserValue } from "@shivaedev/identity/identity.ts";
 import { audienceTools } from "@shivaedev/mcp/server/audienceTools.ts";
-import type { Audience } from "@shivaedev/mcp/server/routes.ts";
+import type { AnyAudience } from "@shivaedev/mcp/server/routes.ts";
 
 export type ToolAnswer = { readonly answer: unknown } | { readonly cause?: string; readonly refused: string };
 
@@ -69,11 +69,15 @@ const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, 
 	};
 });
 
-export function aiClient<E, R>(
-	audiences: readonly Audience<E, R>[],
+export function aiClient<TAudience extends AnyAudience>(
+	audiences: readonly TAudience[],
 	person: SessionUserValue,
-): Effect.Effect<AiClient, E, Exclude<AppServices<R>, Identity | SessionUser> | Scope.Scope>;
-export function aiClient(audiences: readonly Audience<unknown, unknown>[], person: SessionUserValue) {
+): Effect.Effect<
+	AiClient,
+	Layer.Error<TAudience["tools"]>,
+	Exclude<AppServices<Layer.Services<TAudience["tools"]>>, Identity | SessionUser> | Scope.Scope
+>;
+export function aiClient(audiences: readonly AnyAudience[], person: SessionUserValue) {
 	return connect(audienceTools(audiences), person);
 }
 

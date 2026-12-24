@@ -4,22 +4,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import type { SessionRouteContext } from "@shivaedev/react/client/sessionRoot.ts";
 import type { ConsentRequest } from "#client/adapters/consentCalls.ts";
-import { ConsentHeading, ConsentMessage } from "#client/ConsentMessage.tsx";
+import { ConsentMessage } from "#client/ConsentMessage.tsx";
 import { ConsentPowers } from "#client/ConsentPowers.tsx";
 import type { ConsentViewProps } from "#client/ConsentView.tsx";
+import { PageHeading } from "#client/PageHeading.tsx";
+import { pageLook } from "#client/pageLook.ts";
 
-// An app compiles Tailwind classes from its own files and the ready admin pages only, so this page carries its style itself.
-const button: CSSProperties = {
-	border: "1px solid var(--border)",
-	borderRadius: "0.375rem",
-	cursor: "pointer",
-	flex: 1,
-	font: "inherit",
-	fontWeight: 500,
-	minHeight: "2.75rem",
-	padding: "0.5rem 1rem",
-};
-const muted: CSSProperties = { color: "var(--muted-foreground)", fontSize: "0.875rem" };
+const answerButton: CSSProperties = { ...pageLook.button, flex: 1 };
 
 const isPerson = Schema.is(Schema.Struct({ user: Schema.Struct({ email: Schema.String, name: Schema.String }) }));
 
@@ -43,7 +34,7 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 	}
 	return (
 		<>
-			<ConsentHeading>Let a program use {app} as you?</ConsentHeading>
+			<PageHeading>Let a program use {app} as you?</PageHeading>
 			<dl style={{ display: "grid", gap: "0.75rem", gridTemplateColumns: "minmax(0, 1fr)", margin: 0 }}>
 				<Fact label="Program">
 					<ProgramName name={name} />
@@ -57,13 +48,13 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 			<Refusal cause={answer.cause} />
 			<p style={{ margin: 0 }}>Allow only if you started this yourself just now.</p>
 			<div style={{ display: "flex", gap: "0.75rem" }}>
-				<button disabled={answer.pending} onClick={answers(false)} style={button} type="button">
+				<button disabled={answer.pending} onClick={answers(false)} style={answerButton} type="button">
 					Not now
 				</button>
 				<button
 					disabled={answer.pending}
 					onClick={answers(true)}
-					style={{ ...button, background: "var(--primary)", color: "var(--primary-foreground)" }}
+					style={{ ...answerButton, background: "var(--primary)", color: "var(--primary-foreground)" }}
 					type="button"
 				>
 					Allow
@@ -76,7 +67,7 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 function Fact({ children, label }: { readonly children: ReactNode; readonly label: string }) {
 	return (
 		<div>
-			<dt style={muted}>{label}</dt>
+			<dt style={pageLook.muted}>{label}</dt>
 			<dd style={{ margin: 0 }}>{children}</dd>
 		</div>
 	);
@@ -89,8 +80,8 @@ function ProgramName({ name }: { readonly name: string | undefined }) {
 	}
 	return (
 		<>
-			<bdi style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</bdi>
-			<span style={muted}>It chose this name itself.</span>
+			<bdi style={pageLook.name}>{name}</bdi>
+			<span style={pageLook.muted}>It chose this name itself.</span>
 		</>
 	);
 }

@@ -6,7 +6,13 @@ import { SessionUser } from "#identity.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
-const OwnProfile = Schema.Struct({ email: Schema.String, emailVerified: Schema.Boolean, hasPassword: Schema.Boolean, name: Schema.String });
+const OwnProfile = Schema.Struct({
+	email: Schema.String,
+	emailVerified: Schema.Boolean,
+	hasPassword: Schema.Boolean,
+	isGuest: Schema.Boolean,
+	name: Schema.String,
+});
 
 export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	const { id } = yield* SessionUser;
@@ -15,7 +21,8 @@ export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
 		u.${sql(user.emailVerified)} as "emailVerified",
 		exists(select 1 from ${sql(account.table)} a where a.${sql(account.userId)} = u.id and a.${sql(account.providerId)} = 'credential'
-			and a.${sql(account.password)} is not null) as "hasPassword"
+			and a.${sql(account.password)} is not null) as "hasPassword",
+		${user.isAnonymous === undefined ? sql`false` : sql`u.${sql(user.isAnonymous)} is true`} as "isGuest"
 		from ${sql(user.table)} u where u.id = ${id}`.pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.catch(providerFailure));
 	return profile ?? (yield* new Unauthorized({ message: "You are signed out. Sign in and try again." }));
 });

@@ -12,6 +12,7 @@ import { errorKeys } from "#errors/keys.ts";
 import { Invoices } from "#generated/test-support/Invoices.ts";
 import { startHost } from "#test/AdminHost.ts";
 import { appAuth } from "#test/appAuth.ts";
+import { asksClaude } from "#test/asksClaude.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
@@ -90,6 +91,10 @@ function errorsKit(name: string, sendsMail: boolean) {
 		runIf: testDatabase,
 		stages: [],
 		verbs: (engine, story) => ({
+			asksClaude: (person: Member) => {
+				story.tell(`${person} asks Claude for the app's errors`);
+				return asksClaude(engine, person, "list_app_errors");
+			},
 			asksForReminder: (assistant: "has no credit left" | "is overloaded") => {
 				story.tell(`Bob asks for a reminder, and the assistant ${assistant}`);
 				return asksForReminder(engine, assistant === "has no credit left");

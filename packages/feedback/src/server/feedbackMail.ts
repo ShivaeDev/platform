@@ -12,8 +12,8 @@ import { FeedbackJobs, MailFeedback } from "#server/mailQueue.ts";
 function letter({ fromEmail, fromName, path, text }: FeedbackEntry, origin: string) {
 	return {
 		action: { label: "Open the inbox", path: "/admin/feedback" },
-		footer: `Sent from the page ${path} of ${new URL(origin).host}.`,
-		lines: [`${fromName} <${fromEmail}> wrote:`, text],
+		footer: `Sent from the page ${path} of ${new URL(origin).host}. Answer this mail to write to ${fromName}.`,
+		lines: [{ bold: fromName, rest: " wrote:" }, text],
 		replyTo: fromEmail,
 		subject: `Feedback from ${fromName}`,
 	};

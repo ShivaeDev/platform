@@ -7,17 +7,19 @@ import { authSession as readSession } from "@shivaedev/identity/client/adapters/
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
+import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { connectedAppsPage } from "#client/connectedAppsPage.ts";
 import { consentPage } from "#client/consentPage.ts";
 import type { McpHost } from "#test/McpHost.ts";
 import type { Member } from "#test/team.ts";
 
-// The browser of a signed-in person, in an app that has nothing but the consent page.
-export const openConsentPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
+// The browser of a signed-in person, in an app that has nothing but the two pages of this package.
+export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
 	// A visitor sends through the fetch that it finds, which must not be that of a page opened before.
 	vi.unstubAllGlobals();
 	const visitor = yield* httpVisitor(host.baseUrl, { headers: { cookie: host.team[person].cookie } });
@@ -27,9 +29,12 @@ export const openConsentPage = Effect.fnUntraced(function* (host: McpHost, perso
 	yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllGlobals()));
 	const client = createAuthClient({ "baseURL": host.baseUrl });
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
+	const tracked = yield* connectionActivity(
+		clientApp([consentPage({ app: "Notes" }), connectedAppsPage({ app: "Notes" })], { protocol: visitor.protocol, url: "http://localhost/rpc" }),
+	);
 	const view = yield* render(
 		<SessionApp
-			app={clientApp([consentPage({ app: "Notes" })], { url: "memory://consent" })}
+			app={tracked.app}
 			auth={{ signOut: Atom.fn<void>()(() => Effect.void) }}
 			history={createMemoryHistory({ initialEntries: [address] })}
 			session={session}
@@ -37,8 +42,10 @@ export const openConsentPage = Effect.fnUntraced(function* (host: McpHost, perso
 	);
 	return screenDriver({
 		act: reactAct,
+		activity: tracked.activity,
 		pending: () => view.registry.get(session.atom).waiting,
 		root: view.container,
+		sync: tracked.sync,
 		tell,
 		transport: fetch.pending,
 	});

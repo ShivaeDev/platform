@@ -1,30 +1,36 @@
 # Let people see and disconnect their clients
 
-Identity has a ready module for this. Make a registration for it and put it in the list of your app's modules:
+The page is ready. It shows the address that people add to their assistant, one line on how to use it, and the programs they have connected, each with a button to disconnect it. Its data comes from a module of Identity.
 
-```ts
-import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
-import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
-import type { AppModule } from "@shivaedev/server/AppModule.ts";
-import { applicationServices } from "@shivaedev/server/applicationServices.ts";
+1. Make a registration for the module and put it in the list of your app's modules:
 
-export const connectedClientsRegistration = {
-	applicationServices: applicationServices<OauthGrants>(),
-	module: ConnectedClients,
-} satisfies AppModule;
-```
+   ```ts
+   import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
+   import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
+   import type { AppModule } from "@shivaedev/server/AppModule.ts";
+   import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 
-Then add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host.
+   export const connectedClientsRegistration = {
+   	applicationServices: applicationServices<OauthGrants>(),
+   	module: ConnectedClients,
+   } satisfies AppModule;
+   ```
 
-The page is yours. The browser takes the contract from `@shivaedev/identity/generated/ConnectedClients.ts`:
+2. Add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host.
 
-| What the person does | The call                                |
-| -------------------- | --------------------------------------- |
-| sees their clients   | `useQuery(client.list.query())`         |
-| disconnects one      | `client.disconnect` with its `clientId` |
+3. Add the page beside the consent page, with the name of your app:
 
-`list` gives the newest connection first, each with its `clientId`, `name`, `connectedAt` and `scopes`. The client chose its name itself, and it is `null` when the client gave none. A client whose `scopes` include `offline_access` stays connected until the person disconnects it. Nobody sees or ends the clients of somebody else.
+   ```ts
+   import { connectedAppsPage } from "@shivaedev/mcp/client/connectedAppsPage.ts";
+   import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
 
-After `disconnect` the client's next call is refused, and it cannot renew its token. The list is current as soon as the command is done.
+   export const appModules = [...modules, consentPage({ app: "Notes" }), connectedAppsPage({ app: "Notes" })] as const;
+   ```
+
+It is at `/connected-apps`, for everybody who is signed in, so link to it from your menu or your account page: `<Link to="/connected-apps">Connected apps</Link>`. It names the address `/mcp` of your app, so keep your endpoint there.
+
+The newest connection comes first. Each program chose its name itself. One that may stay connected does so until the person disconnects it. Nobody sees or ends the clients of somebody else.
+
+After **Disconnect** the client's next call is refused, and it cannot renew its token.
 
 Changing a password, setting a new one through the reset link, banning a person or deleting them ends all their clients without any code of yours. To do the same from your own server code, call `revokeAllClients(userId)` of `OauthGrants`.
