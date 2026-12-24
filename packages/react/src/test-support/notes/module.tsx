@@ -32,7 +32,7 @@ export function notesModule(parts: AppParts) {
 				},
 				getParentRoute: () => root,
 				...listQuery,
-				head: () => ({ meta: [{ title: "Your notes" }, { content: "Every note you wrote", name: "description" }] }),
+				head: () => ({ meta: [{ content: "Every note you wrote", name: "description" }] }),
 				path: "/",
 				staticData: { signedIn: true, title: "Your notes" },
 			});

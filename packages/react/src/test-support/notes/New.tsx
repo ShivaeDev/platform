@@ -51,7 +51,9 @@ export function NewNote() {
 			<TextField label="New note" {...useField(create.form, "title")} />
 			<NotebookPicker notebook={notebook} onPick={setNotebook} />
 			<Checklist form={create.form} />
-			<button type="submit">Add note</button>
+			<button disabled={create.saving} type="submit">
+				Add note
+			</button>
 			<p aria-busy={create.saving} aria-live="polite">
 				{wording(create, addedTo)}
 			</p>

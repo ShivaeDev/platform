@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import { Cause, Context, Effect, Option } from "effect";
+import { Cause, Context, Effect, Option, Predicate } from "effect";
 import { OtlpExporter } from "effect/observability";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
@@ -72,6 +72,15 @@ export function traceVerbs(state: HostState, tell: (line: string) => void) {
 					]),
 				),
 			})),
+		errors: () =>
+			Effect.sync(() =>
+				state.logs.logs
+					.filter(({ level }) => level === "Error")
+					.map(({ annotations, message }) => {
+						const [text, details] = [message].flat();
+						return { annotations, message: text, ...(Predicate.isObject(details) ? details : {}) };
+					}),
+			),
 		exportedResource: () =>
 			Effect.sync(() => {
 				const span = (state.receiver?.spans ?? []).find(({ name }) => name === "POST /rpc");
