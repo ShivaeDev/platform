@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.30.0 - 2026-12-24
+
+### Added
+
+- Pages for visitors are written beside the marketing pages, without an entry in `sitemap.xml`. An invitation opens with the page to sign up.
+
+### Changed
+
+- The build finds the classes of the account page by itself.
+
+### Fixed
+
+- `pnpm dev` also sends `/calendar/callback` and `/push/answer` to your server, so a developer can connect a Google calendar and answer a notification locally.
+
+### Breaking
+
+- Update it together with `@shivaedev/react` and `@shivaedev/server`: each page that `prerenderPages` returns names its `kind`, and the build's manifest says it too.
+
 ## 0.29.3 - 2026-12-24
 
 ### Changed

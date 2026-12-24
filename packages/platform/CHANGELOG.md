@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.90.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.48.0 to 0.49.0.
+- Update `@shivaedev/calendar` from 0.1.1 to 0.2.0.
+- Update `@shivaedev/email` from 0.16.4 to 0.17.0.
+- Update `@shivaedev/feedback` from 0.1.3 to 0.2.0.
+- Update `@shivaedev/identity` from 0.69.0 to 0.70.0.
+- Update `@shivaedev/jobs` from 0.62.6 to 0.62.7.
+- Update `@shivaedev/mcp` from 0.20.6 to 0.21.0.
+- Update `@shivaedev/native` from 0.15.13 to 0.15.14.
+- Update `@shivaedev/push` from 0.2.9 to 0.2.10.
+- Update `@shivaedev/react` from 0.90.1 to 0.91.0.
+- Update `@shivaedev/server` from 0.73.0 to 0.74.0.
+- Update `@shivaedev/sql` from 0.70.1 to 0.71.0.
+- Update `@shivaedev/webhooks` from 0.17.7 to 0.17.8.
+
+### Breaking
+
+- `@shivaedev/identity`: `accountData(auth).exportAccount` is gone. Place `DataSection` and delete your own export, or open the address that `copyLink` answers.
+- `@shivaedev/identity`: A `SessionPolicy` of your own that names `authTables` also needs `account`, `verification` and `user.emailVerified`.
+- `@shivaedev/react`: `useAction` has no `concurrent` option any more, because every press now runs to its answer. Delete `concurrent: true`. Where a second press must not count, or must not overtake the first, such as a control that saves its whole state at each change, disable the control while the action is `pending`.
+- `@shivaedev/calendar`: `CalendarUnavailable`, `CalendarAccessLost` and `CalendarNotConnected` moved from `@shivaedev/calendar/server/failures.ts` to `@shivaedev/calendar/failures.ts`. Change the import. An operation may now fail with them: until now the web build stopped, because the browser's contract reached a `server/` folder. A catch that turned them into another failure only for that reason can go.
+- `@shivaedev/email`: The function given to `defineEmailQueue` returns a letter instead of a finished email: `to`, `subject`, `lines`, `action` with a `label` and a `path`, and optionally `footer` and `replyTo`. Delete your sender, your full links, your escaping and both the text and the HTML version.
+- `@shivaedev/email`: `defineEmailQueue` returns `registration` in place of `producerLayer`, `workerLayer` and `worker`. Export it `satisfies AppModule` from any source file and delete the queue from your module's `queues`, `services` and `workers`. A service of your module that needs the queue's `Jobs` when it is built takes `registration.services`.
+- `@shivaedev/email`: A deployed worker with `mailerLayer()` needs `PUBLIC_URL`, as the web server does, and does not start without it.
+- `@shivaedev/email`: `mailerLayer` takes your app's look: `mailerLayer({ name, icon, light, dark })`, with the path of a PNG icon and six colours for light and for dark. A new app keeps them in `src/server/mailLook.ts`.
+- `@shivaedev/email`: `authEmailQueue` no longer takes a `layout`, and `AuthEmailLayout` and `AuthEmailLayoutParts` are gone. Delete your HTML frame and put its name and colours in the look.
+- `@shivaedev/react`: Text in a form of `useCreate` or `useEditor` goes when the person leaves the form without saving: they close its sheet, open another page or another record. Until now it came back when they opened the form again, and one press on Save could store what they had given up. Text still survives a reload, a closed tab, a crashed page and a refused save.
+  - Delete what the app wrote for this, such as a hook that calls `revert` when a sheet closes, and `revert` on a Cancel button that also takes the form off the screen. A form that stays on the page while its dialog is closed still needs its `revert`, or moves into the dialog.
+  - Add `keepText: true` to the forms that should wait for their writer, such as a message, a note or an editor on a page of its own. Go through them before you update, because without it a click on another page now discards what was typed there.
+- `@shivaedev/react`: A visitor who opens a route with `invitation: true` goes to `/sign-up` instead of `/sign-in`, if the app has that route. Let `/sign-up` keep `returnTo` in its search, as `/sign-in` does. A component of a page for visitors now also renders in the build, and so does its `validateSearch`: read `window` only in an effect or an event, and give `returnPath` `hostOrigin()` as its page.
+- `@shivaedev/server`: Needs pages from this version of `@shivaedev/build`. Build the app again when you update.
+
 ## 0.89.0 - 2026-12-24
 
 ### Changed

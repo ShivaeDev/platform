@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.0 - 2026-12-24
+
+### Breaking
+
+- A story picks from a list by the words on the screen: `select({ label: "Destination" }, "Paris")`. A hidden value such as `"par"` is refused, and the message lists the words you can use instead.
+
 ## 0.74.10 - 2026-12-24
 
 ### Changed
