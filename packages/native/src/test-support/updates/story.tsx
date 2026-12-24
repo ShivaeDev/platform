@@ -135,7 +135,6 @@ export const pageUpdates = storyKit({
 				return { hostAnswers: happens("the host's answer to the removal arrives", () => delivers) };
 			}),
 			restarts: () => Effect.sync(() => openOf(engine).updates.restarts()),
-			resumes: happens("the person comes back to the app", () => openOf(engine).phone.resumes()),
 			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),

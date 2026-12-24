@@ -63,7 +63,6 @@ export const phoneParts = storyKit({
 			personAccepts: happens("the person accepts the update in Play's dialog", () => engine.store.personAccepts()),
 			personDeclines: happens("the person declines the update in Play's dialog", () => engine.store.personDeclines()),
 			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
-			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			runningVersion: () => Effect.sync(() => engine.store.runningVersion()),
 			saved: () => Effect.sync(() => document.querySelector("output")?.textContent),
 			shared: () => Effect.sync(() => phoneOf(engine).shared()),
