@@ -1,15 +1,15 @@
 import { Option } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { loadPhoto } from "#client/loadPhoto.ts";
 
 const whole = { display: "block", height: "100%", objectFit: "cover", width: "100%" } as const;
 
-// A photo may be private and the right to see it may end, so it is never written to the device and is forgotten when it leaves the page.
+// All places that show a photo share one load. A photo may be private and the right to see it may end, so it is never written to the device and is forgotten when the last of them leaves the page.
+const pictureOf = Atom.family((id: string) => Atom.make(loadPhoto(id)).pipe(Atom.setIdleTTL(0)));
+
 export function LoadedPhoto({ alt, id }: { readonly alt: string; readonly id: string }) {
-	const [picture] = useState(() => Atom.make(loadPhoto(id)).pipe(Atom.setIdleTTL(0)));
-	const { cause, data, refresh: handleRetry, refusal } = useQuery(picture);
+	const { cause, data, refresh: handleRetry, refusal } = useQuery(pictureOf(id));
 	if (Option.isSome(data)) {
 		return <img alt={alt} src={data.value} style={whole} />;
 	}
