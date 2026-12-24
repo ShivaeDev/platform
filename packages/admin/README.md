@@ -207,6 +207,8 @@ yield* countUsage("AI cost in $", 0.0125);
 
 The Overview shows today, the last 7 and the last 30 days: how many people came, how many are new, what they use most and least, who uses most, and each of your own numbers with the people behind it. A person's page shows the same for one person. Both name operations and numbers, never content.
 
+In an app with [page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), it also shows which phones asked for a newer page in the last 7 days, such as "Android 8, page of 2026-12-24", and never whose they are.
+
 The name of your number is shown as you write it, so put the unit into it. In a job, where nobody is calling, say whose number it is with `Effect.provideService(Identity, { id: userId })`.
 
 ## Make the Jobs page easy to read

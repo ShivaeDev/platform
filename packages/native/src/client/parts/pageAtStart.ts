@@ -30,7 +30,7 @@ const ASKS_FOR = "2 seconds";
 // answer, such as on a train, it starts: the host offered it, and the phone checked it then.
 const stillOffered = Effect.fnUntraced(function* (app: NativeApp, updater: PageUpdater, archive: string) {
 	const publicKey = app.parts?.updates?.publicKey ?? "";
-	const answer = yield* Effect.option(Effect.timeout(updater.askHost, ASKS_FOR));
+	const answer = yield* Effect.option(Effect.timeout(updater.askHost(), ASKS_FOR));
 	if (Option.isNone(answer)) {
 		return true;
 	}

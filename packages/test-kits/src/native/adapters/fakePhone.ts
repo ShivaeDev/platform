@@ -10,11 +10,13 @@ import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/a
 import { silences } from "#native/adapters/silences.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
+import { newPhone } from "#native/newPhone.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 import { webViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakePhoneOptions {
 	readonly app: NativeApp;
+	readonly hasShareSheet?: boolean | undefined;
 	readonly host: string;
 	readonly link?: string | undefined;
 	readonly login?: string | undefined;
@@ -23,7 +25,15 @@ export interface FakePhoneOptions {
 }
 
 // A phone that shows the app's page in this document. Only the plugins are fake: provide `layer` to the app's own start.
-export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, parts = [], system = "Android" }: FakePhoneOptions) {
+export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
+	app,
+	hasShareSheet = true,
+	host,
+	link,
+	login,
+	parts = [],
+	system = "Android",
+}: FakePhoneOptions) {
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const hostOrigin = pageHost() ?? app.origin;
@@ -45,18 +55,8 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		yield* phoneBottom(safeAreaBottom);
 	}
 	const key = `${app.id}.session:${hostOrigin}`;
-	const phone: Phone = {
-		background: undefined,
-		bars: undefined,
-		inFront: true,
-		link: undefined,
-		locked: false,
-		silent: new Map(),
-		spoiled: false,
-		storageAnswers: undefined,
-		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
-		system,
-	};
+	const stored: Phone["stored"] = new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]);
+	const phone = newPhone({ app, hasShareSheet, parts, stored, system });
 	const pageHistory = webViewHistory(system);
 	let events = new AppEvents(phone);
 	function launch(launchLink: string | undefined) {
@@ -131,6 +131,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 				events.tell("resume", {});
 			}),
 		safeAreaBottom,
+		shared: (): readonly string[] => [...phone.shared],
 		silences: (plugin: "app" | "bars" | "page" | "storage") => silences(phone, plugin),
 		turns: () => parts.reduce((turn, part) => part.turns?.(turn) ?? turn, size.turns()),
 	};

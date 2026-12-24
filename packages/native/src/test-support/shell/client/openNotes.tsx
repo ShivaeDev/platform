@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { ClientApp } from "@shivaedev/react/client/app.ts";
 import { startClient } from "@shivaedev/react/client/start.ts";
+import { startWithRetry } from "@shivaedev/react/client/startWithRetry.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import type { ShellApp } from "#test/shell/nativeApp.ts";
@@ -16,3 +17,9 @@ export function openNotes(nativeApp: ShellApp, app: ClientApp) {
 		),
 	);
 }
+
+// The notes app's page as its entry runs it, which offers another start after a failed one.
+export const keepsOpeningNotes = Effect.fnUntraced(function* (nativeApp: ShellApp, app: ClientApp) {
+	yield* Effect.forkScoped(startWithRetry(startPhone(nativeApp, app)), { startImmediately: true });
+	return { unmount: () => startClient(null).unmount() };
+});

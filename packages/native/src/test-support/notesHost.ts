@@ -14,7 +14,7 @@ interface NotesHost {
 export const notesHost = storyKit({
 	after: {
 		*declared(state) {
-			state.url = yield* startHost(defineNativeApp(state.app));
+			state.url = (yield* startHost(defineNativeApp(state.app))).url;
 		},
 	},
 	create: (): NotesHost => ({ app: notes.app, url: "" }),

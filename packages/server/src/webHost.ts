@@ -16,6 +16,7 @@ import type { HostRouteRequirements } from "#hostOptions.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
+import { phoneCounts } from "#phoneCounts.ts";
 import type { ReadyPages } from "#readyPages.ts";
 import { redactedHost } from "#redactedHost.ts";
 import { waitingUses } from "#WaitingUses.ts";
@@ -99,7 +100,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 		),
 	).pipe(
 		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
-		Layer.provide(Layer.mergeAll(errorLines(app), waitingUses(app), hostCrypto, hostModels())),
+		Layer.provide(Layer.mergeAll(errorLines(app), phoneCounts.pipe(Layer.provideMerge(waitingUses(app))), hostCrypto, hostModels())),
 	);
 }
 

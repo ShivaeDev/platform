@@ -92,6 +92,22 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
+	"an iPhone app that is not public yet sends the person to TestFlight in place of the store",
+	[installed({ inTestFlight: true, system: "iOS" })],
+	function* ({ click, leftFor, offer, publishes, resumes, storeOpened }) {
+		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
+		yield* resumes();
+		expect(yield* offer()).toBe("A new version is in TestFlight.");
+
+		yield* click("Open TestFlight");
+		yield* outcomes([
+			["left for", () => leftFor(), "itms-beta://"],
+			["store opened", () => storeOpened(), false],
+		]);
+	},
+);
+
+pageUpdates.it(
 	"an app keeps its page when the host's page is built with another Capacitor: a newer one sends the person to the store, an older one is no update",
 	[installed()],
 	function* ({ click, closesAndReopens, holds, offer, publishes, resumes, running, storeOpened }) {

@@ -10,6 +10,7 @@ export const Overview = Schema.Struct({
 	mostUsed: Schema.Array(Amount),
 	numbers: Schema.Array(Schema.Struct({ amount: Schema.Finite, name: Schema.String, people: Schema.Array(HeavyUser) })),
 	people: Schema.Struct({ month: Schema.Int, today: Schema.Int, week: Schema.Int }),
+	phones: Schema.Array(Amount),
 	signUps: Schema.Struct({ month: Schema.Int, week: Schema.Int }),
 	users: Schema.Array(HeavyUser),
 });
