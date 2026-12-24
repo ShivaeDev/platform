@@ -11,12 +11,17 @@ interface RouteHead {
 function routeHead(router: AnyRouter): RouteHead {
 	let title: string | undefined;
 	let description: string | undefined;
-	for (const meta of router.state.matches.flatMap((match) => match.meta ?? [])) {
-		if (meta !== undefined && "title" in meta && typeof meta.title === "string") {
-			title = meta.title;
+	for (const match of router.state.matches) {
+		if (match.staticData.title !== undefined) {
+			title = [match.staticData.title, appName()].filter((part) => part !== "").join(" · ");
 		}
-		if (meta !== undefined && "name" in meta && meta.name === "description" && "content" in meta && typeof meta.content === "string") {
-			description = meta.content;
+		for (const meta of match.meta ?? []) {
+			if (meta !== undefined && "title" in meta && typeof meta.title === "string") {
+				title = meta.title;
+			}
+			if (meta !== undefined && "name" in meta && meta.name === "description" && "content" in meta && typeof meta.content === "string") {
+				description = meta.content;
+			}
 		}
 	}
 	return { description, title };
@@ -39,12 +44,20 @@ function element<TTag extends "meta" | "title">(
 	return created;
 }
 
-function applyTitle(title: string | undefined): void {
+function titleElement(): HTMLTitleElement {
 	const shown = element("title", "title", () => undefined);
 	if (!shown.hasAttribute(DEFAULT)) {
 		shown.setAttribute(DEFAULT, shown.text);
 	}
-	shown.text = title ?? shown.getAttribute(DEFAULT) ?? "";
+	return shown;
+}
+
+function appName(): string {
+	return titleElement().getAttribute(DEFAULT) ?? "";
+}
+
+function applyTitle(title: string | undefined): void {
+	titleElement().text = title ?? appName();
 }
 
 function applyDescription(description: string | undefined): void {
@@ -70,7 +83,7 @@ function applyRouteHead(router: AnyRouter): void {
 	applyDescription(description);
 }
 
-// The deepest route that names a title or description sets the document's, on every page the router shows and not only in the HTML the build prerendered.
+// The deepest route that names a title or description sets the document's, a `head` in its own words and `staticData.title` with the app's name behind it, on every page the router shows and not only in the HTML the build prerendered.
 export function useRouteHead(router: AnyRouter): void {
 	useEffect(() => {
 		if (router.state.resolvedLocation !== undefined) {
