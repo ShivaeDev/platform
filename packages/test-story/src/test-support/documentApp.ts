@@ -7,6 +7,9 @@ import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
 
+const NAVIGATION = ["accept", "sec-fetch-dest", "sec-fetch-mode"] as const;
+let navigation: readonly unknown[] = [];
+
 const host = domHost(async (request, response) => {
 	const url = new URL(request.url ?? "/", "https://provider.test");
 	if (url.pathname === "/redirect") {
@@ -18,7 +21,12 @@ const host = domHost(async (request, response) => {
 			.end();
 		return;
 	}
+	if (url.pathname === "/to-page") {
+		response.writeHead(HttpStatus.fromLiteral("Found"), { location: "/page" }).end();
+		return;
+	}
 	if (url.pathname === "/page") {
+		navigation = NAVIGATION.map((name) => request.headers[name]);
 		response.setHeader("content-type", "text/html");
 		response.end("<h1>Routed document</h1>");
 		return;
@@ -64,12 +72,13 @@ export const documentApp = storyKit({
 			heading: () => Effect.sync(() => document.querySelector("h1")?.textContent ?? "no heading"),
 			hostSawCookies: () => Effect.promise(async () => Schema.decodeUnknownSync(Echo)(await (await fetch("/echo")).json()).cookie ?? "no cookies"),
 			loadsPage: () =>
-				Effect.flatMap(domNavigate("https://provider.test/page"), (response) =>
+				Effect.flatMap(domNavigate("https://provider.test/to-page"), (response) =>
 					Effect.promise(async () => {
 						page.body = await response.text();
 					}),
 				),
 			location: () => Effect.sync(() => window.location.href),
+			navigation: () => Effect.sync(() => navigation),
 			pageBody: () => Effect.sync(() => page.body),
 			postsThroughRedirect: (body: string) =>
 				Effect.promise(async () => {

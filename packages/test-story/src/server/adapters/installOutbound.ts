@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import { unrouted } from "#server/errors.ts";
 
 interface DispatchOptions {
+	readonly headers?: Readonly<Record<string, string>>;
 	readonly origin: string | URL;
 }
 
@@ -33,6 +34,11 @@ function routingFor(registrations: Registrations, hostname: string) {
 	return { latest, target };
 }
 
+// Node's fetch calls every request "cors", after the caller has set its headers.
+function asNavigation(options: DispatchOptions): DispatchOptions {
+	return options.headers?.["sec-fetch-dest"] === "document" ? { ...options, headers: { ...options.headers, "sec-fetch-mode": "navigate" } } : options;
+}
+
 function installDispatchers(): Registrations {
 	const registrations: Registrations = new Set();
 	const slots = ["undici.globalDispatcher.1", "undici.globalDispatcher.2"].flatMap((name) => {
@@ -57,7 +63,7 @@ function installDispatchers(): Registrations {
 					latest.refused = unrouted(origin, hostname);
 					throw latest.refused;
 				}
-				return previous.dispatch(target === undefined ? options : { ...options, origin: target }, handler);
+				return previous.dispatch(asNavigation(target === undefined ? options : { ...options, origin: target }), handler);
 			},
 		};
 		Object.defineProperty(globalThis, key, { value: router });

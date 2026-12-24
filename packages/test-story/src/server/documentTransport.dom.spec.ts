@@ -30,12 +30,17 @@ documentApp.it(
 	},
 );
 
-documentApp.it("navigates to the routed page and leaves its response readable", [], function* ({ heading, loadsPage, location, pageBody }) {
-	yield* loadsPage();
+documentApp.it(
+	"navigates through a redirect to the routed page as a browser does and leaves its response readable",
+	[],
+	function* ({ heading, loadsPage, location, navigation, pageBody }) {
+		yield* loadsPage();
 
-	yield* outcomes([
-		["the heading", () => heading(), "Routed document"],
-		["the location", () => location(), "https://provider.test/page"],
-		["the response body", () => pageBody(), "<h1>Routed document</h1>"],
-	]);
-});
+		yield* outcomes([
+			["the heading", () => heading(), "Routed document"],
+			["what the host is told", () => navigation(), ["text/html", "document", "navigate"]],
+			["the location", () => location(), "https://provider.test/page"],
+			["the response body", () => pageBody(), "<h1>Routed document</h1>"],
+		]);
+	},
+);
