@@ -8,7 +8,7 @@ import { startHost } from "#test/McpHost.ts";
 import { connect, listTools } from "#test/mcpClient.ts";
 import { openMcpPage } from "#test/openMcpPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
-import { allowUnasked, type ClientKind, pageFor, startSignIn } from "#test/signInClient.ts";
+import { allowUnasked, type ClientKind, pageFor, registerUnasked, startSignIn } from "#test/signInClient.ts";
 import { signInOnPage } from "#test/signInOnPage.ts";
 import type { Member } from "#test/team.ts";
 
@@ -91,6 +91,7 @@ export const consentStory = storyKit({
 			yield* page.settle();
 			return page.text();
 		}),
+		registersToSkipTheQuestion: () => registerUnasked(host),
 		toolsOfProgram: Effect.fnUntraced(function* () {
 			const answeredAt = window.location.href;
 			// The program runs outside the browser, so it does not send its calls through the page.

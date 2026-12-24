@@ -30,9 +30,12 @@ Connected Jan 1, 2026
 Disconnect`;
 
 consentStory.it(
-	"Ada reads who asks and what the app says it can do, allows it, and the program lists its tools",
+	"no program can register itself to skip the question: Ada reads who asks and what the app says it can do, allows it, and the program lists its tools",
 	[],
-	function* ({ asks, opens, presses, toolsOfProgram }) {
+	function* ({ asks, opens, presses, registersToSkipTheQuestion, toolsOfProgram }) {
+		yield* outcomes([
+			["it asks to skip the question", () => registersToSkipTheQuestion(), expect.stringMatching(/^400 .*"invalid_client_metadata"/u)],
+		]);
 		yield* asks({ name: "Claude", offline: true });
 		yield* outcomes([
 			["the page", () => opens(), QUESTION],
