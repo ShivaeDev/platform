@@ -1,4 +1,5 @@
 import type { Effect, Layer } from "effect";
+import type { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import type { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import type { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { appDatabase } from "#appDatabase.ts";
@@ -26,7 +27,8 @@ export type HostGiven = Layer.Success<typeof hostCrypto> | HostModels;
 // What each step of a process can use from the steps before it, in the order in which describedServices builds them.
 type Opened<TApp> = HostGiven | Layer.Success<LayerPart<TApp, "preflight">> | Layer.Success<DescribedDatabaseLayer<TApp>>;
 type Replaced<TApp> = Opened<TApp> | Layer.Success<LayerPart<TApp, "replacements">>;
-type Queued<TApp> = Replaced<TApp> | Layer.Success<JobsClient<TApp>>;
+type Directory<TAuth> = TAuth extends { readonly roles: object } ? UserDirectory : never;
+type Queued<TApp> = Replaced<TApp> | Layer.Success<JobsClient<TApp>> | Directory<Part<TApp, "auth">>;
 export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp>, "services">>;
 
 type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
