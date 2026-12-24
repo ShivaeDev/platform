@@ -109,6 +109,18 @@ export function authenticatedUserLayer() {
 export interface ProviderAccountsSessionShape extends UserSessionShape {
 	readonly user: SessionUserWithProviderAccountsValue;
 }
+export function withProviderAccountsUser(headers: Headers.Headers, operation: string) {
+	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+		Effect.gen(function* () {
+			const session = yield* requireSession(headers, operation);
+			const { providerAccounts, ...user } = yield* providerAccountsUser(session.user);
+			return yield* effect.pipe(
+				Effect.provideService(SessionUser, user),
+				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
+				asCaller(user.id),
+			);
+		});
+}
 export function authenticatedUserWithProviderAccountsLayer() {
 	return Layer.effect(
 		AuthenticatedUserWithProviderAccounts,
@@ -116,16 +128,11 @@ export function authenticatedUserWithProviderAccountsLayer() {
 			SessionPolicy,
 			(policy) =>
 				(effect, { headers, rpc }) =>
-					Effect.gen(function* () {
-						const session = yield* requireSession(headers, rpc._tag);
-						const { providerAccounts, ...user } = yield* providerAccountsUser(session.user);
-						return yield* effect.pipe(
-							recheckEachUpdate(rpc, user.id, resolveSession(headers, rpc._tag)),
-							Effect.provideService(SessionUser, user),
-							Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
-							asCaller(user.id),
-						);
-					}).pipe(Effect.provideService(SessionPolicy, policy)),
+					effect.pipe(
+						(invocation) => Effect.flatMap(Identity, ({ id }) => invocation.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)))),
+						withProviderAccountsUser(headers, rpc._tag),
+						Effect.provideService(SessionPolicy, policy),
+					),
 		),
 	);
 }

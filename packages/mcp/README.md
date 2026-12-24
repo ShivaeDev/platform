@@ -128,7 +128,7 @@ const ReadNote = Tool.make("read_note", {
 
 The last two need `ServiceUnavailable` and `InternalServerError` in every `failure`, and a tool without them does not compile. Make `success` a `Schema.Struct`, even for a single text, so that the client receives data and not only prose.
 
-When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool.
+When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool. A check that asks [which accounts a person has](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has), such as their GitHub account, works in a tool too: name `SessionUserWithProviderAccounts` in `dependencies`.
 
 Annotations tell the client how careful to be: `Tool.Readonly`, `Tool.Destructive`, `Tool.Idempotent` for a call that may be repeated, and `Tool.OpenWorld` for one that reaches outside your app. A client may ask the person before a tool that is not read-only. They are only hints and protect nothing.
 
@@ -166,7 +166,7 @@ A tool name may appear only once in an endpoint. Otherwise the app does not star
 
 ## Test it
 
-In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme) is Claude, connected as a person. Nobody has to sign in. Give it your list of audiences and the person's `SessionUser`:
+In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme) is Claude, connected as a person. Nobody has to sign in. Give it your list of audiences and the person's `SessionUser`, with `providerAccounts: [{ providerId: "github", accountId: "1001" }]` if a tool asks for their accounts:
 
 ```ts
 import { aiClient } from "@shivaedev/test-kits/mcp/aiClient.ts";

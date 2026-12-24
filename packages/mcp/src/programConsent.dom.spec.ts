@@ -31,7 +31,7 @@ consentStory.it("Ada reads who asks for what, allows it, and the program lists i
 	yield* outcomes([
 		["the page", () => opens(), QUESTION],
 		["her answer", () => presses("Allow"), DONE],
-		["the program", () => toolsOfProgram(), ["whoami", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
+		["the program", () => toolsOfProgram(), ["whoami", "accounts", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
 	]);
 });
 

@@ -4,7 +4,7 @@ import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
+import { Identity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
 import { Answer } from "#test/Answer.ts";
 import type { Desk } from "#test/Desk.ts";
 import { Outage } from "#test/Outage.ts";
@@ -31,6 +31,11 @@ const SECRET = "postgres://ledger:hunter2@db.internal";
 
 const MemberTools = Toolkit.make(
 	Tool.make("whoami", { dependencies: [Identity], failure: Outage, success: Answer }),
+	Tool.make("accounts", {
+		dependencies: [SessionUserWithProviderAccounts],
+		failure: Outage,
+		success: Answer,
+	}),
 	Tool.make("meet", {
 		dependencies: [Identity, SessionUser],
 		failure: Outage,
@@ -66,6 +71,10 @@ function memberTools(desk: Desk) {
 	return McpServer.toolkit(MemberTools).pipe(
 		Layer.provide(
 			toolHandlers(MemberTools, {
+				accounts: Effect.fnUntraced(function* () {
+					const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
+					return { text: accounts.map(({ accountId, providerId }) => `${accountId} at ${providerId}`).join(", ") };
+				}),
 				meet: Effect.fnUntraced(function* () {
 					const before = yield* caller;
 					yield* Queue.offer(desk.meeting, before);

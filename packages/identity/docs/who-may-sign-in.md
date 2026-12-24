@@ -69,4 +69,4 @@ const accounts = yield* user.providerAccounts;
 const gitHub = accounts.find(({ providerId }) => providerId === "github");
 ```
 
-`accountId` is the same number as in the lists. The accounts are read when you ask for them, once per request.
+`accountId` is the same number as in the lists. The accounts are read when you ask for them, once per request. A [tool for AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme) gets the same service without a middleware.
