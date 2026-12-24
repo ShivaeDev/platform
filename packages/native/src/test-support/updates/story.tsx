@@ -95,6 +95,7 @@ export const pageUpdates = storyKit({
 				return openOf(engine).updates.installsStoreBuild(build, name);
 			},
 			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
+			leftFor: () => Effect.sync(() => openOf(engine).updates.leftFor()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => document.querySelector("[data-notice=success] p")?.textContent),
 			pageReloads: () => {
@@ -166,18 +167,19 @@ export const pageUpdates = storyKit({
 interface InstalledOptions {
 	readonly broken?: BrokenPlugin;
 	readonly build?: number;
+	readonly inTestFlight?: boolean;
 	readonly system?: PhoneSystem;
 }
 
 // The app runs the page it was installed with and has asked its host once, which had no update.
-export function installed({ broken, build = 3, system = "Android" }: InstalledOptions = {}) {
+export function installed({ broken, build = 3, inTestFlight = false, system = "Android" }: InstalledOptions = {}) {
 	const fault = { refuses: " and whose updater refuses every call", silent: " and whose updater never answers" };
 	return pageUpdates.trait(
 		"screen",
-		`${system} runs build ${build} of the notes app, whose person is signed in${broken === undefined ? "" : fault[broken]}`,
+		`${system} runs build ${build} of the notes app, whose person is signed in${inTestFlight ? " and which is only in TestFlight" : ""}${broken === undefined ? "" : fault[broken]}`,
 		function* (engine) {
 			engine.silent = broken === "silent";
-			yield* install(engine, yield* newUpdates(build, broken), yield* reportReceiver(() => engine.takesReports), system);
+			yield* install(engine, yield* newUpdates({ broken, build, public: !inTestFlight }), yield* reportReceiver(() => engine.takesReports), system);
 		},
 	);
 }

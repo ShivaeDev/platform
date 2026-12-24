@@ -92,7 +92,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
 		yield* Effect.forEach(useless, updater.discard, { discard: true });
 		if (!fits) {
-			return findNewerPage(newer ? { by: "store", take: updater.openStore, version: release.archive } : undefined);
+			return findNewerPage(newer ? { ...(yield* updater.outlet), version: release.archive } : undefined);
 		}
 		if (page === undefined) {
 			findNewerPage(undefined);

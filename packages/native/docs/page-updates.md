@@ -46,7 +46,7 @@ A new page starts by itself at the next start of the app. Before that, [the noti
 
 Restart waits while a command has no answer yet.
 
-When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store.
+When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store. On an iPhone, as long as the App Store does not have the app, it says "A new version is in TestFlight." and opens TestFlight.
 
 ## When to raise `minimumBuild`
 
@@ -56,7 +56,7 @@ A page that calls a plugin the installed app does not have breaks on every phone
 2. Release that store build.
 3. Deploy the site.
 
-Phones with an older build keep their page, and the notice sends people to the store.
+Phones with an older build keep their page, and the notice sends people to the store or to TestFlight.
 
 You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and sends people to the store. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
 

@@ -10,4 +10,9 @@ export const newerPageWords: Readonly<Record<NewerPage["by"], Words>> = {
 	reload: { action: "Reload", failed: "This page is out of date. Reload it to go on.", ready: "A new version is ready." },
 	restart: { action: "Restart", failed: "This page is out of date. Restart the app to go on.", ready: "A new version is ready." },
 	store: { action: "Open the store", failed: "This app is out of date. Update it in the store to go on.", ready: "A new version is in the store." },
+	testFlight: {
+		action: "Open TestFlight",
+		failed: "This app is out of date. Update it in TestFlight to go on.",
+		ready: "A new version is in TestFlight.",
+	},
 };

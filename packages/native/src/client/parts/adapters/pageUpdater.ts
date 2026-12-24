@@ -13,9 +13,11 @@ const decodeFeed = Schema.decodeUnknownEffect(Feed);
 
 export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 	const { platform } = yield* PhonePlugins;
-	const { app, fetch, updater } = yield* UpdatePlugins;
+	const { app, fetch, leaveFor, updater } = yield* UpdatePlugins;
 	const system = platform.getPlatform() === "ios" ? "ios" : "android";
 
+	const store = { by: "store", take: call("The store's page did not open", () => updater.openAppStore()) } as const;
+	const testFlight = { by: "testFlight", take: Effect.sync(() => leaveFor("itms-beta://")) } as const;
 	const embedded = Effect.map(
 		answer("The phone did not say which page the app was installed with", () => updater.getBuiltinVersion()),
 		({ version }) => pageVersion(version),
@@ -60,7 +62,16 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			answer("The phone did not say which updates it holds", () => updater.list()),
 			({ bundles }) => bundles,
 		),
-		openStore: call("The store's page did not open", () => updater.openAppStore()),
+		// Where the person gets a newer build. Apple's lookup finds an app only once it is public in that country, and until then each build
+		// came from TestFlight. Without an answer it is the store.
+		outlet: Effect.gen(function* () {
+			if (system === "android") {
+				return store;
+			}
+			const country = new Intl.Locale(navigator.language).region ?? "US";
+			const { availableVersionName } = yield* answer("The App Store did not say whether it has the app", () => updater.getAppUpdateInfo({ country }));
+			return availableVersionName === undefined ? testFlight : store;
+		}).pipe(Effect.orElseSucceed(() => store)),
 		// The page tells its own version. The label the plugin keeps is whatever the caller of its download chose.
 		running: Effect.gen(function* () {
 			const { bundle } = yield* answer("The phone did not say which page runs", () => updater.current());

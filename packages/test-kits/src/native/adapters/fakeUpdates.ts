@@ -21,6 +21,7 @@ export interface FakeUpdatesOptions<TPart extends PartName> {
 	readonly app: DeclaredApp<TPart>;
 	readonly broken?: BrokenPlugin | undefined;
 	readonly build?: number;
+	readonly public?: boolean;
 }
 
 interface Publication {
@@ -35,11 +36,12 @@ const ERRORS_PATH = "/_platform/errors";
 // The updater's plugin of an installed app and the pages of its host. Give it to installedPhone as its `updates` and start its `app`, which
 // is the given one with a key that this fake signs with. The document cannot load another page, so installedPhone starts the app again when
 // the phone has switched to one; each start writes the version of the page that runs into the document. `build` is the number of the
-// installed store build, and the pages are built a minute apart from the story's clock on.
+// installed store build, `public` says whether the App Store shows the app, and the pages are built a minute apart from the story's clock on.
 export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart extends PartName>({
 	app,
 	broken,
 	build = 1,
+	public: isPublic = true,
 }: FakeUpdatesOptions<TPart>) {
 	const key = yield* releaseKey;
 	const strangersKey = yield* releaseKey;
@@ -66,7 +68,9 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		history: undefined,
 		installed: nextPage("the installed page"),
 		installedBuild: build,
+		leftFor: undefined,
 		offline: false,
+		public: isPublic,
 		published: new Map(),
 		refusesRestarts: false,
 		restarts: [],
@@ -112,10 +116,14 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 					return {
 						app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
 						fetch: answerFeed,
+						leaveFor: (url: string) => {
+							state.leftFor = url;
+						},
 						updater,
 					};
 				}),
 			),
+		leftFor: () => state.leftFor,
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { capacitor = CAPACITOR, forged, minimumBuild = declared }: Publication = {}) {
 			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);
