@@ -16,7 +16,7 @@ export function ConsentView({ app, calls }: ConsentViewProps) {
 	const query = useLocation({ select: ({ searchStr }) => searchStr.replace(/^\?/u, "") });
 	const request = useQuery(calls.request(query));
 	return (
-		<PageColumn>
+		<PageColumn width="28rem">
 			<QueryView content={(asked) => <Asked app={app} asked={asked} calls={calls} query={query} />} query={request} />
 		</PageColumn>
 	);
