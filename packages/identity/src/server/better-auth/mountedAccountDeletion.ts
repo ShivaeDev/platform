@@ -11,7 +11,7 @@ import { deleteAccount } from "#server/better-auth/deleteAccount.ts";
 import { eraseAccount } from "#server/better-auth/eraseAccount.ts";
 
 // A hand-over's failure is the application's to fix, so it is reported rather than answered to the person.
-export function mountedAccountDeletion(auth: Pick<AuthSchemaDeclaration, "options"> & { readonly roles?: RoleSet | undefined }) {
+export function mountedAccountDeletion(auth: Pick<AuthSchemaDeclaration, "options"> & { readonly roles?: Pick<RoleSet, "holders"> | undefined }) {
 	return Layer.effect(AccountDeletion)(
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;

@@ -2,6 +2,7 @@ import { type Effect, Layer } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
+import type { Guests } from "#server/better-auth/guestOptions.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
@@ -17,6 +18,7 @@ export interface AppSettings {
 	defaultRole: string;
 	// The mount and the host read this one environment at request time too, so a story changes it while the app runs.
 	readonly env: Record<string, string | undefined>;
+	guests: Guests<typeof Roles.Role.Type> | undefined;
 	handOvers: Layer.Layer<never, never, SqlClient.SqlClient>;
 	maxBodySize: number | undefined;
 	members: readonly string[];
@@ -38,6 +40,7 @@ export function appSettings(base: AppOptions): AppSettings {
 		dayStart: undefined,
 		defaultRole: DEFAULT_ROLE,
 		env: { "BETTER_AUTH_SECRET": "story-auth-secret-with-at-least-32-characters" },
+		guests: undefined,
 		handOvers: Layer.empty,
 		maxBodySize: undefined,
 		members: [],

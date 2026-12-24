@@ -30,9 +30,16 @@ function rowsOf(uses: readonly Use[]): Row[] {
 
 export const recordUsage = Effect.fn("Usage.recordUsage")(function* (uses: readonly Use[]) {
 	const sql = yield* SqlClient.SqlClient;
-	const people = yield* (yield* UserDirectory).names(new Set(uses.map(({ personId }) => personId)));
-	// Somebody who deleted their account a moment ago leaves no rows behind.
-	const rows = rowsOf(uses.filter(({ personId }) => people.has(personId)));
+	const holders = yield* (yield* UserDirectory).accountHolders(new Set(uses.map(({ personId }) => personId)));
+	// Guests and people who just deleted their account are nobody here: what the app counted itself stays, without a person behind it.
+	const rows = rowsOf(
+		uses.flatMap((use) => {
+			if (holders.has(use.personId)) {
+				return [use];
+			}
+			return use.kind === "number" ? [{ ...use, personId: "" }] : [];
+		}),
+	);
 	if (!Arr.isArrayNonEmpty(rows)) {
 		return;
 	}
@@ -42,7 +49,7 @@ export const recordUsage = Effect.fn("Usage.recordUsage")(function* (uses: reado
 	yield* sql`delete from app_usage where day <= ${days[0]}::date - 90`;
 	// The operation without a name is the whole day. People who leave later stay in the day's numbers, so these never shrink.
 	yield* sql`insert into app_usage_days (day, kind, name, amount, people)
-		select day, kind, coalesce(name, ''), sum(amount), count(distinct person_id) from app_usage where ${sql.in("day", days)}
+		select day, kind, coalesce(name, ''), sum(amount), count(distinct nullif(person_id, '')) from app_usage where ${sql.in("day", days)}
 		group by grouping sets ((day, kind, name), (day, kind)) having name is not null or kind = 'operation'
 		on conflict (day, kind, name) do update
 		set amount = greatest(app_usage_days.amount, excluded.amount), people = greatest(app_usage_days.people, excluded.people)`;

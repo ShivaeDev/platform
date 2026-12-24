@@ -15,7 +15,7 @@ export class SessionPolicy extends Context.Service<
 		// The names that the app gave the tables and columns of its sessions and people.
 		readonly authTables?: {
 			readonly session: Readonly<Record<"createdAt" | "expiresAt" | "table" | "updatedAt" | "userId", string>>;
-			readonly user: Readonly<Record<"email" | "name" | "table", string>>;
+			readonly user: Readonly<Record<"email" | "name" | "table", string>> & { readonly isAnonymous?: string | undefined };
 		};
 		readonly nativeOrigins?: NativeOrigins | undefined;
 		readonly origin: OriginPolicy;

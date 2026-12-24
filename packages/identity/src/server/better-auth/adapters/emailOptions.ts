@@ -25,6 +25,10 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 	const { routes, deliver, window = "1 minute", windows } = emails;
 	const sql = yield* SqlClient.SqlClient;
 	function send(message: Outgoing, request?: Request, callback?: string | null) {
+		// Nobody receives mail there: guests and accounts of a provider that names no address have one that ends so.
+		if (message.user.email.endsWith(".invalid")) {
+			return Promise.resolve();
+		}
 		const url = new URL(routes[message._tag]);
 		if (callback && URL.parse(callback, url.origin)?.origin === url.origin) {
 			url.searchParams.set("callbackURL", callback);

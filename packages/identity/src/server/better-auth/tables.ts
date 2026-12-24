@@ -36,6 +36,7 @@ export function tables(options: AuthTableOptions = {}) {
 			// Better Auth's username plugin adds displayUsername and username; without it the user table has neither.
 			displayUsername: user.has("displayUsername") ? user.column("displayUsername") : undefined,
 			email: user.column("email"),
+			isAnonymous: user.has("isAnonymous") ? user.column("isAnonymous") : undefined,
 			name: user.column("name"),
 			role: user.column("role"),
 			table: user.table,

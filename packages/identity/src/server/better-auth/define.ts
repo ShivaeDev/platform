@@ -1,5 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import type { AccessPolicy, RoleSet } from "@shivaedev/access/roleSet.ts";
+import { type Guests, guestOptions } from "#server/better-auth/guestOptions.ts";
 
 // The secret comes from BETTER_AUTH_SECRET, and the trusted origins from the mount's browser origin policy, so neither is declared here. Every client of the platform reaches auth at /api/auth, so no path is either.
 // Sessions live in the application's PostgreSQL alone, so a revoked one is refused at its next request. Better Auth keeps its cookie cache off unless an option turns it on. A new password always ends every session, since a thief may hold one.
@@ -16,7 +17,10 @@ interface MountManaged {
 export type AuthDeclaration<TOptions extends BetterAuthOptions = DeclaredOptions> = {
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly options: TOptions & MountManaged;
-} & ({ readonly defaultRole?: undefined; readonly roles?: undefined } | { readonly defaultRole: string; readonly roles: RoleSet });
+} & (
+	| { readonly defaultRole?: undefined; readonly guests?: undefined; readonly roles?: undefined }
+	| { readonly defaultRole: string; readonly guests?: Guests | undefined; readonly roles: RoleSet }
+);
 
 export type DeclaredOptions = Omit<BetterAuthOptions, keyof MountManaged> & {
 	readonly emailAndPassword?: Omit<NonNullable<BetterAuthOptions["emailAndPassword"]>, "revokeSessionsOnPasswordReset"> | undefined;
@@ -26,6 +30,7 @@ export type DeclaredOptions = Omit<BetterAuthOptions, keyof MountManaged> & {
 // defineAuth returns the options exactly as declared, without the refused keys its parameter adds: Better Auth infers `Auth<never>` from options that carry them, so a spread of the declared options would type the mounted instance as never.
 export interface DefinedAuth<TOptions extends BetterAuthOptions = DeclaredOptions> {
 	readonly defaultRole?: undefined;
+	readonly guests?: undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly options: TOptions;
 	readonly roles?: undefined;
@@ -33,6 +38,7 @@ export interface DefinedAuth<TOptions extends BetterAuthOptions = DeclaredOption
 
 export interface RoleAuthDeclaration<TRole extends string, TOptions extends BetterAuthOptions = DeclaredOptions> {
 	readonly defaultRole: TRole;
+	readonly guests?: Guests<TRole> | undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly options: TOptions;
 	readonly roles: AccessPolicy<TRole>;
@@ -40,6 +46,7 @@ export interface RoleAuthDeclaration<TRole extends string, TOptions extends Bett
 
 export interface AuthSchemaDeclaration {
 	readonly defaultRole?: string | undefined;
+	readonly guests?: Guests | undefined;
 	readonly options: Omit<BetterAuthOptions, "database" | "secondaryStorage">;
 }
 
@@ -48,12 +55,14 @@ export function storedRole(auth: AuthSchemaDeclaration) {
 }
 
 export interface RoleTables<TRole extends string> {
+	readonly guests?: Guests | undefined;
 	readonly options?: BetterAuthOptions | undefined;
 	readonly roles: Pick<AccessPolicy<TRole>, "holders" | "Role">;
 }
 
 export function defineAuth<const TOptions extends BetterAuthOptions, TRole extends string>(declaration: {
 	readonly defaultRole: NoInfer<TRole>;
+	readonly guests?: Guests<NoInfer<TRole>> | undefined;
 	readonly nativeOrigins?: readonly string[] | undefined;
 	readonly options: TOptions & MountManaged;
 	readonly roles: AccessPolicy<TRole>;
@@ -63,5 +72,5 @@ export function defineAuth<const TOptions extends BetterAuthOptions>(declaration
 	readonly options: TOptions & MountManaged;
 }): DefinedAuth<TOptions>;
 export function defineAuth(declaration: AuthDeclaration) {
-	return declaration;
+	return declaration.guests === undefined ? declaration : { ...declaration, options: guestOptions(declaration.options, declaration.guests) };
 }

@@ -18,6 +18,7 @@ import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
 interface State {
+	guestsMayTry: boolean;
 	runIn: "web" | "worker";
 	signInHasRoles: boolean;
 	readonly testing: ReturnType<typeof makePgBossTesting>;
@@ -25,17 +26,19 @@ interface State {
 
 const options = { emailAndPassword: { enabled: true } };
 const auth = defineAuth({ defaultRole: "member", options, roles: Roles });
+const withGuests = defineAuth({ defaultRole: "member", guests: { name: "Guest", role: "member" }, options, roles: Roles });
 const withoutRoles = defineAuth({ options });
 const ownSessionsPage = appModules([{ admin: [Sessions], name: "own" }]);
 
 export const sessionSweep = storyKit({
 	after: {
-		configured: Effect.fnUntraced(function* ({ runIn, signInHasRoles, testing }) {
+		configured: Effect.fnUntraced(function* ({ guestsMayTry, runIn, signInHasRoles, testing }) {
 			const { url } = yield* PostgresTestDatabase;
 			const settings = ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(url), "PORT": "0" } }));
 			const replacements = Layer.succeed(JobsClientFactory, testing.clientFactory);
-			const app = { auth, database: {}, jobs: { runIn }, replacements } as const satisfies AppDescription;
-			yield* (yield* authTestDatabase).migrate(auth);
+			const signIn = guestsMayTry ? withGuests : auth;
+			const app = { auth: signIn, database: {}, jobs: { runIn }, replacements } as const satisfies AppDescription;
+			yield* (yield* authTestDatabase).migrate(signIn);
 			yield* migrateApp(app).pipe(Effect.provide(settings));
 			const host = runIn === "worker" ? workerHost({ ...app, jobs: { runIn } }) : webHost(app, Effect.succeed({ policy: "loopback" }));
 			const plain = webHost(
@@ -48,7 +51,12 @@ export const sessionSweep = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	*create(): Effect.fn.Return<State, never, Scope.Scope> {
-		return { runIn: "worker", signInHasRoles: true, testing: makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) }) };
+		return {
+			guestsMayTry: false,
+			runIn: "worker",
+			signInHasRoles: true,
+			testing: makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) }),
+		};
 	},
 	layer: postgres,
 	name: "session sweep",
@@ -59,6 +67,12 @@ export const sessionSweep = storyKit({
 			story.tell("a day passes");
 			return testing.timePasses("1 day");
 		},
+		guestAndMember: Effect.fnUntraced(function* () {
+			story.tell("two people come, and the first is a guest");
+			const database = yield* authTestDatabase;
+			yield* database.strangersWithSessions(2);
+			yield* database.becomesGuest("stranger-1");
+		}),
 		signedInTwo: Effect.fnUntraced(function* () {
 			story.tell("two people sign in, and the session of the first expires");
 			const database = yield* authTestDatabase;
@@ -68,6 +82,10 @@ export const sessionSweep = storyKit({
 		storedSessions: () =>
 			Effect.flatMap(authTestDatabase, (database) => database.sessions).pipe(Effect.map((stored) => stored.map(({ userId }) => userId))),
 	}),
+});
+
+export const strangersMayTry = sessionSweep.trait("configured", "strangers may try the app as a guest", (state) => {
+	state.guestsMayTry = true;
 });
 
 export const jobsRunInTheWebServer = sessionSweep.trait("configured", "the web server runs the jobs", (state) => {

@@ -7,6 +7,8 @@ import type { DirectoryUser, UserList, UserListInput } from "#users.ts";
 export class UserDirectory extends Context.Service<
 	UserDirectory,
 	{
+		// Those among the ids who have an account of their own: neither a guest nor somebody who left.
+		readonly accountHolders: (userIds: Iterable<string>) => Effect.Effect<ReadonlySet<string>, AuthUnavailable>;
 		readonly list: (input: typeof UserListInput.Type) => Effect.Effect<typeof UserList.Type, AuthUnavailable>;
 		readonly user: (userId: string) => Effect.Effect<typeof DirectoryUser.Type, AuthUnavailable | NotFound>;
 		readonly signUpsSince: (time: DateTime.Utc) => Effect.Effect<number, AuthUnavailable>;

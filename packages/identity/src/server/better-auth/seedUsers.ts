@@ -1,9 +1,8 @@
 import { Effect } from "effect";
-import { SessionUser } from "#identity.ts";
+import { asUser } from "#server/asUser.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import type { RoleAuthDeclaration } from "#server/better-auth/define.ts";
 import type { SeedOptions } from "#server/better-auth/SeedOptions.ts";
-import { asCaller } from "#server/session.ts";
 import { UserProvisioning } from "#server/UserProvisioning.ts";
 
 export const seedUsers = Effect.fn("Identity.seedUsers")(function* <TRole extends string, E, R>(
@@ -15,9 +14,6 @@ export const seedUsers = Effect.fn("Identity.seedUsers")(function* <TRole extend
 		const user = yield* provisioning.findOrCreateUser(persona);
 		yield* assignRole(auth, user.id, persona.role);
 		const access = yield* auth.roles.resolve(persona.role);
-		yield* seed.run.pipe(
-			Effect.provideService(SessionUser, { email: user.email, emailVerified: user.emailVerified, id: user.id, name: user.name, ...access }),
-			asCaller(user.id),
-		);
+		yield* seed.run.pipe(asUser({ email: user.email, emailVerified: user.emailVerified, id: user.id, name: user.name, ...access }));
 	}
 });

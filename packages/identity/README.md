@@ -326,6 +326,7 @@ When your server answers on two addresses, such as `example.com` and `www.exampl
 
 ## When you need more
 
+- [Let strangers try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) without an address or a password
 - [An app for one person on their own computer](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/local-owner.md), and tokens for programs
 - [Without Better Auth or without the app host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/own-host.md)
 - [Keep the auth tables you have](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/existing-users.md)
