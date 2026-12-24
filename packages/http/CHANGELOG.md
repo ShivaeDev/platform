@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0 - 2026-12-24
+
+### Added
+
+- `reportRefusedKey(client, { service, setting })` from `reportRefusedKey.ts` logs an error when an outside service answers your app's own key with 401, 402 or 403, and names the service and the setting to renew. Every call still ends as before.
+
 ## 0.22.2 - 2026-12-24
 
 ### Changed

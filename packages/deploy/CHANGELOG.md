@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-24
+
+### Breaking
+
+- The `railway` peer moves from 3.23.1 to 3.26.0. Install `railway@3.26.0`. The `railway/iac` builders that `@shivaedev/deploy` uses are unchanged.
+
 ## 0.18.2 - 2026-12-24
 
 ### Changed
