@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { askingPhone } from "#feed/AskingPhone.ts";
 import { NO_BUILD } from "#feed/capacitorShell.ts";
 import { notes } from "#test/notes.ts";
 import { builtByVite, declaresUpdates, pageShowsSigningKey, publishedUpdates } from "#test/published/story.ts";
@@ -102,6 +103,24 @@ publishedUpdates.it("an app without updates builds none, and its host has no suc
 
 	expect(yield* status("/_platform/native-update")).toBe(HttpStatus.fromLiteral("NotFound"));
 });
+
+publishedUpdates.it(
+	"the host counts the phones that ask by their system, build and page, and nothing that no phone says",
+	[declaresUpdates()],
+	function* ({ hostStarts, phonesAsk }) {
+		yield* hostStarts();
+		const builtAt = Date.UTC(2026, 11, 24) / 1000;
+
+		expect(
+			yield* phonesAsk(
+				askingPhone("android", 8, builtAt),
+				askingPhone("ios", 5, builtAt),
+				"system=android&build=eight&builtAt=today",
+				"system=toaster&build=8&builtAt=1",
+			),
+		).toStrictEqual(["Android 8, page of 2026-12-24", "iPhone 5, page of 2026-12-24"]);
+	},
+);
 
 publishedUpdates.it("updates keys writes the private key for its owner alone and prints only the public one", [], function* ({ makesKeys }) {
 	const made = yield* makesKeys("../keys/update.pem");

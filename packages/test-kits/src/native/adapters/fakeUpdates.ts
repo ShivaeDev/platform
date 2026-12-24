@@ -81,7 +81,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	const updater = updaterPlugin(state, (call) => (refuse === undefined ? phone.answers(call) : refuse()));
 	function answerFeed(url: string) {
 		return phone.answers(() => {
-			if (state.offline || url !== new URL(FEED_PATH, app.origin).href) {
+			if (state.offline || url.split("?")[0] !== new URL(FEED_PATH, app.origin).href) {
 				throw new TypeError("Failed to fetch");
 			}
 			phone.decides(true);

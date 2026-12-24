@@ -12,6 +12,7 @@ import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { restartInto } from "#client/parts/restartInto.ts";
 import { resumes } from "#client/parts/resumes.ts";
 import { rememberLeftRoute } from "#client/parts/routeAfterUpdate.ts";
+import { askingPhone } from "#feed/AskingPhone.ts";
 import { CAPACITOR, shellOf } from "#feed/capacitorShell.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
@@ -46,8 +47,8 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 	const report = yield* failureReports;
 	const phone = yield* PhonePlugins;
 	yield* Effect.addFinalizer(() => Effect.sync(() => findNewerPage(undefined)));
-	const offer = Effect.gen(function* () {
-		const token = yield* updater.askHost;
+	const offer = Effect.fnUntraced(function* (asking: string) {
+		const token = yield* updater.askHost(`?${asking}`);
 		return token === null
 			? undefined
 			: yield* Effect.mapError(
@@ -58,10 +59,10 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 
 	const check = Effect.gen(function* () {
 		const refused = yield* recallRollback(updater, report);
-		const release = yield* offer;
 		const running = yield* updater.running;
-		const held = yield* updater.held;
 		const { number, system } = yield* installedBuild;
+		const release = yield* offer(askingPhone(system, number, running.builtAt));
+		const held = yield* updater.held;
 		const needs = release === undefined ? undefined : shellOf(release);
 		const newer =
 			release !== undefined

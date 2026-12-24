@@ -1,7 +1,9 @@
 ---
+"@shivaedev/admin": minor
 "@shivaedev/contract": minor
 "@shivaedev/native": minor
 "@shivaedev/react": minor
+"@shivaedev/server": minor
 "@shivaedev/test-kits": minor
 ---
 
@@ -15,6 +17,7 @@
 - A phone that gets no address for notifications tells the host's error log, with the reason and the build. It wrote only to the phone's own console.
 - `startWithRetry` from `@shivaedev/react/client/startWithRetry.ts` runs an app whose start can fail, such as `startNative`. After a failure it shows a screen with Try again and starts the app again, so an app needs no loop and no failure screen of its own. It takes your own screen as its second argument.
 - `share` and `canShare` from `@shivaedev/native/client/share.ts` open the phone's own share sheet, also on Android, whose WebView has no `navigator.share`, and the browser's on the web. A person who closes the sheet causes no failure. Android needs a new store build. Until a phone has it, `canShare()` is `false` there.
+- Overview in the admin area lists which phones asked for a newer page in the last 7 days, such as "Android 8, page of 2026-12-24", without naming anybody. Installed apps take part from their next page on, without a store build.
 
 ### Changed
 

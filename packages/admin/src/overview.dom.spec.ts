@@ -4,12 +4,13 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { usageStory } from "#test/usageStory.ts";
 
 usageStory.it(
-	"Ada opens the admin area and reads who came, what they used and who used most of it, and Bob's page shows the same for him",
+	"Ada opens the admin area and reads who came, what they used and who used most of it and which phones ask, and Bob's page shows the same for him",
 	[],
-	function* ({ figures, opensPage, panel, prints }) {
+	function* ({ figures, opensPage, panel, phoneAsks, prints }) {
 		yield* prints("Bob");
 		yield* prints("Bob");
 		yield* prints("Otto");
+		yield* phoneAsks();
 		yield* opensPage("Ada", "/admin");
 
 		yield* outcomes([
@@ -22,6 +23,7 @@ usageStory.it(
 			["what is used most", () => panel("Ada", "Used most"), ["Print Invoices3"]],
 			["who uses it most", () => panel("Ada", "Who uses it most"), ["Bob2", "Otto1"]],
 			["the app's own number", () => panel("Ada", "Pages printed"), ["Bob4", "Otto2"]],
+			["the phones", () => panel("Ada", "Phones"), ["Android 8, page of 2026-12-241"]],
 		]);
 
 		yield* opensPage("Ada", "/admin/users/bob");

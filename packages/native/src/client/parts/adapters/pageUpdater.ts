@@ -23,9 +23,9 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 		({ version }) => pageVersion(version),
 	);
 	return {
-		askHost: Effect.gen(function* () {
+		askHost: Effect.fnUntraced(function* (phone = "") {
 			const response = yield* answer("The host did not answer whether it has an update", () =>
-				fetch(new URL(FEED_PATH, origin).href, { cache: "no-store", credentials: "omit" }),
+				fetch(new URL(`${FEED_PATH}${phone}`, origin).href, { cache: "no-store", credentials: "omit" }),
 			);
 			const message = `The host answered ${response.status} and no update feed`;
 			const { release } = yield* Effect.flatMap(

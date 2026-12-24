@@ -8,6 +8,7 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { phoneCounter } from "@shivaedev/server/phoneCounter.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -30,6 +31,9 @@ const SESSION_END = new Date("2100-01-01T12:00:00Z");
 const SIGNED_UP = new Date("2026-10-20T12:34:56Z");
 
 const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
+const phoneRoute = HttpRouter.use((router) =>
+	Effect.flatMap(phoneCounter, (count) => router.add("GET", "/phone", Effect.as(count("Android 8, page of 2026-12-24"), HttpServerResponse.empty()))),
+);
 
 interface Office {
 	readonly departures: Departures["Service"];
@@ -83,7 +87,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 	const app = officeApp(auth, { departures, tasks }, jobs);
 	const mounted = mountedAuth(auth);
 	const web = Effect.map(betterAuthMount(mounted), ({ routes, sessions }) => ({
-		routes: Layer.merge(routes, documents),
+		routes: Layer.mergeAll(routes, phoneRoute, documents),
 		sessions,
 	}));
 	const { baseUrl: url, context, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));

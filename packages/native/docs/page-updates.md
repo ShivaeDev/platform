@@ -58,6 +58,8 @@ A page that calls a plugin the installed app does not have breaks on every phone
 
 Phones with an older build keep their page, and the notice sends people to the store or to TestFlight.
 
+Overview in the [admin area](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) lists the builds and pages that phones have. Look there before you stop supporting an old build, and after a deploy to see that phones took the new page. A phone is counted each time the app starts or comes back, and nobody is named.
+
 You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and sends people to the store. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
 
 ## When a new page does not start

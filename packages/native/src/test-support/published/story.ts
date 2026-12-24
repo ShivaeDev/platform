@@ -1,6 +1,6 @@
 import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Redacted, Schema, Stream } from "effect";
+import { Effect, FileSystem, Path, Queue, Redacted, Schema, Stream } from "effect";
 import { Zip } from "effect/encoding";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
@@ -23,6 +23,7 @@ const KEY_FILE = "keys/update.pem";
 
 interface Published {
 	app: NativeApp;
+	counted: Queue.Dequeue<{ readonly name: string }> | undefined;
 	// Holds the application in `notes` and the private key beside it.
 	readonly folder: string;
 	host: string | undefined;
@@ -85,7 +86,7 @@ export const publishedUpdates = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-updates-" }));
-		const engine: Published = { app: notes.app, folder, host: undefined, key: undefined, release: undefined };
+		const engine: Published = { app: notes.app, counted: undefined, folder, host: undefined, key: undefined, release: undefined };
 		yield* putStandInVite(rootOf(engine));
 		yield* writeNotesApp(rootOf(engine), notes.app);
 		yield* runCommand("git", ["init", "--quiet"], { cwd: rootOf(engine), extendEnv: true });
@@ -157,7 +158,8 @@ export const publishedUpdates = storyKit({
 			story.tell(`the host starts with what the build left${publicUrl === undefined ? "" : `, at ${publicUrl}`}`);
 			const parts = engine.app.parts?.updates;
 			const app = parts === undefined ? defineNativeApp(notes.app) : defineNativeApp({ ...notes.app, parts: { updates: parts } });
-			const { errors, url } = yield* startHost(app, `${rootOf(engine)}/dist-updates`, publicUrl);
+			const { counted, errors, url } = yield* startHost(app, `${rootOf(engine)}/dist-updates`, publicUrl);
+			engine.counted = counted;
 			engine.host = url;
 			return errors;
 		}),
@@ -178,6 +180,12 @@ export const publishedUpdates = storyKit({
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);
 			return makeKeys(engine, file);
 		},
+		phonesAsk: Effect.fn("NativeStory.phonesAsk")(function* (...questions: readonly string[]) {
+			story.tell(`phones ask the host with ${questions.join(" and ")}`);
+			const host = yield* hostOf(engine);
+			yield* Effect.forEach(questions, (question) => Effect.promise(() => fetch(`${host}${FEED_PATH}?${question}`)));
+			return engine.counted === undefined ? [] : (yield* Queue.clear(engine.counted)).map(({ name }) => name);
+		}),
 		publishedFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist-updates"))),
 		status: Effect.fn("NativeStory.status")(function* (path: string) {
 			story.tell(`somebody asks the host for ${path}`);
