@@ -1,13 +1,11 @@
-import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { Option } from "effect";
 import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
-import { useAction, useQuery } from "#client/resultState.ts";
+import { useQuery } from "#client/resultState.ts";
 import { useAuth } from "#client/useAuth.ts";
 import { lastSignIn } from "#client/ways/lastSignIn.ts";
-import { ProviderMark } from "#client/ways/ProviderMark.tsx";
+import { ProviderButton } from "#client/ways/ProviderButton.tsx";
 import { ProviderRefusal } from "#client/ways/ProviderRefusal.tsx";
-import { pageForRefusal } from "#client/ways/pageForRefusal.ts";
 
 interface PanelProps {
 	readonly returnTo: string;
@@ -38,7 +36,7 @@ function Offered({ offers, ...props }: OfferedProps) {
 			<ProviderRefusal />
 			<LastPassword />
 			{providers.map((provider) => (
-				<ProviderButton key={provider.id} provider={provider} {...props} />
+				<ProviderButton key={provider.id} label={`Continue with ${provider.name}`} provider={provider.id} {...props} />
 			))}
 		</div>
 	);
@@ -49,32 +47,4 @@ function LastPassword() {
 		return null;
 	}
 	return <p className="text-muted-foreground text-sm">Last time you signed in with your password.</p>;
-}
-
-interface ProviderButtonProps extends Omit<OfferedProps, "offers"> {
-	readonly provider: { readonly id: string; readonly name: string };
-}
-
-function ProviderButton({ provider: { id, name }, returnTo, start }: ProviderButtonProps) {
-	const { href } = useRouter<AnyRouter>().state.location;
-	const { dispatch, pending } = useAction(start);
-	return (
-		<button
-			className="border-input bg-background flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-md border px-4 font-medium disabled:cursor-default disabled:opacity-50"
-			disabled={pending}
-			onClick={() => dispatch({ "callbackURL": returnTo, "errorCallbackURL": pageForRefusal(href), provider: id })}
-			type="button"
-		>
-			<ProviderMark provider={id} />
-			<span>Continue with {name}</span>
-			<LastUsed provider={id} />
-		</button>
-	);
-}
-
-function LastUsed({ provider }: { readonly provider: string }) {
-	if (lastSignIn() !== provider) {
-		return null;
-	}
-	return <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">Last used</span>;
 }

@@ -2,7 +2,9 @@ import { Config, Effect, Option, Redacted } from "effect";
 
 export type SignInProvider = "google";
 
-const googleKeys = Config.option(Config.all({ id: Config.String("GOOGLE_CLIENT_ID"), secret: Config.Redacted("GOOGLE_CLIENT_SECRET") }));
+const googleKeys = Config.option(
+	Config.all({ id: Config.String("GOOGLE_SIGN_IN_CLIENT_ID"), secret: Config.Redacted("GOOGLE_SIGN_IN_CLIENT_SECRET") }),
+);
 
 // A provider without its keys is not offered, so an app runs on a machine that has none. A host such as Railway passes a missing one as "".
 export const providerKeys = Effect.fnUntraced(function* (names: readonly SignInProvider[] = []) {

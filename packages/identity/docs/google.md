@@ -23,14 +23,14 @@ All of this is in the [Google Cloud console](https://console.cloud.google.com/au
 2. Under "Data Access", add the scopes `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`. The app asks for no others.
 3. Under "Clients", create one of the type "Web application". Its authorized redirect URI is your `PUBLIC_URL` with `/api/auth/callback/google` behind it, such as `https://notes.example.com/api/auth/callback/google`. To try it with `pnpm dev`, add `http://127.0.0.1:5173/api/auth/callback/google` too. A changed URI can take some hours to work.
 4. **Copy the secret at once, because Google shows it only this time.** If it is lost, add a new one to the client.
-5. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the web server, and start it again.
+5. Set `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET` on the web server, and start it again.
 6. Under "Audience", publish the app. Google shows the app's name to people who sign in only after it has verified the app, which you ask for under "Verification Center".
 
 On Railway, add both as shared variables first. Then hand them to `web` in `.railway/project.ts`, and plan and apply again:
 
 ```ts
-"GOOGLE_CLIENT_ID": ctx.shared.GOOGLE_CLIENT_ID,
-"GOOGLE_CLIENT_SECRET": ctx.shared.GOOGLE_CLIENT_SECRET,
+"GOOGLE_SIGN_IN_CLIENT_ID": ctx.shared.GOOGLE_SIGN_IN_CLIENT_ID,
+"GOOGLE_SIGN_IN_CLIENT_SECRET": ctx.shared.GOOGLE_SIGN_IN_CLIENT_SECRET,
 ```
 
 ## Which account somebody reaches
@@ -44,7 +44,9 @@ On Railway, add both as shared variables first. Then hand them to `web` in `.rai
 
 The third row keeps an account safe from whoever signs up with somebody else's address and waits for them to come.
 
-On the account page, adding Google takes the password, if there is one, and a confirmed address. Removing the last way to sign in is refused. Somebody without a password can have one sent to their address, and deletes the account by typing the address.
+On the account page, adding Google takes the password and a confirmed address. Removing the last way to sign in is refused.
+
+Somebody without a password can have a link sent that sets one. To delete the account or to add another Google account, they must have signed in within the last day. If not, the page asks them to sign in with Google again and brings them back to the same place. To delete, they also type their address. Better Auth's `session.freshAge` in `options` sets another time, in seconds.
 
 [A list of who may sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md) counts for Google too, as `google:` and the number of the Google account.
 

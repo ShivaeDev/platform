@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { BadRequest, PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
 import type { DeletionProof } from "#server/AccountDeletion.ts";
@@ -17,13 +17,17 @@ export const confirmDeletion = Effect.fn("Identity.confirmDeletion")(function* (
 	options: BetterAuthOptions,
 	{ email = "", password = Redacted.make("") }: DeletionProof,
 ) {
-	const { email: ownEmail, id: userId } = yield* SessionUser;
+	const { email: ownEmail, id: userId, recentSignIn } = yield* SessionUser;
 	const account = authTable(options, "account");
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const [stored, providerId, owner] = [sql(account.column("password")), sql(account.column("providerId")), sql(account.column("userId"))];
 	const [credential] = yield* readSql(Credential)`select ${stored} as password from ${sql(account.table)}
 		where ${owner} = ${userId} and ${providerId} = 'credential' and ${stored} is not null`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
 	if (credential === undefined) {
+		// The address shows that the person means it, and the sign-in shows who they are, as a password does.
+		if (recentSignIn !== true) {
+			return yield* new PreconditionFailed({ message: "Sign in again before you delete your account." });
+		}
 		if (email.trim().toLowerCase() === ownEmail.toLowerCase()) {
 			return;
 		}

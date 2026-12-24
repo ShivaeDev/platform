@@ -7,6 +7,8 @@ import type { Profile } from "#client/account/ProfileRows.tsx";
 import { Sheet } from "#client/account/Sheet.tsx";
 import { SheetField } from "#client/account/SheetField.tsx";
 import { SheetForm } from "#client/account/SheetForm.tsx";
+import { SignInAgain } from "#client/account/SignInAgain.tsx";
+import { sheetNames } from "#client/account/sheetNames.ts";
 import { useLeaveSession } from "#client/adapters/useSignOut.ts";
 import { useCreate } from "#client/create.ts";
 import type { SaveState } from "#client/saveState.ts";
@@ -23,6 +25,13 @@ interface DeleteSheetProps {
 export function DeleteSheet({ profile, ...props }: DeleteSheetProps & { readonly profile: Profile }) {
 	if (profile.hasPassword) {
 		return <ByPassword {...props} />;
+	}
+	if (!profile.recentSignIn) {
+		return (
+			<Leaving consequence={props.children} onClose={props.onClose}>
+				<SignInAgain profile={profile} sheet={sheetNames.deleteAccount} />
+			</Leaving>
+		);
 	}
 	return <ByEmail {...props} ownEmail={profile.email} />;
 }
@@ -72,10 +81,18 @@ interface AskingProps extends DeleteSheetProps {
 
 function Asking({ attempt, children, consequence, onClose }: AskingProps) {
 	return (
-		<Sheet description={consequence} onClose={onClose} title="Delete your account">
+		<Leaving consequence={consequence} onClose={onClose}>
 			<SheetForm attempt={attempt} label="Delete for good" look="destructive" savingLabel="Deleting…">
 				{children}
 			</SheetForm>
+		</Leaving>
+	);
+}
+
+function Leaving({ children, consequence, onClose }: DeleteSheetProps & { readonly consequence: ReactNode }) {
+	return (
+		<Sheet description={consequence} onClose={onClose} title="Delete your account">
+			{children}
 			<button className="mt-2 min-h-11 w-full cursor-pointer rounded-md px-4 font-medium" onClick={onClose} type="button">
 				Keep my account
 			</button>

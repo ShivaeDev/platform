@@ -42,7 +42,7 @@ The app uses Tailwind's neutral theme and stock shadcn components in `src/client
 
 After `pnpm migrate`, run `pnpm db:seed` to create `owner@demo.test` and `user@demo.test` with password `local-demo-password` and their `owner` and `user` roles. `src/server/seed.ts` passes `AppAuth` and the personas to identity's `defineSeed`. Running it again reuses the accounts and passwords. Add application data creation to its `run` Effect and keep that work repeatable. Seeding refuses non-local database URLs before connecting.
 
-`AppAuth` names Google as a way to sign in, and the button shows once the web server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where they come from.
+`AppAuth` names Google as a way to sign in, and the button shows once the web server has `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET`: [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where they come from.
 
 For an OAuth-only app, configure `socialProviders` in `AppAuth`'s options in place of the email/password configuration. Identity serves only the addresses that the options need, so the password addresses close with it.
 

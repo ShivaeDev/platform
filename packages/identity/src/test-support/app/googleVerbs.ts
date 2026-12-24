@@ -44,6 +44,11 @@ export function googleVerbs(state: State, { account, headersOf, named }: Callers
 			const rpc = yield* client(host, headersOf({ cookie: name }));
 			return yield* answered(Effect.as(rpc("identity.account.removeSignIn", { id }), "removed"), errorWords);
 		}),
+		returnsWithGoogle: Effect.fnUntraced(function* (name: string) {
+			tell(`${name} signs in with Google again`);
+			const { cookie = "" } = yield* throughProvider(host.baseUrl, { path: "sign-in/social", person: name, provider: "google" });
+			state.accounts.set(name, { ...account(name), cookie });
+		}),
 		signInOffers: Effect.fnUntraced(function* () {
 			tell("a visitor opens the sign-in page");
 			const { body } = yield* authRequest(host, "offered-sign-ins", {});

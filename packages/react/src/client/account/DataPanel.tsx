@@ -1,9 +1,11 @@
 import { Effect, Option } from "effect";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { DeleteSheet } from "#client/account/DeleteSheet.tsx";
 import type { Profile } from "#client/account/ProfileRows.tsx";
 import { Row, RowGroup, Rows } from "#client/account/Rows.tsx";
+import { sheetNames } from "#client/account/sheetNames.ts";
+import { useSheet } from "#client/account/useSheet.ts";
 import { hostOrigin } from "#client/hostOrigin.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
 import { useClient } from "#client/useClient.ts";
@@ -42,7 +44,7 @@ function Download() {
 }
 
 function Deletion({ children, profile }: { readonly children: ReactNode; readonly profile: Profile }) {
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useSheet(sheetNames.deleteAccount);
 	return (
 		<>
 			<Row label="Delete account" onPress={() => setOpen(true)} />

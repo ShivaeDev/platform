@@ -88,7 +88,7 @@ Production worker startup fails with a typed configuration error naming `RESEND_
 | `PUBLIC_URL`         | web, worker | Your public HTTPS app URL.                                              |
 | `RESEND_API_KEY`     | worker      | Your Resend API key.                                                    |
 
-`AppAuth` names Google as a way to sign in, and the button shows once the web server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where they come from.
+`AppAuth` names Google as a way to sign in, and the button shows once the web server has `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET`: [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where they come from.
 
 Railway works out of the box: `.railway/railway.ts` supplies `TRUSTED_PROXY=100.64.0.0/10` and `AUTH_CLIENT_IP_HEADER=x-real-ip` through `@shivaedev/deploy`. `TRUSTED_PROXY` selects the peers allowed to supply forwarded client IPs and the HTTPS authority used by RPC origin checks; an HTTPS `PUBLIC_URL` selects secure session cookies. On other hosts, set `TRUSTED_PROXY` to your proxy's peer IP addresses or CIDR ranges. A session host bound to a non-loopback address refuses to boot without this setting, with a typed `TrustedProxyRequired` error explaining how to set it. Local loopback development keeps working without it.
 

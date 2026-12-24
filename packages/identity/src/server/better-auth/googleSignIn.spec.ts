@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { unconfirmed } from "#test/app/emailTraits.ts";
-import { googleAnswers, googleWithoutKeys } from "#test/app/googleTraits.ts";
+import { googleAnswers, googleWithoutKeys, signedInYesterday } from "#test/app/googleTraits.ts";
 import { passwordResets } from "#test/app/signInTraits.ts";
 import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
@@ -48,6 +48,28 @@ app.it(
 			["his ways", () => waysToSignIn("bob"), ["Google bob@example.test"]],
 			["his Google for carol", () => addsGoogle("carol", "bob"), "account_already_linked_to_different_user"],
 			["Google for alice", () => addsGoogle("alice", "stranger", CURRENT_PASSWORD), "HTTP 403"],
+		]);
+	},
+);
+
+app.it(
+	"on a device where bob signed in yesterday nobody deletes his account or adds a way in, and once he has signed in with Google again he does both",
+	[googleAnswers, signedIn("bob"), signedInYesterday("bob")],
+	function* ({ addsGoogle, deletesAccountNaming, returnsWithGoogle }) {
+		yield* outcomes([
+			["a way in for a stranger", () => addsGoogle("bob", "stranger"), "SESSION_NOT_FRESH"],
+			[
+				"deleting",
+				() => deletesAccountNaming("bob", "bob@example.test"),
+				"failed with precondition failed: Sign in again before you delete your account.",
+			],
+		]);
+
+		yield* returnsWithGoogle("bob");
+
+		yield* outcomes([
+			["his second Google account", () => addsGoogle("bob", "private"), "added"],
+			["deleting", () => deletesAccountNaming("bob", "bob@example.test"), "deleted"],
 		]);
 	},
 );

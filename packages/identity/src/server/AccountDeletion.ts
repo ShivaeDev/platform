@@ -4,7 +4,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import type { AuthUnavailable, BadRequest, PreconditionFailed, TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import type { SessionUser } from "#identity.ts";
 
-// The password when the account has one. An account without a password names its own address, which shows that the person means it.
+// The password when the account has one. An account without a password names its own address, which shows that the person means it, and needs a recent sign-in.
 export interface DeletionProof {
 	readonly email?: string;
 	readonly password?: Redacted.Redacted<string>;

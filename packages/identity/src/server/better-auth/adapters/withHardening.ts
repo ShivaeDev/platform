@@ -1,9 +1,11 @@
 import type { BetterAuthOptions, BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession, verifyPassword } from "better-auth/api";
-import { Option, Schema } from "effect";
+import { Clock, Effect, Option, Schema } from "effect";
+import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
 const SignedIn = Schema.Struct({
+	session: Schema.Struct({ createdAt: Schema.Date }),
 	user: Schema.Struct({ emailVerified: Schema.Boolean, id: Schema.String }),
 });
 
@@ -16,18 +18,23 @@ async function confirmPassword(ctx: GenericEndpointContext) {
 	await dispatchAuthEndpoint(verifyPassword, { asResponse: false, body: { password }, context: ctx.context, headers: ctx.headers });
 }
 
-// Whoever adds a provider account can sign in with it for good, so it takes the password of an account that has one. An unconfirmed address
+// Whoever adds a provider account can sign in with it for good, so it takes the password, or a recent sign-in where there is none. An unconfirmed address
 // may be somebody else's, who would later share the account with that way in. A guest has no confirmed address and signs up instead.
 async function guardLink(ctx: GenericEndpointContext) {
 	const query = { disableRefresh: true };
 	const session = await dispatchAuthEndpoint(getSession(), { asResponse: false, context: ctx.context, headers: ctx.headers, query });
-	const { user } = Option.getOrThrowWith(Schema.decodeUnknownOption(SignedIn)(session), () => new APIError("UNAUTHORIZED"));
+	const { session: opened, user } = Option.getOrThrowWith(Schema.decodeUnknownOption(SignedIn)(session), () => new APIError("UNAUTHORIZED"));
 	if (!user.emailVerified) {
 		throw new APIError("FORBIDDEN", { message: "Confirm your email address first" });
 	}
 	const accounts = await ctx.context.internalAdapter.findAccounts(user.id);
 	if (accounts.some(({ password }) => typeof password === "string")) {
 		await confirmPassword(ctx);
+		return;
+	}
+	const now = await Effect.runPromise(Clock.currentTimeMillis);
+	if (!recentSignIn(opened.createdAt, ctx.context.sessionConfig.freshAge, now)) {
+		throw new APIError("FORBIDDEN", { code: "SESSION_NOT_FRESH", message: "Sign in again first" });
 	}
 }
 

@@ -16,7 +16,7 @@ const OwnProfile = Schema.Struct({
 });
 
 export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
-	const { id } = yield* SessionUser;
+	const { id, recentSignIn = false } = yield* SessionUser;
 	const { account, user } = yield* tableNames;
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
@@ -28,5 +28,5 @@ export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	if (profile === undefined) {
 		return yield* new Unauthorized({ message: "You are signed out. Sign in and try again." });
 	}
-	return { ...profile, signIns: yield* signInAccounts(id).pipe(Effect.catch(providerFailure)) };
+	return { ...profile, recentSignIn, signIns: yield* signInAccounts(id).pipe(Effect.catch(providerFailure)) };
 });

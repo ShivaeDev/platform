@@ -3,9 +3,12 @@ import { Redacted } from "effect";
 import type { ReactNode } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { NoFields, PasswordProof } from "#client/account/fields.ts";
+import type { Profile } from "#client/account/ProfileRows.tsx";
 import { Sheet } from "#client/account/Sheet.tsx";
 import { SheetField } from "#client/account/SheetField.tsx";
 import { SheetForm } from "#client/account/SheetForm.tsx";
+import { SignInAgain } from "#client/account/SignInAgain.tsx";
+import { sheetNames } from "#client/account/sheetNames.ts";
 import { useCreate } from "#client/create.ts";
 import type { SessionAuth } from "#client/module.ts";
 import type { SaveState } from "#client/saveState.ts";
@@ -18,9 +21,16 @@ interface AddWaySheetProps {
 	readonly provider: { readonly id: string; readonly name: string };
 }
 
-export function AddWaySheet({ hasPassword, ...props }: AddWaySheetProps & { readonly hasPassword: boolean }) {
-	if (hasPassword) {
+export function AddWaySheet({ profile, ...props }: AddWaySheetProps & { readonly profile: Profile }) {
+	if (profile.hasPassword) {
 		return <WithPassword {...props} />;
+	}
+	if (!profile.recentSignIn) {
+		return (
+			<Sheet onClose={props.onClose} title={props.label}>
+				<SignInAgain profile={profile} sheet={sheetNames.addWay(props.provider.id)} />
+			</Sheet>
+		);
 	}
 	return <WithoutPassword {...props} />;
 }

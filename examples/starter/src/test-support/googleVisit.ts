@@ -21,7 +21,10 @@ export const googleVisit = storyKit({
 			profile: () => ({ email: `${google.chosen}@app.test`, name: google.chosen, sub: google.chosen }),
 		});
 		yield* routeOutbound({ "accounts.google.com": server.url, "oauth2.googleapis.com": server.url });
-		const host = yield* startHost(Layer.empty, { "GOOGLE_CLIENT_ID": credentials.clientId, "GOOGLE_CLIENT_SECRET": credentials.clientSecret });
+		const host = yield* startHost(Layer.empty, {
+			"GOOGLE_SIGN_IN_CLIENT_ID": credentials.clientId,
+			"GOOGLE_SIGN_IN_CLIENT_SECRET": credentials.clientSecret,
+		});
 		yield* mintUser(AppAuth, host, "alice", { password: ALICE_PASSWORD });
 		const browser = yield* host.visitor();
 		// The page would leave for Google here, and the story's document cannot, so the kit remembers where it wanted to go.
