@@ -25,7 +25,16 @@ Which schema to give a column that is more than plain text or a small number. Wh
 
 Take `timestamptz` for a moment. Times arrive with milliseconds, although PostgreSQL stores microseconds. To compare or continue from the exact time, read it [as text](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#read-a-list-page-by-page).
 
-`Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` take the time from Effect's clock, so a test can set it. If the database should fill it in with `default now()`, leave the field out of the writes:
+**Let the app's clock write and compare every moment.** `Model.DateTimeInsertFromDate` and `Model.DateTimeUpdateFromDate` do this for a row. In a query, give the time as a value instead of `now()`:
+
+```ts
+const now = yield* DateTime.nowAsDate;
+const open = yield* sql`select id from invitations where expires_at > ${now}`;
+```
+
+`now()` and a column with `default now()` read the database's clock, which a story cannot move. A story starts on a fixed day, so to the database an invitation from that story has long expired.
+
+When a table already has a column that the database fills, leave the field out of the writes:
 
 ```ts
 const createdAt = Model.Field({ select: Schema.Date, json: Schema.DateFromString });
