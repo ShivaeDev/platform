@@ -76,8 +76,8 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		);
 		const publicFiles = sources.filter((path) => exportedModule(manifest.exports, path));
 		const configs = sources.filter(isToolConfig);
-		// Migration runners load these files from their directory, so no import reaches them.
-		const migrations = sources.filter((path) => /(?:^|\/)server\/migrations\//u.test(path));
+		// Migration runners load the first from their directory and the build finds the second by its path, so no import reaches them.
+		const foundByPath = sources.filter((path) => /(?:^|\/)server\/migrations\//u.test(path) || path === "src/client/prerender.ts");
 		const followed = unchecked
 			.filter((file) => (packageOf(packages, file)?.directory ?? ".") === directory)
 			.map((file) => posix.relative(directory, file));
@@ -95,7 +95,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...ENTRIES,
 					...publicFiles,
 					...configs,
-					...migrations,
+					...foundByPath,
 					...listedBins,
 					...binaries,
 					...scriptEntries,

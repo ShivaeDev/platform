@@ -6,8 +6,6 @@ import { platformShell } from "#quality/platformShell.ts";
 import { serverKitImports } from "#quality/serverKitImports.ts";
 
 export default defineConfig({
-	// The build finds this module by its path and renders the public pages with it.
-	entries: ["examples/starter/src/client/prerender.ts"],
 	exceptions: [
 		{
 			"files": ["packages/identity/src/server/better-auth/testDatabase.ts"],
