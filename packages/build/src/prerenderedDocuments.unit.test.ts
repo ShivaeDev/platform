@@ -20,8 +20,8 @@ function document({ file = "about.html", head = `${TITLE}${SCRIPT}`, path = "/ab
 	return Result.succeed({
 		file,
 		html: `<html><head>${head}${address}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
+		kind: "marketing",
 		path,
-		visitors: path === "/",
 	});
 }
 

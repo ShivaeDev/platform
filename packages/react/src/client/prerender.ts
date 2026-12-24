@@ -4,7 +4,7 @@ import { Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type ComponentType, createElement, Suspense } from "react";
+import { type ComponentType, createElement } from "react";
 import { routerLoad } from "#client/adapters/routerLoad.ts";
 import { staticMarkup } from "#client/adapters/staticMarkup.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
@@ -38,20 +38,15 @@ const prerenderHead = Effect.fn("React.prerenderHead")(function* (path: string, 
 
 const prerenderBody = Effect.fn("React.prerenderBody")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const registry = AtomRegistry.make();
-	// The build renders without a document, where the router leaves out the Suspense boundary its browser tree puts around the matches, and hydration matches boundaries by position.
 	const rendered = createElement(
-		Suspense,
-		{ fallback: null },
-		createElement(
-			RegistryContext.Provider,
-			{ value: registry },
-			createElement(SessionApp, {
-				...routing,
-				app,
-				history: createMemoryHistory({ initialEntries: [path] }),
-				session: UNANSWERED,
-			}),
-		),
+		RegistryContext.Provider,
+		{ value: registry },
+		createElement(SessionApp, {
+			...routing,
+			app,
+			history: createMemoryHistory({ initialEntries: [path] }),
+			session: UNANSWERED,
+		}),
 	);
 	const { body, crash } = yield* staticMarkup(path, rendered).pipe(
 		Effect.map((markup) => ({ body: markup, crash: crashedQuery(registry) })),

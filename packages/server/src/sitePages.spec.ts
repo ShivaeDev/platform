@@ -57,7 +57,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a chat or a search engine that is sent to the app learns the app's own address, gets each page's picture and sees that a link is an invitation, whatever its code",
+	"a chat or a search engine that is sent to the app learns the app's own address, gets each page's picture and sees that a link is an invitation, whatever its code, and a page that lives on the code in its address is left to the app",
 	[servesSite],
 	function* ({ asksFor }) {
 		const invitation = {
@@ -70,7 +70,10 @@ notesApp.it(
 		yield* outcomes([
 			["the picture of a page", () => asksFor("/prerendered/assets/share-a1b2c3d4e5f6.png"), { ...FOREVER, contentType: "image/png" }],
 			["an invitation", () => asksFor("/join/k3Jx-9", { headers: page }), invitation],
-			["a page below it", () => asksFor("/join/k3Jx-9/members", { headers: page }), APP],
+			["one with its code in the search", () => asksFor("/join/k3Jx-9?for=coach", { headers: page }), invitation],
+			["a password reset with its token", () => asksFor("/reset-password?token=k3", { headers: page }), APP],
+			["a password reset without one", () => asksFor("/reset-password?returnTo=/notes", { headers: page }), { body: "this link has expired" }],
+			["a page below the invitation", () => asksFor("/join/k3Jx-9/members", { headers: page }), APP],
 			["the list for search engines", () => asksFor("/sitemap.xml"), { body: "<loc>https://www.notes.example/about</loc>", status: 200 }],
 		]);
 	},

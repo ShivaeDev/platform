@@ -20,8 +20,8 @@ export type RenderedPage = typeof RenderedPage.Type;
 export interface PrerenderedDocument {
 	readonly file: string;
 	readonly html: string;
+	readonly kind: RenderedPage["kind"];
 	readonly path: string;
-	readonly visitors: boolean;
 }
 
 export interface PagePicture {
@@ -74,11 +74,11 @@ export function prerenderedDocument(template: string, page: RenderedPage, pictur
 	const root =
 		page.body === undefined ? template.slice(opening.index) : `${opening[0].replace(/>$/u, " data-prerendered>")}${page.body}${template.slice(end)}`;
 	const html = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;
-	return Result.succeed({ file: fileOf(page.path), html, path: page.path, visitors: page.kind !== "marketing" || page.path === "/" });
+	return Result.succeed({ file: fileOf(page.path), html, kind: page.kind, path: page.path });
 }
 
-export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "path" | "visitors">[]): string {
-	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, path, visitors }) => ({ file, path, visitors })) }, undefined, "\t")}\n`;
+export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "kind" | "path">[]): string {
+	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, kind, path }) => ({ file, kind, path })) }, undefined, "\t")}\n`;
 }
 
 export function pathsOf(documents: readonly PrerenderedDocument[]): string {

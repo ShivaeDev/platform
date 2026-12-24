@@ -58,11 +58,9 @@ project.it(
 			],
 			["where they find that list", pages["robots.txt"], expect.stringContaining("Sitemap: %PUBLIC_ORIGIN%/sitemap.xml")],
 			[
-				"who gets which page",
+				"what kind each page is",
 				pages["manifest.json"],
-				expect.stringMatching(
-					/"about.html",\s*"path": "\/about",\s*"visitors": false[\s\S]*"sign-up.html",\s*"path": "\/sign-up",\s*"visitors": true/u,
-				),
+				expect.stringMatching(/"about.html",\s*"kind": "marketing"[\s\S]*"sign-up.html",\s*"kind": "signedOut"/u),
 			],
 			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
 		]);

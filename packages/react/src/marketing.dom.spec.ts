@@ -34,8 +34,7 @@ notesApp.it(
 	[app, visits("alice", "/about")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("session");
-		yield* alice.opensTab("/join/k3Jx-9");
-		yield* alice.types("Name", "alice");
+		yield* alice.opensTabAndTypesAtOnce("/join/k3Jx-9", "alice");
 		yield* theServer.letsGo("session");
 		yield* outcomes([
 			["sent page", () => alice.sentPage(), { kept: true, screens: ["You are invited"] }],

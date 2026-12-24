@@ -22,12 +22,14 @@ const FILES = {
 	"prerendered/manifest.json": JSON.stringify({
 		origin: "%PUBLIC_ORIGIN%",
 		pages: [
-			{ file: "index.html", path: "/", visitors: true },
-			{ file: "about.html", path: "/about", visitors: false },
-			{ file: "join/$code.html", path: "/join/$code", visitors: true },
-			{ file: "sitemap.xml", path: "/sitemap.xml", visitors: false },
+			{ file: "index.html", kind: "marketing", path: "/" },
+			{ file: "about.html", kind: "marketing", path: "/about" },
+			{ file: "join/$code.html", kind: "invitation", path: "/join/$code" },
+			{ file: "reset-password.html", kind: "signedOut", path: "/reset-password" },
+			{ file: "sitemap.xml", kind: "marketing", path: "/sitemap.xml" },
 		],
 	}),
+	"prerendered/reset-password.html": "this link has expired",
 	"prerendered/sitemap.xml": "<loc>%PUBLIC_ORIGIN%/about</loc>",
 	"release-a1b2c3d4.html": "the release notes",
 	"service-worker.js": "self.addEventListener('fetch', () => {})",

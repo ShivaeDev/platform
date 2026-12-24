@@ -50,6 +50,7 @@ const openTab = Effect.fnUntraced(function* (
 	{ clock, host, parts, stored, tell }: Setting,
 	{ connection, kept, storage }: BrowserState,
 	path: string,
+	early: string,
 ) {
 	const firstPaint = parts.theme === undefined ? undefined : loadsHead(parts.theme);
 	yield* startsPage(host, () => {
@@ -74,7 +75,7 @@ const openTab = Effect.fnUntraced(function* (
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ noticeCorner, parts, runtime });
-	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path) : undefined;
+	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path, early) : undefined;
 	const device = parts.own.has("drafts behind a slow bridge") ? Layer.merge(kept.layer, bridgedStorage(storage, stored)) : kept.layer;
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
@@ -161,8 +162,8 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		tabs.pop();
 		return Effect.andThen(Effect.sync(hidesPage), view.unmount);
 	});
-	const open = Effect.fnUntraced(function* (path: string) {
-		tabs.push(yield* openTab(device, setting, state, path));
+	const open = Effect.fnUntraced(function* (path: string, early = "") {
+		tabs.push(yield* openTab(device, setting, state, path, early));
 	});
 	function connectionBecomes(status: ConnectionStatus) {
 		connection.lost = status !== "live";

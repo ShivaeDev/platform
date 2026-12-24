@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpPlatform, HttpServerError, HttpServerRequest, HttpServerRespondable, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
-import { askedByVisitor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
+import { askedByVisitor, builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;
@@ -29,12 +29,12 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 	});
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;
-		const pathname = new URL(request.url, "http://localhost").pathname;
+		const { pathname, searchParams } = new URL(request.url, "http://localhost");
 		if (pathname.startsWith(PRERENDERED) && !pathname.startsWith(PICTURES)) {
 			return HttpServerResponse.empty({ status: 404 });
 		}
 		const page = pages.find(({ addresses }) => addresses.test(pathname));
-		if (page === undefined) {
+		if (page === undefined || !builtFor(page, searchParams)) {
 			return yield* staticFile;
 		}
 		if (page.visitors && !(yield* askedByVisitor())) {

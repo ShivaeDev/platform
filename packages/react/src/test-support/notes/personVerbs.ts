@@ -120,6 +120,7 @@ export function personVerbs(world: World, person: Person) {
 			yield* shared.open(path);
 		}),
 		opensTab: (path: string) => Effect.flatMap(browser, (open) => open.open(path)),
+		opensTabAndTypesAtOnce: (path: string, text: string) => Effect.flatMap(browser, (open) => open.open(path, text)),
 		page: () => sees((_, container) => container.querySelector("h1")?.textContent ?? container.textContent),
 		pageFails: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),

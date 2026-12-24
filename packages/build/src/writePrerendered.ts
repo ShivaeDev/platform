@@ -31,10 +31,10 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 			return yield* Effect.fromResult(prerenderedDocument(template, page, picture)).pipe(Effect.mapError((message) => new BuildFailure({ message })));
 		}),
 	);
-	const marketing = documents.filter((_document, index) => pages[index]?.kind === "marketing");
+	const marketing = documents.filter(({ kind }) => kind === "marketing");
 	const files = [
-		...documents.map(({ file, html, path: address, visitors }) => ({ file, path: address, text: html, visitors })),
-		...searchFiles(marketing.map((page) => page.path)).map((file) => ({ ...file, visitors: false })),
+		...documents.map(({ file, html, kind, path: address }) => ({ file, kind, path: address, text: html })),
+		...searchFiles(marketing.map((page) => page.path)).map((file) => ({ ...file, kind: "marketing" as const })),
 	];
 	yield* Effect.forEach(files, (document) =>
 		Effect.gen(function* () {

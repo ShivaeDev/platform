@@ -6,7 +6,7 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 const Manifest = Schema.fromJsonString(
 	Schema.Struct({
 		origin: Schema.String,
-		pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String, visitors: Schema.Boolean })),
+		pages: Schema.Array(Schema.Struct({ file: Schema.String, kind: Schema.Literals(["invitation", "marketing", "signedOut"]), path: Schema.String })),
 	}),
 );
 
@@ -46,12 +46,18 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 			const text = (yield* fs.readFileString(file)).replaceAll(placeholder, origin);
 			return {
 				addresses: addressesOf(page.path),
+				kind: page.kind,
 				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
-				visitors: page.visitors,
+				visitors: page.kind !== "marketing" || page.path === "/",
 			};
 		}),
 	);
 });
+
+// The build renders a page such as a password reset without the code in its address, so a page with anything but the way back in its search is left to the app.
+export function builtFor({ kind }: { readonly kind: "invitation" | "marketing" | "signedOut" }, search: URLSearchParams): boolean {
+	return kind !== "signedOut" || [...search.keys()].every((name) => name === "returnTo");
+}
 
 // `/`, a page like sign-up and an invitation are the built page to a visitor without a session and the app to one with a session. A visitor without cookies has none.
 // The app is safe for anyone since it checks again in the browser, so nobody is taken for signed out when the lookup fails.
