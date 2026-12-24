@@ -3,6 +3,7 @@ import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
 import { makeRepository, type OptimisticConcurrencyError } from "#repository.ts";
+import type { UpsertRow } from "#upsertResult.ts";
 
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/sql/versioned/Prefix") {}
 const Name = Schema.String.pipe(
@@ -65,6 +66,8 @@ const program = Effect.gen(function* () {
 	makeRepository(Document, { ...options, versionColumn: "missing" });
 	const idempotent = yield* makeRepository(Document, { ...options, conflictColumns: ["name"], versionColumn: "lockVersion" });
 	idempotent.insertOrIgnore({ name: "draft" });
+	// @ts-expect-error A row that conflicts on its name cannot be found by its key.
+	idempotent.insertOrFind({ name: "draft" });
 	// @ts-expect-error Versioned conflict repositories do not expose unconditional upserts.
 	idempotent.upsert({ name: "draft" }, { updateColumns: ["name"] });
 	// @ts-expect-error Versioned conflict repositories do not expose batch upserts.
@@ -89,6 +92,10 @@ const program = Effect.gen(function* () {
 	owned.delete({ id: 1, ownerId: "owner" }, 0);
 	owned.findById({ id: 1, ownerId: "owner" });
 	owned.insertOrIgnore({ id: 1, name: "draft", ownerId: "owner" });
+	const written = owned.insertOrFind({ id: 1, name: "draft", ownerId: "owner" });
+	expectTypeOf<Effect.Success<typeof written>>().toEqualTypeOf<UpsertRow<OwnedDocument>>();
+	expectTypeOf<Effect.Error<typeof written>>().toEqualTypeOf<SqlError | Schema.SchemaError | Cause.NoSuchElementError>();
+	expectTypeOf<Effect.Services<typeof written>>().toEqualTypeOf<Prefix>();
 	expectTypeOf<Effect.Success<ReturnType<typeof owned.update>>>().toEqualTypeOf<OwnedDocument>();
 	expectTypeOf<Effect.Services<ReturnType<typeof owned.delete>>>().toEqualTypeOf<Prefix>();
 	// @ts-expect-error Composite versioned deletes require every key column.

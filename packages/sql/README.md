@@ -180,9 +180,20 @@ const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "
 | ---------------------- | -------------------------------- | ---------------------------------------------------- |
 | `insert(book)`         | saved                            | fails with a `SqlError`                              |
 | `insertOrIgnore(book)` | saved, `Option.some(row)`        | stays as it is, `Option.none()`                      |
+| `insertOrFind(book)`   | saved, `{ row, inserted: true }` | stays as it is, `{ row, inserted: false }`           |
 | `upsert(book, …)`      | saved, `{ row, inserted: true }` | gets the `updateColumns`, `{ row, inserted: false }` |
 
 For many rows there are `insertManyOrIgnore` and `upsertMany`.
+
+`insertOrFind` is for a save that the browser sends again because it never heard the answer. It finds the stored row by the whole `idColumn`, so a table has it when its `conflictColumns` are part of that key:
+
+```ts
+const makeNotes = makeRepository(Note, { tableName: "notes", conflictColumns: ["id"], idColumn: ["id", "ownerId"] });
+
+const { row } = yield* notes.insertOrFind({ id, ownerId, text });
+```
+
+If the id belongs to another owner's note, it fails with `NoSuchElementError` and shows nothing of that note. Compare `row` with what was sent when the same id could arrive with another text.
 
 When messages can arrive in the wrong order, let an older one lose:
 
