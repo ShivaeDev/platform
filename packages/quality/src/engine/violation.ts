@@ -63,6 +63,10 @@ export function isSplit(index: RuleIndex, rule: string): boolean {
 	return index.split.has(ownerOf(index, rule));
 }
 
+export function isFamily(index: RuleIndex, rule: string): boolean {
+	return index.families.has(ownerOf(index, rule));
+}
+
 export function registrable(index: RuleIndex, rule: string): boolean {
 	return !index.unregistrable.has(ownerOf(index, rule));
 }

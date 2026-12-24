@@ -36,6 +36,8 @@ export const updates = storyKit({
 			`npm_config_registry=${registry.origin}`,
 			`npm_config_cache=${join(dirname(engine.root), "npm-cache")}`,
 		];
+		// Only the release of create-app comes from here. The app's own scripts need the real registry.
+		const fetched = [`pnpm_config_registry=${registry.origin}`];
 		const processes = { installationError: "", result: { exitCode: 0, stderr: "", stdout: "" } };
 		return {
 			...engine,
@@ -46,14 +48,14 @@ export const updates = storyKit({
 			publish: (version: string) => registry.publish(version, engine.source.output),
 			run: (args: readonly string[], cwd: string) =>
 				Effect.gen(function* () {
-					if (args[0] === "update") {
+					if (args[0] !== "my-app") {
 						yield* updateProcesses(engine.root, processes.installationError);
 					}
 					const starterPackage: { readonly scripts: { typecheck: string } } = JSON.parse(readFileSync(starterManifest, "utf8"));
 					starterPackage.scripts.typecheck = typecheck;
 					writeFileSync(starterManifest, JSON.stringify(starterPackage, null, "\t"));
 					yield* engine.source.pack();
-					processes.result = yield* runCli(engine.root, engine.cli, true, args, environment, cwd);
+					processes.result = yield* runCli(engine.root, engine.cli, true, args, [...environment, ...(args[0] === "resource" ? fetched : [])], cwd);
 					return processes.result;
 				}),
 			target,
@@ -64,6 +66,11 @@ export const updates = storyKit({
 	name: "starter update",
 	stages: ["previous", "created", "customized", "current"],
 	verbs: (engine, story) => ({
+		addResource: Effect.fn("CreateAppStory.addResource")(function* (name: string) {
+			story.tell(`my-app runs create-app resource ${name}`);
+			const result = yield* engine.run(["resource", name], engine.target);
+			return cliAnswer(result, engine.root, (stdout) => stdout.trim());
+		}),
 		...appReadouts(() => engine.target),
 		answer: () => Effect.sync(() => engine.answers.at(-1) ?? "create-app has not run"),
 		changedFiles: () => changedFiles(engine.target),

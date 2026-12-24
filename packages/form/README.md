@@ -151,7 +151,7 @@ A path names a row by its index in the submitted values. The rejection then foll
 
 A form of react's [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record) keeps what a signed-in person typed in the browser. A form that you make with `form` keeps nothing.
 
-After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft; what she types while a save runs stays in it. Every other open form for the same record, in this window or another, shows the draft too, except in a field that is edited there.
+After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft, and so does leaving the form, unless it was made with [`keepText`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). What she types while a save runs stays in it. Every other open form for the same record, in this window or another, shows the draft too, except in a field that is edited there.
 
 Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days or damaged. A browser that refuses storage leaves the form working without drafts.
 

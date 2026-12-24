@@ -4,6 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
 import { StrictMode } from "react";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
+import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
@@ -30,6 +31,7 @@ import { sentPage } from "#test/notes/sentPage.tsx";
 import { startsPage } from "#test/notes/startsPage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
 import { submitsForms } from "#test/notes/submitsForms.ts";
+import { tabStorage } from "#test/notes/tabStorage.ts";
 import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
@@ -77,7 +79,8 @@ const openTab = Effect.fnUntraced(function* (
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ noticeCorner, parts, runtime });
 	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path, early) : undefined;
-	const device = parts.own.has("drafts behind a slow bridge") ? Layer.merge(kept.layer, bridgedStorage(storage, stored)) : kept.layer;
+	const drafts = tabStorage(parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage, stored) : browserDraftStorage);
+	const device = Layer.merge(kept.layer, drafts.layer);
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const shows = sent?.shows ?? render;
 	const view = yield* shows(
@@ -134,6 +137,7 @@ const openTab = Effect.fnUntraced(function* (
 	});
 	return {
 		becomes,
+		closes: Effect.andThen(Effect.sync(hidesPage), Effect.andThen(drafts.closes, view.unmount)),
 		driver,
 		firstPaint,
 		forgetsLeftPages: work.forgetsLeftPages,
@@ -160,9 +164,9 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		return front;
 	}
 	const close = Effect.suspend(() => {
-		const { view } = tab();
+		const { closes } = tab();
 		tabs.pop();
-		return Effect.andThen(Effect.sync(hidesPage), view.unmount);
+		return closes;
 	});
 	const open = Effect.fnUntraced(function* (path: string, early = "") {
 		tabs.push(yield* openTab(device, setting, state, path, early));

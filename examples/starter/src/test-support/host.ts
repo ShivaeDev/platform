@@ -16,7 +16,7 @@ export function startHost(replacements: Layer.Layer<never> = Layer.empty) {
 
 export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;
 
-const mailing = { "EMAIL_FROM": "Accounts <accounts@app.test>", "RESEND_API_KEY": "re_story" };
+const mailing = { "EMAIL_FROM": "Accounts <accounts@app.test>", "PUBLIC_URL": "https://app.test", "RESEND_API_KEY": "re_story" };
 
 // Only a production worker sends its emails instead of logging them. A story that reads them starts `inbox()` first.
 export const startWorker = Effect.fn("AppStory.startWorker")(
@@ -30,6 +30,7 @@ export const startWorker = Effect.fn("AppStory.startWorker")(
 		);
 		return {
 			finishesJobs: () => jobs.runUntilIdle(),
+			trigger: jobs.trigger,
 		};
 	},
 	Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),

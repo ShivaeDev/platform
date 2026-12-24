@@ -1,5 +1,6 @@
 import { computeAccessibleDescription } from "dom-accessibility-api";
 import { screenElements } from "#server/adapters/screenElements.ts";
+import { optionWords } from "#server/optionWords.ts";
 import { accessibility, fieldErrorElements, isRendered } from "#server/screenAccessibility.ts";
 import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { targetName } from "#server/targetName.ts";
@@ -31,10 +32,7 @@ export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: stri
 		selection: (selector: ScreenFieldTarget) => {
 			const field = elements.selectField(selector);
 			const selection = {
-				options: [...field.options].map((option) => ({
-					label: option.getAttribute("label") || (option.textContent ?? "").replace(/\s+/gu, " ").trim(),
-					value: option.value,
-				})),
+				options: [...field.options].map((option) => ({ label: optionWords(option), value: option.value })),
 				value: field.value,
 			};
 			tell(`read the selection in ${targetName(selector)}: ${JSON.stringify(selection)}`);
