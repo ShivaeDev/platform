@@ -4,7 +4,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { feedbackKeys } from "#feedbackKeys.ts";
-import { adminFeedbackWire } from "#generated/admin/Inbox.ts";
+import { adminFeedbackWire } from "#generated/Inbox.ts";
 import { entriesAboutErrors, entriesPage } from "#server/entries.ts";
 
 const Entries = query("entries", {

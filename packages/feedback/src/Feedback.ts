@@ -28,8 +28,8 @@ const Send = command("send", {
 		);
 		yield* transact(
 			Effect.gen(function* () {
-				const kept = yield* keepEntry(sent);
-				if (kept !== undefined && (yield* mayMail)) {
+				const { id: kept } = yield* keepEntry(sent);
+				if (yield* mayMail) {
 					yield* (yield* FeedbackJobs).enqueue(MailFeedback, { id: kept });
 				}
 			}),

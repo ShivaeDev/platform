@@ -6,7 +6,7 @@ import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { RoleTables } from "@shivaedev/identity/server/better-auth/define.ts";
 import { permissionHolders } from "@shivaedev/identity/server/better-auth/permissionHolders.ts";
 import type { FeedbackEntry } from "#feedbackEntry.ts";
-import { entryById } from "#server/entries.ts";
+import { FeedbackEntries } from "#server/entries.ts";
 import { FeedbackJobs, MailFeedback } from "#server/mailQueue.ts";
 
 function escaped(text: string) {
@@ -26,7 +26,7 @@ function letter({ fromEmail, fromName, path, text }: FeedbackEntry, origin: stri
 
 const mailEntry = Effect.fnUntraced(function* (auth: RoleTables<string>, id: string, jobId: string) {
 	const mailer = yield* Effect.serviceOption(Mailer);
-	const entry = yield* entryById(id);
+	const entry = yield* (yield* FeedbackEntries).findOne({ where: { id } });
 	if (Option.isNone(mailer) || Option.isNone(entry)) {
 		return;
 	}
