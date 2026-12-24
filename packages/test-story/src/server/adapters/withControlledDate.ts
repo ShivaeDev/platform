@@ -5,7 +5,11 @@ export function withControlledDate<A, E, R>(effect: Effect.Effect<A, E, R>, now?
 	return Effect.scoped(
 		Effect.gen(function* () {
 			const clock = yield* Clock.Clock;
-			const current = now ?? (() => clock.currentTimeMillisUnsafe());
+			const read = now ?? (() => clock.currentTimeMillisUnsafe());
+			// A jittered wait leaves the TestClock between two milliseconds, where Date never is and Effect's own clock throws.
+			function current() {
+				return Math.floor(read());
+			}
 			yield* Effect.acquireRelease(
 				Effect.sync(() => {
 					const original = globalThis.Date;
