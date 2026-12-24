@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
 import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
-import { livesIn } from "#test/app/preferenceTraits.ts";
+import { livesIn, movedTo } from "#test/app/preferenceTraits.ts";
 import { HandOverRefused } from "#test/app/projectHandOver.ts";
 import { app, passwordMember, passwordMemberAs, singleConnectionApp } from "#test/app/story.ts";
 
@@ -48,11 +48,12 @@ singleConnectionApp.it(
 		deletesWithoutRoles,
 		passwordMember("alice", "bob"),
 		livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }),
+		movedTo({ alice: "Asia/Bangkok", bob: "Europe/Berlin" }),
 		notesAndProjects,
 		pendingCodes(...BOTH),
 	],
 	function* ({ deletesAccount, tablesNaming }) {
-		const everywhere = ["account", "identity_account_preferences", "notes", "projects", "session", "user", "verification"];
+		const everywhere = ["account", "identity_account_preferences", "identity_past_zones", "notes", "projects", "session", "user", "verification"];
 		yield* outcomes([["tables that name alice before", () => tablesNaming("alice"), everywhere]]);
 
 		const answer = yield* deletesAccount("alice");

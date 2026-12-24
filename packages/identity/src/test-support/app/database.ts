@@ -10,6 +10,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
 import { type DeclaredOptions, defineAuth } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { pastZonesMigration } from "#server/pastZonesMigration.ts";
 import { Roles } from "#test/app/roles.ts";
 import { quickPasswords } from "#test/quickPasswords.ts";
 
@@ -61,7 +62,7 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
 			Effect.andThen(
 				migratePostgres({
-					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration }),
+					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration, "0002_past_zones": pastZonesMigration }),
 					lockTimeout: "5 seconds",
 				}),
 			),

@@ -1,15 +1,23 @@
 import { Effect } from "effect";
+import type { AccountZones } from "#accountDays.ts";
 import type { AccountPreferenceValues } from "#accountPreferenceValues.ts";
+import { PastZoneRows } from "#server/account-preferences/PastZoneRows.ts";
 import { AccountPreferenceRows } from "#server/account-preferences/Rows.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
-const DEFAULTS: typeof AccountPreferenceValues.Type = { locale: "en", timezone: "UTC", units: "metric" };
+type Values = typeof AccountPreferenceValues.Type;
 
-export const get = Effect.fn("AccountPreferencesStore.get")(function* (id: string) {
-	const repository = yield* AccountPreferenceRows;
-	return yield* repository.findById(id).pipe(
-		Effect.map(({ locale, timezone, units }): typeof AccountPreferenceValues.Type => ({ locale, timezone, units })),
+const DEFAULTS: Values = { locale: "en", timezone: "UTC", units: "metric" };
+
+const read = Effect.fnUntraced(function* (id: string) {
+	const values = yield* (yield* AccountPreferenceRows).findById(id).pipe(
+		Effect.map(({ locale, timezone, units }): Values => ({ locale, timezone, units })),
 		Effect.catchTag("NoSuchElementError", () => Effect.succeed(DEFAULTS)),
-		Effect.catch(providerFailure),
 	);
+	// A change writes the past zone first and this reads it last, so no reader sees the new zone without the old one.
+	const past = yield* (yield* PastZoneRows).findMany({ orderBy: { direction: "asc", field: "until" }, where: { account: id } });
+	const preferences: Values & AccountZones = { ...values, pastZones: past.map(({ until, zone }) => ({ until, zone })) };
+	return preferences;
 });
+
+export const get = Effect.fn("AccountPreferencesStore.get")((id: string) => read(id).pipe(Effect.catch(providerFailure)));

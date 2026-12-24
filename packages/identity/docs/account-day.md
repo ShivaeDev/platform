@@ -4,7 +4,7 @@ For an app that groups what people do by day, or shows times in their own zone. 
 
 ## Keep their time zone, language and units
 
-Register the ready module with its table:
+Register the ready module with its two tables:
 
 ```ts
 import { Layer } from "effect";
@@ -13,10 +13,13 @@ import { AccountPreferences } from "@shivaedev/identity/AccountPreferences.ts";
 import { AccountClock } from "@shivaedev/identity/server/account-clock/service.ts";
 import { accountPreferencesStore } from "@shivaedev/identity/server/account-preferences/store.ts";
 import { accountPreferencesMigration } from "@shivaedev/identity/server/accountPreferencesMigration.ts";
+import { pastZonesMigration } from "@shivaedev/identity/server/pastZonesMigration.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 export const preferencesRegistration = {
-	migrations: { loader: Migrator.fromRecord({ "0007_account_preferences": accountPreferencesMigration }) },
+	migrations: {
+		loader: Migrator.fromRecord({ "0007_account_preferences": accountPreferencesMigration, "0008_past_zones": pastZonesMigration }),
+	},
 	module: AccountPreferences,
 	services: AccountClock.layer.pipe(Layer.provideMerge(accountPreferencesStore)),
 } satisfies AppModule;
@@ -36,6 +39,30 @@ const auth = makeAuth({ plugins: [preferencesPlugin()] });
 ```
 
 What a person has chosen later stays: a sign-in from a hotel does not move their days. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.
+
+## When they travel
+
+A new time zone counts for whole days. The day on which somebody changes it stays in the old zone, the next one is in the new zone, and no finished day moves. `set` remembers the old zone by itself, and `AccountClock` picks the right one for each day. The first zone of somebody who had none counts for all their days.
+
+The day of the change ends when the next one starts in the new zone, so it is longer or shorter than the others:
+
+- **To the east, the evening before can move.** Somebody flies from Berlin to Bangkok and changes the zone after landing. There the new day began at midnight, which was 18:00 in Berlin, so what they wrote down in Berlin after 18:00 now belongs to the new day.
+- **A wrong choice does no harm.** When somebody changes the zone again before the day is over by the old clock, the zone in between never counts for a day.
+
+`get` also returns `pastZones`, the zones that they left, each with the moment of the change. A page needs them to agree with the server:
+
+```ts
+import { DateTime } from "effect";
+import { accountDays, zoneOfMoment } from "@shivaedev/identity/accountDays.ts";
+
+const { boundsOfDay, dayOfMoment, zoneOfDay } = accountDays(preferences, 0);
+const day = dayOfMoment(note.createdAt);
+
+const clock = new Intl.DateTimeFormat(preferences.locale, { timeStyle: "short", timeZone: zoneOfMoment(preferences, note.createdAt) });
+const time = clock.format(DateTime.toDateUtc(note.createdAt));
+```
+
+The second argument is the minutes after midnight at which a day starts, the same as `AccountDayStart` below. Take `zoneOfMoment` for the time that you write beside an entry: lunch at 13:00 in Berlin still says 13:00 after the flight. To show somebody the days of another person, such as a coach the days of a client, send that person's `timezone` and `pastZones`. `PastZone` in the same file is the schema of one entry.
 
 ## Ask which day it is for them
 

@@ -1,10 +1,10 @@
 import { Array as Arr, DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { accountDays } from "#accountDays.ts";
 import { DayWindowLimit } from "#server/account-clock/DayWindowLimit.ts";
-import { dayBounds } from "#server/account-clock/dayBounds.ts";
 import { decodeDay } from "#server/account-clock/dayRange.ts";
 import { MAX_WINDOW_DAYS } from "#server/account-clock/settings.ts";
-import { zone } from "#server/account-clock/zone.ts";
+import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 
 export interface LogicalDayBounds {
 	readonly day: string;
@@ -30,11 +30,11 @@ export function days(minutes: number) {
 		if (count < 1 || count > MAX_WINDOW_DAYS) {
 			return yield* new DayWindowLimit({ from: range.from, limit: MAX_WINDOW_DAYS, to: range.to });
 		}
-		const timeZone = yield* zone(account);
-		const bounds = yield* Effect.forEach(
-			Arr.makeBy(count, (index) => DateTime.add(first, { days: index })),
-			(day) => Effect.map(dayBounds(day, timeZone, minutes), ({ end, start }) => ({ day: DateTime.formatIsoDateUtc(day), end, start })),
-		);
+		const { boundsOfDay } = accountDays(yield* (yield* AccountPreferencesStore).get(account), minutes);
+		const bounds = Arr.makeBy(count, (index) => {
+			const day = DateTime.formatIsoDateUtc(DateTime.add(first, { days: index }));
+			return { day, ...boundsOfDay(day) };
+		});
 		return { days: bounds, end: Arr.lastNonEmpty(bounds).end, start: Arr.headNonEmpty(bounds).start, table: table(bounds) };
 	});
 }

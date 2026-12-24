@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { livesIn } from "#test/app/preferenceTraits.ts";
 import { app, capturesPreferences, deviceIn, passwordMember, signedIn } from "#test/app/story.ts";
 
-const DEFAULTS = { locale: "en", timezone: "UTC", units: "metric" } as const;
+const DEFAULTS = { locale: "en", pastZones: [], timezone: "UTC", units: "metric" } as const;
 const CHOSEN = { locale: "de-DE", timezone: "Europe/Berlin", units: "imperial" } as const;
 const REFUSED = "failed with unauthorized";
 
@@ -21,7 +21,7 @@ app.it(
 				() => shellPreflight("/api/auth/sign-in/email"),
 				"granted for content-type, x-platform-account-locale, x-platform-account-timezone",
 			],
-			["alice", () => preferencesOf({ cookie: "alice" }), { locale, timezone: "Asia/Tokyo", units: "metric" }],
+			["alice", () => preferencesOf({ cookie: "alice" }), { locale, pastZones: [], timezone: "Asia/Tokyo", units: "metric" }],
 			["bob", () => preferencesOf({ cookie: "bob" }), DEFAULTS],
 		]);
 	},
@@ -37,7 +37,7 @@ app.it(
 		yield* outcomes([
 			["alice, before", () => preferencesOf({ cookie: "alice" }), DEFAULTS],
 			["the session", () => shellChecksSession(), "alice"],
-			["alice", () => preferencesOf({ cookie: "alice" }), { locale, timezone: "Asia/Tokyo", units: "metric" }],
+			["alice", () => preferencesOf({ cookie: "alice" }), { locale, pastZones: [], timezone: "Asia/Tokyo", units: "metric" }],
 		]);
 	},
 );
