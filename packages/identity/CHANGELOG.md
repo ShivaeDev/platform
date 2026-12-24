@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.3 - 2026-12-24
+
+### Changed
+
+- When the database lacks a table or column of the sign-in, the log names the app's own `auth-migration` command. It named one of Better Auth that changes the database past the app's migrations.
+
 ## 0.72.2 - 2026-12-24
 
 ### Fixed

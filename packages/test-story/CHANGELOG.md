@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.78.0 - 2026-12-24
+
+### Breaking
+
+- `domFetch` is an Effect: write `const fetch = yield* domFetch(baseUrl)`. Until the story ends, the page's global `fetch` also reaches that host with its cookies, by a path too, so an app can delete one of its own. Only a request that brings a `cookie` header goes out as it is.
+- `domPage` is gone, because `domFetch` does its job. Write `yield* domFetch(url)` and take `pending` from what it returns.
+
 ## 0.77.1 - 2026-12-24
 
 ### Fixed

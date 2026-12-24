@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.96.0 - 2026-12-24
+
+### Added
+
+- `useInvited()` from `@shivaedev/react/client/useInvited.ts` says on the sign-in and the sign-up page whether somebody came there with an invitation.
+
+### Fixed
+
+- `useNow` returns the time of the render. It returned the time of the last tick, so what was saved since then seemed to lie in the future.
+- In an app whose pages scroll in a box of the shell, a page opens at its top instead of as far down as the last one was, and going back finds the place somebody left. Delete a scroll reset of your own.
+
 ## 0.95.0 - 2026-12-24
 
 ### Added

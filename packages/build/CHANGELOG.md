@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.5 - 2026-12-24
+
+### Fixed
+
+- When `run` fails with an error class of a package, such as Effect's `NoSuchElementError`, `generate` says how to answer it with a failure of your own. It asked to export a class that is not yours.
+- When `run` returns or fails with `any` or `unknown`, `generate` says to check that the imports behind it exist, which is the usual cause.
+
 ## 0.32.4 - 2026-12-24
 
 ### Changed

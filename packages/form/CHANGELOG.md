@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 - 2026-12-24
+
+### Added
+
+- `NumberFromInput` and `OptionalNumberFromInput` from `@shivaedev/form/numberFromInput.ts` read the text of a number input. The first refuses a blank, the second reads it as `null`.
+
 ## 0.28.0 - 2026-12-24
 
 ### Breaking
