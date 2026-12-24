@@ -2,7 +2,6 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { createAuthClient } from "better-auth/client";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { vi } from "vitest";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
@@ -20,13 +19,9 @@ import type { Member } from "#test/team.ts";
 
 // The browser of a signed-in person, in an app that has nothing but the two pages of this package.
 export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
-	// A visitor sends through the fetch that it finds, which must not be that of a page opened before.
-	vi.unstubAllGlobals();
 	const visitor = yield* httpVisitor(host.baseUrl, { headers: { cookie: host.team[person].cookie } });
 	const send = Effect.runPromiseWith(yield* Effect.context());
-	const fetch = domFetch(host.baseUrl, { fetch: (input, init) => send(visitor.request(input.toString(), init)), location: window.location });
-	vi.stubGlobal("fetch", fetch);
-	yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllGlobals()));
+	const fetch = yield* domFetch(host.baseUrl, { fetch: (input, init) => send(visitor.request(input.toString(), init)), location: window.location });
 	const client = createAuthClient({ "baseURL": host.baseUrl });
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 	const tracked = yield* connectionActivity(

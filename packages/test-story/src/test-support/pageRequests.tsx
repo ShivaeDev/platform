@@ -2,7 +2,7 @@ import { Effect, Exit, Option, Scope, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { domPage } from "#server/domPage.ts";
+import { domFetch } from "#server/domFetch.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { screenDriver } from "#server/screenDriver.ts";
@@ -27,7 +27,7 @@ export const pageRequests = storyKit({
 		const provider = yield* fakeHttpService({ routes: { job: { path: "/jobs/current", reply: () => ({ body: "job finished" }) } } });
 		yield* routeOutbound({ "api.provider.test": provider.url });
 		const scope = yield* Effect.acquireRelease(Scope.make(), (current) => Scope.close(current, Exit.void));
-		const page = yield* domPage(`${host.url}/notes/current`).pipe(Effect.provideService(Scope.Scope, scope));
+		const page = yield* domFetch(`${host.url}/notes/current`).pipe(Effect.provideService(Scope.Scope, scope));
 		function expectedError(event: ErrorEvent) {
 			if (event.message === "page action failed") {
 				event.preventDefault();

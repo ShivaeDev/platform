@@ -1,9 +1,10 @@
 import { Effect } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { expect } from "vitest";
+import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { diaryStory } from "#test/diaryStory.ts";
-import { GRADIENT_BYTES, gradientWithExif } from "#test/withExif.ts";
+import { gradientWithExif } from "#test/withExif.ts";
 
 const HIDDEN = "refused with 404";
 
@@ -17,8 +18,8 @@ diaryStory.it(
 
 		yield* outcomes([
 			["ada before he saves the entry", early, HIDDEN],
-			["ada", () => sees("ada", id), GRADIENT_BYTES],
-			["bob", () => sees("bob", id), GRADIENT_BYTES],
+			["ada", () => sees("ada", id), samplePhoto],
+			["bob", () => sees("bob", id), samplePhoto],
 			["carol, who may delete accounts", () => sees("carol", id), HIDDEN],
 			["a stranger", () => sees("a stranger", id), "refused with 401"],
 		]);
@@ -26,7 +27,7 @@ diaryStory.it(
 );
 
 diaryStory.it("ada, who knows the address of bob's photo, cannot put it into an entry of her own", [], function* ({ adds, sees, writes }) {
-	const id = yield* adds("bob", GRADIENT_BYTES);
+	const id = yield* adds("bob", samplePhoto);
 	yield* writes("bob", "Lake", { photos: [id] });
 
 	yield* outcomes([
@@ -39,22 +40,22 @@ diaryStory.it(
 	"a photo goes within the hour when bob tears out its entry, and after a day when he never saved one; the photo of an entry stays",
 	[],
 	function* ({ adds, dayPasses, hourPasses, sees, tears, writes }) {
-		const kept = yield* adds("bob", GRADIENT_BYTES);
-		const torn = yield* adds("bob", GRADIENT_BYTES);
-		const forgotten = yield* adds("bob", GRADIENT_BYTES);
+		const kept = yield* adds("bob", samplePhoto);
+		const torn = yield* adds("bob", samplePhoto);
+		const forgotten = yield* adds("bob", samplePhoto);
 		yield* writes("bob", "Lake", { photos: [kept] });
 		yield* writes("bob", "Hill", { photos: [torn] });
 		yield* tears("bob", "Hill");
 		yield* hourPasses();
 		yield* outcomes([
 			["the torn entry's", () => sees("bob", torn), HIDDEN],
-			["the one he may still be writing about", () => sees("bob", forgotten), GRADIENT_BYTES],
+			["the one he may still be writing about", () => sees("bob", forgotten), samplePhoto],
 		]);
 
 		yield* dayPasses();
 		yield* outcomes([
 			["the one that he never used", () => sees("bob", forgotten), HIDDEN],
-			["the entry's", () => sees("bob", kept), GRADIENT_BYTES],
+			["the entry's", () => sees("bob", kept), samplePhoto],
 		]);
 	},
 );
@@ -69,7 +70,7 @@ diaryStory.it("a file that is no photo and one of five megabytes are refused, an
 
 diaryStory.it("a guest, who needs no account, cannot add a photo", [], function* ({ guestAdds, storedPhotos }) {
 	yield* outcomes([
-		["the photo", yield* guestAdds(GRADIENT_BYTES), 403],
+		["the photo", yield* guestAdds(samplePhoto), 403],
 		["stored", () => storedPhotos(), 0],
 	]);
 });
@@ -79,17 +80,17 @@ diaryStory.it(
 	[],
 	function* ({ adds, addsPhotos, dayPasses, hourPasses }) {
 		yield* outcomes([
-			["ada's", yield* addsPhotos("ada", GRADIENT_BYTES, 101), 100],
-			["bob's", yield* addsPhotos("bob", GRADIENT_BYTES, 100), 100],
-			["carol's", yield* addsPhotos("carol", GRADIENT_BYTES, 100), 100],
+			["ada's", yield* addsPhotos("ada", samplePhoto, 101), 100],
+			["bob's", yield* addsPhotos("bob", samplePhoto, 100), 100],
+			["carol's", yield* addsPhotos("carol", samplePhoto, 100), 100],
 		]);
 		yield* hourPasses();
-		const nextHour = yield* adds("ada", GRADIENT_BYTES);
+		const nextHour = yield* adds("ada", samplePhoto);
 		yield* dayPasses();
 
 		yield* outcomes([
 			["ada's in the next hour", nextHour, "refused with 429"],
-			["ada's on the next day", () => addsPhotos("ada", GRADIENT_BYTES, 1), 1],
+			["ada's on the next day", () => addsPhotos("ada", samplePhoto, 1), 1],
 		]);
 	},
 );
@@ -98,12 +99,12 @@ diaryStory.it(
 	"bob finds his photo in the copy of his data, and it goes with his account",
 	[],
 	function* ({ adds, copyOf, deletesAccount, storedPhotos, writes }) {
-		yield* writes("bob", "Lake", { photos: [yield* adds("bob", GRADIENT_BYTES)], shownTo: "ada" });
+		yield* writes("bob", "Lake", { photos: [yield* adds("bob", samplePhoto)], shownTo: "ada" });
 		const copy = yield* copyOf("bob");
 		yield* deletesAccount("bob");
 
 		yield* outcomes([
-			["the copy of his data", copy, expect.stringContaining(Base64.encode(GRADIENT_BYTES))],
+			["the copy of his data", copy, expect.stringContaining(Base64.encode(samplePhoto))],
 			["photos kept", () => storedPhotos(), 0],
 		]);
 	},
@@ -134,7 +135,7 @@ diaryStory.it(
 	"a photo that bob put into two entries shows in both, and his page asks for it once",
 	[],
 	function* ({ adds, entries, loads, opens, writes }) {
-		const id = yield* adds("bob", GRADIENT_BYTES);
+		const id = yield* adds("bob", samplePhoto);
 		yield* writes("bob", "Hill", { photos: [id] });
 		yield* writes("bob", "Lake", { photos: [id] });
 		yield* opens("bob");

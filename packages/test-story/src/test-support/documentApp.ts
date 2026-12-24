@@ -57,7 +57,7 @@ export const documentApp = storyKit({
 		}
 		const baseUrl = yield* host;
 		yield* routeOutbound({ "provider.test": baseUrl });
-		return { baseUrl, fetch: domFetch(baseUrl) };
+		return { baseUrl, fetch: yield* domFetch(baseUrl) };
 	},
 	name: "document",
 	stages: ["page"],
