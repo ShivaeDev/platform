@@ -1,10 +1,11 @@
 export interface ConsentPowersProps {
 	readonly app: string;
+	readonly can: readonly string[] | undefined;
 	readonly staysConnected: boolean;
 }
 
-export function ConsentPowers({ app, staysConnected }: ConsentPowersProps) {
-	const powers = [`use the tools of ${app} as you`, ...(staysConnected ? ["stay connected without asking you again"] : [])];
+export function ConsentPowers({ app, can, staysConnected }: ConsentPowersProps) {
+	const powers = [`use the tools of ${app} as you`, ...(can ?? []), ...(staysConnected ? ["stay connected without asking you again"] : [])];
 	return (
 		<section>
 			<h2 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>It can</h2>

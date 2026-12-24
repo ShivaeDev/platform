@@ -4,19 +4,24 @@ import { startStory } from "#test/startStory.ts";
 
 const SIGN_IN = "unauthorized, sign in through /.well-known/oauth-protected-resource/mcp";
 
-mcpStory.it("Alice connects Claude from nothing but the address, and it acts as her", [], function* ({ asksMcp, calls, connects, documents }) {
-	yield* connects("Alice");
+mcpStory.it(
+	"Alice connects Claude from nothing but the address, and it reads the app's instructions and acts as her",
+	[],
+	function* ({ asksMcp, calls, connects, documents, instructions }) {
+		yield* connects("Alice");
 
-	yield* outcomes([
-		["who Claude acts as", () => calls("Alice", "whoami"), "Alice"],
-		["a client that writes bearer in lower case", () => asksMcp({ scheme: "bearer", token: "Alice" }), "Alice"],
-		[
-			"whether a cache may keep what led it to the sign-in",
-			() => documents("Alice"),
-			{ "authorization server": "no-store", "protected resource": "no-store", refusal: "no-store" },
-		],
-	]);
-});
+		yield* outcomes([
+			["who Claude acts as", () => calls("Alice", "whoami"), "Alice"],
+			["what the app tells it", () => instructions("Alice"), "Call whoami before any other tool."],
+			["a client that writes bearer in lower case", () => asksMcp({ scheme: "bearer", token: "Alice" }), "Alice"],
+			[
+				"whether a cache may keep what led it to the sign-in",
+				() => documents("Alice"),
+				{ "authorization server": "no-store", "protected resource": "no-store", refusal: "no-store" },
+			],
+		]);
+	},
+);
 
 developmentStory.it(
 	"in development an app without a public address starts, and Alice connects Claude to its dev server",

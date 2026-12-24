@@ -19,6 +19,7 @@ export type AnyAudience = Audience<unknown, unknown>;
 // It takes the type of the audiences as they are, because tools for different audiences use different services.
 export interface McpOptions<TAudience extends AnyAudience> {
 	readonly audiences: readonly TAudience[];
+	readonly instructions?: string | undefined;
 	readonly name: string;
 	readonly path: HttpRouter.PathInput;
 	readonly resourceMetadataUrl: string;

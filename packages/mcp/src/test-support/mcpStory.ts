@@ -208,6 +208,7 @@ function appStory(address: Address) {
 			documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
 			errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
 			file: () => Effect.sync(() => engine.desk.file.state),
+			instructions: (device: Device) => Effect.sync(() => held(engine.clients, device).instructions),
 			// The story's clock stands still while people connect, so the clients come by device and not by age.
 			listsClients: Effect.fnUntraced(function* (person: Member) {
 				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });

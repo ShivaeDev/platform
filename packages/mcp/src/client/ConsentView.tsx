@@ -10,14 +10,15 @@ import { PageColumn } from "#client/PageColumn.tsx";
 export interface ConsentViewProps {
 	readonly app: string;
 	readonly calls: ConsentCalls;
+	readonly can?: readonly string[] | undefined;
 }
 
-export function ConsentView({ app, calls }: ConsentViewProps) {
+export function ConsentView({ app, calls, can }: ConsentViewProps) {
 	const query = useLocation({ select: ({ searchStr }) => searchStr.replace(/^\?/u, "") });
 	const request = useQuery(calls.request(query));
 	return (
 		<PageColumn>
-			<QueryView content={(asked) => <Asked app={app} asked={asked} calls={calls} query={query} />} query={request} />
+			<QueryView content={(asked) => <Asked app={app} asked={asked} calls={calls} can={can} query={query} />} query={request} />
 		</PageColumn>
 	);
 }
