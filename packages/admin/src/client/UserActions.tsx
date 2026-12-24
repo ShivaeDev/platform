@@ -1,6 +1,6 @@
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
-import { UserCell } from "#client/UserCell.tsx";
+import { AdminCell } from "#client/AdminTable.tsx";
 
 interface DeletionControls {
 	readonly pending: boolean;
@@ -26,8 +26,8 @@ export function UserActions({ canDeleteUsers, ...controls }: DeletionControls & 
 		return null;
 	}
 	return (
-		<UserCell label="Actions">
+		<AdminCell label="Actions">
 			<DeleteUser {...controls} />
-		</UserCell>
+		</AdminCell>
 	);
 }

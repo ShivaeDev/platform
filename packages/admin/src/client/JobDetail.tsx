@@ -6,6 +6,7 @@ import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { AdminButton } from "#client/AdminButton.tsx";
 import type { AdminJob } from "#client/AdminJob.ts";
+import { EmptyState } from "#client/EmptyState.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { UnfitPayload } from "#client/JobTable.tsx";
 import { Timestamp } from "#client/Timestamp.tsx";
@@ -16,15 +17,16 @@ export function JobDetail({ queue, id }: { readonly queue: string; readonly id: 
 	const state = useQuery(useClient(JobsPage.contract).job.query({ id, queue }));
 	return (
 		<section aria-label="Job detail">
-			<h2 className="mb-4 text-xl font-semibold">Job detail</h2>
-			<JobsQueryPanel state={state}>{(job) => <JobResult job={job} />}</JobsQueryPanel>
+			<JobsQueryPanel state={state} title="Job detail">
+				{(job) => <JobResult job={job} />}
+			</JobsQueryPanel>
 		</section>
 	);
 }
 
 function JobResult({ job }: { readonly job: Option.Option<AdminJob> }) {
 	if (Option.isNone(job)) {
-		return <p>Job not found.</p>;
+		return <EmptyState title="Job not found.">It ran, or it was removed after a while.</EmptyState>;
 	}
 	return (
 		<JobRecord job={job.value}>
@@ -39,7 +41,7 @@ export function JobRecord({ children, job }: { readonly children?: ReactNode; re
 	}
 	const failure = ("sourceOutput" in job ? job.sourceOutput : job.output)?.message ?? "No failure recorded.";
 	return (
-		<div className="min-w-0 rounded-md border p-4">
+		<div className="bg-card min-w-0 rounded-lg border p-4">
 			<div className="min-w-0 space-y-4">
 				<dl className="grid min-w-0 gap-3 text-sm wrap-anywhere sm:grid-cols-2">
 					{Object.entries({
@@ -59,13 +61,13 @@ export function JobRecord({ children, job }: { readonly children?: ReactNode; re
 					))}
 				</dl>
 				<h3 className="font-medium">Payload</h3>
-				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">
+				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">
 					{Option.match(job.data, { onNone: () => <UnfitPayload />, onSome: (data) => JSON.stringify(data, null, 2) })}
 				</pre>
 				<h3 className="font-medium">Failure</h3>
 				<p className="wrap-anywhere">{failure}</p>
 				<h3 className="font-medium">Output</h3>
-				<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
+				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
 				<DeadLetterSource job={job} />
 				{children}
 			</div>
@@ -81,7 +83,7 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 		<>
 			<h3 className="font-medium">Dead-letter source</h3>
 			<p className="text-sm break-all">{Option.getOrElse(job.sourceId, () => "Unknown original")}</p>
-			<pre className="bg-muted max-w-full overflow-auto rounded-md p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
+			<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
 		</>
 	);
 }

@@ -5,14 +5,13 @@ Gives an app an admin area: pages under `/admin` that only people with the right
 ```tsx
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
-import { AdminShell } from "#client/admin/Shell.tsx";
 import { adminScreens } from "#generated/client/adminScreens.ts";
 import { modules } from "#generated/client/modules.ts";
 
-export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens, shell: AdminShell })]);
+export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens })]);
 ```
 
-`adminScreens` are your own pages, which `pnpm generate` finds. The four ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
+The area brings its own frame, with the menu and a way back to the app, and takes its colours from your theme. `adminScreens` are your own pages, which `pnpm generate` finds. The four ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
 
 An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all four ready pages. Make yourself its first owner, then open `/admin`:
 
@@ -101,7 +100,22 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
 
    `pnpm generate` finds the screen and puts it on the list that the admin area is built from.
 
-The page is now in the menu of everybody who has `notes.statistics.read`. The menu is in the order of the addresses, so `/admin/jobs` comes before `/admin/notes`. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
+The page is now in the menu of everybody who has `notes.statistics.read`. Your own pages stand between Users and Errors, in the order of their addresses. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
+
+Build the view from the parts that the ready pages use, and it looks like them: `Figures`, `AdminTable`, `AdminButton`, `AdminSelect`, `EmptyState` and `Timestamp`, each from its file in `@shivaedev/admin/client`:
+
+```tsx
+import { AdminCell, AdminRow, AdminTable } from "@shivaedev/admin/client/AdminTable.ts";
+
+<AdminTable caption="Notes by person" headings={["Name", "Notes"]}>
+	{people.map(({ id, name, notes }) => (
+		<AdminRow key={id}>
+			<AdminCell label="Name">{name}</AdminCell>
+			<AdminCell label="Notes">{notes}</AdminCell>
+		</AdminRow>
+	))}
+</AdminTable>;
+```
 
 A list often needs [a page for each of its rows](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/detail-page.md).
 
@@ -128,7 +142,7 @@ export const Support = role("support", [ReadUsers, ReadJobs, RetryJobs]);
 
 `AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. When no role has `AssignRoles`, the same protects the last person who has `DeleteUsers` from being deleted. People delete their own account in their account settings, not here.
 
-The Users page shows roles by their key. To show other names, put `RoleNamesContext` around the pages in your admin shell:
+The Users page shows roles by their key. To show other names, put `RoleNamesContext` around your app, in its own shell:
 
 ```tsx
 import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";

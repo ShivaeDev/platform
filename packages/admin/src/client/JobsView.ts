@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { JobsHealthMetrics } from "#client/JobsMetrics.tsx";
+import { JobsHealthFigures } from "#client/JobsHealthFigures.tsx";
 import { JobsQueues } from "#client/JobsQueues.tsx";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 import { JobsPage } from "#jobs/Page.ts";
@@ -14,7 +14,7 @@ export function JobsView() {
 	return createElement(
 		"div",
 		{ className: "min-w-0 space-y-8" },
-		createElement(JobsHealthMetrics, { state: health }),
+		createElement(JobsHealthFigures, { state: health }),
 		createElement(QueryView<readonly RegisteredQueue[], unknown>, {
 			content: (registered) => createElement(JobsQueues, { health, queues: registered }),
 			query: queues,

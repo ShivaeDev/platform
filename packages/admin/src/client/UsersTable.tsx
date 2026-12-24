@@ -1,9 +1,11 @@
 import { useContext } from "react";
 import type { DirectoryUser } from "@shivaedev/identity/users.ts";
+import { AdminSelect } from "#client/AdminSelect.tsx";
+import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
+import { EmptyState } from "#client/EmptyState.tsx";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
 import { Timestamp } from "#client/Timestamp.tsx";
 import { UserActions } from "#client/UserActions.tsx";
-import { UserCell } from "#client/UserCell.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";
 
@@ -32,9 +34,8 @@ function UserRole({
 		return nameOf(user.role);
 	}
 	return (
-		<select
+		<AdminSelect
 			aria-label={`Role for ${user.email}`}
-			className="bg-background max-w-full min-w-0 rounded-md border p-2 sm:max-w-none"
 			disabled={pending}
 			onChange={(event) => dispatch({ role: event.target.value, userId: user.id })}
 			value={user.role}
@@ -44,7 +45,7 @@ function UserRole({
 					{nameOf(role)}
 				</option>
 			))}
-		</select>
+		</AdminSelect>
 	);
 }
 
@@ -62,53 +63,33 @@ function Username({ username }: { readonly username: string | undefined }) {
 
 function UserRow({ user, data, ...controls }: RoleControls & { readonly user: typeof DirectoryUser.Type; readonly data: UsersList }) {
 	return (
-		<tr className="block min-w-0 rounded-md border sm:table-row sm:rounded-none sm:border-0 sm:border-b">
-			<UserCell label="Name">
-				<span>{user.name}</span>
+		<AdminRow>
+			<AdminCell label="Name">
+				<span className="font-medium">{user.name}</span>
 				<Username username={user.username} />
-			</UserCell>
-			<UserCell label="Email">{user.email}</UserCell>
-			<UserCell label="Role">
+			</AdminCell>
+			<AdminCell label="Email">{user.email}</AdminCell>
+			<AdminCell label="Role">
 				<UserRole {...controls} canChangeRoles={data.canChangeRoles} roles={data.roles} user={user} />
-			</UserCell>
-			<UserCell label="Signed up">
+			</AdminCell>
+			<AdminCell label="Signed up">
 				<Timestamp className="sm:whitespace-nowrap" time={user.createdAt} />
-			</UserCell>
+			</AdminCell>
 			<UserActions canDeleteUsers={data.canDeleteUsers} pending={controls.pending} select={controls.select} user={user} viewerId={data.viewerId} />
-		</tr>
+		</AdminRow>
 	);
 }
 
 export function UsersTable({ data, ...controls }: RoleControls & { readonly data: UsersList }) {
 	if (data.users.length === 0) {
-		return <p>No users.</p>;
+		return <EmptyState title="No users.">Whoever signs up shows up here.</EmptyState>;
 	}
+	const headings = ["Name", "Email", "Role", "Signed up"];
 	return (
-		<div className="sm:overflow-x-auto sm:rounded-md sm:border">
-			<table className="block w-full text-left text-sm sm:table">
-				<caption className="sr-only">App users and roles</caption>
-				<thead className="bg-muted hidden sm:table-header-group">
-					<UserHeaders canDeleteUsers={data.canDeleteUsers} />
-				</thead>
-				<tbody className="grid gap-4 sm:table-row-group">
-					{data.users.map((user) => (
-						<UserRow {...controls} data={data} key={user.id} user={user} />
-					))}
-				</tbody>
-			</table>
-		</div>
-	);
-}
-
-function UserHeaders({ canDeleteUsers }: { readonly canDeleteUsers: boolean }) {
-	const labels = canDeleteUsers ? ["Name", "Email", "Role", "Signed up", "Actions"] : ["Name", "Email", "Role", "Signed up"];
-	return (
-		<tr>
-			{labels.map((label) => (
-				<th className="p-3 whitespace-nowrap" key={label} scope="col">
-					{label}
-				</th>
+		<AdminTable caption="App users and roles" headings={data.canDeleteUsers ? [...headings, "Actions"] : headings}>
+			{data.users.map((user) => (
+				<UserRow {...controls} data={data} key={user.id} user={user} />
 			))}
-		</tr>
+		</AdminTable>
 	);
 }

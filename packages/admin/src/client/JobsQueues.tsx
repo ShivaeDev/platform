@@ -1,6 +1,8 @@
 import { Option } from "effect";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { QueryState } from "@shivaedev/react/client/resultState.ts";
+import { AdminSelect } from "#client/AdminSelect.tsx";
+import { EmptyState } from "#client/EmptyState.tsx";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
@@ -18,30 +20,37 @@ function failures(health: JobsQueuesProps["health"], queue: string): string {
 }
 
 export function JobsQueues({ health, queues }: JobsQueuesProps) {
-	const [selected, select] = useState<string>();
+	const [selected, setSelected] = useState<string>();
 	const queue = queues.find((candidate) => candidate.name === selected) ?? queues[0];
 	if (queue === undefined) {
-		return <p>No queues or schedules registered.</p>;
+		return <EmptyState title="No queues or schedules registered.">A module names its queues in its server registration.</EmptyState>;
 	}
 	const { name, subject } = queue;
 	return (
 		<div className="min-w-0 space-y-6">
-			<label className="flex min-w-0 flex-col gap-2 text-sm sm:max-w-sm">
-				Queue
-				<select
-					className="bg-background h-10 w-full max-w-full min-w-0 rounded-md border px-3"
-					onChange={(event) => select(event.target.value)}
-					value={name}
-				>
-					{queues.map((choice) => (
-						<option key={choice.name} value={choice.name}>
-							{`${queueTitle(choice.name)}${failures(health, choice.name)}`}
-						</option>
-					))}
-				</select>
-			</label>
-			<RunScheduleControl key={`run-${name}`} queue={queue} />
+			<div className="flex flex-wrap items-end gap-3">
+				<QueueChoice health={health} onChoose={setSelected} queue={name} queues={queues} />
+				<RunScheduleControl key={`run-${name}`} queue={queue} />
+			</div>
 			<JobsQueueView key={name} queue={name} subject={subject} />
+		</div>
+	);
+}
+
+function QueueChoice({ health, onChoose, queue, queues }: JobsQueuesProps & { readonly onChoose: (name: string) => void; readonly queue: string }) {
+	const choiceId = useId();
+	return (
+		<div className="grid min-w-0 gap-1.5">
+			<label className="text-sm font-medium" htmlFor={choiceId}>
+				Queue
+			</label>
+			<AdminSelect id={choiceId} onChange={(event) => onChoose(event.target.value)} value={queue}>
+				{queues.map(({ name }) => (
+					<option key={name} value={name}>
+						{`${queueTitle(name)}${failures(health, name)}`}
+					</option>
+				))}
+			</AdminSelect>
 		</div>
 	);
 }

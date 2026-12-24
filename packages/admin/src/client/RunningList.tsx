@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
+import { EmptyState } from "#client/EmptyState.tsx";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
-import { JobCell } from "#client/JobTable.tsx";
 import { Timestamp } from "#client/Timestamp.tsx";
 import { timeLeftText } from "#client/timeLeftText.ts";
 import { JobsPage } from "#jobs/Page.ts";
@@ -14,7 +15,7 @@ export function RunningList({ queue }: { readonly queue: string }) {
 	const cursor = cursors.at(-1);
 	const state = useQuery(useClient(JobsPage.contract).running.query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
 	return (
-		<JobsQueryPanel state={state}>
+		<JobsQueryPanel state={state} title="Running">
 			{(page) => (
 				<>
 					<RunningTable jobs={page.jobs} />
@@ -27,42 +28,32 @@ export function RunningList({ queue }: { readonly queue: string }) {
 
 function RunningTable({ jobs }: { readonly jobs: readonly JobsRunning[] }) {
 	if (jobs.length === 0) {
-		return <p>No running jobs.</p>;
+		return <EmptyState title="No running jobs.">A job shows up here while it runs.</EmptyState>;
 	}
 	return (
-		<table className="block w-full text-left text-sm sm:table">
-			<caption className="sr-only">Running jobs and their deadlines</caption>
-			<thead className="hidden sm:table-header-group">
-				<tr>
-					{["Queue", "Job", "Attempt", "Started", "Deadline", "Time left"].map((label) => (
-						<th className="p-3" key={label} scope="col">
-							{label}
-						</th>
-					))}
-				</tr>
-			</thead>
-			<tbody className="grid gap-4 sm:table-row-group">
-				{jobs.map((job) => (
-					<RunningRow job={job} key={job.id} />
-				))}
-			</tbody>
-		</table>
+		<AdminTable caption="Running jobs and their deadlines" headings={["Queue", "Job", "Attempt", "Started", "Deadline", "Time left"]}>
+			{jobs.map((job) => (
+				<RunningRow job={job} key={job.id} />
+			))}
+		</AdminTable>
 	);
 }
 
 function RunningRow({ job }: { readonly job: JobsRunning }) {
 	return (
-		<tr className="block min-w-0 rounded-md border sm:table-row">
-			<JobCell label="Queue">{job.queue}</JobCell>
-			<JobCell label="Job">{job.id}</JobCell>
-			<JobCell label="Attempt">{job.attempt}</JobCell>
-			<JobCell label="Started">
+		<AdminRow>
+			<AdminCell label="Queue">{job.queue}</AdminCell>
+			<AdminCell label="Job">
+				<span className="font-mono text-xs">{job.id}</span>
+			</AdminCell>
+			<AdminCell label="Attempt">{job.attempt}</AdminCell>
+			<AdminCell label="Started">
 				<Timestamp time={job.startedOn} />
-			</JobCell>
-			<JobCell label="Deadline">
+			</AdminCell>
+			<AdminCell label="Deadline">
 				<Timestamp time={job.deadline} />
-			</JobCell>
-			<JobCell label="Time left">{timeLeftText(job.timeLeft)}</JobCell>
-		</tr>
+			</AdminCell>
+			<AdminCell label="Time left">{timeLeftText(job.timeLeft)}</AdminCell>
+		</AdminRow>
 	);
 }

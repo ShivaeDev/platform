@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { Figure, Figures } from "#client/Figures.tsx";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
-import { JobsMetrics } from "#client/JobsMetrics.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { JobListKind } from "#client/JobTable.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
@@ -23,15 +22,19 @@ export function JobsQueueView(jobs: QueueJobs) {
 	const counts = useQuery(useClient(JobsPage.contract).counts.query({ queue }));
 	return (
 		<>
-			<section aria-label="Queue counts" className="space-y-4">
-				<h2 className="text-xl font-semibold">{queueTitle(queue)}</h2>
-				<JobsQueryPanel state={counts}>
+			<section aria-label="Queue counts">
+				<JobsQueryPanel state={counts} title={queueTitle(queue)}>
 					{(value) => (
-						<JobsMetrics values={{ Active: value.activeCount, Failed: value.failedCount, Queued: value.queuedCount, Total: value.totalCount }} />
+						<Figures>
+							<Figure label="Active" value={value.activeCount} />
+							<Figure label="Failed" value={value.failedCount} />
+							<Figure label="Queued" value={value.queuedCount} />
+							<Figure label="Total" value={value.totalCount} />
+						</Figures>
 					)}
 				</JobsQueryPanel>
 			</section>
-			<div aria-label="Job lists" className="flex flex-wrap gap-3" role="tablist">
+			<div aria-label="Job lists" className="flex gap-5 overflow-x-auto border-b" role="tablist">
 				{(
 					[
 						["failed", "Failed"],
@@ -39,16 +42,18 @@ export function JobsQueueView(jobs: QueueJobs) {
 						["running", "Running"],
 					] as const
 				).map(([value, tabLabel]) => (
-					<AdminButton
+					<button
 						aria-controls={`jobs-${value}-panel`}
 						aria-selected={kind === value}
+						className="text-muted-foreground hover:text-foreground aria-selected:border-primary aria-selected:text-foreground -mb-px min-h-11 border-b-2 border-transparent text-sm font-medium whitespace-nowrap"
 						id={`jobs-${value}-tab`}
 						key={value}
 						onClick={() => setKind(value)}
 						role="tab"
+						type="button"
 					>
 						{tabLabel}
-					</AdminButton>
+					</button>
 				))}
 			</div>
 			<div aria-labelledby={`jobs-${kind}-tab`} id={`jobs-${kind}-panel`} role="tabpanel">

@@ -6,8 +6,8 @@ adminArea.it(
 	[],
 	function* ({ landsOn }) {
 		yield* outcomes([
-			["Ada at /admin", () => landsOn("Ada", "/admin"), "Every error at /admin/errors"],
-			["Audrey at /admin", () => landsOn("Audrey", "/admin"), "Every user at /admin/users"],
+			["Ada at /admin", () => landsOn("Ada", "/admin"), "Users: Every user at /admin/users"],
+			["Audrey at /admin", () => landsOn("Audrey", "/admin"), "Users: Every user at /admin/users"],
 			["Bob at /admin", () => landsOn("Bob", "/admin"), "Page not found at /admin"],
 			["the visitor at /admin", () => landsOn("the visitor", "/admin"), "Sign in at /sign-in?returnTo=%2Fadmin"],
 			["the visitor at one task", () => landsOn("the visitor", "/admin/tasks/7"), "Sign in at /sign-in?returnTo=%2Fadmin%2Ftasks%2F7"],
@@ -18,15 +18,15 @@ adminArea.it(
 );
 
 adminArea.it(
-	"the shell names the page Ada is on, links to the pages she may open and stays while she moves; Audrey's links only to the users",
+	"the frame names the page Ada is on, links to the pages she may open and stays while she moves; Audrey's links only to the users",
 	[],
 	function* ({ follows, opens }) {
-		const links = ["Errors", "Jobs", "Sessions", "Tasks", "Users"];
+		const links = ["Users", "Tasks", "Errors", "Jobs", "Sessions"];
 		yield* outcomes([
-			["Ada opens one task", () => opens("Ada", "/admin/tasks/7"), { heading: "One task", links, title: "Task" }],
-			["she follows Tasks", () => follows("Ada", "Tasks"), { heading: "Open tasks", links, sameShell: true, title: "Tasks" }],
-			["she follows Users", () => follows("Ada", "Users"), { heading: "Every user", links, sameShell: true, title: "Users" }],
-			["Audrey opens the users", () => opens("Audrey", "/admin/users"), { heading: "Every user", links: ["Users"], title: "Users" }],
+			["Ada opens one task", () => opens("Ada", "/admin/tasks/7"), { heading: "Task: One task", links }],
+			["she follows Tasks", () => follows("Ada", "Tasks"), { heading: "Tasks: Open tasks", links, sameShell: true }],
+			["she follows Users", () => follows("Ada", "Users"), { heading: "Users: Every user", links, sameShell: true }],
+			["Audrey opens the users", () => opens("Audrey", "/admin/users"), { heading: "Users: Every user", links: ["Users"] }],
 		]);
 	},
 );
@@ -39,8 +39,8 @@ adminArea.it(
 		const tasks = "Tasks at /admin/tasks";
 		const users = "Users at /admin/users";
 		yield* outcomes([
-			["Ada", () => menuOf("Ada"), ["Errors at /admin/errors", jobs, "Sessions at /admin/sessions", tasks, users]],
-			["Otto", () => menuOf("Otto"), [jobs, tasks]],
+			["Ada", () => menuOf("Ada"), [users, tasks, "Errors at /admin/errors", jobs, "Sessions at /admin/sessions"]],
+			["Otto", () => menuOf("Otto"), [tasks, jobs]],
 			["Bob", () => menuOf("Bob"), []],
 			["Ada without an admin area", () => menuOf("Ada", "an app without one"), []],
 		]);
