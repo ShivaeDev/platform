@@ -36,7 +36,7 @@ export function noticeStore(registry: AtomRegistry.AtomRegistry, clock: NoticeCl
 			store.active = true;
 			unmountEntries ??= registry.mount(entries);
 		},
-		publish: (descriptor: Pick<NoticeDescriptor, "message" | "expiresIn">, kind: NoticeKind, action?: NoticeAction) => {
+		publish: (descriptor: Pick<NoticeDescriptor, "about" | "expiresIn" | "message">, kind: NoticeKind, action?: NoticeAction) => {
 			if (!store.active) {
 				return undefined;
 			}

@@ -24,7 +24,7 @@ export function noticeNewerPage(store: ReturnType<typeof noticeStore>, registry:
 			if (page !== undefined) {
 				registry.set(takeNewerPage, Atom.Reset);
 				const { action, ready } = newerPageWords[page.by];
-				dismiss = store.publish({ message: ready }, "success", { atom: takeNewerPage, label: action });
+				dismiss = store.publish({ about: "newVersion", message: ready }, "success", { atom: takeNewerPage, label: action });
 			}
 		},
 		{ immediate: true },

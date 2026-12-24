@@ -24,12 +24,20 @@ function Action({ action }: Pick<Notice, "action">) {
 	);
 }
 
-export function NoticeCard({ action, dismiss, kind, message }: Notice) {
+function Heading({ about }: Pick<Notice, "about">) {
+	if (about !== "newVersion") {
+		return null;
+	}
+	return <strong>New version</strong>;
+}
+
+export function NoticeCard({ about, action, dismiss, kind, message }: Notice) {
 	function handleClick() {
 		dismiss();
 	}
 	return (
 		<article data-notice={kind}>
+			<Heading about={about} />
 			<p>{message}</p>
 			<Action action={action} />
 			<button onClick={handleClick} type="button">

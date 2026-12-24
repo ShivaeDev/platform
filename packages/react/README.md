@@ -295,7 +295,7 @@ export function Notices({ children }: { readonly children: ReactNode }) {
 }
 ```
 
-`failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"`, `"outdated"` for a page [from before a deployment](#after-a-deployment), or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look.
+`failure` is the one place that words what no screen can explain. `kind` is `"connection"`, `"unavailable"` for a server that is down, `"tooLarge"`, `"outdated"` for a page [from before a deployment](#after-a-deployment), or `"unexpected"`. Without it she reads a plain English sentence. `render={(notice) => …}` gives notices your own look. `notice.about` says what a notice is about: `"newVersion"` for the offer of a new version, `"feedback"` for the question from [`@shivaedev/feedback`](https://github.com/ShivaeDev/platform/tree/main/packages/feedback), and what you set as `about` for your own.
 
 The host collects all notices in one element at the end of the page, outside your app's root. `className` places it, for example `className="fixed right-4 bottom-4 z-60 flex w-96 flex-col gap-2"`. With a `z-index` above your sheets, a notice from inside an open sheet stands above it, and she can press its buttons while the sheet stays open.
 

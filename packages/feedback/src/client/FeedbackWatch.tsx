@@ -39,7 +39,12 @@ function Watch({ runtime }: Pick<ModuleConnection, "runtime">) {
 					setOpen(true);
 					dismiss?.();
 				});
-				const offer = { action: { label: "Tell us", run }, expiresIn: "20 seconds", message: "Is something not working?" } as const;
+				const offer = {
+					about: "feedback",
+					action: { label: "Tell us", run },
+					expiresIn: "20 seconds",
+					message: "Is something not working?",
+				} as const;
 				const dismiss = publishNotice(notices, runtime, offer, "success");
 			}),
 		[notices, runtime],
