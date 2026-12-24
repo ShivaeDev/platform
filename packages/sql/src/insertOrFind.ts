@@ -6,7 +6,7 @@ import type { UpsertRow } from "#upsertResult.ts";
 import type { KeyColumn } from "#versionedRepository.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
-interface Insert<TModel extends Model.Any, TKey extends keyof TModel["fields"]> {
+export interface InsertOrFindWrite<TModel extends Model.Any, TKey extends keyof TModel["fields"]> {
 	readonly insertOrFind: (
 		input: WriteInput<TModel["insert"]>,
 	) => Effect.Effect<
@@ -20,7 +20,7 @@ interface Insert<TModel extends Model.Any, TKey extends keyof TModel["fields"]> 
 export type InsertOrFind<TModel extends Model.Any, TId extends PrimaryKey<TModel>, TConflict extends readonly PropertyKey[]> = [
 	TConflict[number],
 ] extends [KeyColumn<TModel, TId>]
-	? Insert<TModel, KeyColumn<TModel, TId>>
+	? InsertOrFindWrite<TModel, KeyColumn<TModel, TId>>
 	: unknown;
 
 export function makeInsertOrFind<R>(options: {
