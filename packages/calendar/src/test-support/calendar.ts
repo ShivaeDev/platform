@@ -1,4 +1,4 @@
-import { Config, type Context, DateTime, type Duration, Effect, Layer } from "effect";
+import { type Context, DateTime, type Duration, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
@@ -149,14 +149,6 @@ export const calendar = storyKit({
 			run,
 			standIn,
 			startConnecting,
-			started: () =>
-				running.pipe(
-					Effect.as("started"),
-					Effect.catchIf(
-						(error) => error instanceof Config.ConfigError,
-						(error) => Effect.succeed(`configuration failed: ${error.message}`),
-					),
-				),
 			storedText: () =>
 				Effect.gen(function* () {
 					const raw = (yield* SqlClient.SqlClient).withoutTransforms();
@@ -173,10 +165,6 @@ export const calendar = storyKit({
 
 export const withoutGoogle = calendar.trait("settings", "the app has no Google client", (engine) => {
 	engine.environment = {};
-});
-
-export const withoutSecret = calendar.trait("settings", "the app has a Google client without its secret", (engine) => {
-	engine.environment = { "GOOGLE_CALENDAR_CLIENT_ID": "client-id" };
 });
 
 export const withStandIn = calendar.trait("settings", "the app's stories use the stand-in for Google", (engine) => {
