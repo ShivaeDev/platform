@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.95.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.50.4 to 0.50.5.
+- Update `@shivaedev/email` from 0.17.5 to 0.17.6.
+- Update `@shivaedev/feedback` from 0.2.5 to 0.2.6.
+- Update `@shivaedev/identity` from 0.72.0 to 0.72.1.
+- Update `@shivaedev/mcp` from 0.22.3 to 0.22.4.
+- Update `@shivaedev/native` from 0.18.2 to 0.18.3.
+- Update `@shivaedev/photos` from 0.1.3 to 0.1.4.
+- Update `@shivaedev/push` from 0.4.2 to 0.4.3.
+- Update `@shivaedev/react` from 0.94.0 to 0.94.1.
+- Update `@shivaedev/server` from 0.76.0 to 0.76.1.
+
 ## 0.95.0 - 2026-12-24
 
 ### Breaking
