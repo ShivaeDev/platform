@@ -30,6 +30,15 @@ export const websiteVariants = {
 		const members = createRoute({ getParentRoute: () => root, id: "members", staticData: { signedIn: true } });
 		return [members.addChildren([createRoute({ component: Plain, getParentRoute: () => members, path: "/perks", staticData: PUBLIC })])];
 	}),
+	"a page whose address needs a browser": site((root) => [
+		createRoute({
+			component: Plain,
+			getParentRoute: () => root,
+			path: "/sign-up",
+			staticData: { signedOut: true },
+			validateSearch: () => ({ from: window.location.href }),
+		}),
+	]),
 	"a page whose query crashes": site((root) => [createRoute({ component: Quotes, getParentRoute: () => root, path: "/quotes", staticData: PUBLIC })]),
 	"a page with a guard": site((root) => [
 		createRoute({ beforeLoad: () => undefined, component: Plain, getParentRoute: () => root, path: "/trial", staticData: PUBLIC }),
@@ -60,6 +69,25 @@ export const websiteVariants = {
 			staticData: { invitation: true, signedIn: true },
 		}),
 	]),
+	"an invitation and the pages for visitors": site((root) => {
+		const visitors = createRoute({ getParentRoute: () => root, id: "visitors", staticData: { signedOut: true } });
+		const door = { component: () => <h1>Sign up</h1>, getParentRoute: () => visitors };
+		return [
+			visitors.addChildren([
+				createRoute({ ...door, head: () => ({ meta: [{ title: "Join us" }] }), path: "/sign-up" }),
+				createRoute({ ...door, path: "/recover" }),
+				createRoute({ ...door, path: "/recover/$token" }),
+				createRoute({ ...door, loader: () => 42, path: "/plans" }),
+			]),
+			createRoute({
+				component: Plain,
+				getParentRoute: () => root,
+				head: () => ({ meta: [{ title: "You are invited" }] }),
+				path: "/join/$code",
+				staticData: { invitation: true, signedIn: true },
+			}),
+		];
+	}),
 	"an invitation that shows its code": site((root) => [
 		createRoute({
 			component: Plain,

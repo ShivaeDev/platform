@@ -13,9 +13,7 @@ export function MarketingLayout({ children }: { readonly children: ReactNode }):
 				</nav>
 				<div className="flex flex-wrap items-center gap-4 [&_a]:underline">
 					<Link to="/sign-in">Sign in</Link>
-					<Link search={{ mode: "sign-up" }} to="/sign-in">
-						Create account
-					</Link>
+					<Link to="/sign-up">Create account</Link>
 					<ThemeToggle />
 				</div>
 			</header>

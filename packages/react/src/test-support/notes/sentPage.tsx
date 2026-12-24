@@ -28,17 +28,23 @@ function onScreen(container: HTMLElement) {
 
 const documentAt = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string) {
 	const pages = yield* inServerRender(withoutDocument(prerenderPages(modules, routing)));
-	const page = pages.find((candidate) => candidate.path === path);
+	const page = pages.find((candidate) =>
+		new RegExp(`^${candidate.path.replace(/\$\w+/u, "[^/]+")}$`, "u").test(new URL(path, "http://notes.example").pathname),
+	);
 	return page === undefined ? INDEX : Result.getOrThrow(prerenderedDocument(INDEX, page)).html;
 });
 
 // A browser that opens an app with marketing pages: it shows what the server sent and then runs the app over it.
-export const sentPage = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string) {
+export const sentPage = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string, early: string) {
 	const html = yield* documentAt(modules, routing, path);
 	const sent = new DOMParser().parseFromString(html, "text/html");
 	const container = document.createElement("div");
 	container.innerHTML = sent.getElementById("root")?.innerHTML ?? "";
 	const heading = container.querySelector("h1");
+	const field = container.querySelector("input");
+	if (field !== null) {
+		field.value = early;
+	}
 	const screens = [onScreen(container)];
 	function record() {
 		const screen = onScreen(container);
