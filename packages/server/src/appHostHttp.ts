@@ -28,8 +28,6 @@ export function appHostHttp<
 	TServiceRequirements,
 	TRouteError = never,
 	TRouteRequirements = HostRouteRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
 	TSessions extends SessionPolicy = never,
 >(
 	options: HostOptions<
@@ -41,9 +39,7 @@ export function appHostHttp<
 		TServiceError,
 		TServiceRequirements,
 		TRouteError,
-		TRouteRequirements,
-		TRequestServices,
-		TRequestRequirements
+		TRouteRequirements
 	> &
 		HostSessions<TSessions>,
 ) {
@@ -61,8 +57,6 @@ export function servedHost<
 	TServiceRequirements,
 	TRouteError = never,
 	TRouteRequirements = HostRouteRequirements,
-	TRequestServices = never,
-	TRequestRequirements = never,
 	TSessions extends SessionPolicy = never,
 >(
 	options: HostOptions<
@@ -74,9 +68,7 @@ export function servedHost<
 		TServiceError,
 		TServiceRequirements,
 		TRouteError,
-		TRouteRequirements,
-		TRequestServices,
-		TRequestRequirements
+		TRouteRequirements
 	> &
 		HostSessions<TSessions>,
 	sensitive: HostSensitivePolicy,

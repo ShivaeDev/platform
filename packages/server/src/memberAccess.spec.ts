@@ -17,7 +17,7 @@ notesApp.it(
 			["unguarded page by socket", () => reads("a visitor", "unguarded notes", undefined, "socket"), "failed with query read denied"],
 			["the script of the app's page by post", () => readsServedPage("post"), "/assets/app-a1b2c3d4.js"],
 			["the script of the app's page by socket", () => readsServedPage("socket"), "/assets/app-a1b2c3d4.js"],
-			["what the app noticed", () => noticed(), ["a visit began for nobody", "a visit began for nobody"]],
+			["what the app noticed", () => noticed(), []],
 		]);
 	},
 );
@@ -32,13 +32,7 @@ notesApp.it(
 			[
 				"what the app noticed",
 				() => noticed(),
-				[
-					"a visit began for alice",
-					"the policy decided on alice's notes for alice",
-					"alice's notes were read",
-					"a visit began for nobody",
-					"the policy decided on alice's notes for nobody",
-				],
+				["the policy decided on alice's notes for alice", "alice's notes were read", "the policy decided on alice's notes for nobody"],
 			],
 		]);
 	},
@@ -59,9 +53,9 @@ notesApp.it(
 );
 
 notesApp.it(
-	"two people who visit at the same moment each see only themselves, and each visit is prepared once for its policy and its handler, by post and by socket",
+	"two people who visit at the same moment each see only themselves, by post and by socket, and the app builds its own services once",
 	[signedIn("alice", "bob")],
-	function* ({ noticed, openings, visitTogether }) {
+	function* ({ openings, visitTogether }) {
 		const byPost = yield* visitTogether(["alice", "bob"], "post");
 		const bySocket = yield* visitTogether(["alice", "bob"], "socket");
 
@@ -69,7 +63,6 @@ notesApp.it(
 		yield* outcomes([
 			["by post", byPost, each],
 			["by socket", bySocket, each],
-			["visits prepared", () => noticed(), ["a visit began for alice", "a visit began for bob", "a visit began for alice", "a visit began for bob"]],
 			["times the app's own services were built", () => openings(), 1],
 		]);
 	},

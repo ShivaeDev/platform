@@ -8,7 +8,6 @@ import { authorizeReads, CurrentViewer } from "@shivaedev/contract/readPolicy.ts
 import type { QueryReference, QueryRequest } from "@shivaedev/contract/serverMetadata.ts";
 import { syncClient } from "@shivaedev/contract/syncHeader.ts";
 import { resolveChanges } from "@shivaedev/identity/server/resolveChanges.ts";
-import { RequestServicesLayer } from "#requestServices.ts";
 
 type ServedRpc = Rpc.Rpc<string, Schema.Codec<{ readonly queries: readonly QueryReference[] }>, Schema.Top, Schema.Unknown>;
 type HandlerOptions = Parameters<Rpc.Handler<string>["handler"]>[1];
@@ -53,18 +52,8 @@ const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGr
 	function subscribe(rpc: Rpc.AnyWithProps, queries: readonly QueryReference[], options: HandlerOptions) {
 		return Stream.unwrap(
 			Effect.gen(function* () {
-				const requestServices = Layer.fresh((yield* RequestServicesLayer).requestLayer);
-				const resolved = yield* resolveChanges(rpc, queries);
-				const subscription = { ...resolved, authorized: Effect.provide(resolved.authorized, requestServices) };
-				const rerun = rerunQuery(group, options);
-				function read(query: Parameters<typeof rerun>[0]) {
-					return Effect.provide(rerun(query), requestServices);
-				}
-				type Failure = Effect.Error<typeof subscription.authorized | ReturnType<typeof read>>;
-				const pending = subscribeQueries<Failure, Effect.Services<ReturnType<typeof read>>>(
-					{ ...subscription, syncClient: syncClient(options.headers) },
-					read,
-				);
+				const subscription = yield* resolveChanges(rpc, queries);
+				const pending = subscribeQueries({ ...subscription, syncClient: syncClient(options.headers) }, rerunQuery(group, options));
 				return Stream.unwrap(pending.pipe(Effect.provideService(LiveServer, changes)));
 			}),
 		);

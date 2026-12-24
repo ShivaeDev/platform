@@ -14,13 +14,13 @@ notesApp.it(
 		yield* signsOut("alice's phone");
 		yield* writes("bob", "Call mum");
 
-		const gone = ["reviewer reviewer: ", "failed with unauthorized"];
+		const gone = ["reviewer: ", "failed with unauthorized"];
 		yield* outcomes([
 			["alice's page", () => ended("alice", "every note"), gone],
 			["her phone", () => ended("alice's phone", "every note"), gone],
 			["alice's next read", () => reads("alice", "every note"), "failed with unauthorized"],
 			["her phone's next read", () => reads("alice's phone", "every note"), "failed with unauthorized"],
-			["bob's page", () => shown("bob", "every note"), ["reviewer reviewer: ", "reviewer reviewer: Call mum"]],
+			["bob's page", () => shown("bob", "every note"), ["reviewer: ", "reviewer: Call mum"]],
 		]);
 	},
 );
@@ -37,8 +37,8 @@ notesApp.it(
 		yield* writes("alice", "Buy milk");
 
 		yield* outcomes([
-			["her page", () => ended("olivia", "every note"), ["owner owner: ", "failed with unauthorized"]],
-			["the phone", () => ended("olivia's phone", "every note"), ["owner owner: ", "failed with unauthorized"]],
+			["her page", () => ended("olivia", "every note"), ["owner: ", "failed with unauthorized"]],
+			["the phone", () => ended("olivia's phone", "every note"), ["owner: ", "failed with unauthorized"]],
 		]);
 	},
 );

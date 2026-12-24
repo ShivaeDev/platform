@@ -10,7 +10,6 @@ import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
 import { readOwn } from "#test/notes-app/readOwn.ts";
 import { List, lists, Note, notes } from "#test/notes-app/tables.ts";
-import { visitService } from "#test/notes-app/visit/service.ts";
 
 const theme = rpcHandlers(Theme.application, {
 	"theme.current": () =>
@@ -46,8 +45,7 @@ const written = Layer.unwrap(
 			"notes.all": () =>
 				Effect.gen(function* () {
 					const rows = yield* noteRepository.findMany({ orderBy: { direction: "asc", field: "id" } });
-					const visit = yield* visitService.use((current) => current.read());
-					return `${visit.role} ${(yield* SessionUser).role ?? ""}: ${rows.map(({ text }) => text).join(", ")}`;
+					return `${(yield* SessionUser).role ?? "no role"}: ${rows.map(({ text }) => text).join(", ")}`;
 				}).pipe(Effect.orDie),
 			"notes.download": () =>
 				Stream.unwrap(
@@ -80,8 +78,7 @@ export const visits = Layer.unwrap(
 					if (together) {
 						yield* (yield* Ref.updateAndGet(inside, (count) => count + 1)) === 2 ? Deferred.succeed(both, undefined) : Deferred.await(both);
 					}
-					const { visitor } = yield* visitService.use((visit) => visit.read());
-					return `${(yield* SessionUser).name} visits ${(yield* Subject).id} as ${visitor}`;
+					return `${(yield* SessionUser).name} visits ${(yield* Subject).id} as ${(yield* Identity).id}`;
 				}),
 		});
 	}),
