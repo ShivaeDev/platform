@@ -31,8 +31,11 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 			return yield* Effect.fromResult(prerenderedDocument(template, page, picture)).pipe(Effect.mapError((message) => new BuildFailure({ message })));
 		}),
 	);
-	const paths = pages.filter((page) => page.body !== undefined).map((page) => page.path);
-	const files = [...documents, ...searchFiles(paths)];
+	const marketing = documents.filter((_document, index) => pages[index]?.body !== undefined);
+	const files = [
+		...documents.map(({ file, html, path: address }) => ({ file, path: address, text: html })),
+		...searchFiles(marketing.map((page) => page.path)),
+	];
 	yield* Effect.forEach(files, (document) =>
 		Effect.gen(function* () {
 			const file = path.join(folder, document.file);
@@ -41,5 +44,5 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		}),
 	);
 	yield* fs.writeFileString(path.join(folder, MANIFEST_FILE), manifestOf(files));
-	yield* fs.writeFileString(path.join(outDir, PATHS_FILE), pathsOf(paths));
+	yield* fs.writeFileString(path.join(outDir, PATHS_FILE), pathsOf(marketing));
 });

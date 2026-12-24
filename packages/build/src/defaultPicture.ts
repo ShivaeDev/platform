@@ -1,7 +1,10 @@
-import type satori from "satori";
+export type PictureComponent = (props: Readonly<Record<string, unknown>>) => PictureElement | null;
 
-export type PictureElement = Extract<Parameters<typeof satori>[0], { readonly props: unknown; readonly type: unknown }>;
-export type PictureComponent = Exclude<PictureElement["type"], string>;
+export interface PictureElement {
+	readonly key: null;
+	readonly props: Readonly<Record<string, unknown>>;
+	readonly type: PictureComponent | string;
+}
 
 interface PictureWords {
 	readonly description: string | undefined;

@@ -1,7 +1,6 @@
-import type { PrerenderedDocument } from "#prerenderedDocuments.ts";
 import { addressOf, ORIGIN } from "#shareTags.ts";
 
-export function searchFiles(paths: readonly string[]): readonly PrerenderedDocument[] {
+export function searchFiles(paths: readonly string[]) {
 	const addresses = paths.map((path) => `\t<url><loc>${addressOf(path)}</loc></url>\n`).join("");
 	return [
 		{

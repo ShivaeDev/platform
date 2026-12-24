@@ -1,9 +1,6 @@
 import { Result, Schema } from "effect";
-import type { PictureComponent } from "#defaultPicture.ts";
 import { prerenderedHead } from "#prerenderedHead.ts";
 import { ORIGIN, shareTags } from "#shareTags.ts";
-
-const Component = Schema.declare((value): value is PictureComponent => typeof value === "function");
 
 export const RenderedPage = Schema.Struct({
 	body: Schema.optional(Schema.String),
@@ -12,7 +9,7 @@ export const RenderedPage = Schema.Struct({
 	share: Schema.optional(
 		Schema.Struct({
 			description: Schema.optional(Schema.String),
-			picture: Schema.optional(Component),
+			picture: Schema.optional(Schema.Unknown),
 			title: Schema.optional(Schema.String),
 		}),
 	),
@@ -21,8 +18,8 @@ export type RenderedPage = typeof RenderedPage.Type;
 
 export interface PrerenderedDocument {
 	readonly file: string;
+	readonly html: string;
 	readonly path: string;
-	readonly text: string;
 }
 
 export interface PagePicture {
@@ -74,14 +71,14 @@ export function prerenderedDocument(template: string, page: RenderedPage, pictur
 	const tags = shareTags(page, picture === undefined ? undefined : { ...picture, address: `/${PRERENDERED_FOLDER}/${picture.file}` });
 	const root =
 		page.body === undefined ? template.slice(opening.index) : `${opening[0].replace(/>$/u, " data-prerendered>")}${page.body}${template.slice(end)}`;
-	const text = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;
-	return Result.succeed({ file: fileOf(page.path), path: page.path, text });
+	const html = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;
+	return Result.succeed({ file: fileOf(page.path), html, path: page.path });
 }
 
-export function manifestOf(documents: readonly PrerenderedDocument[]): string {
+export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "path">[]): string {
 	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, path }) => ({ file, path })) }, undefined, "\t")}\n`;
 }
 
-export function pathsOf(paths: readonly string[]): string {
-	return `${JSON.stringify({ paths }, undefined, "\t")}\n`;
+export function pathsOf(documents: readonly PrerenderedDocument[]): string {
+	return `${JSON.stringify({ paths: documents.map(({ path }) => path) }, undefined, "\t")}\n`;
 }

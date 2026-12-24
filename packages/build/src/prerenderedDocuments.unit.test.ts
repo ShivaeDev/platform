@@ -14,8 +14,8 @@ function document({ file = "about.html", head = `${TITLE}${SCRIPT}`, path = "/ab
 	const address = `<link href="%PUBLIC_ORIGIN%${path}" rel="canonical"/><meta content="%PUBLIC_ORIGIN%${path}" property="og:url"/>`;
 	return Result.succeed({
 		file,
+		html: `<html><head>${head}${address}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
 		path,
-		text: `<html><head>${head}${address}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
 	});
 }
 
@@ -59,7 +59,7 @@ it.each([
 it("a chat is told the size and the words of a page's picture", () => {
 	const page = { body: "", head: "", path: "/about", share: {} };
 	const pictured = prerenderedDocument(`<head></head>${ROOT}`, page, { alt: 'Say "yes" & go', file: "assets/share-1.png" });
-	expect(Result.getOrThrow(pictured).text).toContain(
+	expect(Result.getOrThrow(pictured).html).toContain(
 		[
 			'<meta content="%PUBLIC_ORIGIN%/prerendered/assets/share-1.png" property="og:image"/>',
 			'<meta content="1200" property="og:image:width"/>',
