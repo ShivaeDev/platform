@@ -191,7 +191,7 @@ Then add the domain's own verbs beside the driver's, such as `addsNote`.
 ## Requests from the page
 
 - `domPage(url)` from `@shivaedev/test-story/server/domPage.ts` puts the page at an address. Until the story ends, the page's global `fetch` accepts paths such as `/api/notes`. Acquire it before the render.
-- `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` also returns a `fetch` that keeps and sends the document's cookies, as an auth client needs: `createAuthClient({ baseURL, fetchOptions: { customFetchImpl: fetch } })`.
+- `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` also returns a `fetch` that keeps and sends the document's cookies, as an auth client needs: `makeAuth({ fetch })`.
 
 Both have a `pending` stream for the driver's `transport`.
 

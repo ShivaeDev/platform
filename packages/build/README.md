@@ -229,12 +229,12 @@ The dev server shows the same message over the page as soon as the browser asks 
 An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) exports them from `src/client/prerender.ts`:
 
 ```ts
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
-import { auth } from "#client/adapters/auth.ts";
 import { routing } from "#client/routing.tsx";
 import { modules } from "#generated/client/modules.ts";
 
-export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions });
+export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().actions });
 ```
 
 `vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it.
@@ -258,7 +258,7 @@ export function SharePicture({ description, title }: SharePictureProps) {
 	);
 }
 
-export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions, picture: SharePicture });
+export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().actions, picture: SharePicture });
 ```
 
 It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.

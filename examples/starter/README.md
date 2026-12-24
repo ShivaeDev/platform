@@ -22,7 +22,7 @@ To remove the example, delete `src/modules/notes` and the `@tanstack/react-table
 
 A client module's parts, from `clientModule` in `@shivaedev/react/client/module.ts`, include optional `menu` and `overlays` arrays of React nodes and a `footer` React node beside `routes`. The shared route shell renders menu entries in its Main navigation, then route content, overlays and footer content. Each slot follows the generated list's path order, preserving array order within a module. A module without slots keeps its route output without adding navigation or footer elements. A route that sets `fullScreen: true` in its `staticData`, or sits under a parent route that does, renders without the Main navigation and footer; the shell's loading line and the overlays stay. A page that throws while it renders shows Platform's failure screen with Retry inside the shell and is reported to the server, so the app needs no error boundary for its pages; give a route its own `errorComponent` to show something else there.
 
-Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The Better Auth client bridge lives in `src/client/adapters/auth.ts`. The starter and generated apps start with an empty Quality baseline.
+Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The starter and generated apps start with an empty Quality baseline.
 
 ## Create or run it
 
