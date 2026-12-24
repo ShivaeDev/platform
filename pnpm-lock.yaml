@@ -2152,6 +2152,9 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.1
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
       playwright:
         specifier: 'catalog:'
         version: 1.66.0
