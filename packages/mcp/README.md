@@ -12,10 +12,12 @@ import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 const ListNotes = Tool.make("list_notes", {
 	description: "List the notes of the connected person, newest first.",
-	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Number, title: Schema.String })) }),
+	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Int, title: Schema.String })) }),
 	failure: Schema.Union([ServiceUnavailable, InternalServerError]),
 	dependencies: [SessionUser, NotesRepository],
-}).annotate(Tool.Readonly, true);
+})
+	.annotate(Tool.Title, "List notes")
+	.annotate(Tool.Readonly, true);
 
 export const NoteTools = Toolkit.make(ListNotes);
 
@@ -107,11 +109,13 @@ A tool takes `parameters`, may use any service of your host that it names in `de
 ```ts
 const ReadNote = Tool.make("read_note", {
 	description: "Read one note of the connected person. Its id comes from list_notes.",
-	parameters: Schema.Struct({ id: Schema.Number }),
+	parameters: Schema.Struct({ id: Schema.Int }),
 	success: Schema.Struct({ title: Schema.String }),
 	failure: Schema.Union([NotFound, ServiceUnavailable, InternalServerError]),
 	dependencies: [SessionUser, NotesRepository],
-}).annotate(Tool.Readonly, true);
+})
+	.annotate(Tool.Title, "Read a note")
+	.annotate(Tool.Readonly, true);
 ```
 
 | The handler                                  | The client gets                                               |
