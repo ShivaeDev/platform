@@ -15,6 +15,7 @@ export interface AppParts {
 		| "marketing pages"
 		| "note count in the menu"
 		| "notebooks in the menu"
+		| "pages in a box"
 		| "warm list"
 	>;
 	// What the diary of each client showed after every commit of React, so a story also sees what was there for one render.

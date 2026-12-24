@@ -34,6 +34,13 @@ export function personVerbs(world: World, person: Person) {
 			),
 		);
 	}
+	function pages(container: HTMLElement) {
+		const box = container.querySelector("[data-pages]");
+		if (box === null) {
+			throw new Error("The pages of this app scroll in the window");
+		}
+		return box;
+	}
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
@@ -146,6 +153,13 @@ export function personVerbs(world: World, person: Person) {
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.flatMap(browser, (open) => open.remembered),
+		scrolledTo: () => sees((_, container) => pages(container).scrollTop),
+		scrollsTo: (top: number) =>
+			sees((_, container) => {
+				const box = pages(container);
+				box.scrollTop = top;
+				box.dispatchEvent(new Event("scroll"));
+			}),
 		sentPage: () => Effect.map(tab, ({ sent }) => sent?.readout()),
 		signsInOn: Effect.fnUntraced(function* (owner: Person) {
 			world.browsers.set(person, yield* world.browserOf(owner));

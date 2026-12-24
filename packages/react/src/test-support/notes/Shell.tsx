@@ -54,12 +54,34 @@ function Menu({ parts }: Omit<ShellProps, "children">) {
 	);
 }
 
+function LoadingBar() {
+	const opening = useRouterState({ select: ({ isLoading }) => isLoading });
+	if (!opening) {
+		return null;
+	}
+	return <hr />;
+}
+
+function Pages({ children, parts: { own } }: ShellProps) {
+	if (!own.has("pages in a box")) {
+		return children;
+	}
+	return (
+		<>
+			<LoadingBar />
+			<div data-pages style={{ overflowY: "auto" }}>
+				{children}
+			</div>
+		</>
+	);
+}
+
 export function Shell({ children, parts }: ShellProps) {
 	return (
 		<>
 			<header />
 			<Menu parts={parts} />
-			{children}
+			<Pages parts={parts}>{children}</Pages>
 		</>
 	);
 }

@@ -20,6 +20,7 @@ import type { FailureLayout } from "#client/QueryView.ts";
 import { SessionShell } from "#client/SessionShell.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
+import { startsPagesAtTheTop } from "#client/startsPagesAtTheTop.ts";
 import { writtenSearch } from "#client/writtenSearch.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
 import { signInRedirect } from "#signInRedirect.ts";
@@ -90,10 +91,12 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),
+		scrollRestoration: true,
 	});
 	for (const route of topLevel) {
 		wrapErrorScreens(router, route);
 	}
+	startsPagesAtTheTop(router);
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }

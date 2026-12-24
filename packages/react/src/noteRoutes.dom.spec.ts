@@ -1,9 +1,11 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
+import { appHas, has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
+const FAR_DOWN = 300;
+const TOP = 0;
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
 
 notesApp.it(
@@ -58,6 +60,25 @@ notesApp.it(
 		yield* outcomes([
 			["focus", () => alice.focus(), "Buy milk"],
 			["tab", () => alice.titleBar(), { title: "Note" }],
+		]);
+	},
+);
+
+notesApp.it(
+	"where the pages scroll in a box of the shell, each opens at its top, a search leaves its page where it is, and going back finds the place she left",
+	[notes, appHas("pages in a box"), opens("alice", "/find?text=mum")],
+	function* ({ alice }) {
+		yield* alice.scrollsTo(FAR_DOWN);
+		yield* alice.follows("Milk");
+		expect(yield* alice.scrolledTo()).toBe(FAR_DOWN);
+
+		yield* alice.follows("All notes");
+		expect(yield* alice.scrolledTo()).toBe(TOP);
+
+		yield* alice.goesBack();
+		yield* outcomes([
+			["address", () => alice.address(), "/find"],
+			["scrolled to", () => alice.scrolledTo(), FAR_DOWN],
 		]);
 	},
 );
