@@ -7,7 +7,7 @@ const notes = has("alice", note("Buy milk"), note("Call mum"));
 const CONFLICT = "Somebody else is changing this note.";
 
 notesApp.it(
-	"a switch shows what she chose at once and is free again when the list does too",
+	"a switch shows what she chose at once and is free again, with her still on it, when the list does too",
 	[notes, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("pin");
@@ -19,7 +19,10 @@ notesApp.it(
 		expect(yield* alice.switchesInFull()).toStrictEqual(["Pin Buy milk: on, waiting", "Pin Call mum: off"]);
 
 		yield* theServer.letsGo("list");
-		expect(yield* alice.switchesInFull()).toStrictEqual(["Pin Buy milk: on", "Pin Call mum: off"]);
+		yield* outcomes([
+			["focus", () => alice.focus(), "Pin Buy milk"],
+			["switches", () => alice.switchesInFull(), ["Pin Buy milk: on", "Pin Call mum: off"]],
+		]);
 	},
 );
 
