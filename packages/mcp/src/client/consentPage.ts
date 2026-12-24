@@ -6,18 +6,19 @@ import { ConsentView } from "#client/ConsentView.tsx";
 
 export interface ConsentPageOptions {
 	readonly app: string;
+	readonly can?: readonly string[];
 }
 
-function consentRoute(root: RootRoute, app: string) {
+function consentRoute(root: RootRoute, options: ConsentPageOptions) {
 	const calls = consentCalls();
 	return createRoute({
-		component: () => createElement(ConsentView, { app, calls }),
+		component: () => createElement(ConsentView, { ...options, calls }),
 		getParentRoute: () => root,
 		path: "/consent",
 		staticData: { signedIn: true, title: "Connect a program" },
 	});
 }
 
-export function consentPage({ app }: ConsentPageOptions): ClientModule<ReturnType<typeof consentRoute>, never> {
-	return clientModule({}, () => ({ routes: (root) => [consentRoute(root, app)] }));
+export function consentPage(options: ConsentPageOptions): ClientModule<ReturnType<typeof consentRoute>, never> {
+	return clientModule({}, () => ({ routes: (root) => [consentRoute(root, options)] }));
 }

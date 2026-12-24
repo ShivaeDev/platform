@@ -30,7 +30,10 @@ export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: M
 	const client = createAuthClient({ "baseURL": host.baseUrl });
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 	const tracked = yield* connectionActivity(
-		clientApp([consentPage({ app: "Notes" }), connectedAppsPage({ app: "Notes" })], { protocol: visitor.protocol, url: "http://localhost/rpc" }),
+		clientApp([consentPage({ app: "Notes", can: ["read your notes", "add and remove notes"] }), connectedAppsPage({ app: "Notes" })], {
+			protocol: visitor.protocol,
+			url: "http://localhost/rpc",
+		}),
 	);
 	const view = yield* render(
 		<SessionApp
