@@ -33,12 +33,13 @@ export function appInstanceVerbs(engine: AppInstanceEngine, story: { tell: (line
 			story.tell("one second passes before the next migration");
 			return TestClock.adjust("1 second");
 		},
-		denyBackupWrites: Effect.fn("AppInstance.denyBackupWrites")(function* () {
-			story.tell("the backup directory becomes unwritable");
+		blocksBackups: Effect.fn("AppInstance.blocksBackups")(function* () {
+			story.tell("a file stands where the backup directory belongs");
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			const directory = path.join(engine.dataDirectory, "backups");
-			yield* Effect.acquireRelease(fs.chmod(directory, 0o500), () => fs.chmod(directory, 0o700).pipe(Effect.orDie));
+			yield* fs.remove(directory, { recursive: true });
+			yield* fs.writeFileString(directory, "");
 		}),
 		markDifferentMajor: Effect.fn("AppInstance.markDifferentMajor")(function* () {
 			story.tell("the on-disk cluster header belongs to PostgreSQL 99");
@@ -71,10 +72,10 @@ export function appInstanceVerbs(engine: AppInstanceEngine, story: { tell: (line
 		tryMigrate: Effect.fn("AppInstance.tryMigrate")(function* (value: string) {
 			yield* migrate(value).pipe(
 				Effect.catchTag("PlatformError", (error) => {
-					if (error.reason._tag !== "PermissionDenied") {
+					if (error.reason._tag !== "AlreadyExists") {
 						return Effect.fail(error);
 					}
-					engine.outcome = "backup permission denied";
+					engine.outcome = "the backup has no directory";
 					return Effect.void;
 				}),
 			);
