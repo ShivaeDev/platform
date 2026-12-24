@@ -3,13 +3,14 @@ import { evaluate } from "#engine/evaluate.ts";
 import { type ReportContext, render } from "#report/render.ts";
 import { knownRules, violation } from "#test/violations.ts";
 
-const known = knownRules(["local/todo", "structure/max-lines"]);
+const known = knownRules(["local/fixed", "local/todo", "structure/max-lines"], { unregistrable: ["local/fixed"] });
 
 function context(overrides: Partial<ReportContext> = {}): ReportContext {
 	return {
 		checked: 12,
+		configFile: "quality.config.ts",
 		descriptions: new Map([["structure/max-lines", "Keep each module to one job."]]),
-		exceptions: "quality.config.ts exceptions",
+		rules: known,
 		...overrides,
 	};
 }
@@ -19,19 +20,20 @@ function long(file: string, lines: number) {
 }
 
 describe("render", () => {
-	it("groups errors by rule, states the rule's guidance once and locates each violation", () => {
+	it("groups errors by rule, states the rule's guidance and its exception entry once and locates each violation", () => {
 		const text = render(
-			evaluate([long("src/b.ts", 200), violation({ file: "src/a.ts", line: 3, rule: "local/x" }), long("src/a.ts", 160)], [], [], known),
+			evaluate([long("src/b.ts", 200), violation({ file: "src/a.ts", line: 3, rule: "local/fixed" }), long("src/a.ts", 160)], [], [], known),
 			context(),
 		);
 		expect(text).toBe(
 			[
-				"error local/x (1)\n  src/a.ts:3  local/x in src/a.ts",
+				"error local/fixed (1)\n  src/a.ts:3  local/fixed in src/a.ts",
 				[
 					"error structure/max-lines (2)",
 					"  Keep each module to one job.",
 					"  src/a.ts  160 lines exceeds the 150-line limit.",
 					"  src/b.ts  200 lines exceeds the 150-line limit.",
+					'  For a permanent exception, add to exceptions in quality.config.ts: {"files":["src/a.ts"],"reason":"Explain why this exception is permanent.","rules":["structure/max-lines"]}.',
 				].join("\n"),
 				"quality: failed with 3 errors. 12 source files checked.",
 				"Check a rule alone with `quality lint --rule <id>`.",
