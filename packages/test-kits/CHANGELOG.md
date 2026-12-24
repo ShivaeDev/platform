@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.52.5 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.47.1 to 0.48.0.
+- Update `@shivaedev/contract` from 0.77.0 to 0.77.1.
+- Update `@shivaedev/email` from 0.16.3 to 0.16.4.
+- Update `@shivaedev/identity` from 0.68.0 to 0.69.0.
+- Update `@shivaedev/mcp` from 0.20.5 to 0.20.6.
+- Update `@shivaedev/native` from 0.15.12 to 0.15.13.
+- Update `@shivaedev/server` from 0.72.1 to 0.73.0.
+- Update `@shivaedev/test-story` from 0.74.9 to 0.74.10.
+
 ## 0.52.4 - 2026-12-24
 
 ### Changed

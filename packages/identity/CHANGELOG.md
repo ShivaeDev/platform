@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.69.0 - 2026-12-24
+
+### Added
+
+- Strangers can try an app with one press, without an address or a password. Name `guests` in `defineAuth`, make their first data with `prepareGuest` of `betterAuthMount`, and start one with `startGuest` from `@shivaedev/identity/client/startGuest.ts`. `createGuest` of `UserProvisioning` makes people for them to meet, and `asUser` from `@shivaedev/identity/server/asUser.ts` acts as one of them.
+
+### Breaking
+
+- An own implementation of `UserDirectory` needs `accountHolders(ids)`, which answers which of the ids belong to people who are not guests, and one of `UserProvisioning` needs `createGuest(name)`.
+
 ## 0.68.0 - 2026-12-24
 
 ### Added
