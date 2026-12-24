@@ -20,7 +20,6 @@ import type { FailureLayout } from "#client/QueryView.ts";
 import { SessionShell } from "#client/SessionShell.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
-import { startsPagesAtTheTop } from "#client/startsPagesAtTheTop.ts";
 import { writtenSearch } from "#client/writtenSearch.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
 import { signInRedirect } from "#signInRedirect.ts";
@@ -38,6 +37,7 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 	readonly connection: AppConnection<TRoute, TShell>;
 	readonly history?: RouterHistory | undefined;
 	readonly registry: AtomRegistry.AtomRegistry;
+	readonly scrollRestoration?: boolean;
 	readonly session?: (() => RegisteredSession | null | undefined) | undefined;
 }
 
@@ -51,6 +51,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	queryFailure = defaultQueryLook.failure,
 	queryLoading = defaultQueryLook.loading,
 	registry,
+	scrollRestoration = false,
 	session = () => undefined,
 	shell,
 }: SessionRouterOptions<TRoute, TShell>) {
@@ -91,12 +92,11 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),
-		scrollRestoration: true,
+		scrollRestoration,
 	});
 	for (const route of topLevel) {
 		wrapErrorScreens(router, route);
 	}
-	startsPagesAtTheTop(router);
 	const branded: typeof router & ShellBrand<TShell> = router;
 	return branded;
 }

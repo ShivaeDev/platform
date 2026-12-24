@@ -4,7 +4,8 @@ import { createElement, type ReactNode, Suspense, use, useContext, useLayoutEffe
 import type { AppConnection } from "#client/app.ts";
 import type { ShownPath } from "#client/focusHeading.ts";
 import type { RegisteredSession } from "#client/module.ts";
-import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
+import { scrollingRouter } from "#client/scrollingRouter.ts";
+import type { SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
@@ -41,7 +42,7 @@ export function RoutedApp({ connection, onShown, preload, session, shownRef, ...
 	const registry = useContext(RegistryContext);
 	const sessionRef = useRef(session);
 	sessionRef.current = session;
-	const [router] = useState(() => sessionRouter({ ...routing, connection, registry, session: () => sessionRef.current }));
+	const [router] = useState(() => scrollingRouter({ ...routing, connection, registry, session: () => sessionRef.current }));
 	// A load that rejects still renders the router, which loads again and shows its own failure screen instead of throwing past it.
 	const [loaded] = useState(() => (preload ? router.load().catch(() => undefined) : undefined));
 	useRouteHead(router, shownRef);

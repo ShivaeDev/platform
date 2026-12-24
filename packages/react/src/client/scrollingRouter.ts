@@ -1,4 +1,5 @@
-import type { AnyRouter } from "@tanstack/react-router";
+import type { AnyRoute, AnyRouter } from "@tanstack/react-router";
+import { type SessionRouterOptions, sessionRouter } from "#client/sessionRouter.ts";
 
 function scrolls(element: Element) {
 	return /auto|scroll/u.test(getComputedStyle(element).overflowY);
@@ -14,9 +15,7 @@ function namedPageBox(): Element | null {
 	return box;
 }
 
-// The window starts every page at its top by itself. A box of the shell that the pages scroll in stands from page to page, and would keep how
-// far down the last one was. A step within one page, such as a search in its address, leaves the box where it is.
-export function startsPagesAtTheTop(router: AnyRouter): void {
+function startsPagesAtTheTop(router: AnyRouter): void {
 	let moved = false;
 	router.subscribe("onBeforeLoad", ({ pathChanged }) => {
 		moved = pathChanged;
@@ -26,4 +25,12 @@ export function startsPagesAtTheTop(router: AnyRouter): void {
 		return moved ? box : null;
 	}
 	router.update({ ...router.options, scrollToTopSelectors: [boxToReset] });
+}
+
+// The router of the open app. Each page opens at its top, and going back finds the place somebody left, in the window and in a box of the shell that
+// the pages scroll in. A page that the build renders has no such router: it would get a script that the app does not expect there.
+export function scrollingRouter(options: SessionRouterOptions<AnyRoute>): ReturnType<typeof sessionRouter> {
+	const router = sessionRouter({ ...options, scrollRestoration: true });
+	startsPagesAtTheTop(router);
+	return router;
 }
