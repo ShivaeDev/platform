@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.71.0 - 2026-12-24
+
+### Added
+
+- Serve the pictures, the previews of invitations, `/sitemap.xml` and `/robots.txt`, all with the app's address from `PUBLIC_URL`, which a build no longer needs.
+- a browser's error report may carry an `id`, which the log keeps as the request id.
+
 ## 0.70.0 - 2026-12-24
 
 ### Added

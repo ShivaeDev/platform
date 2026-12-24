@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.0 - 2026-12-24
+
+### Added
+
+- Draw a picture for every prerendered page, from its title and description with the app's name, icon, colors and font, and write the canonical address and the preview tags that go with it.
+- Write `sitemap.xml` and `robots.txt` from the prerendered pages.
+- an app that has `@shivaedev/feedback` gets the styles of its dialog and inbox.
+
+### Breaking
+
+- Need the `@shivaedev/server` of the same release, which completes the addresses in the pages. An app that wrote its own `robots.txt` or `sitemap.xml` into `public/` deletes it.
+
 ## 0.28.8 - 2026-12-24
 
 ### Changed

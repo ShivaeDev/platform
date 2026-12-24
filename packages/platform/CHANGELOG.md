@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.87.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/admin` from 0.45.0 to 0.46.0.
+- Update `@shivaedev/calendar` from 0.1.0 to 0.1.1.
+- Update `@shivaedev/contract` from 0.76.0 to 0.77.0.
+- Update `@shivaedev/discord` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/email` from 0.16.1 to 0.16.2.
+- Update `@shivaedev/errors` from 0.24.0 to 0.25.0.
+- Update `@shivaedev/feedback` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/form` from 0.27.0 to 0.27.1.
+- Update `@shivaedev/github` from 0.32.1 to 0.32.2.
+- Update `@shivaedev/http` from 0.22.0 to 0.22.1.
+- Update `@shivaedev/identity` from 0.67.0 to 0.67.1.
+- Update `@shivaedev/jobs` from 0.62.5 to 0.62.6.
+- Update `@shivaedev/mcp` from 0.20.2 to 0.20.3.
+- Update `@shivaedev/native` from 0.15.9 to 0.15.10.
+- Update `@shivaedev/push` from 0.2.8 to 0.2.9.
+- Update `@shivaedev/rate-limit` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/react` from 0.88.1 to 0.89.0.
+- Update `@shivaedev/server` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/sql` from 0.70.0 to 0.70.1.
+- Update `@shivaedev/webhooks` from 0.17.6 to 0.17.7.
+
+### Breaking
+
+- `@shivaedev/react`: Remove `image` from `prerenderPages`. Delete it, and each page gets a picture of its own; for a picture you already have, give the route an `og:image` with its whole address.
+
 ## 0.86.1 - 2026-12-24
 
 ### Changed

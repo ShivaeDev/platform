@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 - 2026-12-24
+
+### Added
+
+- `InternalServerError` carries the `requestId` under which the server logged the failure.
+
 ## 0.24.0 - 2026-12-23
 
 ### Breaking
