@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.4 - 2026-12-24
+
+### Changed
+
+- An install in a new app no longer ends with a list of packages whose agent skills await approval, because `shivaedev-skills` brings the skills. An existing app gets the same with `skills: { dirs: [] }` in `pnpm-workspace.yaml` and pnpm 12.30 or later.
+
 ## 0.60.3 - 2026-12-24
 
 ### Changed

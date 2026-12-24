@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.63.0 - 2026-12-24
+
+### Breaking
+
+- The `pg-boss` peer moves from 12.42.1 to 12.42.2. Install `pg-boss@12.42.2`. Its schema stays at version 49, so no migration runs.
+
 ## 0.62.9 - 2026-12-24
 
 ### Changed
