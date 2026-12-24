@@ -21,7 +21,7 @@ checkoutStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["commit", () => commitOutcome(), "rejected"],
-				["finding", () => commitErrors(), expect.stringContaining(`${EDITED.path}  Is not formatted. Run \`quality fix\`.`)],
+				["finding", () => commitErrors(), expect.stringContaining(`${EDITED.path}  Is not formatted. Run \`quality fix ${EDITED.path}\`.`)],
 			]),
 		);
 

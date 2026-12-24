@@ -8,7 +8,7 @@ export type Command =
 	| { readonly _tag: "Ci"; readonly coverage: boolean }
 	| { readonly _tag: "Setup"; readonly config: string | undefined }
 	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly rules: readonly string[]; readonly set: RunSet | undefined }
-	| { readonly _tag: "Fix"; readonly config: string | undefined }
+	| { readonly _tag: "Fix"; readonly config: string | undefined; readonly paths: readonly string[] }
 	| { readonly _tag: "BaselineMerge"; readonly base: string; readonly ours: string; readonly theirs: string }
 	| { readonly _tag: "BaselineInstallDriver" }
 	| {
@@ -41,7 +41,7 @@ function runSetOf(values: Values): RunSet | undefined {
 	return values.full === true || values.rule !== undefined ? "full" : undefined;
 }
 
-function commandFor(name: string, values: Values): Parsed {
+function commandFor(name: string, values: Values, rest: readonly string[]): Parsed {
 	const config = values.config;
 	switch (name) {
 		case "ci":
@@ -54,7 +54,7 @@ function commandFor(name: string, values: Values): Parsed {
 			}
 			return parsed({ _tag: "Lint", config, rules: values.rule ?? [], set: runSetOf(values) });
 		case "fix":
-			return parsed({ _tag: "Fix", config });
+			return parsed({ _tag: "Fix", config, paths: rest });
 		case "baseline install-driver":
 			return parsed({ _tag: "BaselineInstallDriver" });
 		case "baseline write":
@@ -94,11 +94,11 @@ export function parseCommand(args: readonly string[]): Parsed {
 			? parsed({ _tag: "BaselineMerge", base, ours, theirs })
 			: usage("baseline merge takes <ancestor> <current> <other>.");
 	}
-	const name = [command, ...rest].join(" ");
+	const name = command === "fix" ? command : [command, ...rest].join(" ");
 	if (ACCEPTS[name] === undefined) {
 		const subcommands = SUBCOMMANDS[command];
 		return usage(subcommands !== undefined && rest.length < 2 ? subcommands : `unknown command: ${name}`);
 	}
 	const problem = misplaced(name, values);
-	return problem === undefined ? commandFor(name, values) : usage(problem);
+	return problem === undefined ? commandFor(name, values, rest) : usage(problem);
 }

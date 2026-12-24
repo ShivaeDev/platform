@@ -28,7 +28,7 @@ checkoutStory.it(
 					() => runsIn("feature", "lint"),
 					expect.objectContaining({
 						outcome: "rejected",
-						stdout: expect.stringMatching(/organizeImports \(1\).*src\/total\.ts {2}Is not formatted\. Run `quality fix`\./su),
+						stdout: expect.stringMatching(/organizeImports \(1\).*src\/total\.ts {2}Is not formatted\. Run `quality fix src\/total\.ts`\./su),
 					}),
 				],
 				["fix in the worktree", () => runsIn("feature", "fix"), expect.objectContaining({ outcome: "passed" })],
