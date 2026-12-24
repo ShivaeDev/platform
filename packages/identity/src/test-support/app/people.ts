@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { passwordUser, signedInUser, signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { linkAccount } from "@shivaedev/test-kits/identity/adapters/providerAccounts.ts";
-import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
+import { sessionLogin } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import type { Host } from "#test/app/host.ts";
 import { CURRENT_PASSWORD, PASSWORD_HASH } from "#test/passwords.ts";
 
@@ -29,7 +29,7 @@ export function gitHubId(name: string) {
 export function accountOf(session: Effect.Success<ReturnType<typeof signInAgain>>): Account {
 	return {
 		cookie: session.headers.get("cookie") ?? "",
-		credential: decodeURIComponent(sessionCookie(session.cookies)?.value ?? ""),
+		credential: sessionLogin(session.cookies),
 		session: session.session.id,
 		user: { id: session.user.id, name: session.user.name },
 	};

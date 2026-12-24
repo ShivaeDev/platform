@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { sessionCookie } from "#identity/sessionCookie.ts";
+import { sessionCookie, sessionLogin } from "#identity/sessionCookie.ts";
 
 it("picks the session cookie of a host with secure cookies out of the others", () => {
 	const cookies = [
@@ -9,4 +9,8 @@ it("picks the session cookie of a host with secure cookies out of the others", (
 	];
 
 	expect(sessionCookie(cookies)).toStrictEqual({ name: "__Secure-better-auth.session_token", value: "token.signature" });
+});
+
+it("reads the login out of the cookie as the app saves it", () => {
+	expect(sessionLogin([{ name: "better-auth.session_token", value: "token.sig%2Fnature%3D" }])).toBe("token.sig/nature=");
 });

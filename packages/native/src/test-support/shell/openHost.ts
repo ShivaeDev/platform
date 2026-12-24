@@ -12,7 +12,7 @@ import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { AUTH_TEST_SECRET, passwordUser, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { sessionCookie } from "@shivaedev/test-kits/identity/sessionCookie.ts";
+import { sessionLogin } from "@shivaedev/test-kits/identity/sessionCookie.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -100,7 +100,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 		}),
 		credentialFor: Effect.fnUntraced(function* (name: string) {
 			const { cookies } = yield* signedInUser(mounted.auth, person(name));
-			return decodeURIComponent(sessionCookie(cookies)?.value ?? "");
+			return sessionLogin(cookies);
 		}),
 		emailOf: (name: string) => person(name).email,
 		notifiedPhones: (name: string) =>

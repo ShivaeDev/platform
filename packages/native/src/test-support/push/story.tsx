@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
+import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
@@ -23,13 +24,6 @@ interface PushStory {
 	host?: FakeHost;
 	phone?: InstalledPhone;
 	push: ReturnType<typeof fakePush>;
-}
-
-function phoneOf({ phone }: PushStory) {
-	if (phone === undefined) {
-		throw new Error("No phone holds the app; give the story an installed trait");
-	}
-	return phone;
 }
 
 function driver({ phone }: PushStory, tell: (line: string) => void) {

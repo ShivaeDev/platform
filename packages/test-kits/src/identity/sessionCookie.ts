@@ -9,3 +9,8 @@ export function sessionCookie<TCookie extends { readonly name: string }>(cookies
 	}
 	return undefined;
 }
+
+// The login that a phone's app saves for a session. The cookie holds it URL-encoded.
+export function sessionLogin(cookies: Iterable<{ readonly name: string; readonly value: string }>) {
+	return decodeURIComponent(sessionCookie(cookies)?.value ?? "");
+}
