@@ -4,8 +4,8 @@ import { runSet } from "#cli/runSet.ts";
 import { evaluate, passes } from "#engine/evaluate.ts";
 import { openSession, type RunSet } from "#engine/session.ts";
 import { GateFailed, setupFailure } from "#failure.ts";
+import { reportContext } from "#report/context.ts";
 import { render } from "#report/render.ts";
-import { reportContext } from "#report/reportContext.ts";
 import { runSetLine } from "#report/runSetLine.ts";
 
 export const lint = Effect.fn("Cli.lint")(

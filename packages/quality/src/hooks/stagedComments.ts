@@ -1,9 +1,9 @@
 import { Effect, Path } from "effect";
 import type { ResolvedConfig } from "#config/load.ts";
 import { runRule } from "#engine/runRule.ts";
+import { isSource } from "#inventory/isSource.ts";
 import { linesOf } from "#inventory/linesOf.ts";
 import { ownedPaths, withoutOwned } from "#inventory/ownedPaths.ts";
-import { isSource } from "#inventory/sourceExtensions.ts";
 import { trackedPaths } from "#inventory/trackedPaths.ts";
 import { manifestReader } from "#manifestReader.ts";
 

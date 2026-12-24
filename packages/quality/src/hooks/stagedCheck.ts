@@ -10,8 +10,8 @@ import { setupFailure } from "#failure.ts";
 import { gitOrFail } from "#git/command.ts";
 import { stagedComments } from "#hooks/stagedComments.ts";
 import { withStagedContent } from "#hooks/withStagedContent.ts";
+import { reportContext } from "#report/context.ts";
 import { renderFindings } from "#report/render.ts";
-import { reportContext } from "#report/reportContext.ts";
 import { failingFindings } from "#rules/biome.ts";
 
 const BIOME = ["check", "--files-ignore-unknown=true", "--no-errors-on-unmatched"];
