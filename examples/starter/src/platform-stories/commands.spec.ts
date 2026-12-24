@@ -8,7 +8,6 @@ machine.it(
 	function* ({ runs, signsIn, workerRuns }) {
 		yield* outcomes([
 			["setup", () => runs("setup"), "Databases ready: local_<unique> and specs_<unique>\n"],
-			["migrate", () => runs("migrate"), expect.stringContaining("Migrations applied")],
 			["seed", () => runs("seed"), expect.stringContaining("Demo user ready: user@demo.test")],
 			["start", () => signsIn("user@demo.test", "local-demo-password"), { exitCode: 0, role: "user" }],
 			["worker", () => workerRuns(), { exitCode: 0 }],
@@ -16,6 +15,10 @@ machine.it(
 	},
 	60_000,
 );
+
+machine.it("the seed refuses a database on another machine before anything connects to it", [], function* ({ seedsElsewhere }) {
+	expect(yield* seedsElsewhere("db.example.com")).toContain("Demo seeding requires a local PostgreSQL database URL");
+});
 
 machine.it("a setting of the shell wins over the same one in .env.local", [], function* ({ preparesOtherDatabase }) {
 	expect(yield* preparesOtherDatabase()).toBe("Databases ready: other_<unique> and specs_<unique>\n");

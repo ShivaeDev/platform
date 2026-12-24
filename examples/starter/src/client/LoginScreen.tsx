@@ -106,7 +106,6 @@ function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLab
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
 			<h1 className="text-3xl font-semibold">{title}</h1>
-			<p className="text-muted-foreground">Sign in to your app.</p>
 			<form className="space-y-4" onSubmit={onSubmit}>
 				{children}
 				<Button className="w-full" disabled={saving} type="submit">

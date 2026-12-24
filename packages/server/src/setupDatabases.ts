@@ -20,7 +20,7 @@ const setup = Command.make(
 		if (options.fresh) {
 			yield* Console.log(`Emptying the development database ${development}`);
 			yield* emptyDatabase(config.DATABASE_URL);
-			yield* Console.log(`${development} is empty. Run pnpm migrate and then pnpm db:seed to bring the demo data back.`);
+			yield* Console.log(`${development} is empty. Run pnpm db:seed to bring the demo data back.`);
 		}
 		yield* Console.log(`Databases ready: ${development} and ${tests}`);
 	}),
