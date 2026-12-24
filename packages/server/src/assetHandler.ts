@@ -6,12 +6,12 @@ import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
 import { builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
 
 // A chat that draws the preview of a link accepts anything, and Effect gives the app's page only to a request that names HTML. A program that looks for one of these files or calls the API must still learn that it is not there.
-function askingForPage(request: HttpServerRequest.HttpServerRequest): HttpServerRequest.HttpServerRequest {
+const askingForPage = Effect.map(HttpServerRequest.HttpServerRequest, (request) => {
 	const { accept = "*/*" } = request.headers;
 	return accept.includes("*/*") && !/^\/(?:\.well-known|api)\//u.test(request.url)
 		? request.modify({ headers: Headers.set(request.headers, "accept", "text/html") })
 		: request;
-}
+});
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;
@@ -25,7 +25,7 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		const response = yield* HttpStaticServer.make({ root: options.root, spa: true }).pipe(
 			Effect.mapError((cause) => new HttpServerError.HttpServerError({ reason: new HttpServerError.InternalError({ cause, request }) })),
 			Effect.flatten,
-			Effect.provideService(HttpServerRequest.HttpServerRequest, askingForPage(request)),
+			Effect.provideServiceEffect(HttpServerRequest.HttpServerRequest, askingForPage),
 			Effect.provideService(HttpPlatform.HttpPlatform, {
 				...platform,
 				fileResponse: (name, settings) => {
