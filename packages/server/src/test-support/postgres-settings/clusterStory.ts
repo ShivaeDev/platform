@@ -1,16 +1,17 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import { appBinariesInstalled, appServices } from "@shivaedev/local-postgres/test-support/appBinaries.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { clusterEngine } from "#test/postgres-settings/clusterEngine.ts";
+import { clusterPrograms } from "#test/postgres-settings/ownCluster.ts";
 import { settingWarnings } from "#test/postgres-settings/warnings.ts";
 
 export const settingsCluster = storyKit({
 	create: clusterEngine,
 	inspect: (engine) => engine.state,
-	layer: appServices,
+	layer: NodeServices.layer,
 	name: "PostgreSQL settings on a disposable cluster",
-	runIf: appBinariesInstalled,
+	runIf: clusterPrograms,
 	stages: ["configured"],
 	verbs: (engine, story) => ({
 		liveSetting: (name: string) => engine.liveSetting(name),

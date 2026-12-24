@@ -11,7 +11,6 @@ export type HostCoreOptions<TRpcs extends Rpc.Any, THandlers, THandlerError, THa
 	readonly assets?: AssetOptions;
 	readonly config?: {
 		readonly port?: number;
-		readonly socketPath?: string;
 		readonly host?: string;
 		readonly maxBodySize?: number;
 		readonly sensitiveKeys?: readonly string[];

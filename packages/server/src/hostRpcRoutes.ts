@@ -22,7 +22,6 @@ import { rpcRequestTracing } from "#rpcRequestTracing.ts";
 import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
-import { UnixSocketRequest } from "#UnixSocketRequest.ts";
 
 type BuiltRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = ReturnType<
 	typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>
@@ -84,7 +83,7 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 			};
 			const group = options.group;
 			const handler = yield* hostRpc(group, false).pipe(Effect.provideService(RpcSerialization.RpcSerialization, httpWire));
-			const guarded = Effect.flatMap(UnixSocketRequest, (unix) => (unix ? handler : localRpcGuard(handler, trustedProxy)));
+			const guarded = localRpcGuard(handler, trustedProxy);
 			const websocket = yield* hostRpc(group, true).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire));
 			yield* router.add(
 				"OPTIONS",
