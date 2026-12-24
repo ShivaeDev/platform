@@ -18,7 +18,7 @@ Server registrations satisfy `AppModule` and carry `{ migrations, module, servic
 
 `index.html` covers the time before the bundle runs. The `data-theme` on its `<html>` is the theme of a visitor who has not chosen one: `system`, `light` or `dark`. For it the build puts a script into the page's head that turns the page light or dark before the first paint, by the class `dark` that `main.css` reads. `ThemeToggle.tsx` changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
-Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The Better Auth client bridge lives in `src/client/adapters/auth.ts`. This app starts with an empty Quality baseline.
+Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. This app starts with an empty Quality baseline.
 
 ## Develop and test
 
