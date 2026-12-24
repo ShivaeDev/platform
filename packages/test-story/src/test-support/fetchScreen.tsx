@@ -32,7 +32,7 @@ export const fetchScreen = storyKit({
 				}
 			}),
 		);
-		const fetch = domFetch(url);
+		const fetch = yield* domFetch(url);
 		const view = yield* render(
 			<FetchPage answered={(name) => requests.get(name)?.answered.resolve()} controller={new AbortController()} fetch={fetch} />,
 		);

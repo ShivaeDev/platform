@@ -69,6 +69,7 @@
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
+		"@shivaedev/photos": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@types/node": "catalog:",
 		"better-auth": "catalog:",
@@ -96,6 +97,7 @@
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
+		"@shivaedev/photos": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*",
@@ -135,6 +137,9 @@
 			"optional": true
 		},
 		"@shivaedev/native": {
+			"optional": true
+		},
+		"@shivaedev/photos": {
 			"optional": true
 		}
 	},

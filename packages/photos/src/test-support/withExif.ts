@@ -1,8 +1,6 @@
 import { Result } from "effect";
 import * as Base64 from "effect/encoding/Base64";
-
-const GRADIENT_JPEG =
-	"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCABQADwDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAIDBf/EABUQAQEAAAAAAAAAAAAAAAAAAAAR/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAEDBP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AOrCLhHQxRCLhARCLhARCLhAXCLhEEQi4QEQi4QEQi4QFwi4RFRCLhARCLhARCLhAXCNIRFZwjSEBnCNIQGcI0hAXCLhEEQi4QEQi4QEQi4QH//Z";
+import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 
 const GPS_INFO_TAG = [0x88, 0x25];
 
@@ -70,8 +68,6 @@ function exifSegment(orientation: number) {
 	return [0xff, 0xe1, length >> 8, length & 0xff, ...payload];
 }
 
-export const GRADIENT_BYTES = Uint8Array.from(Result.getOrThrow(Base64.decode(GRADIENT_JPEG)));
-
 // A progressive JPEG from cjpeg (-progressive -restart 1): ten scans, with restart markers and stuffed 0xFF bytes and no metadata.
 export const PROGRESSIVE_BYTES = Result.getOrThrow(
 	Base64.decode(
@@ -84,7 +80,7 @@ export function withExif(image: Uint8Array, orientation = 1, at = 2) {
 }
 
 export function gradientWithExif(orientation = 1) {
-	return withExif(GRADIENT_BYTES, orientation);
+	return withExif(samplePhoto, orientation);
 }
 
 export function withApp(image: Uint8Array, marker: number, header: string, body: readonly number[]) {

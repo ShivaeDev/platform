@@ -1,28 +1,17 @@
-import * as Effect from "effect/Effect";
-
-function target(input: Parameters<typeof globalThis.fetch>[0]) {
-	return input instanceof Request ? new URL(input.url) : new URL(input, window.location.href);
+// Server work and other people of a DOM story share the page's global fetch. A page asks its own origin and can never name its cookies itself.
+function fromPage(input: string | URL | Request, init: RequestInit | undefined, origin: string) {
+	const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+	return new URL(input instanceof Request ? input.url : input).origin === origin && !headers.has("cookie");
 }
 
-export function pageFetch(url: string, pending: (busy: boolean) => Effect.Effect<void>) {
-	const fetch = globalThis.fetch;
+export function pageFetch(url: string, page: typeof globalThis.fetch) {
+	const { fetch } = globalThis;
 	const previousUrl = window.location.href;
+	const { origin } = new URL(url);
 	window.location.href = url;
-	let active = 0;
 	globalThis.fetch = async (input, init) => {
-		const resolved = typeof input === "string" ? new URL(input, window.location.href) : input;
-		// Server work in a DOM story shares this global fetch, so only requests to the page's own origin are the page's work.
-		if (target(input).origin !== window.location.origin) {
-			return fetch(resolved, init);
-		}
-		active += 1;
-		Effect.runSync(pending(true));
-		try {
-			return await fetch(resolved, init);
-		} finally {
-			active -= 1;
-			Effect.runSync(pending(active > 0));
-		}
+		const address = typeof input === "string" ? new URL(input, window.location.href).href : input;
+		return await (fromPage(address, init, origin) ? page : fetch)(address, init);
 	};
 	return () => {
 		globalThis.fetch = fetch;

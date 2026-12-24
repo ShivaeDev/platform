@@ -2619,6 +2619,9 @@ importers:
       '@shivaedev/native':
         specifier: workspace:*
         version: link:../native
+      '@shivaedev/photos':
+        specifier: workspace:*
+        version: link:../photos
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

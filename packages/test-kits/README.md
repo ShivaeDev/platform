@@ -24,6 +24,7 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 | Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)                         |
 | The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                           |
 | A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)               |
+| Somebody who chooses a photo, or has sent one                                    | [Photos](#photos)                                                                                                     |
 | Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                               |
 | A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)                         |
 | A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)                      |
@@ -66,6 +67,18 @@ yield* startedHost(webHost(app, web), { behindProxy: true, env: { TRUSTED_PROXY:
 ## Email delivery
 
 `inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what the real email worker sends. Provide its `mailerLayer` to that worker. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message and fails with `MissingEmailLink` when there is none.
+
+## Photos
+
+For an app with [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme):
+
+```ts
+const picker = yield* photoPicker; // in create
+yield* picker.chooses([samplePhoto], "Add photos"); // on the page, by the field's label
+const photoId = yield* sentPhoto(alice); // sent already, to put into a command
+```
+
+They come from `picker.ts`, `sample.ts` and `sent.ts` in `@shivaedev/test-kits/photos/`. The host gets the bytes that were chosen, so a story can tell two photos apart, and an empty `Uint8Array` is a file that the browser cannot read. A photo that the host refuses fails with `PhotoNotStored` and its `status`.
 
 ## Encrypted columns
 
