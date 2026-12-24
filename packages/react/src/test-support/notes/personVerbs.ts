@@ -91,6 +91,8 @@ export function personVerbs(world: World, person: Person) {
 		look: () => Effect.sync(pageLook),
 		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
+		movesAwayFrom: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.blur())),
+		movesTo: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.focus())),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),

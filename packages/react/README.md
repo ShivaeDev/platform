@@ -92,7 +92,7 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 }
 ```
 
-- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
+- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
