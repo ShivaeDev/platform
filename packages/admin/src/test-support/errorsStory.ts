@@ -55,6 +55,11 @@ const asks = Effect.fnUntraced(function* (engine: Engine, operation: "due" | "pr
 	return yield* engine.recordedOnce(Effect.exit<unknown, unknown, never>(rpc[`invoices.${operation}`]({ customer: "Miller" })));
 }, Effect.scoped);
 
+const asksForReminder = Effect.fnUntraced(function* (engine: Engine, creditIsUsedUp: boolean) {
+	const rpc = yield* (yield* engine.visit("Bob")).rpc(Invoices);
+	yield* engine.recordedOnce(rpc["invoices.remind"]({ creditIsUsedUp }));
+}, Effect.scoped);
+
 const strangerReports = Effect.fnUntraced(function* (engine: Engine, message: string) {
 	const browser = yield* httpVisitor(engine.url);
 	yield* engine.recordedOnce(
@@ -85,6 +90,10 @@ function errorsKit(name: string, sendsMail: boolean) {
 		runIf: testDatabase,
 		stages: [],
 		verbs: (engine, story) => ({
+			asksForReminder: (assistant: "has no credit left" | "is overloaded") => {
+				story.tell(`Bob asks for a reminder, and the assistant ${assistant}`);
+				return asksForReminder(engine, assistant === "has no credit left");
+			},
 			asksWhenDue: () => {
 				story.tell("Bob asks when an invoice is due, and the answer holds a date that is none");
 				return asks(engine, "due");
@@ -105,9 +114,9 @@ function errorsKit(name: string, sendsMail: boolean) {
 				return strangerReports(engine, message);
 			},
 			text: () => Effect.sync(() => pageOf(engine).container.textContent),
-			timePasses: (minutes: number) => {
-				story.tell(`${minutes} minutes pass`);
-				return engine.testing.timePasses(`${minutes} minutes`);
+			timePasses: (minutes: number, unit: "days" | "minutes" = "minutes") => {
+				story.tell(`${minutes} ${unit} pass`);
+				return engine.testing.timePasses(`${minutes} ${unit}`);
 			},
 			untilUpToDate: () => pageOf(engine).driver.sync(),
 		}),

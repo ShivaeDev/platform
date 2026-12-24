@@ -1,5 +1,5 @@
 import { DateTime, Deferred, type Duration, Effect, Fiber, Predicate, Queue } from "effect";
-import type { McpClient } from "effect/ai";
+import { type McpClient, McpProtocol } from "effect/ai";
 import { TestClock } from "effect/testing";
 import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -18,7 +18,8 @@ import { Roles } from "#test/tools.ts";
 
 const OLD_PASSWORD = "the-old-password";
 
-type Device = Member | "Alice's desktop app" | "Alice's old token" | "Alice's tablet";
+type Codex = "Ada's Codex" | "Alice's Codex";
+type Device = Codex | Member | "Alice's desktop app" | "Alice's old token" | "Alice's tablet";
 type ForgedToken = "altered" | "for the grant of her tablet" | "made of three random parts" | "of one random word" | "signed by a stranger";
 type BadToken = keyof typeof BAD_TOKENS | ForgedToken;
 
@@ -48,7 +49,8 @@ function bearer(token: string, scheme = "Bearer") {
 
 const connects = Effect.fnUntraced(function* (engine: Engine, device: Device) {
 	const { token } = held(engine.signedIn, device);
-	engine.clients.set(device, yield* connect(`${engine.baseUrl}/mcp`, bearer(token)));
+	const protocol = device.endsWith("Codex") ? McpProtocol.v2025_06_18 : McpProtocol.v2026_07_28;
+	engine.clients.set(device, yield* connect(`${engine.baseUrl}/mcp`, bearer(token), protocol));
 });
 
 const signsIn = Effect.fnUntraced(function* (engine: Engine, person: Member, device: Device = person, kind?: ClientKind) {
@@ -175,6 +177,10 @@ function appStory(address: Address) {
 				engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
 				yield* connects(engine, "Alice");
 			}),
+			deploys: () => {
+				story.tell("a new version of the app takes over");
+				return engine.deploys;
+			},
 			disconnects: Effect.fnUntraced(function* (person: Member, device: Device = person) {
 				story.tell(`${person} disconnects ${device === person ? "Claude" : `the client of ${device}`}`);
 				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
@@ -218,6 +224,10 @@ function appStory(address: Address) {
 					await engine.auth.api.requestPasswordReset({ body: { email: `${person.toLowerCase()}@app.test` } });
 					await engine.auth.api.resetPassword({ body: { newPassword: "a-new-password", token: engine.resetTokens.get(person) ?? "" } });
 				});
+			},
+			startsNewSession: (device: Device) => {
+				story.tell(`${device} starts a new session with the token it has`);
+				return connects(engine, device);
 			},
 			startsReading: Effect.fnUntraced(function* (person: Member) {
 				story.tell(`${person} asks for the file, which takes long`);

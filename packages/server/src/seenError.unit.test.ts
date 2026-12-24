@@ -16,9 +16,13 @@ it("numbers, uuids and hashes make no kind of their own, and the text keeps them
 	expect(first.kind).not.toBe(lineOf("Order 17 of # failed at #", new TypeError("a")).kind);
 });
 
-it("a signed-in person's browser errors differ by their message, a stranger's never do", () => {
-	const page = { "browser.kind": "error" };
+it("a signed-in person's browser errors differ by their page and message, a stranger's never do", () => {
+	const page = { "browser.kind": "error", "url.full": "https://app.test/notes/:id?search=soup" };
+	const other = { "url.full": "https://app.test/settings" };
 	const person = { ...page, "user.id": "ada" };
 	expect(lineOf("Browser error", new Error("a"), person).kind).not.toBe(lineOf("Browser error", new Error("b"), person).kind);
-	expect(lineOf("Browser error", new Error("a"), page).kind).toBe(lineOf("Browser error", new Error("b"), page).kind);
+	expect(lineOf("Browser error", new Error("a"), person).place).toBe("/notes/:id");
+	expect(lineOf("Browser error", new Error("a"), person).kind).not.toBe(lineOf("Browser error", new Error("a"), { ...person, ...other }).kind);
+	expect(lineOf("Browser error", new Error("a"), page).kind).toBe(lineOf("Browser error", new Error("b"), { ...page, ...other }).kind);
+	expect(lineOf("Browser error", new Error("a"), page).place).toBeNull();
 });

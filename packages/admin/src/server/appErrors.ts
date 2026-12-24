@@ -25,13 +25,15 @@ const Unmailed = Schema.Struct({ id: Id, place, what });
 export const recordError = Effect.fn("AppErrors.recordError")(function* (error: RepeatedError) {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`delete from app_errors where last_at < ${error.at}::timestamptz - interval '30 days'`;
+	const returned = yield* sql`update app_errors set mailed = false
+		where kind = ${error.kind} and mailed and last_at < ${error.at}::timestamptz - interval '7 days' returning id`;
 	const [stored] = yield* sql`insert into app_errors (kind, what, place, reason, request_id, times, first_at, last_at)
 		values (${error.kind}, ${error.what}, ${error.place}, ${error.reason}, ${error.requestId}, ${error.times}, ${error.firstAt}, ${error.at})
 		on conflict (kind) do update set reason = excluded.reason, request_id = excluded.request_id,
 			times = app_errors.times + excluded.times, last_at = greatest(app_errors.last_at, excluded.last_at)
 		returning times`;
 	yield* invalidateOnCommit([errorKeys.list]);
-	return { isNew: stored?.times === error.times };
+	return { isNews: returned.length > 0 || stored?.times === error.times };
 }, transact());
 
 // The error's row, from the request or the browser report in which it happened last.

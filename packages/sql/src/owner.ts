@@ -4,11 +4,18 @@ import { OwnerFieldError } from "#repositoryCollection.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
 
 const OWNER = "@shivaedev/sql/owner";
+const DEVICE = "@shivaedev/sql/ownerDevice";
+
+export interface OwnerOptions {
+	// The row stands for one of the person's devices, such as a phone that gets notifications. Identity deletes it when they get a new password.
+	readonly device?: boolean;
+}
 
 export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
 	schema: TSchema,
+	{ device = false }: OwnerOptions = {},
 ): TSchema["Rebuild"] {
-	return schema.annotate({ [OWNER]: true });
+	return schema.annotate({ [DEVICE]: device, [OWNER]: true });
 }
 
 // The model's one owner field, or undefined when it has none.
@@ -28,5 +35,5 @@ export const declaredOwner = Effect.fnUntraced(function* (table: string, fields:
 	if (isEncrypted(fieldSchema)) {
 		return yield* Effect.die(new OwnerFieldError({ fields: [field], reason: "encrypted", tableName: table }));
 	}
-	return field;
+	return { device: Schema.resolveAnnotations(fieldSchema)?.[DEVICE] === true, field };
 });
