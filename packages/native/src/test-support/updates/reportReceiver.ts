@@ -1,3 +1,4 @@
+import type { Effect } from "effect";
 import { type FakeHttpRequest, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 
 const ERRORS = "/_platform/errors";
@@ -14,4 +15,13 @@ export function reportReceiver(takes: () => boolean) {
 			report: { method: "POST", path: ERRORS, reply: (request) => ({ headers: cors(request), status: takes() ? 202 : 401 }) },
 		},
 	});
+}
+
+export function reportsTo(host: Effect.Success<ReturnType<typeof reportReceiver>> | undefined): readonly string[] {
+	return (host?.requests ?? [])
+		.filter(({ method }) => method === "POST")
+		.map(({ body }) => {
+			const report: { readonly message: string } = JSON.parse(body.toString());
+			return report.message;
+		});
 }

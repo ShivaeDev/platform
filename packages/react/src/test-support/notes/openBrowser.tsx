@@ -61,13 +61,14 @@ const openTab = Effect.fnUntraced(function* (
 	});
 	const factory = yield* storyRuntime;
 	const connected = yield* SubscriptionRef.make(false);
+	const failed = yield* SubscriptionRef.make(false);
 	factory.addGlobalLayer(
 		Layer.succeed(RpcClient.ConnectionHooks, {
 			onConnect: Effect.suspend(() => {
 				connection.made += 1;
 				return SubscriptionRef.set(connected, true);
 			}),
-			onDisconnect: SubscriptionRef.set(connected, false),
+			onDisconnect: Effect.andThen(SubscriptionRef.set(connected, false), SubscriptionRef.set(failed, true)),
 		}),
 	);
 	factory.addGlobalLayer(host.spans.layer);
@@ -93,8 +94,9 @@ const openTab = Effect.fnUntraced(function* (
 	submitsForms(view.container, () => {
 		connection.reloads = true;
 	});
-	const driver = screenDriver({
-		act: reactAct,
+	const page = { act: reactAct, root: view.container, tell };
+	const screen = {
+		...page,
 		activity: stored.whileBusy(work.activity),
 		pending: () => {
 			const { registry } = view;
@@ -112,27 +114,23 @@ const openTab = Effect.fnUntraced(function* (
 					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting))
 			);
 		},
-		root: view.container,
 		sync: work.sync,
-		tell,
 		transport,
-	});
+	};
+	const driver = screenDriver(screen);
 	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
-	yield* driver.settle({ timeoutMs: 10_000 });
+	yield* (connection.lost ? screenDriver({ ...screen, clock }) : driver).settle({ timeoutMs: 10_000 });
+	if (connection.lost && (yield* work.connectionStatus) !== "live") {
+		yield* screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(failed), (done) => !done) }).settle();
+	}
 	// The client says that it reconnects only once it has done so for a while, so the clock moves on, but not before the socket has gone or come.
 	function becomes(status: ConnectionStatus) {
-		const page = { act: reactAct, root: view.container, tell };
 		const wire = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => up !== (status === "live")) });
 		const client = screenDriver({ ...page, clock, pending: work.isNot(status) });
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
 	const reconnects = Effect.suspend(() => {
-		const wire = screenDriver({
-			act: reactAct,
-			pending: Stream.map(SubscriptionRef.changes(connected), (up) => !(up && connection.made > 1)),
-			root: view.container,
-			tell,
-		});
+		const wire = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => !(up && connection.made > 1)) });
 		return Effect.andThen(wire.settle(), becomes("live"));
 	});
 	return {

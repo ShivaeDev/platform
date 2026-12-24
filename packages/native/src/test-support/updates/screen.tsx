@@ -2,9 +2,8 @@ import { Effect, Fiber, type Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { flushSync } from "react-dom";
 import { startClient } from "@shivaedev/react/client/start.ts";
-import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
+import { type FakeUpdatesOptions, fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
-import type { BrokenPlugin } from "@shivaedev/test-kits/native/brokenCall.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { updates } from "#client/parts/updates.ts";
@@ -27,8 +26,8 @@ const notesApp = defineNativeApp({
 
 type Updates = Effect.Success<ReturnType<typeof newUpdates>>;
 
-export function newUpdates(build: number, broken?: BrokenPlugin) {
-	return fakeUpdates({ app: notesApp, broken, build });
+export function newUpdates(options: Pick<FakeUpdatesOptions<"updates">, "broken" | "build" | "public">) {
+	return fakeUpdates({ app: notesApp, ...options });
 }
 
 export type Host = Effect.Success<ReturnType<typeof reportReceiver>>;

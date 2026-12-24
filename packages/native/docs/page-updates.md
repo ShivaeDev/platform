@@ -28,7 +28,7 @@ With the `updates` part, an installed app takes a newer page from your host: the
    pnpm build && pnpm exec shivaedev-native updates build
    ```
 
-   Without the key it writes no update and says so, so a preview needs none.
+   Without the key it writes no update and says so, so a preview needs none. A host at the app's `origin` that starts without an update logs an error.
 
 5. Serve it. `nativeUpdates` reads `dist-updates/` in the folder where the host starts:
 
@@ -46,7 +46,7 @@ A new page starts by itself at the next start of the app. Before that, [the noti
 
 Restart waits while a command has no answer yet.
 
-When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store.
+When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store. On an iPhone, as long as the App Store does not have the app, it says "A new version is in TestFlight." and opens TestFlight.
 
 ## When to raise `minimumBuild`
 
@@ -56,7 +56,9 @@ A page that calls a plugin the installed app does not have breaks on every phone
 2. Release that store build.
 3. Deploy the site.
 
-Phones with an older build keep their page, and the notice sends people to the store.
+Phones with an older build keep their page, and the notice sends people to the store or to TestFlight.
+
+Overview in the [admin area](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) lists the builds and pages that phones have. Look there before you stop supporting an old build, and after a deploy to see that phones took the new page. A phone is counted each time the app starts or comes back, and nobody is named.
 
 You do not raise it for a new major version of Capacitor. The page names the Capacitor it was built with, and an app with an older one keeps its page and sends people to the store. **Release the store build before you deploy such a page.** Otherwise people are sent to a store that has nothing new for them.
 

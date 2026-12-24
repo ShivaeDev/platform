@@ -31,13 +31,13 @@ function rowsOf(uses: readonly Use[]): Row[] {
 export const recordUsage = Effect.fn("Usage.recordUsage")(function* (uses: readonly Use[]) {
 	const sql = yield* SqlClient.SqlClient;
 	const holders = yield* (yield* UserDirectory).accountHolders(new Set(uses.map(({ personId }) => personId)));
-	// Guests and people who just deleted their account are nobody here: what the app counted itself stays, without a person behind it.
+	// Guests and people who just deleted their account are nobody here: what the app counted itself stays, without a person behind it, as a phone does.
 	const rows = rowsOf(
 		uses.flatMap((use) => {
 			if (holders.has(use.personId)) {
 				return [use];
 			}
-			return use.kind === "number" ? [{ ...use, personId: "" }] : [];
+			return use.kind === "operation" ? [] : [{ ...use, personId: "" }];
 		}),
 	);
 	if (!Arr.isArrayNonEmpty(rows)) {

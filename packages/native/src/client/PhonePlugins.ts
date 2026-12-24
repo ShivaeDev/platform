@@ -7,21 +7,27 @@ import { NATIVE_PAGE } from "#nativePage.ts";
 
 // The generated projects hold this plugin themselves. Only Android has to be shown the page's color, because WebKit follows the page, and
 // only an iPhone has to say its own safe area, because iOS adds its tab bar to what the page reads, and to give its tab bar the page's theme.
-// Only Android has to watch the tabs, because its tab bar's plugin tells of a tap on the selected one only on an iPhone.
+// Only Android has to open the share sheet, because its WebView has no navigator.share, and to watch the tabs, because its tab bar's plugin tells of a tap on the selected one only on an iPhone.
 export interface NativePage {
 	readonly addListener: (event: "selectedTabTap", listener: (tap: { readonly index: number }) => void) => Promise<PluginListenerHandle>;
 	readonly safeArea: () => Promise<{ readonly bottom: number }>;
+	readonly share: (what: { readonly text: string; readonly title: string | undefined }) => Promise<void>;
 	readonly show: (page: { readonly background: string; readonly dark: boolean }) => Promise<void>;
 	readonly tabBarTheme: (page: { readonly dark: boolean }) => Promise<void>;
 	readonly watchTabs: () => Promise<void>;
 }
 
+interface PluginHeader {
+	readonly methods: readonly { readonly name: string }[];
+	readonly name: string;
+}
+
 export interface PhonePlugins {
-	readonly app: Pick<AppPlugin, "addListener" | "getLaunchUrl" | "minimizeApp">;
+	readonly app: Pick<AppPlugin, "addListener" | "getInfo" | "getLaunchUrl" | "minimizeApp">;
 	readonly bars: Pick<typeof SystemBars, "setStyle">;
 	readonly history: PageHistory;
 	readonly page: NativePage;
-	readonly platform: Pick<CapacitorGlobal, "getPlatform" | "isNativePlatform">;
+	readonly platform: Pick<CapacitorGlobal, "getPlatform" | "isNativePlatform"> & { readonly PluginHeaders?: readonly PluginHeader[] };
 	readonly storage: Pick<SecureStoragePlugin, "get" | "remove" | "set">;
 }
 

@@ -23,6 +23,7 @@ const KEY_FILE = "keys/update.pem";
 
 interface Published {
 	app: NativeApp;
+	counted: readonly string[];
 	// Holds the application in `notes` and the private key beside it.
 	readonly folder: string;
 	host: string | undefined;
@@ -85,7 +86,7 @@ export const publishedUpdates = storyKit({
 	*create() {
 		const fs = yield* FileSystem.FileSystem;
 		const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-updates-" }));
-		const engine: Published = { app: notes.app, folder, host: undefined, key: undefined, release: undefined };
+		const engine: Published = { app: notes.app, counted: [], folder, host: undefined, key: undefined, release: undefined };
 		yield* putStandInVite(rootOf(engine));
 		yield* writeNotesApp(rootOf(engine), notes.app);
 		yield* runCommand("git", ["init", "--quiet"], { cwd: rootOf(engine), extendEnv: true });
@@ -153,11 +154,14 @@ export const publishedUpdates = storyKit({
 			yield* buildSite(engine, key);
 			return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key, "PATH": yield* nodeAlone() });
 		}),
-		hostStarts: Effect.fn("NativeStory.hostStarts")(function* () {
-			story.tell("the host starts with what the build left");
+		hostStarts: Effect.fn("NativeStory.hostStarts")(function* (publicUrl?: string) {
+			story.tell(`the host starts with what the build left${publicUrl === undefined ? "" : `, at ${publicUrl}`}`);
 			const parts = engine.app.parts?.updates;
 			const app = parts === undefined ? defineNativeApp(notes.app) : defineNativeApp({ ...notes.app, parts: { updates: parts } });
-			engine.host = yield* startHost(app, `${rootOf(engine)}/dist-updates`);
+			const { counted, errors, url } = yield* startHost(app, `${rootOf(engine)}/dist-updates`, publicUrl);
+			engine.counted = counted;
+			engine.host = url;
+			return errors;
 		}),
 		lastReleaseMovesAhead: Effect.fn("NativeStory.lastReleaseMovesAhead")(function* (seconds: number) {
 			story.tell(`the last release says it was built ${seconds} seconds after this computer's time`);
@@ -176,6 +180,12 @@ export const publishedUpdates = storyKit({
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);
 			return makeKeys(engine, file);
 		},
+		phonesAsk: Effect.fn("NativeStory.phonesAsk")(function* (...questions: readonly string[]) {
+			story.tell(`phones ask the host with ${questions.join(" and ")}`);
+			const host = yield* hostOf(engine);
+			yield* Effect.forEach(questions, (question) => Effect.promise(() => fetch(`${host}${FEED_PATH}?${question}`)));
+			return engine.counted;
+		}),
 		publishedFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist-updates"))),
 		status: Effect.fn("NativeStory.status")(function* (path: string) {
 			story.tell(`somebody asks the host for ${path}`);
