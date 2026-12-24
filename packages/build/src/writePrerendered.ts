@@ -13,7 +13,7 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		Effect.mapError(
 			(error) =>
 				new BuildFailure({
-					message: `src/client/prerender.ts: \`render\` must resolve to prerenderPages' pages, { path, head, body }[]: ${error.message}`,
+					message: `src/client/prerender.ts: \`render\` must resolve to prerenderPages' pages, { path, kind, head, body }[]: ${error.message}`,
 				}),
 		),
 	);
@@ -31,10 +31,10 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 			return yield* Effect.fromResult(prerenderedDocument(template, page, picture)).pipe(Effect.mapError((message) => new BuildFailure({ message })));
 		}),
 	);
-	const marketing = documents.filter((_document, index) => pages[index]?.body !== undefined);
+	const marketing = documents.filter((_document, index) => pages[index]?.kind === "marketing");
 	const files = [
-		...documents.map(({ file, html, path: address }) => ({ file, path: address, text: html })),
-		...searchFiles(marketing.map((page) => page.path)),
+		...documents.map(({ file, html, path: address, visitors }) => ({ file, path: address, text: html, visitors })),
+		...searchFiles(marketing.map((page) => page.path)).map((file) => ({ ...file, visitors: false })),
 	];
 	yield* Effect.forEach(files, (document) =>
 		Effect.gen(function* () {

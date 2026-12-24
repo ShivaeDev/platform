@@ -60,6 +60,25 @@ export const websiteVariants = {
 			staticData: { invitation: true, signedIn: true },
 		}),
 	]),
+	"an invitation and the pages for visitors": site((root) => {
+		const visitors = createRoute({ getParentRoute: () => root, id: "visitors", staticData: { signedOut: true } });
+		const door = { component: () => <h1>Sign up</h1>, getParentRoute: () => visitors };
+		return [
+			visitors.addChildren([
+				createRoute({ ...door, head: () => ({ meta: [{ title: "Join us" }] }), path: "/sign-up" }),
+				createRoute({ ...door, path: "/recover" }),
+				createRoute({ ...door, path: "/recover/$token" }),
+				createRoute({ ...door, loader: () => 42, path: "/plans" }),
+			]),
+			createRoute({
+				component: Plain,
+				getParentRoute: () => root,
+				head: () => ({ meta: [{ title: "You are invited" }] }),
+				path: "/join/$code",
+				staticData: { invitation: true, signedIn: true },
+			}),
+		];
+	}),
 	"an invitation that shows its code": site((root) => [
 		createRoute({
 			component: Plain,

@@ -28,7 +28,9 @@ function onScreen(container: HTMLElement) {
 
 const documentAt = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string) {
 	const pages = yield* inServerRender(withoutDocument(prerenderPages(modules, routing)));
-	const page = pages.find((candidate) => candidate.path === path);
+	const page = pages.find((candidate) =>
+		new RegExp(`^${candidate.path.replace(/\$\w+/u, "[^/]+")}$`, "u").test(new URL(path, "http://notes.example").pathname),
+	);
 	return page === undefined ? INDEX : Result.getOrThrow(prerenderedDocument(INDEX, page)).html;
 });
 

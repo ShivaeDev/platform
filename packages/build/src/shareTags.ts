@@ -1,3 +1,5 @@
+import type { RenderedPage } from "#prerenderedDocuments.ts";
+
 // The app's address is known where the app runs and not where it is built, so the host puts it in this place.
 export const ORIGIN = "%PUBLIC_ORIGIN%";
 export const PICTURE_SIZE = { height: 630, width: 1200 };
@@ -16,12 +18,12 @@ function metaTag(key: "name" | "property", name: string, content: string): strin
 
 // A page has one address of its own. An invitation has one per code, which no search engine may keep.
 export function shareTags(
-	page: { readonly body?: string | undefined; readonly path: string },
+	page: Pick<RenderedPage, "kind" | "path">,
 	picture: { readonly address: string; readonly alt: string } | undefined,
 ): string {
 	const address = addressOf(page.path);
 	const place =
-		page.body === undefined
+		page.kind === "invitation"
 			? [metaTag("name", "robots", "noindex")]
 			: [`<link href="${address}" rel="canonical"/>`, metaTag("property", "og:url", address)];
 	const pictured =

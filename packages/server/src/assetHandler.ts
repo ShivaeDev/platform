@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpPlatform, HttpServerError, HttpServerRequest, HttpServerRespondable, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
-import { PICTURES, PRERENDERED, prerenderedPages, servesMarketingHome } from "#prerenderedPages.ts";
+import { askedByVisitor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;
@@ -34,10 +34,12 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 			return HttpServerResponse.empty({ status: 404 });
 		}
 		const page = pages.find(({ addresses }) => addresses.test(pathname));
-		if (page === undefined || (pathname === "/" && !(yield* servesMarketingHome()))) {
-			const response = yield* staticFile;
-			return pathname === "/" && page !== undefined ? HttpServerResponse.setHeader(response, "vary", "Cookie") : response;
+		if (page === undefined) {
+			return yield* staticFile;
 		}
-		return HttpServerResponse.setHeaders(page.response, pageHeaders(pathname));
+		if (page.visitors && !(yield* askedByVisitor())) {
+			return HttpServerResponse.setHeader(yield* staticFile, "vary", "Cookie");
+		}
+		return HttpServerResponse.setHeaders(page.response, pageHeaders(page.visitors));
 	}).pipe(Effect.catch(HttpServerRespondable.toResponse));
 });

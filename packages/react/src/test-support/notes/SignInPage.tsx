@@ -9,12 +9,12 @@ function refusal({ cause, pending }: ActionState<string, unknown, unknown>) {
 	return Predicate.isError(error) ? error.message : "";
 }
 
-export function SignInPage() {
+export function SignInPage({ heading }: { readonly heading: string }) {
 	const [name, setName] = useState("");
 	const action = useAction(useAuth().signIn);
 	return (
 		<main>
-			<h1>Sign in</h1>
+			<h1>{heading}</h1>
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();

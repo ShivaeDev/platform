@@ -344,6 +344,8 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 | `{ signedOut: true }`       | visitors, for sign-up or a forgotten password; signed-in people go on to the app         |
 | `{ marketing: true }`       | everybody, without the app's frame; see [below](#a-page-that-is-there-before-javascript) |
 
+**An invitation** has `{ invitation: true, signedIn: true }`. Somebody who follows one is usually new, so a visitor goes to `/sign-up`, or to `/sign-in` if the app has no `/sign-up`, and comes back after it. Both pages find the address in their search as `returnTo`, so they can say that she is invited.
+
 Inside a page, `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts` hides what she may not use: `can(WriteNotes)`. This only hides it. The server checks every request.
 
 ### When a page is missing or fails
@@ -421,6 +423,8 @@ createRoute({
 ```
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
+
+**A page for visitors**, a route with `signedOut: true`, is written as HTML too, so sign-up and sign-in show at once. So is an invitation: its address opens with the sign-up page. The build knows no address, so such a page first shows without its search and with `$code` for the code, and the real ones arrive as soon as the app has started. What she typed stays. It may read data, which then shows as loading. One with a loader or an `$id` in its path is not written, and opens as every other page.
 
 `head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 

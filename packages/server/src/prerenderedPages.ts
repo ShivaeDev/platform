@@ -4,7 +4,10 @@ import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const Manifest = Schema.fromJsonString(
-	Schema.Struct({ origin: Schema.String, pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String })) }),
+	Schema.Struct({
+		origin: Schema.String,
+		pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String, visitors: Schema.Boolean })),
+	}),
 );
 
 export class PrerenderedManifestInvalid extends Data.TaggedError("PrerenderedManifestInvalid")<{ readonly message: string }> {}
@@ -17,7 +20,7 @@ function addressesOf(path: string): RegExp {
 	return new RegExp(`^${segments.join("/")}$`, "u");
 }
 
-// The build writes the marketing pages, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
+// The build writes the marketing pages, the pages for visitors, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
 export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -44,14 +47,15 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 			return {
 				addresses: addressesOf(page.path),
 				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
+				visitors: page.visitors,
 			};
 		}),
 	);
 });
 
-// `/` is the marketing home to a visitor without a session and the app to one with a session. A visitor without cookies has none.
+// `/`, a page like sign-up and an invitation are the built page to a visitor without a session and the app to one with a session. A visitor without cookies has none.
 // The app is safe for anyone since it checks again in the browser, so nobody is taken for signed out when the lookup fails.
-export const servesMarketingHome = Effect.fn("Server.servesMarketingHome")(function* () {
+export const askedByVisitor = Effect.fn("Server.askedByVisitor")(function* () {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	if (request.headers.cookie === undefined || request.headers.cookie === "") {
 		return true;

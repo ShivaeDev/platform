@@ -60,7 +60,13 @@ notesApp.it(
 	"a chat or a search engine that is sent to the app learns the app's own address, gets each page's picture and sees that a link is an invitation, whatever its code",
 	[servesSite],
 	function* ({ asksFor }) {
-		const invitation = { body: "the app, with an invitation as its preview", contentType: "text/html; charset=utf-8", status: 200 };
+		const invitation = {
+			body: "sign up, you are invited",
+			cached: "private, no-cache",
+			contentType: "text/html; charset=utf-8",
+			status: 200,
+			varies: "Cookie",
+		};
 		yield* outcomes([
 			["the picture of a page", () => asksFor("/prerendered/assets/share-a1b2c3d4e5f6.png"), { ...FOREVER, contentType: "image/png" }],
 			["an invitation", () => asksFor("/join/k3Jx-9", { headers: page }), invitation],
@@ -70,11 +76,16 @@ notesApp.it(
 	},
 );
 
-notesApp.it("at / a visitor sees the welcome page, and alice sees the app", [servesSite, signedIn("alice")], function* ({ asksFor, sessionLookups }) {
-	yield* outcomes([
-		["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
-		["sessions looked up", () => sessionLookups(), []],
-		["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
-		["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
-	]);
-});
+notesApp.it(
+	"at / a visitor sees the welcome page and behind an invitation the page to join, and alice sees the app",
+	[servesSite, signedIn("alice")],
+	function* ({ asksFor, sessionLookups }) {
+		yield* outcomes([
+			["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
+			["sessions looked up", () => sessionLookups(), []],
+			["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
+			["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
+			["alice with an invitation", () => asksFor("/join/k3Jx-9", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
+		]);
+	},
+);

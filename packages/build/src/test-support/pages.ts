@@ -1,4 +1,4 @@
-// An application with two marketing pages, an invitation and a page of its own, written without JSX so the build needs no React plugin.
+// An application with two marketing pages, an invitation, a page to sign up and a page of its own, written without JSX so the build needs no React plugin.
 
 const INDEX_HTML = `<!doctype html>
 <html>
@@ -41,6 +41,13 @@ export const marketing = clientModule({}, () => ({
 			head: () => ({ meta: [{ title: "You are invited" }] }),
 			path: "/join/$code",
 			staticData: { invitation: true, signedIn: true },
+		}),
+		createRoute({
+			component: () => createElement("h1", null, "Create an account"),
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "Create an account" }] }),
+			path: "/sign-up",
+			staticData: { signedOut: true },
 		}),
 		createRoute({ component: () => createElement("h1", null, "Notes"), getParentRoute: () => root, path: "/notes", staticData: { signedIn: true } }),
 	],

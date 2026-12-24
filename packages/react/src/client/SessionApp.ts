@@ -2,10 +2,11 @@ import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useState } from "react";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
-import { SignedOutRoutes, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
+import { SignedOutRoutes, startSentPage, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { AuthSession } from "#client/authSession.ts";
+import { builtPageRouter } from "#client/builtPageRouter.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { returnTarget } from "#client/returnTarget.ts";
 import { SessionBoundary } from "#client/sessionBoundary.ts";
@@ -42,11 +43,16 @@ interface SignedOutProps extends Omit<RoutedProps, "connection" | "onShown" | "p
 	readonly app: ClientApp;
 	readonly checking: ReactNode;
 	readonly pending: boolean;
+	readonly sent: boolean;
 }
 
-function SignedOutRouter({ app, checking, pending, ...routing }: SignedOutProps): ReactNode {
+function SignedOutRouter({ app, checking, pending, sent, ...routing }: SignedOutProps): ReactNode {
 	const registry = useContext(RegistryContext);
-	const [start] = useState(() => startSignedOut(signedOutRouter(app, routing, registry), pending));
+	const [start] = useState(() =>
+		sent && pending
+			? startSentPage((pathname) => builtPageRouter(app, routing, registry, pathname), routing.history)
+			: startSignedOut(signedOutRouter(app, routing, registry), pending),
+	);
 	return createElement(SignedOutRoutes, { checking, pending, start });
 }
 
@@ -81,7 +87,7 @@ export function SessionApp({
 	const routing = { home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
 	const redirectTo = returnTarget(history);
 	const { answered, waiting } = useSessionCheck(check, checking, loadFailure, redirectTo !== undefined);
-	const { kept, release, session } = useSentPage(answered, redirectTo);
+	const { kept, release, sent, session } = useSentPage(answered, redirectTo);
 	const pending = session === undefined;
 	const signedOutPending = pending || kept;
 	const signedOut = useMemo(
@@ -97,9 +103,10 @@ export function SessionApp({
 				pending: signedOutPending,
 				queryFailure,
 				queryLoading,
+				sent,
 				shell,
 			}),
-		[app, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, signedOutPending, shell],
+		[app, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, sent, signedOutPending, shell],
 	);
 	function children(connection: AppConnection): ReactNode {
 		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });

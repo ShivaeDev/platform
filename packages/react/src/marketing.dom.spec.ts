@@ -30,6 +30,31 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a visitor with an invitation gets a page to join on before the app knows who they are, keeps the name they typed and lands on the invitation",
+	[app, visits("alice", "/about")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("session");
+		yield* alice.opensTab("/join/k3Jx-9");
+		yield* alice.types("Name", "alice");
+		yield* theServer.letsGo("session");
+		yield* outcomes([
+			["sent page", () => alice.sentPage(), { kept: true, screens: ["You are invited"] }],
+			["address", () => alice.addressInFull(), "/sign-up?returnTo=%2Fjoin%2Fk3Jx-9"],
+			["name", () => alice.field("Name"), "alice"],
+		]);
+
+		yield* alice.reloads();
+		expect(yield* alice.sentPage()).toStrictEqual({ kept: true, screens: ["Create an account", "You are invited"] });
+		yield* alice.follows("Already have an account");
+		yield* alice.signsInOn("alice");
+		yield* outcomes([
+			["address", () => alice.address(), "/join/k3Jx-9"],
+			["page", () => alice.page(), "You joined"],
+		]);
+	},
+);
+
+notesApp.it(
 	"signed in, she reads the marketing pages without her menu and has her own page at /, which signing out turns back into the marketing home",
 	[app, opens("alice", "/about")],
 	function* ({ alice }) {

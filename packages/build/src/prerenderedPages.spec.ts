@@ -4,7 +4,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
 
 project.it(
-	"vite build writes each marketing page as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the pages for the server, the service worker and search engines",
+	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
 	[marketingPages()],
 	function* ({ builds, pictureSize, prerendered, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
@@ -18,6 +18,7 @@ project.it(
 			"join/$code.html",
 			"manifest.json",
 			"robots.txt",
+			"sign-up.html",
 			"sitemap.xml",
 		]);
 		yield* outcomes([
@@ -35,7 +36,7 @@ project.it(
 			],
 			["the welcome page's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
 			["the pictures", () => Effect.forEach(pictures, pictureSize), pictures.map(() => ({ height: 630, type: "PNG", width: 1200 }))],
-			["one picture for each page and the invitation", pictures.length, 3],
+			["one picture for each page", pictures.length, 4],
 			["the about page's title", pages["about.html"], expect.stringContaining('<title data-default="Tally">About Tally</title>')],
 			[
 				"the about page's address and picture",
@@ -44,7 +45,7 @@ project.it(
 					/<link href="%PUBLIC_ORIGIN%\/about" rel="canonical"\/>.*<meta content="%PUBLIC_ORIGIN%\/prerendered\/assets\/share-[a-f0-9]{12}\.png" property="og:image"\/>/u,
 				),
 			],
-			["the invitation opens the app", pages["join/$code.html"], expect.stringContaining('<div id="root"><div class="boot-outline">')],
+			["the invitation leads to an account", pages["join/$code.html"], expect.stringContaining("<h1>Create an account</h1>")],
 			[
 				"the invitation in a search",
 				pages["join/$code.html"],
@@ -56,7 +57,13 @@ project.it(
 				expect.stringMatching(/<loc>%PUBLIC_ORIGIN%\/<\/loc><\/url>\s*<url><loc>%PUBLIC_ORIGIN%\/about<\/loc><\/url>\s*<\/urlset>/u),
 			],
 			["where they find that list", pages["robots.txt"], expect.stringContaining("Sitemap: %PUBLIC_ORIGIN%/sitemap.xml")],
-			["the manifest", pages["manifest.json"], expect.stringContaining('"about.html"')],
+			[
+				"who gets which page",
+				pages["manifest.json"],
+				expect.stringMatching(
+					/"about.html",\s*"path": "\/about",\s*"visitors": false[\s\S]*"sign-up.html",\s*"path": "\/sign-up",\s*"visitors": true/u,
+				),
+			],
 			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
 		]);
 	},
