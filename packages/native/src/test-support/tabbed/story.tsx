@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeTabBarOptions, fakeTabBar } from "@shivaedev/test-kits/native/adapters/fakeTabBar.ts";
+import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
@@ -38,13 +39,6 @@ const olderProject = Layer.effect(
 		page: { ...plugins.page, safeArea: unknown, tabBarTheme: unknown, watchTabs: unknown },
 	})),
 );
-
-function phoneOf({ phone }: TabsStory) {
-	if (phone === undefined) {
-		throw new Error("No phone holds the app; give the story an installed trait");
-	}
-	return phone;
-}
 
 function fieldOf(name: string) {
 	const label = [...document.querySelectorAll("label")].find(({ textContent }) => textContent?.trim() === name);

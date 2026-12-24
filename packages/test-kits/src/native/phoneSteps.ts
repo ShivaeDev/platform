@@ -3,6 +3,7 @@ import { TestClock } from "effect/testing";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { fakeTabBar } from "#native/adapters/fakeTabBar.ts";
 import type { fakeUpdates, Publication } from "#native/adapters/fakeUpdates.ts";
+import { phoneOf } from "#native/adapters/phoneOf.ts";
 import type { InstalledPhone } from "#native/installedPhone.ts";
 
 interface PhoneEngine {
@@ -21,7 +22,7 @@ function given<T>(part: T | undefined, missing: string) {
 // The verbs about a phone that the stories of every app share, each with its line. They read the engine when they run, because a trait
 // installs the phone.
 export function phoneSteps(engine: PhoneEngine, tell: (line: string) => void) {
-	const installed = Effect.suspend(() => given(engine.phone, "No phone holds the app; give the story an installed trait"));
+	const installed = Effect.sync(() => phoneOf(engine));
 	return {
 		closesAndReopens: Effect.fn("PhoneSteps.closesAndReopens")(function* () {
 			tell("the phone ends the app, and the person opens it again");

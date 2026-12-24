@@ -19,13 +19,6 @@ export function silenceOf({ silence }: Shell) {
 	return silence;
 }
 
-export function phoneOf({ phone }: Shell) {
-	if (phone === undefined) {
-		throw new Error("No phone holds the app; give the story an installed trait");
-	}
-	return phone;
-}
-
 export function hostOf({ host }: Shell) {
 	if (host === undefined) {
 		throw new Error("No host is running; give the story an installed trait");

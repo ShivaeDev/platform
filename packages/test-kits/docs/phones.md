@@ -36,13 +36,14 @@ The page ends with the story. `opens()` fails with `NativeFailed` as the entry d
 The verbs that every app needs come with their story lines. Spread them into yours:
 
 ```ts
+import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 
 verbs: (engine, story) => ({
 	...phoneSteps(engine, story.tell),
 	turnsPhone: () => {
 		story.tell("the person turns the phone");
-		return engine.phone.happens(engine.phone.turns());
+		return phoneOf(engine).happens(phoneOf(engine).turns());
 	},
 }),
 ```
@@ -53,13 +54,15 @@ They read `phone`, `tabs` and `updates` from the engine when they run, so a trai
 - `tapsTab(title)` also waits until the [tab bar](#the-tab-bar) would have jumped back from a tap that the app did not follow.
 - `hostPublishes(name, options?)` serves a new [page](#updates-of-the-page), and `restartsIntoNewPage()` loads it after the person restarted the app into it.
 
-A verb of your own about the phone goes through `happens`, as above, which lets React and the screen finish.
+A verb of your own about the phone goes through `happens`, as above, which lets React and the screen finish. `phoneOf(engine)` is the phone, and fails the story when no trait installed one.
 
-`link` is the link that starts the app. `login` is what an earlier run saved. A minted session's cookie holds it URL-encoded:
+`link` is the link that starts the app. `login` is what an earlier run saved. `sessionLogin` reads it out of a minted session's cookies:
 
 ```ts
+import { sessionLogin } from "@shivaedev/test-kits/identity/sessionCookie.ts";
+
 const { cookies } = yield* mintUser(AppAuth, { origin: host.url }, "alice");
-const login = decodeURIComponent(sessionCookie(cookies)?.value ?? "");
+const login = sessionLogin(cookies);
 ```
 
 ## What the person and the phone do

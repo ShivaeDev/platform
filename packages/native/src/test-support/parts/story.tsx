@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
+import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
@@ -23,13 +24,6 @@ interface PartsStory {
 	readonly haptics: ReturnType<typeof fakeHaptics>;
 	phone?: InstalledPhone;
 	store: ReturnType<typeof fakeStore>;
-}
-
-function phoneOf({ phone }: PartsStory) {
-	if (phone === undefined) {
-		throw new Error("No phone holds the app; give the story an installed trait");
-	}
-	return phone;
 }
 
 function driver({ phone }: PartsStory, tell: (line: string) => void) {
