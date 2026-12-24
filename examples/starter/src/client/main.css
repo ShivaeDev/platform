@@ -45,7 +45,8 @@
 	body {
 		@apply bg-background text-foreground;
 		/* Keeps the page clear of a phone's clock, notch and home bar. All four are 0 on a computer. */
-		padding: var(--safe-top) var(--safe-right) var(--safe-bar-bottom) var(--safe-left);
+		padding-block: var(--safe-top) var(--safe-bar-bottom);
+		padding-inline: var(--safe-left) var(--safe-right);
 	}
 }
 
