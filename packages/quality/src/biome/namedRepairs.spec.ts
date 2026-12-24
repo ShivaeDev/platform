@@ -7,6 +7,7 @@ const FILES = {
 		"export const cwd = process.cwd();",
 		"use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config",
 	],
+	"src/laps.ts": ["export const laps = (count: number) => new Array(count);", "Write Array.from({ length }) or [item]"],
 	"src/parse.ts": ["export const parseURL = (text: string) => text;", "Spell an acronym as a word"],
 	"src/prices.test.ts": ['import { it } from "vitest";\nit.skip("adds", () => {});', "through postgresTestUrl(name)"],
 	"src/routes.ts": ['import { home } from "#home.ts";\nexport { home };', "Import it from the module that defines it"],
@@ -14,6 +15,7 @@ const FILES = {
 
 const SUBJECTS = new Set([
 	"lint/correctness/noProcessGlobal",
+	"lint/nursery/noNewArray",
 	"lint/style/noExportedImports",
 	"lint/style/useNamingConvention",
 	"lint/suspicious/noSkippedTests",

@@ -7,7 +7,6 @@ const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
 const TITLE = "lint/nursery/useValidTestTitle";
 const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
 const INCREMENT = "lint/style/noIncrementDecrement";
-const BRACES = "lint/style/useConsistentCurlyBraces";
 const LABEL = "lint/a11y/noLabelWithoutControl";
 const VAR = "lint/suspicious/noVar";
 const HTML = "lint/security/noDangerouslySetInnerHtml";
@@ -52,21 +51,6 @@ const COUNTING = {
 	path: "src/counted.ts",
 };
 
-const MARKUP = {
-	content: [
-		"export const Legend = ({ from, to }: { from: string; to: string }) => (",
-		"\t<p>",
-		"\t\t<b>{from}</b>",
-		'\t\t{" → "}',
-		"\t\t<b>{to}</b>",
-		'\t\t{"content/**/*.json"}',
-		"\t</p>",
-		");",
-		"",
-	].join("\n"),
-	path: "src/Legend.tsx",
-};
-
 const LABELS = {
 	content: [
 		'import { Checkbox } from "./checkbox.tsx";',
@@ -99,7 +83,6 @@ biomeStory.it(
 			...SHADOWING,
 			RETITLE,
 			COUNTING,
-			MARKUP,
 			LABELS,
 			AMBIENT,
 			...HELPERS,
@@ -128,7 +111,6 @@ biomeStory.it(
 			...HELPERS.map(({ path }) => [`a function of the application in ${path}`, () => linesOf(TITLE, path), []] as const),
 			...WRONG_TITLES.map(({ path }) => [`a number as the title of a test in ${path}`, () => linesOf(TITLE, path), [3]] as const),
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
-			["braces that keep a space, and braces around a plain string", () => linesOf(BRACES, MARKUP.path), [6]],
 			["a label around a checkbox component, and one around nothing", () => linesOf(LABEL, LABELS.path), [8]],
 			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
 			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],

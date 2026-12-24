@@ -70,7 +70,7 @@ export function failureFindings(checker: Checker, node: CallExpression, testSupp
 	) {
 		findings.push({
 			message:
-				"Catch turns every failure into success. Catch a named reason with catchTag or catchIf and re-fail the rest, or model an explicit unavailable state.",
+				"Catch turns every failure into success. Catch a named reason with catchTag or catchIf, collect failures with Effect.validate or Effect.partition, or model an unavailable state.",
 			node,
 		});
 	}

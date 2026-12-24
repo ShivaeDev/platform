@@ -9,7 +9,7 @@ quality lint
 ```text
 error effect/failure-honesty (1)
   Keep failures typed and observable: no forked forever/orDie loops, retry({ while }) without times or a pacing Schedule, blanket catch-to-success, or FileSystem option/orElseSucceed. Catch a named reason, use a Schedule that paces retries or model an explicit unavailable state. In test-support/, a blanket catch whose handler derives its value from the caught error is a readout translation and is accepted. No config exceptions or inline suppressions.
-  src/server/loadRates.ts:5  Catch turns every failure into success. Catch a named reason with catchTag or catchIf and re-fail the rest, or model an explicit unavailable state.
+  src/server/loadRates.ts:5  Catch turns every failure into success. Catch a named reason with catchTag or catchIf, collect failures with Effect.validate or Effect.partition, or model an unavailable state.
 ```
 
 There are no warnings and no switches. You repair a finding. Two exits exist: old code that a new rule reports is recorded as debt, and a file that cannot follow a rule is allowed by name, with a reason.
