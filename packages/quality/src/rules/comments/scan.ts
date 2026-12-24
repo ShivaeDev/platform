@@ -19,11 +19,16 @@ export interface SourceComment {
 	readonly text: string;
 }
 
+const MARKER = /\/[/*]/u;
+
+const MARKERS = /\/[/*]/gu;
+
 const DECLARATION = /\.d\.[cm]?ts$/u;
 
 function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
 	const ranges = new Map<number, CommentRange>();
 	const jsxText: Node[] = [];
+	const markers = [...source.text.matchAll(MARKERS)].map((marker) => marker.index);
 	function add(found: readonly CommentRange[] | undefined) {
 		for (const range of found ?? []) {
 			ranges.set(range.pos, range);
@@ -35,8 +40,11 @@ function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
 		}
 		add(getLeadingCommentRanges(source.text, node.pos));
 		add(getTrailingCommentRanges(source.text, node.end));
-		for (const child of node.getChildren(source)) {
-			visit(child);
+		// The compiler scans the text of a node again to list its tokens, so a node without a comment is not opened.
+		if (markers.some((marker) => marker >= node.pos && marker < node.end)) {
+			for (const child of node.getChildren(source)) {
+				visit(child);
+			}
 		}
 	}
 	visit(source);
@@ -68,8 +76,6 @@ function toComment(source: TypeScriptSourceFile, range: CommentRange): SourceCom
 		text,
 	};
 }
-
-const MARKER = /\/[/*]/u;
 
 const scanned = new WeakMap<SourceFile, readonly SourceComment[]>();
 

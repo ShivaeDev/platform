@@ -17,6 +17,7 @@ export const liftedDiagnostics = Effect.fn("Biome.liftedDiagnostics")(function* 
 	collectsEvidence,
 	exceptions = [],
 	nonEffectFolders,
+	owned,
 	sources,
 	root,
 }: RuleInputs) {
@@ -26,7 +27,8 @@ export const liftedDiagnostics = Effect.fn("Biome.liftedDiagnostics")(function* 
 		return [];
 	}
 	const args = ["lint", "--only=plugin", "--no-errors-on-unmatched"];
-	return (yield* biomeReport(root, args, adapters, { exceptions: fileExclusions(exceptions), liftAdapters: true, nonEffectFolders })).diagnostics;
+	return (yield* biomeReport(root, args, adapters, { exceptions: fileExclusions(exceptions), liftAdapters: true, nonEffectFolders, owned }))
+		.diagnostics;
 });
 
 // What a plugin reports in adapters/ only once its folder exemption is lifted is evidence that a module belongs there; the unconditional bans are in the run's own report too and cancel out.

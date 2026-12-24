@@ -38,6 +38,7 @@ export const scan = Effect.fn("Engine.scan")(function* (
 		exceptions: config.exceptions,
 		files: inventory.files,
 		nonEffectFolders: config.nonEffectFolders,
+		owned: inventory.owned,
 		readText,
 		root: config.root,
 		sources: inventory.sources,

@@ -42,14 +42,14 @@ const presetFinding = Effect.fn("Biome.presetFinding")(function* (inputs: Pick<R
 const reports = new WeakMap<RuleInputs["sources"], ReturnType<typeof biomeReport>>();
 
 // Both halves of a full run read one pass of Biome: the half that asks first starts it, and the other waits for its report.
-const reportOf = Effect.fn("Biome.reportOf")(function* ({ exceptions = [], nonEffectFolders, root, skippedHalves, sources }: RuleInputs) {
+const reportOf = Effect.fn("Biome.reportOf")(function* ({ exceptions = [], nonEffectFolders, owned, root, skippedHalves, sources }: RuleInputs) {
 	const known = reports.get(sources);
 	if (known !== undefined) {
 		return yield* known;
 	}
 	const left = skippedHalves?.has("biome") === true ? withoutScanner : [];
 	const report = yield* Effect.cached(
-		biomeReport(root, ["check"], ["."], { exceptions: [...fileExclusions(exceptions), ...left], nonEffectFolders }),
+		biomeReport(root, ["check"], ["."], { exceptions: [...fileExclusions(exceptions), ...left], nonEffectFolders, owned }),
 	);
 	reports.set(sources, report);
 	return yield* report;

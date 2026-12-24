@@ -9,7 +9,7 @@ export function inThread<TAnswer>(module: string, data: unknown): Effect.Effect<
 		thread.once("message", (answer: TAnswer) => resume(Effect.succeed(answer)));
 		thread.once("error", (cause) => {
 			const outgrown = cause instanceof Error && "code" in cause && cause.code === "ERR_WORKER_OUT_OF_MEMORY";
-			const advice = "a thread reached the heap limit of the run; raise it with NODE_OPTIONS=--max-old-space-size=<megabytes>, which Quality keeps.";
+			const advice = "a thread reached the heap limit of the run; raise it with NODE_OPTIONS=--max-old-space-size=<megabytes>.";
 			resume(outgrown ? Effect.fail(new SetupFailure({ cause, message: advice })) : Effect.die(cause));
 		});
 		thread.once("exit", (code) => resume(Effect.die(new Error(`a thread stopped with exit code ${code} before it answered`))));
