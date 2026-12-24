@@ -6,6 +6,7 @@ import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
+import { ALICE_PASSWORD } from "#test-support/account.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
@@ -16,7 +17,7 @@ export const emailedLinks = storyKit({
 	*create() {
 		const mail = yield* inbox();
 		const host = yield* startHost();
-		yield* mintUser(AppAuth, host, "alice");
+		yield* mintUser(AppAuth, host, "alice", { password: ALICE_PASSWORD });
 		const worker = yield* startWorker();
 		const visitor = yield* host.visitor();
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };

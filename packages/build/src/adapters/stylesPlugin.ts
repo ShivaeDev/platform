@@ -3,7 +3,8 @@ import type { Plugin, Rollup } from "vite";
 import { loadsTailwind, uncoloredNames, withFrameworkStyles } from "#frameworkStyles.ts";
 
 const ADMIN_STYLES = "@shivaedev/admin/tailwind.css";
-const FEEDBACK_STYLES = "@shivaedev/feedback/tailwind.css";
+// An application may lack a package whose screens these are.
+const SCREEN_STYLES = ["@shivaedev/react/tailwind.css", "@shivaedev/feedback/tailwind.css"];
 const CSS_FILE = /\.css(?:$|\?)/u;
 
 export function stylesPlugin(): Plugin {
@@ -34,8 +35,8 @@ export function stylesPlugin(): Plugin {
 				return null;
 			}
 			styles = Option.some(resolved.id);
-			const feedback = await this.resolve(FEEDBACK_STYLES, id);
-			return { code: withFrameworkStyles(code, feedback === null ? [ADMIN_STYLES] : [ADMIN_STYLES, FEEDBACK_STYLES]), map: null };
+			const screens = await Promise.all(SCREEN_STYLES.map((file) => this.resolve(file, id)));
+			return { code: withFrameworkStyles(code, [ADMIN_STYLES, ...SCREEN_STYLES.filter((_, index) => screens[index] !== null)]), map: null };
 		},
 	};
 }

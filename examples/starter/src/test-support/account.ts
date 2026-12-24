@@ -18,7 +18,7 @@ export function accountVerbs(engine: AppScreen, tell: (line: string) => void) {
 		deletesAccount: Effect.fn("AccountStory.deletesAccount")(function* (password: string) {
 			yield* screen.click({ name: "Delete account", role: "button" });
 			yield* screen.enter({ label: "Password" }, password);
-			yield* screen.click({ name: "Delete my account", role: "button" });
+			yield* screen.click({ name: "Delete for good", role: "button" });
 			yield* screen.settle();
 		}),
 	};
