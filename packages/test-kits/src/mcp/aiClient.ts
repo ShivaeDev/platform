@@ -9,6 +9,7 @@ import {
 } from "@shivaedev/identity/identity.ts";
 import { audienceTools } from "@shivaedev/mcp/server/audienceTools.ts";
 import type { AnyAudience } from "@shivaedev/mcp/server/routes.ts";
+import { toolText } from "#mcp/toolText.ts";
 
 export type ToolAnswer = { readonly answer: unknown } | { readonly cause?: string; readonly refused: string };
 
@@ -24,10 +25,6 @@ export interface AiClientPerson extends SessionUserValue {
 type AppServices<R> = Exclude<McpServer.McpRequest.Only<"Requires", R> | McpServer.McpRequest.Without<R>, McpServer.McpServer | Scope.Scope>;
 
 const CALL = "@shivaedev/test-kits/call";
-
-function textOf({ content }: McpSchema.CallToolResult) {
-	return content.map((part) => (part.type === "text" ? part.text : `[${part.type}]`)).join("\n");
-}
 
 // A client is never told why a tool broke. The app reports or logs the cause, and the answer carries it for the author of the story.
 function hearsCauses(heard: (cause: string) => void) {
@@ -74,7 +71,7 @@ const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, 
 					return cause === undefined ? { refused: reason } : { cause, refused: reason };
 				}
 				return client.callTool({ _meta: { [CALL]: id }, arguments: parameters, name: tool }).pipe(
-					Effect.map((result) => (result.isError === true ? refused(textOf(result)) : { answer: result.structuredContent ?? textOf(result) })),
+					Effect.map((result) => (result.isError === true ? refused(toolText(result)) : { answer: result.structuredContent ?? toolText(result) })),
 					Effect.catchIf(
 						(error): error is McpSchema.McpError => !Predicate.isTagged(error, "InputRequired"),
 						(error) => Effect.succeed(refused(error.message)),

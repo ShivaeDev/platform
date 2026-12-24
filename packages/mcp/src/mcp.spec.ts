@@ -158,6 +158,24 @@ mcpStory.it(
 	},
 );
 
+mcpStory.it(
+	"the assistant that apps use in their stories works as Alice until she disconnects it",
+	[],
+	function* ({ connectsAnAssistant, disconnectsAssistant }) {
+		const assistant = yield* connectsAnAssistant("Alice");
+
+		yield* outcomes([
+			["its tools", () => assistant.tools(), ["whoami", "accounts", "meet", "readFile"]],
+			["a call", () => assistant.calls("whoami"), { answer: { text: "Alice" } }],
+			["a tool for admins", () => assistant.calls("publish"), { refused: "Tool 'publish' not found" }],
+		]);
+
+		yield* disconnectsAssistant("Alice", assistant);
+
+		yield* outcomes([["the same call", () => assistant.calls("whoami"), { refused: "MCP HTTP status 401" }]]);
+	},
+);
+
 for (const way of ["resetsPassword", "changesPassword"] as const) {
 	mcpStory.it(
 		`Alice ${way === "resetsPassword" ? "resets" : "changes"} her password: every client she connected is out and cannot renew, and Bob's goes on`,
