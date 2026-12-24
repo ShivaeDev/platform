@@ -57,6 +57,7 @@ function Menu({ parts }: Omit<ShellProps, "children">) {
 export function Shell({ children, parts }: ShellProps) {
 	return (
 		<>
+			<header />
 			<Menu parts={parts} />
 			{children}
 		</>

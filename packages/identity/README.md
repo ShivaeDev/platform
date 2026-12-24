@@ -74,7 +74,7 @@ An app from create-app has all of this already.
    export const readSession = authSession((signal) => client.getSession({ fetchOptions: { signal } }));
    ```
 
-   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) has `makeAuth`, which does this in one call, and the sign-in page, the sign-out button and the signed-in app.
 
    Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
@@ -202,7 +202,16 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-Each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
+The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the password, give out a copy of the data and delete the account. They need this module on the server:
+
+```ts
+import { Account } from "@shivaedev/identity/Account.ts";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+
+export const accountRegistration = { module: Account } satisfies AppModule;
+```
+
+For the other pages, and for one of your own, each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
 
 | What the person does                 | The command                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -231,18 +240,9 @@ The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `
 
 **The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
 
-**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.
+**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. Somebody whose old address was never confirmed only confirms the new one. The address changes with that last link. An app without this option leaves `changeEmail` out of its `actions`.
 
-**Deleting the account** is a ready module. It asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person):
-
-```ts
-import { Account } from "@shivaedev/identity/Account.ts";
-import type { AppModule } from "@shivaedev/server/AppModule.ts";
-
-export const accountRegistration = { module: Account } satisfies AppModule;
-```
-
-The browser takes its contract from `@shivaedev/identity/generated/Account.ts`, and React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) runs it. A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
+**Deleting the account** asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person). A page of your own takes the module's contract from `@shivaedev/identity/generated/Account.ts` and runs it through React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out). A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
 
 **The AI clients a person connected** are listed and disconnected by another ready module, `ConnectedClients`. [Let people see and disconnect their clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md) shows how to add it.
 
@@ -285,6 +285,8 @@ const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.use
 ```
 
 It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so a job can also read the address to mail with `user(userId)`. For a screen, say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+
+To write to people, `addresses` takes ids in the same way and answers a `Map` from id to email address. Guests and people who left are not in it.
 
 ## Start from the last session
 

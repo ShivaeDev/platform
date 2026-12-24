@@ -36,6 +36,15 @@ websiteBuild.it(
 				{ "/prices": { share: { title: "Free for a year" } }, "/team": { share: undefined } },
 			],
 			[
+				"an invitation to an app where a visitor can sign up",
+				() => theBuild.sharesThePages("an invitation and the pages for visitors"),
+				{
+					"/join/$code": { copy: "Sign up", head: expect.stringContaining("You are invited") },
+					"/recover": { copy: "Sign up" },
+					"/sign-up": { copy: "Sign up", head: expect.stringContaining("<title>Join us</title>") },
+				},
+			],
+			[
 				"an invitation",
 				() => theBuild.sharesThePages("an invitation"),
 				{
@@ -79,11 +88,16 @@ websiteBuild.it("a page that needs a server, a person or an address of its own s
 			() => theBuild.stopsAt("a page that reads the server"),
 			"the marketing page /live reads the server; a marketing page renders at build time, where no server answers",
 		],
-		["a crash", () => theBuild.stopsAt("a page that crashes"), "the marketing page /press failed to render: The press page is not written yet"],
+		["a crash", () => theBuild.stopsAt("a page that crashes"), "the page /press failed to render: The press page is not written yet"],
+		[
+			"an address only a browser knows",
+			() => theBuild.stopsAt("a page whose address needs a browser"),
+			"the page /sign-up failed to load: window is not defined",
+		],
 		[
 			"a crashed query",
 			() => theBuild.stopsAt("a page whose query crashes"),
-			"the marketing page /quotes shows a query that crashed: The quotes are not sorted yet",
+			"the page /quotes shows a query that crashed: The quotes are not sorted yet",
 		],
 		["one address twice", () => theBuild.stopsAt("two pages for one address"), "Two routes serve /notes/{$noteId}; give each path one route."],
 		["two layouts", () => theBuild.stopsAt("two layouts for one address"), "Two routes serve /help; give each path one route."],

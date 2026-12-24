@@ -4,9 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { SharedWords } from "#client/SharedWords.ts";
 
 export interface PrerenderedPage {
-	// An invitation has none, because the app itself opens at its address.
+	// An invitation that opens without a session has none, because the app itself opens at its address.
 	readonly body?: string;
 	readonly head: string;
+	readonly kind: "invitation" | "marketing" | "signedOut";
 	readonly path: string;
 	// What the build draws the page's share picture from. A page that names its own og:image has none.
 	readonly share?: SharedWords | undefined;

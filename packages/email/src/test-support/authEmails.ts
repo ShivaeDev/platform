@@ -13,7 +13,7 @@ import { postgres, testDatabase } from "#test/fixture.ts";
 interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
-	options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">;
+	options: Pick<AuthEmailQueueOptions, "copy" | "paths" | "windows">;
 	process: Layer.Layer<never>;
 }
 
@@ -143,7 +143,7 @@ export const ownResetCopy = authEmails.trait("configured", "the app writes its o
 
 export const branded = authEmails.trait(
 	"configured",
-	'the app has its own layout, greets "<b>Alice</b>" in its confirmation and sends a second reset email a second after the first, which leads to /new-password',
+	'the app greets "<b>Alice</b>" in its confirmation and sends a second reset email a second after the first, which leads to /new-password',
 	(engine) => {
 		engine.options = {
 			copy: {
@@ -153,14 +153,6 @@ export const branded = authEmails.trait(
 					subject: "Confirm <your> Example account",
 				}),
 			},
-			layout: ({ action, body, footer, subject }) =>
-				[
-					`<html><head><title>${subject}</title></head><body>`,
-					body,
-					`<a class="button" href="${action.href}">${action.label}</a>`,
-					footer === undefined ? "<footer>No footer</footer>" : `<footer>${footer}</footer>`,
-					"</body></html>",
-				].join(""),
 			paths: { ResetPassword: "/new-password" },
 			windows: { ResetPassword: "1 second" },
 		};

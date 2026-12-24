@@ -84,6 +84,7 @@ export const jobsEngine = Effect.gen(function* () {
 	return {
 		accounts: host.accounts,
 		browsers: new Map<string, Effect.Success<typeof freshBrowser>>(),
+		context: host.context,
 		deliveries,
 		failsInOlderApp: Effect.fnUntraced(function* (data: object, output: object) {
 			const id = yield* olderAppSends(Sync.name, data);

@@ -5,6 +5,7 @@ import { ORIGIN, shareTags } from "#shareTags.ts";
 export const RenderedPage = Schema.Struct({
 	body: Schema.optional(Schema.String),
 	head: Schema.String,
+	kind: Schema.Literals(["invitation", "marketing", "signedOut"]),
 	path: Schema.String,
 	share: Schema.optional(
 		Schema.Struct({
@@ -19,6 +20,7 @@ export type RenderedPage = typeof RenderedPage.Type;
 export interface PrerenderedDocument {
 	readonly file: string;
 	readonly html: string;
+	readonly kind: RenderedPage["kind"];
 	readonly path: string;
 }
 
@@ -52,7 +54,7 @@ function rootContentEnd(html: string, start: number): number | undefined {
 	return undefined;
 }
 
-// The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element. An invitation has none, because the app itself starts there.
+// The built index.html already names the hashed script and stylesheet, so each page is that document with its markup in the root element. An invitation that opens without a session has none, because the app itself starts there.
 export function prerenderedDocument(template: string, page: RenderedPage, picture?: PagePicture): Result.Result<PrerenderedDocument, string> {
 	const opening = ROOT_OPENING.exec(template);
 	if (opening === null) {
@@ -72,11 +74,11 @@ export function prerenderedDocument(template: string, page: RenderedPage, pictur
 	const root =
 		page.body === undefined ? template.slice(opening.index) : `${opening[0].replace(/>$/u, " data-prerendered>")}${page.body}${template.slice(end)}`;
 	const html = `${head.templateHead}${head.pageHead}${tags}${template.slice(headEnd.index, opening.index)}${root}`;
-	return Result.succeed({ file: fileOf(page.path), html, path: page.path });
+	return Result.succeed({ file: fileOf(page.path), html, kind: page.kind, path: page.path });
 }
 
-export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "path">[]): string {
-	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, path }) => ({ file, path })) }, undefined, "\t")}\n`;
+export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "kind" | "path">[]): string {
+	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, kind, path }) => ({ file, kind, path })) }, undefined, "\t")}\n`;
 }
 
 export function pathsOf(documents: readonly PrerenderedDocument[]): string {

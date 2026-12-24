@@ -4,56 +4,80 @@ Send transactional email through Resend with the same Effect services and durabl
 
 ## Why you want this
 
-Confirmation and password reset emails need more than an HTTP call: a durable payload, rendering, retries, idempotency and an inbox a story can read. Define those messages once and enqueue them from the web process:
+A reminder or an invitation needs more than an HTTP call: a durable payload, a text and an HTML version, full links, retries, idempotency and an inbox a story can read. You write the words and one link. Platform adds the rest:
 
 ```ts
 import { Effect, Redacted, Schema } from "effect";
 import { defineEmailQueue } from "@shivaedev/email/server/defineEmailQueue.ts";
 
-const Confirmation = defineEmailQueue(
-	Schema.Struct({ to: Schema.String, url: Schema.Redacted(Schema.String) }),
-	({ to, url }) =>
+export const Invitation = defineEmailQueue(
+	Schema.Struct({ from: Schema.String, to: Schema.String, token: Schema.Redacted(Schema.String) }),
+	({ from, to, token }) =>
 		Effect.succeed({
-			from: "Accounts <accounts@example.com>",
 			to,
-			subject: "Confirm your account",
-			text: `Confirm your account: ${Redacted.value(url)}`,
-			html: `<p><a href="${Redacted.value(url)}">Confirm your account</a></p>`,
+			subject: `${from} invited you`,
+			lines: [`${from} wants to share a list with you.`, "The link works for a week."],
+			action: { label: "Open the invitation", path: `/invite/${Redacted.value(token)}` },
+			footer: "If you do not know them, ignore this email.",
 		}),
-	{ name: "confirmation-email" },
+	{ name: "invitations" },
 );
 
-const confirm = Confirmation.enqueue({
-	to: "alice@example.com",
-	url: Redacted.make("https://example.com/confirm?token=one-time-token"),
-});
+const invite = Invitation.enqueue({ from: "Alice", to: "bob@example.com", token: Redacted.make("one-time-token") });
 ```
 
 ## Using it
 
-### Describe a message and render it
+### Write an email
 
-`defineEmailQueue(schema, render, { name })` accepts an object Schema or an object union, and an Effect renderer returning `Email` from `@shivaedev/email/Email.ts`: `from`, `to`, `subject`, `text` and `html`. `name` is the pg-boss queue name; give each queue its own. The renderer can read application services. Escape application values when interpolating them into HTML.
+`defineEmailQueue(schema, write, { name })` accepts an object Schema or an object union, and an Effect that writes a `Letter` from `@shivaedev/email/server/letter.ts`. It can read application services. `name` is the pg-boss queue name; give each queue its own.
 
-Use `Schema.Redacted(Schema.String)` for one-time links and keep them wrapped until rendering. The jobs codec durably stores the value and restores its Redacted wrapper in the worker. Redaction masks diagnostics; it does not encrypt PostgreSQL storage.
+| Part      | What it is                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| `to`      | The address it goes to.                                                                             |
+| `subject` | The subject.                                                                                        |
+| `heading` | Optional larger first line.                                                                         |
+| `lines`   | The paragraphs. A line break inside one stays a line break. `{ bold, rest }` starts one in bold.    |
+| `action`  | The one link: its `label` and the `path` in your app.                                               |
+| `footer`  | Optional small print, or a second link with a `label` and a `path`.                                 |
+| `replyTo` | Optional address that gets the answer when somebody presses Reply. The reader of the email sees it. |
+
+Platform reads the sender from `EMAIL_FROM` (default `Accounts <onboarding@resend.dev>`), resolves each path against `PUBLIC_URL`, escapes your words for HTML and makes the text and the HTML version in [your app's look](#give-your-mails-your-apps-look). Account emails, error emails and feedback emails are written the same way.
+
+Use `Schema.Redacted(Schema.String)` for one-time links and keep them wrapped until you write the letter. The jobs codec durably stores the value and restores its Redacted wrapper in the worker. Redaction masks diagnostics; it does not encrypt PostgreSQL storage.
+
+### Give your mails your app's look
+
+Every mail of your app is the same card: your icon and name, the words, one button and the small print. Say once what is yours, and account, error, feedback and your own mails all show it:
+
+```ts
+import type { MailLook } from "@shivaedev/email/server/MailLook.ts";
+
+export const mailLook: MailLook = {
+	name: "Example",
+	icon: "/app-icon.png",
+	light: { background: "#faf7f2", card: "#ffffff", text: "#1c1917", quietText: "#57534e", button: "#b45309", buttonText: "#ffffff" },
+	dark: { background: "#0c0a09", card: "#1c1917", text: "#fafaf9", quietText: "#a8a29e", button: "#f59e0b", buttonText: "#1c1917" },
+};
+```
+
+Pass it to [`mailerLayer(mailLook)`](#choose-the-mailer-by-environment). `icon` is the path of a square PNG in your app that anybody can open without signing in. An SVG does not show in Gmail. Each colour is a hex value, because mail programs do not read your theme.
+
+A mail program on a dark phone shows the dark colours if it supports them. Some do not: they keep the light ones or darken them in their own way, and an app cannot change that.
 
 ### Compose the web process and worker
 
-The returned `producerLayer` registers the queue without running a worker or requiring a mailer. `enqueue(message)` reads its `Jobs` service and returns the native optional job id. `queue`, `worker` and `Jobs` remain available for native jobs composition and diagnostics.
-
-In a module's registration, put `producerLayer` into `services` and `workerLayer` into `workers`. When the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host connects both to pg-boss, and your migration step makes its tables.
+`registration` is the queue's server module. Export it from any application source file, with `AppModule` from `@shivaedev/server/AppModule.ts`:
 
 ```ts
-import { Layer } from "effect";
-import { resendMailerLayer } from "@shivaedev/email/server/adapters/resendMailerLayer.ts";
-import { Mailer } from "@shivaedev/email/server/log-mailer/service.ts";
-
-const producer = Confirmation.producerLayer;
-const worker = Confirmation.workerLayer.pipe(Layer.provide(resendMailerLayer()));
-const developmentWorker = Confirmation.workerLayer.pipe(Layer.provide(Mailer.layer));
+export const invitationsRegistration = Invitation.registration satisfies AppModule;
 ```
 
-`Mailer` from `@shivaedev/email/server/log-mailer/service.ts` is a service defined through `@shivaedev/service`. Its `send(email, idempotencyKey)` method reports typed `MailerError`, jobs `PermanentFailure` or native jobs `RetryAt` failures. Its default implementation owns no initializer state and declares no dependencies; the development send operation is traced as `Mailer.send`. `resendMailerLayer()` reads `RESEND_API_KEY` with `Config.Redacted`. An application whose key lives under another name passes that `Config`, such as `resendMailerLayer(Config.Redacted("MAIL_API_KEY"))`, and a story passes `Config.succeed(Redacted.make("re_story"))`. The Resend SDK bridge stays in the adapter, and consumers provide one mailer Layer. `Mailer.layer` writes the message instead of sending it. Under `NODE_ENV=development` or `test` it prints the sender, recipient, subject, idempotency key and text body through Effect's `Console`, which log redaction does not touch, so a developer can open the confirm or reset link from the terminal. In a deployment, which is any other `NODE_ENV` value or none, it writes an `Email` log record instead, and the jobs worker and host redactors mask the link's query values in it.
+The generated server module list then queues in the web process, sends in the worker and lists the queue on the admin Jobs page. When the [app's description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host connects both to pg-boss, and your migration step makes its tables. `enqueue(message)` reads the queue's `Jobs` service, which operations and jobs of every module can use, and returns the native optional job id. `queue` and `Jobs` remain available for native jobs composition and diagnostics.
+
+The worker needs a mailer, usually [`mailerLayer(mailLook)`](#choose-the-mailer-by-environment) in `jobs.services` of your app's description.
+
+`Mailer` from `@shivaedev/email/server/log-mailer/service.ts` is a service defined through `@shivaedev/service`. Its `send(email, idempotencyKey)` method reports typed `MailerError`, jobs `PermanentFailure` or native jobs `RetryAt` failures. Its default implementation owns no initializer state and declares no dependencies; the development send operation is traced as `Mailer.send`. `resendMailerLayer()` reads `RESEND_API_KEY` with `Config.Redacted`. An application whose key lives under another name passes that `Config`, such as `resendMailerLayer(Config.Redacted("MAIL_API_KEY"))`, and a story passes `Config.succeed(Redacted.make("re_story"))`. Used on its own it leaves the mails in a neutral look, so merge `Layer.succeed(MailLook, mailLook)` with it. The Resend SDK bridge stays in the adapter, and consumers provide one mailer Layer. `Mailer.layer` writes the message instead of sending it. Under `NODE_ENV=development` or `test` it prints the sender, recipient, subject, idempotency key and text body through Effect's `Console`, which log redaction does not touch, so a developer can open the confirm or reset link from the terminal. In a deployment, which is any other `NODE_ENV` value or none, it writes an `Email` log record instead, and the jobs worker and host redactors mask the link's query values in it.
 
 The email worker sends its job id as Resend's idempotency key on every attempt. Ordinary failures keep the retries that every job has: ten attempts over 8 to 17 minutes. An email that Resend refuses for good fails at once with `PermanentFailure`. A Resend 429 uses `Retry-After` seconds or HTTP date as a native timed deferral without consuming an ordinary retry; a missing or invalid header uses a short timed fallback. `MailerError` keeps the provider response redacted and uses a fixed message in recorded failures.
 
@@ -74,28 +98,16 @@ export const AuthEmails = authEmailQueue({
 			action: "Choose a new password",
 		}),
 	},
-	layout: ({ subject, body, action, footer }) => `<!doctype html>
-<html>
-	<head><title>${subject}</title></head>
-	<body style="font-family: sans-serif">
-		<h1 style="color: #b45309">Example</h1>
-		${body}
-		<p><a href="${action.href}" style="background: #b45309; color: #fff; padding: 12px 20px">${action.label}</a></p>
-		${footer === undefined ? "" : `<p style="color: #78716c">${footer}</p>`}
-	</body>
-</html>`,
 });
 ```
 
-`AuthEmails.registration` is the queue's server module: export it from any application source file as `export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;`, with `AppModule` from `@shivaedev/server/AppModule.ts`, and the generated server module list composes its producer Layer into the web process, its worker Layer into the worker and its queue into the admin Jobs page. A host that builds its module list by hand lists `AuthEmails.registration` in `appModules([...])` from `@shivaedev/server/appModules.ts` like any other registration. The worker still needs a mailer Layer, such as `mailerLayer()` below. `AuthEmails.emails` is an Effect that reads `publicOrigin` from `@shivaedev/environment/publicOrigin.ts` and the queue's `Jobs` service and returns identity's `BetterAuthEmails`: yield it and pass the result as `emails`, as in `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })` from `@shivaedev/identity/server/better-auth/mount.ts`. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset and `staging` included, `PUBLIC_URL` is required and a host without it fails at startup with a configuration error naming it; under `development` or `test` it defaults to `http://127.0.0.1:5173` for Vite development. `authEmailJobs` from `@shivaedev/email/authEmailJobs.ts` holds the queue name `email.auth-emails` and its payload Schema without server code.
+`AuthEmails.registration` is the queue's server module: export it from any application source file as `export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;`, with `AppModule` from `@shivaedev/server/AppModule.ts`, and the generated server module list composes its producer Layer into the web process, its worker Layer into the worker and its queue into the admin Jobs page. A host that builds its module list by hand lists `AuthEmails.registration` in `appModules([...])` from `@shivaedev/server/appModules.ts` like any other registration. The worker still needs a mailer Layer, such as `mailerLayer(mailLook)` below. `AuthEmails.emails` is an Effect that reads `publicOrigin` from `@shivaedev/environment/publicOrigin.ts` and the queue's `Jobs` service and returns identity's `BetterAuthEmails`: yield it and pass the result as `emails`, as in `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })` from `@shivaedev/identity/server/better-auth/mount.ts`. In a deployment, which is any `NODE_ENV` other than `development` or `test`, unset and `staging` included, `PUBLIC_URL` is required and a host without it fails at startup with a configuration error naming it; under `development` or `test` it defaults to `http://127.0.0.1:5173` for Vite development. `authEmailJobs` from `@shivaedev/email/authEmailJobs.ts` holds the queue name `email.auth-emails` and its payload Schema without server code.
 
-Each auth message becomes one job, addressed to the new address for `ConfirmNewAddress` and to the account's address otherwise, with the link kept `Redacted` in the job payload. When the job cannot be queued, the auth request is refused with the code `EMAIL_UNAVAILABLE`. The worker renders a text body and an HTML body from the kind's copy, escapes the link in the HTML, reads the sender from `EMAIL_FROM` (default `Accounts <onboarding@resend.dev>`) and sends through the `Mailer`. Default English copy covers all five kinds; `copy` replaces a kind's copy with a function that receives the queued message (`to`, `url` and, for `ApproveEmailChange`, `newEmail`) and returns its `subject`, body `lines`, link `action` label and optional `footer`. Kinds without an entry keep the default.
-
-`layout` wraps every auth email's HTML in the application's own document, such as its name, header, button and colours. It receives the parts of one message and returns the whole HTML body: `subject`, `body` (the copy's `lines`, each in its own `<p>` element, joined by newlines), `action` (`href`, the link, and `label`, the copy's `action`) and `footer` (the copy's footer text without an element, absent when the copy has none). Platform has already escaped every one of these strings for HTML, replacing `&`, `<`, `>` and `"` with `&amp;`, `&lt;`, `&gt;` and `&quot;`, so a layout interpolates them as they are into element content or double-quoted attributes and adds only its own constant markup; single quotes are not escaped, so do not put a part inside a single-quoted attribute. The subject header and the text body stay unescaped and do not pass through the layout. Without `layout`, the HTML is the body paragraphs, the link in its own paragraph and the footer paragraph.
+Each auth message becomes one job, addressed to the new address for `ConfirmNewAddress` and to the account's address otherwise, with the link kept `Redacted` in the job payload. When the job cannot be queued, the auth request is refused with the code `EMAIL_UNAVAILABLE`. The worker writes the email from the kind's copy like any other and sends it through the `Mailer`. Default English copy covers all five kinds; `copy` replaces a kind's copy with a function that receives the queued message (`to`, `url` and, for `ApproveEmailChange`, `newEmail`) and returns its `subject`, body `lines`, link `action` label and optional `footer`. Kinds without an entry keep the default.
 
 ### Choose the mailer by environment
 
-`mailerLayer()` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share. Only under `NODE_ENV=development` or `test` is it the development `Mailer`, which prints each message to the terminal; `pnpm dev` sets `development`. Every other process, including one with no `NODE_ENV` or with `staging`, is a deployment: it requires `EMAIL_FROM` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`, and a missing variable fails the worker's startup with a configuration error naming it, so a forgotten setting never prints live links to the log.
+`mailerLayer(mailLook)` from `@shivaedev/email/server/mailerLayer.ts` returns the one mailer Layer every email worker of an application can share, with [your app's look](#give-your-mails-your-apps-look). Only under `NODE_ENV=development` or `test` is it the development `Mailer`, which prints each message to the terminal; `pnpm dev` sets `development`. Every other process, including one with no `NODE_ENV` or with `staging`, is a deployment: it requires `EMAIL_FROM` and `PUBLIC_URL` and sends through `resendMailerLayer()`, which requires `RESEND_API_KEY`, and a missing variable fails the worker's startup with a configuration error naming it, so a forgotten setting never prints live links to the log.
 
 ### When Resend refuses an email
 

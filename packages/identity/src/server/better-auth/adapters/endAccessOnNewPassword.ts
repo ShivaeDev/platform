@@ -2,11 +2,11 @@ import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { deleteGrants, type GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 
-// Whoever knew the old password or holds a lost phone may have connected a client or get notifications, so a new password ends both, as it ends the sessions.
+// Whoever knew the old password or holds a lost phone may have connected a client, asked for a copy or get notifications, so a new password ends all of it, as it ends the sessions.
 export function endAccessOnNewPassword<TOptions extends BetterAuthOptions>(
 	options: TOptions,
 	access: {
-		readonly forgetDevices: (userId: string, signal: AbortSignal | undefined) => Promise<void>;
+		readonly forgetAccess: (userId: string, signal: AbortSignal | undefined) => Promise<void>;
 		readonly storage: () => Promise<GrantStorage>;
 	},
 ): TOptions {
@@ -16,7 +16,7 @@ export function endAccessOnNewPassword<TOptions extends BetterAuthOptions>(
 		if (connectsClients) {
 			await deleteGrants(await access.storage(), userId);
 		}
-		await access.forgetDevices(userId, signal);
+		await access.forgetAccess(userId, signal);
 	}
 	const endOnChange = {
 		hooks: {

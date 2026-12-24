@@ -7,6 +7,7 @@ account.it(
 	[],
 	function* ({ click, controlTexts, enter, heading, route, settle }) {
 		yield* settle();
+		yield* click({ name: "Password", role: "button" });
 		yield* enter({ label: "Current password" }, ALICE_PASSWORD);
 		yield* enter({ label: "New password" }, "a-new-password");
 		yield* click({ name: "Change password", role: "button" });

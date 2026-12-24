@@ -5,6 +5,7 @@ import { sendsEmails } from "#test/app/emailTraits.ts";
 import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
 import { signedInAs } from "#test/app/memberTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
+import { emailOf } from "#test/app/people.ts";
 import { guestApp, passwordMemberAs } from "#test/app/story.ts";
 
 const LIMITED = "TooManyRequests RATE_LIMITED";
@@ -14,7 +15,7 @@ const EVERYONE = ["Nora", "alice", "bob", "robin"];
 guestApp.it(
 	"a visitor tries the app with one press: they are in with a note of their own, hold the guests' role, and stay the same guest when they press again",
 	[guestsMayTry, notesAndProjects],
-	function* ({ ownersIn, sees, triesTheApp }) {
+	function* ({ accountPageOf, ownersIn, sees, triesTheApp }) {
 		yield* outcomes([
 			["the press", () => triesTheApp("robin"), "in the app"],
 			[
@@ -22,6 +23,7 @@ guestApp.it(
 				() => sees({ cookie: "robin" }),
 				{ identity: expect.anything(), user: expect.objectContaining({ name: "Robin", permissions: [], role: "guest" }) },
 			],
+			["the account page", () => accountPageOf("robin"), expect.objectContaining({ hasPassword: false, isGuest: true })],
 			["pressed again", () => triesTheApp("robin again", { cookie: "robin" }), "in the app"],
 			["the notes", () => ownersIn("notes"), { notes: EVERYONE }],
 		]);
@@ -31,12 +33,13 @@ guestApp.it(
 guestApp.it(
 	"a guest and the people made up for them count nowhere among the app's people, and nobody can be given the guests' role",
 	[guestsMayTry, passwordMemberAs({ owner: "owner" }), notesAndProjects],
-	function* ({ accountHolders, pagesThroughSessions, people, rolesToGive, triesTheApp }) {
+	function* ({ accountHolders, addressesOf, pagesThroughSessions, people, rolesToGive, triesTheApp }) {
 		yield* triesTheApp("robin");
 
 		yield* outcomes([
 			["the people", () => people(), ["owner is owner"]],
 			["who has an account", () => accountHolders("robin", "Nora", "owner"), ["owner"]],
+			["who gets a message", () => addressesOf("robin", "Nora", "owner"), ["no address", "no address", emailOf("owner")]],
 			["the roles to give", () => rolesToGive(), ["member", "accountant", "editor", "deputy", "owner"]],
 			["the sessions", () => pagesThroughSessions({ cookie: "owner" }, () => Effect.void), ["owner"]],
 		]);

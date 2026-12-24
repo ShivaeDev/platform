@@ -13,7 +13,7 @@ import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
-import { type McpOptions, mcpRoutes } from "#server/routes.ts";
+import { type AnyAudience, type McpOptions, mcpRoutes } from "#server/routes.ts";
 
 // A program that nobody knows yet introduces itself, its person signs in and answers on `consentPage`, and it stays connected.
 export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "resource" | "schema">): ReturnType<typeof betterAuthOauthProvider> {
@@ -31,7 +31,7 @@ export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "re
 	});
 }
 
-export interface BetterAuthMcpOptions<E, R> extends Pick<McpOptions<E, R>, "audiences" | "name" | "version"> {
+export interface BetterAuthMcpOptions<TAudience extends AnyAudience> extends Pick<McpOptions<TAudience>, "audiences" | "name" | "version"> {
 	readonly mounted: {
 		readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
 		readonly auth: OauthGrantAuth & SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
@@ -40,7 +40,7 @@ export interface BetterAuthMcpOptions<E, R> extends Pick<McpOptions<E, R>, "audi
 	readonly resource: string;
 }
 
-export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <E, R>(options: BetterAuthMcpOptions<E, R>) {
+export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience extends AnyAudience>(options: BetterAuthMcpOptions<TAudience>) {
 	const config = yield* Effect.tryPromise({
 		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth provider configuration failed" }), { cause }),
 		try: () => options.mounted.auth.api.getOAuthServerConfig(),

@@ -32,7 +32,7 @@ export const bareScreen = storyKit({
 				<Help />
 			</ConnectionProvider>,
 		);
-		const signIn = yield* show(<SignInPage />);
+		const signIn = yield* show(<SignInPage heading="Sign in" />);
 		return { alone, signIn, unnamed };
 	},
 	name: "a screen that has no client to follow",

@@ -11,5 +11,6 @@ export function useSentPage(answered: RegisteredSession | null | undefined, redi
 	if (kept && session === null) {
 		keep(false);
 	}
-	return { kept, release: () => keep(false), session };
+	const [sent] = useState(hydrating);
+	return { kept, release: () => keep(false), sent, session };
 }

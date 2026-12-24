@@ -3,18 +3,14 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { tableNames } from "#server/better-auth/tableNames.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { providerFailure } from "#server/providerFailure.ts";
-import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { type SessionList, type SessionListInput, SignedInSession } from "#signedInSessions.ts";
-
-const authNames = Effect.flatMap(SessionPolicy, ({ authTables }) =>
-	authTables === undefined ? providerFailure("The app's SessionPolicy names no auth tables") : Effect.succeed(authTables),
-);
 
 export const listSessions = Effect.fn("Identity.listSessions")(function* (input: typeof SessionListInput.Type) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const { session, user } = yield* authNames;
+	const { session, user } = yield* tableNames;
 	const people = yield* withoutGuests(user, "u.");
 	const now = DateTime.toDateUtc(yield* DateTime.now);
 	const page = yield* keysetPage({
@@ -37,7 +33,7 @@ export const listSessions = Effect.fn("Identity.listSessions")(function* (input:
 
 export const revokeSession = Effect.fn("Identity.revokeSession")(function* (id: string) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-	const { session } = yield* authNames;
+	const { session } = yield* tableNames;
 	const remove = SqlSchema.findOneOption({
 		execute: (sessionId) => sql`delete from ${sql(session.table)} where id = ${sessionId} returning id`,
 		Request: Schema.String,

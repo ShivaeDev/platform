@@ -8,6 +8,7 @@ import { tables } from "#server/better-auth/tables.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { DirectoryUser, UserListInput } from "#users.ts";
 
+const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
 const Named = Schema.Struct({ id: Schema.String, name: Schema.String });
 
 function unavailable() {
@@ -32,6 +33,12 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			readSql(Schema.Struct({ id: Schema.String }))`select id from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.map((rows) => new Set(rows.map(({ id }) => id))),
+				Effect.mapError(unavailable),
+			),
+		addresses: (ids: Iterable<string>) =>
+			readSql(Addressed)`select id, ${sql(user.email)} as email from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
+				Effect.provideService(SqlClient.SqlClient, sql),
+				Effect.map((rows) => new Map(rows.map(({ email, id }) => [id, email]))),
 				Effect.mapError(unavailable),
 			),
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {

@@ -1,10 +1,12 @@
 import { Data, Effect, FileSystem, Option, Path, Schema } from "effect";
-import { HttpBody, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpBody, HttpServerResponse } from "effect/http";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 
 const Manifest = Schema.fromJsonString(
-	Schema.Struct({ origin: Schema.String, pages: Schema.Array(Schema.Struct({ file: Schema.String, path: Schema.String })) }),
+	Schema.Struct({
+		origin: Schema.String,
+		pages: Schema.Array(Schema.Struct({ file: Schema.String, kind: Schema.Literals(["invitation", "marketing", "signedOut"]), path: Schema.String })),
+	}),
 );
 
 export class PrerenderedManifestInvalid extends Data.TaggedError("PrerenderedManifestInvalid")<{ readonly message: string }> {}
@@ -17,7 +19,7 @@ function addressesOf(path: string): RegExp {
 	return new RegExp(`^${segments.join("/")}$`, "u");
 }
 
-// The build writes the marketing pages, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
+// The build writes the marketing pages, the pages for visitors, the previews of invitations, the files for search engines and their manifest under prerendered/; a root without one serves the app shell everywhere. The pages name the app's address, which the build does not know, so each is completed once here.
 export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -43,25 +45,15 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 			const text = (yield* fs.readFileString(file)).replaceAll(placeholder, origin);
 			return {
 				addresses: addressesOf(page.path),
+				kind: page.kind,
 				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
+				visitors: page.kind !== "marketing" || page.path === "/",
 			};
 		}),
 	);
 });
 
-// `/` is the marketing home to a visitor without a session and the app to one with a session. A visitor without cookies has none.
-// The app is safe for anyone since it checks again in the browser, so nobody is taken for signed out when the lookup fails.
-export const servesMarketingHome = Effect.fn("Server.servesMarketingHome")(function* () {
-	const request = yield* HttpServerRequest.HttpServerRequest;
-	if (request.headers.cookie === undefined || request.headers.cookie === "") {
-		return true;
-	}
-	const policy = yield* Effect.serviceOption(SessionPolicy);
-	if (Option.isNone(policy)) {
-		return true;
-	}
-	return yield* policy.value.provider.get(request.headers).pipe(
-		Effect.map(Option.isNone),
-		Effect.catchTag("AuthUnavailable", () => Effect.succeed(false)),
-	);
-});
+// The build renders a page such as a password reset without the code in its address, so a page with anything but the way back in its search is left to the app.
+export function builtFor({ kind }: { readonly kind: "invitation" | "marketing" | "signedOut" }, search: URLSearchParams): boolean {
+	return kind !== "signedOut" || [...search.keys()].every((name) => name === "returnTo");
+}

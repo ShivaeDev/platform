@@ -4,6 +4,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import type { ComponentType, ReactNode } from "react";
 import type { ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
+import type { AccountCommands } from "#client/AccountCommands.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { sessionRoot } from "#client/sessionRoot.ts";
 
@@ -15,7 +16,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-export interface SessionAuth {
+export interface SessionAuth extends AccountCommands {
 	readonly signOut: Atom.AtomResultFn<void, unknown, unknown>;
 }
 

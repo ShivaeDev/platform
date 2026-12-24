@@ -50,23 +50,17 @@ The phone gets an entry of its own beside the web's, in `src/client/startPhone.t
 
 ```tsx
 import { startNative } from "@shivaedev/native/client/startNative.ts";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { App } from "#client/App.tsx";
-import { makeAuth } from "#client/adapters/auth.ts";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone() {
-	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth(credential)} />));
+	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth({ credential })} />));
 }
 ```
 
-`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web. `hostOrigin()` is your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you. The `makeAuth` of an app from `create-app` already does this:
-
-```ts
-import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
-
-const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
-```
+`credential` is the login in the phone's secure storage; leave it out on the web. The requests go to your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you.
 
 The page's entry, `src/client/main.tsx`, chooses between the two:
 

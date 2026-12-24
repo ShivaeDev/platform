@@ -15,7 +15,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
-import { Emails, postgres, testDatabase } from "#test/fixture.ts";
+import { Emails, look, postgres, testDatabase } from "#test/fixture.ts";
 
 function startup<A, E, R>(build: Effect.Effect<A, E, R>) {
 	return build.pipe(
@@ -36,14 +36,14 @@ export const email = storyKit({
 		const mail = yield* inbox();
 		const producer = makePgBossTesting({ clock });
 		const producerContext = yield* Layer.build(
-			Layer.merge(Emails.producerLayer, PgBossInspection.layer).pipe(
+			Layer.merge(Emails.registration.services, PgBossInspection.layer).pipe(
 				Layer.provide(pgBossLayer({ connectionString: database.url })),
 				Layer.provide(Layer.succeed(JobsClientFactory, producer.clientFactory)),
 			),
 		);
 		const logs = yield* logRecorder;
 		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Layer.Layer<never> } = {
-			environment: {},
+			environment: { "EMAIL_FROM": "App <app@example.test>", "PUBLIC_URL": "https://app.test" },
 			mailer: "inbox",
 			process: Layer.empty,
 		};
@@ -65,8 +65,8 @@ export const email = storyKit({
 		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.
 		const buildWorker = Effect.suspend(() =>
 			Layer.build(
-				Emails.workerLayer.pipe(
-					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer() }[engine.mailer]),
+				Emails.registration.workers.pipe(
+					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer(look) }[engine.mailer]),
 					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
 					Layer.provide(engine.logs.layer),
@@ -76,10 +76,10 @@ export const email = storyKit({
 		);
 		return {
 			delivered: engine.mail.emails,
-			enqueue: (kind: "Confirm" | "Reset", url: string) =>
+			enqueue: (kind: "Confirm" | "Reset", path: string) =>
 				Effect.gen(function* () {
 					story.tell(`enqueue alice's ${kind} email from the web process`);
-					const id = yield* Emails.enqueue({ _tag: kind, url: Redacted.make(url) }).pipe(Effect.provideContext(engine.producerContext));
+					const id = yield* Emails.enqueue({ _tag: kind, path: Redacted.make(path) }).pipe(Effect.provideContext(engine.producerContext));
 					return Option.getOrThrow(id);
 				}),
 			failedDiagnostics: () =>
@@ -118,11 +118,12 @@ export const email = storyKit({
 			},
 			resendStatuses: (id: string) =>
 				Effect.sync(() => engine.mail.endpoint.requests.filter(({ headers }) => headers["idempotency-key"] === id).map(({ status }) => status)),
-			startMailerWithout: (setting: "EMAIL_FROM" | "RESEND_API_KEY") => {
+			startMailerWithout: (setting: "EMAIL_FROM" | "PUBLIC_URL") => {
 				story.tell(`start the mailer without ${setting}`);
-				const { [setting]: _, ...environment } = { "EMAIL_FROM": "App <app@example.test>", "RESEND_API_KEY": "re_story" };
+				const complete = { ...engine.environment, "RESEND_API_KEY": "re_story" };
+				const environment = Object.fromEntries(Object.entries(complete).filter(([name]) => name !== setting));
 				return startup(
-					Layer.build(mailerLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))))).pipe(
+					Layer.build(mailerLayer(look).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))))).pipe(
 						Effect.provide(engine.process),
 					),
 				);
