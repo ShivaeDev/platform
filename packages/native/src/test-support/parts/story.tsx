@@ -1,4 +1,6 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakeStoreOptions, fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
@@ -45,6 +47,7 @@ export const phoneParts = storyKit({
 		}
 		return {
 			...phoneSteps(engine, story.tell),
+			appCloses: happens("the phone ends the app", () => phoneOf(engine).closes()),
 			canShare: () => Effect.sync(() => [...document.querySelectorAll("button")].some(({ textContent }) => textContent === "Share note")),
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
 			comesOnline: happens("the phone has its connection again", () => engine.store.goesOffline(false)),
@@ -59,6 +62,12 @@ export const phoneParts = storyKit({
 			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			runningVersion: () => Effect.sync(() => engine.store.runningVersion()),
 			saved: () => Effect.sync(() => document.querySelector("output")?.textContent),
+			sendsTraces: () =>
+				Effect.gen(function* () {
+					const registry = yield* Effect.acquireRelease(Effect.sync(AtomRegistry.make), (made) => Effect.sync(() => made.dispose()));
+					const used = yield* AtomRegistry.getResult(registry, Atom.runtime(Layer.empty).atom(Effect.tracer));
+					return used !== (yield* Effect.tracer);
+				}).pipe(Effect.scoped),
 			shared: () => Effect.sync(() => phoneOf(engine).shared()),
 			shareProblem: () => Effect.sync(() => document.querySelector("[role=alert]")?.textContent),
 			storageFills: happens("the phone's storage fills up", () => engine.store.fillsStorage()),
