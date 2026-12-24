@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { EditSheet } from "#test/notes/EditSheet.tsx";
 import { FreeSpace } from "#test/notes/FreeSpace.tsx";
 import { PinSwitch } from "#test/notes/PinSwitch.tsx";
 import type { Note } from "#test/notes/Store.ts";
@@ -13,9 +14,10 @@ interface NoteListProps {
 interface RowProps {
 	readonly note: Note;
 	readonly onDelete: () => void;
+	readonly onEdit: () => void;
 }
 
-function Row({ note, onDelete }: RowProps) {
+function Row({ note, onDelete, onEdit }: RowProps) {
 	return (
 		<li>
 			<span>
@@ -25,6 +27,9 @@ function Row({ note, onDelete }: RowProps) {
 				in {note.notebook}
 			</span>
 			<PinSwitch note={note} />
+			<button onClick={onEdit} type="button">
+				Edit {note.title}
+			</button>
 			<button onClick={onDelete} type="button">
 				Delete {note.title}
 			</button>
@@ -32,17 +37,27 @@ function Row({ note, onDelete }: RowProps) {
 	);
 }
 
+// The sheet stays on the screen while she goes from one note to the next.
+function OpenSheet({ note }: { readonly note: Note | undefined }) {
+	if (note === undefined) {
+		return null;
+	}
+	return <EditSheet note={note} />;
+}
+
 export function NoteList({ children, notes }: NoteListProps) {
 	const deletion = useDeletion();
+	const [edited, edit] = useState<Note["id"]>();
 	return (
 		<main>
 			<h1>Your notes</h1>
 			{children}
 			<ul aria-label="Notes">
 				{notes.map((note) => (
-					<Row key={note.id} note={note} onDelete={() => deletion.dispatch({ id: note.id })} />
+					<Row key={note.id} note={note} onDelete={() => deletion.dispatch({ id: note.id })} onEdit={() => edit(note.id)} />
 				))}
 			</ul>
+			<OpenSheet note={notes.find(({ id }) => id === edited)} />
 			<FreeSpace />
 		</main>
 	);

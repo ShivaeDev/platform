@@ -114,6 +114,36 @@ notesApp.it(
 );
 
 notesApp.it(
+	"what she typed about one row of a list stays with that row, takes her phone's change to the rest of it, and saves into it alone",
+	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
+	function* ({ alice, alicesPhone }) {
+		yield* alice.presses("Edit Buy milk");
+		yield* alice.types("Title", "Buy oat milk");
+		yield* alicesPhone.saves(1, { text: "2 litres" });
+		yield* outcomes([
+			["title of the milk", () => alice.field("Title"), "Buy oat milk"],
+			["text of the milk", () => alice.field("Text"), "2 litres"],
+		]);
+
+		yield* alice.presses("Edit Water the plants");
+		yield* outcomes([
+			["title of the plants", () => alice.field("Title"), "Water the plants"],
+			["text of the plants", () => alice.field("Text"), "Twice a week"],
+			["notices at the plants", () => alice.notices(), []],
+		]);
+
+		yield* alice.presses("Edit Buy milk");
+		yield* outcomes([
+			["title of the milk, once she is back", () => alice.field("Title"), "Buy oat milk"],
+			["notices, once she is back", () => alice.notices(), ["This is your text from before."]],
+		]);
+
+		yield* alice.presses("Save");
+		expect(yield* alice.list()).toStrictEqual(["Buy oat milk in Home", "Water the plants in Home"]);
+	},
+);
+
+notesApp.it(
 	"a save answered only after her phone changed the note again leaves the phone's change on her screen",
 	[milkIsOpen],
 	function* ({ alice, alicesPhone, theServer }) {
