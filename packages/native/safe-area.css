@@ -8,3 +8,15 @@
 	/* The tabBar part sets --native-tab-bar while the phone draws its bar over the page. */
 	--safe-bar-bottom: max(var(--safe-bottom), var(--native-tab-bar, 0px));
 }
+
+/* The page scrolls under the phone's status bar, whose clock only reads on the page's own background. What fills the screen in a color
+   of its own, such as a dialog, lies above this from z-index 20. */
+body::before {
+	position: fixed;
+	inset-block: 0 auto;
+	inset-inline: 0;
+	z-index: 15;
+	block-size: var(--safe-top);
+	content: "";
+	background-color: inherit;
+}
