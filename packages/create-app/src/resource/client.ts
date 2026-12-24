@@ -12,7 +12,7 @@ export const ${camel}Module = clientModule({ ${camel}: ${pascal} }, () => ({
 			component: ${pascal}Screen,
 			getParentRoute: () => root,
 			path: "/${name}",
-			staticData: { signedIn: true },
+			staticData: { signedIn: true, title: "${pascal}" },
 		}),
 	],
 }));
