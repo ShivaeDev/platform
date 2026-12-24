@@ -1,0 +1,103 @@
+import * as Base64 from "effect/encoding/Base64";
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { diaryStory } from "#test/diaryStory.ts";
+import { GRADIENT_BYTES, gradientWithExif } from "#test/withExif.ts";
+
+const HIDDEN = "refused with 404";
+
+diaryStory.it(
+	"bob's photo loses the place where he took it, and only he and ada, to whom he shows the entry, ever see it",
+	[],
+	function* ({ adds, sees, writes }) {
+		const id = yield* adds("bob", gradientWithExif());
+		const early = yield* sees("ada", id);
+		yield* writes("bob", "Lake", { photos: [id], shownTo: "ada" });
+
+		yield* outcomes([
+			["ada before he saves the entry", early, HIDDEN],
+			["ada", () => sees("ada", id), GRADIENT_BYTES],
+			["bob", () => sees("bob", id), GRADIENT_BYTES],
+			["carol, who may delete accounts", () => sees("carol", id), HIDDEN],
+			["a stranger", () => sees("a stranger", id), "refused with 401"],
+		]);
+	},
+);
+
+diaryStory.it("ada, who knows the address of bob's photo, cannot put it into an entry of her own", [], function* ({ adds, sees, writes }) {
+	const id = yield* adds("bob", GRADIENT_BYTES);
+	yield* writes("bob", "Lake", { photos: [id] });
+
+	yield* outcomes([
+		["her entry", yield* writes("ada", "Mine", { photos: [id], shownTo: "ada" }), "failed with not found"],
+		["the photo", () => sees("ada", id), HIDDEN],
+	]);
+});
+
+diaryStory.it(
+	"a photo goes within the hour when bob tears out its entry, and after a day when he never saved one; the photo of an entry stays",
+	[],
+	function* ({ adds, dayPasses, hourPasses, sees, tears, writes }) {
+		const kept = yield* adds("bob", GRADIENT_BYTES);
+		const torn = yield* adds("bob", GRADIENT_BYTES);
+		const forgotten = yield* adds("bob", GRADIENT_BYTES);
+		yield* writes("bob", "Lake", { photos: [kept] });
+		yield* writes("bob", "Hill", { photos: [torn] });
+		yield* tears("bob", "Hill");
+		yield* hourPasses();
+		yield* outcomes([
+			["the torn entry's", () => sees("bob", torn), HIDDEN],
+			["the one he may still be writing about", () => sees("bob", forgotten), GRADIENT_BYTES],
+		]);
+
+		yield* dayPasses();
+		yield* outcomes([
+			["the one that he never used", () => sees("bob", forgotten), HIDDEN],
+			["the entry's", () => sees("bob", kept), GRADIENT_BYTES],
+		]);
+	},
+);
+
+diaryStory.it("a file that is no photo and one of five megabytes are refused, and nothing of them is kept", [], function* ({ adds, storedPhotos }) {
+	yield* outcomes([
+		["no photo", yield* adds("bob", new TextEncoder().encode("<script>")), "refused with 400"],
+		["five megabytes", yield* adds("bob", new Uint8Array(5 * 1024 * 1024)), "refused with 413"],
+		["stored", () => storedPhotos(), 0],
+	]);
+});
+
+diaryStory.it(
+	"bob finds his photo in the copy of his data, and it goes with his account",
+	[],
+	function* ({ adds, copyOf, deletesAccount, storedPhotos, writes }) {
+		yield* writes("bob", "Lake", { photos: [yield* adds("bob", GRADIENT_BYTES)], shownTo: "ada" });
+		const copy = yield* copyOf("bob");
+		yield* deletesAccount("bob");
+
+		yield* outcomes([
+			["the copy of his data", copy, expect.stringContaining(Base64.encode(GRADIENT_BYTES))],
+			["photos kept", () => storedPhotos(), 0],
+		]);
+	},
+);
+
+diaryStory.it(
+	"when the connection drops after the first of bob's two photos, he presses Save again and both are in his entry once",
+	[],
+	function* ({ chooses, connectionReturns, entries, losesConnectionAfter, opens, presses, problem, storedPhotos, titles }) {
+		yield* opens("bob");
+		yield* titles("Lake");
+		yield* chooses(2);
+		yield* losesConnectionAfter(1);
+		yield* presses("Save");
+		const told = problem();
+		yield* connectionReturns();
+		yield* presses("Save");
+
+		yield* outcomes([
+			["what he reads", told, "Could not reach the server. Check your connection and try again."],
+			["stored", () => storedPhotos(), 2],
+			["the entry", () => entries(), { pictures: 2, words: "Lake" }],
+		]);
+	},
+);

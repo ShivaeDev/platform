@@ -1,7 +1,7 @@
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { reportCredential } from "#reportCredential.ts";
+import { hostCredential } from "#hostCredential.ts";
 
 // The phone of a person whose app shows a stored credential with each error report.
 export const phones = storyKit({
@@ -20,7 +20,7 @@ export const phones = storyKit({
 		keychainAsked: () => Effect.sync(() => keychain.asked),
 		// A report leaves with what the keychain gave within this time, and stays "waiting" for as long as it does not leave.
 		reportsWithin: Effect.fnUntraced(function* (seconds: number) {
-			const report = yield* Effect.forkChild(reportCredential(host));
+			const report = yield* Effect.forkChild(hostCredential(host));
 			yield* TestClock.adjust(seconds * 1000);
 			return report.pollUnsafe() === undefined ? "waiting" : yield* Fiber.join(report);
 		}),
