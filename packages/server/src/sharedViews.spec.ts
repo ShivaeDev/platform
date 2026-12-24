@@ -44,11 +44,11 @@ notesApp.it(
 		yield* watches("bob", "every note");
 
 		yield* writes("alice", "Buy milk");
-		yield* outcomes([["olivia, with alice's note", () => shown("olivia", "every note"), ["owner owner: ", "owner owner: Buy milk"]]]);
+		yield* outcomes([["olivia, with alice's note", () => shown("olivia", "every note"), ["owner: ", "owner: Buy milk"]]]);
 		yield* writes("bob", "Call mum");
 
 		yield* outcomes([
-			["olivia", () => shown("olivia", "every note"), ["owner owner: ", "owner owner: Buy milk", "owner owner: Buy milk, Call mum"]],
+			["olivia", () => shown("olivia", "every note"), ["owner: ", "owner: Buy milk", "owner: Buy milk, Call mum"]],
 			["bob asks", () => reads("bob", "every note"), "failed with query read denied"],
 			["bob's page", () => ended("bob", "every note"), ["failed with query read denied"]],
 		]);
@@ -62,17 +62,13 @@ notesApp.it(
 		yield* watches("olivia", "every note");
 		yield* roleBecomes("olivia", "member");
 		yield* writes("alice", "Buy milk");
-		yield* outcomes([["without the permission", () => shown("olivia", "every note"), ["owner owner: ", "failed with query read denied"]]]);
+		yield* outcomes([["without the permission", () => shown("olivia", "every note"), ["owner: ", "failed with query read denied"]]]);
 
 		yield* roleBecomes("olivia", "reviewer");
 		yield* writes("alice", "Call mum");
 
 		yield* outcomes([
-			[
-				"with it again",
-				() => shown("olivia", "every note"),
-				["owner owner: ", "failed with query read denied", "reviewer reviewer: Buy milk, Call mum"],
-			],
+			["with it again", () => shown("olivia", "every note"), ["owner: ", "failed with query read denied", "reviewer: Buy milk, Call mum"]],
 		]);
 	},
 );

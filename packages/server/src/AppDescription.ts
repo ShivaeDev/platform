@@ -1,4 +1,4 @@
-import type { Effect, Layer } from "effect";
+import type { Effect } from "effect";
 import type { RpcGroup } from "effect/rpc";
 import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
 import type { AuthSchemaDeclaration, RoleTables } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -43,7 +43,6 @@ export interface DescribedModules {
 	readonly handlers: ModuleLayer;
 	readonly migrations: Pick<MigrationOptions<unknown, unknown>, "components" | "loader">;
 	readonly queues: readonly JobsEntry[];
-	readonly requestServices: Layer.Layer<never, never, unknown>;
 	readonly services: ModuleLayer;
 	readonly workers: ModuleLayer;
 }

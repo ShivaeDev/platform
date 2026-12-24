@@ -124,14 +124,15 @@ const Greetings = defineModule({
 });
 const greetings = { module: Greetings } satisfies AppModule;
 const greetingPorts = { ...module, name: "greeting", ports: Layer.succeed(Greeting, "Hello") } satisfies AppModule;
-const greetingPerRequest = { ...module, name: "greeting", requestServices: Layer.succeed(Greeting, "Hello") } satisfies AppModule;
 
 expectTypeOf(appModules([greetings, greetingPorts])).not.toBeAny();
-expectTypeOf(appModules([greetings, greetingPerRequest])).not.toBeAny();
 expectTypeOf(appModules([readingsModule])).not.toBeAny();
 expectTypeOf(appModules([coachingModule])).not.toBeAny();
 // @ts-expect-error No registration provides Greeting, which the hello query yields.
 expectTypeOf(appModules([greetings])).not.toBeAny();
+
+// @ts-expect-error The host builds a service once for everybody, so it cannot know who is calling.
+expectTypeOf(appModules([{ ...module, services: Layer.effect(Service, Effect.as(SessionUser, "Hello")) }])).not.toBeAny();
 
 const Tokens = defineModule({
 	middleware: AuthenticatedUser,

@@ -46,10 +46,17 @@ orders.it("an order ships on the next day", [], function* ({ dayPasses, orderPla
 	yield* stock.adjust(3);
 });
 `,
-	"packages/orders/src/test-support/clock.ts": `import { Clock, Effect } from "effect";
+	"packages/orders/src/test-support/clock.ts": `import { Clock, DateTime, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { setTimeout as sleep } from "node:timers/promises";
 
+export const noon = DateTime.makeUnsafe("2026-10-17T12:00:00.000Z");
+export const present = Effect.runSync(DateTime.now); // reported
+export const tomorrow = Effect.runSync(DateTime.now.pipe(Effect.map(DateTime.add({ days: 1 })))); // reported
+export const millis = () => Effect.runPromise(Clock.currentTimeMillis); // reported
+export const unsafe = DateTime.nowUnsafe(); // reported
+export const storyDay = Effect.map(DateTime.now, DateTime.formatIsoDate);
+export const parsed = Effect.runSync(Effect.succeed(noon));
 export const placedAt = new Date("2026-10-17T12:34:56.000Z");
 export const seen = new Set();
 export const dayPasses = () => TestClock.adjust("1 day");

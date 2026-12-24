@@ -16,7 +16,6 @@ interface ModuleParts {
 	readonly migrations?: Pick<MigrationOptions<unknown, unknown>, "loader" | "components">;
 	readonly ports?: ModuleLayer;
 	readonly queues?: readonly JobsEntry[];
-	readonly requestServices?: Layer.Layer<never, never, unknown>;
 	readonly services?: ModuleLayer;
 	readonly workers?: ModuleLayer;
 }

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { AppPage, FrontPage } from "#test/pages.tsx";
+import { ShownPage } from "#test/ShownPage.tsx";
 
 const STYLE = `
 	@layer base { * { margin: 0; padding: 0; box-sizing: border-box; list-style: none } }
@@ -8,16 +8,16 @@ const STYLE = `
 `;
 
 export function pageContent(path: string) {
-	const Shown = path === "/app" ? AppPage : FrontPage;
 	return `<!doctype html>${renderToStaticMarkup(
 		<html lang="en">
 			<head>
 				<meta content="width=device-width" name="viewport" />
 				<link href="/site.css" rel="stylesheet" />
 				<style>{STYLE}</style>
+				<script defer src="/hydrate.js" />
 			</head>
 			<body>
-				<Shown />
+				<ShownPage path={path} />
 			</body>
 		</html>,
 	)}`;

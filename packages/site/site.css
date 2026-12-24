@@ -35,13 +35,6 @@
 			text-wrap: balance;
 		}
 
-		> p {
-			margin-block-start: 1.25rem;
-			font-size: 1.0625rem;
-			line-height: 1.6;
-			color: var(--muted-foreground);
-		}
-
 		> [data-site="picture"] {
 			margin-block-start: 2rem;
 		}
@@ -53,61 +46,30 @@
 		}
 	}
 
-	[data-site="points"] {
-		padding-block: 2.5rem;
-		padding-inline: var(--site-edge);
+	[data-site="scene"] {
+		position: relative;
+		block-size: 37.5rem;
+		overflow: hidden;
 
 		h2 {
-			margin-block-end: 2rem;
-			font-size: clamp(1.9rem, 3.4vw, 3rem);
+			position: absolute;
+			inset-block-start: 6%;
+			inset-inline: 0;
+			z-index: 1;
+			font-size: clamp(2.625rem, 9vw, 7.75rem);
 			line-height: 1;
+			text-align: center;
 			text-wrap: balance;
 		}
 
-		ul {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1.5rem;
+		> [data-site="picture"] {
+			position: absolute;
+			inset: 0;
 		}
 
-		li {
-			display: flex;
-			gap: 1rem;
-			align-items: center;
-		}
-
-		h3 {
-			font-size: 1.125rem;
-			font-weight: 600;
-		}
-
-		li p {
-			margin-block-start: 0.25rem;
-			font-size: 0.9375rem;
-			line-height: 1.375;
-			color: var(--muted-foreground);
-		}
-
-		[data-site="picture"] {
-			flex-shrink: 0;
-		}
-	}
-
-	[data-site="closing"] {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-		padding-block: 2.25rem;
-		padding-inline: 1.5rem;
-		margin-block: 1.5rem;
-		margin-inline: var(--site-edge);
-		background: var(--card);
-		border-radius: 2rem;
-
-		h2 {
-			font-size: clamp(1.7rem, 3vw, 2.6rem);
-			line-height: 1.1;
-			text-wrap: balance;
+		> [data-site="picture"] > svg {
+			inline-size: 100%;
+			block-size: 100%;
 		}
 	}
 
@@ -123,18 +85,12 @@
 		/* The empty first and last row take what the picture is taller than the words, so the words stay together in the middle. */
 		[data-site="opening"] {
 			display: grid;
-			grid-template: 1fr auto auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+			grid-template: 1fr auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
 			column-gap: 4rem;
 			padding-block: 4rem;
 
 			h1 {
 				grid-row: 2;
-			}
-
-			> p {
-				grid-row: 3;
-				max-inline-size: 34rem;
-				font-size: 1.25rem;
 			}
 
 			> [data-site="picture"] {
@@ -145,32 +101,12 @@
 
 			> [data-site="actions"] {
 				display: flex;
-				grid-row: 4;
+				grid-row: 3;
 			}
 		}
 
-		[data-site="points"] {
-			padding-block: 4rem;
-
-			ul {
-				grid-template-columns: none;
-				grid-auto-columns: minmax(0, 1fr);
-				grid-auto-flow: column;
-				gap: 2rem;
-			}
-
-			li {
-				flex-direction: column;
-				align-items: start;
-			}
-		}
-
-		[data-site="closing"] {
-			grid-template-columns: minmax(0, 1fr) auto;
-			align-items: center;
-			padding-block: 3rem;
-			padding-inline: 3.5rem;
-			margin-block: 2.5rem;
+		[data-site="scene"] {
+			block-size: clamp(33.75rem, 100vh, 56.25rem);
 		}
 	}
 

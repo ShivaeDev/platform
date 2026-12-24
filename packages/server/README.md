@@ -86,7 +86,6 @@ export const notes = {
 
 | Field                 | What it brings                                                                                                                                      |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requestServices`     | services that are built for each call because they need to know who is calling                                                                      |
 | `applicationServices` | services of the app itself that the module uses, such as `applicationServices<UserDirectory>()` from `@shivaedev/server/applicationServices.ts`     |
 | `ports`               | services from outside that a test may want to replace                                                                                               |
 | `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
