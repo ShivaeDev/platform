@@ -526,7 +526,7 @@ An app on `@shivaedev/build` has the classes already. In a story, [`atComputer()
 
 Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
-- `useNow(60_000)` returns the time in milliseconds and renders again every minute, for "5 minutes ago".
+- `useNow(60_000)` returns the time of this render in milliseconds and renders again every minute, for "5 minutes ago".
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
 - `useDelay("450 millis")` starts something later unless you cancel it, for a long press: `start(callback)` and `cancel()`.
 

@@ -18,6 +18,13 @@ notesApp.it(
 	},
 );
 
+notesApp.it("what she starts between two ticks of the page's time is not in the future", [notes, opens("alice", "/focus")], function* ({ alice }) {
+	yield* alice.waits("1 second");
+	yield* alice.waits("500 millis");
+	yield* alice.presses("Start again");
+	expect(yield* alice.region("Focused for")).toBe("0 seconds");
+});
+
 notesApp.it("the search asks once she stops typing", [notes, opens("alice", "/focus")], function* ({ alice, theServer }) {
 	yield* alice.types("Find while typing", "m");
 	yield* alice.waits("200 millis");

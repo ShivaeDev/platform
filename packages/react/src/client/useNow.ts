@@ -2,6 +2,7 @@ import { useAtomSuspense } from "@effect/atom-react";
 import { Clock, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { useClock } from "#client/adapters/useClock.ts";
 import { type ConnectedClient, useConnection } from "#client/useConnectionStatus.ts";
 
 function ticking(runtime: ConnectedClient["runtime"], interval: number) {
@@ -18,6 +19,10 @@ function ticking(runtime: ConnectedClient["runtime"], interval: number) {
 }
 const nowAtom = Atom.family((runtime: ConnectedClient["runtime"]) => Atom.family((interval: number) => ticking(runtime, interval)));
 
+// The time of this render: a row that arrives between two ticks would otherwise be older than the last one.
 export function useNow(interval: number): number {
-	return useAtomSuspense(nowAtom(useConnection().runtime)(interval)).value;
+	// React Compiler would keep the first time that it read.
+	"use no memo";
+	useAtomSuspense(nowAtom(useConnection().runtime)(interval));
+	return useClock()();
 }
