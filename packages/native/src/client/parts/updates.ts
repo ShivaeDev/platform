@@ -1,6 +1,6 @@
 import { Effect, Queue } from "effect";
-import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
 import { findNewerPage } from "@shivaedev/contract/newerPage.ts";
+import { sendErrorReport } from "@shivaedev/contract/sendErrorReport.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";

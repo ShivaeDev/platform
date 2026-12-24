@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { useEffect } from "react";
-import { type ErrorReport, sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
+import { type ErrorReport, sendErrorReport } from "@shivaedev/contract/sendErrorReport.ts";
 
 export function reportBrowserError(
 	kind: ErrorReport["kind"],
