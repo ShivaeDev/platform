@@ -2,11 +2,11 @@ import { Effect, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { answerWords } from "#test/app/answerWords.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { authRequest, client } from "#test/app/clients.ts";
 import { HANDLER_RAN } from "#test/app/doors.ts";
 import type { Host } from "#test/app/host.ts";
-import { answerWords } from "#test/app/signInVerbs.ts";
 
 const ClientSession = Schema.fromJsonString(
 	Schema.Struct({ user: Schema.Struct({ permissions: Schema.Array(Schema.Unknown), role: Schema.String }) }),

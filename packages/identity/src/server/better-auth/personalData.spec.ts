@@ -189,7 +189,18 @@ mappedApp.it(
 			users: [{ email: "alice@example.test", id, name: "alice" }],
 		});
 		yield* outcomes([
-			["her account page", () => accountPageOf("alice"), { email: "alice@example.test", emailVerified: true, hasPassword: false, name: "alice" }],
+			[
+				"her account page",
+				() => accountPageOf("alice"),
+				{
+					email: "alice@example.test",
+					emailVerified: true,
+					guest: false,
+					hasPassword: false,
+					name: "alice",
+					signIns: [{ email: null, id: expect.any(String), name: "GitHub", provider: "github" }],
+				},
+			],
 		]);
 	},
 );

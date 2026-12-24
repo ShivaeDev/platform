@@ -1,0 +1,77 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { unconfirmed } from "#test/app/emailTraits.ts";
+import { googleAnswers, googleWithoutKeys } from "#test/app/googleTraits.ts";
+import { passwordResets } from "#test/app/signInTraits.ts";
+import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
+import { app, passwordMember, signedIn } from "#test/app/story.ts";
+import { CURRENT_PASSWORD } from "#test/passwords.ts";
+
+app.it(
+	"Google brings bob to the account that he has, dana to a new one, and nobody into alice's, whose address was never confirmed",
+	[googleAnswers, passwordMember("bob"), unconfirmed("alice")],
+	function* ({ googleSignIn, storedUsers }) {
+		yield* outcomes([
+			["bob", () => googleSignIn("bob"), "bob's account"],
+			["alice's address", () => googleSignIn("alice"), "account_not_linked"],
+			["dana", () => googleSignIn("dana"), "a new account"],
+			["everyone stored", () => storedUsers(), ["alice", "bob", "dana"]],
+		]);
+	},
+);
+
+app.it(
+	"alice adds Google with another address after she enters her password, signs in with it, and removes it again",
+	[googleAnswers, passwordMember("alice")],
+	function* ({ addsGoogle, googleSignIn, removesSignIn, waysToSignIn }) {
+		yield* outcomes([
+			["without her password", () => addsGoogle("alice", "private", ""), "INVALID_PASSWORD"],
+			["with a wrong one", () => addsGoogle("alice", "private", "wrong-password"), "INVALID_PASSWORD"],
+			["with her password", () => addsGoogle("alice", "private", CURRENT_PASSWORD), "added"],
+			["her ways", () => waysToSignIn("alice"), ["password", "GitHub", "Google private@example.test"]],
+			["Google with the other address", () => googleSignIn("private"), "alice's account"],
+			["she removes it", () => removesSignIn("alice", "Google"), "removed"],
+			["her ways after that", () => waysToSignIn("alice"), ["password", "GitHub"]],
+			["Google with the other address after that", () => googleSignIn("private"), "a new account"],
+		]);
+	},
+);
+
+app.it(
+	"bob, who has no password, adds Google, removes GitHub and keeps Google, his last way in; his Google account cannot join a second account, and nothing joins one that nobody confirmed",
+	[googleAnswers, signedIn("bob", "carol"), unconfirmed("alice")],
+	function* ({ addsGoogle, removesSignIn, waysToSignIn }) {
+		yield* outcomes([
+			["his only way", () => removesSignIn("bob", "GitHub"), "failed with precondition failed"],
+			["Google", () => addsGoogle("bob", "bob"), "added"],
+			["GitHub, once he has Google", () => removesSignIn("bob", "GitHub"), "removed"],
+			["Google, now his only way", () => removesSignIn("bob", "Google"), "failed with precondition failed"],
+			["his ways", () => waysToSignIn("bob"), ["Google bob@example.test"]],
+			["his Google for carol", () => addsGoogle("carol", "bob"), "account_already_linked_to_different_user"],
+			["Google for alice", () => addsGoogle("alice", "stranger", CURRENT_PASSWORD), "HTTP 403"],
+		]);
+	},
+);
+
+app.it(
+	"an app that nobody gave Google's keys starts, offers only the password, and sends nobody to Google",
+	[googleWithoutKeys, passwordResets],
+	function* ({ googleSignIn, signInOffers }) {
+		yield* outcomes([
+			["what it offers", () => signInOffers(), { password: true, providers: [] }],
+			["Google", () => googleSignIn("bob"), "PROVIDER_NOT_FOUND"],
+		]);
+	},
+);
+
+app.it(
+	"bob, who came with GitHub, sets a password through the link in his mail and signs in with it",
+	[passwordResets, signedIn("bob")],
+	function* ({ passwordSignIn, requestReset, resetPassword }) {
+		yield* requestReset("bob");
+
+		yield* outcomes([
+			["the link", () => resetPassword("bob"), "changed"],
+			["the new password", () => passwordSignIn("bob", { password: NEW_PASSWORD }), "signed in"],
+		]);
+	},
+);

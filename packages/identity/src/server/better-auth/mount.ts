@@ -14,6 +14,7 @@ import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
+import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
@@ -29,6 +30,7 @@ import { guestHooks, type PrepareGuest } from "#server/better-auth/guestHooks.ts
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
+import { providerKeys } from "#server/better-auth/providerKeys.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
@@ -39,6 +41,8 @@ import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 const GUESTS_PER_ADDRESS = { max: 5, window: 3600 };
+// Adding a provider checks the password, so it gets the budget that Better Auth gives its own password checks.
+const PASSWORD_CHECKS = { max: 3, window: 10 };
 
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
@@ -59,7 +63,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		yield* declaration.roles.resolve(defaultRole).pipe(Effect.mapError(() => new UndeclaredDefaultRole({ role: defaultRole })));
 	}
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
-	const options = { ...declaration.options, database: yield* betterAuthDatabase() };
+	const options = providerOptions({ ...declaration.options, database: yield* betterAuthDatabase() }, yield* providerKeys(declaration.providers));
 	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	if (mount.signIn !== undefined) {
 		yield* mount.signIn.accounts;
@@ -86,7 +90,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		...authOptions,
 		rateLimit: {
 			...options.rateLimit,
-			customRules: { "/sign-in/anonymous": GUESTS_PER_ADDRESS, ...options.rateLimit?.customRules },
+			customRules: { "/link-social": PASSWORD_CHECKS, "/sign-in/anonymous": GUESTS_PER_ADDRESS, ...options.rateLimit?.customRules },
 			customStorage: yield* rateLimitStorage,
 			enabled: true,
 		},
@@ -112,6 +116,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		authTables: tables(declaration.options),
 		nativeOrigins,
 		origin,
+		signInProviders: (yield* fromStorage(() => auth.$context)).socialProviders.map(({ id, name }) => ({ id, name })),
 	};
 	return {
 		admitsUser,
