@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { answers, loses, outsideApi, setsNoTimeout, staysSilent } from "#test/outside-api/story.ts";
+import { answers, loses, outsideApi, paysFor, setsNoTimeout, staysSilent } from "#test/outside-api/story.ts";
 
 const TOKEN = "/oauth2/token";
 
@@ -82,6 +82,30 @@ outsideApi.it(
 			["query seen in", () => seenIn("private.example"), []],
 			["log", logLines, [{ method: "POST", source: "foods", url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/orders\/:id\/sync$/u) }]],
 			["path seen in", () => seenIn("/orders/"), ["log", "span"]],
+		]);
+	},
+);
+
+outsideApi.it(
+	"an API that refuses the app's own key leaves an error that names the setting to renew, and one that refuses a person's connection leaves none",
+	[
+		paysFor("foods", { service: "Food Central", setting: "FOOD_CENTRAL_KEY" }),
+		answers("/foods/unknown-key", 401, {}),
+		answers("/foods/unpaid", 402, {}),
+		answers("/foods/blocked", 403, {}),
+		answers("/foods/broken", 500, {}),
+	],
+	function* ({ errorsLogged, looksUp }) {
+		const told = "Food Central refuses our key. Renew it or pay for it at Food Central, then set FOOD_CENTRAL_KEY.";
+
+		yield* outcomes([
+			["a person's connection refused", () => looksUp("unknown-key", "watch"), "status 401"],
+			["the API is broken", () => looksUp("broken"), "status 500"],
+			["errors", errorsLogged, []],
+			["unknown key", () => looksUp("unknown-key"), "status 401"],
+			["unpaid", () => looksUp("unpaid"), "status 402"],
+			["blocked", () => looksUp("blocked"), "status 403"],
+			["errors", errorsLogged, [401, 402, 403].map((status) => [told, { status }])],
 		]);
 	},
 );

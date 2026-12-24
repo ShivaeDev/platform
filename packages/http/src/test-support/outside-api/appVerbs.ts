@@ -48,6 +48,7 @@ export function appVerbs(
 				settled(client.send(HttpClientRequest.post(`${service.url}${path}`)).pipe(Effect.as("accepted"))),
 			);
 		},
+		errorsLogged: () => Effect.sync(() => logs.logs.filter(({ level }) => level === "Error").map(({ message }) => message)),
 		explanation: () =>
 			Effect.sync(() => {
 				const failure = failures.at(-1);

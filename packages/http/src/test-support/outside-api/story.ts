@@ -2,6 +2,7 @@ import { gzipSync } from "node:zlib";
 import { Effect } from "effect";
 import { CircuitBreaker } from "effect/persistence";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { OwnKey } from "#reportRefusedKey.ts";
 import { appVerbs } from "#test/outside-api/appVerbs.ts";
 import { createEngine } from "#test/outside-api/engine.ts";
 import { pageVerbs } from "#test/outside-api/pageVerbs.ts";
@@ -21,6 +22,12 @@ export const outsideApi = storyKit({
 export const keepsAnswers = outsideApi.trait("given", "the app keeps each answer for one minute", ({ settings }) => {
 	settings.cacheFor = "1 minute";
 });
+
+export function paysFor(source: string, ownKey: OwnKey) {
+	return outsideApi.trait("given", `the app calls ${source} with its own key for ${ownKey.service}, set in ${ownKey.setting}`, ({ settings }) => {
+		settings.ownKeys.set(source, ownKey);
+	});
+}
 
 export const setsNoTimeout = outsideApi.trait("given", "the app sets no timeout", ({ settings }) => {
 	settings.timeout = undefined;
