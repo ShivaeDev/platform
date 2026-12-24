@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 interface SheetProps {
 	readonly children: ReactNode;
@@ -10,7 +10,8 @@ interface SheetProps {
 export function Sheet({ children, description, onClose, title }: SheetProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const id = useId();
-	useEffect(() => {
+	// It closes while it is still on the page, so the browser gives the focus back to the row that opened it.
+	useLayoutEffect(() => {
 		const dialog = dialogRef.current;
 		dialog?.showModal();
 		// A dialog gives the focus to its first control, which is the way out.

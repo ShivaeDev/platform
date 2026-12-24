@@ -202,7 +202,16 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-Each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
+The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the password, give out a copy of the data and delete the account. They need this module on the server:
+
+```ts
+import { Account } from "@shivaedev/identity/Account.ts";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+
+export const accountRegistration = { module: Account } satisfies AppModule;
+```
+
+For the other pages, and for one of your own, each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
 
 | What the person does                 | The command                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -231,18 +240,9 @@ The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `
 
 **The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
 
-**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. An address that was never confirmed changes at once.
+**A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. Somebody whose old address was never confirmed only confirms the new one. The address changes with that last link. An app without this option leaves `changeEmail` out of its `actions`.
 
-**Deleting the account** is a ready module. It asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person):
-
-```ts
-import { Account } from "@shivaedev/identity/Account.ts";
-import type { AppModule } from "@shivaedev/server/AppModule.ts";
-
-export const accountRegistration = { module: Account } satisfies AppModule;
-```
-
-The browser takes its contract from `@shivaedev/identity/generated/Account.ts`, and React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) runs it. A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
+**Deleting the account** asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person). A page of your own takes the module's contract from `@shivaedev/identity/generated/Account.ts` and runs it through React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out). A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
 
 **The AI clients a person connected** are listed and disconnected by another ready module, `ConnectedClients`. [Let people see and disconnect their clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md) shows how to add it.
 
