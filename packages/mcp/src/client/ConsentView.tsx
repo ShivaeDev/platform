@@ -5,6 +5,7 @@ import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import type { ConsentCalls, ConsentRequest } from "#client/adapters/consentCalls.ts";
 import { ConsentMessage } from "#client/ConsentMessage.tsx";
 import { ConsentQuestion } from "#client/ConsentQuestion.tsx";
+import { PageColumn } from "#client/PageColumn.tsx";
 
 export interface ConsentViewProps {
 	readonly app: string;
@@ -15,21 +16,9 @@ export function ConsentView({ app, calls }: ConsentViewProps) {
 	const query = useLocation({ select: ({ searchStr }) => searchStr.replace(/^\?/u, "") });
 	const request = useQuery(calls.request(query));
 	return (
-		<main
-			style={{
-				boxSizing: "border-box",
-				display: "grid",
-				gap: "1.25rem",
-				gridTemplateColumns: "minmax(0, 1fr)",
-				margin: "0 auto",
-				maxWidth: "28rem",
-				overflowWrap: "anywhere",
-				padding: "3rem 1rem",
-				width: "100%",
-			}}
-		>
+		<PageColumn>
 			<QueryView content={(asked) => <Asked app={app} asked={asked} calls={calls} query={query} />} query={request} />
-		</main>
+		</PageColumn>
 	);
 }
 

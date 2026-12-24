@@ -100,7 +100,7 @@ People now add `https://app.example.com/mcp` to their client, or `http://127.0.0
 
 Every client that speaks MCP over HTTP can connect, from version `2025-03-26` on. A client older than `2026-07-28`, such as Codex, works in a session, and your next deploy ends that session. Codex then starts a new one by itself. In a client that does not, people connect again, without a new sign-in.
 
-A person can also [see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md), with a module that is ready and a page that you make.
+A ready page gives people this address to copy, and [lets them see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md).
 
 ## Write a tool
 
