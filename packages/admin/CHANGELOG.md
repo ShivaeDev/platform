@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.47.0 - 2026-12-24
+
+### Added
+
+- The admin area starts with an Overview for everybody with the new `ReadUsage` permission (`usage.read`): how many people came today, in 7 and in 30 days, how many are new, a chart by day, what they use most and least, who uses most, the numbers the app counts itself, the latest errors and the jobs that failed. Give `ReadUsage` from `@shivaedev/admin/permissions.ts` to the roles that may see it.
+- Each person has a page at `/admin/users/<id>` with what they use by day and by feature, never with content.
+
+### Changed
+
+- Every admin page has a calmer look: tables that turn into blocks on a phone, times without seconds, and empty pages that say what will show up there.
+- The menu starts with Users, goes on with the app's own pages and ends with Errors, Jobs and Sessions.
+- A detail page has a link back to its list above the title.
+- Your own pages can use the same parts: `client/AdminTable.ts`, `client/Figures.ts`, `client/EmptyState.ts` and `client/AdminSelect.ts`.
+
+### Breaking
+
+- `adminApp` takes only `screens`. The admin area now brings its own frame with the menu, the title and a way back to the app, on a phone and on a wide screen, in the colours of the app's theme. Take `shell` out of the call and delete your `client/admin/Shell.tsx`. `AdminShellProps` is gone. If your shell held `RoleNamesContext`, put it around your app in the app's own shell.
+- `client/JobsMetrics.ts` and `client/UserCell.ts` are gone. Use `client/Figures.ts` for a row of numbers and `client/AdminTable.ts` for a table.
+- The pages now use the colors `--primary`, `--primary-foreground` and `--destructive` as well. If your `:root` has no value for one of them, `vite build` stops and names it.
+- The Users page is called People, and choosing a role and deleting an account moved from the list to the person's page. The address stays. If you show the list your way, `UsersPage` now has a `detail` screen too: pass `{ component, detail: { component } }` to `adminScreen`. `UsersList` no longer holds `canChangeRoles`, `canDeleteUsers`, `roles` and `viewerId`; the new query `person` answers what the viewer may do.
+- An app whose own permission is named `usage.read` replaces it with `ReadUsage`.
+
 ## 0.46.0 - 2026-12-24
 
 ### Added

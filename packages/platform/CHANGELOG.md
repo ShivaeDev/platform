@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.88.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.46.0 to 0.47.0.
+- Update `@shivaedev/email` from 0.16.2 to 0.16.3.
+- Update `@shivaedev/feedback` from 0.1.0 to 0.1.1.
+- Update `@shivaedev/identity` from 0.67.1 to 0.68.0.
+- Update `@shivaedev/mcp` from 0.20.3 to 0.20.4.
+- Update `@shivaedev/native` from 0.15.10 to 0.15.11.
+- Update `@shivaedev/react` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/server` from 0.71.0 to 0.72.0.
+
+### Breaking
+
+- `@shivaedev/admin`: `adminApp` takes only `screens`. The admin area now brings its own frame with the menu, the title and a way back to the app, on a phone and on a wide screen, in the colours of the app's theme. Take `shell` out of the call and delete your `client/admin/Shell.tsx`. `AdminShellProps` is gone. If your shell held `RoleNamesContext`, put it around your app in the app's own shell.
+- `@shivaedev/admin`: `client/JobsMetrics.ts` and `client/UserCell.ts` are gone. Use `client/Figures.ts` for a row of numbers and `client/AdminTable.ts` for a table.
+- `@shivaedev/admin`: The pages now use the colors `--primary`, `--primary-foreground` and `--destructive` as well. If your `:root` has no value for one of them, `vite build` stops and names it.
+- `@shivaedev/admin`: The Users page is called People, and choosing a role and deleting an account moved from the list to the person's page. The address stays. If you show the list your way, `UsersPage` now has a `detail` screen too: pass `{ component, detail: { component } }` to `adminScreen`. `UsersList` no longer holds `canChangeRoles`, `canDeleteUsers`, `roles` and `viewerId`; the new query `person` answers what the viewer may do.
+- `@shivaedev/identity`: An own implementation of `UserDirectory` needs the two new methods.
+- `@shivaedev/admin`: An app whose own permission is named `usage.read` replaces it with `ReadUsage`.
+
 ## 0.87.0 - 2026-12-24
 
 ### Changed
