@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - 2026-12-24
+
+### Changed
+
+- The question whether something is not working is a notice with `about: "feedback"`.
+
 ## 0.1.1 - 2026-12-24
 
 ### Changed

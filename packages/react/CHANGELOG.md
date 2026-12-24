@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.90.0 - 2026-12-24
+
+### Added
+
+- A notice can say what it is about. The offer of a new version has `about: "newVersion"`, so a `render` of your own can show it differently without comparing its words. You can set `about` on your own notices too.
+
 ## 0.89.1 - 2026-12-24
 
 ### Changed

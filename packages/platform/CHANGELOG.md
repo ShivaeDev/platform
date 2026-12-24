@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.88.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.47.0 to 0.47.1.
+- Update `@shivaedev/feedback` from 0.1.1 to 0.1.2.
+- Update `@shivaedev/mcp` from 0.20.4 to 0.20.5.
+- Update `@shivaedev/native` from 0.15.11 to 0.15.12.
+- Update `@shivaedev/react` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/server` from 0.72.0 to 0.72.1.
+
 ## 0.88.0 - 2026-12-24
 
 ### Changed
