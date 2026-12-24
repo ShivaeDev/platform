@@ -1,13 +1,15 @@
 import type { Regression } from "#baseline/compare.ts";
 import { type Outcome, passes } from "#engine/evaluate.ts";
-import { groupBy, keyOf, type Violation } from "#engine/violation.ts";
+import { groupBy, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { exceptionHint } from "#report/exceptionHint.ts";
 import { plural } from "#report/plural.ts";
 import { staleSections } from "#report/staleSections.ts";
 
 export interface ReportContext {
 	readonly checked: number;
+	readonly configFile: string;
 	readonly descriptions: ReadonlyMap<string, string>;
-	readonly exceptions: string;
+	readonly rules: RuleIndex;
 }
 
 function locate(violation: Violation): string {
@@ -35,9 +37,14 @@ function detailed(violations: readonly Violation[], regressions: ReadonlyMap<str
 	});
 }
 
+function exception([first]: readonly Violation[], { configFile, rules }: ReportContext): readonly string[] {
+	const hint = first === undefined ? undefined : exceptionHint(rules, configFile, first);
+	return hint === undefined ? [] : [`  ${hint}`];
+}
+
 function ruleSections(violations: readonly Violation[], context: ReportContext, regressions: ReadonlyMap<string, Regression>): readonly string[] {
 	return [...groupBy(violations, (violation) => violation.rule).entries()].map(([rule, inRule]) =>
-		[...heading(rule, inRule, context), ...detailed(inRule, regressions)].join("\n"),
+		[...heading(rule, inRule, context), ...detailed(inRule, regressions), ...exception(inRule, context)].join("\n"),
 	);
 }
 
@@ -73,7 +80,7 @@ function regressionsOf(outcome: Outcome): ReadonlyMap<string, Regression> {
 export function render(outcome: Outcome, context: ReportContext): string {
 	return [
 		...ruleSections(outcome.errors, context, regressionsOf(outcome)),
-		...staleSections(outcome, context.exceptions),
+		...staleSections(outcome, `${context.configFile} exceptions`),
 		summary(outcome, context),
 		...nextSteps(outcome),
 	].join("\n\n");
