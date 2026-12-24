@@ -1,8 +1,11 @@
 import { expect } from "vitest";
-import { ALICE_PASSWORD, account } from "#test-support/account.ts";
+import { account } from "#platform-stories/test-support/account.ts";
+import { ALICE_PASSWORD } from "#test-support/alicePassword.ts";
 import { emailedLinks } from "#test-support/emailedLinks.ts";
 
-account.it("alice gives herself another name and reads it on her account page", [], function* ({ accountRows, click, enter, settle, sync }) {
+const ROWS = "section button[aria-label]";
+
+account.it("alice gives herself another name and reads it on her account page", [], function* ({ click, controlTexts, enter, settle, sync }) {
 	yield* settle();
 	yield* click({ name: "Name", role: "button" });
 	yield* enter({ label: "Name" }, "Alice Liddell");
@@ -10,13 +13,13 @@ account.it("alice gives herself another name and reads it on her account page", 
 	yield* settle();
 	yield* sync();
 
-	expect((yield* accountRows())[0]).toBe("Name: Alice Liddell");
+	expect((yield* controlTexts(ROWS))[0]).toBe("NameAlice Liddell");
 });
 
 emailedLinks.it(
 	"alice's email changes once her old address has approved it and the new one has confirmed it, and a wrong password sends nothing",
 	[],
-	function* ({ accountRows, click, controlTexts, enter, opensEmailedLink, settle, sync }) {
+	function* ({ click, controlTexts, enter, opensEmailedLink, settle, sync }) {
 		yield* settle();
 		yield* enter({ label: "Email" }, "alice@app.test");
 		yield* enter({ label: "Password" }, ALICE_PASSWORD);
@@ -34,10 +37,10 @@ emailedLinks.it(
 		yield* click({ name: "Send approval link", role: "button" });
 		yield* settle();
 		yield* opensEmailedLink();
-		expect((yield* accountRows())[1]).toBe("Email: alice@app.test, Confirmed");
+		expect((yield* controlTexts(ROWS))[1]).toBe("Emailalice@app.testConfirmed");
 		yield* opensEmailedLink();
 		yield* sync();
 
-		expect((yield* accountRows())[1]).toBe("Email: liddell@app.test, Confirmed");
+		expect((yield* controlTexts(ROWS))[1]).toBe("Emailliddell@app.testConfirmed");
 	},
 );

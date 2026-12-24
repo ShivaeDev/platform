@@ -6,10 +6,11 @@ import type { VisitorRequest } from "@shivaedev/test-story/server/httpVisitor.ts
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
-import { ALICE_PASSWORD, accountVerbs } from "#test-support/account.ts";
+import { ALICE_PASSWORD } from "#test-support/alicePassword.ts";
 import { openApp } from "#test-support/appScreen.tsx";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
+import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 const ToGoogle = Schema.Struct({ url: Schema.String });
 
@@ -47,7 +48,7 @@ export const googleVisit = storyKit({
 			story.tell(`the browser opens ${route}`);
 			const page = yield* openApp({ host, route, visitor });
 			yield* seedCookies((yield* visitor.cookies()).filter(({ httpOnly }) => !httpOnly).map(({ name, value }) => ({ name, value })));
-			const verbs = accountVerbs(page, story.tell);
+			const verbs = uiScreenVerbs(page, story.tell);
 			yield* verbs.settle();
 			return { ...verbs, closes: () => page.view.unmount };
 		});

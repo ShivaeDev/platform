@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ALICE_PASSWORD, account } from "#test-support/account.ts";
+import { account } from "#platform-stories/test-support/account.ts";
+import { ALICE_PASSWORD } from "#test-support/alicePassword.ts";
 
 account.it(
 	"alice changes her password on her account page, and after a sign-out only the new one lets her in",
