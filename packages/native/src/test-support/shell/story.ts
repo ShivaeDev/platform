@@ -160,7 +160,6 @@ export const nativeShell = storyKit({
 				return phoneOf(shell).reloadsPage();
 			},
 			reportsFromSession: () => Effect.sync(() => hostOf(shell).reportedErrors()),
-			resumes: () => phoneActs("the person comes back to the app", phoneOf(shell).resumes()),
 			resumesOnSlowNetwork: Effect.fnUntraced(function* () {
 				story.tell("the person comes back to the app, and the answer to its session check is slow");
 				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer("/api/auth/get-session");

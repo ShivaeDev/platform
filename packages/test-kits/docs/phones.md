@@ -40,16 +40,16 @@ import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 
 verbs: (engine, story) => ({
 	...phoneSteps(engine, story.tell),
-	resumes: () => {
-		story.tell("the person comes back to the app");
-		return engine.phone.happens(engine.phone.resumes());
+	turnsPhone: () => {
+		story.tell("the person turns the phone");
+		return engine.phone.happens(engine.phone.turns());
 	},
 }),
 ```
 
 They read `phone`, `tabs` and `updates` from the engine when they run, so a trait can still set them:
 
-- `pressesBack()`, `closesAndReopens()` and `opensLink(link, app)`, where `app` is `"open"` or `"closed"`.
+- `pressesBack()`, `resumes()`, `closesAndReopens()` and `opensLink(link, app)`, where `app` is `"open"` or `"closed"`.
 - `tapsTab(title)` also waits until the [tab bar](#the-tab-bar) would have jumped back from a tap that the app did not follow.
 - `hostPublishes(name, options?)` serves a new [page](#updates-of-the-page), and `restartsIntoNewPage()` loads it after the person restarted the app into it.
 

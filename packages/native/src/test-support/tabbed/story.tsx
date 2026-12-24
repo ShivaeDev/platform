@@ -108,7 +108,6 @@ export const phoneTabs = storyKit({
 					),
 				)(),
 			refusals: () => Effect.sync(() => document.querySelector("output")?.textContent),
-			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			room: () => Effect.sync(() => lengthOf("--safe-bar-bottom", engine.phone?.safeAreaBottom() ?? 0)),
 			roomOfDialog: () => Effect.sync(() => lengthOf("--safe-bottom", engine.phone?.safeAreaBottom() ?? 0)),
 			seen: () => Effect.sync(() => engine.tabs.seen()),

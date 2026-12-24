@@ -49,6 +49,11 @@ export function phoneSteps(engine: PhoneEngine, tell: (line: string) => void) {
 			tell("the phone loads the page that it switched to");
 			yield* phone.reloadsPage();
 		}),
+		resumes: Effect.fn("PhoneSteps.resumes")(function* () {
+			tell("the person comes back to the app");
+			const phone = yield* installed;
+			yield* phone.happens(phone.resumes());
+		}),
 		tapsTab: Effect.fn("PhoneSteps.tapsTab")(function* (title: string) {
 			tell(`the person taps ${title} in the phone's tab bar`);
 			const phone = yield* installed;
