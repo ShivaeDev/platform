@@ -54,6 +54,11 @@ export function alertOn({ container }: OpenPage) {
 	return [...container.querySelectorAll('[role="alert"]')].map(({ textContent }) => textContent).join(" ") || "no alert";
 }
 
+export function focusedOn({ container }: OpenPage) {
+	const focused = document.activeElement;
+	return container.contains(focused) ? focused?.getAttribute("aria-label") : "nothing";
+}
+
 export function questionOn({ container }: OpenPage) {
 	const question = container.querySelector("fieldset");
 	if (question === null) {

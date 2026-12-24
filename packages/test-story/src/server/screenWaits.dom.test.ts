@@ -49,7 +49,7 @@ waitScreen.it(
 		expect((yield* find(dialog)).getAttribute("role")).toBe("dialog");
 		expect(yield* refusalOf(() => within("main").text("select"))).toBe('threw: The screen has 0 matches for "select".');
 
-		yield* select({ label: "Plan" }, "team");
+		yield* select({ label: "Plan" }, "Team");
 		expect(text({ name: "Chosen plan", role: "status" })).toBe("team");
 
 		yield* enter({ label: "City" }, "Paris");

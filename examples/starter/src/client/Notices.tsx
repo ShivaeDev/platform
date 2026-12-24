@@ -29,7 +29,10 @@ function NoticeCard(notice: Notice) {
 // Every command's and save's failure notice, and the notice a visitor lands with, appears here on every page, marketing pages included, so the screens carry no failure wiring of their own.
 export function Notices({ children }: { readonly children: ReactNode }) {
 	return (
-		<NoticeHost className="fixed inset-x-4 bottom-4 z-60 flex flex-col gap-2 sm:left-auto sm:w-96" render={NoticeCard}>
+		<NoticeHost
+			className="fixed right-[calc(1rem+var(--safe-right))] bottom-[calc(1rem+var(--safe-bar-bottom))] left-[calc(1rem+var(--safe-left))] z-60 flex flex-col gap-2 sm:left-auto sm:w-96"
+			render={NoticeCard}
+		>
 			{children}
 		</NoticeHost>
 	);

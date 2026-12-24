@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Redacted } from "effect";
+import { CalendarAccessLost } from "#failures.ts";
 import { Calendar } from "#server/calendar/service.ts";
 import { CALLBACK_PATH } from "#server/calendarCallback.ts";
-import { CalendarAccessLost } from "#server/failures.ts";
 import { type CalendarEvent, GoogleCalendar, type TimeRange } from "#server/GoogleCalendar.ts";
 
 const CONSENT_PAGE = "https://accounts.google.com/o/oauth2/v2/auth";

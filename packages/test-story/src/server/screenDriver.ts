@@ -116,8 +116,8 @@ function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
 				element.click();
 			}),
 		enter: (selector: ScreenFieldTarget, value: string) => perform(`enter a value in ${targetName(selector)}`, () => elements.enter(selector, value)),
-		select: (selector: ScreenFieldTarget, value: string) =>
-			perform(`select ${JSON.stringify(value)} in ${targetName(selector)}`, () => elements.select(selector, value)),
+		select: (selector: ScreenFieldTarget, words: string) =>
+			perform(`select ${JSON.stringify(words)} in ${targetName(selector)}`, () => elements.select(selector, words)),
 		settle,
 		submit: (selector: ScreenTarget = "form") => perform(`submit ${targetName(selector)}`, () => elements.form(selector).requestSubmit()),
 		sync: Effect.fnUntraced(function* (settings?: { readonly timeoutMs?: number }) {

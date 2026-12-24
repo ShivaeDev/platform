@@ -57,6 +57,10 @@ export function forgetCrash(router: AnyRouter): void {
 	reported.delete(router);
 }
 
+export function showsCrash(router: AnyRouter): boolean {
+	return failing.has(router);
+}
+
 // Wraps every error screen. A page that fails again replaces the screen with a new one in the same commit, whose layout effects run before
 // this passive cleanup; if none has mounted by then, a page rendered. Strict Mode mounts the same screen again after it, which takes that back.
 export function FailingPage({ children }: { readonly children?: ReactNode }): ReactNode {

@@ -1,7 +1,4 @@
-import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
-import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
 import type { LoadedQueryState } from "@shivaedev/react/client/useLoaderQuery.ts";
-import { ActionFailure } from "#client/ActionFailure.tsx";
 import { Button } from "#client/ui/button.tsx";
 import { Card, CardContent } from "#client/ui/card.tsx";
 import { NoteCreate } from "#modules/notes/client/Create.tsx";
@@ -15,13 +12,6 @@ export function NotesScreen({ query }: { readonly query: LoadedQueryState<(typeo
 				<p className="text-muted-foreground text-sm font-medium">Your first app</p>
 				<h1 className="text-3xl font-semibold tracking-tight">Notes</h1>
 				<p className="text-muted-foreground">A small place for things worth keeping.</p>
-				<div className="flex gap-4 text-sm">
-					<AdministrationLink />
-					<a className="underline" href="/account">
-						Your account
-					</a>
-				</div>
-				<SignOut />
 			</header>
 			<section aria-label="Add a note">
 				<Card>
@@ -43,32 +33,9 @@ export function NotesScreen({ query }: { readonly query: LoadedQueryState<(typeo
 	);
 }
 
-function AdministrationLink() {
-	if (useAdminNavigation().length === 0) {
-		return null;
-	}
-	return (
-		<a className="underline" href="/admin">
-			Administration
-		</a>
-	);
-}
-
 function SavedNotes({ notes }: { readonly notes: readonly (typeof Note.Type)[] }) {
 	if (notes.length === 0) {
 		return <p className="text-muted-foreground text-sm">No notes yet. Add your first one above.</p>;
 	}
 	return <NotesTable notes={notes} />;
-}
-
-function SignOut() {
-	const state = useSignOut();
-	return (
-		<>
-			<Button disabled={state.pending} onClick={state.dispatch} variant="outline">
-				{state.pending ? "Signing out…" : "Sign out"}
-			</Button>
-			<ActionFailure action={state} message="Could not sign out. Try again." />
-		</>
-	);
 }

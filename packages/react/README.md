@@ -92,16 +92,15 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 }
 ```
 
-- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
+- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
-- A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- Every `dispatch` runs to its answer, also when she presses again before that, so one `useAction` serves a list with a button in every row. Where a second press must not count, disable the button while the action is `pending`.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
 A notice can offer an action, such as Undo:
 
 ```ts
 const remove = useAction(client.delete, {
-	concurrent: true,
 	notices: {
 		onSuccess: (deleted) => ({
 			action: { label: "Undo", run: client.restore.run({ id: deleted.id }) },
@@ -167,11 +166,17 @@ What happens to her input:
 - **Somebody else changes the record.** Fields she has not touched take the new value. Her edits stay.
 - **She types while a save runs.** What she typed stays and counts as unsaved.
 - **A save fails.** Everything stays, and she can save again.
-- **The screen shows another record.** The editor starts a new form.
+- **She leaves the form**, for another page or by closing its sheet, or the screen shows another record. What she did not save is gone, as if she had discarded it. A save that still runs goes on, and when it is refused, her text waits for her.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
+
+**She walks around the app before she is done**, such as with a chat message or a long page of text. Pass `keepText: true` to `useCreate` or `useEditor`, and what she typed also waits when she leaves the form:
+
+```ts
+const create = useCreate(client.send, { fixed: { conversationId }, initialValues: { body: "" }, keepText: true });
+```
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 

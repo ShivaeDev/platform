@@ -11,7 +11,6 @@ import type { NoticeDescriptor, NoticeFeedback } from "#noticeTypes.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
 export interface ActionOptions<TInput, A, E, R = never> {
-	readonly concurrent?: boolean;
 	readonly notices?: NoticeFeedback<TInput, A, R>;
 	readonly onFailure?: (error: E, input: TInput) => void;
 	readonly onSuccess?: (value: A, input: TInput) => void;
@@ -49,7 +48,6 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 	const latest = useLatestCallback(() => ({ options, source }));
 	const onFailure = useWhileShown(options.onFailure);
 	const onSuccess = useWhileShown(options.onSuccess);
-	const concurrent = options.concurrent;
 	return useMemo((): ActionSource<TInput, A, E | TRuntimeError> => {
 		if (!("fn" in owned)) {
 			return { atom: owned, dispatch: (input) => registry.set(owned, input) };
@@ -64,20 +62,21 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 				return Effect.failCause(cause);
 			});
 		}
-		function completed(value: A, { input, options: pressed }: Press<TInput, A, E, R, TRuntimeError>) {
+		function completed(value: A, { input, options: pressed }: Press<TInput, A, E, R, TRuntimeError>, solved: Iterable<() => void>) {
 			return Effect.sync(() => {
 				onSuccess(value, input);
-				feedback.succeeded(pressed.notices?.onSuccess?.(value, input));
+				feedback.succeeded(pressed.notices?.onSuccess?.(value, input), solved);
 				return value;
 			});
 		}
 		function execute(press: Press<TInput, A, E, R, TRuntimeError>) {
+			const solved = feedback.standing();
 			return Effect.suspend(() => press.run(press.input)).pipe(
 				Effect.withSpan("ui.action", { root: true }),
-				Effect.matchCauseEffect({ onFailure: (cause) => rejected(cause, press), onSuccess: (value) => completed(value, press) }),
+				Effect.matchCauseEffect({ onFailure: (cause) => rejected(cause, press), onSuccess: (value) => completed(value, press, solved) }),
 			);
 		}
-		const atom = owned.fn(execute, { concurrent });
+		const atom = owned.fn(execute, { concurrent: true });
 		return {
 			atom,
 			dispatch: (input) => {
@@ -87,5 +86,5 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 				}
 			},
 		};
-	}, [owned, registry, concurrent, feedback, latest, onFailure, onSuccess]);
+	}, [owned, registry, feedback, latest, onFailure, onSuccess]);
 }

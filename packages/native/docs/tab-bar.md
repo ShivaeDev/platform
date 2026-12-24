@@ -58,7 +58,7 @@ When a menu leads to another screen, close it after `await navigate({ to })`. Cl
 
 ## Leave room for the bar
 
-Put `padding-bottom: var(--safe-bar-bottom)` on the content, and use `--safe-bottom` in a dialog, because the bar hides while one is open. Do not read `env(safe-area-inset-bottom)` yourself, because from iOS 26 on it includes the bar.
+Put `padding-bottom: var(--safe-bar-bottom)` on the content, which the `body` of an app from `create-app` already has, and use `--safe-bottom` in a dialog, because the bar hides while one is open. Do not read `env(safe-area-inset-bottom)` yourself, because from iOS 26 on it includes the bar.
 
 A screen with `height: 100dvh` runs under the bar when its content is too tall, which happens first on a phone on its side. Give it `min-height: 100dvh` and `box-sizing: border-box`, or let one part inside it scroll, with `min-height: 0` and `overflow-y: auto`.
 

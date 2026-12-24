@@ -27,6 +27,10 @@ class Draft extends Model.Class<Draft>("OwnedDataDraft")({ id: Schema.Number, us
 class Revision extends Model.Class<Revision>("OwnedDataRevision")({ id: Schema.Number, userId: owner(Schema.String) }) {}
 class Label extends Model.Class<Label>("OwnedDataLabel")({ id: Schema.Number, userId: owner(Schema.String) }) {}
 
+class Conversation extends Model.Class<Conversation>("OwnedDataConversation")({ coachId: Schema.String, userId: owner(Schema.String) }) {}
+class Message extends Model.Class<Message>("OwnedDataMessage")({ id: Schema.Number, userId: owner(Schema.String) }) {}
+class Plan extends Model.Class<Plan>("OwnedDataPlan")({ id: Schema.Number, userId: owner(Schema.String) }) {}
+
 class Memo extends Model.Class<Memo>("OwnedDataMemo")({ id: Schema.Number, text: Schema.String, userId: owner(Schema.String) }) {}
 
 class Entry extends Model.Class<Entry>("OwnedDataEntry")({
@@ -59,12 +63,15 @@ export const ownedModels = {
 	archivedMemos: Effect.asVoid(makeRepository(Memo, { tableName: "archived_memos" })),
 	bookmarks: Effect.asVoid(makeRepository(Bookmark, { tableName: "bookmarks" })),
 	comments: Effect.asVoid(makeRepository(Comment, { tableName: "comments" })),
+	conversations: Effect.asVoid(makeRepository(Conversation, { idColumn: "userId", tableName: "conversations" })),
 	drafts: Effect.asVoid(makeRepository(Draft, { tableName: "drafts" })),
 	entries: Effect.asVoid(makeRepository(Entry, { collection: collection("entries", Schema.Number, { listId: Schema.String }) })),
 	forgotten: Effect.asVoid(makeRepository(Forgotten, { tableName: "forgotten" })),
 	labels: Effect.asVoid(makeRepository(Label, { tableName: "labels" })),
 	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),
+	messages: Effect.asVoid(makeRepository(Message, { tableName: "messages" })),
 	notes: Effect.asVoid(makeRepository(Note, { tableName: "notes" })),
+	plans: Effect.asVoid(makeRepository(Plan, { tableName: "plans" })),
 	projects: Effect.asVoid(makeRepository(Project, { tableName: "projects" })),
 	reviews: Effect.asVoid(makeRepository(Review, { tableName: "reviews" })),
 	revisions: Effect.asVoid(makeRepository(Revision, { tableName: "revisions" })),

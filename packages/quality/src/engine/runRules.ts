@@ -38,7 +38,7 @@ function checksTypes(rule: ActiveRule): boolean {
 // Rules share one Node thread, so only the Biome and Knip child processes and the threads of the package walk run beside them. The child processes start first because synchronous rules would starve their preparation; a check that never reports its child as started finishes first. Each type-checker program of this thread is built alone.
 function runTiers(rules: readonly ActiveRule[], inputs: RuleInputs): RuleRun {
 	function run(rule: ActiveRule): RuleRun {
-		return runRule(rule, inputs, inputs.configFile ?? "quality.config.ts");
+		return runRule(rule, inputs);
 	}
 	function inOrder(runs: readonly RuleRun[]): RuleRun {
 		return Effect.map(Effect.all(runs), (found) => found.flat());
@@ -77,9 +77,7 @@ function readsEvidence(rule: ActiveRule): boolean {
 
 const withEvidence = Effect.fn("Engine.withEvidence")(function* (rules: readonly ActiveRule[], inputs: RuleInputs, results: readonly Violation[]) {
 	const evidence = new Set(results.filter((violation) => permitted(violation) && inAdapters(violation.file)).map((violation) => violation.file));
-	const judged = yield* Effect.forEach(rules.filter(readsEvidence), (rule) =>
-		runRule(rule, { ...inputs, evidence }, inputs.configFile ?? "quality.config.ts"),
-	);
+	const judged = yield* Effect.forEach(rules.filter(readsEvidence), (rule) => runRule(rule, { ...inputs, evidence }));
 	return [...results.filter((violation) => !permitted(violation)).map(reported), ...judged.flat()];
 });
 
@@ -90,7 +88,7 @@ export const runRules = Effect.fn("Engine.runRules")(function* (
 ) {
 	const validation = rules.find((rule) => rule.id === "manifests/valid");
 	if (validation !== undefined) {
-		const failures = yield* runRule(validation, inputs, inputs.configFile ?? "quality.config.ts");
+		const failures = yield* runRule(validation, inputs);
 		if (failures.length > 0) {
 			return failures;
 		}
