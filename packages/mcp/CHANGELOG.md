@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.21.0 - 2026-12-24
+
+### Added
+
+- A ready page at `/connected-apps` gives people the address to add to their assistant and lists the programs they connected, each with Disconnect. Add `connectedAppsPage({ app })` from `@shivaedev/mcp/client/connectedAppsPage.ts` to your client modules, and delete a page of your own that does this.
+- Codex and other clients that speak MCP `2025-03-26`, `2025-06-18` or `2025-11-25` can use an app's tools. They signed in and then got a `400`. Such a client works in a session that the next deploy ends: Codex starts a new one by itself, and in a client that does not, people connect again without a new sign-in.
+
+### Changed
+
+- The page that asks whether a program may connect has its own name in the browser tab.
+
+### Fixed
+
+- Two audiences whose tools use different services compile in one `audiences` list.
+
 ## 0.20.6 - 2026-12-24
 
 ### Changed

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.49.0 - 2026-12-24
+
+### Added
+
+- An assistant that an admin connects can read the app's errors and failed jobs. Add `...adminTools` from `@shivaedev/admin/server/adminTools.ts` to the `audiences` of your MCP endpoint. The tools need `ReadErrors` and `ReadJobs`, only read, and do not exist for anybody else.
+
+### Changed
+
+- An error that returns after seven days without it is mailed again. Until now, one that stood on the Errors page was never mailed a second time.
+- Each administration page has its own name in the browser tab, such as "Errors · Notes".
+
+### Fixed
+
+- A tap on a day of a chart shows its number on a phone.
+- Escape cancels the question before a session is ended or a person is deleted, and cancelling puts the focus back on the button that asked.
+
 ## 0.48.0 - 2026-12-24
 
 ### Added

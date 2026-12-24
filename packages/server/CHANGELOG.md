@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.74.0 - 2026-12-24
+
+### Added
+
+- The worker brings `UserDirectory`, as the web server does, so a job can look up the address and name of the person it mails. Remove `betterAuthUserDirectory(...)` from the `services` of your `jobs`.
+- When the server turns away a call because it no longer has the operation or cannot read its payload, it logs an error with the operation's name and the reason, never the content. The call of an installed app that is older than the server is now on the Errors page and in its mail. It failed there without a word before.
+- Pages for visitors and invitations go to visitors as the build wrote them, and somebody who is signed in gets the app at the same address.
+
+### Changed
+
+- The operations of a module may use `SessionPolicy`, which the host provides.
+- One failure with two reasons is two errors on the Errors page and in the mail, such as an `AiError` for an overloaded assistant and one for a used-up credit. Errors that carry such a reason are listed and mailed once more after the update.
+- The Errors page and the mail say on which page of the app a signed-in person's browser error happened, without the query of its address. The same message on two pages is two errors. Reports without a sign-in stay one error.
+- The error mail is written by the same letter as every other mail. Its list has dashes in place of bullets.
+
+### Breaking
+
+- Needs pages from this version of `@shivaedev/build`. Build the app again when you update.
+
 ## 0.73.0 - 2026-12-24
 
 ### Added

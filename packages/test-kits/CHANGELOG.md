@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.52.6 - 2026-12-24
+
+### Changed
+
+- The email inbox shows the `replyTo` of a received email.
+
+### Fixed
+
+- `aiClient` takes a list of audiences whose tools use different services.
+
 ## 0.52.5 - 2026-12-24
 
 ### Changed

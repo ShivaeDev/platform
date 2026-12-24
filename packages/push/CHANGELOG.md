@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.10 - 2026-12-24
+
+### Fixed
+
+- The stored phones carry that mark. The phone that the person keeps gets notifications again once the app has sent its registration, so send it at each start and not only after a sign-in.
+
 ## 0.2.9 - 2026-12-24
 
 ### Changed
