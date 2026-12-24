@@ -68,7 +68,7 @@ export function NotFoundScreen(): ReactNode {
 		"div",
 		{ style: page },
 		createElement("h1", { style: title }, "Page not found"),
-		createElement("p", { style: text }, "The address may be old or incomplete."),
+		createElement("p", { style: text }, "The address may be old, or your account cannot open this page."),
 		createElement(Link, { style: { ...button, textDecoration: "none" }, to: "/" }, "Go to the start page"),
 	);
 }
