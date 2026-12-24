@@ -3,14 +3,13 @@ import type { identityAccountWire } from "@shivaedev/identity/generated/Account.
 import { ConfirmEmail } from "#client/account/ConfirmEmail.tsx";
 import { EmailSheet } from "#client/account/EmailSheet.tsx";
 import { NameSheet } from "#client/account/NameSheet.tsx";
-import { PasswordSheet } from "#client/account/PasswordSheet.tsx";
 import { Note, Row, RowGroup } from "#client/account/Rows.tsx";
 import type { SessionAuth } from "#client/module.ts";
 import { useAuth } from "#client/useAuth.ts";
 
 export type Profile = (typeof identityAccountWire)["profile"]["success"]["Type"];
 
-type Topic = "email" | "name" | "password";
+type Topic = "email" | "name";
 
 interface SentTo {
 	readonly from: string;
@@ -23,7 +22,7 @@ interface PartProps {
 	readonly profile: Profile;
 }
 
-// Without a password there is nothing to change it with, and the address belongs to whoever signs the person in.
+// Without a password there is nothing to confirm a new address with.
 function commandsFor(auth: SessionAuth, profile: Profile): SessionAuth {
 	return profile.hasPassword ? auth : { signOut: auth.signOut, ...(auth.changeName === undefined ? {} : { changeName: auth.changeName }) };
 }
@@ -44,7 +43,6 @@ export function ProfileRows({ profile }: { readonly profile: Profile }) {
 					onPress={() => setOpen("email")}
 					value={profile.emailVerified ? "Confirmed" : "Not confirmed"}
 				/>
-				<TopicRow command={auth.changePassword} label="Password" onPress={() => setOpen("password")} />
 			</RowGroup>
 			<Sent email={profile.email} sent={sent} />
 			<OpenSheet
@@ -114,9 +112,6 @@ function OpenSheet({ auth, onClose, onSent, open, profile }: OpenSheetProps) {
 	}
 	if (open === "email" && auth.changeEmail !== undefined) {
 		return <EmailSheet change={auth.changeEmail} email={profile.email} onClose={onClose} onSent={onSent} verified={profile.emailVerified} />;
-	}
-	if (open === "password" && auth.changePassword !== undefined) {
-		return <PasswordSheet change={auth.changePassword} onClose={onClose} />;
 	}
 	return null;
 }

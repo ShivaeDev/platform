@@ -6,6 +6,7 @@ import { AuthenticatedUser } from "#middleware.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { createCopyLink } from "#server/better-auth/copyLinks.ts";
 import { ownProfile } from "#server/better-auth/ownProfile.ts";
+import { removeSignIn } from "#server/better-auth/removeSignIn.ts";
 import { userKeys } from "#users.ts";
 
 const Profile = query("profile", {
@@ -22,15 +23,22 @@ const CopyLink = command("copyLink", {
 });
 
 const DeleteAccount = command("delete", {
-	payload: { password: Schema.Redacted(Schema.String) },
-	*run({ password }) {
-		yield* (yield* AccountDeletion).delete(password);
+	payload: { email: Schema.optionalKey(Schema.String), password: Schema.optionalKey(Schema.Redacted(Schema.String)) },
+	*run(proof) {
+		yield* (yield* AccountDeletion).delete(proof);
+	},
+});
+
+const RemoveSignIn = command("removeSignIn", {
+	payload: { id: Schema.String },
+	*run({ id }) {
+		yield* removeSignIn(id);
 	},
 });
 
 export const Account = defineModule({
 	middleware: AuthenticatedUser,
 	name: "identity.account",
-	operations: [Profile, CopyLink, DeleteAccount],
+	operations: [Profile, CopyLink, RemoveSignIn, DeleteAccount],
 	wire: identityAccountWire,
 });

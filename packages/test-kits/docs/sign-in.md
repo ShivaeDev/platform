@@ -55,7 +55,7 @@ const provider = yield* fakeOauthProvider({
 });
 ```
 
-Give Better Auth `provider.credentials`. With OIDC, use its `genericOAuth` plugin with `discoveryUrl: provider.discoveryUrl`, the scopes `openid`, `profile` and `email`, and `requireIdTokenVerification: true`. For GitHub, keep the real client and [route](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake) `github.com` and `api.github.com` to `provider.server.url`.
+Give Better Auth `provider.credentials`. With OIDC, use its `genericOAuth` plugin with `discoveryUrl: provider.discoveryUrl`, the scopes `openid`, `profile` and `email`, and `requireIdTokenVerification: true`. For GitHub and Google, keep the real client and [route](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake) the provider's hosts to `provider.server.url`: `github.com` and `api.github.com`, or `accounts.google.com` and `oauth2.googleapis.com`.
 
 - The person agrees, unless you yield `provider.refuseConsent()` before the visit.
 - A code works once, for a minute of the story's clock. Move the clock between the redirect and the callback to let it expire.

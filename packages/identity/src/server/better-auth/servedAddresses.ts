@@ -24,6 +24,7 @@ const passwordApp = new Set([
 	"/verify-email",
 ]);
 const providerApp = new Set(["/callback/:id", "/sign-in/social"]);
+const linkingApp = new Set(["/link-social"]);
 const neededFromPlugin: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	["admin", new Set<string>()],
 	["anonymous", new Set(["/sign-in/anonymous"])],
@@ -44,11 +45,12 @@ const neededFromPlugin: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	],
 ]);
 
-function needs({ options: { emailAndPassword, plugins = [] }, socialProviders }: AuthContext, path: string) {
+function needs({ options: { account, emailAndPassword, plugins = [] }, socialProviders }: AuthContext, path: string) {
 	return (
 		everyApp.has(path)
 		|| (emailAndPassword?.enabled === true && passwordApp.has(path))
 		|| (socialProviders.length > 0 && providerApp.has(path))
+		|| (account?.accountLinking?.allowDifferentEmails === true && linkingApp.has(path))
 		|| plugins.some(
 			({ endpoints = {}, id }) => neededFromPlugin.get(id)?.has(path) ?? Object.values(endpoints).some((endpoint) => endpoint.path === path),
 		)

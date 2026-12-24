@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 interface SheetProps {
-	readonly children: ReactNode;
+	readonly children?: ReactNode;
 	readonly description?: ReactNode;
 	readonly onClose: () => void;
 	readonly title: string;

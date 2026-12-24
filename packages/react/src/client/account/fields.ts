@@ -14,7 +14,9 @@ const CurrentPassword = password("Enter your password.");
 
 export const NameFields = Schema.Struct({ name: Name });
 export const PasswordFields = Schema.Struct({ currentPassword: CurrentPassword, newPassword: password("Enter a new password.") });
-export const DeletionFields = Schema.Struct({ password: CurrentPassword });
+export const PasswordProof = Schema.Struct({ password: CurrentPassword });
+export const EmailProof = Schema.Struct({ email: Email });
+export const NoFields = Schema.Struct({});
 
 export function emailFields(current: string) {
 	const another = Schema.makeFilter<string>((email) => email.toLowerCase() !== current.toLowerCase(), { message: "That's already your email." });
