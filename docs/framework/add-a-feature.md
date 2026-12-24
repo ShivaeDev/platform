@@ -244,8 +244,8 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | a page for one book                                   | [A page and its address](../../packages/react/README.md#a-page-and-its-address)  |
 | SQL of your own, relations, or a value to keep secret | [sql](../../packages/sql/README.md)                                              |
 | a photo of the book                                   | [photos](../../packages/photos/README.md)                                        |
-| to send a mail                                        | [email](../../packages/email/README.md)                                          |
-| a message on her phone                                | [push](../../packages/push/README.md)                                            |
+| to send a mail, or to remind her of something         | [email](../../packages/email/README.md)                                          |
+| the same on her phone, if the app is in a store       | [push](../../packages/push/README.md)                                            |
 | something slow, or something at three in the morning  | [jobs](../../packages/jobs/README.md)                                            |
 | to ask another service for the book's cover           | [http](../../packages/http/README.md)                                            |
 | a page for the people who run the app                 | [admin](../../packages/admin/README.md)                                          |
