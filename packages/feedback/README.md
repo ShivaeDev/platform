@@ -52,7 +52,7 @@ A person can send five messages an hour. A message stays until their account is 
 
 ## Hear of it
 
-Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) can open the inbox and gets the mails. The mails need the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description. Without it, the inbox is all there is. After 20 mails in an hour the rest is only in the inbox.
+Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) can open the inbox and gets the mails. The mails need the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description. Without it, the inbox is all there is. After 20 mails in an hour the rest is only in the inbox, and so is what a [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) writes.
 
 ## When something breaks
 
