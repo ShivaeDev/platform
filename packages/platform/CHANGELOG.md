@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.91.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.49.0 to 0.50.0.
+- Update `@shivaedev/contract` from 0.77.1 to 0.78.0.
+- Update `@shivaedev/email` from 0.17.0 to 0.17.1.
+- Update `@shivaedev/feedback` from 0.2.0 to 0.2.1.
+- Update `@shivaedev/identity` from 0.70.0 to 0.71.0.
+- Update `@shivaedev/mcp` from 0.21.0 to 0.21.1.
+- Update `@shivaedev/native` from 0.15.14 to 0.16.0.
+- Update `@shivaedev/react` from 0.91.0 to 0.92.0.
+- Update `@shivaedev/server` from 0.74.0 to 0.75.0.
+
+### Breaking
+
+- `@shivaedev/native`: A story that provides `PhonePlugins` itself gives its `app` a `getInfo`, and `UpdatePlugins` has no `app` any more. `installedPhone` and `fakePhone` do this for you.
+- `@shivaedev/identity`: Better Auth's `/link-social` needs a confirmed address and the password. An account without one needs a sign-in from the last day. Use `addSignIn` of the account client, which takes the password.
+- `@shivaedev/identity`: An `AccountDeletion` of your own gets `{ email, password }` in `delete`, where only one of the two is set, in place of the password.
+- `@shivaedev/identity`: A `SessionProvider` of your own sets `recentSignIn: true` on the user of a new session. Without it, somebody who has no password cannot delete their account.
+- `@shivaedev/identity`: A `SessionPolicy` of your own that names `authTables` also needs `account.idToken`.
+
 ## 0.90.0 - 2026-12-24
 
 ### Changed

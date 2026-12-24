@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.92.0 - 2026-12-24
+
+### Added
+
+- `startWithRetry` from `@shivaedev/react/client/startWithRetry.ts` runs an app whose start can fail, such as `startNative`. After a failure it shows a screen with Try again and starts the app again, so an app needs no loop and no failure screen of its own. It takes your own screen as its second argument.
+- `SignInWays` from `@shivaedev/react/client/SignInWays.ts` shows the providers on the sign-in page and says which way was used last in this browser.
+- The account page lists the ways to sign in, adds and removes a Google account, and sends somebody without a password a link to set one.
+
+### Changed
+
+- An address that does not exist shows "Page not found", one sentence and a button to the start page. Delete your own `notFound` page if it says no more.
+- Going back in the browser closes an open dialog or sheet first and stays on the page, as the Android app does. It left the page behind the sheet. A dialog that closes on Escape needs no change.
+
+### Fixed
+
+- Pages that show the person's name or address from `session()` show the new one as soon as the session has been checked. Before, the old one stayed until the next navigation.
+
 ## 0.91.0 - 2026-12-24
 
 ### Added
