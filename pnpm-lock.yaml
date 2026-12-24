@@ -1651,6 +1651,9 @@ importers:
       '@shivaedev/admin':
         specifier: workspace:*
         version: link:../admin
+      '@shivaedev/calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes

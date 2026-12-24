@@ -23,6 +23,7 @@
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/calendar": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",

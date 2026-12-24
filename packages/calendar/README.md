@@ -17,7 +17,7 @@ export const book = Effect.fn("book")(function* (coach: string, booking: { id: s
 });
 ```
 
-`coach` is a user id of yours, and `booking.id` is your own id for the event. This package is not on npm yet.
+`coach` is a user id of yours, and `booking.id` is your own id for the event.
 
 **It has never run against the real Google.** Its tests use a stand-in written from Google's documentation. Try it once with your own account before you give it to people.
 
@@ -137,3 +137,11 @@ const events = yield* google.events("ada@gmail");
 ```
 
 `connected` connects the user `ada` without a visit to Google. For the visit itself, pass the address from `connect` to `agree` or `decline` and open the address you get back. `takeAccessAway` is what a person does in their Google account.
+
+## Install
+
+An application on `@shivaedev/platform` already has it. A library adds it with:
+
+```sh
+pnpm add @shivaedev/calendar effect
+```
