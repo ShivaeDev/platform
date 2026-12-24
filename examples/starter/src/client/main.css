@@ -48,6 +48,9 @@
 		padding-block: var(--safe-top) var(--safe-bar-bottom);
 		padding-inline: var(--safe-left) var(--safe-right);
 	}
+	button:not(:disabled) {
+		cursor: pointer;
+	}
 }
 
 /* Stock components soften their box-shadow rings; the outer outline stays opaque. */
