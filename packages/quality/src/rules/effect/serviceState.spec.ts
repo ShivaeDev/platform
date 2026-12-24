@@ -10,8 +10,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as SqlClient from "effect/sql/SqlClient";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { buildClient } from "./buildClient.ts";
-import { Subject as CallerWithClient } from "./callerWithClient.ts";
-import { Ledger, OptionalSettings, Prefix, Settings, Store, type StoreShape } from "./services.ts";
+import { Ledger, OptionalSettings, Prefix, Settings, Store, type StoreShape, Subject } from "./services.ts";
 
 const methods = () => ({});
 const acquire = Effect.fnUntraced(function* () {
@@ -125,13 +124,22 @@ export const Factory = defineService({
 	methods,
 	requires: [Store],
 });
-export const CallerClient = defineService({
-	id: "shop/CallerClient",
+export const Caller = defineService({
+	id: "shop/Caller",
 	initialize: Effect.gen(function* () { // reported
-		return yield* CallerWithClient;
+		return { caller: yield* Subject };
 	}),
 	methods,
-	requires: [CallerWithClient],
+	requires: [Subject],
+});
+export const AliasedCaller = defineService({
+	id: "shop/AliasedCaller",
+	initialize: Effect.gen(function* () { // reported
+		const ActingUser = Subject;
+		return { caller: yield* ActingUser };
+	}),
+	methods,
+	requires: [Subject],
 });
 export const Client = defineService({
 	id: "shop/Client",
@@ -169,14 +177,9 @@ export const buildClient = Effect.gen(function* () {
 	return { read: () => sql\`select 1\` };
 });
 `,
-	"src/callerWithClient.ts": `import { Context } from "effect";
-import type { StoreShape } from "./services.ts";
-
-export class Subject extends Context.Service<Subject, { readonly client: StoreShape }>()("shop/CallerWithClient") {}
-`,
 	"src/owned.ts": `import { Cache, Deferred, Effect, Exit, Ref, Scope, Semaphore } from "effect";
 import { defineService } from "@shivaedev/service/defineService.ts";
-import { Store, Subject } from "./services.ts";
+import { Store } from "./services.ts";
 
 const methods = () => ({});
 const load = Effect.fn("Shop.load")(function* () {
@@ -208,32 +211,6 @@ export const Handle = defineService({
 	initialize: Effect.acquireRelease(Effect.sync(() => ({ close: () => Effect.void })), (handle) => handle.close()),
 	methods,
 	requires: [],
-});
-export const Caller = defineService({
-	id: "shop/Caller",
-	initialize: Effect.gen(function* () {
-		return { caller: yield* Subject };
-	}),
-	methods,
-	requires: [Subject],
-});
-export const AliasedCaller = defineService({
-	id: "shop/AliasedCaller",
-	initialize: Effect.gen(function* () {
-		const ActingUser = Subject;
-		return { caller: yield* ActingUser };
-	}),
-	methods,
-	requires: [Subject],
-});
-export const CallerCache = defineService({
-	id: "shop/CallerCache",
-	initialize: Effect.gen(function* () {
-		const caller = yield* Subject;
-		return { cache: new Map<string, string>(), callerId: caller.id, count: yield* Ref.make(0) };
-	}),
-	methods,
-	requires: [Subject],
 });
 export const Today = defineService({
 	id: "shop/Today",
@@ -280,7 +257,7 @@ export class Subject extends Context.Service<Subject, { readonly id: string }>()
 };
 
 ruleStory.it(
-	"effect/service-model reports every initializer that keeps a service, its configuration or a closure over one, and accepts state the service owns and the caller's data",
+	"effect/service-model reports every initializer that keeps a service, its configuration, the caller or a closure over one, and accepts state the service owns",
 	[effectResolves(), serviceResolves(), repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(serviceModel);
