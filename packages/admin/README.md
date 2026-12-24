@@ -146,6 +146,23 @@ Five minutes after a new error, everybody whose role has `ReadErrors` gets one m
 yield* Effect.logError("Invoice not sent", error);
 ```
 
+## Count what people use
+
+In an app whose sign-in has roles, the server counts by itself which of your operations each person uses. It keeps the name of the operation and how often it ran on that day (UTC), never what was in it. A call that is refused, the admin area and the account pages do not count, nor do your own routes and the tools of an MCP server.
+
+What each person used is kept for 90 days in the table `app_usage`. It goes with their account and is in the [copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). The numbers of the day, in `app_usage_days`, name nobody and stay.
+
+A number of your own is one line where it happens. It counts for the person who is calling:
+
+```ts
+import { countUsage } from "@shivaedev/server/countUsage.ts";
+
+yield* countUsage("Assistant answers", 1);
+yield* countUsage("AI cost in $", 0.0125);
+```
+
+The name is shown as you write it, so put the unit into it. In a job, where nobody is calling, say whose number it is with `Effect.provideService(Identity, { id: userId })`.
+
 ## Make the Jobs page easy to read
 
 The page counts what waits in each queue, and lists the jobs that run and those that failed, with the reason. It writes the name of a queue in words, `send-invoice` as "Send invoice". Name the fields of its payload that tell one job from another:

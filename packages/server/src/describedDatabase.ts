@@ -15,11 +15,11 @@ export const describedDatabase = Effect.fnUntraced(function* (
 ) {
 	const { components = [], loader } = modules?.migrations ?? NO_MIGRATIONS;
 	const tables = jobs === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/jobs/server/schema.ts"))).pgBossSchema(jobs)];
-	const errors = auth?.roles === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/admin/server/appErrorsTable.ts"))).appErrorsTable];
+	const admin = auth?.roles === undefined ? [] : (yield* Effect.promise(() => import("#adminTables.ts"))).adminTables;
 	return appDatabase({
 		config: clientOptions({ ...pool, applicationName: process }),
 		migrations: {
-			components: [...tables, ...errors, ...components],
+			components: [...tables, ...admin, ...components],
 			loader,
 			mode: MODES[process],
 			...(migrationsTable === undefined ? {} : { table: migrationsTable }),
