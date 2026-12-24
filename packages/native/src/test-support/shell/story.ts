@@ -11,6 +11,7 @@ import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTes
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
+import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
@@ -29,7 +30,8 @@ const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 const DECLARED = nativeApp();
 
 export const nativeShell = storyKit({
-	clock: Effect.runSync(DateTime.now),
+	around: withControlledDate,
+	clock: DateTime.makeUnsafe("2026-10-14T12:00:00.000Z"),
 	create: (): Shell => ({ app: nativeApp() }),
 	inspect: ({ phone }) => ({ bars: phone?.bars(), html: document.body.innerHTML, path: window.location.href }),
 	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
