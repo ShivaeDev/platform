@@ -13,7 +13,7 @@ export interface AccountRoutes {
 	readonly requestPasswordReset: Route<{ email: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
-	readonly signIn: { readonly email: Route<{ "callbackURL"?: string; email: string; "oauth_query"?: string; password: string }> };
+	readonly signIn: { readonly email: Route<{ email: string; "oauth_query"?: string; password: string }> };
 	readonly signOut: Route<Record<never, never>>;
 	readonly signUp: {
 		readonly email: Route<
@@ -99,7 +99,7 @@ export function accountClient(client: AccountRoutes) {
 		),
 		signIn: accountCommand(
 			"signIn",
-			{ ...nextPage, email: Schema.String, password: Password },
+			{ email: Schema.String, password: Password },
 			authCall(({ password, ...input }, signal) =>
 				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
 			),
