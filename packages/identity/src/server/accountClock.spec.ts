@@ -177,27 +177,3 @@ app.it(
 		]);
 	},
 );
-
-app.it(
-	"when alice goes from Pago Pago to Kiritimati, 25 hours ahead, the day of the change is empty and the finished day before it stays whole",
-	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Pacific/Pago_Pago" })],
-	function* ({ dayWindow, movesTo }) {
-		yield* movesTo("alice", "Pacific/Kiritimati");
-
-		yield* outcomes([
-			[
-				"the window",
-				() => dayWindow("alice", { from: "2026-11-02", to: "2026-11-04" }),
-				{
-					days: [
-						"2026-11-02 2026-11-02T15:00:00.000Z 2026-11-03T15:00:00.000Z",
-						"2026-11-03 2026-11-03T15:00:00.000Z 2026-11-03T15:00:00.000Z",
-						"2026-11-04 2026-11-03T15:00:00.000Z 2026-11-04T14:00:00.000Z",
-					],
-					end: "2026-11-04T14:00:00.000Z",
-					start: "2026-11-02T15:00:00.000Z",
-				},
-			],
-		]);
-	},
-);

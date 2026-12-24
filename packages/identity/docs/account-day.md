@@ -47,7 +47,6 @@ A new time zone counts for whole days. The day on which somebody changes it stay
 The day of the change ends when the next one starts in the new zone, so it is longer or shorter than the others:
 
 - **To the east, the evening before can move.** Somebody flies from Berlin to Bangkok and changes the zone after landing. There the new day began at midnight, which was 18:00 in Berlin, so what they wrote down in Berlin after 18:00 now belongs to the new day.
-- **More than a day to the east, the day is empty.** This happens between islands on the two sides of the date line. The finished day before it stays whole.
 - **A wrong choice does no harm.** When somebody changes the zone again before the day is over by the old clock, the zone in between never counts for a day.
 
 `get` also returns `pastZones`, the zones that they left, each with the moment of the change. A page needs them to agree with the server:

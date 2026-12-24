@@ -58,10 +58,7 @@ export function accountDays({ pastZones, timezone }: AccountZones, dayStart: num
 		return past.find(({ lastDay }) => day <= lastDay)?.zone ?? timezone;
 	}
 	function startOfDay(day: string) {
-		const start = startIn(zoneOfDay(day), day, dayStart);
-		const before = shifted(day, -1);
-		// More than a day to the east this would start before the day of the change did, and cut into a finished day.
-		return past.some(({ lastDay }) => lastDay === before) ? DateTime.max(start, startIn(zoneOfDay(before), before, dayStart)) : start;
+		return startIn(zoneOfDay(day), day, dayStart);
 	}
 	return {
 		boundsOfDay: (day: string) => ({ end: startOfDay(shifted(day, 1)), start: startOfDay(day) }),
