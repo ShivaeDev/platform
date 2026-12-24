@@ -2,7 +2,7 @@ import { Deferred, Effect, Fiber, Queue, Stream, SubscriptionRef } from "effect"
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
-import { domPage } from "#server/domPage.ts";
+import { domFetch } from "#server/domFetch.ts";
 import { fakeHttpService } from "#server/fakeHttpService.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
@@ -33,7 +33,7 @@ export const settlingPage = storyKit({
 				attachment: { path: "/attachment", reply: () => ({ body: Buffer.from("Attached notes"), headers: { "content-type": "text/plain" } }) },
 			},
 		});
-		const transport = yield* domPage(files.url);
+		const transport = yield* domFetch(files.url);
 		const app = yield* createSettlingApp(host.url);
 		const view = yield* render(<SettlingApp app={app} />);
 		const raw = yield* app.client.client;

@@ -21,7 +21,7 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 	readonly visitor: Effect.Success<ReturnType<typeof httpVisitor>>;
 }) {
 	const send = Effect.runPromiseWith(yield* Effect.context());
-	const fetch = domFetch(baseUrl, {
+	const fetch = yield* domFetch(baseUrl, {
 		fetch: (input, init) => send(visitor.request(input.toString(), init)),
 		location: window.location,
 	});

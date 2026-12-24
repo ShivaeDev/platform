@@ -9,7 +9,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
-import { domPage } from "@shivaedev/test-story/server/domPage.ts";
+import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { InboxPage } from "#admin/InboxPage.ts";
 import { Feedback } from "#generated/Feedback.ts";
@@ -23,7 +23,7 @@ import { startHost } from "#test/startHost.ts";
 const feedbackEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 	const mail = yield* inbox();
 	const host = yield* startHost(sendsMail ? mail.mailerLayer : undefined);
-	yield* domPage(host.baseUrl);
+	yield* domFetch(host.baseUrl);
 	const people = yield* Effect.all({ ada: host.signedIn("ada", { role: TEAM.ada }), bob: host.signedIn("bob", { role: TEAM.bob }) });
 	const recorded = yield* Queue.unbounded<void>();
 	const reactivity = Context.get(host.context, Reactivity.Reactivity);

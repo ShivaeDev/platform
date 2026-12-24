@@ -1,6 +1,5 @@
-import { DateTime, type Duration, Effect } from "effect";
+import { DateTime, type Duration, Effect, Exit, Scope } from "effect";
 import { TestClock } from "effect/testing";
-import { vi } from "vitest";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -25,11 +24,25 @@ const PASSWORD = "the-password-of-ada";
 const start = Effect.fnUntraced(function* () {
 	const state: {
 		address: URL;
+		browser: Scope.Closeable | undefined;
 		finish: Effect.Success<ReturnType<typeof startSignIn>>["finish"] | undefined;
 		page: Effect.Success<ReturnType<typeof openMcpPage>> | undefined;
 		person: Member;
-	} = { address: new URL("http://localhost/consent"), finish: undefined, page: undefined, person: "Ada" };
+	} = { address: new URL("http://localhost/consent"), browser: undefined, finish: undefined, page: undefined, person: "Ada" };
 	return { host: yield* startHost("public"), state };
+});
+
+const opensPage = Effect.fnUntraced(function* (
+	{ host, state }: Effect.Success<ReturnType<typeof start>>,
+	person: Member,
+	path: string,
+	tell: (line: string) => void,
+) {
+	const browser = yield* Scope.fork(yield* Effect.scope);
+	const page = yield* openMcpPage(host, person, path, tell).pipe(Scope.provide(browser));
+	Object.assign(state, { browser, page });
+	yield* page.settle();
+	return page.text();
 });
 
 export const consentStory = storyKit({
@@ -44,7 +57,6 @@ export const consentStory = storyKit({
 	verbs: ({ host, state }, story) => ({
 		allowsWithoutPage: Effect.fnUntraced(function* () {
 			story.tell(`${state.person} allows the program without the page`);
-			vi.unstubAllGlobals();
 			return yield* allowUnasked(host, state.person, state.address);
 		}),
 		asks: Effect.fnUntraced(function* (kind: ClientKind = {}, person: Member = "Ada") {
@@ -66,15 +78,11 @@ export const consentStory = storyKit({
 			if (change !== undefined) {
 				CHANGES[change](address);
 			}
-			state.page = yield* openMcpPage(host, state.person, `${address.pathname}${address.search}`, story.tell);
-			yield* state.page.settle();
-			return state.page.text();
+			return yield* opensPage({ host, state }, state.person, `${address.pathname}${address.search}`, story.tell);
 		}),
 		opensConnectedApps: Effect.fnUntraced(function* () {
 			story.tell("Ada opens her connected apps");
-			state.page = yield* openMcpPage(host, "Ada", "/connected-apps", story.tell);
-			yield* state.page.settle();
-			return state.page.text().replace(host.baseUrl, "https://notes.test");
+			return (yield* opensPage({ host, state }, "Ada", "/connected-apps", story.tell)).replace(host.baseUrl, "https://notes.test");
 		}),
 		passes: (time: Duration.Input) => TestClock.adjust(time),
 		presses: Effect.fnUntraced(function* (name: string) {
@@ -83,10 +91,10 @@ export const consentStory = storyKit({
 			yield* page.settle();
 			return page.text();
 		}),
-		// The program runs outside the browser, so it does not send its calls through the page.
 		toolsOfProgram: Effect.fnUntraced(function* () {
 			const answeredAt = window.location.href;
-			vi.unstubAllGlobals();
+			// The program runs outside the browser, so it does not send its calls through the page.
+			yield* Scope.close(yield* Effect.fromNullishOr(state.browser), Exit.void);
 			const refusal = new URL(answeredAt).searchParams.get("error");
 			if (state.finish === undefined || refusal !== null) {
 				return refusal;

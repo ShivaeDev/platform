@@ -1,8 +1,22 @@
+import * as Effect from "effect/Effect";
+import { pageFetch } from "#server/adapters/pageFetch.ts";
 import { trackDomFetch } from "#server/adapters/trackDomFetch.ts";
 
-export function domFetch(baseUrl: string, target: { readonly fetch: typeof globalThis.fetch; readonly location: { href: string } } = window) {
-	const base = new URL(baseUrl);
-	target.location.href = base.href;
+interface PageTarget {
+	readonly fetch: typeof globalThis.fetch;
+	readonly location: { href: string };
+}
+
+export const domFetch = Effect.fn("BrowserStory.domFetch")(function* (baseUrl: string, target: PageTarget = window) {
+	const fetch = documentFetch(new URL(baseUrl), target);
+	yield* Effect.acquireRelease(
+		Effect.sync(() => pageFetch(baseUrl, fetch)),
+		(restore) => Effect.sync(restore),
+	);
+	return fetch;
+});
+
+function documentFetch(base: URL, target: PageTarget) {
 	const transport = target.fetch.bind(target);
 	return trackDomFetch((input, init) => {
 		if (input instanceof Request) {
