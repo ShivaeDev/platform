@@ -2,7 +2,6 @@
 "@shivaedev/identity": minor
 "@shivaedev/server": minor
 "@shivaedev/admin": minor
-"@shivaedev/feedback": patch
 ---
 
 ### Added
@@ -14,7 +13,3 @@
 ### Breaking
 
 - `@shivaedev/identity`: An own implementation of `UserDirectory` needs `accountHolders(ids)`, which answers which of the ids belong to people who are not guests, and one of `UserProvisioning` needs `createGuest(name)`.
-
-### Changed
-
-- `@shivaedev/feedback`: What a guest writes is in the inbox only and brings no mail.
