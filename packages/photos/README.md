@@ -166,4 +166,8 @@ Code on the server that needs the picture itself, for example to show it to an a
 
 ## Install
 
-This package is not on npm yet. An application in this repository depends on `@shivaedev/photos` as `workspace:*`.
+An application on `@shivaedev/platform` already has it. Any other adds it with:
+
+```sh
+pnpm add @shivaedev/photos effect
+```

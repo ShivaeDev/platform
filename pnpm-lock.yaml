@@ -1911,6 +1911,9 @@ importers:
       '@shivaedev/native':
         specifier: workspace:*
         version: link:../native
+      '@shivaedev/photos':
+        specifier: workspace:*
+        version: link:../photos
       '@shivaedev/push':
         specifier: workspace:*
         version: link:../push
