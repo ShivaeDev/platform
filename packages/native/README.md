@@ -124,7 +124,7 @@ The rest needs a hand from your pages:
 
 - **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
-- **Android's back gesture closes an open dialog first.** A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape. Write `inert` on a closed drawer that is only moved off the screen, or back tries to close it.
+- **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address).
 - **The status bar's text is light while `<html>` has the class `dark`.** Give `<html>` or `<body>` a background color, because the area behind the bars takes it.
 - **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0, unless [a frame](https://github.com/ShivaeDev/platform/tree/main/packages/site#frame-the-signed-in-app) lies around the app.
 - **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.

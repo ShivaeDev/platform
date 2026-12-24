@@ -1,5 +1,6 @@
 import { RouterContextProvider, RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use } from "react";
+import { useBackClosesDialog } from "#client/adapters/useBackClosesDialog.ts";
 import type { ShownPath } from "#client/focusHeading.ts";
 import { marketingLocation } from "#client/marketingRoutes.ts";
 import type { signedOutRouter } from "#client/signedOutRouter.ts";
@@ -37,6 +38,7 @@ export function SignedOutRoutes({
 }): ReactNode {
 	const { router } = start;
 	useRouteHead(router, shownRef);
+	useBackClosesDialog(router);
 	const linkable = { children: checking, router };
 	const waiting = createElement(RouterContextProvider, linkable);
 	if (start.loaded !== undefined) {

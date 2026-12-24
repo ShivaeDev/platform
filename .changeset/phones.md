@@ -21,4 +21,5 @@
 
 ### Changed
 
+- Going back in the browser closes an open dialog or sheet first and stays on the page, as the Android app does. It left the page behind the sheet. A dialog that closes on Escape needs no change.
 - A host at the app's `origin` that starts without a signed update logs an error, so it is on the Errors page. Every other host still logs a warning.

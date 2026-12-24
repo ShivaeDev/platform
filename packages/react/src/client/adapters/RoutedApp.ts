@@ -1,6 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use, useContext, useLayoutEffect, useRef, useState } from "react";
+import { useBackClosesDialog } from "#client/adapters/useBackClosesDialog.ts";
 import type { AppConnection } from "#client/app.ts";
 import type { ShownPath } from "#client/focusHeading.ts";
 import type { RegisteredSession } from "#client/module.ts";
@@ -45,6 +46,7 @@ export function RoutedApp({ connection, onShown, preload, session, shownRef, ...
 	// A load that rejects still renders the router, which loads again and shows its own failure screen instead of throwing past it.
 	const [loaded] = useState(() => (preload ? router.load().catch(() => undefined) : undefined));
 	useRouteHead(router, shownRef);
+	useBackClosesDialog(router);
 	if (loaded === undefined) {
 		return createElement(RouterProvider, { router });
 	}
