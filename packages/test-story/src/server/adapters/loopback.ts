@@ -1,13 +1,13 @@
 import type { Server } from "node:http";
 import * as Effect from "effect/Effect";
 
-export const loopbackServer = Effect.fnUntraced(function* (server: Server, options: { readonly host?: string; readonly port?: number } = {}) {
+export const loopbackServer = Effect.fnUntraced(function* (server: Server) {
 	yield* Effect.acquireRelease(
 		Effect.tryPromise(
 			() =>
 				new Promise<void>((resolve, reject) => {
 					server.once("error", reject);
-					server.listen(options.port ?? 0, options.host ?? "127.0.0.1", () => {
+					server.listen(0, "127.0.0.1", () => {
 						server.off("error", reject);
 						resolve();
 					});

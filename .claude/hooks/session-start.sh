@@ -104,6 +104,15 @@ fi
 pg_ctlcluster "$major" main status >/dev/null 2>&1 || pg_ctlcluster "$major" main start 9>&-
 waitForPostgres
 
+# PostgreSQL refuses to run as root, so the stories that start a cluster of their own run its programs in a user namespace.
+unprivileged="/opt/postgresql-$major-unprivileged"
+mkdir -p "$unprivileged"
+for program in "/usr/lib/postgresql/$major/bin/"*; do
+  printf '#!/bin/sh\nexec unshare --user --map-user=65534 --map-group=65534 %s "$@"\n' "$program" >"$unprivileged/${program##*/}"
+done
+chmod +x "$unprivileged"/*
+exportOnce "export PLATFORM_LOCAL_POSTGRES_BIN_DIRECTORY=\"$unprivileged\""
+
 # --- Dependencies, the pre-commit hook and the databases, only when an input of theirs has changed ---
 hashes=node_modules/.session-start.sha256
 inputs=(.claude/hooks/session-start.sh .node-version package.json pnpm-lock.yaml pnpm-workspace.yaml)

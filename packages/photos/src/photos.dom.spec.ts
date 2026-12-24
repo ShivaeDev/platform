@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -98,6 +99,22 @@ diaryStory.it(
 			["what he reads", told, "Could not reach the server. Check your connection and try again."],
 			["stored", () => storedPhotos(), 2],
 			["the entry", () => entries(), { pictures: 2, words: "Lake" }],
+		]);
+	},
+);
+
+diaryStory.it(
+	"a photo that bob put into two entries shows in both, and his page asks for it once",
+	[],
+	function* ({ adds, entries, loads, opens, writes }) {
+		const id = yield* adds("bob", GRADIENT_BYTES);
+		yield* writes("bob", "Hill", { photos: [id] });
+		yield* writes("bob", "Lake", { photos: [id] });
+		yield* opens("bob");
+
+		yield* outcomes([
+			["pictures", () => Effect.map(entries(), ({ pictures }) => pictures), 2],
+			["asked for", () => loads(), 1],
 		]);
 	},
 );
