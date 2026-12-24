@@ -336,6 +336,8 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 
 **Its name** is `title` in `staticData`. The tab and the browser history say "Note · Notes", with the app's name from `index.html`, and it is the heading when the page cannot load. A name that comes from data goes into the route's `head`, which the tab shows as you write it: `head: ({ loaderData }) => ({ meta: [{ title: … }] })`.
 
+A new page puts the keyboard and the screen reader at its `<h1>`, so give each page one. A page that focuses a field of its own keeps it.
+
 ### Who may open it
 
 | `staticData`                | Opens for                                                                                |
