@@ -9,6 +9,7 @@ import { type QueryState, useAction } from "#client/resultState.ts";
 import { api, type Note, type SubtitleRejected } from "#test/compiler-fixtures/notes.ts";
 
 const query = api.get.query({ id: 1 });
+const row = { id: 1, title: "", version: 1, words: 0 };
 const Draft = Schema.Struct({ title: Schema.Trim });
 
 class NameRejected extends Data.TaggedError("NameRejected")<{ readonly field: "title"; readonly message: string }> {}
@@ -18,9 +19,17 @@ export function useBoundOperations() {
 	const removed = useAction(api.remove, { onSuccess: () => undefined });
 	const created = useCreate(api.create, { initialValues: { title: "" } });
 	const edited = useEditor(api.update, { fixed: { id: 1 }, query });
-	const loaded = useEditor(api.update, { fixed: { id: 1 }, loaded: { id: 1, title: "", version: 1, words: 0 }, query });
+	const loaded = useEditor(api.update, { fixed: { id: 1 }, loaded: row, query });
 	const renamed = useEditor(api.rename, { fixed: { expectedVersion: 1, id: 1 }, query });
 	const trimmed = useEditor(api.rename, { fields: Draft, fixed: { expectedVersion: 1, id: 1 }, query });
+	const shown = useEditor(api.rename, { fixed: { expectedVersion: 1, id: 1 }, keepText: true, row });
+	expectTypeOf<undefined>().not.toExtend<typeof shown.form>();
+	expectTypeOf(shown).not.toHaveProperty("query");
+	const mapped = useEditor(api.rename, {
+		fixed: { expectedVersion: 1, id: 1 },
+		row: { ...row, title: null },
+		values: ({ title }) => ({ title: title ?? "" }),
+	});
 	const custom = useEditor(
 		{ ...api.rename, run: (values: typeof Draft.Type) => api.rename.run({ expectedVersion: 1, id: 1, ...values }) },
 		{ fields: Draft, query, values: (note) => ({ title: note.title.toUpperCase() }) },
@@ -54,7 +63,25 @@ export function useBoundOperations() {
 	const renaming = useCreate(api.retitle, { failures: { SubtitleRejected: "message" }, initialValues: { id: 1, title: "" } });
 	expectTypeOf(created.created).toEqualTypeOf<Option.Option<typeof Note.Type>>();
 	expectTypeOf(retitling.query.data).toEqualTypeOf<Option.Option<typeof Note.Type>>();
-	return { checked, created, custom, edited, loaded, optional, quiet, removed, renamed, renaming, retitled, retitling, trimmed, versioned, worded };
+	return {
+		checked,
+		created,
+		custom,
+		edited,
+		loaded,
+		mapped,
+		optional,
+		quiet,
+		removed,
+		renamed,
+		renaming,
+		retitled,
+		retitling,
+		shown,
+		trimmed,
+		versioned,
+		worded,
+	};
 }
 
 export function useIncompleteFailures() {
@@ -94,6 +121,12 @@ export function useIncompleteForms() {
 	useEditor(api.rename, { fixed: { id: 1 }, query });
 	// @ts-expect-error Without `fixed` nothing gives the version.
 	useEditor(api.rename, { query });
+	// @ts-expect-error The form shows either a row or a query's answer.
+	useEditor(api.rename, { fixed: { expectedVersion: 1, id: 1 }, query, row });
+	// @ts-expect-error A row needs `fixed`, also when the form's fields give the whole payload.
+	useEditor(api.update, { row });
+	// @ts-expect-error A form has to start from something.
+	useEditor(api.update, { fixed: { id: 1 } });
 }
 
 export function unhandledQueryView(shown: QueryState<string, SubtitleRejected>) {
