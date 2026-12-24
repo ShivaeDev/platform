@@ -2,7 +2,7 @@ import { Redacted } from "effect";
 import type { ReactNode } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
-import { DeletionFields } from "#client/account/accountFields.ts";
+import { DeletionFields } from "#client/account/fields.ts";
 import { Sheet } from "#client/account/Sheet.tsx";
 import { SheetField } from "#client/account/SheetField.tsx";
 import { SheetForm } from "#client/account/SheetForm.tsx";

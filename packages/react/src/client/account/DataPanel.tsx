@@ -54,5 +54,8 @@ function Deletion({ children }: { readonly children: ReactNode }) {
 }
 
 function Asked({ children, onClose, open }: { readonly children: ReactNode; readonly onClose: () => void; readonly open: boolean }) {
-	return open ? <DeleteSheet onClose={onClose}>{children}</DeleteSheet> : null;
+	if (!open) {
+		return null;
+	}
+	return <DeleteSheet onClose={onClose}>{children}</DeleteSheet>;
 }

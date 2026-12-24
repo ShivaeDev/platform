@@ -18,6 +18,7 @@ interface SheetFormProps {
 }
 
 export function SheetForm({ attempt, children, label, look = "primary", savingLabel }: SheetFormProps) {
+	const words = attempt.saving ? savingLabel : label;
 	return (
 		<form aria-busy={attempt.saving} className="grid gap-4" noValidate onSubmit={attempt.save}>
 			{children}
@@ -27,7 +28,7 @@ export function SheetForm({ attempt, children, label, look = "primary", savingLa
 				disabled={attempt.saving}
 				type="submit"
 			>
-				{attempt.saving ? savingLabel : label}
+				{words}
 			</button>
 		</form>
 	);

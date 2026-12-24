@@ -59,7 +59,6 @@ export function accountDataVerbs(host: Host, { account, headersOf, named }: Call
 			tell(`the app gives ${model} a repository whose model marks its owner`);
 			return inHost(host, ownedModels[model]);
 		},
-		// The phone's browser has no session of the app.
 		opensCopyLink: (path: string) => {
 			tell("the link opens in a browser without a session");
 			return Effect.promise(async (signal) => {

@@ -3,8 +3,8 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ComponentType, ReactNode } from "react";
 import type { ContractClients, Contracts, ContractsClient } from "@shivaedev/contract/makeClient.ts";
-import type { AccountClient } from "@shivaedev/identity/client/account.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
+import type { AccountCommands } from "#client/AccountCommands.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { sessionRoot } from "#client/sessionRoot.ts";
 
@@ -16,8 +16,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-// The account section shows a row for each of the account's commands that the application gives.
-export interface SessionAuth extends Partial<Pick<AccountClient, "changeEmail" | "changeName" | "changePassword" | "sendConfirmation">> {
+export interface SessionAuth extends AccountCommands {
 	readonly signOut: Atom.AtomResultFn<void, unknown, unknown>;
 }
 

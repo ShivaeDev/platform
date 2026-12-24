@@ -3,14 +3,14 @@ import { SqlClient } from "effect/sql";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
-import { authNames } from "#server/better-auth/authNames.ts";
+import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
 const OwnProfile = Schema.Struct({ email: Schema.String, emailVerified: Schema.Boolean, hasPassword: Schema.Boolean, name: Schema.String });
 
 export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	const { id } = yield* SessionUser;
-	const { account, user } = yield* authNames;
+	const { account, user } = yield* tableNames;
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
 		u.${sql(user.emailVerified)} as "emailVerified",

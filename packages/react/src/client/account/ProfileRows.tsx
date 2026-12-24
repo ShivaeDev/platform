@@ -28,7 +28,7 @@ function commandsFor(auth: SessionAuth, profile: Profile): SessionAuth {
 	return profile.hasPassword ? auth : { signOut: auth.signOut, ...(auth.changeName === undefined ? {} : { changeName: auth.changeName }) };
 }
 
-export function AccountRows({ profile }: { readonly profile: Profile }) {
+export function ProfileRows({ profile }: { readonly profile: Profile }) {
 	const auth = commandsFor(useAuth(), profile);
 	const [open, setOpen] = useState<Topic>();
 	const [sent, setSent] = useState<SentTo>();
@@ -67,7 +67,10 @@ interface TopicRowProps {
 }
 
 function TopicRow({ command, ...row }: TopicRowProps) {
-	return command === undefined ? null : <Row {...row} />;
+	if (command === undefined) {
+		return null;
+	}
+	return <Row {...row} />;
 }
 
 function Unconfirmed({ auth, profile }: PartProps) {
@@ -81,6 +84,12 @@ function Unconfirmed({ auth, profile }: PartProps) {
 	);
 }
 
+function whereNext({ from, newEmail, verified }: SentTo): string {
+	return verified
+		? `We sent a link to ${from}. Approve the change there, then confirm ${newEmail} from its inbox.`
+		: `We sent a link to ${newEmail}. Your email changes when you open it.`;
+}
+
 // Once the address has changed there is nothing left to open.
 function Sent({ email, sent }: { readonly email: string; readonly sent: SentTo | undefined }) {
 	if (sent?.from !== email) {
@@ -88,11 +97,7 @@ function Sent({ email, sent }: { readonly email: string; readonly sent: SentTo |
 	}
 	return (
 		<Note>
-			<p role="status">
-				{sent.verified
-					? `We sent a link to ${sent.from}. Approve the change there, then confirm ${sent.newEmail} from its inbox.`
-					: `We sent a link to ${sent.newEmail}. Your email changes when you open it.`}
-			</p>
+			<p role="status">{whereNext(sent)}</p>
 		</Note>
 	);
 }

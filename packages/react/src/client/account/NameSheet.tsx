@@ -1,5 +1,5 @@
 import { useField } from "@shivaedev/form/react.ts";
-import { NameFields } from "#client/account/accountFields.ts";
+import { NameFields } from "#client/account/fields.ts";
 import { Sheet } from "#client/account/Sheet.tsx";
 import { SheetField } from "#client/account/SheetField.tsx";
 import { SheetForm } from "#client/account/SheetForm.tsx";

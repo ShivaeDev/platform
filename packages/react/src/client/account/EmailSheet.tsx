@@ -1,7 +1,7 @@
 import { Redacted } from "effect";
 import { useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
-import { emailFields } from "#client/account/accountFields.ts";
+import { emailFields } from "#client/account/fields.ts";
 import { Sheet } from "#client/account/Sheet.tsx";
 import { SheetField } from "#client/account/SheetField.tsx";
 import { SheetForm } from "#client/account/SheetForm.tsx";
