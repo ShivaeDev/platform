@@ -50,7 +50,7 @@ Your app is also the place where people sign their client in. This needs [Better
 pnpm add @better-auth/oauth-provider
 ```
 
-It has to be the same version as your `better-auth`, or TypeScript finds errors all over your sign-in. When they differ, write the version of `better-auth` for both in `pnpm-workspace.yaml` and run `pnpm install`.
+The catalog in `pnpm-workspace.yaml` of an app from `create-app` names it at the version of `better-auth`, and `pnpm add` takes that one. Keep the two versions the same, or TypeScript finds errors all over your sign-in.
 
 1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint:
 
