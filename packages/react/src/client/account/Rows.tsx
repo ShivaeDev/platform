@@ -3,7 +3,7 @@ import { type ReactNode, useId } from "react";
 export function Rows({ children, title }: { readonly children: ReactNode; readonly title: string }) {
 	const id = useId();
 	return (
-		<section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
+		<section aria-labelledby={id} className="flex min-w-0 flex-col gap-2 has-[>:empty]:hidden">
 			<h2 className="text-muted-foreground px-1 text-sm font-medium" id={id}>
 				{title}
 			</h2>
