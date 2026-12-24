@@ -193,7 +193,14 @@ mappedApp.it(
 			[
 				"her account page",
 				() => accountPageOf("alice"),
-				{ email: "alice@example.test", emailVerified: true, hasPassword: false, isGuest: false, name: "alice" },
+				{
+					email: "alice@example.test",
+					emailVerified: true,
+					hasPassword: false,
+					isGuest: false,
+					name: "alice",
+					signIns: [{ email: null, id: expect.any(String), name: "GitHub", provider: "github" }],
+				},
 			],
 		]);
 	},

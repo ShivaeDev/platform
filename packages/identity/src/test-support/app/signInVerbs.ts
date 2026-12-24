@@ -1,10 +1,10 @@
-import { ConfigProvider, Duration, Effect, Predicate, Schema } from "effect";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { ConfigProvider, Duration, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import * as TestClock from "effect/testing/TestClock";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { answerWords } from "#test/app/answerWords.ts";
 import { type Callers, requestHeaders, traceOf } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { signInThroughGitHub } from "#test/app/gitHub.ts";
@@ -28,14 +28,6 @@ interface Attempt {
 	readonly members?: readonly string[];
 	readonly on?: "the second server";
 	readonly password?: string;
-}
-
-export function answerWords(status: number, body: string, accepted: string) {
-	if (status === HttpStatus.fromLiteral("OK")) {
-		return accepted;
-	}
-	const reply: unknown = body.startsWith("{") ? JSON.parse(body) : body;
-	return Predicate.hasProperty(reply, "code") ? String(reply.code) : `HTTP ${status}`;
 }
 
 function nameOf(email: string) {

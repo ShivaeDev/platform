@@ -343,6 +343,8 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 
 A new page puts the keyboard and the screen reader at its `<h1>`, so give each page one. A page that focuses a field of its own keeps it.
 
+**Going back closes an open dialog first** and stays on the page, as in the Android app. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape. Write `inert` on a closed drawer that is only moved off the screen, or going back tries to close it. On the first page that somebody opened, going back still leaves the site.
+
 ### Who may open it
 
 | `staticData`                | Opens for                                                                                |

@@ -108,6 +108,10 @@ export const usageStory = storyKit({
 				Effect.sync(() =>
 					[...(engine.open.get(person)?.container.querySelectorAll(`section[aria-label="${title}"] li`) ?? [])].map(({ textContent }) => textContent),
 				),
+			phoneAsks: () => {
+				story.tell("an installed app asks the host for a newer page");
+				return engine.countedOnce(Effect.promise(() => fetch(`${engine.url}/phone`)));
+			},
 			prints: (person: Member) => {
 				story.tell(`${person} prints an invoice`);
 				return prints(engine, engine.team[person].cookies);

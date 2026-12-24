@@ -19,27 +19,26 @@ function refused(): never {
 	throw notFound();
 }
 
-function grantKey(session: PermissionSession | null | undefined) {
-	return (session?.user.permissions ?? [])
-		.map((grant) => `${grant.name}:${grant.strength}`)
-		.sort()
-		.join(",");
+// Grants may come in any order.
+function personKey(session: PermissionSession | null | undefined) {
+	const { permissions = [], ...person } = session?.user ?? {};
+	return JSON.stringify([person, permissions.map((grant) => `${grant.name}:${grant.strength}`).toSorted()]);
 }
 
-// Route guards read the session when a navigation loads, so a session refreshed in place reruns them here.
-function useGuardRerun(session: PermissionSession | null | undefined) {
+// Guards and pages read the session when a navigation loads, so one refreshed in place with new rights or a new name loads them again.
+function useSessionReload(session: PermissionSession | null | undefined) {
 	const router: AnyRouter | undefined = useRouter({ warn: false });
-	const grants = grantKey(session);
-	const guardedRef = useRef(grants);
+	const person = personKey(session);
+	const loadedRef = useRef(person);
 	useEffect(() => {
-		if (guardedRef.current !== grants) {
-			guardedRef.current = grants;
+		if (loadedRef.current !== person) {
+			loadedRef.current = person;
 			void router?.invalidate();
 		}
-	}, [router, grants]);
+	}, [router, person]);
 }
 
 export function PermissionBoundary({ children, session }: PermissionBoundaryProps): ReactNode {
-	useGuardRerun(session);
+	useSessionReload(session);
 	return createElement(PermissionContext.Provider, { value: { refused, session } }, children);
 }

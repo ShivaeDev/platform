@@ -21,7 +21,9 @@ export interface UpdaterState {
 	history: WebViewHistory | undefined;
 	installed: { readonly name: string; readonly version: string };
 	installedBuild: number;
+	leftFor: string | undefined;
 	offline: boolean;
+	readonly public: boolean;
 	readonly published: Map<string, Page>;
 	refusesRestarts: boolean;
 	readonly restarts: string[];

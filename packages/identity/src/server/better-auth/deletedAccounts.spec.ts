@@ -108,21 +108,33 @@ app.it(
 );
 
 app.it(
-	"a wrong, an empty and an overlong password are refused in words alice can act on, an account without a password cannot confirm, and nothing is deleted",
-	[passwordMember("alice"), signedInAs({ bob: "member" }), notesAndProjects],
+	"a wrong, an empty and an overlong password are refused in words alice can act on, and nothing is deleted",
+	[passwordMember("alice", "bob"), notesAndProjects],
 	function* ({ deletesAccount, ownersIn, profile }) {
 		yield* outcomes([
 			["wrong", () => deletesAccount("alice", "wrong-password"), INCORRECT],
 			["empty", () => deletesAccount("alice", ""), NO_PASSWORD],
 			["overlong", () => deletesAccount("alice", "x".repeat(1000)), NO_PASSWORD],
-			[
-				"bob, who signs in with GitHub only",
-				() => deletesAccount("bob"),
-				"failed with precondition failed: This account has no password to confirm its deletion with.",
-			],
 			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
 			["alice", () => profile({ cookie: "alice" }), "alice's profile"],
-			["bob", () => profile({ cookie: "bob" }), "bob's profile"],
+		]);
+	},
+);
+
+app.it(
+	"bob, who has no password, deletes his account by entering its address, and alice, who has one, does not delete hers that way",
+	[passwordMemberAs({ alice: "owner" }), signedInAs({ bob: "member" }), notesAndProjects],
+	function* ({ deletesAccountNaming, ownersIn, profile }) {
+		yield* outcomes([
+			[
+				"alice's address",
+				() => deletesAccountNaming("bob", "alice@example.test"),
+				"failed with bad request: Enter bob@example.test to delete your account.",
+			],
+			["alice, with her own", () => deletesAccountNaming("alice", "alice@example.test"), NO_PASSWORD],
+			["his own", () => deletesAccountNaming("bob", " Bob@example.test"), "deleted"],
+			["owners", () => ownersIn("notes", "projects"), { notes: ["alice"], projects: ["alice"] }],
+			["his session", () => profile({ cookie: "bob" }), REFUSED],
 		]);
 	},
 );
@@ -182,7 +194,7 @@ app.it(
 		yield* hostStops();
 
 		yield* outcomes([
-			["the deletion", () => diagnosticMentions("Identity.confirmPassword"), ["spans"]],
+			["the deletion", () => diagnosticMentions("Identity.confirmDeletion"), ["spans"]],
 			["the wrong password", () => diagnosticMentions("alice-mistyped-password"), []],
 			["the right password", () => diagnosticMentions("alice-current-password"), []],
 		]);

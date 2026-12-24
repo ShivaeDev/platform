@@ -3,6 +3,7 @@ import type { PushRegistration } from "@shivaedev/push/wire.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart, PhoneShell } from "#client/PhonePart.ts";
 import { phonePush, type TokenNews } from "#client/parts/adapters/phonePush.ts";
+import { failureReports } from "#client/parts/failureReports.ts";
 import type { KeptPush } from "#client/parts/PushPlugins.ts";
 import { resumes } from "#client/parts/resumes.ts";
 import { offerPush, type PushPermission } from "#client/pushPermission.ts";
@@ -11,6 +12,7 @@ const TOKEN_LIMIT = "20 seconds";
 
 const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 	const phone = yield* phonePush;
+	const report = yield* failureReports;
 	const news = yield* phone.news;
 	// The key stands here only while the person allows notifications, so a token that comes without it changes nothing.
 	let kept: KeptPush | undefined;
@@ -33,7 +35,7 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 				orElse: () => Effect.fail(new NativeFailed({ message: "The phone got no address for notifications, which needs a connection" })),
 			}),
 		);
-	});
+	}).pipe(Effect.tapError(report));
 	const show = yield* offerPush(ask);
 
 	function change(next: PushPermission) {
@@ -55,9 +57,7 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 				}
 			}
 		},
-		Effect.catchTag("NativeFailed", (failed) =>
-			Effect.andThen(Effect.logWarning(failed.message, failed.cause), waiting === undefined ? Effect.void : Deferred.fail(waiting, failed)),
-		),
+		Effect.catchTag("NativeFailed", (failed) => Effect.andThen(waiting === undefined ? Effect.void : Deferred.fail(waiting, failed), report(failed))),
 	);
 	const check = Effect.gen(function* () {
 		const permission = yield* phone.permission;
@@ -76,7 +76,7 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 		}
 		kept = found;
 		return yield* phone.register;
-	}).pipe(Effect.catchTag("NativeFailed", ({ cause, message }) => Effect.logWarning(message, cause)));
+	}).pipe(Effect.catchTag("NativeFailed", report));
 
 	const resumed = yield* resumes(shell);
 	yield* Effect.all([Effect.forever(Effect.flatMap(Queue.take(news), hear)), Effect.forever(Effect.andThen(check, Queue.take(resumed)))], {

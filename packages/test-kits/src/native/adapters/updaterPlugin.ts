@@ -1,3 +1,4 @@
+import { AppUpdateAvailability } from "@capgo/capacitor-updater";
 import type { UpdatePlugins } from "@shivaedev/native/client/parts/UpdatePlugins.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
 import type { Held, UpdaterState } from "#native/UpdaterState.ts";
@@ -35,6 +36,13 @@ export function updaterPlugin(state: UpdaterState, answer: <A>(call: () => A) =>
 				}
 				return bundle;
 			}),
+		getAppUpdateInfo: () =>
+			answer(() => ({
+				currentVersionCode: String(state.installedBuild),
+				currentVersionName: "1.0.0",
+				updateAvailability: AppUpdateAvailability.UNKNOWN,
+				...(state.public ? { availableVersionName: "1.0.0" } : {}),
+			})),
 		getBuiltinVersion: () => answer(() => ({ version: state.installed.version })),
 		getFailedUpdate: () =>
 			answer(() => {

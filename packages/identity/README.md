@@ -78,7 +78,7 @@ An app from create-app has all of this already.
 
    Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
-For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
+For **sign-in with Google**, write `providers: ["google"]` in `defineAuth`. [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where the two keys come from and which account somebody reaches. For GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
 In an app that [lets AI clients in](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), somebody may come to the sign-in page from their program. `signIn` and `signUp` of the account client lead them on to its question by themselves. A sign-in with a username does the same when its input goes through `continuedSignIn` from `@shivaedev/identity/client/adapters/continuedSignIn.ts`:
 
@@ -202,7 +202,7 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the password, give out a copy of the data and delete the account. They need this module on the server:
+The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the ways to sign in, give out a copy of the data and delete the account. They need this module on the server:
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";
@@ -242,7 +242,7 @@ The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `
 
 **A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. Somebody whose old address was never confirmed only confirms the new one. The address changes with that last link. An app without this option leaves `changeEmail` out of its `actions`.
 
-**Deleting the account** asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person). A page of your own takes the module's contract from `@shivaedev/identity/generated/Account.ts` and runs it through React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out). A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password, because they sign in with GitHub, is refused.
+**Deleting the account** asks for the password, and removes the account and every row that [belongs to the person](#point-your-tables-at-a-person). A page of your own takes the module's contract from `@shivaedev/identity/generated/Account.ts` and runs it through React's [`useLeaveSession`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out). A wrong password shows at the password field. The last person who can give roles is asked to pass that on first. Somebody who has no password types their address instead, and must have signed in within the last day.
 
 **The AI clients a person connected** are listed and disconnected by another ready module, `ConnectedClients`. [Let people see and disconnect their clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md) shows how to add it.
 

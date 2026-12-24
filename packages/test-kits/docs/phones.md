@@ -143,7 +143,7 @@ A page that an update switches to while the app starts is loaded at once. When t
 - `damagesDownloads(damages)`, `goesOffline(offline)` and `refusesRestarts(refuses)` go wrong until you pass `false`.
 - `installsStoreBuild(build, name)` installs another build with its own page. The phone then drops the pages it had downloaded, unless the number is the same.
 - `phoneWaitsForPage()` ends the phone's wait for a new page to start. It is `true` when the page was rolled back; open the app again with `closesAndReopens()`. A page counts as started once the app confirms it, so a page that never starts needs a render of its own that draws nothing.
-- `holds()` lists the pages on the phone with their status, and `storeOpened()` says whether the app opened its store page.
+- `holds()` lists the pages on the phone with their status, and `storeOpened()` says whether the app opened its store page. With `public: false` the App Store does not have the app yet, and `leftFor()` is the address of the app that the phone opened instead.
 
 ### The tab bar
 

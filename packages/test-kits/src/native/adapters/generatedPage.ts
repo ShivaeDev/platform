@@ -14,7 +14,7 @@ class PageEvents extends WebPlugin {
 // The plugin in the generated projects, of which each system has its own calls.
 export function generatedPage(phone: Phone, parts: readonly FakePart[]): PhonePlugins["page"] {
 	const events = new PageEvents();
-	function only<A>(system: PhoneSystem, name: "safeArea" | "tabBarTheme" | "watchTabs", answer: () => A): Promise<A> {
+	function only<A>(system: PhoneSystem, name: "safeArea" | "share" | "tabBarTheme" | "watchTabs", answer: () => A): Promise<A> {
 		return phone.system === system
 			? answers(phone, "page", () => Promise.resolve(answer()))
 			: Promise.reject(new Error(`"NativePage.${name}()" is not implemented on ${phone.system === "iOS" ? "ios" : "android"}`));
@@ -22,6 +22,10 @@ export function generatedPage(phone: Phone, parts: readonly FakePart[]): PhonePl
 	return {
 		addListener: (event, listener) => events.addListener(event, listener),
 		safeArea: () => only("iOS", "safeArea", () => ({ bottom: iphoneBottom() })),
+		share: ({ text }) =>
+			only("Android", "share", () => {
+				phone.shared.push(text);
+			}),
 		show: ({ background, dark }) =>
 			answers(phone, "bars", () => {
 				phone.background = background;

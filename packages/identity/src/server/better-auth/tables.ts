@@ -21,6 +21,7 @@ export function tables(options: AuthTableOptions = {}) {
 	return {
 		account: {
 			accountId: account.column("accountId"),
+			idToken: account.column("idToken"),
 			password: account.column("password"),
 			providerId: account.column("providerId"),
 			table: account.table,

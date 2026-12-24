@@ -32,7 +32,15 @@ app.it(
 
 		expect(yield* sees({ bearer: "alice" })).toStrictEqual({
 			identity: { id },
-			user: { email: "alice@example.test", emailVerified: true, id, name: "alice", permissions: [expect.anything()], role: "member" },
+			user: {
+				email: "alice@example.test",
+				emailVerified: true,
+				id,
+				name: "alice",
+				permissions: [expect.anything()],
+				recentSignIn: true,
+				role: "member",
+			},
 		});
 	},
 );

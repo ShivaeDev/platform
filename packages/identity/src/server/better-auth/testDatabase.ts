@@ -14,6 +14,11 @@ export const authTestDatabase = Effect.gen(function* () {
 	const provideClient = Effect.provideService(SqlClient.SqlClient, sql);
 	return {
 		addPermissionsColumn: sql`alter table "user" add column permissions jsonb`.pipe(Effect.asVoid),
+		ageSessions: (userId: string) =>
+			Effect.gen(function* () {
+				const yesterday = DateTime.toDateUtc(DateTime.subtract(yield* DateTime.now, { days: 1 }));
+				yield* sql`update "session" set "createdAt" = ${yesterday} where "userId" = ${userId}`;
+			}),
 		becomesGuest: (userId: string) =>
 			Effect.gen(function* () {
 				const now = DateTime.toDateUtc(yield* DateTime.now);

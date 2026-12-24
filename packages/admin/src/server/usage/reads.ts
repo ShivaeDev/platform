@@ -58,12 +58,15 @@ export const readOverview = Effect.fn("Usage.readOverview")(function* () {
 		where kind = 'operation' and name = '' and day >= ${since}`;
 	const numbers = yield* readSql(Amount)`select name, sum(amount) as amount from app_usage_days
 		where kind = 'number' and day >= ${since} group by name order by name`;
+	const phones = yield* readSql(Amount)`select name, sum(amount) as amount from app_usage_days
+		where kind = 'phone' and day >= ${weekAgo} group by name order by amount desc, name limit ${SHOWN}`;
 	const heaviest = yield* heavyUsers(since);
 	const overview: Overview = {
 		...(yield* operationsUsed(since)),
 		days: eachDay(days, visitors),
 		numbers: numbers.map((number) => ({ ...number, people: heaviest(number.name) })),
 		people: people ?? { month: 0, today: 0, week: 0 },
+		phones,
 		signUps: {
 			month: yield* directory.signUpsSince(DateTime.subtract(now, { days: 30 })),
 			week: yield* directory.signUpsSince(DateTime.subtract(now, { days: 7 })),

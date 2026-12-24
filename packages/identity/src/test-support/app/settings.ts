@@ -4,6 +4,7 @@ import type { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSe
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import type { Guests } from "#server/better-auth/guestOptions.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
+import type { SignInProvider } from "#server/better-auth/providerKeys.ts";
 import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { type AppOptions, DEFAULT_ROLE } from "#test/app/database.ts";
@@ -29,6 +30,7 @@ export interface AppSettings {
 		DeclaredOptions,
 		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
 	> & { readonly session?: { readonly updateAge?: number } };
+	providers: readonly SignInProvider[] | undefined;
 	roles: typeof Roles | undefined;
 	siblingOrigins: readonly string[] | undefined;
 	user: (user: SessionShape["user"]) => SessionShape["user"];
@@ -48,6 +50,7 @@ export function appSettings(base: AppOptions): AppSettings {
 		mount: {},
 		nativeOrigins: [NATIVE_ORIGIN, ANDROID_ORIGIN],
 		options: {},
+		providers: undefined,
 		roles: Roles,
 		siblingOrigins: undefined,
 		user: (user) => user,

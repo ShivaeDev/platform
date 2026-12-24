@@ -8,10 +8,9 @@ import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
 import { NoteScreen } from "#test/updates/NoteScreen.tsx";
 import { removals } from "#test/updates/removals.ts";
-import { reportReceiver } from "#test/updates/reportReceiver.ts";
+import { reportReceiver, reportsTo } from "#test/updates/reportReceiver.ts";
 import {
 	driver,
-	type Host,
 	install,
 	newUpdates,
 	openOf,
@@ -23,15 +22,6 @@ import {
 	waitsForUpdater,
 } from "#test/updates/screen.tsx";
 
-function reportsTo({ requests }: Host): readonly string[] {
-	return requests
-		.filter(({ method }) => method === "POST")
-		.map(({ body }) => {
-			const report: { readonly message: string } = JSON.parse(body.toString());
-			return report.message;
-		});
-}
-
 export const pageUpdates = storyKit({
 	clock: "test",
 	create: () =>
@@ -42,7 +32,7 @@ export const pageUpdates = storyKit({
 	inspect: ({ host, updates: given }) => ({
 		holds: given?.holds(),
 		html: document.body.innerHTML,
-		reports: host === undefined ? [] : reportsTo(host),
+		reports: reportsTo(host),
 		route: routeShown(),
 	}),
 	name: "updates of the installed notes app",
@@ -94,6 +84,7 @@ export const pageUpdates = storyKit({
 				return openOf(engine).updates.installsStoreBuild(build, name);
 			},
 			leaves: happens("the person goes to another app", () => openOf(engine).phone.goesToBackground()),
+			leftFor: () => Effect.sync(() => openOf(engine).updates.leftFor()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => document.querySelector("[data-notice=success] p")?.textContent),
 			pageReloads: () => {
@@ -162,18 +153,19 @@ export const pageUpdates = storyKit({
 interface InstalledOptions {
 	readonly broken?: BrokenPlugin;
 	readonly build?: number;
+	readonly inTestFlight?: boolean;
 	readonly system?: PhoneSystem;
 }
 
 // The app runs the page it was installed with and has asked its host once, which had no update.
-export function installed({ broken, build = 3, system = "Android" }: InstalledOptions = {}) {
+export function installed({ broken, build = 3, inTestFlight = false, system = "Android" }: InstalledOptions = {}) {
 	const fault = { refuses: " and whose updater refuses every call", silent: " and whose updater never answers" };
 	return pageUpdates.trait(
 		"screen",
-		`${system} runs build ${build} of the notes app, whose person is signed in${broken === undefined ? "" : fault[broken]}`,
+		`${system} runs build ${build} of the notes app, whose person is signed in${inTestFlight ? " and which is only in TestFlight" : ""}${broken === undefined ? "" : fault[broken]}`,
 		function* (engine) {
 			engine.silent = broken === "silent";
-			yield* install(engine, yield* newUpdates(build, broken), yield* reportReceiver(() => engine.takesReports), system);
+			yield* install(engine, yield* newUpdates({ broken, build, public: !inTestFlight }), yield* reportReceiver(() => engine.takesReports), system);
 		},
 	);
 }

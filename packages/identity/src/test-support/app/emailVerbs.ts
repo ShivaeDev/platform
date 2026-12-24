@@ -2,10 +2,10 @@ import { type Duration, Effect, Redacted } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import type { AuthEmail } from "#server/better-auth/emails.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { answerWords } from "#test/app/answerWords.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { emailOf } from "#test/app/people.ts";
-import { answerWords } from "#test/app/signInVerbs.ts";
 import { type State, started } from "#test/app/state.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 

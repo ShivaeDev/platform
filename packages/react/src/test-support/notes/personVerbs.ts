@@ -141,6 +141,7 @@ export function personVerbs(world: World, person: Person) {
 				acts((driver) => driver.click({ name, role: "button" })),
 				Effect.flatMap(browser, (open) => open.reloadsIfAsked),
 			),
+		readsHerName: () => sees((_, container) => container.querySelector("[aria-label='Signed in as']")?.textContent),
 		reconnects: () => Effect.flatMap(tab, ({ reconnects }) => reconnects),
 		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),

@@ -1,17 +1,30 @@
 import { Effect, Redacted, Schema } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { accountCommand } from "#client/accountCommand.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
+import { SIGN_IN_OFFERS_PATH, SignInOffers } from "#signInOffers.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
 
+interface ProviderSignIn {
+	readonly "callbackURL": string;
+	readonly "errorCallbackURL": string;
+	readonly provider: string;
+}
+
 export interface AccountRoutes {
+	readonly $fetch: (path: string, options: { readonly method: "GET"; readonly signal: AbortSignal }) => Promise<AuthActionResult<unknown, object>>;
 	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
 	readonly changePassword: Route<{ currentPassword: string; newPassword: string }>;
+	readonly linkSocial: Route<ProviderSignIn & { readonly password?: string }>;
 	readonly requestPasswordReset: Route<{ email: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
-	readonly signIn: { readonly email: Route<{ email: string; "oauth_query"?: string; password: string }> };
+	readonly signIn: {
+		readonly email: Route<{ email: string; "oauth_query"?: string; password: string }>;
+		readonly social: Route<ProviderSignIn & { readonly "oauth_query"?: string }>;
+	};
 	readonly signOut: Route<Record<never, never>>;
 	readonly signUp: {
 		readonly email: Route<
@@ -24,6 +37,7 @@ export interface AccountRoutes {
 }
 
 const Password = Schema.Redacted(Schema.String);
+const providerSignIn = { "callbackURL": Schema.String, "errorCallbackURL": Schema.String, provider: Schema.String };
 const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
 export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
@@ -32,7 +46,17 @@ export function accountClient(client: AccountRoutes) {
 		authCall(({ password, ...input }, signal) => client.signUp.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal })),
 		{ email: "email", newPassword: "password" },
 	);
+	const readOffers = authCall((_: Record<never, never>, signal) => client.$fetch(SIGN_IN_OFFERS_PATH, { method: "GET", signal }));
 	return {
+		// The answer of the server is the address of the provider, and Better Auth's client opens it.
+		addSignIn: accountCommand(
+			"addSignIn",
+			{ ...providerSignIn, password: Schema.optionalKey(Password) },
+			authCall(({ password, ...input }, signal) =>
+				client.linkSocial({ ...input, ...(password === undefined ? {} : { password: Redacted.value(password) }) }, { signal }),
+			),
+			{ password: "password" },
+		),
 		changeEmail: accountCommand(
 			"changeEmail",
 			{ ...nextPage, newEmail: Schema.String, password: Password },
@@ -86,6 +110,12 @@ export function accountClient(client: AccountRoutes) {
 				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
 			),
 			{ email: "email" },
+		),
+		signInOffers: Atom.make(Effect.flatMap(readOffers({}), Schema.decodeUnknownEffect(SignInOffers))),
+		signInWith: accountCommand(
+			"signInWith",
+			providerSignIn,
+			authCall((input, signal) => client.signIn.social(continuedSignIn(input), { signal })),
 		),
 		signOut: accountCommand(
 			"signOut",

@@ -73,13 +73,20 @@ pushPhone.it(
 	},
 );
 
-pushPhone.it("the app hears that the phone gave it no address", [installed("iOS", { refusal: "no connection" })], function* (notes) {
-	yield* notes.asksForReminders();
-	yield* notes.personAnswers("allows");
+pushPhone.it(
+	"the app and the host's error log hear that the phone gave no address",
+	[installed("iOS", { refusal: "no connection" })],
+	function* (notes) {
+		yield* notes.asksForReminders();
+		yield* notes.personAnswers("allows");
 
-	yield* notes.finds("That did not work");
-	expect(yield* notes.says()).toBe("No notifications yet");
-});
+		yield* notes.finds("That did not work");
+		yield* outcomes([
+			["screen", () => notes.says(), "No notifications yet"],
+			["error log", () => notes.received(), ["The phone got no address for notifications: no connection (ios build 1)"]],
+		]);
+	},
+);
 
 pushPhone.it(
 	"a tap opens the notification's route, in the running app and when the app was closed",
