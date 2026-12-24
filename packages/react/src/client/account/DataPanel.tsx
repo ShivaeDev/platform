@@ -9,11 +9,15 @@ import { useAction, useQuery } from "#client/resultState.ts";
 import { useClient } from "#client/useClient.ts";
 
 export function DataPanel({ children }: { readonly children: ReactNode }) {
+	const { data } = useQuery(useClient(Account).profile.query());
+	if (Option.isNone(data) || data.value.isGuest) {
+		return null;
+	}
 	return (
 		<Rows title="Your data">
 			<RowGroup>
 				<Download />
-				<Deletion>{children}</Deletion>
+				<Deletion profile={data.value}>{children}</Deletion>
 			</RowGroup>
 		</Rows>
 	);
@@ -37,17 +41,12 @@ function Download() {
 	);
 }
 
-// A guest's account goes by itself after a day.
-function Deletion({ children }: { readonly children: ReactNode }) {
-	const { data } = useQuery(useClient(Account).profile.query());
+function Deletion({ children, profile }: { readonly children: ReactNode; readonly profile: Profile }) {
 	const [open, setOpen] = useState(false);
-	if (Option.isNone(data) || data.value.guest) {
-		return null;
-	}
 	return (
 		<>
 			<Row label="Delete account" onPress={() => setOpen(true)} />
-			<Asked onClose={() => setOpen(false)} open={open} profile={data.value}>
+			<Asked onClose={() => setOpen(false)} open={open} profile={profile}>
 				{children}
 			</Asked>
 		</>

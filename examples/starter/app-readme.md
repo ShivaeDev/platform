@@ -77,6 +77,8 @@ In a deployment, which is any `NODE_ENV` other than `development` or `test`, uns
 | `EMAIL_FROM`     | A sender on your verified Resend domain, such as `Accounts <accounts@example.com>`. |
 | `PUBLIC_URL`     | The same public app URL as web. The links in emails start with it.                  |
 
+Every mail shows the name, icon and colours in [`src/server/mailLook.ts`](src/server/mailLook.ts). Put your own there, and replace `public/app-icon.png` with your icon as a square PNG.
+
 Production worker startup fails with a typed configuration error naming `RESEND_API_KEY`, `EMAIL_FROM` or `PUBLIC_URL` when one is missing. Development logs rendered emails without Resend credentials. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy settings and worker draining. The database supplies `DATABASE_URL`; web listens on `HOST=0.0.0.0`, and Railway supplies `PORT`. Create these required shared variables before the first plan/apply:
 
 | Shared variable      | Used by     | Value                                                                   |

@@ -19,7 +19,7 @@ interface WaysProps {
 type Offers = NonNullable<SessionAuth["signInOffers"]>;
 
 export function WaysPanel({ profile }: { readonly profile: Option.Option<Profile> }) {
-	if (Option.isNone(profile) || profile.value.guest) {
+	if (Option.isNone(profile)) {
 		return null;
 	}
 	return (

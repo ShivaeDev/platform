@@ -22,6 +22,7 @@ import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOp
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
 import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
+import { endCopyLinks } from "#server/better-auth/copyLinks.ts";
 import { copyRoute } from "#server/better-auth/copyRoute.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
@@ -73,9 +74,14 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const preferences =
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
 	const sql = yield* SqlClient.SqlClient;
+	const authTables = tables(declaration.options);
 	const reset = endAccessOnNewPassword(preferences, {
-		forgetDevices: (userId, signal): Promise<void> =>
-			runtime.runHook(() => forgetDevices(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
+		forgetAccess: (userId, signal): Promise<void> =>
+			runtime.runHook(
+				() =>
+					Effect.andThen(endCopyLinks(authTables, userId), forgetDevices(userId)).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie),
+				signal,
+			),
 		storage: (): Promise<GrantStorage> => auth.$context,
 	});
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
@@ -113,7 +119,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const sessions = {
 		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
 		accountDeletion: mountedAccountDeletion(declaration),
-		authTables: tables(declaration.options),
+		authTables,
 		nativeOrigins,
 		origin,
 		signInProviders: (yield* fromStorage(() => auth.$context)).socialProviders.map(({ id, name }) => ({ id, name })),
@@ -122,7 +128,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		admitsUser,
 		auth,
 		revokeUnadmitted: revoke,
-		routes: Layer.merge(authRoutes, copyRoute(declaration, yield* SqlClient.SqlClient)),
+		routes: Layer.merge(authRoutes, copyRoute(declaration, sql)),
 		sessions,
 	};
 });

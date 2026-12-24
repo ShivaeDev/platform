@@ -8,6 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import type { Access } from "#test/Access.ts";
 import { answered } from "#test/answers.ts";
+import { asksClaude } from "#test/asksClaude.ts";
 import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private } from "#test/jobsPages.ts";
@@ -76,6 +77,10 @@ export const jobsStory = storyKit({
 				const details = yield* Effect.forEach(jobs, (job) => rpc["admin.jobs.job"]({ id: idOf(engine, job), queue }));
 				return JSON.stringify([...lists, ...details]);
 			}, Effect.scoped),
+			asksClaude: (person: Member) => {
+				story.tell(`${person} asks Claude for the failed jobs`);
+				return asksClaude(engine, person, "list_failed_jobs");
+			},
 			choosesQueue: (words: string) => Effect.andThen(pageOf(engine).driver.select("select", words), pageOf(engine).driver.settle()),
 			clicks: (name: string) => clicks(name),
 			deliveries: () => Effect.sync(() => engine.deliveries.map((id) => nameOf(engine, id))),

@@ -97,7 +97,9 @@ export function AccountScreen() {
 
 `AccountSection` changes her name and her email address, and sends the confirmation mail again while the address is not confirmed. Below that are her ways to sign in: she changes her password, or adds and removes a Google account. The last way stays. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Somebody without a password enters their address instead. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
 
-They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of the actions does not show its row. Somebody without a password can have one sent by mail, when the app's `emailAndPassword` options have `sendResetPassword`. A guest sees the name and the download.
+They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of the actions does not show its row. Somebody without a password can have one sent by mail, when the app's `emailAndPassword` options have `sendResetPassword`.
+
+[A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) sees neither part. If your app has a way for a guest to get an account, show it to them there: `<AccountSection forGuest={<KeepWhatYouMade />} />`.
 
 ## Sign out
 

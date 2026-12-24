@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
-
-export function ConsentHeading({ children }: { readonly children: ReactNode }) {
-	return <h1 style={{ fontSize: "1.5rem", fontWeight: 600, lineHeight: 1.25, margin: 0 }}>{children}</h1>;
-}
+import { PageHeading } from "#client/PageHeading.tsx";
 
 export function ConsentMessage({ children, title }: { readonly children: ReactNode; readonly title: string }) {
 	return (
 		<>
-			<ConsentHeading>{title}</ConsentHeading>
+			<PageHeading>{title}</PageHeading>
 			<p style={{ margin: 0 }}>{children}</p>
 		</>
 	);

@@ -7,15 +7,18 @@ import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
-import { audienceTools } from "#server/audienceTools.ts";
+import { mergedAudiences } from "#server/audienceTools.ts";
 
 export interface Audience<E = never, R = never> {
 	readonly permission?: Permission;
 	readonly tools: Layer.Layer<never, E, R>;
 }
 
-export interface McpOptions<E, R> {
-	readonly audiences: readonly Audience<E, R>[];
+export type AnyAudience = Audience<unknown, unknown>;
+
+// It takes the type of the audiences as they are, because tools for different audiences use different services.
+export interface McpOptions<TAudience extends AnyAudience> {
+	readonly audiences: readonly TAudience[];
 	readonly name: string;
 	readonly path: HttpRouter.PathInput;
 	readonly resourceMetadataUrl: string;
@@ -29,7 +32,7 @@ function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUr
 	);
 }
 
-export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
+function endpointRoutes<E, R>(options: McpOptions<Audience<E, R>>) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			const endpoint = yield* HttpRouter.toHttpEffect(
@@ -38,7 +41,7 @@ export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
 					// A subscription is a request that never ends, and it would hold every deploy until the drain gives up.
 					allowSubscriptions: false,
 					protocols: [McpProtocol.v2026_07_28, McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
-					registrations: audienceTools(options.audiences),
+					registrations: mergedAudiences(options.audiences),
 				}),
 			);
 			yield* router.add("*", options.path, (request) =>
@@ -52,4 +55,11 @@ export function mcpRoutes<E, R>(options: McpOptions<E, R>) {
 			);
 		}),
 	);
+}
+
+export function mcpRoutes<TAudience extends AnyAudience>(
+	options: McpOptions<TAudience>,
+): ReturnType<typeof endpointRoutes<Layer.Error<TAudience["tools"]>, Layer.Services<TAudience["tools"]>>>;
+export function mcpRoutes(options: McpOptions<AnyAudience>) {
+	return endpointRoutes(options);
 }

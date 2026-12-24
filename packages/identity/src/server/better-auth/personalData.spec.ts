@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { sendsEmails } from "#test/app/emailTraits.ts";
 import {
 	archivedNotes,
 	besideCoaching,
@@ -195,8 +196,8 @@ mappedApp.it(
 				{
 					email: "alice@example.test",
 					emailVerified: true,
-					guest: false,
 					hasPassword: false,
+					isGuest: false,
 					name: "alice",
 					signIns: [{ email: null, id: expect.any(String), name: "GitHub", provider: "github" }],
 				},
@@ -226,6 +227,45 @@ app.it(
 		yield* outcomes([
 			["her link", () => opensCopyLink(link), EXPIRED],
 			["a made-up link", () => opensCopyLink("/api/auth/copy/made-up"), EXPIRED],
+		]);
+	},
+);
+
+app.it(
+	"no log and no trace holds the link for a copy of alice's data, not when she asks for it and not when it opens",
+	[signedIn("alice")],
+	function* ({ copyLinkOf, diagnosticMentions, hostStops, opensCopyLink }) {
+		const link = yield* copyLinkOf("alice");
+		yield* outcomes([
+			["her link", () => Effect.map(opensCopyLink(link), ({ answer }) => answer), "a file"],
+			["her link again", () => opensCopyLink(link), EXPIRED],
+		]);
+		yield* hostStops();
+
+		yield* outcomes([
+			["what names the address", () => diagnosticMentions("/api/auth/copy/"), ["logs", "spans"]],
+			["what names the key in it", () => diagnosticMentions(link.replace("/api/auth/copy/", "")), []],
+		]);
+	},
+);
+
+app.it(
+	"an open link for a copy of alice's data ends when she changes her password and when she sets a new one through her email, and bob's stays open",
+	[sendsEmails(), passwordMember("alice", "bob")],
+	function* ({ changesPassword, copyLinkOf, forgotPassword, opensCopyLink, resetsPassword }) {
+		const bobs = yield* copyLinkOf("bob");
+		const first = yield* copyLinkOf("alice");
+		yield* outcomes([
+			["her change", () => changesPassword({ cookie: "alice" }, "alice-new-password"), "accepted"],
+			["her link", () => opensCopyLink(first), EXPIRED],
+		]);
+
+		const second = yield* copyLinkOf("the browser that changed it");
+		yield* forgotPassword("alice");
+		yield* outcomes([
+			["her reset", () => resetsPassword("alice-newer-password"), "accepted"],
+			["her next link", () => opensCopyLink(second), EXPIRED],
+			["bob's link", () => Effect.map(opensCopyLink(bobs), ({ answer }) => answer), "a file"],
 		]);
 	},
 );

@@ -5,14 +5,13 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
 import { signInAccounts } from "#server/better-auth/signInAccounts.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
-import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
 const OwnProfile = Schema.Struct({
 	email: Schema.String,
 	emailVerified: Schema.Boolean,
-	guest: Schema.Boolean,
 	hasPassword: Schema.Boolean,
+	isGuest: Schema.Boolean,
 	name: Schema.String,
 });
 
@@ -21,9 +20,10 @@ export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	const { account, user } = yield* tableNames;
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
-		u.${sql(user.emailVerified)} as "emailVerified", not (${yield* withoutGuests(user, "u.")}) as guest,
+		u.${sql(user.emailVerified)} as "emailVerified",
 		exists(select 1 from ${sql(account.table)} a where a.${sql(account.userId)} = u.id and a.${sql(account.providerId)} = 'credential'
-			and a.${sql(account.password)} is not null) as "hasPassword"
+			and a.${sql(account.password)} is not null) as "hasPassword",
+		${user.isAnonymous === undefined ? sql`false` : sql`u.${sql(user.isAnonymous)} is true`} as "isGuest"
 		from ${sql(user.table)} u where u.id = ${id}`.pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.catch(providerFailure));
 	if (profile === undefined) {
 		return yield* new Unauthorized({ message: "You are signed out. Sign in and try again." });

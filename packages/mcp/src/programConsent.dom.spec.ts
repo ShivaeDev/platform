@@ -18,6 +18,14 @@ stay connected without asking you again
 Allow only if you started this yourself just now.
 Not nowAllow`;
 
+const CONNECTED = `Connected apps
+An assistant such as Claude can use Notes as you. Add a connector with this address to it, and it asks you to sign in.
+https://notes.test/mcpCopy
+Connected now
+Claude
+Connected Jan 1, 2026
+Disconnect`;
+
 consentStory.it("Ada reads who asks for what, allows it, and the program lists its tools", [], function* ({ asks, opens, presses, toolsOfProgram }) {
 	yield* asks({ name: "Claude", offline: true });
 	yield* outcomes([
@@ -26,6 +34,21 @@ consentStory.it("Ada reads who asks for what, allows it, and the program lists i
 		["the program", () => toolsOfProgram(), ["whoami", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
 	]);
 });
+
+consentStory.it(
+	"Ada finds the address to connect and the program that she let in, and once she disconnects it nothing is connected",
+	[],
+	function* ({ asks, opens, opensConnectedApps, presses, toolsOfProgram }) {
+		yield* asks({ name: "Claude", offline: true });
+		yield* opens();
+		yield* presses("Allow");
+		yield* toolsOfProgram();
+		yield* outcomes([
+			["the page", () => opensConnectedApps(), CONNECTED],
+			["once she disconnects it", () => presses("Disconnect Claude"), expect.stringMatching(/Connected now\nNothing is connected yet\.$/u)],
+		]);
+	},
+);
 
 consentStory.it("Ada answers not now, and the program gets no token", [], function* ({ asks, opens, presses, toolsOfProgram }) {
 	yield* asks({ name: null });

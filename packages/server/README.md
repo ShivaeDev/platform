@@ -103,7 +103,7 @@ Say in the description where the jobs run:
 export const app = {
 	auth: AppAuth,
 	database: {},
-	jobs: { runIn: "worker", services: mailerLayer() },
+	jobs: { runIn: "worker", services: mailerLayer(mailLook) },
 	modules: appModules([notes]),
 } satisfies AppDescription;
 ```

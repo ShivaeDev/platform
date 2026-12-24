@@ -7,7 +7,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { givePassword } from "#test/accountChanges.ts";
 import { startHost } from "#test/McpHost.ts";
 import { connect, listTools } from "#test/mcpClient.ts";
-import { openConsentPage } from "#test/openConsentPage.tsx";
+import { openMcpPage } from "#test/openMcpPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { type ClientKind, pageFor, startSignIn } from "#test/signInClient.ts";
 import { signInOnPage } from "#test/signInOnPage.ts";
@@ -25,7 +25,7 @@ const start = Effect.fnUntraced(function* () {
 	const state: {
 		address: URL;
 		finish: Effect.Success<ReturnType<typeof startSignIn>>["finish"] | undefined;
-		page: Effect.Success<ReturnType<typeof openConsentPage>> | undefined;
+		page: Effect.Success<ReturnType<typeof openMcpPage>> | undefined;
 	} = { address: new URL("http://localhost/consent"), finish: undefined, page: undefined };
 	return { host: yield* startHost("public"), state };
 });
@@ -36,7 +36,7 @@ export const consentStory = storyKit({
 	create: start,
 	inspect: ({ state }) => ({ address: state.address.href }),
 	layer: postgres,
-	name: "an app's consent page",
+	name: "an app's pages for programs",
 	runIf: testDatabase,
 	stages: [],
 	verbs: ({ host, state }, story) => ({
@@ -58,9 +58,15 @@ export const consentStory = storyKit({
 			if (change !== undefined) {
 				CHANGES[change](address);
 			}
-			state.page = yield* openConsentPage(host, "Ada", `${address.pathname}${address.search}`, story.tell);
+			state.page = yield* openMcpPage(host, "Ada", `${address.pathname}${address.search}`, story.tell);
 			yield* state.page.settle();
 			return state.page.text();
+		}),
+		opensConnectedApps: Effect.fnUntraced(function* () {
+			story.tell("Ada opens her connected apps");
+			state.page = yield* openMcpPage(host, "Ada", "/connected-apps", story.tell);
+			yield* state.page.settle();
+			return state.page.text().replace(host.baseUrl, "https://notes.test");
 		}),
 		passes: (time: Duration.Input) => TestClock.adjust(time),
 		presses: Effect.fnUntraced(function* (name: string) {

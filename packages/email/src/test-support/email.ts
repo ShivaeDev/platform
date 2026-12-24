@@ -15,7 +15,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
-import { Emails, postgres, testDatabase } from "#test/fixture.ts";
+import { Emails, look, postgres, testDatabase } from "#test/fixture.ts";
 
 function startup<A, E, R>(build: Effect.Effect<A, E, R>) {
 	return build.pipe(
@@ -66,7 +66,7 @@ export const email = storyKit({
 		const buildWorker = Effect.suspend(() =>
 			Layer.build(
 				Emails.registration.workers.pipe(
-					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer() }[engine.mailer]),
+					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer(look) }[engine.mailer]),
 					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
 					Layer.provide(engine.logs.layer),
@@ -123,7 +123,7 @@ export const email = storyKit({
 				const complete = { ...engine.environment, "RESEND_API_KEY": "re_story" };
 				const environment = Object.fromEntries(Object.entries(complete).filter(([name]) => name !== setting));
 				return startup(
-					Layer.build(mailerLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))))).pipe(
+					Layer.build(mailerLayer(look).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))))).pipe(
 						Effect.provide(engine.process),
 					),
 				);
