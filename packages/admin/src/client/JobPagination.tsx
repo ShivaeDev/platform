@@ -1,4 +1,4 @@
-import { Pager, type PagerProps } from "#client/Pager.tsx";
+import { Pager, type PagerProps } from "#client/Pager.ts";
 
 export function JobPagination(pages: PagerProps<string>) {
 	return (

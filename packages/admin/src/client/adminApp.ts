@@ -7,6 +7,7 @@ import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
 import { AdminFrame, type AdminNavigation } from "#client/AdminFrame.tsx";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
+import { BesideErrorsContext } from "#client/besideErrors.ts";
 import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
@@ -74,13 +75,14 @@ function AdminLayout() {
 	return createElement(AdminFrame, { pages: useAdminNavigation(), title: useTitle() });
 }
 
-function routeOptions({ detail: _detail, ...options }: AdminScreenRoute): object {
+function routeOptions({ besideError: _besideError, detail: _detail, ...options }: AdminScreenRoute): object {
 	return options;
 }
 
-function layoutRoute(root: RootRoute, routes: readonly AdminRoute[]) {
+function layoutRoute(root: RootRoute, routes: readonly AdminRoute[], written: readonly AdminScreenRoute[]) {
+	const value = written.flatMap(({ besideError }) => besideError ?? []);
 	return createRoute({
-		component: AdminLayout,
+		component: () => createElement(BesideErrorsContext.Provider, { value }, createElement(AdminLayout)),
 		getParentRoute: () => root,
 		id: "_admin",
 		staticData: { adminRoutes: routes },
@@ -133,8 +135,9 @@ export function adminApp({ screens: own }: AdminAppOptions): ClientModule<AnyRou
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
-				const layout = layoutRoute(root, routes);
-				const pages = screens.flatMap((screen) => screenRoutes(layout, screen, screen.bind(clientsFor, connection)));
+				const written = screens.map((screen) => screen.bind(clientsFor, connection));
+				const layout = layoutRoute(root, routes, written);
+				const pages = Arr.zip(screens, written).flatMap(([screen, routed]) => screenRoutes(layout, screen, routed));
 				return [adminIndexRoute(root, routes), layout.addChildren(pages)];
 			},
 		};

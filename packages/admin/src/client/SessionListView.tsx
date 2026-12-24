@@ -1,7 +1,7 @@
 import type { SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
-import { EmptyState } from "#client/EmptyState.tsx";
-import { Timestamp } from "#client/Timestamp.tsx";
+import { EmptyState } from "#client/EmptyState.ts";
+import { Timestamp } from "#client/Timestamp.ts";
 
 interface SessionControls {
 	readonly currentSessionId: string | undefined;

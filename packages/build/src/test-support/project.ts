@@ -1,10 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ConfigProvider, Effect, FileSystem, Layer, Option, Path, Queue, Schema } from "effect";
-import { vi } from "vitest";
-import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { Effect, FileSystem, Layer, Option, Path, Queue, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
-import { writePrerendered } from "#prerenderedSite.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE } from "#test/browserPages.ts";
 import { builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
@@ -75,22 +72,6 @@ export const project = storyKit({
 		},
 		builtScriptWith: (text: string) => builtScriptWith(engine.root, text),
 		bundledDependencyEntries: () => bundledDependencyEntries(engine.root),
-		// The build's last step on its own, after vite has written dist/index.html, because this process is no deployment.
-		deploymentWritesPage: Effect.fn("BuildStory.deploymentWritesPage")(function* (image?: string) {
-			const head = image === undefined ? "" : `<meta content="${image}" property="og:image"/>`;
-			story.tell(
-				`a deployment without PUBLIC_URL writes an about page with ${image === undefined ? "no preview image" : `the preview image ${image}`}`,
-			);
-			const path = yield* Path.Path;
-			yield* writeFiles(engine.root, { "dist/index.html": MARKETING_PAGES["index.html"] ?? "" });
-			const environment = ConfigProvider.fromUnknown({ "NODE_ENV": "production" });
-			return yield* writePrerendered(path.join(engine.root, "dist"), [{ body: "<h1>About Tally</h1>", head, path: "/about" }]).pipe(
-				Effect.provideService(ConfigProvider.ConfigProvider, environment),
-				Effect.provideService(ProcessConfigProvider, environment),
-				Effect.as("written"),
-				Effect.catchTag("BuildFailure", (failure) => Effect.succeed(`refused: ${failure.message}`)),
-			);
-		}),
 		edits: (file: string, from: string, to: string) => {
 			story.tell(`the author changes ${from} to ${to} in ${file}`);
 			return replaceInFile(engine, file, from, to);
@@ -119,11 +100,19 @@ export const project = storyKit({
 			}
 			return module.transformResult === null ? "invalidated" : "transformed";
 		}),
+		// The width and height that a PNG states in its first bytes.
+		pictureSize: Effect.fn("BuildStory.pictureSize")(function* (file: string) {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			const bytes = Buffer.from(yield* fs.readFile(path.join(engine.root, "dist", "prerendered", file)));
+			return { height: bytes.readUInt32BE(20), type: bytes.toString("latin1", 1, 4), width: bytes.readUInt32BE(16) };
+		}),
 		prerendered: Effect.fn("BuildStory.prerendered")(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			const folder = path.join(engine.root, "dist", "prerendered");
-			const files = (yield* fs.exists(folder)) ? (yield* fs.readDirectory(folder)).toSorted() : [];
+			const entries = (yield* fs.exists(folder)) ? (yield* fs.readDirectory(folder, { recursive: true })).toSorted() : [];
+			const files = entries.filter((entry) => path.extname(entry) !== "");
 			const texts = yield* Effect.forEach(files, (file) => Effect.map(fs.readFileString(path.join(folder, file)), (text) => [file, text] as const));
 			return Object.fromEntries(texts);
 		}),
@@ -261,17 +250,9 @@ export function solutionTsconfig() {
 	});
 }
 
-export function marketingPages(publicUrl: string) {
-	return project.trait(
-		"project",
-		`the application has two marketing pages with a preview image, and its PUBLIC_URL is ${publicUrl}`,
-		function* (engine) {
-			yield* Effect.acquireRelease(
-				Effect.sync(() => vi.stubEnv("PUBLIC_URL", publicUrl)),
-				() => Effect.sync(() => vi.unstubAllEnvs()),
-			);
-			yield* writeFiles(engine.root, MARKETING_PAGES);
-		},
+export function marketingPages() {
+	return project.trait("project", "the application has two marketing pages, an invitation and an icon", (engine) =>
+		writeFiles(engine.root, MARKETING_PAGES),
 	);
 }
 

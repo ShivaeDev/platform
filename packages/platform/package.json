@@ -31,6 +31,7 @@
 		"@shivaedev/email": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/feedback": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",

@@ -5,6 +5,7 @@ import type { ClientModule } from "#client/module.ts";
 import { prerenderPages } from "#client/prerender.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
+import { SharePicture } from "#test/website/pages.tsx";
 import { websiteVariants } from "#test/website/variants.tsx";
 
 const auth = browserAuth(() => Promise.reject(new Error("A build has no server")), Atom.runtime(Layer.empty));
@@ -17,9 +18,11 @@ function copyOf(body: string): string {
 		.trim();
 }
 
-const built = Effect.fnUntraced(function* (modules: readonly ClientModule[], image?: string) {
-	const pages = yield* prerenderPages(modules, { auth, image });
-	return Object.fromEntries(pages.map(({ body, head, path }) => [path, { copy: copyOf(body), head }]));
+const built = Effect.fnUntraced(function* (modules: readonly ClientModule[]) {
+	const pages = yield* prerenderPages(modules, { auth, picture: SharePicture });
+	return Object.fromEntries(
+		pages.map(({ body, head, path, share }) => [path, { copy: body === undefined ? "the app itself" : copyOf(body), head, share }]),
+	);
 });
 
 export const websiteBuild = storyKit({
@@ -28,16 +31,12 @@ export const websiteBuild = storyKit({
 	stages: [],
 	verbs: () => ({
 		theBuild: {
-			rendersThePages: (image?: string) => built([marketingModule, websiteVariants["no marketing page"]], image),
+			rendersThePages: () => built([marketingModule, websiteVariants["no marketing page"]]),
+			sharesThePages: (site: keyof typeof websiteVariants) => built([websiteVariants[site]]),
 			stopsAt: Effect.fnUntraced(function* (site: keyof typeof websiteVariants) {
 				const { message } = yield* Effect.flip(built([marketingModule, websiteVariants[site]]));
 				return message;
 			}),
-			stopsAtTheImage: (image: string) =>
-				built([marketingModule], image).pipe(
-					Effect.flip,
-					Effect.map(({ message }) => message),
-				),
 			writesPagesFor: (site: keyof typeof websiteVariants) => Effect.map(built([websiteVariants[site]]), Object.keys),
 		},
 	}),

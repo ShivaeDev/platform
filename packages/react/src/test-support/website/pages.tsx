@@ -3,6 +3,7 @@ import * as Atom from "effect/reactivity/Atom";
 import type { ReactElement } from "react";
 import { QueryView } from "#client/QueryView.ts";
 import { useQuery } from "#client/resultState.ts";
+import type { SharePictureProps } from "#client/SharedWords.ts";
 import { useClient } from "#client/useClient.ts";
 import { Notes } from "#test/notes/Notes.ts";
 
@@ -22,4 +23,8 @@ export function Live(): ReactElement {
 
 export function Plain(): ReactElement {
 	return <h1>A page</h1>;
+}
+
+export function SharePicture({ title }: SharePictureProps): ReactElement {
+	return <div>{title}</div>;
 }

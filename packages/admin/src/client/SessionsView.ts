@@ -8,7 +8,7 @@ import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
 import { Confirmation } from "#client/Confirmation.tsx";
-import { Pager } from "#client/Pager.tsx";
+import { Pager } from "#client/Pager.ts";
 import { SessionListView } from "#client/SessionListView.tsx";
 
 type Cursor = NonNullable<typeof SessionListInput.Type.cursor>;

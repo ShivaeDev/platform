@@ -377,6 +377,7 @@ startClient(
 - `app` is `clientApp(modules)` from `@shivaedev/react/client/app.ts`.
 - `auth` and `session` come from [the session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md). `checking` shows until the first session check has answered; when it fails, `loadFailure` shows until a later try succeeds.
 - `shell` is the frame around every page: menu, header, footer. A module can add to it with `menu`, `overlays` and `footer` beside its `routes`; the shell reads them from `useRouter().options.context.modules`.
+- A module's `crashed` is a component that shows under the page's failure to signed-in people. It gets `{ crash }`, the request id that the error log has for this failure.
 - `home` is the page at `/` for signed-in people, if no module has one.
 - `loadFailure` replaces the page that says a page, or the session, could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
 
@@ -421,7 +422,7 @@ createRoute({
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
 
-`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on.
+`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 

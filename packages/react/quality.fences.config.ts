@@ -1,7 +1,12 @@
 import { fence } from "@shivaedev/quality/imports/fence.ts";
 import { anything, external, files, folders, modules, packages } from "@shivaedev/quality/imports/fences/selectors.ts";
 
-const buildTimeCode = files("packages/react/src/client/prerender.ts", "packages/react/src/client/adapters/staticMarkup.ts");
+const buildTimeCode = files(
+	"packages/react/src/client/prerender.ts",
+	"packages/react/src/client/pageHead.ts",
+	"packages/react/src/client/prerenderInvitation.ts",
+	"packages/react/src/client/adapters/staticMarkup.ts",
+);
 // The browser code may not reach the build-time renderer, so no client bundle carries react-dom/static.
 const browserCode = folders("packages/react/src").except(buildTimeCode);
 

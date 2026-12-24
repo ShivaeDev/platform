@@ -1,8 +1,9 @@
-// An application with two marketing pages and a page of its own, written without JSX so the build needs no React plugin.
+// An application with two marketing pages, an invitation and a page of its own, written without JSX so the build needs no React plugin.
 
 const INDEX_HTML = `<!doctype html>
 <html>
 	<head>
+		<link href="/favicon.svg" rel="icon" />
 		<title>Tally</title>
 	</head>
 	<body>
@@ -34,6 +35,13 @@ export const marketing = clientModule({}, () => ({
 			path: "/about",
 			staticData: { marketing: true },
 		}),
+		createRoute({
+			component: () => createElement("h1", null, "Join"),
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "You are invited" }] }),
+			path: "/join/$code",
+			staticData: { invitation: true, signedIn: true },
+		}),
 		createRoute({ component: () => createElement("h1", null, "Notes"), getParentRoute: () => root, path: "/notes", staticData: { signedIn: true } }),
 	],
 }));
@@ -54,12 +62,19 @@ const PRERENDER = `import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
 import { marketing } from "#client/pages.ts";
+import { createElement } from "react";
 
-export const prerender = prerenderPages([marketing], { image: "/social.png", auth: { signOut: Atom.make(AsyncResult.initial()) } });
+function SharePicture({ title }) {
+	return createElement("div", { style: { background: "teal", color: "white", display: "flex", fontSize: 80, height: "100%", width: "100%" } }, title);
+}
+
+export const prerender = prerenderPages([marketing], { picture: SharePicture, auth: { signOut: Atom.make(AsyncResult.initial()) } });
 `;
 
 export const MARKETING_PAGES: Readonly<Record<string, string>> = {
 	"index.html": INDEX_HTML,
+	"public/favicon.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z" fill="teal" /></svg>
+`,
 	"src/client/pages.ts": PAGES,
 	"src/client/prerender.ts": PRERENDER,
 	"src/main.ts": `console.log("the app boots");

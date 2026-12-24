@@ -2,7 +2,7 @@ import { Option } from "effect";
 import { useId, useState } from "react";
 import type { QueryState } from "@shivaedev/react/client/resultState.ts";
 import { AdminSelect } from "#client/AdminSelect.tsx";
-import { EmptyState } from "#client/EmptyState.tsx";
+import { EmptyState } from "#client/EmptyState.ts";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";

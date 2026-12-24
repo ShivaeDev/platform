@@ -2,7 +2,7 @@ import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
-import { EmptyState } from "#client/EmptyState.tsx";
+import { EmptyState } from "#client/EmptyState.ts";
 import { ErrorCard } from "#client/ErrorCard.tsx";
 import { ErrorsPage } from "#errors/Page.ts";
 import type { ErrorsRow } from "#errors/Row.ts";

@@ -10,6 +10,7 @@ import { Activity } from "#clientActivity.ts";
 import { ConnectionScope, connectionProtocol } from "#connectionProtocol.ts";
 import { type ClientConnection, clientConnections } from "#connectionReadiness.ts";
 import { hostConnection } from "#hostConnection.ts";
+import { recordStep } from "#lastSteps.ts";
 import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
 import { reflections } from "#reflection.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
@@ -51,7 +52,11 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 		const observed = new Proxy(client, {
 			apply(target, receiver, args) {
 				const result = Reflect.apply(target, receiver, args);
-				return Effect.isEffect(result) && !args[2]?.asQueue ? activity.track(result, commands.has(args[0])) : result;
+				const command = commands.has(args[0]);
+				if (command) {
+					recordStep(args[0]);
+				}
+				return Effect.isEffect(result) && !args[2]?.asQueue ? activity.track(result, command) : result;
 			},
 		});
 		clientConnections.set(observed, connection);

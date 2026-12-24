@@ -6,10 +6,10 @@ import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.tsx";
 import { AdminButton } from "#client/AdminButton.tsx";
 import type { AdminJob } from "#client/AdminJob.ts";
-import { EmptyState } from "#client/EmptyState.tsx";
+import { EmptyState } from "#client/EmptyState.ts";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { UnfitPayload } from "#client/JobTable.tsx";
-import { Timestamp } from "#client/Timestamp.tsx";
+import { Timestamp } from "#client/Timestamp.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { RetryJobs } from "#permissions.ts";
 

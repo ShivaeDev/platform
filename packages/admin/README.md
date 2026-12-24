@@ -160,6 +160,8 @@ Five minutes after a new error, everybody whose role has `ReadErrors` gets one m
 yield* Effect.logError("Invoice not sent", error);
 ```
 
+A screen of your own can say something about each error: give its `adminScreen` a `besideError` component, and the Errors page shows it under every error with the error's `errorId`. [`@shivaedev/feedback`](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) shows there what people wrote about it.
+
 ## Count what people use
 
 In an app whose sign-in has roles, the server counts by itself which of your operations each person uses. It keeps the name of the operation and how often it ran on that day (UTC), never what was in it. A call that is refused, the admin area and the account pages do not count, nor do your own routes and the tools of an MCP server.

@@ -2,7 +2,7 @@ import { Option, Predicate } from "effect";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
-import { EmptyState } from "#client/EmptyState.tsx";
+import { EmptyState } from "#client/EmptyState.ts";
 
 export type JobListKind = "failed" | "deadLettered";
 

@@ -1,0 +1,126 @@
+import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { feedbackStory, pageFailsWith, withoutMail } from "#test/feedbackStory.ts";
+
+const WORDS = "The date is wrong";
+
+feedbackStory.it(
+	"bob reads what goes along with his feedback, sends it and is thanked; ada gets a mail and finds it in the inbox until his account is deleted, and what he had open or typed is in none of it",
+	[],
+	function* ({ cards, clicks, deletesAccount, goesTo, mails, opens, text, untilUpToDate, writes }) {
+		yield* opens("bob", "/");
+		yield* goesTo("/notes/secret-lawyer");
+		yield* clicks("Rename");
+		yield* clicks("Send feedback");
+		const announced = yield* text();
+		yield* writes(WORDS);
+		yield* clicks("Send");
+		const thanked = yield* text();
+
+		const sent = yield* mails();
+		yield* opens("ada", "/admin/feedback");
+		const kept = yield* cards("Feedback received");
+		yield* outcomes([
+			["what bob reads before he sends", announced, expect.stringContaining("Page/notes/$noteIdBefore/, /notes/$noteId, notes.rename")],
+			["what bob reads after it", thanked, expect.stringContaining("Thank you. Your words have arrived.")],
+			[
+				"the inbox",
+				kept,
+				[{ "Before": "/, /notes/$noteId, notes.rename", "From": "bob@app.test", "from": "bob", "Page": "/notes/$noteId", "text": WORDS }],
+			],
+			[
+				"the mails",
+				sent,
+				[
+					{
+						html: expect.stringContaining(WORDS),
+						subject: "Feedback from bob",
+						text: expect.stringContaining("/admin/feedback"),
+						to: "ada@app.test",
+					},
+				],
+			],
+			["everything that left bob's page", JSON.stringify([kept, sent]), expect.not.stringMatching(/secret-lawyer|Divorce/u)],
+		]);
+
+		yield* deletesAccount("bob");
+		yield* goesTo("/admin/errors");
+		yield* goesTo("/admin/feedback");
+		yield* untilUpToDate();
+		expect(yield* text()).toContain("No feedback yet.");
+	},
+);
+
+feedbackStory.it(
+	"when a page breaks, bob writes on the crash screen what he did, and ada reads it beside that error",
+	[pageFailsWith("the page is torn")],
+	function* ({ cards, clicks, errorRecorded, opens, text, writes }) {
+		yield* opens("bob", "/torn/1");
+		yield* errorRecorded();
+		yield* writes("I only opened it");
+		yield* clicks("Send");
+		expect(yield* text()).toContain("Thank you.");
+
+		yield* opens("ada", "/admin/errors");
+		yield* outcomes([
+			["the errors page", () => text(), expect.stringContaining("the page is torn")],
+			["what people wrote about it", () => cards("What people wrote about it"), [{ from: "bob", Page: "/torn/$noteId", text: "I only opened it" }]],
+		]);
+	},
+);
+
+feedbackStory.it(
+	"when the server fails to answer a page, bob's words stand beside the server's error",
+	[],
+	function* ({ cards, clicks, errorRecorded, opens, writes }) {
+		yield* opens("bob", "/archive/1");
+		yield* errorRecorded();
+		yield* writes("I looked for my old note");
+		yield* clicks("Send");
+
+		yield* opens("ada", "/admin/errors");
+		expect(yield* cards("What people wrote about it")).toMatchObject([{ Page: "/archive/$noteId", text: "I looked for my old note" }]);
+	},
+);
+
+feedbackStory.it(
+	"bob, who presses a button again and again that does nothing, is asked once whether something is broken; one that reacts brings no question",
+	[],
+	function* ({ clicks, opens, presses, text }) {
+		yield* opens("bob", "/notes/1");
+		yield* presses("Star", 5);
+		const reacting = yield* text();
+
+		yield* presses("Print", 4);
+		const dead = yield* text();
+		yield* clicks("Tell us");
+		const answered = yield* text();
+		yield* clicks("Close");
+		yield* presses("Print", 4);
+
+		yield* outcomes([
+			["after the button that reacts", reacting, expect.not.stringContaining("Is something not working?")],
+			["after the dead button", dead, expect.stringContaining("Is something not working?")],
+			["after his yes", answered, expect.stringContaining("What works, what gets in the way, what is missing?")],
+			["after more presses", () => text(), expect.not.stringContaining("Is something not working?")],
+		]);
+	},
+);
+
+withoutMail.it(
+	"an app without mail keeps what bob says, refuses his sixth message in an hour, and never shows him the inbox",
+	[],
+	function* ({ cards, opens, readsInbox, says }) {
+		for (const text of ["one", "two", "three", "four", "five"]) {
+			yield* says("bob", text);
+		}
+		const sixth = yield* says("bob", "six");
+
+		yield* opens("ada", "/admin/feedback");
+		yield* outcomes([
+			["the sixth", sixth, "failed with too many requests"],
+			["the inbox", () => cards("Feedback received"), ["five", "four", "three", "two", "one"].map((text) => ({ text }))],
+			["bob reads the inbox", () => readsInbox("bob"), "failed with forbidden"],
+		]);
+	},
+);
