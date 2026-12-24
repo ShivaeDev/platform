@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.1 - 2026-12-24
+
+### Fixed
+
+- A story after one that called `atComputer()` starts in a phone's window again. Before, every later story on the same worker stayed 1440 wide and failed by chance.
+
 ## 0.77.0 - 2026-12-24
 
 ### Added
