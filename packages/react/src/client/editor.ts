@@ -8,6 +8,7 @@ import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@sh
 import { formFields } from "#client/adapters/formFields.ts";
 import { typedEditor } from "#client/adapters/operationHooks.ts";
 import { rowValues } from "#client/adapters/rowValues.ts";
+import { useTextUntilLeft } from "#client/adapters/useTextUntilLeft.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
 import { draftKey } from "#client/draftKey.ts";
 import type { EditorQueryFailuresOption, FailureChoices, FormFailuresOption } from "#client/failures.ts";
@@ -23,6 +24,7 @@ import { loadedQuery } from "#loadedQuery.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
 import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
+	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
 	readonly onSuccess?: ((saved: TSaved, values: Decoded<TFields>) => void) | undefined;
 	readonly query: Atom.Atom<AsyncResult.AsyncResult<TRow, TQueryError>>;
@@ -125,6 +127,7 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 		}
 	}, [form, values, received]);
 	useTextFromBefore(form);
+	useTextUntilLeft({ about: config.query, form, keepText: options.keepText });
 	const saveState = useSaveState(current?.editing, options.onSuccess);
 	if ("loaded" in config && form !== undefined) {
 		return { ...saveState, form, query: loadedQuery(query, config.loaded) };
