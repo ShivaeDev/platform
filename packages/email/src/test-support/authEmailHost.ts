@@ -29,7 +29,7 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "layout" | "paths" | "windows">) {
+export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "paths" | "windows">) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
 	if (!NetAddress.isInetAddress(address)) {

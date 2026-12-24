@@ -4,11 +4,10 @@ import type { AuthEmail, BetterAuthEmails } from "@shivaedev/identity/server/bet
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
 import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
-import type { EmailLayout, Letter } from "#server/letter.ts";
+import type { Letter } from "#server/letter.ts";
 
 export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" | "windows"> {
 	readonly copy?: Partial<AuthEmailCopies>;
-	readonly layout?: EmailLayout;
 	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
 
@@ -22,9 +21,9 @@ const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	ResetPassword: "/reset-password",
 };
 
-export function authEmailQueue({ copy, layout, paths, ...windows }: AuthEmailQueueOptions = {}) {
+export function authEmailQueue({ copy, paths, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
-	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { layout, name: authEmailJobs.name });
+	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { name: authEmailJobs.name });
 	const emails = Effect.gen(function* () {
 		const { origin } = yield* publicOrigin;
 		const jobs = yield* queue.Jobs;
