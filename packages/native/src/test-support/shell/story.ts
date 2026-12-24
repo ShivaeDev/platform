@@ -2,9 +2,12 @@ import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
+import { pushTables } from "@shivaedev/push/server/pushTables.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
+import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
@@ -38,7 +41,10 @@ export const nativeShell = storyKit({
 	inspect: ({ phone }) => ({ bars: phone?.bars(), html: document.body.innerHTML, path: window.location.href }),
 	layer: Layer.effect(SharedHost, openHost(DECLARED)).pipe(
 		Layer.provideMerge(
-			makePostgresTestLayer({ migrations: { ...migrations, components: [rateLimitWindows], lockTimeout: "5 seconds" }, url: testDatabase.url }),
+			makePostgresTestLayer({
+				migrations: { ...migrations, components: [rateLimitWindows, pgBossSchema(), pushTables], lockTimeout: "5 seconds" },
+				url: testDatabase.url,
+			}),
 		),
 	),
 	name: "installed notes app",
@@ -128,6 +134,7 @@ export const nativeShell = storyKit({
 			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
 			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
+			notifiedPhones: (name: string) => hostOf(shell).notifiedPhones(name),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
 				yield* hostOf(shell).writeNote(title);
@@ -247,34 +254,43 @@ interface Installed {
 	readonly hostDeclares?: "another app";
 	readonly link?: string;
 	readonly login?: string;
+	readonly notifications?: FakePushOptions["permission"];
 	readonly opened?: boolean;
 	readonly retries?: boolean;
 }
 
-export function installed(system: PhoneSystem, { account, hostDeclares, link, login, opened = true, retries = false }: Installed = {}) {
+export function installed(
+	system: PhoneSystem,
+	{ account, hostDeclares, link, login, notifications = "unasked", opened = true, retries = false }: Installed = {},
+) {
 	const keeps = login === undefined ? "with no login saved" : `with ${login}'s login saved`;
 	const how = opened ? `opened ${link === undefined ? "from its icon" : `by the link ${link}`}` : "not opened yet";
 	const knows = account === undefined ? "" : `, where ${account} has an account`;
 	const declares = hostDeclares === undefined ? "" : ", whose auth declares another app's pages";
-	return nativeShell.trait("phone", `${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}`, function* (shell) {
-		const host = yield* hostDeclares === undefined ? SharedHost : openHost({ ...DECLARED, origin: "https://other.example.com" });
-		yield* host.beginsStory;
-		shell.host = host;
-		if (account !== undefined) {
-			yield* host.register(account);
-		}
-		shell.phone = yield* installedPhone({
-			app: DECLARED,
-			client: () => connectionActivity(notesClient),
-			host: host.url,
-			link,
-			login: login === undefined ? undefined : yield* host.credentialFor(login),
-			start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
-			system,
-		});
-		yield* olderWebView;
-		if (opened) {
-			yield* shell.phone.opens();
-		}
-	});
+	return nativeShell.trait(
+		"phone",
+		`${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}; notifications are ${notifications}`,
+		function* (shell) {
+			const host = yield* hostDeclares === undefined ? SharedHost : openHost({ ...DECLARED, origin: "https://other.example.com" });
+			yield* host.beginsStory;
+			shell.host = host;
+			if (account !== undefined) {
+				yield* host.register(account);
+			}
+			shell.phone = yield* installedPhone({
+				app: DECLARED,
+				client: () => connectionActivity(notesClient),
+				host: host.url,
+				link,
+				login: login === undefined ? undefined : yield* host.credentialFor(login),
+				parts: [fakePush({ permission: notifications })],
+				start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
+				system,
+			});
+			yield* olderWebView;
+			if (opened) {
+				yield* shell.phone.opens();
+			}
+		},
+	);
 }

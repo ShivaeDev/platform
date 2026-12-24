@@ -39,6 +39,7 @@ export interface ShellQuery {
 }
 
 export interface ModuleParts<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> {
+	readonly beforeSignOut?: Atom.AtomResultFn<void, unknown, unknown>;
 	readonly crashed?: ComponentType<{ readonly crash: string }>;
 	readonly footer?: ReactNode;
 	readonly menu?: readonly ReactNode[];

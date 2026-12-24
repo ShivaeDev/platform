@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { Effect, Layer } from "effect";
+import { Layer } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { createElement, Fragment, type ReactNode, useContext, useLayoutEffect, useMemo } from "react";
@@ -86,7 +86,7 @@ export function NoticeHost({
 				if (unexpected.kind === "outdated") {
 					return store.publish(descriptor, "failure", { atom: takeNewerPage, label: newerPageWords[newerPageNow()?.by ?? "reload"].action });
 				}
-				const action = retry === undefined ? undefined : { label: "Retry", run: Effect.sync(retry) };
+				const action = retry === undefined ? undefined : { label: "Retry", run: retry };
 				return publishNotice(store, retryRuntime, { ...descriptor, action }, "failure");
 			},
 			word: (unexpected) => wordingOf(unexpected, wording()),

@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { connected, mcpStory } from "#test/mcpStory.ts";
 
 const ADMIN_TOOLS = ["publish", "ledger", "audit", "reconcile"];
-const MEMBER_TOOLS = ["whoami", "meet", "readFile"];
+const MEMBER_TOOLS = ["whoami", "accounts", "meet", "readFile"];
 
 mcpStory.it(
 	"Alice sees only the tools for everyone, and a guessed administrator tool does not exist for her; Ada sees and uses all",
@@ -67,6 +67,17 @@ mcpStory.it(
 					{ after: "Bob, bob@app.test", before: "Bob, bob@app.test" },
 				],
 			],
+		]);
+	},
+);
+
+mcpStory.it(
+	"a tool reads which accounts its caller signs in with, as the app's screens do",
+	[connected("Alice"), connected("Bob")],
+	function* ({ calls }) {
+		yield* outcomes([
+			["Alice's accounts", () => calls("Alice", "accounts"), "Alice at story"],
+			["Bob's accounts", () => calls("Bob", "accounts"), "Bob at story"],
 		]);
 	},
 );

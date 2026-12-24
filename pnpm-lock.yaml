@@ -1688,6 +1688,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1911,6 +1914,9 @@ importers:
       '@shivaedev/native':
         specifier: workspace:*
         version: link:../native
+      '@shivaedev/photos':
+        specifier: workspace:*
+        version: link:../photos
       '@shivaedev/push':
         specifier: workspace:*
         version: link:../push
@@ -1959,6 +1965,9 @@ importers:
 
   packages/push:
     dependencies:
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
@@ -1968,6 +1977,9 @@ importers:
       '@shivaedev/http':
         specifier: workspace:*
         version: link:../http
+      '@shivaedev/identity':
+        specifier: workspace:*
+        version: link:../identity
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
@@ -1981,6 +1993,9 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
+      '@shivaedev/build':
+        specifier: workspace:*
+        version: link:../build
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

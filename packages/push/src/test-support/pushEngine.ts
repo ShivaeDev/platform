@@ -28,7 +28,7 @@ export interface PushEngine {
 	readonly phoneNames: string[];
 	readonly phones: Effect.Success<ReturnType<typeof pushPhones>>;
 	process: Layer.Layer<never>;
-	readonly producer: Context.Context<Layer.Success<typeof Notes.producerLayer> | Layer.Success<typeof PushDevices.layer>>;
+	readonly producer: Context.Context<Layer.Success<typeof Notes.registration.services> | Layer.Success<typeof PushDevices.layer>>;
 	readonly sql: Context.Context<SqlClient.SqlClient | Reactivity.Reactivity>;
 	readonly testing: PgBossTesting;
 	transport: "phones" | "providers";

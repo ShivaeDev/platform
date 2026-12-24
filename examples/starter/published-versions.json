@@ -22,6 +22,7 @@
 	"@shivaedev/local-postgres": "0.20.0",
 	"@shivaedev/mcp": "0.21.1",
 	"@shivaedev/native": "0.16.0",
+	"@shivaedev/photos": "0.0.0",
 	"@shivaedev/platform": "0.91.0",
 	"@shivaedev/push": "0.2.10",
 	"@shivaedev/quality": "0.115.3",

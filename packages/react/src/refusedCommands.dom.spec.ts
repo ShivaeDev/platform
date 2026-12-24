@@ -6,10 +6,10 @@ import { has, note, opens } from "#test/notes/traits.ts";
 const milkIsOpen = notesApp.traits(has("alice", note("Buy milk", "1 litre"), note("Call mum")), opens("alice", "/notes/1"));
 
 for (const [failure, notices] of [
-	["Conflict", ["Somebody else is changing this note."]],
-	["AuthUnavailable", ["We cannot check who you are right now."]],
-	["Crash", ["The notes server broke. We have been told. Your notes are safe."]],
-	["NoteLocked", ["Buy milk still has its text. This note is locked."]],
+	["Conflict", [["Somebody else is changing this note."]]],
+	["AuthUnavailable", [["We cannot check who you are right now.", "Retry"]]],
+	["Crash", [["The notes server broke. We have been told. Your notes are safe."]]],
+	["NoteLocked", [["Buy milk still has its text. This note is locked."]]],
 	["NoteSyncing", []],
 ] as const) {
 	notesApp.it(
@@ -21,7 +21,7 @@ for (const [failure, notices] of [
 			yield* alice.presses("Clear text");
 			yield* outcomes([
 				["text", () => alice.field("Text"), "1 litre"],
-				["notices", () => alice.noticesInFull(), notices.map((notice) => [notice])],
+				["notices", () => alice.noticesInFull(), notices],
 			]);
 
 			yield* theServer.answersAgain();

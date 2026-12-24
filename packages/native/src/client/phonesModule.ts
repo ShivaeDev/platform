@@ -1,0 +1,18 @@
+import { Effect } from "effect";
+import { Phones } from "@shivaedev/push/generated/Phones.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
+import { pushPermission } from "#client/pushPermission.ts";
+
+// The host has to hear of the phone again at each start and after each sign-in, because a new password removes it there.
+export const phonesModule = clientModule({ phones: Phones }, ({ phones }, { runtime }) => ({
+	beforeSignOut: runtime.fn<void>()((_, get) => {
+		const permission = get(pushPermission);
+		return permission.status === "on" ? phones.forget.run({ token: permission.registration.token }) : Effect.void;
+	}),
+	warm: [
+		runtime.atom((get) => {
+			const permission = get(pushPermission);
+			return permission.status === "on" ? phones.register.run(permission.registration) : Effect.void;
+		}),
+	],
+}));

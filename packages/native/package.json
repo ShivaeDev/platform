@@ -86,6 +86,7 @@
 		"@effect/platform-node-shared": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
@@ -122,6 +123,7 @@
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
+		"@shivaedev/react": "workspace:*",
 		"effect": "catalog:",
 		"react": "catalog:"
 	},
@@ -163,6 +165,9 @@
 			"optional": true
 		},
 		"@effect/platform-node-shared": {
+			"optional": true
+		},
+		"@shivaedev/react": {
 			"optional": true
 		},
 		"react": {

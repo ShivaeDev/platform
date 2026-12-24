@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { permission } from "@shivaedev/access/permission.ts";
 import { InternalServerError, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
 import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AiClient, aiClient, localAiClient } from "#mcp/aiClient.ts";
@@ -24,6 +24,11 @@ const NoteTools = Toolkit.make(
 		parameters: Schema.Struct({ id: Schema.Number }),
 		success: Schema.Struct({ title: Schema.String }),
 	}),
+	Tool.make("whose_github", {
+		dependencies: [SessionUserWithProviderAccounts],
+		failure: Failure,
+		success: Schema.Struct({ accountIds: Schema.Array(Schema.String) }),
+	}),
 	Tool.make("export_notes", { failure: Failure }),
 	Tool.make("search_archive", { failure: Failure }),
 );
@@ -42,6 +47,10 @@ const noteTools = McpServer.toolkit(NoteTools).pipe(
 				return title === undefined ? yield* new NotFound({ message: "Note not found" }) : { title };
 			}),
 			"search_archive": () => Effect.fail(new ArchiveDown({ message: "the archive refused the connection" })),
+			"whose_github": Effect.fnUntraced(function* () {
+				const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
+				return { accountIds: accounts.map(({ accountId }) => accountId) };
+			}),
 		}),
 	),
 );
@@ -58,7 +67,14 @@ const weatherTools = McpServer.toolkit(WeatherTools).pipe(
 
 const audiences = [{ tools: noteTools }, { permission: ReadStatistics, tools: statisticsTools }];
 const people = {
-	Ada: { email: "ada@app.test", emailVerified: true, id: "ada", name: "Ada", permissions: [ReadStatistics] },
+	Ada: {
+		email: "ada@app.test",
+		emailVerified: true,
+		id: "ada",
+		name: "Ada",
+		permissions: [ReadStatistics],
+		providerAccounts: [{ accountId: "1001", providerId: "github" }],
+	},
 	Bob: { email: "bob@app.test", emailVerified: true, id: "bob", name: "Bob" },
 };
 

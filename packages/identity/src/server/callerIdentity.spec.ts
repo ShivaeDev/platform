@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { OUTAGE_WORDS } from "#test/app/host.ts";
 import { signedInAs } from "#test/app/memberTraits.ts";
-import { app, signedIn, userWithoutEmailVerified } from "#test/app/story.ts";
+import { app, signedIn, userWithoutAccounts, userWithoutEmailVerified } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
 
 const ALICE_GITHUB = [{ accountId: "1001", providerId: "github" }];
@@ -143,6 +143,23 @@ app.it(
 			["over HTTP", () => profile({ message }), UNAUTHORIZED],
 			["over the socket", () => profile({ message }, "socket"), UNAUTHORIZED],
 			["the same headers on the request", () => profile({ bearer: "alice", cookie: "alice" }), "alice's profile"],
+		]);
+	},
+);
+
+app.it(
+	"a provider's user without providerAccounts reaches the handler, only its reads of the accounts fail, and a log names what is missing",
+	[userWithoutAccounts, signedIn("alice")],
+	function* ({ accountReads, errors }) {
+		yield* outcomes([
+			["reads", () => accountReads({ bearer: "alice" }), ["AuthUnavailable", "AuthUnavailable", "AuthUnavailable"]],
+			[
+				"errors",
+				() => errors(),
+				[
+					"The session provider returned a user without providerAccounts, so what asks for them fails with AuthUnavailable. A provider that serves SessionUserWithProviderAccounts returns providerAccounts on its user, an Effect of a list of accountId and providerId.",
+				],
+			],
 		]);
 	},
 );

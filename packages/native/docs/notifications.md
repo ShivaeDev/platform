@@ -76,9 +76,17 @@ The status is `unavailable` on the web and in an app without the part.
 
 ## Tell your host which phone it is
 
-With the status `on`, `pushPermission` holds this phone's `registration`. Send it to your host as the signed-in person at each start and after each sign-in, because a new password removes it on the host, and again whenever it is another one, because a phone changes its address.
+Add `phonesModule` to your client modules, beside the [server module](https://github.com/ShivaeDev/platform/tree/main/packages/push#add-it-to-the-app) of push:
 
-**When somebody signs out, have the host forget the phone's `token`.** Otherwise the phone goes on showing that person's notifications.
+```ts
+import { phonesModule } from "@shivaedev/native/client/phonesModule.ts";
+import { clientApp } from "@shivaedev/react/client/app.ts";
+import { modules } from "#generated/client/modules.ts";
+
+export const clientModules = clientApp([...modules, phonesModule]);
+```
+
+Once the person has allowed notifications, it registers the phone for whoever is signed in: at each start, after each sign-in and when the phone changes its address. A sign-out with [`useSignOut`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) forgets the phone first, so the next person does not see somebody else's messages. On the web the module does nothing.
 
 ## What a tap does
 
