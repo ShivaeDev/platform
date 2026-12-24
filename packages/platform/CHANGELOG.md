@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.96.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.50.5 to 0.50.6.
+- Update `@shivaedev/email` from 0.17.6 to 0.17.7.
+- Update `@shivaedev/feedback` from 0.2.6 to 0.2.7.
+- Update `@shivaedev/identity` from 0.72.1 to 0.72.2.
+- Update `@shivaedev/mcp` from 0.22.4 to 0.23.0.
+- Update `@shivaedev/native` from 0.18.3 to 0.18.4.
+- Update `@shivaedev/photos` from 0.1.4 to 0.1.5.
+- Update `@shivaedev/push` from 0.4.3 to 0.4.4.
+- Update `@shivaedev/react` from 0.94.1 to 0.95.0.
+- Update `@shivaedev/server` from 0.76.1 to 0.76.2.
+- Update `@shivaedev/site` from 0.2.0 to 0.3.0.
+
+### Breaking
+
+- `@shivaedev/site`: `AppFrame` and its styles are gone. An app uses the window of a computer itself: put its menu at the left and its content beside it with the `computer:` classes, or `useComputer()`, of `@shivaedev/react`. Then remove `<AppFrame />` and what kept clear of it.
+
 ## 0.95.1 - 2026-12-24
 
 ### Changed

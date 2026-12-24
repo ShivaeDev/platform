@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-24
+
+### Breaking
+
+- `AppFrame` and its styles are gone. An app uses the window of a computer itself: put its menu at the left and its content beside it with the `computer:` classes, or `useComputer()`, of `@shivaedev/react`. Then remove `<AppFrame />` and what kept clear of it.
+
 ## 0.2.0 - 2026-12-24
 
 ### Added

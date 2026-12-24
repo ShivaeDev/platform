@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.115.8 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.76.1 to 0.77.0.
+
 ## 0.115.7 - 2026-12-24
 
 ### Changed

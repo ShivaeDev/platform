@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.2 - 2026-12-24
+
+### Fixed
+
+- A page that asks for its session while the server stops no longer leaves an `INTERNAL_SERVER_ERROR` with "Pinned connection was released" in the log. In an app's stories this made a screen story fail by chance.
+
 ## 0.72.1 - 2026-12-24
 
 ### Changed
