@@ -61,7 +61,9 @@ import { useState } from "react";
 import { useField, useSubmit } from "@shivaedev/form/react.ts";
 
 function FieldError({ message }: { readonly message: string | undefined }) {
-	if (message === undefined) return null;
+	if (message === undefined) {
+		return null;
+	}
 	return <p role="alert">{message}</p>;
 }
 

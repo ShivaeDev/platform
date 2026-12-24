@@ -20,17 +20,17 @@ parts: {
 Badges are red with white numbers, unless a theme also names `badge` and `badgeText`. Hand `tabBar` from `@shivaedev/native/client/parts/tabBar.ts` to `startNative` [like every part](../README.md#choose-optional-parts), and put `TabBar` around the tabs your page already has:
 
 ```tsx
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { TabBar } from "@shivaedev/native/client/TabBar.ts";
 import { NotesIcon, TagsIcon } from "#client/icons.tsx";
 
 const PATHS = { notes: "/", tags: "/tags" } as const;
 
 export function AppTabs({ selected, unread }: { readonly selected: keyof typeof PATHS; readonly unread: number }) {
-	const navigate = useNavigate();
+	const { navigate } = useRouter().options.context;
 	return (
 		<TabBar
-			onSelect={(id) => void navigate({ to: PATHS[id] })}
+			onSelect={(id) => navigate(PATHS[id])}
 			selected={selected}
 			tabs={[
 				{ badge: unread, icon: <NotesIcon />, id: "notes", title: "Notes" },
@@ -52,9 +52,9 @@ Render it on each screen that belongs to a tab, or in their layout. A screen wit
 
 `selected` comes from the open route, so links and back move the bar too. When a tap does not change the route within half a second, because the app keeps the person on unsaved text for example, the bar goes back to the open route's tab. If your screens load longer than that, read `selected` from the router's location, which changes before the screen does.
 
-A tap on the selected tab calls `onSelect` too, so it leads from one note back to all notes. Use the router's `navigate` there: `history.push` would add the same page again.
+A tap on the selected tab calls `onSelect` too, so it leads from one note back to all notes. Use this `navigate` there: `history.push` would add the same page again.
 
-When a menu leads to another screen, close it after `await navigate({ to })`. Closed earlier, the old screen's bar comes back until the new screen has loaded.
+When a menu leads to another screen, close it when the open route has changed, not on the tap. Closed earlier, the old screen's bar comes back until the new screen has loaded.
 
 ## Leave room for the bar
 

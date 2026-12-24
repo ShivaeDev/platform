@@ -22,7 +22,7 @@ const ListNotes = Tool.make("list_notes", {
 export const NoteTools = Toolkit.make(ListNotes);
 
 export const noteHandlers = toolHandlers(NoteTools, {
-	list_notes: () =>
+	"list_notes": () =>
 		Effect.gen(function* () {
 			const repository = yield* NotesRepository;
 			const { id: userId } = yield* SessionUser;
@@ -50,7 +50,7 @@ Your app is also the place where people sign their client in. This needs [Better
 pnpm add @better-auth/oauth-provider
 ```
 
-It has to be the same version as your `better-auth`, or TypeScript finds errors all over your sign-in. When they differ, write the version of `better-auth` for both in `pnpm-workspace.yaml` and run `pnpm install`.
+The catalog in `pnpm-workspace.yaml` of an app from `create-app` names it at the version of `better-auth`, and `pnpm add` takes that one. Keep the two versions the same, or TypeScript finds errors all over your sign-in.
 
 1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint:
 
@@ -139,7 +139,7 @@ Annotations tell the client how careful to be: `Tool.Readonly`, `Tool.Destructiv
 A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) built for each request gives its handler the service's Layer, and lists in `dependencies` what that Layer requires:
 
 ```ts
-list_spaces: () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
+"list_spaces": () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
 ```
 
 A tool can ask the person for more before it acts, by failing with Effect's `McpSchema.InputRequired`. **The answer and the `requestState` that come back are unsigned, so check them like any other input**, and check again what the person may do. Clients older than `2026-07-28` cannot be asked, and get an error instead.

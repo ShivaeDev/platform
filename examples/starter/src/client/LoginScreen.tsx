@@ -6,6 +6,7 @@ import { useCreate } from "@shivaedev/react/client/create.ts";
 import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 import type { SaveState } from "@shivaedev/react/client/saveState.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
+import { useInvited } from "@shivaedev/react/client/useInvited.ts";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
@@ -106,6 +107,7 @@ function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLab
 	return (
 		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
 			<h1 className="text-3xl font-semibold">{title}</h1>
+			<Invited />
 			<form className="space-y-4" onSubmit={onSubmit}>
 				{children}
 				<Button className="w-full" disabled={saving} type="submit">
@@ -118,4 +120,11 @@ function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLab
 			</Button>
 		</main>
 	);
+}
+
+function Invited() {
+	if (!useInvited()) {
+		return null;
+	}
+	return <p>You followed an invitation. Sign in or create an account to see it.</p>;
 }

@@ -1,15 +1,18 @@
 import { fileURLToPath } from "node:url";
 import { NodeServices } from "@effect/platform-node";
 import type { BetterAuthOptions } from "better-auth";
-import { Effect, FileSystem } from "effect";
+import { ConfigProvider, Effect, FileSystem, Predicate } from "effect";
 import { SqlClient } from "effect/sql";
 import * as MigratorFileSystem from "effect/sql/MigratorFileSystem";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { assertBetterAuthSchema } from "#server/better-auth/assertSchema.ts";
+import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { generateBetterAuthMigration } from "#server/better-auth/migrations/generate.ts";
+import { betterAuthMount } from "#server/better-auth/mount.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
@@ -49,7 +52,7 @@ export const schemaMigrations = storyKit({
 		yield* fs.makeDirectory(`${directory}/node_modules`);
 		// The saved files find only Effect, as in an app that runs them long after it dropped Better Auth's migrator.
 		yield* fs.symlink(fileURLToPath(new URL("../../../node_modules/effect", import.meta.url)), `${directory}/node_modules/effect`);
-		const options: Omit<BetterAuthOptions, "database"> = { emailAndPassword: { enabled: true }, logger: { disabled: true } };
+		const options: DeclaredOptions = { emailAndPassword: { enabled: true }, logger: { disabled: true } };
 		function save(name: string, source: string) {
 			return fs.writeFileString(`${directory}/${name}.ts`, source);
 		}
@@ -91,6 +94,17 @@ export const schemaMigrations = storyKit({
 				story.tell("the app saves the migration 0002_notes, whose table references users");
 				return engine.save("0002_notes", NOTES);
 			},
+			signInLogs: Effect.fnUntraced(function* () {
+				story.tell("the sign-in starts on the database");
+				const recorder = yield* logRecorder;
+				yield* betterAuthMount({ options: engine.options }).pipe(
+					Effect.ignore,
+					Effect.provide([recorder.layer, ConfigProvider.layer(ConfigProvider.fromUnknown({ "BETTER_AUTH_SECRET": "s".repeat(32) }))]),
+				);
+				return recorder.logs
+					.flatMap(({ message }) => message)
+					.map((part) => (Predicate.hasProperty(part, "message") ? String(part.message).replaceAll(/\s+/gu, " ") : part));
+			}),
 			storedSchema: () => storedSchema,
 		};
 	},

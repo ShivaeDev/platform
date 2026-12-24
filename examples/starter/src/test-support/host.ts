@@ -20,19 +20,16 @@ export type RunningHost = Effect.Success<ReturnType<typeof startHost>>;
 const mailing = { "EMAIL_FROM": "Accounts <accounts@app.test>", "PUBLIC_URL": "https://app.test", "RESEND_API_KEY": "re_story" };
 
 // Only a production worker sends its emails instead of logging them. A story that reads them starts `inbox()` first.
-export const startWorker = Effect.fn("AppStory.startWorker")(
-	function* () {
-		const database = yield* PostgresTestDatabase;
-		const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
-		yield* Layer.build(
-			workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory) }).pipe(
-				Layer.provide(environment({ ...mailing, "DATABASE_URL": Redacted.value(database.url) })),
-			),
-		);
-		return {
-			finishesJobs: () => jobs.runUntilIdle(),
-			trigger: jobs.trigger,
-		};
-	},
-	Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })),
-);
+export const startWorker = Effect.fn("AppStory.startWorker")(function* (replacements: Layer.Layer<never> = Layer.empty) {
+	const database = yield* PostgresTestDatabase;
+	const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
+	yield* Layer.build(
+		workerHost({ ...testApp, replacements: Layer.merge(replacements, Layer.succeed(JobsClientFactory, jobs.clientFactory)) }).pipe(
+			Layer.provide(environment({ ...mailing, "DATABASE_URL": Redacted.value(database.url) })),
+		),
+	).pipe(Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })));
+	return {
+		finishesJobs: () => jobs.runUntilIdle(),
+		trigger: jobs.trigger,
+	};
+});

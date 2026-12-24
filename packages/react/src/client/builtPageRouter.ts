@@ -1,16 +1,14 @@
 import { type AnyRouter, createMemoryHistory } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { ClientApp } from "#client/app.ts";
-import { invitedPage } from "#client/invitedPage.ts";
+import { invitedPage, isInvitation } from "#client/invitedPage.ts";
 import type { SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 
 // The build has no code to fill in, so it renders a page at the address its route is written with, and an invitation as the page its guard sends a visitor to.
 function builtAddress(router: AnyRouter, pathname: string): string {
-	const matched = router.getMatchedRoutes(pathname)[0];
-	const address = matched.at(-1)?.fullPath ?? pathname;
-	const invitation = matched.some((route) => route.options.staticData?.invitation === true);
-	return invitation ? `${invitedPage(router)}?${new URLSearchParams({ returnTo: address })}` : address;
+	const address = router.getMatchedRoutes(pathname)[0].at(-1)?.fullPath ?? pathname;
+	return isInvitation(router, pathname) ? `${invitedPage(router)}?${new URLSearchParams({ returnTo: address })}` : address;
 }
 
 export function builtPageRouter(
