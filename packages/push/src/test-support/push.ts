@@ -162,7 +162,6 @@ export const push = storyKit({
 				return Notes.send(owner, message).pipe(
 					Effect.provideContext(engine.producer),
 					Effect.map(({ devices }) => ({ devices })),
-					Effect.catchTag("PushTooLarge", ({ bytes }) => Effect.succeed(`refused: ${bytes} bytes is too large`)),
 				);
 			},
 			startWorkerWith: (changes: PushEngine["environment"]) => {

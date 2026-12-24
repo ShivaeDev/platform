@@ -35,7 +35,7 @@ This package is the server's half. The phone's half, with the buttons and the qu
 
 **A message may arrive late, twice or after a newer one.** A phone shows the second copy in place of the first.
 
-The whole message has to fit into 4 KB, so keep the body well under 3 KB. Otherwise `send` fails with `PushTooLarge`.
+A text that is too long for Apple and Google, from about 3 KB, arrives shortened with "…" at its end.
 
 ## Add it to the app
 

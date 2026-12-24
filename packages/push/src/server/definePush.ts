@@ -8,7 +8,6 @@ import { deliver } from "#server/deliver.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushDevices } from "#server/PushDevices.ts";
-import { PushTooLarge } from "#server/PushTooLarge.ts";
 import { type Placeholder, payloadBytes } from "#server/payloads.ts";
 import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
@@ -16,6 +15,7 @@ import { PushJobs, pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushTables } from "#server/pushTables.ts";
 import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { seal, sealedLength, sealedPlaintext } from "#server/seal.ts";
+import { shortened } from "#server/shortened.ts";
 import { type AnswerReply, PAYLOAD_LIMIT, type SealedMessage } from "#wire.ts";
 
 type AnswerSchema = Schema.ConstraintCodec<unknown, unknown, never, never>;
@@ -57,11 +57,20 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 		const random = yield* SecureRandom.SecureRandom;
 		const id = yield* random.uuidV4();
 		const answerToken = message.actions === undefined ? undefined : Base64Url.encode(yield* random.randomBytes(ANSWER_TOKEN_BYTES));
-		const plaintext = sealedPlaintext(sealedMessageOf(id, message, answerToken));
-		const bytes = payloadBytes(sealedLength(plaintext.length), placeholder);
-		if (bytes > PAYLOAD_LIMIT) {
-			return yield* new PushTooLarge({ bytes, limit: PAYLOAD_LIMIT });
+		function plaintextOf(text: { readonly body: string; readonly title: string }) {
+			return sealedPlaintext(sealedMessageOf(id, { ...message, ...text }, answerToken));
 		}
+		function fits(text: { readonly body: string; readonly title: string }) {
+			return payloadBytes(sealedLength(plaintextOf(text).length), placeholder) <= PAYLOAD_LIMIT;
+		}
+		const body = shortened(message.body, (shorter) => fits({ body: shorter, title: message.title }));
+		const title = shortened(message.title, (shorter) => fits({ body, title: shorter }));
+		if (!fits({ body, title })) {
+			return yield* Effect.die(
+				"A push message does not fit into 4096 bytes even without its text. Shorten its route, its set of actions or the placeholder.",
+			);
+		}
+		const plaintext = plaintextOf({ body, title });
 		const devices = yield* (yield* PushDevices).ofOwner(owner);
 		const answers = yield* PushAnswers;
 		const jobs = yield* PushJobs;

@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { push } from "#test/push.ts";
@@ -5,6 +6,7 @@ import { providers } from "#test/traits.ts";
 
 // With the kit's placeholder and the title "Blumen gießen", this body seals into an APNs payload of exactly 4096 bytes.
 const LONGEST = "x".repeat(2882);
+const FAMILY = "👨‍👩‍👧";
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
 
 push.it(
@@ -61,21 +63,31 @@ push.it(
 );
 
 push.it(
-	"a message that fills Apple's 4096 bytes is sent, umlauts counted as they travel, and one more character is refused before anything is queued",
+	"a message that fills Apple's 4096 bytes arrives whole, umlauts counted as they travel, and a longer body or title never fails the send but arrives cut after a whole character",
 	[providers],
 	function* ({ appleRequests, deliver, open, register, send }) {
 		yield* register("alice", "alice's iPhone");
 
 		const fits = yield* send("alice", { body: LONGEST, title: "Blumen gießen" });
-		const over = yield* send("alice", { body: `${LONGEST}x`, title: "Blumen gießen" });
+		const longBody = yield* send("alice", { body: FAMILY.repeat(600), title: "Blumen gießen" });
+		const longTitle = yield* send("alice", { body: "", title: FAMILY.repeat(600) });
 		yield* deliver();
 
 		const requests = yield* appleRequests("alice's iPhone");
+		const opened = yield* Effect.forEach(requests, ({ sealed = "" }) => open("alice's iPhone", sealed));
+		const wholeFamilies = expect.stringMatching(new RegExp(`^(${FAMILY}){50,}…$`, "u"));
 		yield* outcomes([
-			["the longest message", fits, { devices: 1 }],
-			["one more character", over, "refused: 4100 bytes is too large"],
-			["bytes that Apple received", requests.map(({ bytes }) => bytes), [4096]],
-			["what her phone opens", () => open("alice's iPhone", requests[0]?.sealed ?? ""), { b: LONGEST, t: "Blumen gießen" }],
+			["sent to", [fits, longBody, longTitle], [{ devices: 1 }, { devices: 1 }, { devices: 1 }]],
+			["bytes that Apple received", requests.map(({ bytes }) => bytes <= 4096), [true, true, true]],
+			[
+				"what her phone opens",
+				opened.map(({ b, t }) => ({ b, t })),
+				expect.arrayContaining([
+					{ b: LONGEST, t: "Blumen gießen" },
+					{ b: wholeFamilies, t: "Blumen gießen" },
+					{ b: "", t: wholeFamilies },
+				]),
+			],
 		]);
 	},
 );
