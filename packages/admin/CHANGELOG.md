@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0 - 2026-12-24
+
+### Added
+
+- a screen's `besideError` component shows under each error of the Errors page and gets that error's id. `errorOfRequest` finds the error of a request.
+
 ## 0.45.0 - 2026-12-24
 
 ### Added

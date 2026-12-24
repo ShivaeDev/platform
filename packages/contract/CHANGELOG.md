@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.0 - 2026-12-24
+
+### Added
+
+- `lastSteps()` names the last ten steps of this browser: the commands it sent, and what the app gave to `recordStep`.
+
 ## 0.76.0 - 2026-12-23
 
 ### Changed

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.89.0 - 2026-12-24
+
+### Added
+
+- Mark a route `staticData: { invitation: true }`, and its links show the fixed title, description and picture of its `head` in a chat.
+- Pass `picture` to `prerenderPages` to draw the pictures with a component of your own.
+- a module's `crashed` component shows under a page that failed, for signed-in people, and gets the request id that the error log has for this failure.
+
+### Changed
+
+- the message of a page that failed stands higher, so what a module shows under it fits on a phone.
+
+### Breaking
+
+- Remove `image` from `prerenderPages`. Delete it, and each page gets a picture of its own; for a picture you already have, give the route an `og:image` with its whole address.
+
 ## 0.88.1 - 2026-12-24
 
 ### Changed
