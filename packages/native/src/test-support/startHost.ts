@@ -1,16 +1,14 @@
-import { ConfigProvider, Context, Effect, Layer, Logger, Option, Queue, Schema } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Logger, Option, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import { RpcGroup } from "effect/rpc";
+import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
-import { WaitingUses } from "@shivaedev/server/WaitingUses.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { nativeAssociation } from "#server/nativeAssociation.ts";
 import { nativeUpdates } from "#server/nativeUpdates.ts";
-
-type Use = NonNullable<typeof WaitingUses.Service> extends Queue.Queue<infer TUse> ? TUse : never;
 
 const sessions = Effect.fnUntraced(function* (app: NativeApp) {
 	return {
@@ -20,6 +18,10 @@ const sessions = Effect.fnUntraced(function* (app: NativeApp) {
 	} satisfies SessionPolicy["Service"];
 });
 
+function countsInto(names: string[]) {
+	return Layer.succeed(PhoneCount, (name) => Effect.sync(() => void names.push(name)));
+}
+
 export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: string, publicUrl = "http://127.0.0.1:5173") {
 	const errors: string[] = [];
 	const recorded = Logger.make(({ logLevel, message }) => {
@@ -27,7 +29,7 @@ export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: 
 			errors.push(String(message));
 		}
 	});
-	const counted = yield* Queue.unbounded<Use>();
+	const counted: string[] = [];
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
@@ -37,7 +39,7 @@ export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: 
 			sessions: Layer.effect(SessionPolicy, Effect.orDie(sessions(app))),
 		}).pipe(
 			Layer.provide(Logger.layer([recorded])),
-			Layer.provide(Layer.succeed(WaitingUses, counted)),
+			Layer.provide(countsInto(counted)),
 			Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "PUBLIC_URL": publicUrl }))),
 		),
 	);

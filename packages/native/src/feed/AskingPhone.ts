@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { Schema } from "effect";
 
 const System = Schema.Literals(["android", "ios"]);
 const Digits = Schema.String.check(Schema.isPattern(/^\d{1,10}$/u));
@@ -11,6 +11,6 @@ export function askingPhone(system: typeof System.Type, build: number, builtAt: 
 }
 
 export function phoneName({ build, builtAt, system }: typeof AskingPhone.Type): string {
-	const day = DateTime.formatIsoDateUtc(DateTime.makeUnsafe(Number(builtAt) * 1000));
+	const day = new Date(Number(builtAt) * 1000).toISOString().slice(0, 10);
 	return `${system === "ios" ? "iPhone" : "Android"} ${Number(build)}, page of ${day}`;
 }

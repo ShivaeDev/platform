@@ -41,11 +41,7 @@ function OverviewPanels({ overview }: { readonly overview: Overview }) {
 				<Panel note="uses in 30 days" title="Who uses it most">
 					<HeavyUsers people={users} />
 				</Panel>
-				{phones.length > 0 && (
-					<Panel note="starts and returns in 7 days" title="Phones">
-						<Phones phones={phones} />
-					</Panel>
-				)}
+				<Phones phones={phones} />
 				{numbers.map((number) => (
 					<Panel key={number.name} note={`${amountText(number.amount)} in 30 days`} title={number.name}>
 						<HeavyUsers people={number.people} />
@@ -57,15 +53,20 @@ function OverviewPanels({ overview }: { readonly overview: Overview }) {
 }
 
 function Phones({ phones }: { readonly phones: Overview["phones"] }) {
+	if (phones.length === 0) {
+		return null;
+	}
 	return (
-		<ul className="space-y-1 text-sm">
-			{phones.map(({ amount, name }) => (
-				<li className="flex min-h-8 items-center justify-between gap-4" key={name}>
-					<span className="min-w-0 wrap-anywhere">{name}</span>
-					<span className="tabular-nums">{amountText(amount)}</span>
-				</li>
-			))}
-		</ul>
+		<Panel note="starts and returns in 7 days" title="Phones">
+			<ul className="space-y-1 text-sm">
+				{phones.map(({ amount, name }) => (
+					<li className="flex min-h-8 items-center justify-between gap-4" key={name}>
+						<span className="min-w-0 wrap-anywhere">{name}</span>
+						<span className="tabular-nums">{amountText(amount)}</span>
+					</li>
+				))}
+			</ul>
+		</Panel>
 	);
 }
 

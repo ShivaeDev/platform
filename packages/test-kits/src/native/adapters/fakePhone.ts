@@ -10,6 +10,7 @@ import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/a
 import { silences } from "#native/adapters/silences.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
+import { newPhone } from "#native/newPhone.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 import { webViewHistory } from "#native/webViewHistory.ts";
 
@@ -54,22 +55,8 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
 		yield* phoneBottom(safeAreaBottom);
 	}
 	const key = `${app.id}.session:${hostOrigin}`;
-	const phone: Phone = {
-		app: { id: app.id, name: app.name },
-		background: undefined,
-		bars: undefined,
-		build: () => parts.find(({ build }) => build !== undefined)?.build?.() ?? 1,
-		hasShareSheet,
-		inFront: true,
-		link: undefined,
-		locked: false,
-		shared: [],
-		silent: new Map(),
-		spoiled: false,
-		storageAnswers: undefined,
-		stored: new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]),
-		system,
-	};
+	const stored: Phone["stored"] = new Map(login === undefined ? [] : [[key, { leavesPhone: false, value: login }]]);
+	const phone = newPhone({ app, hasShareSheet, parts, stored, system });
 	const pageHistory = webViewHistory(system);
 	let events = new AppEvents(phone);
 	function launch(launchLink: string | undefined) {

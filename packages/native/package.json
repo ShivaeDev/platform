@@ -67,8 +67,7 @@
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
-		"@shivaedev/push": "workspace:*",
-		"@shivaedev/server": "workspace:*"
+		"@shivaedev/push": "workspace:*"
 	},
 	"devDependencies": {
 		"@aparajita/capacitor-secure-storage": "catalog:",
@@ -90,6 +89,7 @@
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
+		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",

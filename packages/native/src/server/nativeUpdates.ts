@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-import { phoneCounter } from "@shivaedev/server/phoneCounter.ts";
 import { AskingPhone, phoneName } from "#feed/AskingPhone.ts";
 import { FEED_FILE, FEED_PATH, Feed, UPDATE_FOLDER } from "#feed/PageRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
@@ -35,7 +35,7 @@ export function nativeUpdates(app: NativeApp, folder: string = UPDATE_FOLDER) {
 				const log = asked ? Effect.logError : Effect.logWarning;
 				yield* log(`${folder}/ holds no signed update, so installed apps get none from this host`);
 			}
-			const countPhone = yield* phoneCounter;
+			const countPhone = yield* PhoneCount;
 			yield* router.add(
 				"GET",
 				FEED_PATH,

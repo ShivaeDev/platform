@@ -1,9 +1,8 @@
-import { Clock, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { UpdatePlugins } from "@shivaedev/native/client/parts/UpdatePlugins.ts";
 import type { DeclaredApp } from "@shivaedev/native/DeclaredApp.ts";
 import { CAPACITOR, NO_BUILD } from "@shivaedev/native/feed/capacitorShell.ts";
 import { archivePath, FEED_PATH } from "@shivaedev/native/feed/PageRelease.ts";
-import { versionText } from "@shivaedev/native/feed/PageVersion.ts";
 import type { NativeApp, PartName } from "@shivaedev/native/NativeApp.ts";
 import { phoneAnswers } from "#native/adapters/phoneAnswers.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
@@ -11,8 +10,9 @@ import { updaterPlugin } from "#native/adapters/updaterPlugin.ts";
 import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
 import type { Forgery } from "#native/Forgery.ts";
+import { nextPages } from "#native/nextPages.ts";
 import { phoneEvents } from "#native/phoneEvents.ts";
-import { nativeSeal, releaseKey } from "#native/signedRelease.ts";
+import { releaseKey } from "#native/signedRelease.ts";
 import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
 import type { WebViewHistory } from "#native/webViewHistory.ts";
@@ -30,7 +30,6 @@ interface Publication {
 	readonly minimumBuild?: { readonly android: number; readonly ios: number };
 }
 
-const A_MINUTE = 60;
 const ERRORS_PATH = "/_platform/errors";
 
 // The updater's plugin of an installed app and the pages of its host. Give it to installedPhone as its `updates` and start its `app`, which
@@ -46,18 +45,11 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	const key = yield* releaseKey;
 	const strangersKey = yield* releaseKey;
 	const phone = yield* phoneAnswers;
-	const firstBuild = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+	const nextPage = yield* nextPages;
 	const { parts }: NativeApp = app;
 	const declared = parts?.updates?.minimumBuild ?? { android: 1, ios: 1 };
 	const keyed = { parts: { ...parts, updates: { minimumBuild: declared, publicKey: key.publicKey } } };
 	const signedApp: DeclaredApp<TPart> = Object.assign(structuredClone(app), keyed);
-	let made = 0;
-	function nextPage(name: string) {
-		made += 1;
-		const page = made.toString(16).padStart(64, "0");
-		const builtAt = firstBuild + made * A_MINUTE;
-		return { archive: page, builtAt, name, page, version: versionText({ builtAt, page }), ...nativeSeal(page) };
-	}
 	const state: UpdaterState = {
 		current: BUILTIN,
 		damaged: false,

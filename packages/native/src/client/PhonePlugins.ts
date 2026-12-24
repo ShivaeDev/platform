@@ -27,7 +27,6 @@ export interface PhonePlugins {
 	readonly bars: Pick<typeof SystemBars, "setStyle">;
 	readonly history: PageHistory;
 	readonly page: NativePage;
-	// PluginHeaders says what the installed build's plugins can do.
 	readonly platform: Pick<CapacitorGlobal, "getPlatform" | "isNativePlatform"> & { readonly PluginHeaders?: readonly PluginHeader[] };
 	readonly storage: Pick<SecureStoragePlugin, "get" | "remove" | "set">;
 }

@@ -1,17 +1,26 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useBackClosesDialog } from "#client/adapters/useBackClosesDialog.ts";
+import { useBackClosesDialog } from "#client/useBackClosesDialog.ts";
 
-function Sheet({ label, onClose }: { readonly label: string; readonly onClose: () => void }) {
+interface SheetProps {
+	readonly label: string;
+	readonly onClose: () => void;
+	readonly open: boolean;
+}
+
+function Sheet({ label, onClose, open }: SheetProps) {
 	useEffect(() => {
 		function handleKey(event: KeyboardEvent) {
-			if (event.key === "Escape") {
+			if (open && event.key === "Escape") {
 				onClose();
 			}
 		}
 		document.addEventListener("keydown", handleKey);
 		return () => document.removeEventListener("keydown", handleKey);
-	}, [onClose]);
+	}, [onClose, open]);
+	if (!open) {
+		return null;
+	}
 	return (
 		<div aria-label={label} role="dialog">
 			<button onClick={onClose} type="button">
@@ -43,8 +52,8 @@ function Food() {
 			<Link search={{ item: "soup" }} to="/food">
 				Soup
 			</Link>
-			{adding && <Sheet label="Add food" onClose={() => setAdding(false)} />}
-			{item !== undefined && <Sheet label="Soup" onClose={() => history.back()} />}
+			<Sheet label="Add food" onClose={() => setAdding(false)} open={adding} />
+			<Sheet label="Soup" onClose={() => history.back()} open={item !== undefined} />
 		</>
 	);
 }

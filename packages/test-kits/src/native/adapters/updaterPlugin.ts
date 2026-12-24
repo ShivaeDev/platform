@@ -36,7 +36,6 @@ export function updaterPlugin(state: UpdaterState, answer: <A>(call: () => A) =>
 				}
 				return bundle;
 			}),
-		// Apple's lookup, which finds only an app that is public.
 		getAppUpdateInfo: () =>
 			answer(() => ({
 				currentVersionCode: String(state.installedBuild),

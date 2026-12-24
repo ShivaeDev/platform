@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { backInBrowser } from "#test/back/story.tsx";
+import { backInBrowser } from "#test/back/inBrowser.tsx";
 
 backInBrowser.it(
 	"back closes an open sheet and stays on its page, and the next back leaves the page",

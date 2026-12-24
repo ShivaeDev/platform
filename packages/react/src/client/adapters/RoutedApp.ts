@@ -1,11 +1,11 @@
 import { RegistryContext } from "@effect/atom-react";
 import { type RouterHistory, RouterProvider } from "@tanstack/react-router";
 import { createElement, type ReactNode, Suspense, use, useContext, useLayoutEffect, useRef, useState } from "react";
-import { useBackClosesDialog } from "#client/adapters/useBackClosesDialog.ts";
 import type { AppConnection } from "#client/app.ts";
 import type { ShownPath } from "#client/focusHeading.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
+import { useBackClosesDialog } from "#client/useBackClosesDialog.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 

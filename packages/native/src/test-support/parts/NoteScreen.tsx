@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { lightTap } from "#client/lightTap.ts";
-import { canShare, share } from "#client/share.ts";
+import { share } from "#client/share.ts";
 import { type StoreUpdate, storeUpdate, updateFromStore } from "#client/storeUpdate.ts";
 
 function wording(update: StoreUpdate) {
@@ -88,7 +88,7 @@ export function NoteScreen() {
 				Leave the note
 			</button>
 			<output>{saved} saved</output>
-			{canShare() ? <ShareNote /> : null}
+			<ShareNote />
 			<StoreUpdateBar />
 		</main>
 	);

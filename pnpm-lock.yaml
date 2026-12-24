@@ -1636,9 +1636,6 @@ importers:
       '@shivaedev/push':
         specifier: workspace:*
         version: link:../push
-      '@shivaedev/server':
-        specifier: workspace:*
-        version: link:../server
     devDependencies:
       '@aparajita/capacitor-secure-storage':
         specifier: 'catalog:'
@@ -1697,6 +1694,9 @@ importers:
       '@shivaedev/react':
         specifier: workspace:*
         version: link:../react
+      '@shivaedev/server':
+        specifier: workspace:*
+        version: link:../server
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql

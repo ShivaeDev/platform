@@ -7,7 +7,9 @@ export interface Shared {
 	readonly url?: string;
 }
 
-type OpenSheet = (what: Shared) => Promise<void>;
+type OpenSheet = (what: Shared) => Effect.Effect<void, NativeFailed>;
+
+export const NO_SHEET = "The share sheet did not open";
 
 let phoneSheet: OpenSheet | undefined;
 
@@ -16,16 +18,16 @@ export function canShare(): boolean {
 	return phoneSheet !== undefined || "share" in navigator;
 }
 
+function browserSheet(what: Shared) {
+	return Effect.tryPromise({ catch: (cause) => new NativeFailed({ cause, message: NO_SHEET }), try: () => navigator.share(what) });
+}
+
 // Any screen may run this. A person who closes the sheet without sharing did nothing wrong, so that is no failure.
 export function share(what: Shared): Effect.Effect<void, NativeFailed> {
-	return Effect.tryPromise({
-		catch: (cause) => new NativeFailed({ cause, message: "The share sheet did not open" }),
-		try: () => (phoneSheet === undefined ? navigator.share(what) : phoneSheet(what)),
-	}).pipe(
-		Effect.catchIf(
-			({ cause }) => cause instanceof DOMException && cause.name === "AbortError",
-			() => Effect.void,
-		),
+	return Effect.catchIf(
+		(phoneSheet ?? browserSheet)(what),
+		({ cause }) => cause instanceof DOMException && cause.name === "AbortError",
+		() => Effect.void,
 	);
 }
 
