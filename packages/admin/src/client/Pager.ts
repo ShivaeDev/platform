@@ -1,5 +1,5 @@
 import { Option } from "effect";
-import type { ReactNode } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import { AdminButton } from "#client/AdminButton.tsx";
 
 export interface PagerProps<A> {
@@ -18,15 +18,20 @@ export function Pager<A>({
 	pending,
 	previousLabel,
 }: PagerProps<A> & { readonly children?: ReactNode; readonly nextLabel: string; readonly previousLabel: string }) {
-	return (
-		<>
-			<AdminButton disabled={cursors.length === 0 || pending} onClick={() => change(cursors.slice(0, -1))}>
-				{previousLabel}
-			</AdminButton>
-			{children}
-			<AdminButton disabled={Option.isNone(next) || pending} onClick={() => Option.map(next, (cursor) => change([...cursors, cursor]))}>
-				{nextLabel}
-			</AdminButton>
-		</>
+	return createElement(
+		Fragment,
+		null,
+		createElement(AdminButton, { disabled: cursors.length === 0 || pending, onClick: () => change(cursors.slice(0, -1)) }, previousLabel),
+		children,
+		createElement(
+			AdminButton,
+			{
+				disabled: Option.isNone(next) || pending,
+				onClick: () => {
+					Option.map(next, (cursor) => change([...cursors, cursor]));
+				},
+			},
+			nextLabel,
+		),
 	);
 }

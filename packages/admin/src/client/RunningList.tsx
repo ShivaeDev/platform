@@ -4,7 +4,7 @@ import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { JobCell } from "#client/JobTable.tsx";
-import { Timestamp } from "#client/Timestamp.tsx";
+import { Timestamp } from "#client/Timestamp.ts";
 import { timeLeftText } from "#client/timeLeftText.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import type { JobsRunning } from "#jobs/Running.ts";

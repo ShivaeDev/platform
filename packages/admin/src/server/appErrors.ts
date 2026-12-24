@@ -34,6 +34,12 @@ export const recordError = Effect.fn("AppErrors.recordError")(function* (error: 
 	return { isNew: stored?.times === error.times };
 }, transact());
 
+// The error's row, from the request or the browser report in which it happened last.
+export const errorOfRequest = Effect.fn("AppErrors.errorOfRequest")(function* (requestId: string) {
+	const [error] = yield* readSql(Schema.Struct({ id: Id }))`select id from app_errors where request_id = ${requestId}`;
+	return error?.id;
+});
+
 export const listErrors = readSql(ErrorsRow)`
 	select id, what, place, reason, request_id, times, first_at, last_at from app_errors order by last_at desc limit 100`;
 

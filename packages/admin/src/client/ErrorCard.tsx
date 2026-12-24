@@ -1,5 +1,7 @@
+import { createElement, Fragment, useContext } from "react";
 import { AdminButton } from "#client/AdminButton.tsx";
-import { Timestamp } from "#client/Timestamp.tsx";
+import { BesideErrorsContext } from "#client/besideErrors.ts";
+import { Timestamp } from "#client/Timestamp.ts";
 import type { ErrorsRow } from "#errors/Row.ts";
 
 export function ErrorCard({ error, onRepaired, pending }: { readonly error: ErrorsRow; readonly onRepaired: () => void; readonly pending: boolean }) {
@@ -18,8 +20,13 @@ export function ErrorCard({ error, onRepaired, pending }: { readonly error: Erro
 			<ErrorTimes error={error} />
 			<pre className="bg-muted max-h-64 max-w-full overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap">{error.reason}</pre>
 			<Request id={error.requestId} />
+			<Beside errorId={error.id} />
 		</li>
 	);
+}
+
+function Beside({ errorId }: { readonly errorId: string }) {
+	return createElement(Fragment, null, ...useContext(BesideErrorsContext).map((part) => createElement(part, { errorId })));
 }
 
 function timesText(times: number) {
