@@ -33,6 +33,7 @@ export function accountModule({ own }: AppParts) {
 			createRoute({
 				component: (): ReactElement => (
 					<AccountPage>
+						<output aria-label="Signed in as">{root.useRouteContext().session()?.user.name}</output>
 						<Given when={own.has("note count in the menu")}>
 							<Written />
 						</Given>

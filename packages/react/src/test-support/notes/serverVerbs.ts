@@ -30,6 +30,7 @@ export function serverVerbs(world: World) {
 				Effect.andThen(isAccountCall(call) ? settleScreens(world) : catchUp(world)),
 			),
 		makesAdmin: (person: Person, admin: boolean) => Effect.sync(() => people.makesAdmin(person, admin)),
+		renames: (person: Person, name: string) => Effect.sync(() => people.renames(person, name)),
 		stopsAnswering: (call: HostCall) => faults.breaks(call),
 		timesAsked: (call: HostCall) => Effect.sync(() => faults.timesAsked(call)),
 		tracesOf: (action: string) =>
