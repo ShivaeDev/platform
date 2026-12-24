@@ -5,7 +5,6 @@ import type { Fields, Form } from "@shivaedev/form/shape.ts";
 import { showsCrash } from "#client/crashReports.ts";
 
 interface FormOnScreen {
-	// What the form is for. Another one in the same place means that she left this one.
 	readonly about: unknown;
 	readonly form: Form<Fields, unknown, unknown, unknown> | undefined;
 	readonly keepText: boolean | undefined;
@@ -31,7 +30,6 @@ export function useTextUntilLeft({ about, form, keepText = false }: FormOnScreen
 				if (keepText || stays || left === undefined || !registry.getNodes().has(left.submit)) {
 					return;
 				}
-				// A save under way clears its own text, and one that is refused leaves it there to try again.
 				if (!registry.get(left.submit).waiting) {
 					left.revert();
 				}

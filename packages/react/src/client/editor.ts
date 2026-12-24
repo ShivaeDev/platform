@@ -24,7 +24,6 @@ import { loadedQuery } from "#loadedQuery.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
 import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TRow, TQueryError, TSaved, R> {
-	// Her unsaved text stays when she leaves the form, and is there again when she comes back.
 	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
 	readonly onSuccess?: ((saved: TSaved, values: Decoded<TFields>) => void) | undefined;
