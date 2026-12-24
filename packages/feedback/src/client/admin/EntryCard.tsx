@@ -3,7 +3,7 @@ import type { FeedbackEntry } from "#feedbackEntry.ts";
 
 export function EntryCard({ entry }: { readonly entry: FeedbackEntry }) {
 	return (
-		<li className="min-w-0 space-y-3 rounded-md border p-4 wrap-anywhere">
+		<li className="bg-card min-w-0 space-y-3 rounded-lg border p-4 wrap-anywhere">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 				<p className="font-medium">{entry.fromName}</p>
 				<Timestamp className="text-muted-foreground text-sm" time={entry.sentAt} />

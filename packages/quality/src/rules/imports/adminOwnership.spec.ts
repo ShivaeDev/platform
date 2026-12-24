@@ -10,15 +10,13 @@ const POLLS = {
 
 export const App = () => clientModules;
 `,
-	"src/client/admin/Shell.tsx": "export const AdminShell = () => null;\n",
 	"src/client/modules.ts": `import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
-import { AdminShell } from "#client/admin/Shell.tsx";
 import { operatorsModule } from "#client/operators/module.ts";
 import { adminScreens } from "#generated/client/adminScreens.ts";
 import { exportsModule } from "#modules/exports/client/module.tsx";
 import { pollsModule } from "#modules/polls/client/module.tsx";
 
-export const clientModules = [exportsModule, pollsModule, adminApp({ screens: adminScreens, shell: AdminShell }), operatorsModule];
+export const clientModules = [exportsModule, pollsModule, adminApp({ screens: adminScreens }), operatorsModule];
 `,
 	"src/client/Navigation.tsx": `import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
 import { historyScreen } from "#modules/exports/client/admin/historyScreen.tsx";

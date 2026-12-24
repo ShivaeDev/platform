@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.14 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.70.0 to 0.70.1.
+
 ## 0.59.13 - 2026-12-24
 
 ### Changed

@@ -12,17 +12,16 @@ import { adminApp, adminScreen } from "#client/adminApp.ts";
 import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { Access } from "#test/Access.ts";
-import { AdminShell } from "#test/AdminShell.tsx";
 import { homeModule } from "#test/homeModule.tsx";
 import { NotFound } from "#test/NotFound.tsx";
 import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
-const errorsScreen = adminScreen(ErrorsPage, () => ({ component: () => <h1>Every error</h1> }));
-const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h1>Every job</h1> }));
-const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h1>Every user</h1> }));
-const adminModule = adminApp({ screens: [usersScreen, tasksScreen, jobsScreen, errorsScreen], shell: AdminShell });
+const errorsScreen = adminScreen(ErrorsPage, () => ({ component: () => <h2>Every error</h2> }));
+const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h2>Every job</h2> }));
+const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h2>Every user</h2> }));
+const adminModule = adminApp({ screens: [usersScreen, tasksScreen, jobsScreen, errorsScreen] });
 
 interface Visit {
 	readonly history: RouterHistory;
@@ -43,7 +42,7 @@ function settle({ container }: Rendered) {
 }
 
 function shellOf({ container }: Rendered) {
-	return container.querySelector('[data-admin-shell="true"]');
+	return container.querySelector('nav[aria-label="Administration"]');
 }
 
 const visit = Effect.fnUntraced(function* (person: Person, path: string, area: boolean) {
@@ -65,7 +64,7 @@ const visit = Effect.fnUntraced(function* (person: Person, path: string, area: b
 });
 
 function headingOf({ container }: Rendered) {
-	return container.querySelector("h1")?.textContent ?? "no heading";
+	return [...container.querySelectorAll("h1, h2")].map(({ textContent }) => textContent).join(": ") || "no heading";
 }
 
 function textsOf({ container }: Rendered, selector: string) {
@@ -77,7 +76,6 @@ function pageOf({ history, shell, view }: Visit) {
 		heading: headingOf(view),
 		links: textsOf(view, "nav a"),
 		sameShell: shellOf(view) === shell,
-		title: textsOf(view, 'output[aria-label="Admin title"]').join(),
 		url: history.location.href,
 	};
 }

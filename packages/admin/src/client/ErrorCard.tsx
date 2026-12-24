@@ -1,13 +1,13 @@
 import { createElement, Fragment, useContext } from "react";
 import { AdminButton } from "#client/AdminButton.tsx";
-import { BesideErrorsContext } from "#client/besideErrors.ts";
+import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
 import { Timestamp } from "#client/Timestamp.ts";
 import type { ErrorsRow } from "#errors/Row.ts";
 
 export function ErrorCard({ error, onRepaired, pending }: { readonly error: ErrorsRow; readonly onRepaired: () => void; readonly pending: boolean }) {
 	const headline = error.place ?? error.what;
 	return (
-		<li className="min-w-0 space-y-3 rounded-md border p-4 wrap-anywhere">
+		<li className="bg-card min-w-0 space-y-3 rounded-lg border p-4 wrap-anywhere">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<p className="font-medium">{headline}</p>
@@ -18,7 +18,7 @@ export function ErrorCard({ error, onRepaired, pending }: { readonly error: Erro
 				</AdminButton>
 			</div>
 			<ErrorTimes error={error} />
-			<pre className="bg-muted max-h-64 max-w-full overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap">{error.reason}</pre>
+			<pre className="bg-background max-h-64 max-w-full overflow-auto rounded-md border p-3 text-xs whitespace-pre-wrap">{error.reason}</pre>
 			<Request id={error.requestId} />
 			<Beside errorId={error.id} />
 		</li>
@@ -67,5 +67,5 @@ function What({ error }: { readonly error: ErrorsRow }) {
 	if (error.place === null) {
 		return null;
 	}
-	return <p>{error.what}</p>;
+	return <p className="text-muted-foreground mt-0.5 text-sm">{error.what}</p>;
 }

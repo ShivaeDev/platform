@@ -7,7 +7,7 @@ const UNSORTED = '{\n\t"version": "1.0.0",\n\t"name": "sample",\n\t"scripts": {\
 
 const SORTED = '{\n\t"name": "sample",\n\t"version": "1.0.0",\n\t"scripts": {\n\t\t"sample": "node src/limits.ts"\n\t}\n}\n';
 
-const UNSORTED_FINDING = "Keys are not in sort-package-json order. Run `quality fix`.";
+const UNSORTED_FINDING = "Keys are not in sort-package-json order.";
 
 manifestStory.it(
 	"quality lint reports each package.json out of sort-package-json order, outside the sources too, but not a sorted or gitignored one",
@@ -27,7 +27,10 @@ manifestStory.it(
 			[
 				"unsorted manifests",
 				() => reportLines(UNSORTED_FINDING),
-				[`  package.json  ${UNSORTED_FINDING}`, `  packages/c/package.json  ${UNSORTED_FINDING}`],
+				[
+					`  package.json  ${UNSORTED_FINDING} Run \`quality fix package.json\`.`,
+					`  packages/c/package.json  ${UNSORTED_FINDING} Run \`quality fix packages/c/package.json\`.`,
+				],
 			],
 		]);
 	},

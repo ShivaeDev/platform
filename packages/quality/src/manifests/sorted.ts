@@ -21,9 +21,12 @@ export const manifestsIn = Effect.fn("Manifests.manifestsIn")(function* (root: s
 
 export const sortManifests = Effect.fn("Manifests.sortManifests")(function* (
 	root: string,
+	paths: readonly string[],
 ): Effect.fn.Return<number, FilesystemFailure | ManifestFailure | SetupFailure, RuleServices> {
 	const fs = yield* FileSystem.FileSystem;
-	const manifests = yield* manifestsIn(root, yield* walk(root));
+	const manifests = (yield* manifestsIn(root, yield* walk(root))).filter((manifest) =>
+		paths.some((path) => path === "." || manifest === path || manifest.startsWith(`${path}/`)),
+	);
 	const readText = yield* manifestReader(root);
 	const written = yield* Effect.forEach(manifests, (path) =>
 		Effect.gen(function* () {

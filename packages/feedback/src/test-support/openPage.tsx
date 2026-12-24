@@ -3,7 +3,6 @@ import { Effect, type Layer } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { RpcClient } from "effect/rpc";
-import type { AdminShellProps } from "@shivaedev/admin/client/adminApp.ts";
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import type { RegisteredSession } from "@shivaedev/react/client/module.ts";
@@ -25,13 +24,9 @@ export interface Browser {
 	readonly tell: (line: string) => void;
 }
 
-function AdminShell({ children }: AdminShellProps) {
-	return children;
-}
-
 export const openPage = Effect.fnUntraced(function* ({ onCaughtError, protocol, session, tell }: Browser, path: string) {
 	const tracked = yield* connectionActivity(
-		clientApp([notesModule, feedbackModule, adminApp({ screens: [feedbackScreen], shell: AdminShell })], { protocol, url: "http://localhost/rpc" }),
+		clientApp([notesModule, feedbackModule, adminApp({ screens: [feedbackScreen] })], { protocol, url: "http://localhost/rpc" }),
 	);
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const view = yield* render(

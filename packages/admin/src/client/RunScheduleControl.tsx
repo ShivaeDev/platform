@@ -19,7 +19,7 @@ export function RunScheduleControl({ queue }: { readonly queue: RegisteredQueue 
 function RunScheduleButton({ queue }: { readonly queue: string }) {
 	const action = useAction(useClient(JobsPage.contract).runScheduleNow, { silent: true });
 	return (
-		<div className="space-y-2">
+		<div className="flex flex-wrap items-center gap-3">
 			<AdminButton disabled={action.pending} onClick={() => action.dispatch({ queue })}>
 				{action.pending ? "Requesting…" : "Run now"}
 			</AdminButton>

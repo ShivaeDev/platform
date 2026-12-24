@@ -9,9 +9,8 @@ import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/conne
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { type AdminShellProps, adminApp } from "#client/adminApp.ts";
+import { adminApp } from "#client/adminApp.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
-import { AdminShell } from "#test/AdminShell.tsx";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { homeModule } from "#test/homeModule.tsx";
 import { PeopleApp } from "#test/PeopleApp.tsx";
@@ -22,14 +21,6 @@ export interface Browser {
 	readonly session: RegisteredSession | null;
 	readonly signOut: Effect.Effect<void>;
 	readonly tell: (line: string) => void;
-}
-
-function shellNaming(roleNames: Browser["roleNames"]) {
-	return (props: AdminShellProps) => (
-		<RoleNamesContext.Provider value={roleNames}>
-			<AdminShell {...props} />
-		</RoleNamesContext.Provider>
-	);
 }
 
 export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: string) {
@@ -45,7 +36,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		}),
 	);
 	const tracked = yield* connectionActivity(
-		clientApp([homeModule, adminApp({ screens: [], shell: shellNaming(browser.roleNames) })], {
+		clientApp([homeModule, adminApp({ screens: [] })], {
 			protocol: browser.protocol,
 			runtime,
 			url: "http://localhost/rpc",
@@ -53,12 +44,14 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 	);
 	const history = createMemoryHistory({ initialEntries: [path] });
 	const { container, registry } = yield* render(
-		<PeopleApp
-			app={tracked.app}
-			history={history}
-			session={{ atom: Atom.make((get) => AsyncResult.success(get(session))), refresh: Effect.succeed(browser.session) }}
-			signOut={signOut}
-		/>,
+		<RoleNamesContext value={browser.roleNames}>
+			<PeopleApp
+				app={tracked.app}
+				history={history}
+				session={{ atom: Atom.make((get) => AsyncResult.success(get(session))), refresh: Effect.succeed(browser.session) }}
+				signOut={signOut}
+			/>
+		</RoleNamesContext>,
 	);
 	const driver = screenDriver({
 		act: reactAct,

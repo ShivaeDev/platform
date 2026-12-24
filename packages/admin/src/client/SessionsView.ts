@@ -53,7 +53,9 @@ export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRev
 			loading: () => createElement("p", { role: "status" }, "Loading sessions…"),
 			query: state,
 		}),
-		Option.isSome(action.cause) ? createElement("p", { role: "alert" }, "Could not revoke the session. Refresh and try again.") : null,
+		Option.isSome(action.cause)
+			? createElement("p", { className: "text-destructive text-sm", role: "alert" }, "Could not revoke the session. Refresh and try again.")
+			: null,
 		createElement(Confirmation<typeof SignedInSession.Type>, {
 			confirm: action.pending ? "Revoking…" : "Confirm revoke",
 			label: "Confirm session revocation",
@@ -67,7 +69,7 @@ export function SessionsView<R, E>({ currentSessionId, list, onCurrentSessionRev
 			? null
 			: createElement(
 					"nav",
-					{ "aria-label": "Session pages", className: "flex flex-wrap gap-3" },
+					{ "aria-label": "Session pages", className: "mt-4 flex flex-wrap gap-3" },
 					createElement(Pager<Cursor>, {
 						change: go,
 						cursors,

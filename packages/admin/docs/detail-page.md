@@ -24,7 +24,7 @@ export const workspacesScreen = adminScreen(
 );
 ```
 
-It needs the same permission as the list and is not in the menu. Link to it from a row:
+It needs the same permission as the list and is not in the menu. A link above its title leads back to the list. Link to it from a row:
 
 ```tsx
 <Link params={{ workspaceId: workspace.id }} to="/admin/workspaces/$workspaceId">

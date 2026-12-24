@@ -40,21 +40,27 @@ export interface Settling<TFailure, TRequirements> {
 	readonly snapshot: Effect.Effect<ReadonlyMap<string, string>, TFailure, TRequirements>;
 }
 
-function changedBy(root: string, args: readonly string[], options: BiomeOptions): Effect.Effect<number, SetupFailure, RuleServices> {
-	return Effect.map(biomeReport(root, args, ["."], options).pipe(Effect.mapError(setupFailure)), (report) => report.summary.changed);
+function changedBy(
+	root: string,
+	args: readonly string[],
+	paths: readonly string[],
+	options: BiomeOptions,
+): Effect.Effect<number, SetupFailure, RuleServices> {
+	return Effect.map(biomeReport(root, args, paths, options).pipe(Effect.mapError(setupFailure)), (report) => report.summary.changed);
 }
 
-function biomePasses(root: string, options: BiomeOptions): readonly Pass<SetupFailure, RuleServices>[] {
+function biomePasses(root: string, paths: readonly string[], options: BiomeOptions): readonly Pass<SetupFailure, RuleServices>[] {
 	return [
 		{
 			label: "with fixes",
 			run: changedBy(
 				root,
 				["check", "--write", "--unsafe", "--skip=assist/source/useSortedKeys", "--skip=lint/suspicious/noDuplicateObjectKeys"],
+				paths,
 				options,
 			),
 		},
-		{ label: "with the format pass", run: changedBy(root, ["format", "--write"], options) },
+		{ label: "with the format pass", run: changedBy(root, ["format", "--write"], paths, options) },
 	];
 }
 
@@ -115,14 +121,20 @@ export const settle = Effect.fn("Cli.settle")(function* <TFailure, TRequirements
 	return yield* unsettled(changed);
 });
 
-export const fix = Effect.fn("Cli.fix")(function* (cwd: string, config: string | undefined): Effect.fn.Return<void, SetupFailure, RuleServices> {
+export const fix = Effect.fn("Cli.fix")(function* (
+	cwd: string,
+	config: string | undefined,
+	named: readonly string[],
+): Effect.fn.Return<void, SetupFailure, RuleServices> {
 	const loaded = yield* loadConfig(cwd, config);
 	const { root } = loaded;
-	const sorted = yield* Effect.mapError(sortManifests(root), setupFailure);
+	const { relative, resolve } = yield* Path.Path;
+	const paths = named.length === 0 ? ["."] : named.map((path) => posix(relative(root, resolve(cwd, path))) || ".");
+	const sorted = yield* Effect.mapError(sortManifests(root, paths), setupFailure);
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
 	const owned = yield* Effect.mapError(
-		Effect.flatMap(walk(root), (paths) => ownedPaths(root, paths)),
+		Effect.flatMap(walk(root), (walked) => ownedPaths(root, walked)),
 		setupFailure,
 	);
-	yield* settle({ passes: biomePasses(root, { ...loaded, owned }), snapshot: snapshotOf(root) });
+	yield* settle({ passes: biomePasses(root, paths, { ...loaded, owned }), snapshot: snapshotOf(root) });
 });

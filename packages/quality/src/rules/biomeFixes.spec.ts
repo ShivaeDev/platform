@@ -23,6 +23,10 @@ const CARD = {
 
 const TWO_ROUNDS = { content: 'export function isA(text: string): boolean {\n\treturn text.indexOf("a") == 0;\n}\n', path: "src/is-a.ts" };
 
+const UNSORTED_MANIFEST = { content: '{\n\t"version": "1.0.0",\n\t"name": "x"\n}\n', path: "packages/alpha/package.json" };
+
+const SORTED_MANIFEST = '{\n\t"name": "x",\n\t"version": "1.0.0"\n}\n';
+
 const FIXED_IS_A = 'export function isA(text: string): boolean {\n\treturn text.startsWith("a");\n}\n';
 
 repositoryStory.it(
@@ -45,6 +49,29 @@ repositoryStory.it(
 				],
 			]),
 		);
+	},
+	CLI_TIMEOUT,
+);
+
+repositoryStory.it(
+	"quality fix with paths rewrites only the files and folders it names",
+	[
+		qualityInstalled(),
+		repositoryHas(UNSORTED_DUPLICATES, TWO_ROUNDS, { ...TWO_ROUNDS, path: "src/names/is-a.ts" }, UNSORTED_MANIFEST, {
+			...UNSORTED_MANIFEST,
+			path: "packages/beta/package.json",
+		}),
+	],
+	function* ({ reads, runs }) {
+		yield* runs("fix", "src/is-a.ts", "packages/beta");
+
+		yield* outcomes([
+			["the named file", () => reads("src/is-a.ts"), FIXED_IS_A],
+			["the manifest in the named folder", () => reads("packages/beta/package.json"), SORTED_MANIFEST],
+			["a file in another folder", () => reads("src/names/is-a.ts"), TWO_ROUNDS.content],
+			["a file beside the named one", () => reads("src/b.ts"), UNSORTED_DUPLICATES.content],
+			["a manifest outside the named folder", () => reads("packages/alpha/package.json"), UNSORTED_MANIFEST.content],
+		]);
 	},
 	CLI_TIMEOUT,
 );

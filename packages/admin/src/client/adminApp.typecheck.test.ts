@@ -9,7 +9,6 @@ import { clientModule } from "@shivaedev/react/client/module.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 import type { ShellBrand, ShellState } from "@shivaedev/react/client/shellQuery.ts";
 import { type AdminAreaRoute, type AdminScreen, adminApp, adminScreen } from "#client/adminApp.ts";
-import { AdminShell } from "#test/AdminShell.tsx";
 import { tasksScreen } from "#test/tasksScreen.tsx";
 import { UsersPage } from "#users/Page.ts";
 
@@ -25,13 +24,13 @@ expectTypeOf<Paths<[typeof tasksScreen, typeof usersScreen]>>().toEqualTypeOf<
 expectTypeOf<Paths<[]>>().toEqualTypeOf<"/admin/errors" | "/admin/jobs" | "/admin/sessions" | "/admin/users">();
 
 // @ts-expect-error The area takes screens, not pages.
-adminApp({ screens: [UsersPage], shell: AdminShell });
+adminApp({ screens: [UsersPage] });
 
 const Unguarded = contract("admin.unguarded", { queries: [Profile] });
 // @ts-expect-error A page whose contract checks no permission would be open to everyone who signed in.
 adminScreen({ contract: Unguarded, path: "/admin/unguarded", title: "Unguarded" }, () => ({ component: () => null }));
 
-const adminModule = adminApp({ screens: [tasksScreen, usersScreen], shell: AdminShell });
+const adminModule = adminApp({ screens: [tasksScreen, usersScreen] });
 const profileModule = clientModule({ profile: contract("app.profile", { queries: [Profile] }) }, ({ profile }) => ({
 	shell: queryRoute(() => profile.profile.query()),
 }));

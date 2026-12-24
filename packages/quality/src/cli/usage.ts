@@ -2,7 +2,7 @@ export const USAGE = `Usage:
   quality lint [--config <file>] [--fast | --full | --rule <id>...]
   quality ci [--coverage]
   quality setup [--config <file>]
-  quality fix [--config <file>]
+  quality fix [--config <file>] [<path>...]
   quality baseline merge <ancestor> <current> <other>
   quality baseline install-driver
   quality baseline write [--config <file>] [--rule <id>]...
@@ -21,6 +21,7 @@ lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_
                   Exits 1 on an error-level violation, a file over its baseline, a stale exception
                   or a baseline entry for an unknown rule.
 fix               Sort every package.json, apply Biome's lint fixes, unsafe ones included, its assist actions and formatting, then format again.
+                  With paths, touch only those files and folders.
 baseline merge    Merge Git baseline versions into <current>: deletions win and counts take the minimum.
 baseline install-driver Configure only the repository-local merge.quality-baseline.driver setting.
 baseline write    Record every current finding, or only the named --rule ids, including findings in unchanged files.

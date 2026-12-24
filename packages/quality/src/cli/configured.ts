@@ -19,7 +19,7 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 		case "Lint":
 			return yield* lint(cwd, command.config, command.set, command.rules);
 		case "Fix":
-			return yield* fix(cwd, command.config);
+			return yield* fix(cwd, command.config, command.paths);
 		case "BaselineWrite":
 			return yield* writeBaseline(cwd, command.config, command.rules);
 		case "BaselinePrune":
