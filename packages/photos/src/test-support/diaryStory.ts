@@ -29,6 +29,7 @@ const diaryEngine = Effect.fnUntraced(function* () {
 		bob: host.signedIn("bob", { role: TEAM.bob }),
 		carol: host.signedIn("carol", { role: TEAM.carol }),
 	});
+	const guest = yield* host.visitor();
 	yield* Effect.acquireRelease(Effect.sync(installCanvas), (restore) => Effect.sync(restore));
 	const fetch = domFetch(host.baseUrl);
 	const { connection } = yield* Effect.acquireRelease(
@@ -36,7 +37,7 @@ const diaryEngine = Effect.fnUntraced(function* () {
 		({ restore }) => Effect.sync(restore),
 	);
 	const screen: { page?: Page } = {};
-	return { connection, host, people, screen, transport: fetch.pending };
+	return { connection, guest, host, people, screen, transport: fetch.pending };
 });
 type Engine = Effect.Success<ReturnType<typeof diaryEngine>>;
 
@@ -51,6 +52,11 @@ const adds = Effect.fnUntraced(function* ({ people }: Engine, person: Person, ph
 	const answer = yield* people[person].request(PHOTOS_PATH, { body: photo, method: "POST" });
 	const body = yield* Effect.promise(() => answer.json());
 	return answer.status === 201 ? (yield* decodeAdded(body)).id : `refused with ${answer.status}`;
+});
+
+const guestAdds = Effect.fnUntraced(function* ({ guest }: Engine, photo: Uint8Array<ArrayBuffer>) {
+	yield* guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
+	return (yield* guest.request(PHOTOS_PATH, { body: photo, method: "POST" })).status;
 });
 
 const sees = Effect.fnUntraced(function* ({ host, people }: Engine, person: Person | "a stranger", id: string) {
@@ -145,6 +151,10 @@ export const diaryStory = storyKit({
 			return deletesAccount(engine, person);
 		},
 		entries: () => entries(engine),
+		guestAdds: (photo: Uint8Array<ArrayBuffer>) => {
+			story.tell("a visitor tries the app as a guest and adds a photo");
+			return guestAdds(engine, photo);
+		},
 		hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
 		loads: () => engine.connection.askedFor,
 		losesConnectionAfter: (photos: number) =>

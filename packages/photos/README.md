@@ -142,7 +142,7 @@ export const Write = command("write", {
 | belonged to an entry that is gone | Its owner                            | At most an hour                                     |
 | of an account that is deleted     | Nobody                               | It goes with the account, also from others' entries |
 
-A person can add 100 photos an hour. Their photos are in the [copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md).
+A person can add 100 photos an hour. [Guests](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) can add none, so leave the button out for them. Their photos are in the [copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md).
 
 ## Show a photo
 
