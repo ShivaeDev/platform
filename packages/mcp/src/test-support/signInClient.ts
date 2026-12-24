@@ -53,11 +53,11 @@ function reach({ baseUrl, publicUrl }: McpHost, url: string) {
 	return url.replace(publicUrl, baseUrl);
 }
 
-const ask = Effect.fnUntraced(function* <A>(schema: Schema.Decoder<A>, url: string, init?: RequestInit) {
+const ask = Effect.fnUntraced(function* <A>(schema: Schema.Decoder<A>, url: string | Request, init?: RequestInit) {
 	const response = yield* Effect.promise(() => fetch(url, { redirect: "manual", ...init }));
 	const body = yield* Effect.promise(() => response.text());
 	if (!response.ok) {
-		return yield* Effect.die(`${url} answered ${response.status}: ${body}`);
+		return yield* Effect.die(`${typeof url === "string" ? url : url.url} answered ${response.status}: ${body}`);
 	}
 	return {
 		answer: yield* Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(body).pipe(Effect.orDie),
@@ -112,13 +112,21 @@ export const pageFor = Effect.fnUntraced(function* (host: McpHost, authorization
 	return new URL(asked.answer.url, host.baseUrl);
 });
 
-const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
-	const page = yield* pageFor(host, authorization, person);
-	const allowed = yield* ask(Next, `${host.baseUrl}/api/auth/oauth2/consent`, {
+function consentTo(host: McpHost, person: Member, page: URL) {
+	return new Request(`${host.baseUrl}/api/auth/oauth2/consent`, {
 		body: JSON.stringify({ accept: true, "oauth_query": page.search.slice(1) }),
 		headers: { "content-type": "application/json", cookie: host.team[person].cookie, origin: host.pageOrigin },
 		method: "POST",
 	});
+}
+
+export const allowUnasked = Effect.fnUntraced(function* (host: McpHost, person: Member, page: URL) {
+	const response = yield* Effect.promise(() => fetch(consentTo(host, person, page)));
+	return `${response.status} ${yield* Effect.promise(() => response.text())}`;
+});
+
+const consent = Effect.fnUntraced(function* (host: McpHost, person: Member, authorization: URL) {
+	const allowed = yield* ask(Next, consentTo(host, person, yield* pageFor(host, authorization, person)));
 	return allowed.answer.url;
 });
 

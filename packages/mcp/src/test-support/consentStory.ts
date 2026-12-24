@@ -9,8 +9,9 @@ import { startHost } from "#test/McpHost.ts";
 import { connect, listTools } from "#test/mcpClient.ts";
 import { openMcpPage } from "#test/openMcpPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
-import { type ClientKind, pageFor, startSignIn } from "#test/signInClient.ts";
+import { allowUnasked, type ClientKind, pageFor, startSignIn } from "#test/signInClient.ts";
 import { signInOnPage } from "#test/signInOnPage.ts";
+import type { Member } from "#test/team.ts";
 
 const CHANGES = {
 	"another address for her answer": (address: URL) => address.searchParams.set("redirect_uri", "https://elsewhere.test/callback"),
@@ -26,7 +27,8 @@ const start = Effect.fnUntraced(function* () {
 		address: URL;
 		finish: Effect.Success<ReturnType<typeof startSignIn>>["finish"] | undefined;
 		page: Effect.Success<ReturnType<typeof openMcpPage>> | undefined;
-	} = { address: new URL("http://localhost/consent"), finish: undefined, page: undefined };
+		person: Member;
+	} = { address: new URL("http://localhost/consent"), finish: undefined, page: undefined, person: "Ada" };
 	return { host: yield* startHost("public"), state };
 });
 
@@ -40,10 +42,16 @@ export const consentStory = storyKit({
 	runIf: testDatabase,
 	stages: [],
 	verbs: ({ host, state }, story) => ({
-		asks: Effect.fnUntraced(function* (kind: ClientKind = {}) {
-			story.tell(`a program asks to use the app as Ada: ${JSON.stringify(kind)}`);
+		allowsWithoutPage: Effect.fnUntraced(function* () {
+			story.tell(`${state.person} allows the program without the page`);
+			vi.unstubAllGlobals();
+			return yield* allowUnasked(host, state.person, state.address);
+		}),
+		asks: Effect.fnUntraced(function* (kind: ClientKind = {}, person: Member = "Ada") {
+			state.person = person;
+			story.tell(`a program asks to use the app as ${person}: ${JSON.stringify(kind)}`);
 			const { authorization, finish } = yield* startSignIn(host, kind);
-			state.address = yield* pageFor(host, authorization, "Ada");
+			state.address = yield* pageFor(host, authorization, person);
 			state.finish = finish;
 		}),
 		connectsSignedOut: Effect.fnUntraced(function* (stays: Duration.Input) {
@@ -53,12 +61,12 @@ export const consentStory = storyKit({
 		}),
 		hasPassword: () => givePassword(host, "Ada", PASSWORD),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
-			story.tell(`Ada opens the page with ${change ?? "the request as the program made it"}`);
+			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);
 			if (change !== undefined) {
 				CHANGES[change](address);
 			}
-			state.page = yield* openMcpPage(host, "Ada", `${address.pathname}${address.search}`, story.tell);
+			state.page = yield* openMcpPage(host, state.person, `${address.pathname}${address.search}`, story.tell);
 			yield* state.page.settle();
 			return state.page.text();
 		}),

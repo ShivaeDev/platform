@@ -20,6 +20,10 @@ function refusesRequest({ cause }: AuthFailure) {
 	return Predicate.hasProperty(cause, "status") && REFUSED.has(cause.status);
 }
 
+function refusesGuest({ code }: AuthFailure) {
+	return code === "GUEST_NEEDS_ACCOUNT";
+}
+
 export function consentCalls() {
 	const client = createAuthClient({ "baseURL": hostOrigin(), plugins: [oauthProviderClient()] });
 	const program = authCall((query: string, signal) =>
@@ -35,6 +39,7 @@ export function consentCalls() {
 			Atom.make(
 				program(query).pipe(
 					Effect.map((found) => readRequest(query, found?.client_name)),
+					Effect.catchIf(refusesGuest, () => Effect.succeed("guest" as const)),
 					Effect.catchIf(refusesRequest, () => Effect.succeedNone),
 					Effect.mapError(accountRefusal({})),
 				),

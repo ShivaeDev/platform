@@ -22,7 +22,10 @@ export function ConsentView({ app, calls }: ConsentViewProps) {
 	);
 }
 
-function Asked({ asked, ...props }: ConsentViewProps & { readonly asked: Option.Option<ConsentRequest>; readonly query: string }) {
+function Asked({ asked, ...props }: ConsentViewProps & { readonly asked: Option.Option<ConsentRequest> | "guest"; readonly query: string }) {
+	if (asked === "guest") {
+		return <ConsentMessage title="You are here as a guest">Connecting a program needs an account of your own.</ConsentMessage>;
+	}
 	if (Option.isNone(asked)) {
 		return (
 			<ConsentMessage title="No connection is waiting">This request is not complete or has expired. Connect again from your program.</ConsentMessage>

@@ -5,8 +5,9 @@ import {
 	oauthProviderAuthServerMetadata,
 	type Scope,
 } from "@better-auth/oauth-provider";
-import { APIError } from "better-auth/api";
-import { Effect } from "effect";
+import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession } from "better-auth/api";
+import { Effect, Schema } from "effect";
+import { authRefusals } from "#authRefusal.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 
 export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & { readonly resource: string };
@@ -29,13 +30,28 @@ async function grantClaims({ ctx, user, client, referenceId }: OAuthClaimExtensi
 	return { "grant_id": consent.id };
 }
 
+const isGuestSession = Schema.is(Schema.Struct({ user: Schema.Struct({ isAnonymous: Schema.Literal(true) }) }));
+
+// A guest is gone after a day, and a program would then act for nobody. Every token needs a consent, so no consent means no token.
+const refuseGuest = {
+	handler: createAuthMiddleware(async ({ context, headers }) => {
+		// A bearer session becomes readable only after the before hooks, so reading it needs its own dispatch.
+		const session = await dispatchAuthEndpoint(getSession(), { asResponse: false, context, headers, query: { disableRefresh: true } });
+		if (isGuestSession(session)) {
+			throw new APIError("FORBIDDEN", { code: authRefusals.guestNeedsAccount.wire, message: "Connecting a program needs an account of your own" });
+		}
+	}),
+	matcher: ({ path }: { readonly path?: string | undefined }) => path === "/oauth2/public-client-prelogin" || path === "/oauth2/consent",
+};
+
 export function betterAuthOauthProvider({ resource, ...options }: OauthResourceOptions): ReturnType<typeof oauthProvider> {
-	return oauthProvider({
+	const provider = oauthProvider({
 		...options,
 		clientRegistrationDefaultResources: [resource],
 		extensions: [...(options.extensions ?? []), { claims: { accessToken: grantClaims } }],
 		resources: [resource],
 	});
+	return { ...provider, hooks: { ...provider.hooks, before: [refuseGuest, ...provider.hooks.before] } };
 }
 
 export const oauthAuthorizationMetadata = Effect.fn("Identity.oauthAuthorizationMetadata")(function* (
