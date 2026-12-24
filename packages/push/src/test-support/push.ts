@@ -41,7 +41,7 @@ export const push = storyKit({
 			Layer.provide(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory)),
 		);
 		const producer = yield* Layer.build(
-			Layer.mergeAll(Notes.producerLayer, PushDevices.layer).pipe(Layer.provide(producerJobs), Layer.provide(Layer.succeedContext(sql))),
+			Layer.mergeAll(Notes.registration.services, PushDevices.layer).pipe(Layer.provide(producerJobs), Layer.provide(Layer.succeedContext(sql))),
 		);
 		const handled: NoteAnswer[] = [];
 		const answers = { failures: 0, handled };
@@ -95,7 +95,7 @@ export const push = storyKit({
 		}
 		const buildWorker = Effect.fnUntraced(function* (environment: PushEngine["environment"], { clientFactory }: PgBossTesting) {
 			return yield* Layer.build(
-				Notes.workerLayer.pipe(
+				Notes.registration.workers.pipe(
 					Layer.provide(transport(environment)),
 					Layer.provide(pgBossLayer({ connectionString: (yield* PostgresTestDatabase).url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, clientFactory)),

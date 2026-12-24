@@ -3,6 +3,7 @@ import { Option } from "effect";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
+import { phonesModule } from "#client/phonesModule.ts";
 import { NotesScreen } from "#test/shell/client/NotesScreen.tsx";
 import { Settings } from "#test/shell/client/Settings.tsx";
 import { SignIn } from "#test/shell/client/SignIn.tsx";
@@ -37,4 +38,4 @@ const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 	},
 }));
 
-export const notesClient = clientApp([accountModule, notesModule]);
+export const notesClient = clientApp([accountModule, notesModule, phonesModule]);

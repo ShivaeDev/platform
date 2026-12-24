@@ -1,7 +1,9 @@
 import { DateTime, type Duration, Effect, Layer, Redacted, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Base64Url from "effect/encoding/Base64Url";
+import { FetchHttpClient } from "effect/http";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { Phones } from "#Phones.ts";
 import { deliver } from "#server/deliver.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
@@ -11,6 +13,8 @@ import { type Placeholder, payloadBytes } from "#server/payloads.ts";
 import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { PushJobs, pushDeliveries } from "#server/pushDeliveries.ts";
+import { pushTables } from "#server/pushTables.ts";
+import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { seal, sealedLength, sealedPlaintext } from "#server/seal.ts";
 import { type AnswerReply, PAYLOAD_LIMIT, type SealedMessage } from "#wire.ts";
 
@@ -95,9 +99,14 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 	const storage = Layer.mergeAll(PushDevices.layer, PushAnswers.layer.pipe(Layer.provide(pushCrypto)));
 	return {
 		answerRoute,
-		producerLayer: Layer.mergeAll(PushJobs.layer({ jobs: [pushDeliveries] }), storage, pushCrypto),
+		registration: {
+			migrations: { components: [pushTables], loader: Effect.succeed([]) },
+			module: Phones,
+			ports: pushTransportLayer().pipe(Layer.provide(FetchHttpClient.layer)),
+			queues: [pushDeliveries],
+			services: Layer.mergeAll(PushJobs.layer({ jobs: [pushDeliveries] }), storage, pushCrypto),
+			workers: PushJobs.layer({ jobs: [worker] }).pipe(Layer.provide(PushDevices.layer), Layer.provide(pushCrypto)),
+		},
 		send,
-		worker,
-		workerLayer: PushJobs.layer({ jobs: [worker] }).pipe(Layer.provide(PushDevices.layer), Layer.provide(pushCrypto)),
 	};
 }

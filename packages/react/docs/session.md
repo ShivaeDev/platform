@@ -105,6 +105,14 @@ They use the `actions` above and the [ready account module](https://github.com/S
 
 Use `useSignOut()` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
 
+What a module has to end while she is still signed in goes into its `beforeSignOut`. The sign-out runs it first, waits five seconds for it at most, and goes on when it fails:
+
+```ts
+export const trackingModule = clientModule({ tracking: Tracking }, ({ tracking }, { runtime }) => ({
+	beforeSignOut: runtime.fn<void>()(() => tracking.stop.run({})),
+}));
+```
+
 A request that ends the session in another way, such as a deletion on a page of your own, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
 
 ```tsx

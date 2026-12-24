@@ -7,6 +7,7 @@ export function nativeApp() {
 		...notes.app,
 		appScheme: true,
 		association: { ...notes.association, links: ["/join/*", "/reset-password"] },
+		parts: { push: notes.parts.push },
 	});
 }
 
