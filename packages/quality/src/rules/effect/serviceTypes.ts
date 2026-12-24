@@ -1,6 +1,5 @@
 import { isObjectLiteralExpression } from "typescript/ast";
 import { SymbolFlags, type Type } from "typescript/sync";
-import { callerContextData } from "#callerContextData.ts";
 import { declarationsOf, declaredAt, isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
@@ -22,19 +21,12 @@ export function serviceTypes(compiled: PackageProgram) {
 		const property = propertyOf(type, name);
 		return property === undefined ? undefined : typeOf(checker, property);
 	}
-	function caller(type: Type): boolean {
-		const shape = propertyType(type, "Service");
-		return shape !== undefined && callerContextData(checker, shape, type.getSymbol()?.name ?? "");
-	}
 	function named(type: Type | undefined): boolean {
 		return [type?.getSymbol(), type?.getAliasSymbol()].some((symbol) => {
 			if (symbol === undefined) {
 				return false;
 			}
-			const owner = declarationsOf(symbol)
-				.map(shapeOwner)
-				.find((name) => name !== undefined);
-			return owner === undefined ? serviceKey(checker, symbol) : type === undefined || !callerContextData(checker, type, owner);
+			return declarationsOf(symbol).some((declaration) => shapeOwner(declaration) !== undefined) || serviceKey(checker, symbol);
 		});
 	}
 	function computation(type: Type): boolean {
@@ -71,7 +63,7 @@ export function serviceTypes(compiled: PackageProgram) {
 			return someCarries(type.getTypes(), seen);
 		}
 		if (propertyOf(type, SERVICE) !== undefined) {
-			return !caller(type);
+			return true;
 		}
 		const context = propertyType(type, CONTEXT);
 		if (context !== undefined) {

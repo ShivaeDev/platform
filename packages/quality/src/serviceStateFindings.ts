@@ -119,7 +119,7 @@ export function serviceStateFindings(compiled: PackageProgram, definitions: read
 					findingAt(
 						file,
 						initialize,
-						"Initializer state carries a dependency. Declare it in requires and yield it in each operation. Keep only owned caches, refs, locks and captured context data in initialize; choose their lifetime where the Layer is registered.",
+						"Initializer state carries a dependency. Declare it in requires and yield it in each operation. Keep only owned caches, refs and locks in initialize; choose their lifetime where the Layer is registered.",
 					),
 				]
 			: [],
