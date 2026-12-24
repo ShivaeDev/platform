@@ -8,11 +8,15 @@ import { useAction, useQuery } from "#client/resultState.ts";
 import { useClient } from "#client/useClient.ts";
 
 export function DataPanel({ children }: { readonly children: ReactNode }) {
+	const { data } = useQuery(useClient(Account).profile.query());
+	if (Option.isNone(data) || data.value.isGuest) {
+		return null;
+	}
 	return (
 		<Rows title="Your data">
 			<RowGroup>
 				<Download />
-				<Deletion>{children}</Deletion>
+				<Deletion hasPassword={data.value.hasPassword}>{children}</Deletion>
 			</RowGroup>
 		</Rows>
 	);
@@ -37,10 +41,9 @@ function Download() {
 }
 
 // The password proves that the person means it, so without one there is no deletion here.
-function Deletion({ children }: { readonly children: ReactNode }) {
-	const { data } = useQuery(useClient(Account).profile.query());
+function Deletion({ children, hasPassword }: { readonly children: ReactNode; readonly hasPassword: boolean }) {
 	const [open, setOpen] = useState(false);
-	if (!Option.exists(data, ({ hasPassword }) => hasPassword)) {
+	if (!hasPassword) {
 		return null;
 	}
 	return (

@@ -15,7 +15,7 @@ const EVERYONE = ["Nora", "alice", "bob", "robin"];
 guestApp.it(
 	"a visitor tries the app with one press: they are in with a note of their own, hold the guests' role, and stay the same guest when they press again",
 	[guestsMayTry, notesAndProjects],
-	function* ({ ownersIn, sees, triesTheApp }) {
+	function* ({ accountPageOf, ownersIn, sees, triesTheApp }) {
 		yield* outcomes([
 			["the press", () => triesTheApp("robin"), "in the app"],
 			[
@@ -23,6 +23,7 @@ guestApp.it(
 				() => sees({ cookie: "robin" }),
 				{ identity: expect.anything(), user: expect.objectContaining({ name: "Robin", permissions: [], role: "guest" }) },
 			],
+			["the account page", () => accountPageOf("robin"), expect.objectContaining({ hasPassword: false, isGuest: true })],
 			["pressed again", () => triesTheApp("robin again", { cookie: "robin" }), "in the app"],
 			["the notes", () => ownersIn("notes"), { notes: EVERYONE }],
 		]);

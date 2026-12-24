@@ -1,6 +1,7 @@
 import { DateTime, Effect, Option, Schema } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { Digest, SecureRandom } from "effect/crypto";
 import * as Base64Url from "effect/encoding/Base64Url";
+import * as Hex from "effect/encoding/Hex";
 import { SqlClient } from "effect/sql";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
@@ -10,15 +11,17 @@ import type { SessionPolicy } from "#server/SessionPolicy.ts";
 
 export const COPY_PATH = "/api/auth/copy";
 const LINK_LIFE = { minutes: 5 };
+const LINK = "account-copy:";
 
 type AuthTables = NonNullable<SessionPolicy["Service"]["authTables"]>;
 
 const LinkOwner = Schema.Struct({ userId: Schema.String });
 
-// The table keeps a digest, so whoever reads it cannot open a link.
-function identifierOf(token: string) {
-	return Effect.map(SqlClient.SqlClient, (sql) => sql`'account-copy:' || encode(sha256(convert_to(${token}, 'UTF8')), 'hex')`);
-}
+// The database gets only a digest, so whoever reads its tables or its logs cannot open a link.
+const identifierOf = Effect.fnUntraced(function* (token: string) {
+	const digest = yield* (yield* Digest.Digest).digest(Digest.sha256, new TextEncoder().encode(token));
+	return `${LINK}${Hex.encode(digest)}`;
+});
 
 // An installed app hands the download to the phone's browser, which has no session there, so the link itself is the proof. It works once
 // and for minutes, and it goes with the account, because Better Auth's codes that hold a person's id do.
@@ -47,4 +50,10 @@ export const redeemCopyLink = Effect.fn("Identity.redeemCopyLink")(function* ({ 
 		where ${sql(verification.identifier)} = ${yield* identifierOf(token)} and ${sql(verification.expiresAt)} > ${now}
 		returning ${sql(verification.value)} as "userId"`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
 	return Option.map(Option.fromNullishOr(link), ({ userId }) => userId);
+});
+
+export const endCopyLinks = Effect.fn("Identity.endCopyLinks")(function* ({ verification }: AuthTables, userId: string) {
+	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	yield* sql`delete from ${sql(verification.table)}
+		where ${sql(verification.value)} = ${userId} and starts_with(${sql(verification.identifier)}, ${LINK})`;
 });

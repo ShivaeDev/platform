@@ -1,4 +1,5 @@
 import { DateTime, Effect, Option, Stream } from "effect";
+import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { SqlClient } from "effect/sql";
@@ -54,5 +55,9 @@ export function copyRoute(auth: Pick<AuthSchemaDeclaration, "options">, sql: Sql
 			headers: { ...NEVER_STORED, "content-disposition": `attachment; filename="my-data-${exportedAt.slice(0, 10)}.json"` },
 		});
 	}).pipe(Effect.orDie, Effect.provideService(SqlClient.SqlClient, sql));
-	return HttpRouter.use((router) => router.add("GET", `${COPY_PATH}/:token`, answer, { redactedParams: ["token"] }));
+	return HttpRouter.use((router) =>
+		Effect.flatMap(Digest.Digest, (digest) =>
+			router.add("GET", `${COPY_PATH}/:token`, Effect.provideService(answer, Digest.Digest, digest), { redactedParams: ["token"] }),
+		),
+	);
 }

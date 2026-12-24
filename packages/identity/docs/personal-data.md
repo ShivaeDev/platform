@@ -6,7 +6,7 @@ For the two requests that everybody may make: give me a copy of my data, and del
 
 The ready [account page](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) has a row for it, and needs nothing more from you. A person presses it and gets one JSON file. `account` in it has their profile, their sessions and the providers they sign in with. `owned` has one `{ table, rows }` for each table with an owner mark, also when it holds nothing of them. Passwords, tokens and fields that never leave the server are not in it.
 
-A page of your own asks the `copyLink` command of the [`Account` module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) and opens the address that it answers. The address works once and for five minutes, without a session, so a phone can open it in its browser.
+A page of your own asks the `copyLink` command of the [`Account` module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) and opens the address that it answers. The address works once and for five minutes, without a session, so a phone can open it in its browser. A new password ends an address that is still open.
 
 **Two things are missing from it, and nothing tells you:**
 
