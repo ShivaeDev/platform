@@ -4,6 +4,7 @@ import type * as Stream from "effect/Stream";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { directScreenAct, type ScreenAct, screenAct, screenPerform } from "#server/adapters/screenAct.ts";
 import { screenElements } from "#server/adapters/screenElements.ts";
+import { showComputer } from "#server/adapters/showComputer.ts";
 import { screenInteractions } from "#server/screenInteractions.ts";
 import { screenReadouts } from "#server/screenReadouts.ts";
 import type { ScreenSignal } from "#server/screenSignal.ts";
@@ -108,6 +109,7 @@ function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
 		...screenReadouts(currentRoot, tell, dialogs),
 		...screenInteractions(elements, perform),
 		...waits,
+		atComputer: () => perform("the person sits at a computer", showComputer),
 		click: (selector: ScreenTarget) =>
 			perform(`click ${targetName(selector)}`, () => {
 				const element = elements.element(selector);

@@ -20,6 +20,8 @@ function optionalReact(load: NodeJS.Require): typeof React | undefined {
 	return react;
 }
 
+const PHONE = { height: 844, width: 390 };
+
 const domEnvironment: Environment = {
 	name: "test-story-dom",
 	async setup(global: typeof globalThis, { happyDOM = {} }) {
@@ -36,8 +38,9 @@ const domEnvironment: Environment = {
 		const contexts = react === undefined ? undefined : trackReactContexts(react);
 		const restoreOutbound = await Effect.runPromise(installOutbound({}));
 		const url = happyDOM.url ?? "http://localhost:3000";
+		const size = { ...PHONE, ...happyDOM };
 		const win = new GlobalWindow({
-			...happyDOM,
+			...size,
 			console: global.console,
 			settings: { ...happyDOM.settings, disableErrorCapturing: true, handleDisabledFileLoadingAsSuccess: true },
 			url,
@@ -53,6 +56,7 @@ const domEnvironment: Environment = {
 		async function freshDocument() {
 			await win.happyDOM.abort();
 			win.happyDOM.setURL(url);
+			win.happyDOM.setViewport({ height: size.height, width: size.width });
 			win.document.open();
 			win.document.close();
 			new WindowBrowserContext(win).getBrowserContext()?.cookieContainer.clearCookies();
