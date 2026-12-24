@@ -562,6 +562,9 @@ importers:
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@shivaedev/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql

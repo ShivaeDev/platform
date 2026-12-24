@@ -3,11 +3,11 @@ import { McpServer } from "effect/ai";
 import { hasPermission } from "@shivaedev/access/permission.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { DuplicateRegistration } from "#DuplicateRegistration.ts";
-import type { Audience } from "#server/routes.ts";
+import type { AnyAudience, Audience } from "#server/routes.ts";
 
 type Claims = Map<string, string>;
 
-function audienceName({ permission }: Audience<unknown, unknown>, index: number) {
+function audienceName({ permission }: AnyAudience, index: number) {
 	return `audience ${index + 1} (${permission === undefined ? "every signed-in caller" : `${permission.name} ${permission.strength}`})`;
 }
 
@@ -48,6 +48,13 @@ function registrations<E, R>(claims: Claims) {
 }
 
 // The name claims are made per build, so one value built into two hosts never collides with itself.
-export function audienceTools<E, R>(audiences: readonly Audience<E, R>[]) {
+export function mergedAudiences<E, R>(audiences: readonly Audience<E, R>[]) {
 	return Layer.unwrap(Effect.sync(() => Layer.mergeAll(Layer.empty, ...audiences.map(registrations(new Map())))));
+}
+
+export function audienceTools<TAudience extends AnyAudience>(
+	audiences: readonly TAudience[],
+): ReturnType<typeof mergedAudiences<Layer.Error<TAudience["tools"]>, Layer.Services<TAudience["tools"]>>>;
+export function audienceTools(audiences: readonly AnyAudience[]) {
+	return mergedAudiences(audiences);
 }
