@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { domNavigate } from "#server/adapters/domNavigate.ts";
 import { freshDomWindow } from "#server/adapters/freshDomWindow.ts";
+import { showComputer } from "#server/adapters/showComputer.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { domHost } from "#test/domHost.ts";
@@ -88,11 +89,17 @@ export const assetDocument = storyKit({
 			);
 		},
 		receivedRequests: () => Effect.sync(() => [...requests]),
+		sitsAtComputer: () =>
+			Effect.sync(() => {
+				story.tell("make the window as large as a computer's");
+				showComputer();
+			}),
 		stored: () =>
 			Effect.sync(() => ({
 				cookies: document.cookie,
 				draft: window.localStorage.getItem("draft"),
 				tab: window.sessionStorage.getItem("tab"),
 			})),
+		windowSize: () => Effect.sync(() => `${window.innerWidth}x${window.innerHeight}`),
 	}),
 });
