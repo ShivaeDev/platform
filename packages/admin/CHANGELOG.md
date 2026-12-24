@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.0 - 2026-12-24
+
+### Added
+
+- `server/usage/tables.ts` and `server/usage/record.ts` hold the tables and the write that the host uses.
+
 ## 0.44.1 - 2026-12-24
 
 ### Changed
