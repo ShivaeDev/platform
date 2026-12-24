@@ -8,10 +8,13 @@ export interface ReceivedEmail extends Email {
 	readonly idempotencyKey: string | undefined;
 }
 
+// The Resend SDK renames this one field on the wire.
+const ResendEmail = Email.pipe(Schema.encodeKeys({ replyTo: "reply_to" }));
+
 export const inbox = Effect.fnUntraced(function* () {
 	const arrivals = yield* Queue.unbounded<ReceivedEmail>();
 	const emails: ReceivedEmail[] = [];
-	const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Email));
+	const decode = Schema.decodeUnknownSync(Schema.fromJsonString(ResendEmail));
 	const endpoint = yield* fakeHttpService({
 		routes: {
 			send: {

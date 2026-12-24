@@ -52,14 +52,15 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	const AuthEmails = authEmailQueue(options);
 	const mail = yield* inbox();
 	const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
+	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const worker = yield* Layer.build(
 		AuthEmails.registration.workers.pipe(
 			Layer.provide(mail.mailerLayer),
 			Layer.provide(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, jobs.clientFactory)),
+			Layer.provide(config),
 		),
 	);
-	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
 	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
 	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));

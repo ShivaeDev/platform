@@ -97,7 +97,7 @@ function feedbackKit(name: string, sendsMail: boolean) {
 			mails: () =>
 				Effect.andThen(
 					engine.host.jobs.runUntilIdle(),
-					Effect.map(engine.mail.emails(), (mails) => mails.map(({ html, subject, text, to }) => ({ html, subject, text, to }))),
+					Effect.map(engine.mail.emails(), (mails) => mails.map(({ html, replyTo, subject, text, to }) => ({ html, replyTo, subject, text, to }))),
 				),
 			opens: (person: Person, path: string) => {
 				story.tell(`${person} opens ${path}`);

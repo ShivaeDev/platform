@@ -3,7 +3,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
 
-const LINK = "https://app.test/confirm?token=secret-link";
+const PATH = "/confirm?token=secret-link";
 const FAILED = "Resend could not deliver the email";
 
 const REFUSED_FOR_GOOD = [
@@ -21,7 +21,7 @@ email.it(
 		const sent: { readonly failure: string; readonly id: string; readonly status: number }[] = [];
 		for (const [status, type] of REFUSED_FOR_GOOD) {
 			yield* resendAnswers(status, type);
-			sent.push({ failure: `${FAILED}: ${status} ${type}`, id: yield* enqueue("Confirm", LINK), status });
+			sent.push({ failure: `${FAILED}: ${status} ${type}`, id: yield* enqueue("Confirm", PATH), status });
 			yield* answered(untilIdle());
 		}
 		yield* timePasses("1 hour");
@@ -57,11 +57,11 @@ email.it(
 		const sent: { readonly failure: string; readonly id: string; readonly status: number }[] = [];
 		for (const [status, type, failure] of PUT_RIGHT_LATER) {
 			yield* resendAnswers(status, type);
-			sent.push({ failure, id: yield* enqueue("Confirm", LINK), status });
+			sent.push({ failure, id: yield* enqueue("Confirm", PATH), status });
 			yield* answered(untilIdle());
 		}
 		yield* resendDropsTheConnection();
-		const dropped = yield* enqueue("Confirm", LINK);
+		const dropped = yield* enqueue("Confirm", PATH);
 		yield* answered(untilIdle());
 		yield* timePasses("1 minute");
 
