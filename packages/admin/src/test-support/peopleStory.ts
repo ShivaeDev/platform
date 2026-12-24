@@ -14,7 +14,7 @@ import { answered } from "#test/answers.ts";
 import { appAuth, renamedAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { type OpenPage, openAdminPage } from "#test/openAdminPage.tsx";
-import { alertOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
+import { alertOn, controlsOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { posts } from "#test/posts.ts";
 import { type Member, TEAM } from "#test/team.ts";
@@ -56,6 +56,22 @@ function pageOf(engine: Engine, person: Member) {
 	}
 	return page;
 }
+
+const goesToPeople = Effect.fnUntraced(function* ({ address, container, driver }: OpenPage) {
+	const menu = container.querySelector("nav");
+	if (menu !== null && address().startsWith(`${UsersPage.path}/`)) {
+		yield* driver.within(menu).click({ name: "People", role: "link" });
+		yield* driver.settle();
+	}
+});
+
+const opensPerson = Effect.fnUntraced(function* (page: OpenPage, name: string) {
+	if (page.address() !== `${UsersPage.path}/${name.toLowerCase()}`) {
+		yield* goesToPeople(page);
+		yield* page.driver.within(rowOf(page, name)).click({ name, role: "link" });
+		yield* page.driver.settle();
+	}
+});
 
 const asks = Effect.fnUntraced(function* <A, E, R>(engine: Engine, person: Member, ask: (rpc: Pages) => Effect.Effect<A, E, R>) {
 	return yield* answered(ask(yield* (yield* engine.visit(person)).rpc(pages)));
@@ -106,12 +122,19 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 				const driver = inside === undefined ? page.driver : page.driver.within(rowOf(page, inside));
 				return Effect.andThen(driver.click({ name, role: "button" }), page.driver.settle());
 			}
+			function readsList<A>(readout: (page: OpenPage) => A) {
+				return (person: Member) => {
+					const page = pageOf(engine, person);
+					return Effect.map(goesToPeople(page), () => readout(page));
+				};
+			}
 			function reads<A>(readout: (page: OpenPage) => A) {
 				return (person: Member) => Effect.sync(() => readout(pageOf(engine, person)));
 			}
 			return {
 				alert: reads(alertOn),
-				asksToDelete: (person: Member, name: string) => clicks(person, `Delete ${name.toLowerCase()}@app.test`, name),
+				asksToDelete: (person: Member, name: string) =>
+					Effect.andThen(opensPerson(pageOf(engine, person), name), clicks(person, `Delete ${name.toLowerCase()}@app.test`)),
 				asksToEnd: (person: Member, name: string) => clicks(person, `Revoke session for ${name.toLowerCase()}@app.test`, name),
 				cancels: (person: Member) => clicks(person, "Cancel"),
 				changesRoleDirectly: (person: Member, name: string, role: string) => {
@@ -121,6 +144,10 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 				clearedDesks: () => Effect.sync(() => engine.departures.clearedDesks),
 				clicks: (person: Member, name: string) => clicks(person, name),
 				confirms: (person: Member, what: "delete" | "revoke") => clicks(person, `Confirm ${what}`),
+				controlsFor: (person: Member, name: string) => {
+					const page = pageOf(engine, person);
+					return Effect.map(opensPerson(page, name), () => controlsOn(page));
+				},
 				databaseMakes: (person: Member, role: Role) => {
 					story.tell(`${person} becomes ${role} in the database, which announces nothing`);
 					return Effect.promise(() => engine.accounts.updateUser(person.toLowerCase(), { role }));
@@ -136,7 +163,7 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 				heading: reads(({ container }) => container.querySelector("h1")?.textContent ?? "an admin page"),
 				logged: (message: "User deleted" | "User role changed") =>
 					Effect.sync(() => loggedAs(engine, message).map(({ actorId, role, targetId }) => ({ actor: actorId, person: targetId, role }))),
-				names: reads(shownNames),
+				names: readsList(shownNames),
 				noteOwners: () =>
 					readSql(NoteOwner)`select user_id as "userId" from notes order by user_id`.pipe(
 						Effect.provideService(SqlClient.SqlClient, engine.sql),
@@ -146,16 +173,17 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					story.tell(`${person} opens the ${page} page`);
 					return opensPage(engine, person, page, story.tell);
 				},
+				opensPerson: (person: Member, name: string) => opensPerson(pageOf(engine, person), name),
 				picksRole: (person: Member, name: string, role: Role) => {
 					const page = pageOf(engine, person);
-					return Effect.andThen(page.driver.within(rowOf(page, name)).select("select", role), page.driver.settle());
+					return opensPerson(page, name).pipe(Effect.andThen(page.driver.select("select", role)), Effect.andThen(page.driver.settle()));
 				},
 				question: reads(questionOn),
 				readsUsers: (person: Member) => {
 					story.tell(`${person} reads the users`);
 					return asks(engine, person, (rpc) => Effect.map(rpc["admin.users.list"]({ limit: 20 }), ({ users }) => users.map(({ name }) => name)));
 				},
-				roles: reads(shownRoles),
+				roles: readsList(shownRoles),
 				seesPerson: (person: Member, name: string) => Effect.sync(() => shownPerson(pageOf(engine, person), name)),
 				seesSession: (person: Member, name: string) => Effect.sync(() => shownSession(pageOf(engine, person), name)),
 				signsIn: Effect.fnUntraced(function* (name: string) {

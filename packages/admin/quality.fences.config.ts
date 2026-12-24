@@ -3,7 +3,12 @@ import { anyOf, anything, external, files, folders, modules, packages } from "@s
 
 const server = folders("packages/admin/src/server", "packages/admin/src/test-support");
 const client = folders("packages/admin/src/client");
-const definedModules = files("packages/admin/src/Errors.ts", "packages/admin/src/Jobs.ts", "packages/admin/src/Users.ts");
+const definedModules = files(
+	"packages/admin/src/Errors.ts",
+	"packages/admin/src/Jobs.ts",
+	"packages/admin/src/Overview.ts",
+	"packages/admin/src/Users.ts",
+);
 const browser = folders("packages/admin/src").except(server, client, definedModules);
 const identityDeclarations = anyOf(
 	folders("packages/identity/src/generated"),
@@ -64,7 +69,7 @@ export default [
 			),
 		)
 		.demonstratedBy({
-			illegal: ["packages/admin/src/client/UsersView.ts", external("node:fs")],
-			legal: ["packages/admin/src/client/UsersView.ts", external("react")],
+			illegal: ["packages/admin/src/client/UsersView.tsx", external("node:fs")],
+			legal: ["packages/admin/src/client/UsersView.tsx", external("react")],
 		}),
 ];

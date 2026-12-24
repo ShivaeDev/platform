@@ -41,7 +41,7 @@ const CLIENT_MODULE = 'import { clientModule } from "@shivaedev/react/client/mod
 
 // A registration, a client module and an admin screen in every form an author may write, two of them under one name, and objects that look like one.
 export const FIRST_MODULES: Readonly<Record<string, string>> = {
-	"src/client/admin/screens.tsx": `${ADMIN_SCREEN}export const usersScreen = adminScreen(UsersPage, () => ({ component: Users }));\nexport const jobsScreen = adminScreen(JobsPage, () => ({ component: Jobs }));\n`,
+	"src/client/admin/screens.tsx": `${ADMIN_SCREEN}export const usersScreen = adminScreen(UsersPage, () => ({ component: Users, detail: { component: Users } }));\nexport const jobsScreen = adminScreen(JobsPage, () => ({ component: Jobs }));\n`,
 	"src/modules/archive/client/module.tsx": `${CLIENT_MODULE}export const archiveModule = clientModule({}, () => ({}));\n`,
 	"src/modules/archive/server/registration.ts": `${APP_MODULE}export const registration = { module: Archive, services: Archive.layer } satisfies AppModule;\n`,
 	"src/modules/drafts/server/registration.ts": `${APP_MODULE}const registered = { module: Drafts } satisfies AppModule;\nexport { registered as draftsRegistration };\n`,

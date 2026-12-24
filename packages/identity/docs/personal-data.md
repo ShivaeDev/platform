@@ -37,7 +37,7 @@ export const householdRegistration = {
 
 `HouseholdHandOver` is a service of your own with one method, `handOver(userId)`. When several registrations name one, all of them run, in the order of the registrations. They run in the same transaction as the deletion. When one of them fails, everything is as it was, the person can still sign in, and the log has the reason.
 
-A person deletes their own account with their password. On the Users page of the admin area, somebody with `DeleteUsers` deletes it for them, with the same hand-over.
+A person deletes their own account with their password. On their page in the admin area, somebody with `DeleteUsers` deletes it for them, with the same hand-over.
 
 ## Know that no column is forgotten
 

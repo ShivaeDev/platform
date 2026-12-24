@@ -1,13 +1,15 @@
-import { Context, type Effect } from "effect";
+import { Context, type DateTime, type Effect } from "effect";
 import type { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import type { LastRoleAssigner } from "#roles.ts";
 import type { AccountDeletion } from "#server/AccountDeletion.ts";
-import type { UserList, UserListInput } from "#users.ts";
+import type { DirectoryUser, UserList, UserListInput } from "#users.ts";
 
 export class UserDirectory extends Context.Service<
 	UserDirectory,
 	{
 		readonly list: (input: typeof UserListInput.Type) => Effect.Effect<typeof UserList.Type, AuthUnavailable>;
+		readonly user: (userId: string) => Effect.Effect<typeof DirectoryUser.Type, AuthUnavailable | NotFound>;
+		readonly signUpsSince: (time: DateTime.Utc) => Effect.Effect<number, AuthUnavailable>;
 		readonly role: (userId: string) => Effect.Effect<string, AuthUnavailable | NotFound>;
 		readonly roles: () => Effect.Effect<readonly string[]>;
 		readonly assignRole: (userId: string, role: string) => Effect.Effect<boolean, AuthUnavailable | NotFound | LastRoleAssigner>;

@@ -2,7 +2,7 @@ import type { OpenPage } from "#test/openAdminPage.tsx";
 
 export function rowOf({ container }: OpenPage, name: string) {
 	const row = [...container.querySelectorAll<HTMLElement>("tbody tr, li")].find(
-		(candidate) => candidate.querySelector("td > div > span, p")?.textContent === name,
+		(candidate) => candidate.querySelector("td a, p")?.textContent === name,
 	);
 	if (row === undefined) {
 		throw new Error(`${name} is not shown`);
@@ -11,22 +11,22 @@ export function rowOf({ container }: OpenPage, name: string) {
 }
 
 function roleIn(row: HTMLElement) {
-	return row.querySelector("select")?.selectedOptions[0]?.textContent ?? row.querySelectorAll("td > div")[2]?.textContent;
+	return row.querySelectorAll("td > div")[1]?.textContent;
 }
 
-function controlsIn(row: HTMLElement) {
-	return [...row.querySelectorAll<HTMLButtonElement | HTMLSelectElement>("button, select")].map(
+export function controlsOn({ container }: OpenPage) {
+	return [...container.querySelectorAll<HTMLButtonElement | HTMLSelectElement>("main button, main select")].map(
 		(control) => `${control.getAttribute("aria-label")}${control.disabled ? " (disabled)" : ""}`,
 	);
 }
 
 export function shownNames({ container }: OpenPage) {
-	return [...container.querySelectorAll("tbody tr td:first-child > div > span:first-child, li p:first-child")].map(({ textContent }) => textContent);
+	return [...container.querySelectorAll("tbody td:first-child a, main li p:first-child")].map(({ textContent }) => textContent);
 }
 
 export function shownRoles({ container }: OpenPage) {
 	return Object.fromEntries(
-		[...container.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [row.querySelector("td > div > span")?.textContent, roleIn(row)]),
+		[...container.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [row.querySelector("td a")?.textContent, roleIn(row)]),
 	);
 }
 
@@ -34,11 +34,10 @@ export function shownPerson(page: OpenPage, name: string) {
 	const row = rowOf(page, name);
 	const time = row.querySelector("time");
 	return {
-		controls: controlsIn(row),
-		email: row.querySelectorAll("td > div")[1]?.textContent,
+		email: row.querySelector("td a + span")?.textContent,
 		role: roleIn(row),
 		signedUp: { text: time?.textContent, value: time?.dateTime },
-		username: row.querySelector("td > div > span:nth-child(2)")?.textContent ?? "no username",
+		username: row.querySelector("td a + span + span")?.textContent ?? "no username",
 	};
 }
 
@@ -52,7 +51,7 @@ export function shownSession(page: OpenPage, name: string) {
 }
 
 export function alertOn({ container }: OpenPage) {
-	return container.querySelector('[role="alert"]')?.textContent ?? "no alert";
+	return [...container.querySelectorAll('[role="alert"]')].map(({ textContent }) => textContent).join(" ") || "no alert";
 }
 
 export function questionOn({ container }: OpenPage) {

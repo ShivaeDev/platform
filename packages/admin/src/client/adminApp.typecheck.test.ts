@@ -14,14 +14,23 @@ import { UsersPage } from "#users/Page.ts";
 
 const Profile = query("profile", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
 
-const usersScreen = adminScreen(UsersPage, () => ({ component: () => null }));
+const usersScreen = adminScreen(UsersPage, () => ({ component: () => null, detail: { component: () => null } }));
 
 type Paths<TScreens extends readonly AdminScreen[]> = Extract<AdminAreaRoute<TScreens>["path"], `/admin/${string}`>;
 
 expectTypeOf<Paths<[typeof tasksScreen, typeof usersScreen]>>().toEqualTypeOf<
-	"/admin/errors" | "/admin/jobs" | "/admin/sessions" | "/admin/tasks" | "/admin/tasks/$title" | "/admin/users"
+	| "/admin/errors"
+	| "/admin/jobs"
+	| "/admin/overview"
+	| "/admin/sessions"
+	| "/admin/tasks"
+	| "/admin/tasks/$title"
+	| "/admin/users"
+	| "/admin/users/$userId"
 >();
-expectTypeOf<Paths<[]>>().toEqualTypeOf<"/admin/errors" | "/admin/jobs" | "/admin/sessions" | "/admin/users">();
+expectTypeOf<Paths<[]>>().toEqualTypeOf<
+	"/admin/errors" | "/admin/jobs" | "/admin/overview" | "/admin/sessions" | "/admin/users" | "/admin/users/$userId"
+>();
 
 // @ts-expect-error The area takes screens, not pages.
 adminApp({ screens: [UsersPage] });

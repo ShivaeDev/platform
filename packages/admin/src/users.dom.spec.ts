@@ -19,20 +19,20 @@ const GUESTS = Array.from({ length: 17 }, (_, index) => `Guest${String(index + 1
 peopleStory.it(
 	"Ada reads who has an account and makes Bob an auditor: her page shows it, Bob's next request is served, and the log names both",
 	[pageOpen("Ada", "users")],
-	function* ({ logged, picksRole, readsUsers, roles, seesPerson }) {
+	function* ({ controlsFor, logged, picksRole, readsUsers, roles, seesPerson }) {
 		yield* outcomes([
 			["everyone's role", () => roles("Ada"), { Ada: "owner", Audrey: "auditor", Bob: "user", Otto: "operator" }],
 			[
 				"Bob",
 				() => seesPerson("Ada", "Bob"),
 				{
-					controls: ["Role for bob@app.test", "Delete bob@app.test"],
 					email: "bob@app.test",
 					role: "user",
 					signedUp: browserTimeElement("2026-10-20T12:34:56.000Z", BERLIN),
 					username: "no username",
 				},
 			],
+			["what Ada can do on Bob's page", () => controlsFor("Ada", "Bob"), ["Role for bob@app.test", "Delete bob@app.test"]],
 			["Bob's request before", () => readsUsers("Bob"), "forbidden"],
 		]);
 
@@ -49,9 +49,10 @@ peopleStory.it(
 peopleStory.it(
 	"Audrey, an auditor, reads the users without any controls, and the server refuses the requests her page does not offer",
 	[pageOpen("Audrey", "users")],
-	function* ({ changesRoleDirectly, deletesDirectly, readsUsers, seesPerson }) {
+	function* ({ changesRoleDirectly, controlsFor, deletesDirectly, readsUsers, seesPerson }) {
 		yield* outcomes([
-			["Bob on her page", () => seesPerson("Audrey", "Bob"), expect.objectContaining({ controls: [], email: "bob@app.test", role: "user" })],
+			["Bob in her list", () => seesPerson("Audrey", "Bob"), expect.objectContaining({ email: "bob@app.test", role: "user" })],
+			["the controls on Bob's page", () => controlsFor("Audrey", "Bob"), []],
 			["she makes herself owner", () => changesRoleDirectly("Audrey", "Audrey", "owner"), "forbidden"],
 			["she deletes Bob", () => deletesDirectly("Audrey", "Bob"), "forbidden"],
 			[
@@ -120,25 +121,21 @@ peopleStory.it(
 peopleStory.it(
 	"on a page that went stale, Ada is told that she may no longer do what it still offers, and later that Bob no longer exists",
 	[pageOpen("Ada", "users")],
-	function* ({ alert, asksToDelete, clicks, confirms, databaseMakes, databaseRemoves, names, picksRole }) {
+	function* ({ alert, asksToDelete, confirms, databaseMakes, databaseRemoves, opensPerson, picksRole }) {
+		yield* opensPerson("Ada", "Otto");
 		yield* databaseMakes("Ada", "auditor");
 		yield* picksRole("Ada", "Otto", "user");
 		expect(yield* alert("Ada")).toBe("Permission required to assign roles.");
 		yield* asksToDelete("Ada", "Otto");
 		yield* confirms("Ada", "delete");
-		expect(yield* alert("Ada")).toBe("Permission required to delete users.");
-		yield* clicks("Ada", "Cancel");
-		yield* picksRole("Ada", "Otto", "user");
-		expect(yield* alert("Ada")).toBe("Permission required to assign roles.");
+		expect(yield* alert("Ada")).toBe("Permission required to assign roles. Permission required to delete users.");
 
 		yield* databaseMakes("Ada", "owner");
+		yield* opensPerson("Ada", "Bob");
 		yield* databaseRemoves("Bob");
 		yield* asksToDelete("Ada", "Bob");
 		yield* confirms("Ada", "delete");
-		expect(yield* alert("Ada")).toBe("This user no longer exists. Refresh users to see the current list.");
-
-		yield* clicks("Ada", "Refresh users");
-		expect(yield* names("Ada")).toStrictEqual(["Ada", "Audrey", "Otto"]);
+		expect(yield* alert("Ada")).toBe("This user no longer exists.");
 	},
 );
 
@@ -169,11 +166,11 @@ peopleStory.it(
 );
 
 peopleStory.it(
-	"Ada finds no way to delete her own account on the users page, and the direct request is refused",
+	"Ada finds no way to delete her own account on her own page, and the direct request is refused",
 	[pageOpen("Ada", "users")],
-	function* ({ deletesDirectly, readsUsers, seesPerson }) {
+	function* ({ controlsFor, deletesDirectly, readsUsers }) {
 		yield* outcomes([
-			["her own row", () => seesPerson("Ada", "Ada"), expect.objectContaining({ controls: ["Role for ada@app.test"] })],
+			["her own page", () => controlsFor("Ada", "Ada"), ["Role for ada@app.test"]],
 			["the direct request", () => deletesDirectly("Ada", "Ada"), "forbidden"],
 			["the users afterwards", () => readsUsers("Ada"), ["Ada", "Audrey", "Bob", "Otto"]],
 		]);
@@ -187,10 +184,10 @@ peopleStory.it(
 		const firstPage = yield* names("Ada");
 		expect(firstPage).toStrictEqual(["Ada", "Audrey", "Bob", ...GUESTS]);
 
-		yield* clicks("Ada", "Next users");
+		yield* clicks("Ada", "Next people");
 		expect(yield* names("Ada")).toStrictEqual(["Otto"]);
 
-		yield* clicks("Ada", "Previous users");
+		yield* clicks("Ada", "Previous people");
 		expect(yield* names("Ada")).toStrictEqual(firstPage);
 	},
 );
@@ -206,7 +203,6 @@ renamedStory.it(
 				"Ada",
 				() => seesPerson("Ada", "Ada"),
 				{
-					controls: ["Role for ada@app.test"],
 					email: "ada@app.test",
 					role: "Account owner",
 					signedUp: browserTimeElement("2026-10-20T12:34:56.000Z", BERLIN),
@@ -220,14 +216,14 @@ renamedStory.it(
 
 		yield* outcomes([
 			[
-				"everyone's role after",
-				() => roles("Ada"),
-				{ Ada: "Account owner", Audrey: "Read-only reviewer", Bob: "Read-only reviewer", Otto: "operator" },
-			],
-			[
 				"Ada reads",
 				() => alert("Ada"),
 				"The last user who can assign roles cannot be removed. Assign another user permission to change roles first.",
+			],
+			[
+				"everyone's role after",
+				() => roles("Ada"),
+				{ Ada: "Account owner", Audrey: "Read-only reviewer", Bob: "Read-only reviewer", Otto: "operator" },
 			],
 		]);
 

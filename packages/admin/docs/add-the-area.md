@@ -13,7 +13,7 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    } satisfies AppDescription;
    ```
 
-   The Jobs page shows every queue and schedule that a registration lists under `queues`. The Users page can delete people. To let them [delete their own account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) as well, register `Account`.
+   The Jobs page shows every queue and schedule that a registration lists under `queues`. The People page can delete people. To let them [delete their own account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) as well, register `Account`.
 
 2. Add the area to the app in `client/modules.ts`:
 

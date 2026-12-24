@@ -7,11 +7,15 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { Overview } from "#generated/Overview.ts";
 import { Invoices } from "#generated/test-support/Invoices.ts";
 import { Users } from "#generated/Users.ts";
 import { startHost } from "#test/AdminHost.ts";
+import { answered } from "#test/answers.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { firstChange } from "#test/firstChange.ts";
+import type { OpenPage } from "#test/openAdminPage.tsx";
+import { openTeamPage } from "#test/openTeamPage.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import type { Member } from "#test/team.ts";
 import { usageKeys } from "#usage/keys.ts";
@@ -31,6 +35,7 @@ const usageEngine = Effect.gen(function* () {
 		// The host counts a use up to five seconds after it has answered, so a story waits until the rows have been announced.
 		countedOnce: <A, E, R>(use: Effect.Effect<A, E, R>) =>
 			Queue.clear(recorded).pipe(Effect.andThen(use), Effect.tap(TestClock.adjust("5 seconds")), Effect.tap(Queue.take(recorded))),
+		open: new Map<Member, OpenPage>(),
 		sql: yield* SqlClient.SqlClient,
 	};
 });
@@ -69,6 +74,15 @@ export const usageStory = storyKit({
 				story.tell(`${person} deletes ${other}'s account`);
 				yield* (yield* (yield* engine.visit(person)).rpc(Users))["admin.users.delete"]({ userId: engine.team[other].user.id });
 			}, Effect.scoped),
+			figures: (person: Member) =>
+				Effect.sync(() =>
+					Object.fromEntries(
+						[...(engine.open.get(person)?.container.querySelectorAll("main dl > div") ?? [])].map((figure) => [
+							figure.querySelector("dt")?.textContent,
+							figure.querySelector("dd")?.textContent,
+						]),
+					),
+				),
 			joinsAndPrints: Effect.fnUntraced(function* (name: string) {
 				story.tell(`${name} joins and prints an invoice`);
 				yield* prints(engine, (yield* engine.join(name, "user")).cookies);
@@ -80,10 +94,22 @@ export const usageStory = storyKit({
 					Effect.exit(firstChange(rpc["invoices.$changes"]({ queries: [{ payload: { customer: "Miller" }, query: "due" }] }))),
 				);
 			}, Effect.scoped),
+			opensPage: Effect.fnUntraced(function* (person: Member, path: string) {
+				story.tell(`${person} opens ${path}`);
+				engine.open.set(person, yield* openTeamPage(engine, person, path));
+			}),
+			panel: (person: Member, title: string) =>
+				Effect.sync(() =>
+					[...(engine.open.get(person)?.container.querySelectorAll(`section[aria-label="${title}"] li`) ?? [])].map(({ textContent }) => textContent),
+				),
 			prints: (person: Member) => {
 				story.tell(`${person} prints an invoice`);
 				return prints(engine, engine.team[person].cookies);
 			},
+			readsOverviewDirectly: Effect.fnUntraced(function* (person: Member) {
+				story.tell(`${person} asks the server for the overview`);
+				return yield* answered((yield* (yield* engine.visit(person)).rpc(Overview))["admin.overview.read"]());
+			}, Effect.scoped),
 			strangerPrints: Effect.fnUntraced(function* () {
 				story.tell("a stranger tries to print an invoice");
 				const rpc = yield* (yield* httpVisitor(engine.url)).rpc(Invoices);
