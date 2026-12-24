@@ -167,11 +167,17 @@ What happens to her input:
 - **Somebody else changes the record.** Fields she has not touched take the new value. Her edits stay.
 - **She types while a save runs.** What she typed stays and counts as unsaved.
 - **A save fails.** Everything stays, and she can save again.
-- **The screen shows another record.** The editor starts a new form.
+- **She leaves the form**, for another page or by closing its sheet, or the screen shows another record. What she did not save is gone, as if she had discarded it. A save that still runs goes on, and when it is refused, her text waits for her.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
+
+**She walks around the app before she is done**, such as with a chat message or a long page of text. Pass `keepText: true` to `useCreate` or `useEditor`, and what she typed also waits when she leaves the form:
+
+```ts
+const create = useCreate(client.send, { fixed: { conversationId }, initialValues: { body: "" }, keepText: true });
+```
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 
