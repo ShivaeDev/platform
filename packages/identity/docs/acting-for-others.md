@@ -69,3 +69,4 @@ Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tre
 - **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.
 - **When the coach is no longer allowed,** the next request is refused, and an open screen gets no more changes. It keeps what it showed until then.
+- **When access ends, so does every way back.** In the transaction that ends it, withdraw the open invitations between the two as well. Otherwise an older link lets the coach in again.
