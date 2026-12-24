@@ -1,4 +1,5 @@
 import { DateTime, Option } from "effect";
+import { type PointerEvent, useState } from "react";
 import { amountText } from "#client/amountText.ts";
 
 interface DayChartProps {
@@ -13,18 +14,29 @@ function dayText(day: string) {
 	});
 }
 
-// The label of a bar is always in the page for a screen reader, and the pointer makes it visible.
+// The label of a bar is always in the page for a screen reader, and the pointer makes it visible. A finger leaves with every tap, so its label stays.
 export function DayChart({ days, unit }: DayChartProps) {
+	const [pointed, point] = useState<string>();
+	function handlePointerLeave({ pointerType }: PointerEvent) {
+		if (pointerType !== "touch") {
+			point(undefined);
+		}
+	}
 	const most = Math.max(1, ...days.map(({ value }) => value));
 	return (
 		<figure>
 			<p className="text-muted-foreground mb-1 text-xs tabular-nums">{amountText(most)}</p>
-			<ol className="flex h-36 items-stretch gap-0.5 border-y">
+			<ol className="flex h-36 items-stretch gap-0.5 border-y" onPointerLeave={handlePointerLeave}>
 				{days.map(({ day, value }, index) => (
-					<li className="group hover:bg-muted relative flex min-w-0 flex-1 items-end" key={day}>
-						<span className="bg-primary/75 group-hover:bg-primary w-full rounded-t-sm" style={{ height: `${(value / most) * 100}%` }} />
+					<li
+						className="group data-pointed:bg-muted relative flex min-w-0 flex-1 items-end"
+						data-pointed={day === pointed || undefined}
+						key={day}
+						onPointerEnter={() => point(day)}
+					>
+						<span className="bg-primary/75 group-data-pointed:bg-primary w-full rounded-t-sm" style={{ height: `${(value / most) * 100}%` }} />
 						<span
-							className={`${index < days.length / 2 ? "left-0" : "right-0"} bg-card pointer-events-none absolute bottom-full z-10 mb-1 rounded-md border px-2 py-1 text-xs whitespace-nowrap opacity-0 group-hover:opacity-100`}
+							className={`${index < days.length / 2 ? "left-0" : "right-0"} bg-card pointer-events-none absolute bottom-full z-10 mb-1 rounded-md border px-2 py-1 text-xs whitespace-nowrap opacity-0 group-data-pointed:opacity-100`}
 						>
 							{`${dayText(day)}: ${amountText(value)} ${unit}`}
 						</span>
