@@ -8,11 +8,13 @@ import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
-import type { DeclaredOptions } from "#server/better-auth/define.ts";
+import { type DeclaredOptions, defineAuth } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
+import { Roles } from "#test/app/roles.ts";
 import { quickPasswords } from "#test/quickPasswords.ts";
 
 export const DEFAULT_ROLE = "member";
+export const GUESTS = { name: "Robin", role: "guest" } as const;
 
 const credentials = { clientId: "story-client", clientSecret: "story-secret" };
 
@@ -72,4 +74,5 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 
 export const migratedApp = appDatabase(appOptions);
 export const singleConnection = appDatabase(ownHashingOptions, 1);
+export const guestDatabase = appDatabase(defineAuth({ defaultRole: DEFAULT_ROLE, guests: GUESTS, options: appOptions, roles: Roles }).options);
 export const mappedDatabase = appDatabase(mappedOptions);

@@ -115,7 +115,7 @@ With `"worker"`, the web server only adds jobs, and the worker does them. With `
 | `schema`         | The PostgreSQL schema of the tables, `pgboss` without it. Change it later and the waiting jobs stay in the old one. |
 | `maxConnections` | The most connections each process opens for its jobs, beside those of `database.maxConnections`.                    |
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. When your sign-in has roles, the host also serves the admin area's Errors, Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. If strangers may [try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), those who came a day ago are erased every hour. When your sign-in has roles, the host also serves the admin area's Errors, Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
 
 `auth` is a plain value, so a secret from the settings goes in where you mount the sign-in:
 

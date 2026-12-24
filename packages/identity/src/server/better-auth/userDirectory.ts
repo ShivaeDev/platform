@@ -14,7 +14,7 @@ export function betterAuthUserDirectory<TRole extends string>(auth: RoleTables<T
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;
 			const reactivity = yield* heldReactivity;
-			const reads = yield* userDirectoryReads(auth.roles, auth.options);
+			const reads = yield* userDirectoryReads(auth);
 			return {
 				...reads,
 				assignRole: (userId: string, role: string) =>

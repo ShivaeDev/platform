@@ -26,6 +26,7 @@ const passwordApp = new Set([
 const providerApp = new Set(["/callback/:id", "/sign-in/social"]);
 const neededFromPlugin: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	["admin", new Set<string>()],
+	["anonymous", new Set(["/sign-in/anonymous"])],
 	["jwt", new Set(["/jwks"])],
 	[
 		"oauth-provider",

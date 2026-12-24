@@ -6,6 +6,9 @@ const signIn = { emailAndPassword: { enabled: true }, logger: { disabled: true }
 
 export const appAuth = defineAuth({ defaultRole: "user", options: signIn, roles: Access });
 
+// An app that strangers may try: whoever tries it has the role of its users.
+export const guestAuth = defineAuth({ defaultRole: "user", guests: { name: "Guest", role: "user" }, options: signIn, roles: Access });
+
 // An app that came with its own user table maps every column the admin pages read, and lets people choose usernames.
 export const renamedAuth = defineAuth({
 	defaultRole: "user",

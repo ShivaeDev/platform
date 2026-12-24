@@ -10,6 +10,7 @@ import { clockVerbs } from "#test/app/clockVerbs.ts";
 import {
 	type AppOptions,
 	appOptions,
+	guestDatabase,
 	mappedDatabase,
 	mappedOptions,
 	migratedApp,
@@ -21,6 +22,7 @@ import { deletionVerbs } from "#test/app/deletionVerbs.ts";
 import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
 import { emailVerbs } from "#test/app/emailVerbs.ts";
+import { guestVerbs } from "#test/app/guestVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
 import { preferenceVerbs } from "#test/app/preferenceVerbs.ts";
@@ -65,6 +67,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...directoryVerbs(host, known, story.tell),
 				...doorVerbs(host, known, story.tell),
 				...emailVerbs(state, known, story.tell),
+				...guestVerbs(state, known, story.tell),
 				...preferenceVerbs(host, known, story.tell),
 				...recordVerbs(host, known, story.tell),
 				...roleVerbs(host, known, story.tell),
@@ -80,6 +83,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 }
 
 export const app = appKit(appOptions, migratedApp);
+export const guestApp = appKit(appOptions, guestDatabase);
 export const mappedApp = appKit(mappedOptions, mappedDatabase);
 export const singleConnectionApp = appKit(ownHashingOptions, singleConnection);
 

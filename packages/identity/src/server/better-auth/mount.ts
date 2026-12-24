@@ -23,6 +23,7 @@ import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
+import { guestHooks, type PrepareGuest } from "#server/better-auth/guestHooks.ts";
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
@@ -35,11 +36,14 @@ import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
+const GUESTS_PER_ADDRESS = { max: 5, window: 3600 };
+
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
 	readonly origin?: TrustedOriginsOptions | undefined;
+	readonly prepareGuest?: PrepareGuest<R> | undefined;
 	readonly roleSeed?: Effect.Effect<AccountRoleSeed<E>, E, R> | undefined;
 	readonly signIn?: SignInPolicy | undefined;
 }
@@ -64,7 +68,8 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
 	const reset = disconnectOnNewPassword(preferences, (): Promise<GrantStorage> => auth.$context);
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
-	const hooked = effectHookOptions(announced, mount.databaseHooks, runtime);
+	const welcoming = effectHookOptions(announced, guestHooks(declaration, mount.prepareGuest), runtime);
+	const hooked = effectHookOptions(welcoming, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
 	const gated = signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context, runtime);
 	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
@@ -72,7 +77,12 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const auth = yield* acquireAuth({
 		...withHardening(withBearerSessions(seeded, nativeOrigins !== undefined)),
 		...authOptions,
-		rateLimit: { ...options.rateLimit, customStorage: yield* rateLimitStorage, enabled: true },
+		rateLimit: {
+			...options.rateLimit,
+			customRules: { "/sign-in/anonymous": GUESTS_PER_ADDRESS, ...options.rateLimit?.customRules },
+			customStorage: yield* rateLimitStorage,
+			enabled: true,
+		},
 	});
 	const authRoutes = mountRoutes.pipe(
 		Layer.provide(

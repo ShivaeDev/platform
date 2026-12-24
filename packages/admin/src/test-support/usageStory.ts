@@ -12,7 +12,7 @@ import { Invoices } from "#generated/test-support/Invoices.ts";
 import { Users } from "#generated/Users.ts";
 import { startHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
-import { appAuth } from "#test/appAuth.ts";
+import { guestAuth } from "#test/appAuth.ts";
 import { firstChange } from "#test/firstChange.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
 import { openTeamPage } from "#test/openTeamPage.ts";
@@ -23,7 +23,7 @@ import { usageKeys } from "#usage/keys.ts";
 const Counted = Schema.Struct({ amount: Schema.Finite, name: Schema.String });
 
 const usageEngine = Effect.gen(function* () {
-	const host = yield* startHost(appAuth);
+	const host = yield* startHost(guestAuth);
 	const recorded = yield* Queue.unbounded<void>();
 	const reactivity = Context.get(host.context, Reactivity.Reactivity);
 	yield* Effect.acquireRelease(
@@ -83,6 +83,12 @@ export const usageStory = storyKit({
 						]),
 					),
 				),
+			guestPrints: Effect.fnUntraced(function* () {
+				story.tell("a guest prints an invoice");
+				const guest = yield* engine.join("Guest", "user");
+				yield* Effect.promise(() => engine.accounts.updateUser(guest.user.id, { isAnonymous: true }));
+				yield* prints(engine, guest.cookies);
+			}),
 			joinsAndPrints: Effect.fnUntraced(function* (name: string) {
 				story.tell(`${name} joins and prints an invoice`);
 				yield* prints(engine, (yield* engine.join(name, "user")).cookies);

@@ -1,10 +1,11 @@
 import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import type { AccessPolicy } from "@shivaedev/access/roleSet.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
-import { type AuthTableOptions, tables } from "#server/better-auth/tables.ts";
+import type { RoleTables } from "#server/better-auth/define.ts";
+import { tables } from "#server/better-auth/tables.ts";
+import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { DirectoryUser, UserListInput } from "#users.ts";
 
 const Named = Schema.Struct({ id: Schema.String, name: Schema.String });
@@ -17,10 +18,7 @@ function withoutEmptyUsername<TUser extends { readonly username?: string | null 
 	return username === undefined || username === null ? user : { ...user, username };
 }
 
-export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends string>(
-	access: Pick<AccessPolicy<TRole>, "Role">,
-	options?: AuthTableOptions,
-) {
+export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends string>({ guests, options, roles: access }: RoleTables<TRole>) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { user } = tables(options);
 	const User = Schema.Struct({ ...DirectoryUser.fields, role: access.Role, username: Schema.optionalKey(Schema.NullOr(Schema.String)) });
@@ -28,7 +26,14 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 	const spelling = user.displayUsername === undefined ? sql`` : sql`${sql(user.displayUsername)}, `;
 	const username = user.username === undefined ? sql`` : sql`, coalesce(${spelling}${sql(user.username)}) as username`;
 	const columns = sql`id, ${sql(user.name)} as name, ${sql(user.email)} as email, ${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt"${username}`;
+	const people = yield* withoutGuests(user);
 	return {
+		accountHolders: (ids: Iterable<string>) =>
+			readSql(Schema.Struct({ id: Schema.String }))`select id from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
+				Effect.provideService(SqlClient.SqlClient, sql),
+				Effect.map((rows) => new Set(rows.map(({ id }) => id))),
+				Effect.mapError(unavailable),
+			),
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
 			const request = yield* Schema.decodeUnknownEffect(UserListInput)(input).pipe(Effect.mapError(unavailable));
 			const page = yield* keysetPage({
@@ -37,7 +42,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				limit: request.limit,
 				orderBy: [],
 				read: ({ limit, orderBy, seek }) =>
-					readSql(User)`select ${columns} from ${sql(user.table)} where ${seek} order by ${orderBy} limit ${limit}`.pipe(
+					readSql(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`.pipe(
 						Effect.provideService(SqlClient.SqlClient, sql),
 					),
 				tieBreaker: { column: "id", direction: "asc", value: (cursor: string) => cursor },
@@ -58,10 +63,10 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			);
 			return found?.role ?? (yield* new NotFound({ message: "This user no longer exists." }));
 		}),
-		roles: () => Effect.succeed(access.Role.literals),
+		roles: () => Effect.succeed(access.Role.literals.filter((name) => name !== guests?.role)),
 		signUpsSince: Effect.fn("UserDirectory.signUpsSince")(function* (time: DateTime.Utc) {
 			const [found] = yield* readSql(Schema.Struct({ people: Schema.Int }))`
-				select count(*)::int as people from ${sql(user.table)} where ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
+				select count(*)::int as people from ${sql(user.table)} where ${people} and ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.mapError(unavailable),
 			);

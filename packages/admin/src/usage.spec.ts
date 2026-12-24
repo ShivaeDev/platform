@@ -62,3 +62,34 @@ usageStory.it(
 		]);
 	},
 );
+
+usageStory.it(
+	"a guest counts nowhere among the people and what they use, and only the numbers that the app counts itself include them",
+	[],
+	function* ({ countedInAll, guestPrints, prints, readsOverviewDirectly }) {
+		yield* prints("Otto");
+		yield* guestPrints();
+
+		yield* outcomes([
+			[
+				"everybody",
+				() => countedInAll(),
+				[
+					{ amount: 1, name: "", people: 1 },
+					{ amount: 4, name: "Pages printed", people: 1 },
+					{ amount: 1, name: "invoices.print", people: 1 },
+				],
+			],
+			[
+				"the overview",
+				() => readsOverviewDirectly("Ada"),
+				{
+					numbers: [{ amount: 4, people: [{ amount: 2, id: "otto" }] }],
+					people: { month: 1, today: 1, week: 1 },
+					signUps: { month: 4, week: 4 },
+					users: [{ amount: 1, id: "otto" }],
+				},
+			],
+		]);
+	},
+);

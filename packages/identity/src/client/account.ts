@@ -1,7 +1,5 @@
-import { Effect, Layer, Redacted, Schema } from "effect";
-import * as Atom from "effect/reactivity/Atom";
-import type { AuthFailure } from "#client/AuthFailure.ts";
-import { accountRefusal, type RefusedFields } from "#client/accountRefusal.ts";
+import { Effect, Redacted, Schema } from "effect";
+import { accountCommand } from "#client/accountCommand.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
 
@@ -27,22 +25,6 @@ export interface AccountRoutes {
 
 const Password = Schema.Redacted(Schema.String);
 const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
-const runtime = Atom.runtime(Layer.empty);
-
-function accountCommand<TFields extends Schema.Struct.Fields, A>(
-	name: string,
-	fields: TFields,
-	call: (input: Schema.Struct<TFields>["Type"]) => Effect.Effect<A, AuthFailure>,
-	refused: RefusedFields = {},
-) {
-	return {
-		name: `Account.${name}`,
-		payload: Schema.Struct(fields),
-		run: (input: Schema.Struct<TFields>["Type"]) => Effect.mapError(call(input), accountRefusal(refused)),
-		runtime,
-	};
-}
-
 export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
 		"signUp",

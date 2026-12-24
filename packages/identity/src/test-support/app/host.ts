@@ -57,10 +57,11 @@ function outage(lookups: { readonly provider: string }) {
 }
 
 export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plugins: readonly BetterAuthPlugin[] = []) {
-	const { base, defaultRole, env, missingOrigin, mount, nativeOrigins, options, roles = Roles, siblingOrigins } = settings;
+	const { base, defaultRole, env, guests, missingOrigin, mount, nativeOrigins, options, roles = Roles, siblingOrigins } = settings;
 	const emailAndPassword = { ...base.emailAndPassword, enabled: true, ...options.emailAndPassword };
 	const auth = defineAuth({
 		defaultRole: DEFAULT_ROLE,
+		guests,
 		nativeOrigins,
 		options: { ...base, ...options, emailAndPassword, plugins: [...base.plugins, ...plugins] },
 		roles,

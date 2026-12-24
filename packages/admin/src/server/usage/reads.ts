@@ -37,7 +37,7 @@ const heavyUsers = Effect.fnUntraced(function* (since: string) {
 	const rows = yield* readSql(Person)`select name, person_id as "personId", amount from (
 		select *, row_number() over (partition by name order by amount desc, person_id) as place from (
 			select case kind when 'operation' then '' else name end as name, person_id, sum(amount) as amount
-			from app_usage where day >= ${since} group by 1, 2
+			from app_usage where day >= ${since} and person_id <> '' group by 1, 2
 		) as sums
 	) as places where place <= ${HEAVY_USERS} order by place`;
 	const names = yield* (yield* UserDirectory).names(new Set(rows.map(({ personId }) => personId)));
@@ -53,7 +53,7 @@ export const readOverview = Effect.fn("Usage.readOverview")(function* () {
 	const [people] = yield* readSql(Schema.Struct({ month: Schema.Int, today: Schema.Int, week: Schema.Int }))`
 		select count(distinct person_id) filter (where day = ${today})::int as today,
 			count(distinct person_id) filter (where day >= ${weekAgo})::int as week, count(distinct person_id)::int as month
-		from app_usage where day >= ${since}`;
+		from app_usage where day >= ${since} and person_id <> ''`;
 	const visitors = yield* readSql(DayValue)`select day::text as day, people as value from app_usage_days
 		where kind = 'operation' and name = '' and day >= ${since}`;
 	const numbers = yield* readSql(Amount)`select name, sum(amount) as amount from app_usage_days
