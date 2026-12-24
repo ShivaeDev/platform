@@ -37,6 +37,3 @@ export function useSubmit<TFields extends Fields, A, E, TRuntimeError>(
 	const run = useCallback(() => set(), [set]);
 	return { result, run, submitting: result.waiting };
 }
-export function useDirty<TFields extends Fields, A, E, TRuntimeError>(form: Form<TFields, A, E, TRuntimeError>): boolean {
-	return useAtomValue(form.dirty);
-}
