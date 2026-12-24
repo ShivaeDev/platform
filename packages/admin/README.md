@@ -163,6 +163,33 @@ yield* Effect.logError("Invoice not sent", error);
 
 A screen of your own can say something about each error: give its `adminScreen` a `besideError` component, and the Errors page shows it under every error with the error's `errorId`. [`@shivaedev/feedback`](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) shows there what people wrote about it.
 
+## Let an assistant read errors and failed jobs
+
+An assistant that you connect, such as Claude, can read what is wrong in the live app, so nobody has to copy an error into it. If your app has an [MCP endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), add the ready tools to its audiences:
+
+```ts
+import { adminTools } from "@shivaedev/admin/server/adminTools.ts";
+
+audiences: [{ tools: noteTools }, ...adminTools],
+```
+
+| Tool               | Needs        | What it reads                                                                                      |
+| ------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `list_app_errors`  | `ReadErrors` | the 20 latest errors: what failed and where, how often, when first and last, and the latest reason |
+| `list_failed_jobs` | `ReadJobs`   | for each queue how many jobs failed, and for the newest 5 why, when and after how many attempts    |
+
+A person whose role lacks the permission is never told that the tool exists. The tools only read: retrying a job and **Repaired** stay on the pages.
+
+Secrets are masked as on the pages, and what a job was about is left out. The text of an error goes to the assistant as it is on the page, so keep personal data out of what you write into an error.
+
+An app that has no tools of its own can have an endpoint for its admins only. Follow the [same steps](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), and give it nothing but these tools:
+
+```ts
+const mcp = yield* betterAuthMcp({ audiences: adminTools, mounted, name: "Notes", resource, version: "1" });
+```
+
+Anybody else who connects a program to it gets an empty list of tools.
+
 ## Count what people use
 
 In an app whose sign-in has roles, the server counts by itself which of your operations each person uses. It keeps the name of the operation and how often it ran on that day (UTC), never what was in it. A call that is refused, the admin area and the account pages do not count, nor do your own routes and the tools of an MCP server. Neither do [guests](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md).

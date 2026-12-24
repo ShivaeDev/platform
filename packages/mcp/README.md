@@ -150,6 +150,8 @@ audiences: [{ tools: noteTools }, { permission: ReadStatistics, tools: statistic
 
 Everybody who is signed in gets the first tools. The others are there only for people whose role grants `ReadStatistics`: for everybody else the client neither lists them nor can call them by name. A new role counts from the next call, without connecting again.
 
+Tools that read the errors and failed jobs of your app, for its admins, [are ready](https://github.com/ShivaeDev/platform/tree/main/packages/admin#let-an-assistant-read-errors-and-failed-jobs).
+
 A tool name may appear only once in an endpoint. Otherwise the app does not start, and says which two audiences have it.
 
 ## When a client cannot connect
