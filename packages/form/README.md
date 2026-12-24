@@ -49,15 +49,16 @@ const newOrder = () =>
 	});
 ```
 
-Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`. For a number that may stay empty, wrap everything after the trim in `emptyAsNull` from `@shivaedev/form/emptyAsNull.ts`, which decodes `""` to `null`.
+Keep the non-empty step in `Quantity`: `Schema.FiniteFromString` alone decodes a blank input to `0`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
 ### Show it
 
 ```tsx
+import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
-import { useDirty, useField, useSubmit } from "@shivaedev/form/react.ts";
+import { useField, useSubmit } from "@shivaedev/form/react.ts";
 
 function FieldError({ message }: { readonly message: string | undefined }) {
 	if (message === undefined) return null;
@@ -68,7 +69,7 @@ export function OrderEditor() {
 	const [order] = useState(newOrder);
 	const name = useField(order, "name");
 	const submit = useSubmit(order);
-	const dirty = useDirty(order);
+	const dirty = useAtomValue(order.dirty);
 
 	return (
 		<>

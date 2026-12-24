@@ -1,7 +1,7 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useDirty, useField, useSubmit } from "#react.ts";
+import { useField, useSubmit } from "#react.ts";
 import type { Form } from "#shape.ts";
 import type { Order, TypedOrder } from "#test/order/Order.ts";
 import { SaveFailed } from "#test/order/server.ts";
@@ -17,7 +17,7 @@ function Message({ about, text }: { readonly about: string; readonly text: strin
 }
 
 function Unsaved({ order }: { readonly order: OrderForm }) {
-	if (!useDirty(order)) {
+	if (!useAtomValue(order.dirty)) {
 		return null;
 	}
 	return <p>Unsaved changes</p>;
