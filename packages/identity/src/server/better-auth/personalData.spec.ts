@@ -2,6 +2,8 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
 	archivedNotes,
+	besideCoaching,
+	coaching,
 	forgottenTable,
 	listEntries,
 	memoTables,
@@ -63,6 +65,28 @@ app.it(
 				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id. ${ADVICE}`,
 			],
 		]);
+	},
+);
+
+app.it(
+	"a message that goes with its client's conversation needs no owner mark on the client: when alice goes, so does bob's copy of what they wrote as her coach",
+	[signedIn("alice", "bob"), coaching],
+	function* ({ checksCoverage, erases, ownersIn }) {
+		yield* outcomes([
+			["check", () => checksCoverage(), "covered"],
+			["erase", () => erases("alice"), "erased"],
+			["owners", () => ownersIn("conversations", "messages"), { conversations: ["bob"], messages: ["bob"] }],
+		]);
+	},
+);
+
+app.it(
+	"the coverage check refuses a row that goes with a conversation when no copy of the person's data would hold it, or when it can stay behind without a coach",
+	[signedIn("alice", "bob"), coaching, besideCoaching],
+	function* ({ checksCoverage }) {
+		expect(yield* checksCoverage()).toBe(
+			`Columns refer to a person, but no owned model covers them: public.plans.client_id, public.reactions.client_id. ${ADVICE}`,
+		);
 	},
 );
 
