@@ -101,7 +101,7 @@ app.it("alice's saved note appears in her list", [signedIn("alice")], function* 
 });
 ```
 
-The kits use `@shivaedev/test-story` on `test`. Database stories run serially within each worker, start TestClock at the present, commit HTTP writes and dispose their database clones after the host and pools close. Failures print the story and the host's address, without session cookies. [`src/modules/notes/test-support/screen.ts`](src/modules/notes/test-support/screen.ts) opens the notes screen for alice in the whole app, and its verbs type, click and read what the screen shows; admin screens open the same way for an account with a role. Verbs perform actions, readouts return values, and specs own expectations and waits.
+The kits use `@shivaedev/test-story` on `test`. Database stories run serially within each worker, start TestClock at one fixed time, commit HTTP writes and dispose their database clones after the host and pools close. Failures print the story and the host's address, without session cookies. [`src/modules/notes/test-support/screen.ts`](src/modules/notes/test-support/screen.ts) opens the notes screen for alice in the whole app, and its verbs type, click and read what the screen shows; admin screens open the same way for an account with a role. Verbs perform actions, readouts return values, and specs own expectations and waits.
 
 Every screen story uses [`appScreen`](src/test-support/appScreen.tsx): `yield* appScreen({ route: "/", account: { name: "alice" } })` starts the host, signs the account in with its HttpOnly cookies, and renders `App` with memory history on the generated client module list, so it holds whichever modules the app has and minimal apps keep no dependency on the notes example. An account may specify `role`. RPC sockets use the signed-in session. The helper leaves the history, the view, the visitor and the host available to the kit.
 
@@ -145,7 +145,7 @@ End-to-end browser tests do not belong in an app's CI because they cost CI minut
 
 ### Clock jumps and sessions
 
-The app story kit starts TestClock at the present so Better Auth’s own endpoints, which use wall time, accept minted sessions. Pass `{ clock: DateTime.makeUnsafe("2100-01-01T00:00:00Z") }` as a story’s last argument to choose a different start.
+The app story kit starts TestClock at one fixed time, and JavaScript’s `Date` follows it, so a story gives the same result at every hour and Better Auth accepts minted sessions. Pass `{ clock: DateTime.makeUnsafe("2100-01-01T00:00:00Z") }` as a story’s last argument to choose a different start.
 
 A jump past a session's 30 days signs its person out. `signInAgain(auth, userId)` from `@shivaedev/test-kits/identity/adapters/betterAuth.ts` mints a new session for the same account on the story's clock, so a kit whose stories jump that far gives the person those credentials afterwards.
 
