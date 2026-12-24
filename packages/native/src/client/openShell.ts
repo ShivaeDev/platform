@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { backGesture } from "#client/adapters/backGesture.ts";
 import { openLinks } from "#client/adapters/openLinks.ts";
 import { resumeEvents } from "#client/adapters/resumeEvents.ts";
+import { shareSheet } from "#client/adapters/shareSheet.ts";
 import { themedBars } from "#client/adapters/themedBars.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
@@ -20,5 +21,6 @@ export const openShell = Effect.fn("Native.openShell")(function* (app: NativeApp
 	yield* themedBars(app);
 	yield* backGesture;
 	yield* openLinks(app);
+	yield* shareSheet;
 	return { onResume };
 });

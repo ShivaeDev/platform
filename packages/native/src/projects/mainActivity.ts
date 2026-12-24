@@ -10,6 +10,7 @@ export function mainActivity(id: string, parts: readonly ProjectPart[]): string 
 	const plugins = ["NativePage", ...parts.flatMap(({ android }) => android?.pagePlugins ?? [])];
 	return `package ${id};
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -79,6 +80,15 @@ ${plugins.map((name) => `        registerPlugin(${name}.class);`).join("\n")}
                 activity.paint();
                 call.resolve();
             });
+        }
+
+        @PluginMethod
+        public void share(PluginCall call) {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT, call.getString("text"));
+            send.putExtra(Intent.EXTRA_TITLE, call.getString("title"));
+            getActivity().startActivity(Intent.createChooser(send, null));
+            call.resolve();
         }
 
         @PluginMethod

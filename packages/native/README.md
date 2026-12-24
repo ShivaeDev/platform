@@ -187,6 +187,19 @@ function save() {
 }
 ```
 
+### Share a link
+
+`share` opens the phone's own share sheet, and the browser's on the web. It needs no part. Show the button only while `canShare()` is `true`:
+
+```tsx
+import * as Atom from "effect/reactivity/Atom";
+import { canShare, share } from "@shivaedev/native/client/share.ts";
+
+const shareInvite = Atom.fn<string>()((url) => share({ text: "Join my notes", url }));
+```
+
+A person who closes the sheet has done nothing wrong, so `share` succeeds. An Android build from before this function has no sheet, and `canShare()` is `false` there.
+
 ### Offer the store's update
 
 ```tsx

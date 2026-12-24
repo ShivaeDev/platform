@@ -3,6 +3,7 @@ import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { PageHistory } from "@shivaedev/native/client/pageHistory.ts";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
+import { NATIVE_PAGE } from "@shivaedev/native/nativePage.ts";
 import { generatedPage } from "#native/adapters/generatedPage.ts";
 import { answers, type Silence } from "#native/adapters/silences.ts";
 import type { FakePart } from "#native/FakePart.ts";
@@ -19,9 +20,11 @@ export interface Phone {
 	background: string | undefined;
 	bars: "dark" | "light" | undefined;
 	readonly build: () => number;
+	readonly hasShareSheet: boolean;
 	inFront: boolean;
 	link: string | undefined;
 	locked: boolean;
+	readonly shared: string[];
 	readonly silent: Map<keyof PhonePlugins, Silence>;
 	spoiled: boolean;
 	// Waits as long as the storage takes to answer.
@@ -108,7 +111,11 @@ export function phonePlugins(phone: Phone, events: AppEvents, history: PageHisto
 		},
 		history,
 		page: generatedPage(phone, parts),
-		platform: { getPlatform: () => (phone.system === "iOS" ? "ios" : "android"), isNativePlatform: () => true },
+		platform: {
+			getPlatform: () => (phone.system === "iOS" ? "ios" : "android"),
+			isNativePlatform: () => true,
+			PluginHeaders: [{ methods: phone.hasShareSheet ? [{ name: "share" }] : [], name: NATIVE_PAGE }],
+		},
 		storage: secureStorage(phone),
 	};
 }

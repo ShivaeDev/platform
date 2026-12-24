@@ -1,8 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { lightTap } from "#client/lightTap.ts";
+import { canShare, share } from "#client/share.ts";
 import { type StoreUpdate, storeUpdate, updateFromStore } from "#client/storeUpdate.ts";
 
 function wording(update: StoreUpdate) {
@@ -46,6 +48,20 @@ function StoreUpdateBar() {
 	);
 }
 
+const shareNote = Atom.fn<void>()(() => share({ text: "Buy milk", url: "https://notes.example.com/notes/1" }));
+
+function ShareNote() {
+	const { cause, dispatch } = useAction(shareNote);
+	return (
+		<div>
+			<button onClick={() => dispatch()} type="button">
+				Share note
+			</button>
+			<p role="alert">{Option.isSome(cause) ? "Could not share" : ""}</p>
+		</div>
+	);
+}
+
 // One screen of the notes app, the same on the web and on a phone.
 export function NoteScreen() {
 	const [saved, setSaved] = useState(0);
@@ -72,6 +88,7 @@ export function NoteScreen() {
 				Leave the note
 			</button>
 			<output>{saved} saved</output>
+			{canShare() ? <ShareNote /> : null}
 			<StoreUpdateBar />
 		</main>
 	);

@@ -15,6 +15,7 @@ import { webViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakePhoneOptions {
 	readonly app: NativeApp;
+	readonly hasShareSheet?: boolean | undefined;
 	readonly host: string;
 	readonly link?: string | undefined;
 	readonly login?: string | undefined;
@@ -23,7 +24,15 @@ export interface FakePhoneOptions {
 }
 
 // A phone that shows the app's page in this document. Only the plugins are fake: provide `layer` to the app's own start.
-export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, host, link, login, parts = [], system = "Android" }: FakePhoneOptions) {
+export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
+	app,
+	hasShareSheet = true,
+	host,
+	link,
+	login,
+	parts = [],
+	system = "Android",
+}: FakePhoneOptions) {
 	const [ios, android] = nativeOrigins(app);
 	const pageOrigin = system === "iOS" ? ios : android;
 	const hostOrigin = pageHost() ?? app.origin;
@@ -50,9 +59,11 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 		background: undefined,
 		bars: undefined,
 		build: () => parts.find(({ build }) => build !== undefined)?.build?.() ?? 1,
+		hasShareSheet,
 		inFront: true,
 		link: undefined,
 		locked: false,
+		shared: [],
 		silent: new Map(),
 		spoiled: false,
 		storageAnswers: undefined,
@@ -133,6 +144,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 				events.tell("resume", {});
 			}),
 		safeAreaBottom,
+		shared: (): readonly string[] => [...phone.shared],
 		silences: (plugin: "app" | "bars" | "page" | "storage") => silences(phone, plugin),
 		turns: () => parts.reduce((turn, part) => part.turns?.(turn) ?? turn, size.turns()),
 	};
