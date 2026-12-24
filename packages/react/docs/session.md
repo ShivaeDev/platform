@@ -1,26 +1,30 @@
 # The session
 
-Who is signed in decides what the app shows and which connection it uses. An app from create-app has everything on this page in `src/client/adapters/auth.ts`, `src/client/App.tsx` and `src/client/accountModule.tsx`.
+Who is signed in decides what the app shows and which connection it uses. An app from create-app has everything on this page in `src/client/main.tsx`, `src/client/App.tsx` and `src/client/accountModule.tsx`.
 
 ## Know who is signed in
 
-`authSession` keeps the session in an atom. It asks the server when the app starts, when she comes back to the tab and when the server refuses a request, and tries again by itself when the server does not answer:
+`makeAuth` makes the session, the account actions and Better Auth's client in one call. It needs `better-auth` in your app. The session is an atom. It asks the server when the app starts, when she comes back to the tab and when the server refuses a request, and tries again by itself when the server does not answer:
 
 ```ts
-import { createAuthClient } from "better-auth/react";
-import * as Atom from "effect/reactivity/Atom";
-import { accountClient } from "@shivaedev/identity/client/account.ts";
-import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
-import { authSession } from "@shivaedev/react/client/authSession.ts";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 
-const client = createAuthClient({ baseURL: window.location.origin });
+export const { actions, client, session } = makeAuth();
+```
 
-export const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
+- `plugins` takes Better Auth plugins that add something to every request, such as [`preferencesPlugin()`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). For a plugin with calls of its own, such as a sign-in as a guest, make a client with `createAuthClient` beside it.
+- `credential` is the login that an [installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) stores.
+- `fetch` sends the requests in a story.
 
-const account = accountClient(client);
+For sign-in with GitHub or another provider, add an action that calls the client:
 
-export const actions = { ...account, signOut: Atom.fn<void>()(() => account.signOut.run({})) };
-export type AuthActions = typeof actions;
+```ts
+import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
+import { authAction } from "@shivaedev/react/client/authAction.ts";
+
+const signInWithGitHub = authAction(
+	authCall((_: undefined, signal) => client.signIn.social({ callbackURL: "/", fetchOptions: { signal }, provider: "github" })),
+);
 ```
 
 `SessionApp` takes `actions` as its `auth`. Every component below it, signed in or not, gets them with `useAuth()` from `@shivaedev/react/client/useAuth.ts`, so nothing passes them down. Their type is the one that your app [tells TypeScript once](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app).
@@ -60,6 +64,18 @@ function SignIn() {
 
 A wrong password shows as a notice. The identity guide lists [the other account pages and the codes of the refusals](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
 
+## Sign in with Google
+
+`SignInWays` goes below the form. It shows a button for each provider that the server offers, says which way was used last in this browser, and says why a provider's account was turned away:
+
+```tsx
+import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
+
+<SignInWays returnTo="/" />;
+```
+
+`returnTo` is the page that she wanted. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md), and in an installed phone app, it shows nothing.
+
 ## The account page
 
 Two ready parts go on a page of your own for signed-in people:
@@ -79,9 +95,9 @@ export function AccountScreen() {
 }
 ```
 
-`AccountSection` changes her name, her email address and her password, and sends the confirmation mail again while the address is not confirmed. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
+`AccountSection` changes her name and her email address, and sends the confirmation mail again while the address is not confirmed. Below that are her ways to sign in: she changes her password, or adds and removes a Google account. The last way stays. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Somebody without a password enters their address instead. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
 
-They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of `changeName`, `changeEmail`, `changePassword` and `sendConfirmation` does not show its row. Somebody without a password, who signs in with GitHub or came as a guest, sees the name and the download.
+They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of the actions does not show its row. Somebody without a password can have one sent by mail, when the app's `emailAndPassword` options have `sendResetPassword`. A guest sees the name and the download.
 
 ## Sign out
 

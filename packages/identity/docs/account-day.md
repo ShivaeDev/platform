@@ -30,8 +30,9 @@ const mounted = yield* betterAuthMount(AppAuth, { accountPreferences: true });
 
 ```ts
 import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 
-const client = createAuthClient({ baseURL: window.location.origin, plugins: [preferencesPlugin()] });
+const auth = makeAuth({ plugins: [preferencesPlugin()] });
 ```
 
 What a person has chosen later stays: a sign-in from a hotel does not move their days. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.

@@ -83,6 +83,7 @@
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
+		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"happy-dom": "catalog:",
 		"react": "catalog:",
@@ -93,12 +94,16 @@
 	"peerDependencies": {
 		"@effect/atom-react": "catalog:",
 		"@tanstack/react-router": "catalog:",
+		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@tanstack/react-router": {
+			"optional": true
+		},
+		"better-auth": {
 			"optional": true
 		},
 		"react-dom": {

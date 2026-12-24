@@ -3,11 +3,11 @@ import { Option } from "effect";
 import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
-import { lastSignIn } from "#client/signIn/lastSignIn.ts";
-import { ProviderMark } from "#client/signIn/ProviderMark.tsx";
-import { ProviderRefusal } from "#client/signIn/ProviderRefusal.tsx";
-import { pageForRefusal } from "#client/signIn/pageForRefusal.ts";
 import { useAuth } from "#client/useAuth.ts";
+import { lastSignIn } from "#client/ways/lastSignIn.ts";
+import { ProviderMark } from "#client/ways/ProviderMark.tsx";
+import { ProviderRefusal } from "#client/ways/ProviderRefusal.tsx";
+import { pageForRefusal } from "#client/ways/pageForRefusal.ts";
 
 interface PanelProps {
 	readonly returnTo: string;

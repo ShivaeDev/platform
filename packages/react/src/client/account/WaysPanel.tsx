@@ -9,8 +9,8 @@ import { SetPasswordSheet } from "#client/account/SetPasswordSheet.tsx";
 import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
-import { ProviderRefusal } from "#client/signIn/ProviderRefusal.tsx";
 import { useAuth } from "#client/useAuth.ts";
+import { ProviderRefusal } from "#client/ways/ProviderRefusal.tsx";
 
 interface WaysProps {
 	readonly profile: Profile;

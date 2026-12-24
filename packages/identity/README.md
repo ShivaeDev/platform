@@ -74,11 +74,11 @@ An app from create-app has all of this already.
    export const readSession = authSession((signal) => client.getSession({ fetchOptions: { signal } }));
    ```
 
-   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) has `makeAuth`, which does this in one call, and the sign-in page, the sign-out button and the signed-in app.
 
    Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
-For sign-in with GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
+For **sign-in with Google**, write `providers: ["google"]` in `defineAuth`. [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where the two keys come from and which account somebody reaches. For GitHub or another provider, declare it in the options as Better Auth describes and call `client.signIn.social` in an `authCall` from `@shivaedev/identity/client/adapters/authCall.ts`, which turns any call of the client into an Effect. Only the addresses that your options need exist under `/api/auth`; every other one answers 404.
 
 In an app that [lets AI clients in](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), somebody may come to the sign-in page from their program. `signIn` and `signUp` of the account client lead them on to its question by themselves. A sign-in with a username does the same when its input goes through `continuedSignIn` from `@shivaedev/identity/client/adapters/continuedSignIn.ts`:
 
@@ -202,7 +202,7 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the password, give out a copy of the data and delete the account. They need this module on the server:
+The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the ways to sign in, give out a copy of the data and delete the account. They need this module on the server:
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";
@@ -285,6 +285,8 @@ const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.use
 ```
 
 It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so a job can also read the address to mail with `user(userId)`. For a screen, say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+
+To write to people, `addresses` takes ids in the same way and answers a `Map` from id to email address. Guests and people who left are not in it.
 
 ## Start from the last session
 

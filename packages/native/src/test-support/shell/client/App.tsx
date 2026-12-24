@@ -1,7 +1,7 @@
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
+import type { Auth, AuthActions } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import type { ClientApp } from "@shivaedev/react/client/app.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
-import type { Auth, AuthActions } from "#test/shell/client/auth.ts";
 
 declare module "@shivaedev/react/client/module.ts" {
 	interface Register {

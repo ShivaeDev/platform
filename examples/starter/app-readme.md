@@ -18,7 +18,7 @@ Server registrations satisfy `AppModule` and carry `{ migrations, module, servic
 
 `index.html` covers the time before the bundle runs. The `data-theme` on its `<html>` is the theme of a visitor who has not chosen one: `system`, `light` or `dark`. For it the build puts a script into the page's head that turns the page light or dark before the first paint, by the class `dark` that `main.css` reads. `ThemeToggle.tsx` changes the choice with `useTheme` from `@shivaedev/react/client/useTheme.ts`. `#root` holds an outline of the page in the app's Tailwind classes, which `main.css` names as a source so the built stylesheet carries them; the app's first render replaces the outline. An app that adds a `script-src` content security policy must allow the inline script.
 
-Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. The Better Auth client bridge lives in `src/client/adapters/auth.ts`. This app starts with an empty Quality baseline.
+Client code imports outside libraries such as Lucide, Base UI, TanStack Router and the `cn` styling helper directly, and so does server code; `adapters/` holds only what Quality forbids elsewhere because a library requires it. This app starts with an empty Quality baseline.
 
 ## Develop and test
 
@@ -75,15 +75,18 @@ In a deployment, which is any `NODE_ENV` other than `development` or `test`, uns
 | `DATABASE_URL`   | The same PostgreSQL connection URL as web.                                          |
 | `RESEND_API_KEY` | Your Resend API key, kept in the host's secret settings.                            |
 | `EMAIL_FROM`     | A sender on your verified Resend domain, such as `Accounts <accounts@example.com>`. |
+| `PUBLIC_URL`     | The same public app URL as web. The links in emails start with it.                  |
 
-Production worker startup fails with a typed configuration error naming `RESEND_API_KEY` or `EMAIL_FROM` when either is missing. Development logs rendered emails without Resend credentials. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy settings and worker draining. The database supplies `DATABASE_URL`; web listens on `HOST=0.0.0.0`, and Railway supplies `PORT`. Create these required shared variables before the first plan/apply:
+Production worker startup fails with a typed configuration error naming `RESEND_API_KEY`, `EMAIL_FROM` or `PUBLIC_URL` when one is missing. Development logs rendered emails without Resend credentials. `.railway/railway.ts` composes `@shivaedev/deploy` for web migrations, proxy settings and worker draining. The database supplies `DATABASE_URL`; web listens on `HOST=0.0.0.0`, and Railway supplies `PORT`. Create these required shared variables before the first plan/apply:
 
-| Shared variable      | Used by | Value                                                                   |
-| -------------------- | ------- | ----------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET` | web     | At least 32 random characters; generate with `openssl rand -base64 32`. |
-| `EMAIL_FROM`         | worker  | A sender on your verified Resend domain.                                |
-| `PUBLIC_URL`         | web     | Your public HTTPS app URL.                                              |
-| `RESEND_API_KEY`     | worker  | Your Resend API key.                                                    |
+| Shared variable      | Used by     | Value                                                                   |
+| -------------------- | ----------- | ----------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | web         | At least 32 random characters; generate with `openssl rand -base64 32`. |
+| `EMAIL_FROM`         | worker      | A sender on your verified Resend domain.                                |
+| `PUBLIC_URL`         | web, worker | Your public HTTPS app URL.                                              |
+| `RESEND_API_KEY`     | worker      | Your Resend API key.                                                    |
+
+`AppAuth` names Google as a way to sign in, and the button shows once the web server has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: [Sign in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) says where they come from.
 
 Railway works out of the box: `.railway/railway.ts` supplies `TRUSTED_PROXY=100.64.0.0/10` and `AUTH_CLIENT_IP_HEADER=x-real-ip` through `@shivaedev/deploy`. `TRUSTED_PROXY` selects the peers allowed to supply forwarded client IPs and the HTTPS authority used by RPC origin checks; an HTTPS `PUBLIC_URL` selects secure session cookies. On other hosts, set `TRUSTED_PROXY` to your proxy's peer IP addresses or CIDR ranges. A session host bound to a non-loopback address refuses to boot without this setting, with a typed `TrustedProxyRequired` error explaining how to set it. Local loopback development keeps working without it.
 

@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import { HttpPlatform, HttpServerError, HttpServerRequest, HttpServerRespondable, HttpServerResponse, HttpStaticServer } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
+import { askedByVisitor } from "#askedByVisitor.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
-import { PICTURES, PRERENDERED, prerenderedPages, servesMarketingHome } from "#prerenderedPages.ts";
+import { builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
 
 export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) {
 	const platform = yield* HttpPlatform.HttpPlatform;
@@ -29,15 +30,17 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 	});
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;
-		const pathname = new URL(request.url, "http://localhost").pathname;
+		const { pathname, searchParams } = new URL(request.url, "http://localhost");
 		if (pathname.startsWith(PRERENDERED) && !pathname.startsWith(PICTURES)) {
 			return HttpServerResponse.empty({ status: 404 });
 		}
 		const page = pages.find(({ addresses }) => addresses.test(pathname));
-		if (page === undefined || (pathname === "/" && !(yield* servesMarketingHome()))) {
-			const response = yield* staticFile;
-			return pathname === "/" && page !== undefined ? HttpServerResponse.setHeader(response, "vary", "Cookie") : response;
+		if (page === undefined || !builtFor(page, searchParams)) {
+			return yield* staticFile;
 		}
-		return HttpServerResponse.setHeaders(page.response, pageHeaders(pathname));
+		if (page.visitors && !(yield* askedByVisitor())) {
+			return HttpServerResponse.setHeader(yield* staticFile, "vary", "Cookie");
+		}
+		return HttpServerResponse.setHeaders(page.response, pageHeaders(page.visitors));
 	}).pipe(Effect.catch(HttpServerRespondable.toResponse));
 });

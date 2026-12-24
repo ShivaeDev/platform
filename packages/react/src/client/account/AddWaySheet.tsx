@@ -9,7 +9,7 @@ import { SheetForm } from "#client/account/SheetForm.tsx";
 import { useCreate } from "#client/create.ts";
 import type { SessionAuth } from "#client/module.ts";
 import type { SaveState } from "#client/saveState.ts";
-import { pageForRefusal } from "#client/signIn/pageForRefusal.ts";
+import { pageForRefusal } from "#client/ways/pageForRefusal.ts";
 
 interface AddWaySheetProps {
 	readonly add: NonNullable<SessionAuth["addSignIn"]>;
