@@ -2,6 +2,7 @@ import { DateTime, Deferred, type Duration, Effect, Fiber, Predicate, Queue } fr
 import { type McpClient, McpProtocol } from "effect/ai";
 import { TestClock } from "effect/testing";
 import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts";
+import { connectedAssistant } from "@shivaedev/test-kits/mcp/assistant.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -92,6 +93,11 @@ const changesPassword = Effect.fnUntraced(function* (engine: Engine, person: Mem
 	);
 });
 
+const disconnects = Effect.fnUntraced(function* (engine: Engine, person: Member, clientId: string) {
+	const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
+	yield* rpc("identity.connectedClients.disconnect", { clientId });
+});
+
 function appStory(address: Address) {
 	return storyKit({
 		around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
@@ -177,15 +183,28 @@ function appStory(address: Address) {
 				engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
 				yield* connects(engine, "Alice");
 			}),
+			connectsAnAssistant: Effect.fnUntraced(function* (person: Member) {
+				story.tell(`${person} connects the assistant of the test kit`);
+				const { baseUrl, pageOrigin, team } = engine;
+				return yield* connectedAssistant(baseUrl, {
+					request: (path, init) =>
+						Effect.promise(() =>
+							fetch(`${baseUrl}${path}`, { ...init, headers: { ...init?.headers, cookie: team[person].cookie, origin: pageOrigin } }),
+						),
+				});
+			}),
 			deploys: () => {
 				story.tell("a new version of the app takes over");
 				return engine.deploys;
 			},
-			disconnects: Effect.fnUntraced(function* (person: Member, device: Device = person) {
+			disconnects: (person: Member, device: Device = person) => {
 				story.tell(`${person} disconnects ${device === person ? "Claude" : `the client of ${device}`}`);
-				const rpc = yield* appClient(engine.baseUrl, { cookie: engine.team[person].cookie });
-				yield* rpc("identity.connectedClients.disconnect", { clientId: held(engine.signedIn, device).clientId });
-			}),
+				return disconnects(engine, person, held(engine.signedIn, device).clientId);
+			},
+			disconnectsAssistant: (person: Member, { clientId }: { readonly clientId: string }) => {
+				story.tell(`${person} disconnects the assistant`);
+				return disconnects(engine, person, clientId);
+			},
 			documents: (device: Device) => Effect.sync(() => held(engine.signedIn, device).documents),
 			errors: () => Effect.sync(() => engine.logs.filter(({ level }) => level === "Error").map(({ message }) => reasonOf(message))),
 			file: () => Effect.sync(() => engine.desk.file.state),

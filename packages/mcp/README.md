@@ -182,6 +182,19 @@ The answers are what a real client gets, with one addition. When a tool breaks, 
 
 Your tools use the services of your story, such as its database. The package tests the sign-in itself.
 
+When the story is about the connection, such as your consent page or the list of connected apps, start [your app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and let a signed-in person connect Claude for real:
+
+```ts
+import { assistantAsks, connectedAssistant } from "@shivaedev/test-kits/mcp/assistant.ts";
+
+const { page } = yield* assistantAsks(ada); // the path of your consent page, with Claude's request in it
+
+const claude = yield* connectedAssistant(host.baseUrl, ada); // Ada has allowed it
+yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
+```
+
+`claude.clientId` is what your app disconnects. After that, every call is `{ refused: "MCP HTTP status 401" }`. A page test without a visitor gives its own `request(path, init)`, which sends the person's cookies and the origin of your app.
+
 ## Install
 
 An application on `@shivaedev/platform` already has it. A library adds it with:
