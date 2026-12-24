@@ -1,6 +1,7 @@
 {
 	"compilerOptions": {
-		"customConditions": ["@shivaedev/source"]
+		"customConditions": ["@shivaedev/source"],
+		"types": ["node", "react", "react-dom", "vite/client"]
 	},
 	"extends": "@shivaedev/quality/tsconfig/app.json",
 	"include": ["src", ".railway", "vite.config.ts", "vitest.config.ts"]

@@ -252,3 +252,14 @@ updates.it(
 		]);
 	},
 );
+
+updates.it(
+	"after a release, create-app resource leaves the new files to the release that made the app",
+	[createdWith010(), published010, starterAt020("is unchanged", {})],
+	function* ({ addResource, changedFiles }) {
+		yield* outcomes([
+			["answer", () => addResource("books"), "create-app 0.1.0 ran with resource books"],
+			["files of the new release", () => changedFiles(), {}],
+		]);
+	},
+);

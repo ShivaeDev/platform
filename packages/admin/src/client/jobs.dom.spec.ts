@@ -87,7 +87,7 @@ jobsStory.it(
 			["what the server sent", () => answersAsSent("mail", "mail 42", "mail 13"), expect.not.stringMatching(SECRETS)],
 		]);
 
-		yield* choosesQueue("sync");
+		yield* choosesQueue("Sync (3 failed)");
 		yield* opensList("Failed");
 		yield* opensJob("sync 7");
 		yield* outcomes([
@@ -143,7 +143,7 @@ jobsStory.it(
 			["mail 42", () => detail(), expect.objectContaining({ State: "failed" })],
 			["the page at mail 42", () => text(), expect.not.stringContaining("Retry job")],
 		]);
-		yield* choosesQueue("scheduled");
+		yield* choosesQueue("Scheduled");
 		expect(yield* text()).not.toContain("Run now");
 		yield* outcomes([
 			["his retry", () => retriesDirectly("mail", "mail 42", "Otto"), "forbidden"],
@@ -201,7 +201,7 @@ jobsStory.it(
 	[nightlyRunFails, jobsOpen("Ada")],
 	function* ({ choosesQueue, clicks, detail, opensJob, refreshes, rows, scheduledRuns, text, workersFinish }) {
 		expect(yield* text()).not.toContain("Run now");
-		yield* choosesQueue("scheduled");
+		yield* choosesQueue("Scheduled (1 failed)");
 		const failed = { Attempt: "1", Failure: rejection(0), State: "failed" };
 		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
 		yield* clicks("Run now");
@@ -246,7 +246,7 @@ jobsStory.it(
 		]);
 		yield* clicks("Next");
 		yield* opensJob("the dead letter of mail 1");
-		yield* choosesQueue("sync");
+		yield* choosesQueue("Sync");
 		yield* outcomes([
 			["sync's failed jobs", () => rows(), []],
 			["where she is", () => paging(), "Page 1"],
@@ -288,7 +288,7 @@ jobsStory.it(
 		yield* refreshes("Jobs health");
 		yield* refreshes("Queue counts");
 		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);
-		yield* choosesQueue("scheduled");
+		yield* choosesQueue("Scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([
 			["alerts", () => alerts(), expect.arrayContaining(["Could not run this schedule."])],

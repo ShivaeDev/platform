@@ -9,7 +9,6 @@ import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { RegisteredQueues } from "@shivaedev/admin/server/RegisteredQueues.ts";
 import { Users } from "@shivaedev/admin/Users.ts";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
-import { betterAuthUserDirectory } from "@shivaedev/identity/server/better-auth/userDirectory.ts";
 import type { DescribedModules, RoleAuth } from "#AppDescription.ts";
 import { isCounted } from "#isCounted.ts";
 import { sessionQueues } from "#sessionSweep.ts";
@@ -25,7 +24,7 @@ export function readyPages(auth: RoleAuth, modules: DescribedModules | undefined
 	);
 	const pages = {
 		...adminPages(Errors, Jobs, Overview, Sessions, Users),
-		services: Layer.mergeAll(Layer.provide(RegisteredQueues.layer, queues), betterAuthUserDirectory(auth), operations),
+		services: Layer.merge(Layer.provide(RegisteredQueues.layer, queues), operations),
 	};
 	const repeated = [...pages.group.requests.keys()].find((tag) => own.has(tag));
 	// Merging would let one page replace the other without a word.

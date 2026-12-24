@@ -7,6 +7,7 @@ import { Account } from "@shivaedev/identity/Account.ts";
 import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
@@ -56,6 +57,12 @@ expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 workerHost({ database: {}, jobs: { runIn: "web" }, modules: working });
 
 const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
+const mailing = appModules([{ name: "mailing", workers: Layer.effectDiscard(UserDirectory) }]);
+const mailingWorker = workerHost({ auth, database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
+const mailingWithoutSignIn = workerHost({ database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
+expectTypeOf<Layer.Services<typeof mailingWorker>>().toEqualTypeOf<never>();
+expectTypeOf<Layer.Services<typeof mailingWithoutSignIn>>().toEqualTypeOf<UserDirectory>();
+
 const described = { auth, database: {}, jobs: { runIn: "worker" } } as const;
 const mounted = Effect.succeed({
 	sessions: { ...sessions, accountDeletion: Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void }) },
