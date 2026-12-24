@@ -37,6 +37,7 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 	readonly connection: AppConnection<TRoute, TShell>;
 	readonly history?: RouterHistory | undefined;
 	readonly registry: AtomRegistry.AtomRegistry;
+	readonly scrollRestoration?: boolean;
 	readonly session?: (() => RegisteredSession | null | undefined) | undefined;
 }
 
@@ -50,6 +51,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 	queryFailure = defaultQueryLook.failure,
 	queryLoading = defaultQueryLook.loading,
 	registry,
+	scrollRestoration = false,
 	session = () => undefined,
 	shell,
 }: SessionRouterOptions<TRoute, TShell>) {
@@ -90,6 +92,7 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),
+		scrollRestoration,
 	});
 	for (const route of topLevel) {
 		wrapErrorScreens(router, route);
