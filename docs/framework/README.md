@@ -63,13 +63,14 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 
 ### Talking to something outside
 
-| Package                                     | Its job                                                           |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| [http](../../packages/http/README.md)       | Any JSON API, with a time limit, a size limit and typed failures. |
-| [github](../../packages/github/README.md)   | GitHub's API, with care for its rate limits.                      |
-| [discord](../../packages/discord/README.md) | Discord's API and its live connection.                            |
-| [mcp](../../packages/mcp/README.md)         | Tools that AI clients call as a signed-in person.                 |
-| [command](../../packages/command/README.md) | Other programs on the same machine, stopped when your code stops. |
+| Package                                       | Its job                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| [http](../../packages/http/README.md)         | Any JSON API, with a time limit, a size limit and typed failures.      |
+| [github](../../packages/github/README.md)     | GitHub's API, with care for its rate limits.                           |
+| [discord](../../packages/discord/README.md)   | Discord's API and its live connection.                                 |
+| [mcp](../../packages/mcp/README.md)           | Tools that AI clients call as a signed-in person.                      |
+| [calendar](../../packages/calendar/README.md) | A person's Google Calendar: when they are busy, and your events in it. |
+| [command](../../packages/command/README.md)   | Other programs on the same machine, stopped when your code stops.      |
 
 ### Building, testing and running it
 
