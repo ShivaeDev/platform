@@ -9,7 +9,6 @@ export const DraftSessionContext = createContext<DraftSession | undefined>(undef
 export interface Field<TFields extends Fields, TKey extends Name<TFields>> {
 	readonly error: string | undefined;
 	readonly name: TKey;
-	readonly onBlur: () => void;
 	readonly onChange: (value: InputValue<Encoded<TFields>[TKey]>) => void;
 	readonly value: InputValue<Encoded<TFields>[TKey]>;
 }
@@ -22,8 +21,7 @@ export function useField<TFields extends Fields, A, E, TRuntimeError, TKey exten
 	const value = binding.toInput(useRefValue(form.field(name)));
 	const error = useAtomValue(form.error(name));
 	const onChange = useCallback((next: InputValue<Encoded<TFields>[TKey]>) => form.change(name, binding.fromInput(next)), [form, name, binding]);
-	const onBlur = useCallback(() => form.blur(name), [form, name]);
-	return { error, name, onBlur, onChange, value };
+	return { error, name, onChange, value };
 }
 export interface Submit<A, E> {
 	readonly result: AsyncResult.AsyncResult<A, E>;

@@ -21,7 +21,7 @@ export function NotesScreen() {
 		<main>
 			<form onSubmit={create.save}>
 				<label htmlFor={id}>New note</label>
-				<input id={id} onBlur={title.onBlur} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
+				<input id={id} onChange={(event) => title.onChange(event.target.value)} value={title.value} />
 				<p role="alert">{title.error}</p>
 				<button disabled={create.saving} type="submit">
 					Add

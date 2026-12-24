@@ -16,7 +16,6 @@ export function useFieldAt<TFields extends Fields, A, E, TRuntimeError, const TP
 	return {
 		error,
 		name: path.join("."),
-		onBlur: () => form.blur(path[0]),
 		onChange: (next: InputValue<ValueAt<Encoded<TFields>, TPath>>) => form.changeAt(path, binding.fromInput(next)),
 		value,
 	};

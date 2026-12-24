@@ -99,17 +99,22 @@ notesApp.it("a note goes into the notebook she picked last, after she had typed 
 	]);
 });
 
-notesApp.it("an unfinished note says what is missing in the app's own words", [listIsOpen], function* ({ alice }) {
-	yield* alice.presses("Add item");
-	yield* alice.types("Item 1", "Ask about Sunday");
-	yield* alice.presses("Add item");
-	yield* alice.presses("Add note");
-	yield* outcomes([
-		["title error", () => alice.error("New note"), "Give your note a title"],
-		["item 1 error", () => alice.error("Item 1"), ""],
-		["item 2 error", () => alice.error("Item 2"), "Write something or remove this line"],
-	]);
-});
+notesApp.it(
+	"an unfinished note says what is missing in the app's own words and puts her in its first wrong field",
+	[listIsOpen],
+	function* ({ alice }) {
+		yield* alice.presses("Add item");
+		yield* alice.types("Item 1", "Ask about Sunday");
+		yield* alice.presses("Add item");
+		yield* alice.presses("Add note");
+		yield* outcomes([
+			["focus", () => alice.focus(), "New note"],
+			["title error", () => alice.error("New note"), "Give your note a title"],
+			["item 1 error", () => alice.error("Item 1"), ""],
+			["item 2 error", () => alice.error("Item 2"), "Write something or remove this line"],
+		]);
+	},
+);
 
 notesApp.it("a refused item says why at its own line, and the message moves with it", [listIsOpen], function* ({ alice }) {
 	yield* alice.types("New note", "Shopping");

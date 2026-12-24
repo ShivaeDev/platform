@@ -21,7 +21,7 @@ export function SignInPage({ heading }: { readonly heading: string }) {
 					action.dispatch(name);
 				}}
 			>
-				<TextField error={undefined} label="Name" onBlur={() => undefined} onChange={setName} value={name} />
+				<TextField error={undefined} label="Name" onChange={setName} value={name} />
 				<button type="submit">Sign in</button>
 			</form>
 			<output aria-label="Sign-in">{refusal(action)}</output>
