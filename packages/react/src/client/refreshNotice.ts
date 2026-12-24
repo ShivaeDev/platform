@@ -55,9 +55,10 @@ export interface Hosts {
 }
 
 export function publishRefresh(told: RefreshNotice, retry: () => void, { host, store }: Hosts): (() => void) | undefined {
+	const again = told.retries ? Effect.sync(retry) : undefined;
 	if ("unexpected" in told) {
-		return host?.report(told.unexpected, told.retries ? retry : undefined);
+		return host?.report(told.unexpected, again);
 	}
-	const action = told.descriptor.action ?? (told.retries ? { label: "Retry", run: Effect.sync(retry) } : undefined);
+	const action = told.descriptor.action ?? (again && { label: "Retry", run: again });
 	return publishNotice(store, runtime, action === undefined ? told.descriptor : { ...told.descriptor, action }, "rejection");
 }

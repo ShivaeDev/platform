@@ -17,13 +17,13 @@ function boundedLookup(bearerToken: Effect.Effect<string | null>) {
 		if (Option.isSome(answer) && Exit.isSuccess(answer.value)) {
 			return answer.value.value;
 		}
-		yield* Effect.logWarning(`The host's bearerToken failed or took longer than ${LOOKUP_LIMIT}; this error report is sent without a credential.`);
+		yield* Effect.logWarning(`The host's bearerToken failed or took longer than ${LOOKUP_LIMIT}; this request is sent without a credential.`);
 		return null;
 	});
 }
 
-// A lookup may raise errors of its own, which are reported too. Reusing its answer keeps those reports from starting lookups that raise more.
-export const reportCredential = Effect.fnUntraced(function* (host: NamedHost) {
+// A lookup may raise errors of its own, which are reported with a credential too. Reusing its answer keeps those reports from starting lookups that raise more.
+export const hostCredential = Effect.fnUntraced(function* (host: NamedHost) {
 	if (host.bearerToken === null) {
 		return null;
 	}

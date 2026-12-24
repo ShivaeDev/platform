@@ -1,0 +1,117 @@
+{
+	"name": "@shivaedev/photos",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Photos of an app's people: taken or chosen, made smaller, kept in PostgreSQL and shown only to those who may see them",
+	"keywords": [
+		"effect"
+	],
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/photos"
+	},
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#test/*": "./src/test-support/*",
+		"#*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"#*.tsx": {
+			"@shivaedev/source": "./src/*.tsx",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		}
+	},
+	"exports": {
+		"./*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx",
+		"!src/**/*.spec.ts",
+		"!src/**/*.spec.tsx",
+		"!src/**/test-support",
+		"CHANGELOG.md",
+		"README.md"
+	],
+	"scripts": {
+		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && pnpm generate && tsc --project tsconfig.build.json",
+		"generate": "shivaedev-build generate",
+		"ready": "pnpm typecheck && pnpm test && pnpm build",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/http": "workspace:*",
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/rate-limit": "workspace:*",
+		"@shivaedev/sql": "workspace:*"
+	},
+	"devDependencies": {
+		"@effect/atom-react": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@shivaedev/access": "workspace:*",
+		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/build": "workspace:*",
+		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/react": "workspace:*",
+		"@shivaedev/server": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
+		"@shivaedev/test-sql": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
+		"@tanstack/react-router": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"better-auth": "catalog:",
+		"effect": "catalog:",
+		"happy-dom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"@effect/atom-react": "catalog:",
+		"@shivaedev/react": "workspace:*",
+		"effect": "catalog:",
+		"react": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"@effect/atom-react": {
+			"optional": true
+		},
+		"@shivaedev/react": {
+			"optional": true
+		},
+		"react": {
+			"optional": true
+		}
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

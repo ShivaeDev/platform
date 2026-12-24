@@ -60,7 +60,7 @@ const ownerB = { id: 1, ownerId: 2 };
 versions.it(
 	"a person who sends another owner's row id reads and changes nothing",
 	[ownedRowSaved(ownerB, "B's draft")],
-	function* ({ deleteOwned, insertOwnedOrIgnore, ownedRow, renameOwned }) {
+	function* ({ deleteOwned, insertOwnedOrFind, insertOwnedOrIgnore, ownedRow, renameOwned }) {
 		const missing = 'failed with a missing version conflict for {"id":1,"ownerId":1} at version 0';
 		yield* outcomes([
 			["read", () => ownedRow(ownerA), "no such row"],
@@ -68,10 +68,18 @@ versions.it(
 			["updateVoid", () => renameOwned(ownerA, 0, "A's edit", "updateVoid"), missing],
 			["delete", () => deleteOwned(ownerA, 0), missing],
 			["insertOrIgnore", () => insertOwnedOrIgnore(ownerA, "A's replacement"), "ignored"],
+			["insertOrFind", () => insertOwnedOrFind(ownerA, "A's replacement"), "no such row"],
 			["owner B's row", () => ownedRow(ownerB), { lockVersion: 0, name: "B's draft" }],
 		]);
 	},
 );
+
+versions.it("a row that is sent twice is saved once, and the second time answers with the stored one", [], function* ({ insertOwnedOrFind }) {
+	yield* outcomes([
+		["first", () => insertOwnedOrFind(ownerA, "Draft"), "inserted Draft"],
+		["again with another name", () => insertOwnedOrFind(ownerA, "Other"), "found Draft"],
+	]);
+});
 
 versions.it(
 	"a version stored through a codec is compared and returned as the model shows it",

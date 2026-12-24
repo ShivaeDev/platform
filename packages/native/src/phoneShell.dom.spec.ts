@@ -16,7 +16,7 @@ for (const system of ["Android", "iOS"] as const) {
 				["path", () => path(), "/join/k7?token=secret#names"],
 			]);
 
-			yield* opensLink("com.example.notes://settings");
+			yield* opensLink("com.example.notes://settings", "open");
 			expect(yield* heading()).toBe("Settings");
 			yield* follow("Your notes");
 			yield* reloadsPage();
@@ -33,7 +33,7 @@ nativeShell.it(
 	"an app opened from its icon stays where the person went after a link when its page loads again",
 	[installed("iOS", { login: "alice" })],
 	function* ({ follow, heading, opensLink, reloadsPage }) {
-		yield* opensLink("com.example.notes://settings");
+		yield* opensLink("com.example.notes://settings", "open");
 		yield* follow("Your notes");
 
 		yield* reloadsPage();
@@ -46,8 +46,8 @@ nativeShell.it(
 	"back returns from a link that arrived twice to the link that started the app, and from there it leaves the app",
 	[installed("Android", { link: `${SITE}/join/fern`, login: "alice" })],
 	function* ({ heading, inFront, opensLink, pressesBack }) {
-		yield* opensLink(`${SITE}/join/k7`);
-		yield* opensLink(`${SITE}/join/k7`);
+		yield* opensLink(`${SITE}/join/k7`, "open");
+		yield* opensLink(`${SITE}/join/k7`, "open");
 		expect(yield* heading()).toBe("Join k7");
 
 		yield* pressesBack();
@@ -65,9 +65,9 @@ nativeShell.it(
 	"a link that the app does not declare leaves the person where they are",
 	[installed("Android", { login: "alice" })],
 	function* ({ opensLink, path }) {
-		yield* opensLink(`${SITE}/settings`);
-		yield* opensLink("https://elsewhere.example/join/k7");
-		yield* opensLink("com.example.reader://settings");
+		yield* opensLink(`${SITE}/settings`, "open");
+		yield* opensLink("https://elsewhere.example/join/k7", "open");
+		yield* opensLink("com.example.reader://settings", "open");
 
 		expect(yield* path()).toBe("/");
 	},

@@ -27,7 +27,7 @@ export type NativeRepository<TModel extends Model.Any, TId extends IdColumn<TMod
 	ReturnType<typeof SqlModel.makeRepository<TModel, TId>>
 >;
 type WriteError = SqlError | Schema.SchemaError | OptimisticConcurrencyError;
-type KeyColumn<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = TId extends readonly IdColumn<TModel>[]
+export type KeyColumn<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = TId extends readonly IdColumn<TModel>[]
 	? TId[number]
 	: Extract<TId, IdColumn<TModel>>;
 type RequiredColumn<TModel extends Model.Any, TId extends PrimaryKey<TModel>, TVersion extends PropertyKey> = KeyColumn<TModel, TId> | TVersion;

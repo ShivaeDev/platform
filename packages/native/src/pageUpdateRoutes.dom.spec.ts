@@ -36,8 +36,8 @@ for (const system of ["Android", "iOS"] as const) {
 pageUpdates.it(
 	"a page that loads again and starts the waiting update stays on its screen, not the one of a refused restart, the one left earlier or the launch link's",
 	[installed()],
-	function* ({ click, closesAndReopens, goesTo, leaves, pageReloads, publishes, refusesRestarts, resumes, route, running }) {
-		yield* closesAndReopens("com.example.notes://join/k7");
+	function* ({ click, goesTo, leaves, opensLink, pageReloads, publishes, refusesRestarts, resumes, route, running }) {
+		yield* opensLink("com.example.notes://join/k7", "closed");
 		yield* publishes("the second page");
 		yield* goesTo(NOTICED_ON);
 		yield* leaves();
@@ -78,12 +78,12 @@ pageUpdates.it(
 pageUpdates.it(
 	"a link that opens the app goes to its screen, also when an update starts with the app",
 	[installed()],
-	function* ({ closesAndReopens, goesTo, publishes, resumes, route, running }) {
+	function* ({ goesTo, opensLink, publishes, resumes, route, running }) {
 		yield* publishes("the second page");
 		yield* resumes();
 		yield* goesTo(DEEP);
 
-		yield* closesAndReopens("com.example.notes://join/k7");
+		yield* opensLink("com.example.notes://join/k7", "closed");
 
 		yield* outcomes([
 			["running", () => running(), "the second page"],

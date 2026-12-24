@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
+import { sendErrorReport } from "@shivaedev/contract/sendErrorReport.ts";
 import { installedBuild } from "#client/adapters/phoneCalls.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
 
