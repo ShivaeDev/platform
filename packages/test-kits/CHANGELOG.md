@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0 - 2026-12-24
+
+### Added
+
+- `fakeOauthProvider` also plays Google.
+
 ## 0.52.6 - 2026-12-24
 
 ### Changed

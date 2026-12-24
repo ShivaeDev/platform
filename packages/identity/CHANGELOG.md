@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.71.0 - 2026-12-24
+
+### Added
+
+- People can sign in with Google. Write `providers: ["google"]` in `defineAuth` and set `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET`; without them the app runs and does not offer it. A confirmed address reaches the account that is already there. An account whose address nobody confirmed is never reached.
+- The account client has `signInWith`, `addSignIn` and `signInOffers`, and the `Account` module has `removeSignIn`, which keeps the last way to sign in.
+
+### Fixed
+
+- Somebody without a password can delete their account. They enter their email address, and sign in again first when the last time is more than a day ago.
+
+### Breaking
+
+- Better Auth's `/link-social` needs a confirmed address and the password. An account without one needs a sign-in from the last day. Use `addSignIn` of the account client, which takes the password.
+- An `AccountDeletion` of your own gets `{ email, password }` in `delete`, where only one of the two is set, in place of the password.
+- A `SessionProvider` of your own sets `recentSignIn: true` on the user of a new session. Without it, somebody who has no password cannot delete their account.
+- A `SessionPolicy` of your own that names `authTables` also needs `account.idToken`.
+
 ## 0.70.0 - 2026-12-24
 
 ### Added

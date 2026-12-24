@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.75.0 - 2026-12-24
+
+### Fixed
+
+- An address of the app answers a chat that accepts anything with the app's page instead of a 404. Update it together with `@shivaedev/build`.
+- The Jobs page lists the queue **Mail new errors**. Until now, when the mail provider refused the mail about a new error, no page said so.
+
 ## 0.74.0 - 2026-12-24
 
 ### Added

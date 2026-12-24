@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.0 - 2026-12-24
+
+### Fixed
+
+- A page opened without a connection shows the answer kept on the device. Until now it showed only the connection error when the connection was already known to be down.
+
 ## 0.77.1 - 2026-12-24
 
 ### Fixed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.115.3 - 2026-12-24
+
+### Fixed
+
+- `structure/no-barrel` accepts an app's `routing` that names only imported parts, as it accepts an `AppModule`.
+
 ## 0.115.2 - 2026-12-24
 
 ### Changed
