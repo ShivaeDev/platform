@@ -156,7 +156,7 @@ const photos = yield* readSql(PhotoRef)`select id, width, height from photos joi
 <Photo alt="The lake in the evening" className="w-full rounded-xl" photo={photo} />;
 ```
 
-`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. It is asked for anew each time and never stored on the device. When it cannot be loaded, a button in its place tries again.
+`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. Places that show the same photo at the same time share one load. Once none shows it, it is forgotten and asked for anew, and it is never stored on the device. When it cannot be loaded, a button in its place tries again.
 
 Code on the server that needs the picture itself, for example to show it to an assistant, reads `bytes` from `StoredPhotos` in `@shivaedev/photos/server/StoredPhotos.ts`. It is a JPEG of at most 2,576 pixels on its long side.
 
