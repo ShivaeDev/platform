@@ -12,7 +12,7 @@ pnpm format
 pnpm dev
 ```
 
-Sign in and open `http://127.0.0.1:5173/books`. There is a page with an empty list, and behind it everything that a list of your own things needs:
+Sign in at `http://127.0.0.1:5173` and choose Books in the menu. There is a page with a form and an empty list, and behind it everything that a list of your own things needs:
 
 ```text
 src/modules/books/
@@ -26,15 +26,16 @@ src/modules/books/
 		registration.ts       tells the server about the module
 		lifecycle.spec.ts     the server's stories
 	client/
-		module.tsx            the page's address
+		module.tsx            the page's address and its link in the menu
 		Screen.tsx            the page
+		Create.tsx            the form
 		list.dom.spec.ts      the page's stories
 	test-support/             what the stories can do
 ```
 
 You register nothing by hand. `pnpm dev` finds the module by its files.
 
-The page cannot add a book yet, and a book has only a title. That is your part.
+A book has only a title, and nobody can tick it off yet. That is your part.
 
 ## 1. Give the table a column
 
@@ -143,32 +144,14 @@ operations: [List, Create, Finish],
 
 ## 4. Build the page
 
-The form goes into `client/Create.tsx`:
+The form came with the module, in `client/Create.tsx`:
 
 ```tsx
-import type { ReactElement } from "react";
-import { useField } from "@shivaedev/form/react.ts";
-import { useCreate } from "@shivaedev/react/client/create.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { TextField } from "#client/TextField.tsx";
-import { Button } from "#client/ui/button.tsx";
-import { Books } from "#generated/modules/books/Books.ts";
-
-export function BookCreate(): ReactElement {
-	const create = useCreate(useClient(Books).create, { initialValues: { title: "" } });
-	const title = useField(create.form, "title");
-	return (
-		<form onSubmit={create.save}>
-			<TextField field={title} label="New book" />
-			<Button disabled={create.saving} type="submit">
-				Add book
-			</Button>
-		</form>
-	);
-}
+const create = useCreate(useClient(Books).create, { initialValues: { title: "" } });
+const title = useField(create.form, "title");
 ```
 
-`useCreate` knows the fields from the command. It checks them, sends them, and empties the form once the book is saved.
+`useCreate` knows the fields from the command. It checks them, sends them, and empties the form once the book is saved. When a book gets another field that Ada fills in, give it a `useField` and a `TextField` here.
 
 The button goes into `client/Finish.tsx`:
 
@@ -193,7 +176,7 @@ export function BookFinish({ book }: { readonly book: typeof Item.Type }): React
 }
 ```
 
-And `client/Screen.tsx` puts both on the page:
+And `client/Screen.tsx` puts it beside each book:
 
 ```tsx
 import type { ReactElement } from "react";
@@ -201,7 +184,7 @@ import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { Books } from "#generated/modules/books/Books.ts";
-import { BookCreate } from "#modules/books/client/Create.tsx";
+import { BooksCreate } from "#modules/books/client/Create.tsx";
 import { BookFinish } from "#modules/books/client/Finish.tsx";
 import type { Item } from "#modules/books/model.ts";
 
@@ -221,9 +204,9 @@ export function BooksScreen(): ReactElement {
 		);
 	}
 	return (
-		<main className="space-y-4 p-8">
-			<h1 className="text-3xl font-semibold">Books</h1>
-			<BookCreate />
+		<main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6">
+			<h1 className="text-3xl font-semibold tracking-tight">Books</h1>
+			<BooksCreate />
 			<QueryView content={listOf} query={useQuery(useClient(Books).list.query())} />
 		</main>
 	);
@@ -232,11 +215,7 @@ export function BooksScreen(): ReactElement {
 
 Add a book and click "I have read it". The list shows both changes, and nothing in your code told it to: the repository saved a book of Ada's, and the server ran her open list again. A second window shows them too. `QueryView` also shows what to do while the list loads or when it cannot, and a refused click shows the message that the command failed with.
 
-One line is missing. `client/module.tsx` gives the page its address, and `menu` puts it into the app's menu. Import `Link` beside `createRoute` from `@tanstack/react-router`, and add this above `routes`:
-
-```tsx
-menu: [<Link key="books" to="/books">Books</Link>],
-```
+`client/module.tsx` gives the page its address, and its `menu` puts the link into the app's menu. Change the words there.
 
 ## 5. Prove it
 
@@ -248,8 +227,10 @@ import { screen } from "#modules/books/test-support/screen.ts";
 
 screen.it("ada adds a book and ticks it off when she has read it", [], function* ({ click, controlTexts, enter, settle }) {
 	yield* settle();
-	yield* enter({ label: "New book" }, "Emma");
-	yield* click({ name: "Add book", role: "button" });
+	yield* click({ name: "Books", role: "link" });
+	yield* settle();
+	yield* enter({ label: "Title" }, "Emma");
+	yield* click({ name: "Add", role: "button" });
 	yield* settle();
 	expect(yield* controlTexts("main li")).toStrictEqual(["Emma I have read it"]);
 

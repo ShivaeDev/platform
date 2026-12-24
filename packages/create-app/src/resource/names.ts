@@ -7,7 +7,14 @@ export const resourceNames = Effect.fn("CreateApp.resourceNames")(function* (nam
 	}
 	const words = name.split("-");
 	const pascal = words.map((word) => word[0]?.toUpperCase() + word.slice(1)).join("");
-	return { camel: pascal[0]?.toLowerCase() + pascal.slice(1), name, pascal, table: words.join("_") };
+	const spaced = words.join(" ");
+	return {
+		camel: pascal[0]?.toLowerCase() + pascal.slice(1),
+		name,
+		pascal,
+		table: words.join("_"),
+		title: spaced[0]?.toUpperCase() + spaced.slice(1),
+	};
 });
 
 export type ResourceNames = Effect.Success<ReturnType<typeof resourceNames>>;
