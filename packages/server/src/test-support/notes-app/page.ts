@@ -1,5 +1,5 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
-import { Clock, type Context, Deferred, Effect, Layer } from "effect";
+import { type Context, Deferred, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -46,10 +46,10 @@ function posted(url: string, headers: Readonly<Record<string, string>>) {
 
 export const openPage = Effect.fnUntraced(function* (url: string, device: string | undefined, door: Door) {
 	const reopened = yield* Deferred.make<void>();
-	const sockets: number[] = [];
+	let sockets = 0;
 	const webSocketConstructor = Layer.succeed(Socket.WebSocketConstructor, (address) => {
-		sockets.push(Effect.runSync(Clock.currentTimeMillis));
-		if (sockets.length === 2) {
+		sockets += 1;
+		if (sockets === 2) {
 			Effect.runSync(Deferred.succeed(reopened, undefined));
 		}
 		return new NodeWs.WebSocket(address, {
@@ -81,10 +81,10 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		connection: () => registry.get(visiting),
-		reopened: Effect.map(Deferred.await(reopened), () => sockets[1] ?? 0),
+		reopened: Deferred.await(reopened),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],
-		sockets,
+		sockets: () => sockets,
 		sync: run(made.sync),
 		untilEnded: <E>(name: string, view: Atom.Atom<AsyncResult.AsyncResult<string, E>>) =>
 			until(AtomRegistry.toStream(registry, view), AsyncResult.isFailure, { name: `${name} ended` }).pipe(
