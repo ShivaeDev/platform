@@ -3,6 +3,7 @@ import { startClient } from "@shivaedev/react/client/start.ts";
 import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { push } from "#client/parts/push.ts";
@@ -44,18 +45,12 @@ export const pushPhone = storyKit({
 				return phoneOf(engine).happens(action());
 			});
 		}
+		const steps = phoneSteps(engine, story.tell);
 		return {
+			...steps,
 			addresses: () => Effect.sync(() => engine.push.addresses()),
 			asksForReminders: () => driver(engine, story.tell).click({ name: "Remind me", role: "button" }).pipe(Effect.andThen(settles)),
 			finds: (text: RegExp | string) => driver(engine, story.tell).findText(text),
-			opensAgain: Effect.fnUntraced(function* (tapped?: string) {
-				story.tell(
-					tapped === undefined
-						? "the phone ends the app, and the person opens it again"
-						: `a tap on a notification for ${tapped} opens the closed app`,
-				);
-				yield* phoneOf(engine).closesAndReopens(tapped === undefined ? undefined : pushLink(app, tapped));
-			}),
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}`),
 			personAnswers: (answer: "allows" | "refuses") => happens(`the person ${answer} notifications`, () => engine.push.personAnswers(answer)),
 			personSets: (allowed: "denied" | "granted") =>
@@ -66,8 +61,10 @@ export const pushPhone = storyKit({
 			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			questions: () => Effect.sync(() => engine.push.questions()),
 			says: () => Effect.sync(() => document.querySelector("output")?.textContent),
-			tapsNotification: (route: string) =>
-				happens(`the person taps a notification for ${route}`, () => phoneOf(engine).opensLink(pushLink(app, route))),
+			tapsNotification: (route: string, running: "closed" | "open") => {
+				story.tell(`the person taps a notification for ${route}`);
+				return steps.opensLink(pushLink(app, route), running);
+			},
 		};
 	},
 });

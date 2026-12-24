@@ -19,9 +19,9 @@ nativeShell.it(
 		yield* closesAndReopens();
 		expect(yield* notes()).toStrictEqual(["Buy milk", "Written on the computer"]);
 
-		yield* opensLink("https://notes.example.com/join/k7");
+		yield* opensLink("https://notes.example.com/join/k7", "open");
 		expect(yield* heading()).toBe("Your notes");
-		yield* opensLink("com.example.notes://settings");
+		yield* opensLink("com.example.notes://settings", "open");
 		expect(yield* heading()).toBe("Settings");
 	},
 );

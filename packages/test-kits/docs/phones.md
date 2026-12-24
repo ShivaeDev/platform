@@ -31,15 +31,29 @@ export function installedOn(system: PhoneSystem) {
 
 The page ends with the story. `opens()` fails with `NativeFailed` as the entry does. A story about a phone that is locked or silent when the app starts sets that up between `installedPhone` and `opens()`.
 
-`phone.driver(story.tell)` is the `screenDriver` of whichever page is open. It already waits for the phone, the client and the updates. A verb about the phone goes through `happens`, which lets React and the screen finish:
+`phone.driver(story.tell)` is the `screenDriver` of whichever page is open. It already waits for the phone, the client and the updates.
+
+The verbs that every app needs come with their story lines. Spread them into yours:
 
 ```ts
-resumes: () => {
-	story.tell("the person comes back to the app");
-	return engine.phone.happens(engine.phone.resumes());
-},
-tapsTags: () => engine.phone.happens(tabs.taps("Tags")),
+import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
+
+verbs: (engine, story) => ({
+	...phoneSteps(engine, story.tell),
+	resumes: () => {
+		story.tell("the person comes back to the app");
+		return engine.phone.happens(engine.phone.resumes());
+	},
+}),
 ```
+
+They read `phone`, `tabs` and `updates` from the engine when they run, so a trait can still set them:
+
+- `pressesBack()`, `closesAndReopens()` and `opensLink(link, app)`, where `app` is `"open"` or `"closed"`.
+- `tapsTab(title)` also waits until the [tab bar](#the-tab-bar) would have jumped back from a tap that the app did not follow.
+- `hostPublishes(name, options?)` serves a new [page](#updates-of-the-page), and `restartsIntoNewPage()` loads it after the person restarted the app into it.
+
+A verb of your own about the phone goes through `happens`, as above, which lets React and the screen finish.
 
 `link` is the link that starts the app. `login` is what an earlier run saved. A minted session's cookie holds it URL-encoded:
 
@@ -123,7 +137,7 @@ engine.phone = yield* installedPhone({
 
 `build` is the number of the installed store build. A page asks its host for an update only after it has stood for a while, so every opening moves the story's clock by two seconds.
 
-A page that an update switches to while the app starts is loaded at once. When the person restarts the app into it on the screen, `restarts()` lists one more: yield `phone.reloadsPage()`, and `running()` then names the new page.
+A page that an update switches to while the app starts is loaded at once. When the person restarts the app into it on the screen, `restarts()` lists one more: call `restartsIntoNewPage()`, and `running()` then names the new page.
 
 - `publishes(name, options?)` serves a new page. `minimumBuild` reserves it for newer store builds, `capacitor` says which major version of Capacitor it was built with, and `forged` makes one that no phone may take. The `withdrawn` it returns serves the page before again.
 - `damagesDownloads(damages)`, `goesOffline(offline)` and `refusesRestarts(refuses)` go wrong until you pass `false`.
@@ -139,10 +153,10 @@ A page that an update switches to while the app starts is loaded at once. When t
 import { fakeTabBar } from "@shivaedev/test-kits/native/adapters/fakeTabBar.ts";
 
 const tabs = fakeTabBar();
+engine.tabs = tabs;
 engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, parts: [tabs], start, system });
-yield* engine.phone.happens(tabs.taps("Tags"));
 ```
 
-`bar()` shows what the person sees, or `undefined` without a bar, and `seen()` what stood there after each call. A tap on a tab that is not there fails the story. `breaks("refuses")`, `breaks("silent")` and `breaks(undefined)` change the plugin during the story, and after `holdsNextCall()` the calls wait for `answersLate()`.
+`bar()` shows what the person sees, or `undefined` without a bar, and `seen()` what stood there after each call. `taps(title)` is the tap alone, and one on a tab that is not there fails the story. `breaks("refuses")`, `breaks("silent")` and `breaks(undefined)` change the plugin during the story, and after `holdsNextCall()` the calls wait for `answersLate()`.
 
 The options play the differences between phones. `iosVersion: 18` lays the bar over the page as Android does, while iOS 26 adds it to the page's safe area and reports no height. `reportsTurn` says when the plugin reports the height after a turn. `left` is the tab in the bar of a page that has loaded again since, because the phone keeps the bar longer than the page.

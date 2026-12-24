@@ -5,6 +5,7 @@
 ### Added
 
 - `host.timePasses(duration)` of `startedHost` moves the story's clock and keeps everybody who is signed in signed in. It needs `auth`.
+- `phoneSteps(engine, story.tell)` from `native/phoneSteps.ts` gives a phone story the verbs `pressesBack`, `opensLink`, `tapsTab`, `closesAndReopens`, `hostPublishes` and `restartsIntoNewPage` with their story lines.
 
 ### Fixed
 

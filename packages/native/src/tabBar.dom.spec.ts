@@ -98,7 +98,7 @@ phoneTabs.it(
 phoneTabs.it(
 	"the selection follows a link in the page, back and a link from outside, and taps on the selected tab add nothing to go back from",
 	[installed("Android")],
-	function* ({ follow, heading, opensLink, pressesBack, selected, taps }) {
+	function* ({ follow, heading, opensLink, pressesBack, selected, tapsTab }) {
 		yield* follow("All tags");
 		expect(yield* selected()).toBe("Tags & lists");
 
@@ -106,13 +106,13 @@ phoneTabs.it(
 		expect(yield* selected()).toBe("Notes");
 
 		yield* follow("Buy milk");
-		yield* taps("Notes");
-		yield* taps("Notes");
-		yield* taps("Notes");
+		yield* tapsTab("Notes");
+		yield* tapsTab("Notes");
+		yield* tapsTab("Notes");
 		yield* pressesBack();
 		expect(yield* heading()).toBe("Buy milk");
 
-		yield* opensLink("com.example.notes://tags");
+		yield* opensLink("com.example.notes://tags", "open");
 		expect(yield* selected()).toBe("Tags & lists");
 	},
 );

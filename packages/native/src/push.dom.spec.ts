@@ -12,7 +12,7 @@ for (const [system, registration] of [
 	pushPhone.it(
 		`on ${system}, the app asks the person once, when it calls for it, and has the registration its server needs then and after a later start`,
 		[installed(system)],
-		function* ({ addresses, asksForReminders, finds, opensAgain, personAnswers, questions, says }) {
+		function* ({ addresses, asksForReminders, finds, closesAndReopens, personAnswers, questions, says }) {
 			yield* outcomes([
 				["screen before", () => says(), "No notifications yet"],
 				["questions before", () => questions(), []],
@@ -23,7 +23,7 @@ for (const [system, registration] of [
 			yield* personAnswers("allows");
 			yield* finds(registration);
 
-			yield* opensAgain();
+			yield* closesAndReopens();
 			yield* finds(registration);
 			expect(yield* questions()).toStrictEqual(["allows"]);
 		},
@@ -84,11 +84,11 @@ pushPhone.it("the app hears that the phone gave it no address", [installed("iOS"
 pushPhone.it(
 	"a tap opens the notification's route, in the running app and when the app was closed",
 	[installed("Android")],
-	function* ({ opensAgain, path, tapsNotification }) {
-		yield* tapsNotification("/notes/fern?tab=water");
+	function* ({ path, tapsNotification }) {
+		yield* tapsNotification("/notes/fern?tab=water", "open");
 		expect(yield* path()).toBe("/notes/fern?tab=water");
 
-		yield* opensAgain("/notes/ivy");
+		yield* tapsNotification("/notes/ivy", "closed");
 		expect(yield* path()).toBe("/notes/ivy");
 	},
 );
