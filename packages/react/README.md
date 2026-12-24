@@ -253,17 +253,20 @@ import { ActingFor } from "@shivaedev/react/client/ActingFor.ts";
 
 You write nothing for most failures. What she sees follows from what failed:
 
-| What failed                                                                             | What she sees                                            |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| A save, with an error that names a field of the form                                    | the message beside that input                            |
-| A command or save, with a shared rejection such as `Conflict`, `NotFound`, `Forbidden`  | a notice with the error's message                        |
-| A command or save, because the connection is lost, the server is down or a bug occurred | a notice in your app's own words                         |
-| The first read of a query                                                               | the message in place of the content, with Retry          |
-| A later read of a query                                                                 | the old answer stays, and one notice says it, with Retry |
-| Anything, because she is no longer signed in                                            | the app checks her session and goes to sign-in           |
-| Anything unexpected, on a page [from before a deployment](#after-a-deployment)          | that the page is out of date, with Reload                |
+| What failed                                                                            | What she sees                                            |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A save, with an error that names a field of the form                                   | the message beside that input                            |
+| A command or save, with a shared rejection such as `Conflict`, `NotFound`, `Forbidden` | a notice with the error's message                        |
+| A command, because the connection is lost or the server is down                        | a notice in your app's own words, with Retry             |
+| A save of a form for the same reason, or either because a bug occurred                 | a notice in your app's own words                         |
+| The first read of a query                                                              | the message in place of the content, with Retry          |
+| A later read of a query                                                                | the old answer stays, and one notice says it, with Retry |
+| Anything, because she is no longer signed in                                           | the app checks her session and goes to sign-in           |
+| Anything unexpected, on a page [from before a deployment](#after-a-deployment)         | that the page is out of date, with Reload                |
 
 A query says nothing when the connection is lost, because it reads again by itself when the connection is back.
+
+A notice goes as soon as the same command or form works. One that offers Retry stays while the command works with another input, because its own change is still not saved. Retry sends that input again, also after she has left the screen. The server may have done the first one already and only its answer was lost, so give what a command creates its id in the input.
 
 ### An error of your own
 
@@ -443,7 +446,7 @@ The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build
 
 ## Offline and back again
 
-The app connects again by itself, and reads again what is on screen. A command that she sends in between waits up to ten seconds for the connection, and then fails with a notice.
+The app connects again by itself, and reads again what is on screen. A command that she sends in between waits up to ten seconds for the connection, and then fails with a notice that offers Retry.
 
 To show it, read `useConnectionStatus()` from `@shivaedev/react/client/useConnectionStatus.ts`. It is `"live"`, `"reconnecting"`, or `"waiting-for-connection"` while a command waits.
 

@@ -27,6 +27,7 @@ export type OperationActionOptions<TInput, A, E, R, TSilent extends boolean = fa
 type Source<TInput, A, E, R, TRuntimeError> = Atom.AtomResultFn<TInput, A, E> | BoundOperation<TInput, A, E, R, TRuntimeError>;
 
 interface Press<TInput, A, E, R, TRuntimeError> extends Pick<BoundOperation<TInput, A, E, R, TRuntimeError>, "run"> {
+	readonly answered?: () => void;
 	readonly input: TInput;
 	readonly options: ActionOptions<TInput, A, E, R> & FailureChoices;
 }
@@ -52,13 +53,14 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 		if (!("fn" in owned)) {
 			return { atom: owned, dispatch: (input) => registry.set(owned, input) };
 		}
-		function rejected(cause: Cause.Cause<E>, { input, options: pressed }: Press<TInput, A, E, R, TRuntimeError>) {
+		function rejected(cause: Cause.Cause<E>, press: Press<TInput, A, E, R, TRuntimeError>) {
+			const { input, options: pressed } = press;
 			return Effect.suspend(() => {
 				const error = Cause.findErrorOption(cause);
 				if (Option.isSome(error)) {
 					onFailure(error.value, input);
 				}
-				feedback.failed(cause, input, pressed);
+				feedback.failed(cause, input, pressed, { retry: again(press) });
 				return Effect.failCause(cause);
 			});
 		}
@@ -70,11 +72,21 @@ export function useActionSource<TInput, A, E, R, TRuntimeError>(
 			});
 		}
 		function execute(press: Press<TInput, A, E, R, TRuntimeError>) {
-			const solved = feedback.standing();
+			const solved = feedback.standing(press.input);
 			return Effect.suspend(() => press.run(press.input)).pipe(
 				Effect.withSpan("ui.action", { root: true }),
 				Effect.matchCauseEffect({ onFailure: (cause) => rejected(cause, press), onSuccess: (value) => completed(value, press, solved) }),
+				Effect.ensuring(Effect.sync(() => press.answered?.())),
 			);
+		}
+		// The notice may outlive the screen, so it keeps the action alive until its own press has the answer.
+		function again(press: Press<TInput, A, E, R, TRuntimeError>) {
+			return Effect.suspend(() => {
+				const release = registry.mount(atom);
+				return Effect.callback<void>((resume) => {
+					registry.set(atom, { ...press, answered: () => resume(Effect.void) });
+				}).pipe(Effect.ensuring(Effect.sync(release)));
+			});
 		}
 		const atom = owned.fn(execute, { concurrent: true });
 		return {
