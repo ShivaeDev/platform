@@ -421,7 +421,7 @@ createRoute({
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
 
-`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on.
+`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 

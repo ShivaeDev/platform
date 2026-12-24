@@ -1,40 +1,59 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { websiteBuild } from "#test/website/build.ts";
+import { SharePicture } from "#test/website/pages.tsx";
 
 const ABOUT =
 	'<title>About Notes</title><meta content="Who makes Notes" name="description"/><meta content="About Notes" property="og:title"/><meta content="Who makes Notes" property="og:description"/>';
 
 websiteBuild.it(
-	"somebody who shares a marketing page or finds it in a search sees its words, its title and its picture, and never a page of the app",
+	"somebody who shares a marketing page or finds it in a search sees its words and its title, and never a page of the app",
 	[],
 	function* ({ theBuild }) {
-		expect(yield* theBuild.rendersThePages("/social.png")).toStrictEqual({
+		expect(yield* theBuild.rendersThePages()).toStrictEqual({
 			"/": {
 				copy: "Notes for everybody Write it down before you forget it. About us",
-				head: '<meta content="/social.png" property="og:image"/>',
+				head: "",
+				share: { description: undefined, picture: SharePicture, title: undefined },
 			},
-			"/about": { copy: "About us Home Our figures", head: `${ABOUT}<meta content="/social.png" property="og:image"/>` },
+			"/about": {
+				copy: "About us Home Our figures",
+				head: ABOUT,
+				share: { description: "Who makes Notes", picture: SharePicture, title: "About Notes" },
+			},
 		});
 	},
 );
 
-websiteBuild.it("a picture on another host stays as written, and an address that leads nowhere stops the build", [], function* ({ theBuild }) {
-	yield* outcomes([
-		[
-			"another host",
-			() => theBuild.rendersThePages("https://images.example.com/social.png"),
-			expect.objectContaining({
-				"/": expect.objectContaining({ head: '<meta content="https://images.example.com/social.png" property="og:image"/>' }),
-			}),
-		],
-		[
-			"nowhere",
-			() => theBuild.stopsAtTheImage("social.png"),
-			"the preview image social.png is neither a path from the site's root, such as /social.png, nor an http or https address",
-		],
-	]);
-});
+websiteBuild.it(
+	"a shared page can say other words than its title or bring its own picture, and an invitation says only that it is one",
+	[],
+	function* ({ theBuild }) {
+		yield* outcomes([
+			[
+				"own words and an own picture",
+				() => theBuild.sharesThePages("a page with its own words and picture"),
+				{ "/prices": { share: { title: "Free for a year" } }, "/team": { share: undefined } },
+			],
+			[
+				"an invitation",
+				() => theBuild.sharesThePages("an invitation"),
+				{
+					"/join/$code": {
+						copy: "the app itself",
+						head: '<title>You are invited</title><meta content="You are invited" property="og:title"/>',
+						share: { title: "You are invited" },
+					},
+				},
+			],
+			[
+				"an invitation that shows its code",
+				() => theBuild.stopsAt("an invitation that shows its code"),
+				"the head of the invitation /join/$code reads the address or data; everybody with the link sees its preview, so return fixed words",
+			],
+		]);
+	},
+);
 
 websiteBuild.it("a page that needs a server, a person or an address of its own stops the build and is named", [], function* ({ theBuild }) {
 	yield* outcomes([

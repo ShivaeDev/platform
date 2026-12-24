@@ -237,7 +237,49 @@ import { modules } from "#generated/client/modules.ts";
 export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions });
 ```
 
-`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. If a page has a preview image from your own site, set `PUBLIC_URL` for the build, because the image needs its whole address.
+`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it.
+
+### The picture of a shared link
+
+Somebody who pastes a link to such a page into a chat gets a wide picture with the page's headline. You write nothing for it: the build draws one per page from its title and description, with the name, the first SVG or PNG icon and the stylesheet that `index.html` names. If the title is only the app's name, the description becomes the headline.
+
+For a look of your own, pass one component, and every page's picture is drawn with it:
+
+```tsx
+import type { SharePictureProps } from "@shivaedev/react/client/SharedWords.ts";
+
+export function SharePicture({ description, title }: SharePictureProps) {
+	return (
+		<div className="bg-primary text-primary-foreground flex h-full w-full flex-col justify-between p-16">
+			<Mark />
+			<div className="text-7xl font-bold">{title}</div>
+			<div className="text-3xl">{description}</div>
+		</div>
+	);
+}
+
+export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions, picture: SharePicture });
+```
+
+It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.
+
+### The preview of an invitation
+
+Mark a route whose address carries a code, and its links say that they are an invitation:
+
+```tsx
+createRoute({
+	component: Join,
+	getParentRoute: () => root,
+	head: () => ({ meta: [{ title: "You are invited" }, { content: "Open the link to join.", name: "description" }] }),
+	path: "/join/$code",
+	staticData: { invitation: true, signedIn: true },
+});
+```
+
+Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. The address still opens the app, and search engines are told to leave it out.
+
+### Service workers and installed apps
 
 For a service worker, `dist/prerendered.json` lists the paths that it must leave to the server.
 

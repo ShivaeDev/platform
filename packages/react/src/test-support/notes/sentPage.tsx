@@ -29,7 +29,7 @@ function onScreen(container: HTMLElement) {
 const documentAt = Effect.fnUntraced(function* (modules: readonly ClientModule[], routing: PrerenderRouting, path: string) {
 	const pages = yield* inServerRender(withoutDocument(prerenderPages(modules, routing)));
 	const page = pages.find((candidate) => candidate.path === path);
-	return page === undefined ? INDEX : Result.getOrThrow(prerenderedDocument(INDEX, page)).html;
+	return page === undefined ? INDEX : Result.getOrThrow(prerenderedDocument(INDEX, page)).text;
 });
 
 // A browser that opens an app with marketing pages: it shows what the server sent and then runs the app over it.

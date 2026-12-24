@@ -22,10 +22,22 @@ function About(): ReactElement {
 	);
 }
 
-// A marketing route is public whether or not a session exists and renders outside the app's shell; at / it is the signed-out home.
+// A marketing route is public whether or not a session exists and renders outside the app's shell; at / it is the signed-out home. Its head is what a search and a shared link show.
 export const marketingModule = clientModule({}, () => ({
 	routes: (root) => [
-		createRoute({ component: MarketingHome, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
-		createRoute({ component: About, getParentRoute: () => root, path: "/about", staticData: { marketing: true } }),
+		createRoute({
+			component: MarketingHome,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ content: "[Placeholder] One sentence on what your app does for the people it serves.", name: "description" }] }),
+			path: "/",
+			staticData: { marketing: true },
+		}),
+		createRoute({
+			component: About,
+			getParentRoute: () => root,
+			head: () => ({ meta: [{ title: "About" }, { content: "[Placeholder] Who makes this app and why.", name: "description" }] }),
+			path: "/about",
+			staticData: { marketing: true },
+		}),
 	],
 }));
