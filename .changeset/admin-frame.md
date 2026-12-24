@@ -6,6 +6,7 @@
 
 - `adminApp` takes only `screens`. The admin area now brings its own frame with the menu, the title and a way back to the app, on a phone and on a wide screen, in the colours of the app's theme. Take `shell` out of the call and delete your `client/admin/Shell.tsx`. `AdminShellProps` is gone. If your shell held `RoleNamesContext`, put it around your app in the app's own shell.
 - `client/JobsMetrics.ts` and `client/UserCell.ts` are gone. Use `client/Figures.ts` for a row of numbers and `client/AdminTable.ts` for a table.
+- The pages now use the colors `--primary`, `--primary-foreground` and `--destructive` as well. If your `:root` has no value for one of them, `vite build` stops and names it.
 
 ### Changed
 
