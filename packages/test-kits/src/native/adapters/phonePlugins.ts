@@ -2,6 +2,7 @@ import { KeychainAccess, type SecureStoragePlugin } from "@aparajita/capacitor-s
 import { SystemBarsStyle, WebPlugin } from "@capacitor/core";
 import type { PhonePlugins } from "@shivaedev/native/client/PhonePlugins.ts";
 import type { PageHistory } from "@shivaedev/native/client/pageHistory.ts";
+import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { generatedPage } from "#native/adapters/generatedPage.ts";
 import { answers, type Silence } from "#native/adapters/silences.ts";
 import type { FakePart } from "#native/FakePart.ts";
@@ -14,8 +15,10 @@ interface Stored {
 }
 
 export interface Phone {
+	readonly app: Pick<NativeApp, "id" | "name">;
 	background: string | undefined;
 	bars: "dark" | "light" | undefined;
+	readonly build: () => number;
 	inFront: boolean;
 	link: string | undefined;
 	locked: boolean;
@@ -35,6 +38,10 @@ export class AppEvents extends WebPlugin {
 	}
 	override addListener(event: string, listener: Parameters<WebPlugin["addListener"]>[1]) {
 		return answers(this.#phone, "app", () => super.addListener(event, listener));
+	}
+	getInfo() {
+		const { app, build } = this.#phone;
+		return answers(this.#phone, "app", () => Promise.resolve({ ...app, build: String(build()), version: "1.0.0" }));
 	}
 	getLaunchUrl() {
 		const { link } = this.#phone;

@@ -28,7 +28,7 @@ With the `updates` part, an installed app takes a newer page from your host: the
    pnpm build && pnpm exec shivaedev-native updates build
    ```
 
-   Without the key it writes no update and says so, so a preview needs none.
+   Without the key it writes no update and says so, so a preview needs none. A host at the app's `origin` that starts without an update logs an error.
 
 5. Serve it. `nativeUpdates` reads `dist-updates/` in the folder where the host starts:
 

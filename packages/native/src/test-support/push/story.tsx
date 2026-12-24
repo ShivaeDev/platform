@@ -12,10 +12,14 @@ import { pushLink } from "#pushLink.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
 import { PushScreen } from "#test/push/Screen.tsx";
+import { reportReceiver, reportsTo } from "#test/updates/reportReceiver.ts";
 
 const app = defineNativeApp({ ...notes.app, parts: { push: notes.parts.push } });
 
+type FakeHost = Effect.Success<ReturnType<typeof reportReceiver>>;
+
 interface PushStory {
+	host?: FakeHost;
 	phone?: InstalledPhone;
 	push: ReturnType<typeof fakePush>;
 }
@@ -65,6 +69,11 @@ export const pushPhone = storyKit({
 			phoneChangesToken: (token: string) => happens("the phone gets another address", () => engine.push.changesToken(token)),
 			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			questions: () => Effect.sync(() => engine.push.questions()),
+			received: () =>
+				Effect.andThen(
+					settles,
+					Effect.sync(() => reportsTo(engine.host)),
+				),
 			says: () => Effect.sync(() => document.querySelector("output")?.textContent),
 			tapsNotification: (route: string) =>
 				happens(`the person taps a notification for ${route}`, () => phoneOf(engine).opensLink(pushLink(app, route))),
@@ -81,9 +90,10 @@ export function installed(system: PhoneSystem, options: FakePushOptions & { read
 		if (refusal !== undefined) {
 			yield* engine.push.givesNoToken(refusal);
 		}
+		engine.host = yield* reportReceiver(() => true);
 		engine.phone = yield* installedPhone({
 			app,
-			host: app.origin,
+			host: engine.host.url,
 			parts: [engine.push],
 			start: () => startNative(app, () => startClient(<PushScreen />), { push }),
 			system,

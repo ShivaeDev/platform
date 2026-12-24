@@ -13,7 +13,7 @@ const decodeFeed = Schema.decodeUnknownEffect(Feed);
 
 export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 	const { platform } = yield* PhonePlugins;
-	const { app, fetch, leaveFor, updater } = yield* UpdatePlugins;
+	const { fetch, leaveFor, updater } = yield* UpdatePlugins;
 	const system = platform.getPlatform() === "ios" ? "ios" : "android";
 
 	const store = { by: "store", take: call("The store's page did not open", () => updater.openAppStore()) } as const;
@@ -34,10 +34,6 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			);
 			return release;
 		}),
-		build: Effect.map(
-			answer("The phone did not say which build of the app it runs", () => app.getInfo()),
-			({ build }) => ({ number: Number(build), system }) as const,
-		),
 		confirm: answer("The phone did not take the sign that this page works", () => updater.notifyAppReady()),
 		discard: ({ id }: BundleInfo) => answer("The phone did not delete an update that it no longer needs", () => updater.delete({ id })),
 		download: (release: PageRelease) =>

@@ -92,6 +92,10 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	return {
 		...phoneEvents(state, nextPage),
 		app: signedApp,
+		build: () => {
+			phone.decides(false);
+			return state.installedBuild;
+		},
 		damagesDownloads: (damages: boolean) =>
 			Effect.sync(() => {
 				state.damaged = damages;
@@ -114,7 +118,6 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 					state.history = history;
 					stampRunningPage(state);
 					return {
-						app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
 						fetch: answerFeed,
 						leaveFor: (url: string) => {
 							state.leftFor = url;

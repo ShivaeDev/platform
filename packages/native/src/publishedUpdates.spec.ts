@@ -3,6 +3,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { NO_BUILD } from "#feed/capacitorShell.ts";
+import { notes } from "#test/notes.ts";
 import { builtByVite, declaresUpdates, pageShowsSigningKey, publishedUpdates } from "#test/published/story.ts";
 
 publishedUpdates.it(
@@ -59,7 +60,7 @@ publishedUpdates.it(
 );
 
 publishedUpdates.it(
-	"a build without the key succeeds and leaves no update that an earlier one made",
+	"a build without the key succeeds and leaves no update that an earlier one made, which is an error only on the host that installed apps ask",
 	[declaresUpdates()],
 	function* ({ builds, feed, hostStarts, publishedFiles }) {
 		yield* builds();
@@ -68,7 +69,10 @@ publishedUpdates.it(
 			"dist-updates/ holds no update, because NATIVE_UPDATE_KEY is not set. Only the build for production needs it",
 		]);
 
-		yield* hostStarts();
+		yield* outcomes([
+			["errors of a preview", () => hostStarts("https://preview.example.com"), []],
+			["errors of the app's own host", () => hostStarts(notes.app.origin), [expect.stringContaining("holds no signed update")]],
+		]);
 		yield* outcomes([
 			["files", () => publishedFiles(), [".shivaedev-native.json"]],
 			["feed", () => feed(), { cached: "no-store", release: undefined }],

@@ -153,11 +153,13 @@ export const publishedUpdates = storyKit({
 			yield* buildSite(engine, key);
 			return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key, "PATH": yield* nodeAlone() });
 		}),
-		hostStarts: Effect.fn("NativeStory.hostStarts")(function* () {
-			story.tell("the host starts with what the build left");
+		hostStarts: Effect.fn("NativeStory.hostStarts")(function* (publicUrl?: string) {
+			story.tell(`the host starts with what the build left${publicUrl === undefined ? "" : `, at ${publicUrl}`}`);
 			const parts = engine.app.parts?.updates;
 			const app = parts === undefined ? defineNativeApp(notes.app) : defineNativeApp({ ...notes.app, parts: { updates: parts } });
-			engine.host = yield* startHost(app, `${rootOf(engine)}/dist-updates`);
+			const { errors, url } = yield* startHost(app, `${rootOf(engine)}/dist-updates`, publicUrl);
+			engine.host = url;
+			return errors;
 		}),
 		lastReleaseMovesAhead: Effect.fn("NativeStory.lastReleaseMovesAhead")(function* (seconds: number) {
 			story.tell(`the last release says it was built ${seconds} seconds after this computer's time`);

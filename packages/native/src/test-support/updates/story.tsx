@@ -7,10 +7,9 @@ import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { PAGE_HOST } from "#pageHost.ts";
 import { NoteScreen } from "#test/updates/NoteScreen.tsx";
 import { removals } from "#test/updates/removals.ts";
-import { reportReceiver } from "#test/updates/reportReceiver.ts";
+import { reportReceiver, reportsTo } from "#test/updates/reportReceiver.ts";
 import {
 	driver,
-	type Host,
 	install,
 	newUpdates,
 	openOf,
@@ -22,15 +21,6 @@ import {
 	waitsForUpdater,
 } from "#test/updates/screen.tsx";
 
-function reportsTo({ requests }: Host): readonly string[] {
-	return requests
-		.filter(({ method }) => method === "POST")
-		.map(({ body }) => {
-			const report: { readonly message: string } = JSON.parse(body.toString());
-			return report.message;
-		});
-}
-
 export const pageUpdates = storyKit({
 	clock: "test",
 	create: () =>
@@ -41,7 +31,7 @@ export const pageUpdates = storyKit({
 	inspect: ({ host, updates: given }) => ({
 		holds: given?.holds(),
 		html: document.body.innerHTML,
-		reports: host === undefined ? [] : reportsTo(host),
+		reports: reportsTo(host),
 		route: routeShown(),
 	}),
 	name: "updates of the installed notes app",

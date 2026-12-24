@@ -63,6 +63,7 @@
 	"dependencies": {
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/identity": "workspace:*",

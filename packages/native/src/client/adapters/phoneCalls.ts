@@ -62,6 +62,12 @@ export const launchLink = Effect.gen(function* () {
 	return launch?.url;
 });
 
+export const installedBuild = Effect.gen(function* () {
+	const { app, platform } = yield* PhonePlugins;
+	const { build } = yield* answer("The phone did not say which build of the app it runs", () => app.getInfo());
+	return { number: Number(build), system: platform.getPlatform() === "ios" ? "ios" : "android" } as const;
+});
+
 export const leaveApp = Effect.gen(function* () {
 	const { app } = yield* PhonePlugins;
 	yield* Effect.tryPromise(() => app.minimizeApp());

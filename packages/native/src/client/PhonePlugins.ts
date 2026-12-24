@@ -17,7 +17,7 @@ export interface NativePage {
 }
 
 export interface PhonePlugins {
-	readonly app: Pick<AppPlugin, "addListener" | "getLaunchUrl" | "minimizeApp">;
+	readonly app: Pick<AppPlugin, "addListener" | "getInfo" | "getLaunchUrl" | "minimizeApp">;
 	readonly bars: Pick<typeof SystemBars, "setStyle">;
 	readonly history: PageHistory;
 	readonly page: NativePage;

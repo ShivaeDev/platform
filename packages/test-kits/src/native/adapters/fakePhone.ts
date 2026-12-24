@@ -46,8 +46,10 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({ app, ho
 	}
 	const key = `${app.id}.session:${hostOrigin}`;
 	const phone: Phone = {
+		app: { id: app.id, name: app.name },
 		background: undefined,
 		bars: undefined,
+		build: () => parts.find(({ build }) => build !== undefined)?.build?.() ?? 1,
 		inFront: true,
 		link: undefined,
 		locked: false,

@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { FEED_FILE, FEED_PATH, Feed, UPDATE_FOLDER } from "#feed/PageRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
@@ -24,7 +25,13 @@ export function nativeUpdates(app: NativeApp, folder: string = UPDATE_FOLDER) {
 			);
 			const feed = Option.isSome(text) ? Option.some(yield* Effect.orDie(decodeFeed(text.value))) : Option.none<typeof Feed.Type>();
 			if (Option.isNone(feed)) {
-				yield* Effect.logWarning(`${folder}/ holds no signed update, so installed apps get none from this host`);
+				// Installed apps ask the host at the app's own origin. Any other host is a preview, which needs no key.
+				const asked = yield* publicOrigin.pipe(
+					Effect.map(({ origin }) => origin === app.origin),
+					Effect.orElseSucceed(() => false),
+				);
+				const log = asked ? Effect.logError : Effect.logWarning;
+				yield* log(`${folder}/ holds no signed update, so installed apps get none from this host`);
 			}
 			yield* router.add(
 				"GET",
