@@ -21,7 +21,6 @@ const FORWARDED = { "host": "internal.test", "x-forwarded-host": new URL(PUBLIC_
 export interface StartedHostOptions<TAuth extends AuthDeclaration = AuthDeclaration> {
 	readonly auth?: TAuth;
 	readonly behindProxy?: boolean;
-	// A setting that is undefined is missing, also when the kit would have set it.
 	readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
@@ -35,7 +34,10 @@ export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R,
 	{ auth, behindProxy = false, env = {} }: StartedHostOptions<TAuth> = {},
 ) {
 	const database = yield* PostgresTestDatabase;
-	const jobs = makePgBossTesting({ retryPolicy: testRetryPolicy });
+	const clock = yield* TestClock.testClockWith(Effect.succeed);
+	// A host in a kit's `layer` starts before its stories, in real time, and its jobs live there too.
+	const inStory = "withLive" in clock;
+	const jobs = makePgBossTesting({ ...(inStory ? { clock } : {}), retryPolicy: testRetryPolicy });
 	const { layer: recorded, logs } = yield* logRecorder;
 	const environment = settings({
 		"BETTER_AUTH_SECRET": AUTH_TEST_SECRET,
@@ -74,7 +76,7 @@ export const startedHost = Effect.fn("TestKits.startedHost")(function* <A, E, R,
 			const passed = sql`${Duration.toMillis(duration)} * interval '1 millisecond'`;
 			yield* sql`update ${sql(session.table)} set ${expiresAt} = ${expiresAt} + ${passed}, ${updatedAt} = ${updatedAt} + ${passed}`;
 		}
-		yield* TestClock.adjust(duration);
+		yield* inStory ? jobs.timePasses(duration) : TestClock.adjust(duration);
 	});
 	return { baseUrl, context, jobs, logs, origin, signedIn, timePasses, visitor };
 });

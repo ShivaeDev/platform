@@ -132,6 +132,12 @@ export const letters = storyKit({
 				const session: { readonly user: { readonly name: string } } | null = yield* Effect.promise(() => response.json());
 				return { now: yield* DateTime.now, signedIn: session?.user.name };
 			}),
+			writesForNextWeek: (name: string) => {
+				story.tell(`the app puts a letter to ${name} aside until next week`);
+				return host === undefined
+					? Effect.die("The app did not start")
+					: Letters.use((jobs) => jobs.enqueue(Letter, { to: name }, { startAfter: 604_800 })).pipe(Effect.provideContext(host.context));
+			},
 			writesTo: (name: string) => {
 				story.tell(`a visitor writes to ${name}`);
 				return visiting(`/letters/${name}`, "POST");

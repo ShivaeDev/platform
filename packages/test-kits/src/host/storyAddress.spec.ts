@@ -1,5 +1,6 @@
 import { DateTime } from "effect";
 import { expect } from "vitest";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { behindProxy, letters, without } from "#test/letters.ts";
 
 letters.it(
@@ -22,6 +23,17 @@ letters.it("a story takes a setting away and reads why the app does not start", 
 	expect(yield* refusal()).toContain("TRUSTED_PROXY");
 });
 
-letters.it("a month passes, and alice is still signed in", [], function* ({ staysSignedIn }) {
-	expect(yield* staysSignedIn("alice", "31 days")).toStrictEqual({ now: DateTime.makeUnsafe("2026-11-14T12:00:00Z"), signedIn: "alice" });
-});
+letters.it(
+	"a month passes: the letter that waited for next week is sent, and alice is still signed in",
+	[],
+	function* ({ sentLogged, staysSignedIn, writesForNextWeek }) {
+		yield* writesForNextWeek("bob");
+
+		const alice = yield* staysSignedIn("alice", "31 days");
+
+		yield* outcomes([
+			["alice", alice, { now: DateTime.makeUnsafe("2026-11-14T12:00:00Z"), signedIn: "alice" }],
+			["letters", () => sentLogged(), ["sent to bob"]],
+		]);
+	},
+);

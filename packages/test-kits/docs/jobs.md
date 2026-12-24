@@ -22,7 +22,7 @@ const context = yield* Layer.build(
 const jobs = Context.get(context, Jobs);
 ```
 
-`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Leave `clock` out when another runtime enqueues too, as the starter's host does for its separate worker: those jobs are dated in real time, which a worker on the story's clock has not reached. For a job that starts later, such as an email after a minute, give that worker the `clock` after all: [`timePasses`](#time-passed) moves it past the job's time.
+`retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Give the `clock` to every runtime of the story: a job is dated in the time of the runtime that sends it, and a worker on another clock takes it too early or never. [The running app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) has it already. A worker that runs as a process of its own lives in real time, and runs what was sent before the story moved its time.
 
 ## The work ran
 
@@ -51,7 +51,7 @@ const crashed = yield* Effect.flip(testing.runUntilIdle());
 
 ## Time passed
 
-`timePasses("1 day")` moves the story's clock for the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It fails with `JobsCrashed` like `runUntilIdle()`, after the time has passed. It needs `clock`, and it first waits for running work, so release a held handler before it. To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.
+`timePasses("1 day")` moves the story's clock for the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It fails with `JobsCrashed` like `runUntilIdle()`, after the time has passed. It needs `clock`, and it first waits for running work, so release a held handler before it. A queue that only another runtime works is not waited for: call `runUntilIdle()` there. To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.
 
 ## Sending failed
 
