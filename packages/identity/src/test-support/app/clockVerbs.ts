@@ -1,5 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { zoneOfMoment } from "#accountDays.ts";
 import type { Callers } from "#test/app/callers.ts";
 import type { Host } from "#test/app/host.ts";
 
@@ -14,7 +15,7 @@ const events = Effect.gen(function* () {
 	return sql;
 });
 
-export function clockVerbs({ clock }: Host, { account }: Callers, tell: (line: string) => void) {
+export function clockVerbs({ clock, preferences }: Host, { account }: Callers, tell: (line: string) => void) {
 	function idOf(name: string) {
 		return account(name).user.id;
 	}
@@ -22,6 +23,16 @@ export function clockVerbs({ clock }: Host, { account }: Callers, tell: (line: s
 		return clock.days(idOf(name), range);
 	}
 	return {
+		// What the app writes beside an entry of each time.
+		clockTimes: (name: string, instants: readonly string[]) =>
+			Effect.map(preferences.get(idOf(name)), (zones) =>
+				Object.fromEntries(
+					instants.map((instant) => {
+						const moment = DateTime.makeUnsafe(instant);
+						return [instant, DateTime.formatIsoZoned(DateTime.setZoneNamedUnsafe(moment, zoneOfMoment(zones, moment))).slice(11, 16)];
+					}),
+				),
+			),
 		dailyCounts: Effect.fnUntraced(function* (name: string, range: Range) {
 			tell(`a trend counts the events in each of ${name}'s days from ${range.from} to ${range.to}`);
 			const sql = yield* events;

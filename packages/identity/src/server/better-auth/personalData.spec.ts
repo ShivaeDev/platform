@@ -14,7 +14,7 @@ import {
 	restrictChain,
 	reviewedSettings,
 } from "#test/app/ownedDataTraits.ts";
-import { livesIn } from "#test/app/preferenceTraits.ts";
+import { livesIn, movedTo } from "#test/app/preferenceTraits.ts";
 import { app, mappedApp, passwordMember, signedIn } from "#test/app/story.ts";
 
 const CHAIN = ["projects", "tasks", "comments"] as const;
@@ -147,7 +147,14 @@ app.it(
 
 app.it(
 	"the link for a copy of alice's data opens once, without her session, and the file holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret; a link that she leaves for five minutes opens nothing",
-	[passwordMember("alice", "bob"), livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }), notesAndBookmarks, memoTables, listEntries],
+	[
+		passwordMember("alice", "bob"),
+		livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }),
+		movedTo({ alice: "Asia/Bangkok" }),
+		notesAndBookmarks,
+		memoTables,
+		listEntries,
+	],
 	function* ({ copyLinkOf, opensCopyLink, timePasses, userId }) {
 		const id = yield* userId("alice");
 		const link = yield* copyLinkOf("alice");
@@ -169,7 +176,8 @@ app.it(
 			{ rows: [{ id: 1, text: "alice's archived_memos", userId: id }], table: "archived_memos" },
 			{ rows: [{ id: 1, title: "alice's bookmark", userId: id }], table: "bookmarks" },
 			{ rows: [{ createdAt: "2026-11-04T12:00:00.000Z", id: 1, listId: "groceries", note: null, userId: id }], table: "entries" },
-			{ rows: [{ id, locale: "en-US", timezone: "Europe/Berlin", units: "imperial" }], table: "identity_account_preferences" },
+			{ rows: [{ id, locale: "en-US", timezone: "Asia/Bangkok", units: "imperial" }], table: "identity_account_preferences" },
+			{ rows: [{ account: id, until: "2026-11-04T12:00:00.000Z", zone: "Europe/Berlin" }], table: "identity_past_zones" },
 			{ rows: [{ id: 1, text: "alice's memos", userId: id }], table: "memos" },
 			{ rows: [{ id: 1, title: "alice's note", userId: id }], table: "notes" },
 		]);

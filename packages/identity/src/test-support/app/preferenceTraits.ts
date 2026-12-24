@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { started } from "#test/app/state.ts";
 import { app, configured } from "#test/app/story.ts";
 
-export function livesIn(people: Readonly<Record<string, string>>) {
-	return app.trait("accounts", `the saved timezones are ${JSON.stringify(people)}`, (state) =>
+function savedZones(line: string, people: Readonly<Record<string, string>>) {
+	return app.trait("accounts", `${line} ${JSON.stringify(people)}`, (state) =>
 		Effect.forEach(
 			Object.entries(people),
 			([name, timezone]) =>
@@ -11,6 +11,14 @@ export function livesIn(people: Readonly<Record<string, string>>) {
 			{ discard: true },
 		),
 	);
+}
+
+export function livesIn(people: Readonly<Record<string, string>>) {
+	return savedZones("the saved timezones are", people);
+}
+
+export function movedTo(people: Readonly<Record<string, string>>) {
+	return savedZones("today these people changed their saved timezones to", people);
 }
 
 export function dayStartsAt(time: `${number}:${number}`) {

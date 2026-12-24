@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { dayStartsAt, livesIn } from "#test/app/preferenceTraits.ts";
-import { app, signedIn } from "#test/app/story.ts";
+import { app, signedIn, usualSessionTimes } from "#test/app/story.ts";
 
 const EVERYONE = ["alice", "bob", "carol"] as const;
 
@@ -115,3 +115,89 @@ app.it("a window that runs backwards or spans more than 366 days is refused in w
 		],
 	]);
 });
+
+app.it(
+	"alice lands in Bangkok and changes her timezone from Berlin's: breakfast at eight there counts for the new day and the late evening before goes with it, while the finished days and the time on every older entry stay as they were",
+	[dayStartsAt("04:00"), usualSessionTimes, signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
+	function* ({ clockTimes, daysOfEvents, dayWindow, logicalDays, movesTo, recordsEvents, timePasses }) {
+		const yesterday = "2026-11-03T21:30:00.000Z";
+		const lunch = "2026-11-04T12:00:00.000Z";
+		const lateEvening = "2026-11-04T21:30:00.000Z";
+		const breakfast = "2026-11-05T01:00:00.000Z";
+		const instants = [yesterday, lunch, lateEvening, breakfast];
+		const window = { from: "2026-11-03", to: "2026-11-05" };
+		const before = { [breakfast]: "2026-11-04", [lateEvening]: "2026-11-04", [lunch]: "2026-11-04", [yesterday]: "2026-11-03" };
+		const after = { ...before, [breakfast]: "2026-11-05", [lateEvening]: "2026-11-05" };
+		yield* recordsEvents(instants);
+		yield* timePasses("750 minutes");
+		yield* outcomes([["days by Berlin's time", () => logicalDays("alice", instants), before]]);
+
+		yield* movesTo("alice", "Asia/Bangkok");
+
+		yield* outcomes([
+			["days", () => logicalDays("alice", instants), after],
+			["days grouped in PostgreSQL", () => daysOfEvents("alice", window), after],
+			[
+				"the window",
+				() => dayWindow("alice", window),
+				{
+					days: [
+						"2026-11-03 2026-11-03T03:00:00.000Z 2026-11-04T03:00:00.000Z",
+						"2026-11-04 2026-11-04T03:00:00.000Z 2026-11-04T21:00:00.000Z",
+						"2026-11-05 2026-11-04T21:00:00.000Z 2026-11-05T21:00:00.000Z",
+					],
+					end: "2026-11-05T21:00:00.000Z",
+					start: "2026-11-03T03:00:00.000Z",
+				},
+			],
+			[
+				"times beside the entries",
+				() => clockTimes("alice", instants),
+				{ [breakfast]: "08:00", [lateEvening]: "22:30", [lunch]: "13:00", [yesterday]: "22:30" },
+			],
+		]);
+	},
+);
+
+app.it(
+	"alice picks Kiritimati by mistake, where it is already tomorrow, and a minute later New York: today is today again and lasts until New York's next morning",
+	[dayStartsAt("04:00"), usualSessionTimes, signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
+	function* ({ dayRange, daysOf, movesTo, timePasses }) {
+		yield* timePasses("3 hours");
+		yield* movesTo("alice", "Pacific/Kiritimati");
+		yield* outcomes([["today after the mistake", () => daysOf(["alice"]), { alice: "2026-11-05" }]]);
+		yield* timePasses("1 minute");
+
+		yield* movesTo("alice", "America/New_York");
+
+		yield* outcomes([
+			["today", () => daysOf(["alice"]), { alice: "2026-11-04" }],
+			["today's range", () => dayRange("alice", "2026-11-04"), { end: "2026-11-05T09:00:00.000Z", start: "2026-11-04T03:00:00.000Z" }],
+			["tomorrow's range", () => dayRange("alice", "2026-11-05"), { end: "2026-11-06T09:00:00.000Z", start: "2026-11-05T09:00:00.000Z" }],
+		]);
+	},
+);
+
+app.it(
+	"when alice goes from Pago Pago to Kiritimati, 25 hours ahead, the day of the change is empty and the finished day before it stays whole",
+	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Pacific/Pago_Pago" })],
+	function* ({ dayWindow, movesTo }) {
+		yield* movesTo("alice", "Pacific/Kiritimati");
+
+		yield* outcomes([
+			[
+				"the window",
+				() => dayWindow("alice", { from: "2026-11-02", to: "2026-11-04" }),
+				{
+					days: [
+						"2026-11-02 2026-11-02T15:00:00.000Z 2026-11-03T15:00:00.000Z",
+						"2026-11-03 2026-11-03T15:00:00.000Z 2026-11-03T15:00:00.000Z",
+						"2026-11-04 2026-11-03T15:00:00.000Z 2026-11-04T14:00:00.000Z",
+					],
+					end: "2026-11-04T14:00:00.000Z",
+					start: "2026-11-02T15:00:00.000Z",
+				},
+			],
+		]);
+	},
+);
