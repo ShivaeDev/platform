@@ -67,6 +67,13 @@ diaryStory.it("a file that is no photo and one of five megabytes are refused, an
 	]);
 });
 
+diaryStory.it("a guest, who needs no account, cannot add a photo", [], function* ({ guestAdds, storedPhotos }) {
+	yield* outcomes([
+		["the photo", yield* guestAdds(GRADIENT_BYTES), 403],
+		["stored", () => storedPhotos(), 0],
+	]);
+});
+
 diaryStory.it(
 	"bob finds his photo in the copy of his data, and it goes with his account",
 	[],
