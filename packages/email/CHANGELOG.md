@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.17.0 - 2026-12-24
+
+### Added
+
+- `replyTo` on an email names who gets the answer when somebody presses Reply.
+- Every mail of your app, the error and feedback mails included, is one card with your icon, your name, one button and light and dark colours.
+- A letter takes a `heading`, and a line can start in bold with `{ bold, rest }`.
+
+### Breaking
+
+- The function given to `defineEmailQueue` returns a letter instead of a finished email: `to`, `subject`, `lines`, `action` with a `label` and a `path`, and optionally `footer` and `replyTo`. Delete your sender, your full links, your escaping and both the text and the HTML version.
+- `defineEmailQueue` returns `registration` in place of `producerLayer`, `workerLayer` and `worker`. Export it `satisfies AppModule` from any source file and delete the queue from your module's `queues`, `services` and `workers`. A service of your module that needs the queue's `Jobs` when it is built takes `registration.services`.
+- A deployed worker with `mailerLayer()` needs `PUBLIC_URL`, as the web server does, and does not start without it.
+- `mailerLayer` takes your app's look: `mailerLayer({ name, icon, light, dark })`, with the path of a PNG icon and six colours for light and for dark. A new app keeps them in `src/server/mailLook.ts`.
+- `authEmailQueue` no longer takes a `layout`, and `AuthEmailLayout` and `AuthEmailLayoutParts` are gone. Delete your HTML frame and put its name and colours in the look.
+
 ## 0.16.4 - 2026-12-24
 
 ### Changed
