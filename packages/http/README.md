@@ -98,6 +98,22 @@ const refreshed = yield* tokens
 
 **What stays private.** An excerpt has at most 2048 bytes, and secrets in it, such as the value of `refresh_token`, read `<redacted>`; `errorBody` is decoded from that excerpt. Each call writes one debug log line with the source, the method and the address without its query, where a path segment that looks like an id reads `:id`. Spans hide the values of a query. An id that the API repeats in its explanation stays in the excerpt.
 
+### When the API refuses your key
+
+A key that ran out or was not paid for fails every call until somebody renews it. `reportRefusedKey` logs an error when the API answers 401, 402 or 403, so it stands on the Errors page and in its mail:
+
+```ts
+import { HttpClient } from "effect/http";
+import { reportRefusedKey } from "@shivaedev/http/reportRefusedKey.ts";
+
+const http = reportRefusedKey(yield* HttpClient.HttpClient, { service: "USDA", setting: "USDA_API_KEY" });
+const foods = yield* makeApiClient({ source: "usda", schema: Food, bodyLimit: 256 * 1024 }).pipe(Effect.provideService(HttpClient.HttpClient, http));
+```
+
+The error reads "USDA refuses our key. Renew it or pay for it at USDA, then set USDA_API_KEY." The call itself fails as before. With `filterStatus`, wrap the client before you pass it on.
+
+**Use it only for a key of your app.** When a person connects an account of their own, such as a watch, a refusal ends that one connection, and there is nothing for you to renew.
+
 ### An API that is often down
 
 Without a circuit breaker, everybody waits for the timeout while an API is down. With Effect's `CircuitBreaker` in the environment in which the client is built, calls fail at once after a run of failures, and after the open time one call tries again:
