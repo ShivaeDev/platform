@@ -49,6 +49,8 @@ Another name declares a new, empty disk. The volume sits in the database's `regi
 databaseService("Postgres", { limits, volume: { ...volume("postgres-data"), backupSchedules: ["DAILY"] } });
 ```
 
+[Bring a database back from a backup](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/bring-a-backup-back.md) has the steps for the day you need one.
+
 The list is complete: `railway config plan` marks a live schedule that it leaves out as a destructive removal. Plan and apply with Railway CLI 5.85.2 or newer; some older versions ignore the backups without a message.
 
 Railway's CLI sends the image updates only when it creates the database, and `railway config plan` shows no difference for one that already runs. Turn them on there once, with **Configure Auto Updates** in the Source section of the service's settings.
