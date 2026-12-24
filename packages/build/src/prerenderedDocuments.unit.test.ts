@@ -7,7 +7,12 @@ const SCRIPT = '<script type="module" src="/assets/main-abc123.js"></script>';
 const ROOT = '<div id="root"><div class="boot-outline"><div></div></div></div>';
 
 function written({ body = "", head = "", path = "/about", root = ROOT, template = TITLE }) {
-	return prerenderedDocument(`<html><head>${template}${SCRIPT}</head><body>${root}<footer>kept</footer></body></html>`, { body, head, path });
+	return prerenderedDocument(`<html><head>${template}${SCRIPT}</head><body>${root}<footer>kept</footer></body></html>`, {
+		body,
+		head,
+		kind: "marketing",
+		path,
+	});
 }
 
 function document({ file = "about.html", head = `${TITLE}${SCRIPT}`, path = "/about", root = "" }) {
@@ -15,6 +20,7 @@ function document({ file = "about.html", head = `${TITLE}${SCRIPT}`, path = "/ab
 	return Result.succeed({
 		file,
 		html: `<html><head>${head}${address}</head><body><div id="root" data-prerendered>${root}</div><footer>kept</footer></body></html>`,
+		kind: "marketing",
 		path,
 	});
 }
@@ -57,7 +63,7 @@ it.each([
 });
 
 it("a chat is told the size and the words of a page's picture", () => {
-	const page = { body: "", head: "", path: "/about", share: {} };
+	const page = { body: "", head: "", kind: "marketing", path: "/about", share: {} } as const;
 	const pictured = prerenderedDocument(`<head></head>${ROOT}`, page, { alt: 'Say "yes" & go', file: "assets/share-1.png" });
 	expect(Result.getOrThrow(pictured).html).toContain(
 		[
@@ -71,7 +77,7 @@ it("a chat is told the size and the words of a page's picture", () => {
 });
 
 function refusal(template: string) {
-	return prerenderedDocument(template, { body: "", head: "", path: "/" });
+	return prerenderedDocument(template, { body: "", head: "", kind: "marketing", path: "/" });
 }
 
 it("refuses a template that gives a page no place for its markup or its head", () => {

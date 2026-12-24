@@ -12,10 +12,10 @@ export const assetHeaders = Effect.fnUntraced(function* (file: string) {
 	return document ? { ...documentHeaders, "cache-control": "no-store" } : { "cache-control": assetCache };
 });
 
-// A marketing page changes with each deploy, so a cache keeps it and asks again; `/` also differs by session, so it stays private.
-export function pageHeaders(pathname: string): Record<string, string> {
+// A marketing page changes with each deploy, so a cache keeps it and asks again; a page for visitors also differs by session, so it stays private.
+export function pageHeaders(visitors: boolean): Record<string, string> {
 	return {
 		...documentHeaders,
-		...(pathname === "/" ? { "cache-control": "private, no-cache", vary: "Cookie" } : { "cache-control": "public, no-cache" }),
+		...(visitors ? { "cache-control": "private, no-cache", vary: "Cookie" } : { "cache-control": "public, no-cache" }),
 	};
 }

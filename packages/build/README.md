@@ -237,7 +237,7 @@ import { modules } from "#generated/client/modules.ts";
 export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions });
 ```
 
-`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it.
+`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it. Pages for visitors, such as sign-up, are written as well, but are not in that list.
 
 ### The picture of a shared link
 
@@ -277,7 +277,7 @@ createRoute({
 });
 ```
 
-Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. The address still opens the app, and search engines are told to leave it out.
+Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. A visitor who opens the address sees the page to sign up, somebody who is signed in sees the app, and search engines are told to leave it out.
 
 ### Service workers and installed apps
 
