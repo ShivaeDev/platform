@@ -7,7 +7,7 @@ import type { Note } from "#modules/notes/model.ts";
 
 export function NotesScreen({ query }: { readonly query: LoadedQueryState<(typeof Note.Type)[], unknown> }) {
 	return (
-		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
+		<main className="computer:max-w-none mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
 			<header className="space-y-2">
 				<p className="text-muted-foreground text-sm font-medium">Your first app</p>
 				<h1 className="text-3xl font-semibold tracking-tight">Notes</h1>

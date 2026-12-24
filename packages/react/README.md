@@ -481,6 +481,41 @@ function DarkButton() {
 
 `theme` is what she chose: `"light"`, `"dark"` or `"system"`. Her choice holds in every tab. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark) shows the line in `index.html` and the CSS that belong to it.
 
+## At a computer
+
+An app made for the phone has room to spare on a computer. Give the parts that change a second look with `computer:` classes, which apply in a window of at least 1024 px with a mouse. A phone and a tablet keep the first look.
+
+```tsx
+import type { ReactNode } from "react";
+
+export function MenuAndScreen({ children, menu }: { readonly children: ReactNode; readonly menu: ReactNode }) {
+	return (
+		<div className="computer:flex">
+			<nav className="flex computer:w-56 computer:flex-col">{menu}</nav>
+			<div className="computer:min-w-0 computer:flex-1">{children}</div>
+		</div>
+	);
+}
+```
+
+When a screen shows something else there, such as an open note beside the list, ask `useComputer()`:
+
+```tsx
+import type { ReactNode } from "react";
+import { useComputer } from "@shivaedev/react/client/useComputer.ts";
+
+export function Beside({ children }: { readonly children: ReactNode }) {
+	if (!useComputer()) {
+		return null;
+	}
+	return <aside>{children}</aside>;
+}
+```
+
+It follows the window while the page is open. A page from the build starts with the phone's look and changes at once.
+
+An app on `@shivaedev/build` has the classes already. In a story, [`atComputer()`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#act) puts the person there.
+
 ## Time on screen
 
 Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:

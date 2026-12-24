@@ -1,2 +1,5 @@
 /* The classes of the account's rows and sheets. Their colors have the names that @shivaedev/admin/tailwind.css gives Tailwind. */
 @source "./src/client/account";
+
+/* A wide window with a mouse. useComputer asks the same question. */
+@custom-variant computer (@media (width >= 64rem) and (pointer: fine));

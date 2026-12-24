@@ -3,11 +3,9 @@ import { ShownPage } from "#test/ShownPage.tsx";
 
 const STYLE = `
 	@layer base { * { margin: 0; padding: 0; box-sizing: border-box; list-style: none } }
-	main, nav { padding-inline: var(--safe-left, 0px) var(--safe-right, 0px) }
-	nav { position: fixed; inset: auto 0 var(--safe-bottom, 0px) }
 `;
 
-export function pageContent(path: string) {
+export function pageContent() {
 	return `<!doctype html>${renderToStaticMarkup(
 		<html lang="en">
 			<head>
@@ -17,7 +15,7 @@ export function pageContent(path: string) {
 				<script defer src="/hydrate.js" />
 			</head>
 			<body>
-				<ShownPage path={path} />
+				<ShownPage />
 			</body>
 		</html>,
 	)}`;

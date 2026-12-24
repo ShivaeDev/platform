@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export function PageColumn({ children }: { readonly children: ReactNode }) {
+export function PageColumn({ children, width }: { readonly children: ReactNode; readonly width: string }) {
 	return (
 		<main
 			style={{
@@ -9,7 +9,7 @@ export function PageColumn({ children }: { readonly children: ReactNode }) {
 				gap: "1.25rem",
 				gridTemplateColumns: "minmax(0, 1fr)",
 				margin: "0 auto",
-				maxWidth: "28rem",
+				maxWidth: width,
 				overflowWrap: "anywhere",
 				padding: "3rem 1rem",
 				width: "100%",
