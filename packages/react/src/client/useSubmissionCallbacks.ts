@@ -46,7 +46,7 @@ export function useSubmissionCallbacks<TFields extends Fields, A, E, R, TRuntime
 				if (isFieldFailure(cause)) {
 					return Effect.failCause(cause);
 				}
-				const decision = latest().feedback.failed(cause, values, latest().choices, automatic);
+				const decision = latest().feedback.failed(cause, values, latest().choices, { field: automatic });
 				return placeOnField(decision, isName, submitter) ?? Effect.failCause(cause);
 			});
 		}
