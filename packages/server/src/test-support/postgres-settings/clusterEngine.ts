@@ -1,10 +1,10 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { ConfigProvider, Context, Effect, FileSystem, Layer, Path, Redacted } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Redacted } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
-import { appPostgres } from "@shivaedev/local-postgres/server/appPostgres.ts";
 import type { PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appDatabase } from "#appDatabase.ts";
+import { ownCluster } from "#test/postgres-settings/ownCluster.ts";
 
 export interface WrittenSetting {
 	readonly name: string;
@@ -17,11 +17,7 @@ function writtenSettings(sql: SqlClient.SqlClient) {
 
 // Each story gets its own cluster because ALTER SYSTEM changes the whole cluster and outlives any database.
 export const clusterEngine = Effect.fnUntraced(function* () {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const root = yield* fs.makeTempDirectoryScoped({ prefix: "postgres-settings-story-" });
-	const cluster = yield* appPostgres({ dataDirectory: path.join(root, "data") });
-	const databaseUrl = Redacted.make(cluster.connectionUrl);
+	const databaseUrl = Redacted.make(yield* ownCluster());
 	const sql = Context.get(yield* Layer.build(PgClient.layer({ url: databaseUrl })), SqlClient.SqlClient);
 	const state: {
 		env: Record<string, string>;

@@ -1,6 +1,6 @@
 # Apps for your own machine
 
-A tool that runs beside its user needs no sign-in, and often no database and no port.
+A tool that runs beside its user needs no sign-in, and often no database.
 
 ## Without a database
 
@@ -18,16 +18,6 @@ Without a database, `GET /health` always answers 503.
 ## Without a sign-in
 
 `policy: "loopback"` takes the place of `sessions`, also in what `web` returns to `webHost`. The app then answers this machine and nobody else, even when `HOST` tells it to listen everywhere. Other sites that are open in the browser are refused.
-
-## On a socket file
-
-`config.socketPath` of `appHost` serves the app on a Unix socket in place of a port. Give a `port` as well to have both.
-
-```ts
-config: { socketPath: "/home/me/.notes/notes.sock" },
-```
-
-Only your own user can open the file. It is removed when the app stops, and one that a crash left behind is replaced. A second start is refused while the first one runs. If the app was killed in the middle of its start, delete the `.notes.sock.starting` beside it.
 
 ## Keep its traces
 

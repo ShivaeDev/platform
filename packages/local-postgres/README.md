@@ -1,6 +1,6 @@
 # @shivaedev/local-postgres
 
-One PostgreSQL on your machine for the development and tests of all your apps, which a setup script starts without touching the data that is already there. An app that people install can also bring its own.
+One PostgreSQL on your machine for the development and tests of all your apps, which a setup script starts without touching the data that is already there.
 
 ```ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -49,39 +49,8 @@ const version = yield* sql(`${LOCAL_SERVER}/notes_dev`, "SHOW server_version");
 
 This is for setup scripts and answers with text. The app itself uses its SQL client.
 
-## Give an installed app its own PostgreSQL
-
-`appPostgres` keeps a database in a folder of the app and runs PostgreSQL for as long as the scope is open:
-
-```ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect } from "effect";
-import { appPostgres } from "@shivaedev/local-postgres/server/appPostgres.ts";
-import { hostPostgresBinaries } from "@shivaedev/local-postgres/server/hostPostgresBinaries.ts";
-import { migrateAppPostgres } from "@shivaedev/local-postgres/server/migrateAppPostgres.ts";
-
-const app = Effect.gen(function* () {
-	const postgres = yield* appPostgres({ dataDirectory: "/home/ada/.notes/postgres" });
-	yield* migrateAppPostgres(postgres, migrate(postgres.connectionUrl));
-	yield* serve(postgres.connectionUrl);
-});
-
-NodeRuntime.runMain(app.pipe(Effect.scoped, Effect.provide(hostPostgresBinaries()), Effect.provide(NodeServices.layer)));
-```
-
-`migrate` and `serve` are yours. Only programs of the same user on this machine can connect, because there is no network port.
-
-`hostPostgresBinaries()` finds the PostgreSQL that is installed on the machine. Pass it a folder if you ship one with the app.
-
-**Each start makes a backup before the migrations, and only the last five stay.** They are in `backups` inside the data folder. The backup from before a bad migration is gone after five more starts, so set `backupsToKeep` higher if people restart the app often. If the backup fails, the migrations do not run.
-
-A data folder from another major version of PostgreSQL is refused with `AppPostgresVersionMismatch` and stays as it is. Think about the upgrade before you ship a newer PostgreSQL.
-
 ## Install
 
 ```sh
 pnpm add --save-dev @shivaedev/local-postgres @effect/platform-node effect
 ```
-
-For an installed app, leave out `--save-dev`.
