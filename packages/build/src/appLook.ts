@@ -21,7 +21,7 @@ function ruleOf(rules: string, name: string): string | undefined {
 	return new RegExp(`(?:^|;)\\s*${name}:\\s*(?<value>[^;]+)`, "iu").exec(rules)?.groups?.value?.trim();
 }
 
-interface PictureFont {
+export interface PictureFont {
 	readonly data: Buffer;
 	readonly name: string;
 	readonly style: "italic" | "normal";
