@@ -1,6 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useBackClosesDialog } from "#client/useBackClosesDialog.ts";
+import { browserHistory } from "#client/browserHistory.ts";
 
 interface SheetProps {
 	readonly label: string;
@@ -71,7 +71,6 @@ const routeTree = root.addChildren([
 
 // Adding food is a sheet on the page. The sheet of one food has its own address, and closes by going back.
 export function Screens() {
-	const [router] = useState(() => createRouter({ routeTree }));
-	useBackClosesDialog(router);
+	const [router] = useState(() => createRouter({ history: browserHistory(), routeTree }));
 	return <RouterProvider router={router} />;
 }

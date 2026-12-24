@@ -7,6 +7,7 @@ import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.
 import { refuseSharedPaths } from "#client/adapters/refuseSharedPaths.ts";
 import { wrapErrorScreens } from "#client/adapters/wrapErrorScreens.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
+import { browserHistory } from "#client/browserHistory.ts";
 import { reportCrash } from "#client/crashReports.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
 import { guardBranch } from "#client/guardBranch.ts";
@@ -83,8 +84,8 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
 		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,
+		history: history ?? browserHistory(),
 		InnerWrap: ({ children }) => createElement(SessionShell, { children, connection, loadFailure, notices, queryLook, session, shell }),
-		...(history === undefined ? {} : { history }),
 		...writtenSearch(),
 		routeTree: root.addChildren([...topLevel]),
 	});

@@ -5,7 +5,6 @@ import type { AppConnection } from "#client/app.ts";
 import type { ShownPath } from "#client/focusHeading.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import { type SessionRouting, sessionRouter } from "#client/sessionRouter.ts";
-import { useBackClosesDialog } from "#client/useBackClosesDialog.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
@@ -46,7 +45,6 @@ export function RoutedApp({ connection, onShown, preload, session, shownRef, ...
 	// A load that rejects still renders the router, which loads again and shows its own failure screen instead of throwing past it.
 	const [loaded] = useState(() => (preload ? router.load().catch(() => undefined) : undefined));
 	useRouteHead(router, shownRef);
-	useBackClosesDialog(router);
 	if (loaded === undefined) {
 		return createElement(RouterProvider, { router });
 	}

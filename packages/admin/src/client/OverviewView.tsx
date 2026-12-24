@@ -57,7 +57,7 @@ function Phones({ phones }: { readonly phones: Overview["phones"] }) {
 		return null;
 	}
 	return (
-		<Panel note="starts and returns in 7 days" title="Phones">
+		<Panel note="times opened in 7 days" title="Phones">
 			<ul className="space-y-1 text-sm">
 				{phones.map(({ amount, name }) => (
 					<li className="flex min-h-8 items-center justify-between gap-4" key={name}>

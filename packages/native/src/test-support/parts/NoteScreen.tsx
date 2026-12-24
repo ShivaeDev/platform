@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { lightTap } from "#client/lightTap.ts";
-import { share } from "#client/share.ts";
+import { canShare, share } from "#client/share.ts";
 import { type StoreUpdate, storeUpdate, updateFromStore } from "#client/storeUpdate.ts";
 
 function wording(update: StoreUpdate) {
@@ -52,6 +52,9 @@ const shareNote = Atom.fn<void>()(() => share({ text: "Buy milk", url: "https://
 
 function ShareNote() {
 	const { cause, dispatch } = useAction(shareNote);
+	if (!canShare()) {
+		return null;
+	}
 	return (
 		<div>
 			<button onClick={() => dispatch()} type="button">
