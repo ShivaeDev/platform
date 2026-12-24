@@ -56,7 +56,7 @@ Run `pnpm run setup` after cloning the generated repository to install dependenc
 
 `pnpm dev` first prepares both databases through `@shivaedev/local-postgres`. Have local PostgreSQL 18 on port 55432 or Docker available; see [what the machine needs](https://github.com/ShivaeDev/platform/tree/main/packages/local-postgres#what-the-machine-needs). `pnpm test` loads `TEST_DATABASE_URL` from `.env.local`.
 
-After migrations, `pnpm db:seed` creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
+`pnpm db:seed` applies the migrations and creates local demo owner and user accounts through identity's `defineSeed`. Edit `src/server/seed.ts` to declare personas and the Effect to run as each user. Reruns reuse accounts, and non-local database URLs are refused.
 
 The app selects `story-testing` and `worth-it` from `@shivaedev/skills`. Setup syncs the installed instructions to `<app>/.agents/skills/`, and `AGENTS.md` links to those local copies. `pnpm lint` rejects edits to managed skills. After changing the skills dependency, run `pnpm skills:sync` and commit the copies and manifest.
 

@@ -49,15 +49,15 @@ appCommands({
 });
 ```
 
-| `node src/server/main.ts …` | What it does                                                                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `migrate`                   | Applies the migrations and ends.                                                                                                                  |
-| `start`                     | Runs the web server. It does not start while migrations are missing, and names them.                                                              |
-| `worker`                    | Runs the [jobs](#run-your-jobs), and waits up to five minutes for missing migrations.                                                             |
-| `setup`                     | Creates the local databases that `DATABASE_URL` and `TEST_DATABASE_URL` name.                                                                     |
-| `seed`                      | Runs your [seed](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme). Name its file: `seed: () => import("./seed.ts")`.     |
-| `admin`                     | Makes the [first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles). Name the role: `admin: Owner.name`. |
-| `auth-migration`            | Prints a [migration for the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app).                  |
+| `node src/server/main.ts …` | What it does                                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `migrate`                   | Applies the migrations and ends.                                                                                                                                         |
+| `start`                     | Runs the web server. It does not start while migrations are missing, and names them.                                                                                     |
+| `worker`                    | Runs the [jobs](#run-your-jobs), and waits up to five minutes for missing migrations.                                                                                    |
+| `setup`                     | Creates the local databases that `DATABASE_URL` and `TEST_DATABASE_URL` name.                                                                                            |
+| `seed`                      | Applies the migrations and runs your [seed](https://github.com/ShivaeDev/platform/tree/main/packages/identity#readme). Name its file: `seed: () => import("./seed.ts")`. |
+| `admin`                     | Makes the [first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles). Name the role: `admin: Owner.name`.                        |
+| `auth-migration`            | Prints a [migration for the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app).                                         |
 
 Without a command it lists those your app has. Each reads `.env.local` first, if there is one; a variable that is set already keeps its value.
 

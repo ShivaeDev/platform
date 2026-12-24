@@ -65,9 +65,13 @@ export const machine = storyKit({
 				story.tell("the developer sets another DATABASE_URL in the shell and runs pnpm db:setup");
 				return run("setup", { "DATABASE_URL": other });
 			},
-			runs: (command: "migrate" | "seed" | "setup") => {
+			runs: (command: "seed" | "setup") => {
 				story.tell(`the developer runs node main.ts ${command}`);
 				return run(command);
+			},
+			seedsElsewhere: (host: string) => {
+				story.tell(`the developer runs node main.ts seed with a DATABASE_URL on ${host}`);
+				return run("seed", { "DATABASE_URL": other.replace("127.0.0.1", host) });
 			},
 			signsIn: Effect.fn("MachineStory.signsIn")(function* (email: string, password: string) {
 				story.tell(`the web server runs, ${email} signs in, and the server receives SIGTERM`);

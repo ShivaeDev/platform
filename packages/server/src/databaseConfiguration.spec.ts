@@ -31,7 +31,7 @@ databaseSetup.it.runIf(testDatabase)(
 				[
 					"Databases ready: local_<unique> and specs_<unique>",
 					"Emptying the development database local_<unique>",
-					"local_<unique> is empty. Run pnpm migrate and then pnpm db:seed to bring the demo data back.",
+					"local_<unique> is empty. Run pnpm db:seed to bring the demo data back.",
 					"Databases ready: local_<unique> and specs_<unique>",
 				],
 			],

@@ -43,6 +43,11 @@ const migrate = Effect.fnUntraced(function* (app: AppDescription) {
 	yield* migrateApp(app);
 });
 
+const migrateAndSeed = Effect.fnUntraced(function* (app: AppDescription, seed: Effect.Effect<unknown, unknown>) {
+	const { migratedSeed } = yield* Effect.promise(() => import("#migratedSeed.ts"));
+	yield* migratedSeed(app, seed);
+});
+
 const admin = Effect.fnUntraced(function* (auth: RoleAuthDeclaration<string>, role: string) {
 	const { provisionAdmin } = yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/provisionAdmin.ts"));
 	const { email } = yield* provisionAdmin(auth, role);
@@ -65,7 +70,7 @@ const commandsOf = Effect.fnUntraced(function* (parts: AppParts) {
 		...(jobs?.runIn === "worker" ? [{ does: "Run the jobs", name: "worker", run: worker({ ...app, jobs: { ...jobs, runIn: jobs.runIn } }) }] : []),
 		{ does: "Apply the migrations", name: "migrate", run: migrate(app) },
 		{ does: "Create the local databases, with --fresh an empty one", name: "setup", run: Effect.void },
-		...(seed === undefined ? [] : [{ does: "Fill the local database", name: "seed", run: seed }]),
+		...(seed === undefined ? [] : [{ does: "Migrate and fill the local database", name: "seed", run: migrateAndSeed(app, seed) }]),
 		...(role === undefined || auth?.roles === undefined
 			? []
 			: [{ does: "Create the administrator that ADMIN_EMAIL and ADMIN_PASSWORD name", name: "admin", run: admin(auth, role) }]),
