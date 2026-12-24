@@ -14,8 +14,8 @@ function preflightedHeaders(headers: Headers) {
 		.sort((left, right) => left.localeCompare(right));
 }
 
-export async function preflightGrants(url: string, origin: string, method: string, requested: readonly string[]) {
-	const answer = await fetch(url, {
+async function preflightGrants(send: typeof fetch, url: string, origin: string, method: string, requested: readonly string[]) {
+	const answer = await send(url, {
 		headers: { "access-control-request-headers": requested.join(", "), "access-control-request-method": method, origin },
 		method: "OPTIONS",
 	});
@@ -24,13 +24,14 @@ export async function preflightGrants(url: string, origin: string, method: strin
 }
 
 // A bundled page calls the host cross-origin, so the WebView clears each request that carries a header outside the
-// CORS safelist with a preflight first, and refuses the request when the answer does not allow every such header.
-export async function webViewPreflight(preflights: ShellPreflight[], origin: string, url: string, init?: RequestInit) {
+// CORS safelist with a preflight first, and refuses the request when the answer does not allow every such header. `send` is the network
+// below the page: the page's own fetch would clear the preflight with another preflight, without end.
+export async function webViewPreflight(send: typeof fetch, preflights: ShellPreflight[], origin: string, url: string, init?: RequestInit) {
 	const requested = preflightedHeaders(new Headers(init?.headers));
 	if (requested.length === 0) {
 		return;
 	}
-	const granted = await preflightGrants(url, origin, init?.method ?? "GET", requested);
+	const granted = await preflightGrants(send, url, origin, init?.method ?? "GET", requested);
 	preflights.push({ granted, path: new URL(url).pathname, requested });
 	if (!granted) {
 		throw new TypeError(`The WebView's preflight for ${url} was refused`);

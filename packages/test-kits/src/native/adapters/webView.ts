@@ -42,7 +42,7 @@ function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, {
 	async function send(url: string, request: Request) {
 		const headers = new Headers(request.headers);
 		headers.set("origin", pageOrigin);
-		await webViewPreflight(preflights, pageOrigin, request.url, { headers, method: request.method });
+		await webViewPreflight(previous.fetch, preflights, pageOrigin, request.url, { headers, method: request.method });
 		const body = request.body === null ? null : await request.arrayBuffer();
 		const response = await previous.fetch(request.url, { body, headers, method: request.method, redirect: request.redirect, signal: request.signal });
 		const { pathname } = new URL(url);

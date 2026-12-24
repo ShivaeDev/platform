@@ -12,6 +12,7 @@ import { tabBar } from "#client/parts/tabBar.ts";
 import { startNative } from "#client/startNative.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
+import { startHost } from "#test/startHost.ts";
 import { tabbedApp } from "#test/tabbed/app.ts";
 import { ICONS_LOADED } from "#test/tabbed/iconsLoaded.ts";
 import { lengthOf } from "#test/tabbed/lengthOf.ts";
@@ -142,7 +143,7 @@ export function installed(system: PhoneSystem, { link, project, ...bar }: Given 
 			yield* standing;
 			engine.phone = yield* installedPhone({
 				app: notes.app,
-				host: notes.app.origin,
+				host: (yield* startHost(notes.app)).url,
 				link,
 				parts: [engine.tabs],
 				start: () => {

@@ -15,6 +15,7 @@ import { defineNativeApp } from "#defineNativeApp.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
 import { NoteScreen } from "#test/parts/NoteScreen.tsx";
+import { startHost } from "#test/startHost.ts";
 
 const fullApp = defineNativeApp({ ...notes.app, parts: { haptics: true, storeUpdates: true } });
 
@@ -98,7 +99,7 @@ export function installed(
 			engine.phone = yield* installedPhone({
 				app: notes.app,
 				hasShareSheet,
-				host: notes.app.origin,
+				host: (yield* startHost(notes.app)).url,
 				parts: [engine.haptics, engine.store],
 				start: () => startNative(fullApp, () => startClient(<NoteScreen />), { haptics, storeUpdates }),
 				system,
