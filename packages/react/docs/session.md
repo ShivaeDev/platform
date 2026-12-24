@@ -64,11 +64,34 @@ function SignIn() {
 
 A wrong password shows as a notice. The identity guide lists [the other account pages and the codes of the refusals](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
 
+## The account page
+
+Two ready parts go on a page of your own for signed-in people:
+
+```tsx
+import { AccountSection } from "@shivaedev/react/client/AccountSection.ts";
+import { DataSection } from "@shivaedev/react/client/DataSection.ts";
+
+export function AccountScreen() {
+	return (
+		<main>
+			<h1>Your account</h1>
+			<AccountSection />
+			<DataSection>Your account and all your notes are removed for good. This cannot be undone.</DataSection>
+		</main>
+	);
+}
+```
+
+`AccountSection` changes her name, her email address and her password, and sends the confirmation mail again while the address is not confirmed. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
+
+They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of `changeName`, `changeEmail`, `changePassword` and `sendConfirmation` does not show its row. Somebody without a password, who signs in with GitHub or came as a guest, sees the name and the download.
+
 ## Sign out
 
 Use `useSignOut()` from `@shivaedev/react/client/adapters/useSignOut.ts` and not `useAction`. She lands on the home page, and the next sign-in does not take somebody else to the page that she left.
 
-A request that ends the session in another way, such as deleting the account, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
+A request that ends the session in another way, such as a deletion on a page of your own, goes through `useLeaveSession()` from the same file. `leaving` can also say goodbye on the page where she lands:
 
 ```tsx
 const account = useClient(Account);

@@ -21,6 +21,7 @@ import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOp
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
 import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
+import { copyRoute } from "#server/better-auth/copyRoute.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
@@ -112,7 +113,13 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		nativeOrigins,
 		origin,
 	};
-	return { admitsUser, auth, revokeUnadmitted: revoke, routes: authRoutes, sessions };
+	return {
+		admitsUser,
+		auth,
+		revokeUnadmitted: revoke,
+		routes: Layer.merge(authRoutes, copyRoute(declaration, yield* SqlClient.SqlClient)),
+		sessions,
+	};
 });
 
 type Mounted<TOptions extends BetterAuthOptions, E, R> = ReturnType<typeof mountAuth<TOptions, E, R>>;

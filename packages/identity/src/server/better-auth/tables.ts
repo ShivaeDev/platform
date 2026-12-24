@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { getAuthTables } from "better-auth/db";
 
-export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "session" | "plugins">;
+export type AuthTableOptions = Pick<BetterAuthOptions, "user" | "account" | "session" | "verification" | "plugins">;
 
 // The app may give Better Auth's tables and columns names of its own.
 export function authTable(options: Omit<BetterAuthOptions, "database">, model: string) {
@@ -17,9 +17,11 @@ export function tables(options: AuthTableOptions = {}) {
 	const account = authTable(options, "account");
 	const session = authTable(options, "session");
 	const user = authTable(options, "user");
+	const verification = authTable(options, "verification");
 	return {
 		account: {
 			accountId: account.column("accountId"),
+			password: account.column("password"),
 			providerId: account.column("providerId"),
 			table: account.table,
 			userId: account.column("userId"),
@@ -36,12 +38,21 @@ export function tables(options: AuthTableOptions = {}) {
 			// Better Auth's username plugin adds displayUsername and username; without it the user table has neither.
 			displayUsername: user.has("displayUsername") ? user.column("displayUsername") : undefined,
 			email: user.column("email"),
+			emailVerified: user.column("emailVerified"),
 			isAnonymous: user.has("isAnonymous") ? user.column("isAnonymous") : undefined,
 			name: user.column("name"),
 			role: user.column("role"),
 			table: user.table,
 			updatedAt: user.column("updatedAt"),
 			username: user.has("username") ? user.column("username") : undefined,
+		},
+		verification: {
+			createdAt: verification.column("createdAt"),
+			expiresAt: verification.column("expiresAt"),
+			identifier: verification.column("identifier"),
+			table: verification.table,
+			updatedAt: verification.column("updatedAt"),
+			value: verification.column("value"),
 		},
 	};
 }
