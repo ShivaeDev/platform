@@ -17,6 +17,7 @@ use the tools of Notes as you
 read your notes
 add and remove notes
 stay connected without asking you again
+What it reads goes to whoever runs the program.
 Allow only if you started this yourself just now.
 Not nowAllow`;
 
@@ -63,7 +64,9 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 		[
 			"what it can do",
 			() => opens(),
-			expect.stringContaining("It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nAllow only"),
+			expect.stringContaining(
+				"It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nWhat it reads goes to whoever runs the program.\nAllow only",
+			),
 		],
 		["her answer", () => presses("Not now"), DONE],
 		["the program", () => toolsOfProgram(), "access_denied"],

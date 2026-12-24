@@ -45,6 +45,7 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 				</Fact>
 			</dl>
 			<ConsentPowers app={app} can={can} staysConnected={staysConnected} />
+			<p style={{ margin: 0 }}>What it reads goes to whoever runs the program.</p>
 			<Refusal cause={answer.cause} />
 			<p style={{ margin: 0 }}>Allow only if you started this yourself just now.</p>
 			<div style={{ display: "flex", gap: "0.75rem" }}>
