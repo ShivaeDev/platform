@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.2 - 2026-12-24
+
+### Changed
+
+- The `seed` command applies the missing migrations before it fills the local database, so `pnpm db:seed` works right after a pull. A database on another machine is refused before anything connects to it.
+
 ## 0.75.1 - 2026-12-24
 
 ### Changed

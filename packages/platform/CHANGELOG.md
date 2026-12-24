@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.93.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/admin` from 0.50.1 to 0.50.2.
+- Update `@shivaedev/calendar` from 0.2.1 to 0.2.2.
+- Update `@shivaedev/contract` from 0.79.0 to 0.79.1.
+- Update `@shivaedev/discord` from 0.11.2 to 0.11.3.
+- Update `@shivaedev/email` from 0.17.2 to 0.17.3.
+- Update `@shivaedev/errors` from 0.25.0 to 0.25.1.
+- Update `@shivaedev/feedback` from 0.2.2 to 0.2.3.
+- Update `@shivaedev/form` from 0.27.1 to 0.28.0.
+- Update `@shivaedev/github` from 0.32.2 to 0.32.3.
+- Update `@shivaedev/http` from 0.22.1 to 0.22.2.
+- Update `@shivaedev/identity` from 0.71.1 to 0.71.2.
+- Update `@shivaedev/jobs` from 0.62.8 to 0.62.9.
+- Update `@shivaedev/mcp` from 0.22.0 to 0.22.1.
+- Update `@shivaedev/native` from 0.17.0 to 0.18.0.
+- Update `@shivaedev/photos` from 0.1.0 to 0.1.1.
+- Update `@shivaedev/push` from 0.3.0 to 0.4.0.
+- Update `@shivaedev/rate-limit` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/react` from 0.93.0 to 0.93.1.
+- Update `@shivaedev/server` from 0.75.1 to 0.75.2.
+- Update `@shivaedev/sql` from 0.72.0 to 0.72.1.
+- Update `@shivaedev/webhooks` from 0.17.9 to 0.17.10.
+
+### Breaking
+
+- `@shivaedev/form`: `useDirty` is gone. Write `useAtomValue(form.dirty)` with `useAtomValue` from `@effect/atom-react`.
+- `@shivaedev/form`: `emptyAsNull` is gone. An app that uses it copies the function into its own code:
+
+  ```ts
+  export function emptyAsNull<TSchema extends Schema.Constraint & Schema.Top>(inner: TSchema) {
+  	return Schema.Union([Schema.Literal(""), inner]).pipe(
+  		Schema.decodeTo(Schema.NullOr(Schema.toType(inner)), {
+  			decode: SchemaGetter.transform((value) => (value === "" ? null : value)),
+  			encode: SchemaGetter.transform((value) => (value === null ? "" : value)),
+  		}),
+  	);
+  }
+  ```
+- `@shivaedev/push`: `Push.send` no longer fails with `PushTooLarge`, and `@shivaedev/push/server/PushTooLarge.ts` is gone. A text that is too long arrives shortened with "…". Remove what handled the failure, such as `failures: { PushTooLarge: "message" }` in a screen.
+- `@shivaedev/form`: A field no longer shows a message because somebody left it. It shows one once they have changed it or pressed the button. `onBlur` is gone from `useField` and `useFieldAt`, and `blur` from the form. Delete every `onBlur={field.onBlur}` and the `onBlur` in the props of your own fields; the typecheck names them.
+
 ## 0.92.0 - 2026-12-24
 
 ### Added
