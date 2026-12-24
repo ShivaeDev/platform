@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.73.0 - 2026-12-24
+
+### Added
+
+- An app with guests erases them and all they own a day after they came.
+
 ## 0.72.1 - 2026-12-24
 
 ### Changed
