@@ -6,6 +6,7 @@ import { useCallback, useContext, useEffect } from "react";
 import { type Decoded, FieldFailure, type Fields, Invalid } from "@shivaedev/form/shape.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
+import { useKeptFocus } from "#client/useKeptFocus.ts";
 import { useRecheckOnUnauthorized } from "#client/useRecheckOnUnauthorized.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";
 import type { Submission } from "#submission.ts";
@@ -31,6 +32,7 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 	const result: AsyncResult.AsyncResult<A, E | TRuntimeError | FieldFailure | Invalid> = useAtomValue(form?.submit ?? idle);
 	const dirty = useAtomValue(form?.dirty ?? clean);
 	useRecheckOnUnauthorized(result);
+	const keepFocus = useKeptFocus(result);
 	// It runs after the form has taken the answer, so a screen that closes here leaves no draft of what is saved.
 	useEffect(
 		() =>
@@ -62,9 +64,10 @@ export function useSaveState<TFields extends Fields, A, E, TRuntimeError>(
 			if (form === undefined || registry.get(form.submit).waiting) {
 				return;
 			}
+			keepFocus();
 			registry.set(form.submit, undefined);
 		},
-		[form, registry],
+		[form, keepFocus, registry],
 	);
 	const revert = useCallback(() => form?.revert(), [form]);
 	const failure = Option.filter(
