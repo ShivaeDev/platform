@@ -57,6 +57,8 @@ const domEnvironment: Environment = {
 			await win.happyDOM.abort();
 			win.happyDOM.setURL(url);
 			win.happyDOM.setViewport({ height: size.height, width: size.width });
+			// A size that a story assigned hides the viewport until it is null again.
+			Object.assign(win, { innerHeight: null, innerWidth: null });
 			win.document.open();
 			win.document.close();
 			new WindowBrowserContext(win).getBrowserContext()?.cookieContainer.clearCookies();
