@@ -22,12 +22,8 @@ export function PasswordSheet({ change, onClose }: PasswordSheetProps) {
 	});
 	const currentPassword = useField(attempt.form, "currentPassword");
 	const newPassword = useField(attempt.form, "newPassword");
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description="Changing your password signs you out on your other devices." onClose={handleClose} title="Change password">
+		<Sheet description="Changing your password signs you out on your other devices." onClose={onClose} title="Change password">
 			<SheetForm attempt={attempt} label="Change password" savingLabel="Changing…">
 				<SheetField autoComplete="current-password" field={currentPassword} label="Current password" type="password" />
 				<SheetField autoComplete="new-password" field={newPassword} label="New password" type="password" />

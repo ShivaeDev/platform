@@ -26,8 +26,8 @@ function notice(root: string, copies: readonly WorkingCopy[]): string {
 	const [only] = copies;
 	const intro =
 		copies.length === 1 && only !== undefined
-			? `${only.path} changed after staging; Biome checks its staged content in place, then the working copy is put back. If the hook stops first, run this in ${root}:`
-			: `${copies.length} files changed after staging; Biome checks their staged content in place, then the working copies are put back. If the hook stops first, run these in ${root}:`;
+			? `${only.path} changed after staging; the hook checks its staged content in place, then the working copy is put back. If the hook stops first, run this in ${root}:`
+			: `${copies.length} files changed after staging; the hook checks their staged content in place, then the working copies are put back. If the hook stops first, run these in ${root}:`;
 	return [`quality: ${intro}`, ...copies.map((copy) => `  ${recovery(copy)}`)].join("\n");
 }
 
@@ -87,7 +87,7 @@ const restore = Effect.fn("Hooks.restore")(function* (root: string, copies: read
 	});
 });
 
-// Biome reports no diagnostics for content piped to its stdin, so a file edited again after staging shows Biome its staged content
+// Biome reports no diagnostics for content piped to its stdin, so a file edited again after staging shows its staged content
 // on disk until the check ends.
 export const withStagedContent = Effect.fn("Hooks.withStagedContent")(function* <TValue, TError, TRequirements>(
 	root: string,

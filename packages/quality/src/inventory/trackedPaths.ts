@@ -22,6 +22,10 @@ export const ignoredTrackedPaths = Effect.fn("Inventory.ignoredTrackedPaths")(fu
 	return (yield* listedPaths(directory, ["--cached", "--ignored", "--exclude-standard"])) ?? [];
 });
 
+export const trackedPaths = Effect.fn("Inventory.trackedPaths")(function* (directory: string) {
+	return (yield* listedPaths(directory, ["--cached"])) ?? [];
+});
+
 export const ignoredPaths = Effect.fn("Inventory.ignoredPaths")(function* (directory: string) {
 	const { resolve } = yield* Path.Path;
 

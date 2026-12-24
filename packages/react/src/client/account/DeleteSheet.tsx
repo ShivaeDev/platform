@@ -23,16 +23,12 @@ export function DeleteSheet({ children, onClose }: { readonly children: ReactNod
 		{ fields: DeletionFields, initialValues: { password: Redacted.make("") }, onSuccess: useSessionRecheck(), silent: true },
 	);
 	const password = useField(attempt.form, "password");
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description={children} onClose={handleClose} title="Delete your account">
+		<Sheet description={children} onClose={onClose} title="Delete your account">
 			<SheetForm attempt={attempt} label="Delete for good" look="destructive" savingLabel="Deleting…">
 				<SheetField autoComplete="current-password" field={password} label="Password" type="password" />
 			</SheetForm>
-			<button className="mt-2 min-h-11 w-full cursor-pointer rounded-md px-4 font-medium" onClick={handleClose} type="button">
+			<button className="mt-2 min-h-11 w-full cursor-pointer rounded-md px-4 font-medium" onClick={onClose} type="button">
 				Keep my account
 			</button>
 		</Sheet>

@@ -3,9 +3,9 @@ import { Effect, FileSystem } from "effect";
 import type { SetupFailure } from "#failure.ts";
 import { FilesystemFailure, orWhenAbsent, readRequiredText } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
+import { isSource } from "#inventory/isSource.ts";
 import { linesOf } from "#inventory/linesOf.ts";
-import { type OwnedPaths, ownedPaths } from "#inventory/ownedPaths.ts";
-import { SOURCE_EXTENSIONS } from "#inventory/sourceExtensions.ts";
+import { type OwnedPaths, ownedPaths, withoutOwned } from "#inventory/ownedPaths.ts";
 import { walk } from "#inventory/walk.ts";
 import { manifestsIn } from "#manifests/sorted.ts";
 import type { RuleServices, SourceFile } from "#rule.ts";
@@ -51,19 +51,15 @@ export const collectInventory = Effect.fn("Inventory.collectInventory")(function
 ): Effect.fn.Return<Inventory, FilesystemFailure | SetupFailure, RuleServices> {
 	const paths = yield* walk(root);
 	const owned = yield* ownedPaths(root, paths);
-	const tools = new Set(owned.tools);
 	const zones = yield* Effect.forEach(sourceZones, (zone) => zoneFiles(root, zone, paths), { concurrency: READ_CONCURRENCY });
 	const relativePaths = zones.flat().map((absolute) => posix(relative(root, absolute)));
-	const files = [...new Set(relativePaths)]
-		.filter((path) => !tools.has(path))
-		.filter((path) => !owned.copies.some((copy) => path === copy || path.startsWith(`${copy}/`)))
-		.sort((left, right) => {
-			if (left === right) {
-				return 0;
-			}
-			return left < right ? -1 : 1;
-		});
-	const sourcePaths = files.filter((path) => SOURCE_EXTENSIONS.some((extension) => path.endsWith(extension)));
+	const files = withoutOwned(owned, [...new Set(relativePaths)]).toSorted((left, right) => {
+		if (left === right) {
+			return 0;
+		}
+		return left < right ? -1 : 1;
+	});
+	const sourcePaths = files.filter(isSource);
 	const sources = yield* Effect.forEach(sourcePaths, (path) => readSource(root, path), { concurrency: READ_CONCURRENCY });
 	return { files, manifestFiles: yield* manifestsIn(root, paths), owned, sources };
 });

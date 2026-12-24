@@ -88,7 +88,7 @@ Then the scripts in `package.json`:
 
 `quality ci` checks the peer dependencies and runs `lint`, `typecheck`, `build` and `test`. It runs all of them even when one fails, so one run shows everything. With `--coverage` it also writes `coverage/lcov.info` and `coverage/junit.xml`; keep `coverage/` out of Git.
 
-`quality setup` installs a pre-commit hook. The hook checks only the staged files, and only with Biome, so a commit takes seconds. It does not replace `quality ci`.
+`quality setup` installs a pre-commit hook. The hook checks only the staged files, with Biome and the comment rules, so a commit takes about a second. It does not replace `quality ci`.
 
 An app on Platform sets up Vitest through [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme). Any other repository uses [`testProjects`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md).
 
@@ -130,7 +130,7 @@ export default defineConfig({
 });
 ```
 
-If a rule allows this, its finding ends with the entry to copy. The rules for Effect code, suppressions and several others do not. An entry that no longer matches a finding fails the lint, so exceptions do not outlive their reason.
+If a rule allows this, the entry to copy stands below its findings. The rules for Effect code, suppressions and several others do not. An entry that no longer matches a finding fails the lint, so exceptions do not outlive their reason.
 
 Findings of Biome work the same way, with the id that the report prints, such as `biome/lint/security/noDangerouslySetInnerHtml`. Do not turn a rule off in `biome.json`; Quality reports that. To keep Biome out of a folder, such as a logo you may not alter:
 

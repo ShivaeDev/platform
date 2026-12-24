@@ -26,12 +26,8 @@ export function NameSheet({ change, name, onClose }: NameSheetProps) {
 		silent: true,
 	});
 	const field = useField(attempt.form, "name");
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet onClose={handleClose} title="Change name">
+		<Sheet onClose={onClose} title="Change name">
 			<SheetForm attempt={attempt} label="Save name" savingLabel="Saving…">
 				<SheetField autoComplete="name" field={field} label="Name" type="text" />
 			</SheetForm>

@@ -45,7 +45,7 @@ export const sessionSweep = storyKit({
 				{ auth: withoutRoles, database: {}, jobs: { runIn: "web" }, modules: ownSessionsPage, replacements },
 				Effect.succeed({ sessions }),
 			);
-			yield* Layer.build(Layer.provide(signInHasRoles ? host : plain, settings));
+			yield* signInHasRoles ? Layer.build(Layer.provide(host, settings)) : Layer.build(Layer.provide(plain, settings));
 		}),
 	},
 	around: withIsolatedDatabase,

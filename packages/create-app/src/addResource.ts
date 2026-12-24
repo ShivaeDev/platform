@@ -1,4 +1,5 @@
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { MIGRATION_FILE_PATTERN, MIGRATIONS_FOLDER } from "@shivaedev/sql/migration.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation } from "#generation.ts";
@@ -14,6 +15,14 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 		return yield* new CreateAppError({ message: `Run create-app resource from a generated app (${GENERATION_FILE} is missing).` });
 	}
 	const app = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Generation))(yield* fs.readFileString(path.join(root, GENERATION_FILE)));
+	if (app.version !== version) {
+		// Only the release that made the app writes files that its packages can compile.
+		const { exitCode } = yield* runCommand("pnpm", ["dlx", `@shivaedev/create-app@${app.version}`, "resource", name], { cwd: root, inherit: true });
+		if (exitCode !== 0) {
+			return yield* new CreateAppError({ message: `create-app ${app.version}, which this app is from, could not add ${name}.` });
+		}
+		return;
+	}
 	const files = yield* fs.readDirectory(path.join(root, "src"), { recursive: true });
 	const ids = files
 		.filter((file) => path.basename(path.dirname(file)) === MIGRATIONS_FOLDER && MIGRATION_FILE_PATTERN.test(path.basename(file)))
@@ -36,9 +45,4 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 	yield* Console.log(
 		`Added ${name}.\n\nNext steps:\n  pnpm format\n  pnpm generate\n  pnpm migrate\n  pnpm test src/modules/${name}/server/lifecycle.spec.ts src/modules/${name}/client/list.dom.spec.ts`,
 	);
-	if (app.version !== version) {
-		yield* Console.log(
-			`\nThis app is from create-app ${app.version}, these files are for ${version}. If they do not compile, run pnpm dlx @shivaedev/create-app@latest update.`,
-		);
-	}
 });

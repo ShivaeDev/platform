@@ -96,6 +96,8 @@ export function personVerbs(world: World, person: Person) {
 		look: () => Effect.sync(pageLook),
 		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
+		movesAwayFrom: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.blur())),
+		movesTo: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.focus())),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),
@@ -132,7 +134,7 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
 		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
-		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
+		picks: (label: string, words: string) => acts((driver) => driver.select({ label }, words)),
 		presses: (name: string) =>
 			Effect.andThen(
 				acts((driver) => driver.click({ name, role: "button" })),

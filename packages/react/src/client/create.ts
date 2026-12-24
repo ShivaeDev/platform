@@ -4,6 +4,7 @@ import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@shivaedev/form/shape.ts";
 import { formFields } from "#client/adapters/formFields.ts";
 import { typedCreate } from "#client/adapters/operationHooks.ts";
+import { useTextUntilLeft } from "#client/adapters/useTextUntilLeft.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
 import { draftKey } from "#client/draftKey.ts";
 import type { FailureChoices, FormFailuresOption } from "#client/failures.ts";
@@ -15,6 +16,8 @@ import type { NoticeFeedback } from "#noticeTypes.ts";
 import { submission } from "#submission.ts";
 export interface CreateOptions<TFields extends Fields, TCreated, R> {
 	readonly initialValues: Encoded<TFields>;
+	// Her unsaved text stays when she leaves the form, and is there again when she comes back.
+	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TCreated, Services<TFields, R>>;
 	readonly onSuccess?: ((created: TCreated, values: Decoded<TFields>) => void) | undefined;
 }
@@ -71,6 +74,7 @@ const useLooseCreate: LooseCreate = (operation, options) => {
 		},
 		[entry],
 	);
+	useTextUntilLeft({ about: entry.start, form: current.form, keepText: options.keepText });
 	return { ...useSaveState(current, options.onSuccess, settled), created, form: current.form };
 };
 export const useCreate = typedCreate(useLooseCreate);

@@ -11,7 +11,7 @@ export const preCommitHook = Effect.fn("Hooks.preCommitHook")(function* (cwd: st
 	const config = yield* loadConfig(cwd, path);
 	yield* installedDependencies(config.root);
 	if (!(yield* stagedCheck(config))) {
-		yield* Console.error(`quality: pre-commit failed: Biome on the staged files.\n${COMMIT_AGAIN}`);
+		yield* Console.error(`quality: pre-commit failed: the staged files have findings.\n${COMMIT_AGAIN}`);
 		return yield* new GateFailed();
 	}
 });

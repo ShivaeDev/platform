@@ -31,6 +31,7 @@ export function noticeEntry(
 	remove: (id: number) => void,
 	action: NoticeAction | undefined,
 	kind: NoticeKind,
+	pointedAt: () => boolean,
 ): NoticeEntry {
 	let active = true;
 	function answering() {
@@ -64,7 +65,11 @@ export function noticeEntry(
 		expiresIn === undefined
 			? undefined
 			: clock
-					.atom((get) => (action && get(action.atom).waiting ? Effect.never : Effect.andThen(Effect.sleep(expiresIn), Effect.sync(dismiss))))
+					.atom((get) =>
+						action && get(action.atom).waiting
+							? Effect.never
+							: Effect.sleep(expiresIn).pipe(Effect.repeat({ while: pointedAt }), Effect.andThen(Effect.sync(dismiss))),
+					)
 					.pipe(Atom.setIdleTTL(0));
 	const resource = Atom.make((get) => {
 		if (action) {

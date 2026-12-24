@@ -38,12 +38,8 @@ export function EmailSheet({ change, email, onClose, onSent, verified }: EmailSh
 	const newEmail = useField(attempt.form, "newEmail");
 	const password = useField(attempt.form, "password");
 	const { description, label } = wordsFor(email, verified);
-	function handleClose() {
-		attempt.revert();
-		onClose();
-	}
 	return (
-		<Sheet description={description} onClose={handleClose} title="Change email">
+		<Sheet description={description} onClose={onClose} title="Change email">
 			<SheetForm attempt={attempt} label={label} savingLabel="Sending…">
 				<SheetField autoComplete="email" field={newEmail} label="New email" type="email" />
 				<SheetField autoComplete="current-password" field={password} label="Current password" type="password" />

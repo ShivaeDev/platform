@@ -22,7 +22,7 @@ export function SheetField({ field, label, ...input }: SheetFieldProps) {
 				{...input}
 				aria-describedby={field.error === undefined ? undefined : errorId}
 				aria-invalid={field.error !== undefined}
-				className="border-input bg-background aria-invalid:border-destructive min-h-11 w-full min-w-0 rounded-md border px-3 text-base"
+				className="bg-background aria-invalid:border-destructive min-h-11 w-full min-w-0 rounded-md border px-3 text-base"
 				id={id}
 				onBlur={field.onBlur}
 				onChange={(event) => field.onChange(event.target.value)}

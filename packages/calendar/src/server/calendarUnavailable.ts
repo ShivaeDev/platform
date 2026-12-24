@@ -1,5 +1,5 @@
 import type { ApiClientFailure } from "@shivaedev/http/apiClient.ts";
-import { CalendarUnavailable } from "#server/failures.ts";
+import { CalendarUnavailable } from "#failures.ts";
 
 export function calendarUnavailable({ reason, status }: ApiClientFailure<unknown>, explanation: string | undefined) {
 	const answer = status === undefined ? reason : `${status}`;
