@@ -48,7 +48,7 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
 With `auth` and `jobs` in the description, the framework erases every hour the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). An app without jobs runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself.
 
-Guests get no mail, and the admin area leaves them out: its people, its sessions, its new people and what is used. A number that you [count yourself](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) includes them, so `countUsage("Demos started", 1)` in `prepareGuest` tells you how many came.
+A guest cannot [connect a program](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app) such as Claude: the page says that this needs an account of their own, and the server refuses it. Guests get no mail, and the admin area leaves them out: its people, its sessions, its new people and what is used. A number that you [count yourself](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) includes them, so `countUsage("Demos started", 1)` in `prepareGuest` tells you how many came.
 
 ## Give the guest somebody to meet
 

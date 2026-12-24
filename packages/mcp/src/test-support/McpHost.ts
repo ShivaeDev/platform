@@ -6,6 +6,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
 import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -52,8 +53,15 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		logger: { disabled: true },
 		plugins: [admin(), tokens, mcpProvider({ resource })],
 	};
+	const declared = defineAuth({
+		defaultRole: "user",
+		guests: { name: "Guest", role: "user" },
+		nativeOrigins: ["https://app.phone.test"],
+		options,
+		roles: Roles,
+	});
 	const database = yield* betterAuthDatabase();
-	yield* Effect.promise(async () => (await getMigrations({ ...options, database })).runMigrations());
+	yield* Effect.promise(async () => (await getMigrations({ ...declared.options, database })).runMigrations());
 	yield* rateLimitWindows.apply;
 	const accounts = Config.flatMap(Config.succeed(undefined), () =>
 		state.outage === "the list of admitted accounts cannot be read"
@@ -67,10 +75,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			? sql`alter table jwks rename to jwks_away`
 			: sql`alter table if exists jwks_away rename to jwks`;
 	});
-	const mounted = yield* betterAuthMount(
-		{ defaultRole: "user", nativeOrigins: ["https://app.phone.test"], options, roles: Roles },
-		{ origin: { allow: [], missing: "allow", sameOrigin: true }, signIn: { accounts } },
-	).pipe(
+	const mounted = yield* betterAuthMount(declared, { origin: { allow: [], missing: "allow", sameOrigin: true }, signIn: { accounts } }).pipe(
 		Effect.provide(
 			ConfigProvider.layer(
 				ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters", "NODE_ENV": "development" } }),
@@ -110,6 +115,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			email: `${name.toLowerCase()}@app.test`,
 			emailVerified: true,
 			id: name,
+			isAnonymous: name === "Gwen",
 			name,
 			role: TEAM[name],
 			updatedAt: now,
@@ -131,7 +137,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		resetTokens,
 		resource,
 		state,
-		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob") }),
+		team: yield* Effect.all({ Ada: join("Ada"), Alice: join("Alice"), Bob: join("Bob"), Gwen: join("Gwen") }),
 	};
 });
 

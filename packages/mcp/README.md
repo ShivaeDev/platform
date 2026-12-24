@@ -92,7 +92,7 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
    export const appModules = [...modules, consentPage({ app: "Notes" })] as const;
    ```
 
-   After the sign-in it asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow.
+   After the sign-in it asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow. [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) reads that connecting a program needs an account of their own, and the server refuses their consent.
 
    Your sign-in page needs nothing for this when it uses [`accountClient`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). **Leave `oauthProviderClient()` out of your auth client.** It also sends a request that has expired, and then the right password is refused.
 

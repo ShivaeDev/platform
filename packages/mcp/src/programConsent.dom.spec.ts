@@ -61,6 +61,18 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 });
 
 consentStory.it(
+	"Gwen, who tries the app as a guest, reads that a program needs an account of her own, and the server refuses her consent without the page too",
+	[],
+	function* ({ allowsWithoutPage, asks, opens }) {
+		yield* asks({ name: "Claude" }, "Gwen");
+		yield* outcomes([
+			["the page", () => opens(), "You are here as a guest\nConnecting a program needs an account of your own."],
+			["without the page", () => allowsWithoutPage(), expect.stringMatching(/^403 .*"guest_needs_account"/u)],
+		]);
+	},
+);
+
+consentStory.it(
 	"a request that somebody changed, that is missing or that has expired leaves Ada nothing to allow, and a program on her computer is shown by its scheme",
 	[],
 	function* ({ asks, opens, passes, presses }) {
