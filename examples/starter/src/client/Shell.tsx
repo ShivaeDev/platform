@@ -1,5 +1,6 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { Children, type ReactElement, type ReactNode } from "react";
+import { cn } from "cn";
+import { Children, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { MainMenu } from "#client/MainMenu.tsx";
 import { ThemeToggle } from "#client/ThemeToggle.tsx";
 import { useSignedIn } from "#client/useSignedIn.ts";
@@ -10,9 +11,13 @@ declare module "@tanstack/react-router" {
 	}
 }
 
+const AT_THE_LEFT =
+	"computer:fixed computer:inset-y-0 computer:left-0 computer:w-56 computer:flex-col computer:flex-nowrap computer:items-stretch computer:overflow-y-auto computer:border-r computer:px-3 computer:pb-4";
+
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
 	const pending = useRouterState({ select: (state) => state.isLoading });
 	const router = useRouter();
+	const signedIn = useSignedIn();
 	const fullScreen = useRouterState({
 		select: (state) =>
 			// The first load shows no match until it finishes, so the shell reads the routes that location will show.
@@ -24,28 +29,33 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	const links = Children.toArray(modules.map((module) => module.menu));
 	const overlays = Children.toArray(modules.map((module) => module.overlays));
 	const footer = Children.toArray(modules.map((module) => Children.toArray(module.footer)));
+	const menu = signedIn && !fullScreen;
+	// The admin area brings a menu of its own.
+	const inAdmin = useRouterState({ select: ({ location }) => `${location.pathname}/`.startsWith("/admin/") });
+	const stands = menu && !inAdmin;
 	return (
 		<>
-			<div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 sm:px-6">
-				<Menu fullScreen={fullScreen} links={links} />
-				<div className="ml-auto">
+			<div className={cn("mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 sm:px-6", stands && AT_THE_LEFT)}>
+				<Menu links={links} shown={menu} stands={stands} />
+				<div className="computer:mt-auto ml-auto">
 					<ThemeToggle />
 				</div>
 			</div>
-			<Loading pending={pending} />
-			{children}
-			{overlays}
-			<Footer footer={footer} fullScreen={fullScreen} />
+			<div className={cn(stands && "computer:pl-56")}>
+				<Loading pending={pending} />
+				{children}
+				{overlays}
+				<Footer footer={footer} fullScreen={fullScreen} />
+			</div>
 		</>
 	);
 }
 
-function Menu({ fullScreen, links }: { readonly fullScreen: boolean; readonly links: readonly ReactNode[] }) {
-	const signedIn = useSignedIn();
-	if (fullScreen || !signedIn) {
+function Menu({ shown, ...menu }: ComponentProps<typeof MainMenu> & { readonly shown: boolean }) {
+	if (!shown) {
 		return null;
 	}
-	return <MainMenu links={links} />;
+	return <MainMenu {...menu} />;
 }
 
 function Loading({ pending }: { readonly pending: boolean }) {
