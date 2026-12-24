@@ -12,6 +12,7 @@ export function queryRuntime(query: Atom.Atom<unknown>): Atom.AtomRuntime<unknow
 	return runtimes.get(query);
 }
 
+const unreachable = Predicate.isTagged("RpcClientError");
 const gone = Predicate.or(Predicate.isTagged("QueryReadDenied"), Predicate.isTagged("NotFound"));
 
 export function retainQuery<A, E>(
@@ -48,7 +49,10 @@ export function retainQuery<A, E>(
 				get.set(snapshot, Option.some(result));
 			}
 			persist(result);
-			const kept = AsyncResult.isInitial(result) ? Option.flatten(readHeld(get, snapshot)) : Option.none<AsyncResult.Success<A, E>>();
+			// A query that starts while the connection is down fails before it has shown anything.
+			const unanswered =
+				AsyncResult.isInitial(result) || (AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), unreachable));
+			const kept = unanswered ? Option.flatten(readHeld(get, snapshot)) : Option.none<AsyncResult.Success<A, E>>();
 			return Option.match(kept, { onNone: () => result, onSome: AsyncResult.waiting });
 		}
 		const context = new Proxy(get, {

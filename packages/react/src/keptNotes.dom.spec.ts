@@ -71,6 +71,23 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"an app she opens again without signal shows the notes it kept, also one she goes to later, and once she is back online what changed meanwhile",
+	[appStores, opens("alice", "/notes/1")],
+	function* ({ alice, alicesPhone }) {
+		yield* alice.follows("All notes");
+		yield* alice.losesTheConnection();
+		yield* alice.reloads();
+		expect(yield* alice.list()).toStrictEqual(["Buy milk in Home", "Call mum in Home"]);
+		yield* alice.follows("Buy milk");
+		expect(yield* alice.page()).toBe("Buy milk");
+
+		yield* alicesPhone.saves(1, { title: "Buy oat milk" });
+		yield* alice.getsBackOnline();
+		expect(yield* alice.page()).toBe("Buy oat milk");
+	},
+);
+
 notesApp.it("what she sees is on her device a second later, and signing out takes it away", [appStores, opens("alice", "/")], function* ({ alice }) {
 	yield* alice.waits("1 second");
 	expect(yield* alice.notesOnTheDevice()).toStrictEqual({ alice: ["Buy milk", "Call mum"] });
