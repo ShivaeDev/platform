@@ -14,15 +14,16 @@ import type { NoticeDescriptor } from "#noticeTypes.ts";
 const nothing = { _tag: "silent" } as const;
 
 // An operation's owner presents each settled invocation once, so a failure reaches the screen or the failure host once however many
-// components read the same result. Its later success means the problem is solved, so the failure notices it published go.
+// components read the same result. A later try that succeeds means the problem is solved, so the failure notices from before it go.
+// Those of a press that ran beside it stay, because that one is still not done.
 export function useFeedback<R, E>(runtime: Atom.AtomRuntime<R, E> | undefined) {
 	const store = useContext(NoticeContext);
 	const host = useContext(FailureHostContext);
 	return useMemo(() => {
-		const published: (() => void)[] = [];
+		const published = new Set<() => void>();
 		function track(dismiss: (() => void) | undefined) {
 			if (dismiss) {
-				published.push(dismiss);
+				published.add(dismiss);
 			}
 		}
 		function crashed(cause: Cause.Cause<unknown>, { silent }: FailureChoices) {
@@ -55,8 +56,10 @@ export function useFeedback<R, E>(runtime: Atom.AtomRuntime<R, E> | undefined) {
 				}
 				return decision;
 			},
-			succeeded: (descriptor: NoticeDescriptor<R> | undefined) => {
-				for (const dismiss of published.splice(0)) {
+			standing: (): readonly (() => void)[] => [...published],
+			succeeded: (descriptor: NoticeDescriptor<R> | undefined, solved: Iterable<() => void> = published) => {
+				for (const dismiss of solved) {
+					published.delete(dismiss);
 					dismiss();
 				}
 				if (runtime) {
