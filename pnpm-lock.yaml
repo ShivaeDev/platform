@@ -319,8 +319,8 @@ catalogs:
       specifier: 6.45.0
       version: 6.45.0
     satori:
-      specifier: 0.66.1
-      version: 0.66.1
+      specifier: 0.67.0
+      version: 0.67.0
     sort-package-json:
       specifier: 4.1.0
       version: 4.1.0
@@ -686,7 +686,7 @@ importers:
         version: link:../service
       satori:
         specifier: 'catalog:'
-        version: 0.66.1
+        version: 0.67.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -4847,8 +4847,8 @@ packages:
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
 
-  satori@0.66.1:
-    resolution: {integrity: sha512-A5xkc8bi2JPSqWZHTHflSotJWJeTSD4lwri0w+3sNrq1d6iHprNyxQOd/gyG/zjZC/hxmASctOrYRoMFb4hF5g==}
+  satori@0.67.0:
+    resolution: {integrity: sha512-Yf+HnHgxbBdqpGPYoNNTfMGRX+ql4yGWHH04JB+aRZXRLdIq1pAzp08RrTiR0jthAvBjWSt+e2S8xfeXo05HAw==}
     engines: {node: '>=16'}
 
   sax@1.1.4:
@@ -6849,7 +6849,7 @@ snapshots:
 
   safe-buffer@5.2.1: {}
 
-  satori@0.66.1:
+  satori@0.67.0:
     dependencies:
       '@shuding/opentype.js': 1.4.0-beta.0
       css-background-parser: 0.1.0
