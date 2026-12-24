@@ -63,4 +63,10 @@ Four quick presses on something that does not react bring one quiet question, "I
 
 ## Install
 
-The package is not on npm yet. In this repository, an app takes it from the workspace.
+An application on `@shivaedev/platform` already has it. Any other adds it with:
+
+```sh
+pnpm add @shivaedev/feedback effect
+```
+
+The client also needs `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`.

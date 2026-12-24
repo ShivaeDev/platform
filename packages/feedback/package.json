@@ -1,7 +1,6 @@
 {
 	"name": "@shivaedev/feedback",
 	"version": "0.0.0",
-	"private": true,
 	"description": "A feedback button, a crash screen that asks what happened, and the inbox that receives both",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme",
 	"bugs": {
