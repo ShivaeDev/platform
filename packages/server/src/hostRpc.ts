@@ -4,6 +4,7 @@ import { type Rpc, type RpcGroup, RpcServer } from "effect/rpc";
 import { subjectLayers } from "@shivaedev/contract/subjectLayers.ts";
 import { servedGroup } from "#servedGroup.ts";
 import { tracedGroup } from "#tracedGroup.ts";
+import { turnedAway } from "#turnedAway.ts";
 
 export const rpcCacheControl: HttpEffect.PreResponseHandler = (_, response) =>
 	Effect.succeed(HttpServerResponse.setHeader(response, "cache-control", "private, no-store"));
@@ -11,6 +12,7 @@ export const rpcCacheControl: HttpEffect.PreResponseHandler = (_, response) =>
 export const hostRpc = Effect.fnUntraced(function* <R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>, websocket = false) {
 	const served = yield* servedGroup(group, websocket);
 	const traced = tracedGroup(served.group);
-	const handler = websocket ? RpcServer.toHttpEffectWebsocket(traced) : RpcServer.toHttpEffect(traced);
+	const options = { onInvalidRequest: yield* turnedAway(traced) };
+	const handler = websocket ? RpcServer.toHttpEffectWebsocket(traced, options) : RpcServer.toHttpEffect(traced, options);
 	return yield* handler.pipe(Effect.provide(served.guards), Effect.provide(subjectLayers(group)));
 });
