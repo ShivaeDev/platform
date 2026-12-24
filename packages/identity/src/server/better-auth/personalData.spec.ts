@@ -1,3 +1,4 @@
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
@@ -18,16 +19,33 @@ const BOTH = ["alice", "bob"];
 const ADVICE =
 	"Mark the column's field with owner from @shivaedev/sql/owner.ts on a model that has a repository, or declare its foreign key ON DELETE SET NULL when the row stays without the person";
 const FORGOTTEN = `Columns refer to a person, but no owned model covers them: public.forgotten.owner_id. ${ADVICE}`;
+const EXPIRED = {
+	answer: "HTTP 404",
+	text: "This download link has expired or was already used. Go back to your account and start the download again.",
+};
 const MISSING_COLLECTOR =
 	"No collector receives the owned models that repositories report, so identity cannot see what to export, erase or count as covered: provide collectRepositoryModels from @shivaedev/sql/RepositoryModels.ts before the repositories are built, as appHost does";
 
+const Copy = Schema.fromJsonString(
+	Schema.Struct({
+		account: Schema.Struct({
+			accounts: Schema.Array(Schema.StructWithRest(Schema.Struct({ providerId: Schema.String }), [Schema.Record(Schema.String, Schema.Unknown)])),
+			sessions: Schema.Array(Schema.Unknown),
+			users: Schema.Array(Schema.Unknown),
+		}),
+		exportedAt: Schema.String,
+		owned: Schema.Array(Schema.Unknown),
+	}),
+);
+const readCopy = Schema.decodeUnknownSync(Copy);
+
 app.it(
-	"a table that names its owner without an owned model holds up the coverage check, the export and the erase until its model marks the owner, and the check tells the developer how",
+	"a table that names its owner without an owned model holds up the coverage check, the copy and the erase until its model marks the owner, and the check tells the developer how",
 	[signedIn("alice", "bob"), notesAndBookmarks, forgottenTable],
-	function* ({ checksCoverage, erases, exportsAccount, gainsRepository, ownersIn }) {
+	function* ({ checksCoverage, copyLinkOf, erases, gainsRepository, opensCopyLink, ownersIn }) {
 		yield* outcomes([
 			["check", () => checksCoverage(), FORGOTTEN],
-			["export", () => exportsAccount("alice"), FORGOTTEN],
+			["copy", () => Effect.flatMap(copyLinkOf("alice"), opensCopyLink), { answer: "HTTP 500", text: "" }],
 			["erase", () => erases("alice"), FORGOTTEN],
 			["owners", () => ownersIn("notes"), { notes: BOTH }],
 		]);
@@ -103,11 +121,12 @@ app.it(
 );
 
 app.it(
-	"alice's export holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret",
+	"the link for a copy of alice's data opens once, without her session, and the file holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret",
 	[passwordMember("alice", "bob"), livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }), notesAndBookmarks, memoTables, listEntries],
-	function* ({ exportOf, userId }) {
+	function* ({ copyLinkOf, opensCopyLink, userId }) {
 		const id = yield* userId("alice");
-		const { account, owned } = yield* exportOf("alice");
+		const link = yield* copyLinkOf("alice");
+		const { account, owned } = readCopy((yield* opensCopyLink(link)).text);
 
 		const times = { createdAt: expect.anything(), updatedAt: expect.anything() };
 		const accounts = account.accounts.toSorted((one, other) => one.providerId.localeCompare(other.providerId));
@@ -129,31 +148,49 @@ app.it(
 			{ rows: [{ id: 1, text: "alice's memos", userId: id }], table: "memos" },
 			{ rows: [{ id: 1, title: "alice's note", userId: id }], table: "notes" },
 		]);
+		yield* outcomes([["the link again", () => opensCopyLink(link), EXPIRED]]);
 	},
 );
 
 mappedApp.it(
-	"in an app with its own table and column names, alice's export holds her profile, her account and her session under the usual names",
+	"in an app with its own table and column names, the copy of alice's data holds her profile, her account and her session under the usual names, and her account page knows that she has no password",
 	[signedIn("alice", "bob")],
-	function* ({ exportOf, userId }) {
+	function* ({ accountPageOf, copyLinkOf, opensCopyLink, userId }) {
 		const id = yield* userId("alice");
-		const { account } = yield* exportOf("alice");
+		const { account } = readCopy((yield* opensCopyLink(yield* copyLinkOf("alice"))).text);
 
 		expect(account).toMatchObject({
 			accounts: [{ accountId: "1001", providerId: "github", userId: id }],
 			sessions: [{ userId: id }],
 			users: [{ email: "alice@example.test", id, name: "alice" }],
 		});
+		yield* outcomes([
+			["her account page", () => accountPageOf("alice"), { email: "alice@example.test", emailVerified: true, hasPassword: false, name: "alice" }],
+		]);
 	},
 );
 
 app.it(
-	"a script outside the host, which nobody told what the app owns, exports and erases nothing and learns what is missing",
+	"a script outside the host, which nobody told what the app owns, erases nothing and learns what is missing",
 	[signedIn("alice", "bob"), notesAndBookmarks],
 	function* ({ ownersIn, scriptHandlesAccount }) {
 		yield* outcomes([
-			["the script", () => scriptHandlesAccount("alice"), { check: MISSING_COLLECTOR, erase: MISSING_COLLECTOR, export: MISSING_COLLECTOR }],
+			["the script", () => scriptHandlesAccount("alice"), { check: MISSING_COLLECTOR, erase: MISSING_COLLECTOR }],
 			["owners", () => ownersIn("notes"), { notes: BOTH }],
+		]);
+	},
+);
+
+app.it(
+	"a link for a copy of alice's data that she leaves for five minutes, and one that somebody made up, open nothing",
+	[signedIn("alice")],
+	function* ({ copyLinkOf, opensCopyLink, timePasses }) {
+		const link = yield* copyLinkOf("alice");
+		yield* timePasses("5 minutes");
+
+		yield* outcomes([
+			["her link", () => opensCopyLink(link), EXPIRED],
+			["a made-up link", () => opensCopyLink("/api/auth/copy/made-up"), EXPIRED],
 		]);
 	},
 );

@@ -3,14 +3,10 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { authNames } from "#server/better-auth/authNames.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { providerFailure } from "#server/providerFailure.ts";
-import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { type SessionList, type SessionListInput, SignedInSession } from "#signedInSessions.ts";
-
-const authNames = Effect.flatMap(SessionPolicy, ({ authTables }) =>
-	authTables === undefined ? providerFailure("The app's SessionPolicy names no auth tables") : Effect.succeed(authTables),
-);
 
 export const listSessions = Effect.fn("Identity.listSessions")(function* (input: typeof SessionListInput.Type) {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
