@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.70.0 - 2026-12-24
+
+### Added
+
+- In an app whose sign-in has roles, the host counts for each person and day which operations they use: the name and how often, never the payload. Nobody waits for the write. The rows of a person are kept for 90 days and go with their account; the numbers of the day stay. Run the app's migration step to add the tables `app_usage` and `app_usage_days`.
+- `countUsage(name, amount)` from `@shivaedev/server/countUsage.ts` adds a number of the app's own for the person who is calling, such as the answers of an assistant or their cost.
+
+### Changed
+
+- The Jobs page no longer lists "Mail new errors", the host's own queue. In an app without a mailer that row never did anything. In an app with one, the mail still goes out, and one that cannot be sent shows up on the Errors page.
+
 ## 0.69.0 - 2026-12-24
 
 ### Breaking

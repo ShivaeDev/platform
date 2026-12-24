@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.86.1 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.44.1 to 0.45.0.
+- Update `@shivaedev/calendar` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/server` from 0.69.0 to 0.70.0.
+- Update `@shivaedev/webhooks` from 0.17.5 to 0.17.6.
+
 ## 0.86.0 - 2026-12-24
 
 ### Changed
