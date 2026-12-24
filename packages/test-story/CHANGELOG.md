@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.76.0 - 2026-12-24
+
+### Breaking
+
+- `forwardingProxy` no longer takes `localAddress`, and `loopbackServer` no longer takes `host` or `port`. Delete them: the app sees the proxy's connection come from `127.0.0.1`, and a loopback server always listens there on a free port.
+
 ## 0.75.2 - 2026-12-24
 
 ### Fixed

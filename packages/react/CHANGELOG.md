@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.93.1 - 2026-12-24
+
+### Changed
+
+- The fields of the account page stay quiet when somebody only passes through them.
+
+### Fixed
+
+- The account page no longer shows an empty "Ways to sign in" group in an app that offers neither a password change nor another provider.
+- A phone story no longer leaves the app's tracing to the stories after it, which failed at random with "This story fetched" or "document is not defined".
+
 ## 0.93.0 - 2026-12-24
 
 ### Added

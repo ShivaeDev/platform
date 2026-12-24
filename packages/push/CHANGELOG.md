@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-24
+
+### Breaking
+
+- `Push.send` no longer fails with `PushTooLarge`, and `@shivaedev/push/server/PushTooLarge.ts` is gone. A text that is too long arrives shortened with "…". Remove what handled the failure, such as `failures: { PushTooLarge: "message" }` in a screen.
+
 ## 0.3.0 - 2026-12-24
 
 ### Breaking
