@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.0 - 2026-12-24
+
+### Added
+
+- `useComputer()` from `client/useComputer.ts` says whether somebody sits at a computer, which is a window of at least 1024 px with a mouse, and the `computer:` classes apply there. An app on `@shivaedev/build` has the classes without an import, and can delete its own hook and `@custom-variant`.
+
 ## 0.94.1 - 2026-12-24
 
 ### Changed

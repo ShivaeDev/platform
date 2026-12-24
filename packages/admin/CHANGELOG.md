@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.6 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.72.1 to 0.72.2.
+- Update `@shivaedev/mcp` from 0.22.4 to 0.23.0.
+- Update `@shivaedev/react` from 0.94.1 to 0.95.0.
+
 ## 0.50.5 - 2026-12-24
 
 ### Changed

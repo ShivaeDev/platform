@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.77.0 - 2026-12-24
+
+### Added
+
+- `atComputer()` of the screen driver puts the person at a computer until the story ends.
+
+### Breaking
+
+- A story's page starts in a window of 390 by 844, like a phone's, instead of 1024 by 768. A story about a wide page calls `atComputer()` first, and a kit that made the window small itself no longer has to.
+
 ## 0.76.1 - 2026-12-24
 
 ### Changed
