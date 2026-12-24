@@ -1,4 +1,5 @@
 import { ConfigProvider, Effect, Layer, Redacted } from "effect";
+import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
@@ -22,7 +23,7 @@ const mailing = { "EMAIL_FROM": "Accounts <accounts@app.test>", "PUBLIC_URL": "h
 export const startWorker = Effect.fn("AppStory.startWorker")(
 	function* () {
 		const database = yield* PostgresTestDatabase;
-		const jobs = makePgBossTesting();
+		const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 		yield* Layer.build(
 			workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, jobs.clientFactory) }).pipe(
 				Layer.provide(environment({ ...mailing, "DATABASE_URL": Redacted.value(database.url) })),

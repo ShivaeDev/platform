@@ -83,9 +83,10 @@ export const failuresUntilIdle = Effect.fn("PgBossTesting.failuresUntilIdle")(fu
 	signals: WorkerSignals,
 	queues: readonly string[],
 	reported: Set<string>,
+	awaited: readonly string[] = queues,
 ) {
 	const named = queues.toSorted((left, right) => left.localeCompare(right));
-	yield* idle(signals, named).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(named) }));
+	yield* idle(signals, awaited).pipe(Effect.timeoutOrElse({ duration: IDLE_WITHIN, orElse: () => gaveUp(awaited) }));
 	return yield* newFailures(named, reported);
 });
 
