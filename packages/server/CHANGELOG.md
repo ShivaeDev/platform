@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.76.0 - 2026-12-24
+
+### Breaking
+
+- Remove `config.socketPath` of `appHost`, which served an app on a Unix socket; an app that needs it stays on the last version or carries the code itself, and every other app listens on its port as before.
+
 ## 0.75.3 - 2026-12-24
 
 ### Changed

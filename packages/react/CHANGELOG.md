@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.94.0 - 2026-12-24
+
+### Added
+
+- `useBack(fallback)` is what the back button of a page calls: it returns to the page before, or calls `fallback` when somebody opened this page from a link.
+
 ## 0.93.2 - 2026-12-24
 
 ### Changed

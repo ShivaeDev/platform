@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.71.3 to 0.72.0.
+
 ## 0.4.1 - 2026-12-24
 
 ### Changed
