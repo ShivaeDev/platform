@@ -1,5 +1,4 @@
 import { createServer, type IncomingMessage, request } from "node:http";
-import { isIP } from "node:net";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { loopbackServer } from "#server/adapters/loopback.ts";
@@ -13,7 +12,6 @@ export function makeForwardingProxy(first: string, options: ForwardingProxyOptio
 	function requestOptions(incoming: IncomingMessage) {
 		const forwardedHost = incoming.headers["x-forwarded-host"];
 		return {
-			family: options.localAddress === undefined ? undefined : isIP(options.localAddress),
 			headers: {
 				...incoming.headers,
 				...(presentsForwardedHost && typeof forwardedHost === "string" ? { host: forwardedHost } : {}),
@@ -22,7 +20,6 @@ export function makeForwardingProxy(first: string, options: ForwardingProxyOptio
 					.join(", "),
 				...options.headers,
 			},
-			localAddress: options.localAddress,
 			method: incoming.method,
 		};
 	}
@@ -70,20 +67,11 @@ export function makeForwardingProxy(first: string, options: ForwardingProxyOptio
 	};
 }
 
-function checkLocalAddress(host: string) {
-	return Effect.scoped(loopbackServer(createServer(), { host }));
-}
-
 export const acquireProxy = Effect.fnUntraced(function* (
 	upstream: string,
 	options: ForwardingProxyOptions,
 	edge: { readonly presentsForwardedHost?: boolean } = {},
 ) {
-	if (options.localAddress !== undefined) {
-		yield* checkLocalAddress(options.localAddress).pipe(
-			Effect.mapError((cause) => new Error(`Cannot acquire forwarding proxy with local address ${options.localAddress}`, { cause })),
-		);
-	}
 	const proxy = yield* Effect.sync(() => makeForwardingProxy(upstream, options, edge));
 	const url = yield* loopbackServer(proxy.server);
 	yield* Effect.addFinalizer(() => Effect.sync(proxy.close));

@@ -146,9 +146,9 @@ app.it(
 );
 
 app.it(
-	"the link for a copy of alice's data opens once, without her session, and the file holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret",
+	"the link for a copy of alice's data opens once, without her session, and the file holds her profile, her accounts, her session and what she owns, each row as a client may see it, and nothing of bob's and no secret; a link that she leaves for five minutes opens nothing",
 	[passwordMember("alice", "bob"), livesIn({ alice: "Europe/Berlin", bob: "Asia/Tokyo" }), notesAndBookmarks, memoTables, listEntries],
-	function* ({ copyLinkOf, opensCopyLink, userId }) {
+	function* ({ copyLinkOf, opensCopyLink, timePasses, userId }) {
 		const id = yield* userId("alice");
 		const link = yield* copyLinkOf("alice");
 		const { account, owned } = readCopy((yield* opensCopyLink(link)).text);
@@ -173,7 +173,14 @@ app.it(
 			{ rows: [{ id: 1, text: "alice's memos", userId: id }], table: "memos" },
 			{ rows: [{ id: 1, title: "alice's note", userId: id }], table: "notes" },
 		]);
+		const left = yield* copyLinkOf("alice");
 		yield* outcomes([["the link again", () => opensCopyLink(link), EXPIRED]]);
+		yield* timePasses("5 minutes");
+
+		yield* outcomes([
+			["a link left for five minutes", () => opensCopyLink(left), EXPIRED],
+			["a made-up link", () => opensCopyLink("/api/auth/copy/made-up"), EXPIRED],
+		]);
 	},
 );
 
@@ -218,28 +225,11 @@ app.it(
 );
 
 app.it(
-	"a link for a copy of alice's data that she leaves for five minutes, and one that somebody made up, open nothing",
-	[signedIn("alice")],
-	function* ({ copyLinkOf, opensCopyLink, timePasses }) {
-		const link = yield* copyLinkOf("alice");
-		yield* timePasses("5 minutes");
-
-		yield* outcomes([
-			["her link", () => opensCopyLink(link), EXPIRED],
-			["a made-up link", () => opensCopyLink("/api/auth/copy/made-up"), EXPIRED],
-		]);
-	},
-);
-
-app.it(
 	"no log and no trace holds the link for a copy of alice's data, not when she asks for it and not when it opens",
 	[signedIn("alice")],
 	function* ({ copyLinkOf, diagnosticMentions, hostStops, opensCopyLink }) {
 		const link = yield* copyLinkOf("alice");
-		yield* outcomes([
-			["her link", () => Effect.map(opensCopyLink(link), ({ answer }) => answer), "a file"],
-			["her link again", () => opensCopyLink(link), EXPIRED],
-		]);
+		yield* outcomes([["her link", () => Effect.map(opensCopyLink(link), ({ answer }) => answer), "a file"]]);
 		yield* hostStops();
 
 		yield* outcomes([
