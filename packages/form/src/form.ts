@@ -99,7 +99,6 @@ export function form<TFields extends Fields, TValue, TError, TServices = never, 
 	});
 
 	return {
-		blur: status.touch,
 		change: (name, value) => {
 			refFor(name).set(value);
 			status.touch(name);

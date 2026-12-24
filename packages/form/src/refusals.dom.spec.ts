@@ -7,11 +7,8 @@ const chainSoldOut = partRefused("Chain", "Sold out");
 orders.it(
 	"a refused field says why until she changes it, and then the order saves",
 	[nameRefused("Ada", "Already used"), missingNoteRefused("Say where it goes")],
-	function* ({ leaves, messages, saves, storedOrders, types }) {
+	function* ({ messages, saves, storedOrders, types }) {
 		yield* saves();
-		expect(yield* messages()).toStrictEqual(["Name: Already used"]);
-
-		yield* leaves("Name");
 		expect(yield* messages()).toStrictEqual(["Name: Already used"]);
 
 		yield* types("Name", "");

@@ -4,7 +4,6 @@ import { Input } from "#client/ui/input.tsx";
 interface TextFieldProps extends Pick<ComponentProps<"input">, "autoComplete" | "placeholder" | "required" | "type"> {
 	readonly field: {
 		readonly error: string | undefined;
-		readonly onBlur: () => void;
 		readonly onChange: (value: string) => void;
 		readonly value: string;
 	};
@@ -24,7 +23,6 @@ export function TextField({ field, label, ...input }: TextFieldProps) {
 				aria-describedby={field.error ? errorId : undefined}
 				aria-invalid={Boolean(field.error)}
 				id={id}
-				onBlur={field.onBlur}
 				onChange={(event) => field.onChange(event.target.value)}
 				value={field.value}
 			/>

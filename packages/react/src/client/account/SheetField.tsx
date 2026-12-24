@@ -3,7 +3,6 @@ import { type ComponentProps, useId } from "react";
 interface SheetFieldProps extends Pick<ComponentProps<"input">, "autoComplete" | "type"> {
 	readonly field: {
 		readonly error: string | undefined;
-		readonly onBlur: () => void;
 		readonly onChange: (value: string) => void;
 		readonly value: string;
 	};
@@ -24,7 +23,6 @@ export function SheetField({ field, label, ...input }: SheetFieldProps) {
 				aria-invalid={field.error !== undefined}
 				className="bg-background aria-invalid:border-destructive min-h-11 w-full min-w-0 rounded-md border px-3 text-base"
 				id={id}
-				onBlur={field.onBlur}
 				onChange={(event) => field.onChange(event.target.value)}
 				value={field.value}
 			/>

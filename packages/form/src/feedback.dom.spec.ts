@@ -32,16 +32,12 @@ orders.it(
 );
 
 orders.it(
-	"a field speaks once she has left or changed it, and the others stay quiet",
+	"a field speaks once she has changed it, and the others stay quiet",
 	[orderOpensWith({ name: "", parts: [{ text: "" }] })],
-	function* ({ leaves, messages, types }) {
-		yield* leaves("Name");
-
-		expect(yield* messages()).toStrictEqual(["Name: Required"]);
-
+	function* ({ messages, types }) {
 		yield* types("At least", "a few");
 
-		expect(yield* messages()).toStrictEqual(["Name: Required", "At least: Expected a finite number"]);
+		expect(yield* messages()).toStrictEqual(["At least: Expected a finite number"]);
 	},
 );
 

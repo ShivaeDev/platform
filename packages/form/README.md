@@ -73,7 +73,7 @@ export function OrderEditor() {
 	return (
 		<>
 			<label>
-				Name <input value={name.value} onBlur={name.onBlur} onChange={(event) => name.onChange(event.target.value)} />
+				Name <input value={name.value} onChange={(event) => name.onChange(event.target.value)} />
 			</label>
 			<FieldError message={name.error} />
 			<button disabled={submit.submitting} onClick={submit.run} type="button">
@@ -87,7 +87,7 @@ export function OrderEditor() {
 }
 ```
 
-An untouched field shows no message until she leaves it, edits it or saves. A message belongs to the value it was given for, so an answer about older input never appears beside newer input.
+A field shows no message until she edits it or saves, so one that she only passes through stays quiet. A message belongs to the value it was given for, so an answer about older input never appears beside newer input.
 
 `useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
 

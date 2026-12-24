@@ -26,7 +26,6 @@ function Unsaved({ order }: { readonly order: OrderForm }) {
 interface TextFieldProps {
 	readonly field: {
 		readonly error: string | undefined;
-		readonly onBlur: () => void;
 		readonly onChange: (value: string) => void;
 		readonly value: string | undefined;
 	};
@@ -38,7 +37,7 @@ function TextField({ field, label }: TextFieldProps) {
 		<>
 			<label>
 				{label}
-				<input onBlur={field.onBlur} onChange={(event) => field.onChange(event.target.value)} value={field.value ?? ""} />
+				<input onChange={(event) => field.onChange(event.target.value)} value={field.value ?? ""} />
 			</label>
 			<Message about={label} text={field.error} />
 		</>

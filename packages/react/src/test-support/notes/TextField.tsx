@@ -3,7 +3,6 @@ import { useId } from "react";
 interface TextFieldProps {
 	readonly error: string | undefined;
 	readonly label: string;
-	readonly onBlur: () => void;
 	readonly onChange: (value: string) => void;
 	readonly value: string;
 }
@@ -19,7 +18,7 @@ function FieldError({ error, id }: { readonly error: string | undefined; readonl
 	);
 }
 
-export function TextField({ error, label, onBlur, onChange, value }: TextFieldProps) {
+export function TextField({ error, label, onChange, value }: TextFieldProps) {
 	const id = useId();
 	return (
 		<p>
@@ -28,7 +27,6 @@ export function TextField({ error, label, onBlur, onChange, value }: TextFieldPr
 				aria-describedby={error === undefined ? undefined : `${id}-error`}
 				aria-invalid={error !== undefined}
 				id={id}
-				onBlur={onBlur}
 				onChange={(event) => onChange(event.target.value)}
 				value={value}
 			/>

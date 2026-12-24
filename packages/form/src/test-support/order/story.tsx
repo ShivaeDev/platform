@@ -125,7 +125,6 @@ const kit = storyKit({
 				),
 			givenUp: () => Effect.sync(() => server.givenUp),
 			inUse: () => Effect.sync(() => [...server.inUse]),
-			leaves: (label: string) => driver.focus({ label }).pipe(Effect.andThen(driver.blur({ label }))),
 			messages: () => Effect.sync(() => [...container().querySelectorAll("[role=alert]")].map((message) => message.textContent)),
 			movesPartToTop: (place: number) => press(`Move part ${place} to the top`),
 			nameAnswerArrives: (typed: string) => {

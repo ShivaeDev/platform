@@ -53,7 +53,6 @@ export interface Snapshot<TFields extends Fields> {
 }
 
 export interface Form<TFields extends Fields, A, E, TRuntimeError> {
-	readonly blur: (name: Name<TFields>) => void;
 	readonly change: <TKey extends Name<TFields>>(name: TKey, value: Encoded<TFields>[TKey]) => void;
 	readonly changeAt: <const TPath extends Path<Name<TFields>> & FieldPath<Encoded<TFields>>>(
 		path: TPath,
