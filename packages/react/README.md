@@ -364,7 +364,7 @@ A new page puts the keyboard and the screen reader at its `<h1>`, so give each p
 | `{ signedOut: true }`       | visitors, for sign-up or a forgotten password; signed-in people go on to the app         |
 | `{ marketing: true }`       | everybody, without the app's frame; see [below](#a-page-that-is-there-before-javascript) |
 
-**An invitation** has `{ invitation: true, signedIn: true }`. Somebody who follows one is usually new, so a visitor goes to `/sign-up`, or to `/sign-in` if the app has no `/sign-up`, and comes back after it. Both pages find the address in their search as `returnTo`, so they can say that she is invited.
+**An invitation** has `{ invitation: true, signedIn: true }`. Somebody who follows one is usually new, so a visitor goes to `/sign-up`, or to `/sign-in` if the app has no `/sign-up`, and comes back after it. On both pages `useInvited()` from `@shivaedev/react/client/useInvited.ts` says whether she came that way, so they can tell her why she is there.
 
 Inside a page, `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts` hides what she may not use: `can(WriteNotes)`. This only hides it. The server checks every request.
 
