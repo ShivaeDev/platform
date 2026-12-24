@@ -13,7 +13,7 @@ import type { Failure, OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";
 import { type TypeReading, typeArguments } from "#typeReading.ts";
-import { wireForm } from "#wireForm.ts";
+import { DECODE_IT, wireForm } from "#wireForm.ts";
 
 export interface OperationReading {
 	readonly moduleName: string;
@@ -50,7 +50,7 @@ function refuseUnread(context: OperationReading, label: string, literal: ObjectL
 	const signature = run !== undefined && isMethodDeclaration(run) ? reading.checker.getSignatureFromDeclaration(run) : undefined;
 	const returned = signature === undefined ? undefined : typeArguments(reading.checker, signature.getReturnType())[1];
 	if (returned !== undefined && returned.flags & TypeFlags.Any) {
-		reading.refuse(returned, "success", "decode the value with a schema, or give it a type");
+		reading.refuse(returned, "success", DECODE_IT);
 	} else {
 		context.refuse(`${label}: run's result cannot be read; fix the compile errors on the operation first`);
 	}

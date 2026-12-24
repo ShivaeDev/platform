@@ -1,5 +1,6 @@
 import { byText } from "#byText.ts";
 import type { DeclaredClass, Failure } from "#facts.ts";
+import { MISSING_IMPORT } from "#wireForm.ts";
 
 // Never rejections: the wire adds the automatic two to every operation, and the others are infrastructure or policy outcomes.
 const NOT_REJECTIONS: ReadonlySet<string> = new Set([
@@ -8,6 +9,9 @@ const NOT_REJECTIONS: ReadonlySet<string> = new Set([
 	"@shivaedev/errors ServiceUnavailable",
 	"effect SchemaError",
 ]);
+
+// The types that TypeScript gives to what it cannot resolve.
+const UNRESOLVED: ReadonlySet<string> = new Set(["any", "unknown"]);
 
 export interface Rejection {
 	readonly declared: DeclaredClass;
@@ -24,7 +28,9 @@ function refusalOf(label: string, failure: Failure): string | undefined {
 	}
 	switch (failure.kind) {
 		case "untagged":
-			return `${label}: run fails with ${failure.text}, which has no _tag; fail with an exported tagged error class instead`;
+			return UNRESOLVED.has(failure.text)
+				? `${label}: run fails with ${failure.text}, which has no _tag; ${MISSING_IMPORT}, or fail with an exported tagged error class instead`
+				: `${label}: run fails with ${failure.text}, which has no _tag; fail with an exported tagged error class instead`;
 		case "unexported":
 			return `${label}: run fails with ${failure.text} (${failure.tag}), which is not an exported class; export its class so the browser can decode it`;
 		case "class":

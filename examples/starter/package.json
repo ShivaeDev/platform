@@ -27,7 +27,7 @@
 		"skills:sync": "shivaedev-skills sync",
 		"start": "node --conditions=@shivaedev/source src/server/main.ts start",
 		"test": "heavy-lock -- vitest-rerun",
-		"typecheck": "heavy-lock -- tsc --noEmit --checkers 2",
+		"typecheck": "pnpm generate && heavy-lock -- tsc --noEmit --checkers 2",
 		"worker": "node --conditions=@shivaedev/source src/server/main.ts worker"
 	},
 	"dependencies": {
