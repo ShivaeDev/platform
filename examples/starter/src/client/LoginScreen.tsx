@@ -105,7 +105,7 @@ function LoginLayout({ children, onSubmit, onSwitch, saving, submitLabel, switch
 			<p className="text-muted-foreground">Sign in to your app.</p>
 			<form className="space-y-4" onSubmit={onSubmit}>
 				{children}
-				<Button disabled={saving} type="submit">
+				<Button className="w-full" disabled={saving} type="submit">
 					{buttonLabel}
 				</Button>
 			</form>

@@ -54,10 +54,11 @@ notesApp.it("pressing Save twice saves once", [milkIsOpen], function* ({ alice, 
 	]);
 });
 
-notesApp.it("a refused title says why beside the field until she types another one, which saves", [milkIsOpen], function* ({ alice }) {
+notesApp.it("a refused title puts her in the field, which says why until she types another one, which saves", [milkIsOpen], function* ({ alice }) {
 	yield* alice.types("Title", "Call mum");
 	yield* alice.presses("Save");
 	yield* outcomes([
+		["focus", () => alice.focus(), "Title"],
 		["notices", () => alice.notices(), []],
 		["title error", () => alice.error("Title"), "You already have a note called Call mum."],
 	]);

@@ -67,6 +67,13 @@ const says = Effect.fnUntraced(function* ({ people }: Engine, person: Person, te
 	return yield* answered(rpc["feedback.send"]({ path: "/", steps: [], text }));
 }, Effect.scoped);
 
+const guestSays = Effect.fnUntraced(function* ({ host }: Engine, text: string) {
+	const guest = yield* host.visitor();
+	yield* guest.request("/api/auth/sign-in/anonymous", { body: "{}", headers: { "content-type": "application/json" }, method: "POST" });
+	const rpc = yield* guest.rpc(Feedback);
+	return yield* answered(rpc["feedback.send"]({ path: "/", steps: [], text }));
+}, Effect.scoped);
+
 const readsInbox = Effect.fnUntraced(function* ({ people }: Engine, person: Person) {
 	const rpc = yield* people[person].rpc(InboxPage.contract);
 	return yield* answered(rpc["admin.feedback.entries"]({}));
@@ -93,6 +100,10 @@ function feedbackKit(name: string, sendsMail: boolean) {
 			goesTo: (path: string) => {
 				story.tell(`they go on to ${path}`);
 				return pageOf(engine).goTo(path);
+			},
+			guestSays: (text: string) => {
+				story.tell("a guest tries the app and sends feedback");
+				return Effect.andThen(TestClock.adjust("1 minute"), guestSays(engine, text));
 			},
 			mails: () =>
 				Effect.andThen(

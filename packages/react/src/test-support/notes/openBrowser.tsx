@@ -16,6 +16,7 @@ import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
 import type { Device } from "#test/notes/devices.ts";
 import { diaryModule } from "#test/notes/diaryModule.tsx";
+import { dropsFocus } from "#test/notes/dropsFocus.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 import { marketingModule } from "#test/notes/marketingModule.tsx";
 import { notesModule } from "#test/notes/module.tsx";
@@ -84,6 +85,7 @@ const openTab = Effect.fnUntraced(function* (
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
+	dropsFocus(view.container);
 	submitsForms(view.container, () => {
 		connection.reloads = true;
 	});
