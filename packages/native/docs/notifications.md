@@ -76,7 +76,7 @@ The status is `unavailable` on the web and in an app without the part.
 
 ## Tell your host which phone it is
 
-With the status `on`, `pushPermission` holds this phone's `registration`. Send it to your host as the signed-in person after each sign-in, and again whenever it is another one, because a phone changes its address.
+With the status `on`, `pushPermission` holds this phone's `registration`. Send it to your host as the signed-in person at each start and after each sign-in, because a new password removes it on the host, and again whenever it is another one, because a phone changes its address.
 
 **When somebody signs out, have the host forget the phone's `token`.** Otherwise the phone goes on showing that person's notifications.
 

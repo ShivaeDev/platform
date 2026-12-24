@@ -63,6 +63,34 @@ withoutMail.it("the owner reads what failed, and nothing is sent", [], function*
 });
 
 errorsStory.it(
+	"Ada gets another mail when the overloaded assistant runs out of credit, and when an error returns after a quiet week, but none while it goes on",
+	[],
+	function* ({ asksForReminder, mails, timePasses }) {
+		const mailed = Effect.map(mails(), ({ length }) => length);
+		yield* asksForReminder("is overloaded");
+		yield* timePasses(5);
+		const overloaded = yield* mailed;
+		yield* asksForReminder("has no credit left");
+		yield* timePasses(5);
+		const worse = yield* mailed;
+		yield* timePasses(3, "days");
+		yield* asksForReminder("has no credit left");
+		yield* timePasses(5);
+		const goesOn = yield* mailed;
+		yield* timePasses(8, "days");
+		yield* asksForReminder("has no credit left");
+		yield* timePasses(5);
+
+		yield* outcomes([
+			["mails while it is overloaded", overloaded, 1],
+			["mails once the credit is used up", worse, 2],
+			["mails while that goes on", goesOn, 2],
+			["mails when it returns", () => mailed, 3],
+		]);
+	},
+);
+
+errorsStory.it(
 	"whatever a stranger's browser reports is one error, and a mail names only what no mail has named before",
 	[],
 	function* ({ cards, mails, opens, prints, strangerReports, timePasses }) {
