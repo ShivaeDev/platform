@@ -4,7 +4,6 @@ import { acquireProxy } from "#server/adapters/makeForwardingProxy.ts";
 export interface ForwardingProxyOptions {
 	readonly forwardedHops?: readonly string[];
 	readonly headers?: Readonly<Record<string, string>>;
-	readonly localAddress?: string;
 }
 
 export const forwardingProxy = Effect.fnUntraced(function* (upstream: string, options: ForwardingProxyOptions = {}) {

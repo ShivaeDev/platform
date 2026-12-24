@@ -48,15 +48,15 @@ app.it(
 app.it(
 	"a migration whose backup fails does not run and leaves the stored data as it was",
 	[],
-	function* ({ start, migrate, denyBackupWrites, tryMigrate, outcome, storedValue }) {
+	function* ({ start, migrate, blocksBackups, tryMigrate, outcome, storedValue }) {
 		yield* start();
 		yield* migrate("before");
-		yield* denyBackupWrites();
+		yield* blocksBackups();
 
 		yield* tryMigrate("after");
 
 		yield* outcomes([
-			["migration refusal", () => outcome(), "backup permission denied"],
+			["migration refusal", () => outcome(), "the backup has no directory"],
 			["stored value", () => storedValue(), "before"],
 		]);
 	},
