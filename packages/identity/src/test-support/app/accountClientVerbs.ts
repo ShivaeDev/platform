@@ -71,7 +71,7 @@ export function accountClientVerbs(state: State, { account, headersOf, words }: 
 		},
 		signsIn: (name: string, password: string = CURRENT_PASSWORD) => {
 			tell(`${name} signs in through the form`);
-			return formAnswer(commands({}).signIn.run({ "callbackURL": "/notes", email: emailOf(name), password: Redacted.make(password) }));
+			return formAnswer(commands({}).signIn.run({ email: emailOf(name), password: Redacted.make(password) }));
 		},
 		signsUp: (name: string, { email = emailOf(name), password = CURRENT_PASSWORD }: { readonly email?: string; readonly password?: string } = {}) => {
 			tell(`${name} signs up through the form with ${email}`);
