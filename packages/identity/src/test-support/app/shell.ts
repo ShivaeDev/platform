@@ -41,7 +41,7 @@ export function nativeShell(host: Host) {
 	const preflights: ShellPreflight[] = [];
 	async function shellFetch(input: string | URL | Request, init?: RequestInit) {
 		modes.add(init?.credentials ?? "default");
-		await webViewPreflight(preflights, NATIVE_ORIGIN, String(input), init);
+		await webViewPreflight(fetch, preflights, NATIVE_ORIGIN, String(input), init);
 		const response = await fetch(input, init);
 		const hold = network.hold;
 		if (hold !== undefined && new URL(String(input)).pathname.endsWith("/get-session")) {
