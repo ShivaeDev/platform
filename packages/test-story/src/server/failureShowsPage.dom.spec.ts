@@ -10,7 +10,7 @@ interactionScreen.it(
 		yield* enter({ label: "Name" }, "Alice");
 		yield* enter({ label: "Password" }, "correct horse");
 		yield* click('input[type="checkbox"]');
-		yield* select({ label: "Destination" }, "par");
+		yield* select({ label: "Destination" }, "Paris");
 
 		yield* outcomes([
 			[

@@ -1,5 +1,5 @@
 import { Config, Effect, Layer, Option } from "effect";
-import { CalendarUnavailable } from "#server/failures.ts";
+import { CalendarUnavailable } from "#failures.ts";
 import { type CalendarGrant, GoogleCalendar } from "#server/GoogleCalendar.ts";
 import { googleCalendars } from "#server/googleCalendars.ts";
 import { googleTokens } from "#server/googleTokens.ts";

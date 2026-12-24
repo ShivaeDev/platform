@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Redacted } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
@@ -15,12 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 export function AccountScreen() {
 	return (
 		<main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6">
-			<header className="space-y-2">
-				<h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
-				<Link className="inline-block text-sm underline" to="/">
-					Back to the app
-				</Link>
-			</header>
+			<h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
 			<section aria-label="Change password">
 				<Card>
 					<CardContent className="space-y-3">

@@ -76,7 +76,7 @@ export const jobsStory = storyKit({
 				const details = yield* Effect.forEach(jobs, (job) => rpc["admin.jobs.job"]({ id: idOf(engine, job), queue }));
 				return JSON.stringify([...lists, ...details]);
 			}, Effect.scoped),
-			choosesQueue: (name: string) => Effect.andThen(pageOf(engine).driver.select("select", name), pageOf(engine).driver.settle()),
+			choosesQueue: (words: string) => Effect.andThen(pageOf(engine).driver.select("select", words), pageOf(engine).driver.settle()),
 			clicks: (name: string) => clicks(name),
 			deliveries: () => Effect.sync(() => engine.deliveries.map((id) => nameOf(engine, id))),
 			detail: () => Effect.sync(() => shownDetail(engine)),

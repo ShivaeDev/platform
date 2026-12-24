@@ -33,7 +33,7 @@ function Row({ note, onDelete }: RowProps) {
 }
 
 export function NoteList({ children, notes }: NoteListProps) {
-	const deletion = useDeletion({ concurrent: true });
+	const deletion = useDeletion();
 	return (
 		<main>
 			<h1>Your notes</h1>

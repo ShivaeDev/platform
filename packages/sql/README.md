@@ -161,7 +161,7 @@ export const lendNewBook = Effect.fn("Library.lendNewBook")(function* (book: (ty
 
 If the loan cannot be saved, the book is gone again too. The same goes for any failure or interruption inside, not only those of the database. `transact()` without options leaves a `SqlError` as it is.
 
-`mapSqlError` turns a rule of the database into an error of your own: "this name is taken", "this customer does not exist", "less than zero". Its names are those of the constraints in your migration. Let `fallback` return the error itself, as here: an app then tells people to try again when the connection was lost, and reports everything else as a bug.
+`mapSqlError` turns a rule of the database into an error of your own: "this name is taken", "this customer does not exist", "less than zero", "somebody has booked this time already". Its names are those of the constraints in your migration. Let `fallback` return the error itself, as here: an app then tells people to try again when the connection was lost, and reports everything else as a bug.
 
 **Send mails, call other services and start work after the transaction, not in it.** They cannot be taken back when it fails. A [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) queued inside is safe, because it is a row like the others.
 

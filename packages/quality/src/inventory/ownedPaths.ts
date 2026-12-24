@@ -8,6 +8,11 @@ export interface OwnedPaths {
 	readonly tools: readonly string[];
 }
 
+export function withoutOwned({ copies, tools }: OwnedPaths, files: readonly string[]): readonly string[] {
+	const byTools = new Set(tools);
+	return files.filter((path) => !(byTools.has(path) || copies.some((copy) => path === copy || path.startsWith(`${copy}/`))));
+}
+
 // What the tools and the skills command write into the repository, from the paths one walk of it found.
 export const ownedPaths = Effect.fn("Inventory.ownedPaths")(function* (root: string, paths: readonly string[]) {
 	const { relative } = yield* Path.Path;

@@ -92,16 +92,15 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 }
 ```
 
-- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
+- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
-- A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- Every `dispatch` runs to its answer, also when she presses again before that, so one `useAction` serves a list with a button in every row. Where a second press must not count, disable the button while the action is `pending`.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
 A notice can offer an action, such as Undo:
 
 ```ts
 const remove = useAction(client.delete, {
-	concurrent: true,
 	notices: {
 		onSuccess: (deleted) => ({
 			action: { label: "Undo", run: client.restore.run({ id: deleted.id }) },
@@ -167,11 +166,17 @@ What happens to her input:
 - **Somebody else changes the record.** Fields she has not touched take the new value. Her edits stay.
 - **She types while a save runs.** What she typed stays and counts as unsaved.
 - **A save fails.** Everything stays, and she can save again.
-- **The screen shows another record.** The editor starts a new form.
+- **She leaves the form**, for another page or by closing its sheet, or the screen shows another record. What she did not save is gone, as if she had discarded it. A save that still runs goes on, and when it is refused, her text waits for her.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
+
+**She walks around the app before she is done**, such as with a chat message or a long page of text. Pass `keepText: true` to `useCreate` or `useEditor`, and what she typed also waits when she leaves the form:
+
+```ts
+const create = useCreate(client.send, { fixed: { conversationId }, initialValues: { body: "" }, keepText: true });
+```
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 
@@ -316,7 +321,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 			component: () => <h1>{noteQuery.useQuery().data.title}</h1>,
 			getParentRoute: () => root,
 			path: "/notes/$id",
-			staticData: { signedIn: true },
+			staticData: { signedIn: true, title: "Note" },
 			...noteQuery,
 		});
 		return [note];
@@ -333,6 +338,10 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 **An error of your own** needs its words here too: `queryRoute(build, { failures: { … } })`.
 
 **A loader that does more than one read** calls `loadQuery(context.registry, atom, loaderContext)` from `@shivaedev/react/adapters/loadQuery.ts`. The page then reads with `useLoaderQuery(atom, route.useLoaderData())` from `@shivaedev/react/client/useLoaderQuery.ts`.
+
+**Its name** is `title` in `staticData`. The tab and the browser history say "Note · Notes", with the app's name from `index.html`, and it is the heading when the page cannot load. A name that comes from data goes into the route's `head`, which the tab shows as you write it: `head: ({ loaderData }) => ({ meta: [{ title: … }] })`.
+
+A new page puts the keyboard and the screen reader at its `<h1>`, so give each page one. A page that focuses a field of its own keeps it.
 
 ### Who may open it
 
@@ -424,7 +433,7 @@ createRoute({
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
 
-`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
+The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 

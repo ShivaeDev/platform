@@ -35,8 +35,9 @@ for (const [failure, notices] of [
 	);
 }
 
-notesApp.it("the notice of a failed command stays while others work", [milkIsOpen], function* ({ alice, theServer }) {
+notesApp.it("the notice of a command that fails twice shows once and stays while others work", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.fails("save", "Conflict");
+	yield* alice.presses("Clear text");
 	yield* alice.presses("Clear text");
 	yield* alice.follows("All notes");
 

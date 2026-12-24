@@ -2,6 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { Effect, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { countAttempt, forgetAttempts } from "@shivaedev/rate-limit/rateLimit.ts";
+import { receivesNoMail } from "#receivesNoMail.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 
@@ -25,8 +26,7 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 	const { routes, deliver, window = "1 minute", windows } = emails;
 	const sql = yield* SqlClient.SqlClient;
 	function send(message: Outgoing, request?: Request, callback?: string | null) {
-		// Nobody receives mail there: guests and accounts of a provider that names no address have one that ends so.
-		if (message.user.email.endsWith(".invalid")) {
+		if (receivesNoMail(message.user.email)) {
 			return Promise.resolve();
 		}
 		const url = new URL(routes[message._tag]);

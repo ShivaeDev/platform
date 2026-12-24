@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
 const ForeignKeyColumn = Schema.Struct({
+	alwaysBinds: Schema.Boolean,
 	column: Schema.String,
 	onDelete: Schema.String,
 	schema: Schema.String,
@@ -11,11 +12,16 @@ const ForeignKeyColumn = Schema.Struct({
 
 export type ForeignKeyColumn = typeof ForeignKeyColumn.Type;
 
-// One row per column pair, so a composite key such as (id, owner_id) shows which column points at a person.
+// One row per column pair, so a composite key such as (id, owner_id) shows which column points at a person. A null in one column of such
+// a key lifts it for the whole row, so it always binds only when its other columns refuse null.
 export const foreignKeys = Effect.fn("Identity.foreignKeys")(function* () {
 	return yield* readSql(ForeignKeyColumn)`
 		select source_schema.nspname as schema, source.relname as table, source_column.attname as column,
 			fk.confdeltype::text as "onDelete",
+			not exists (
+				select from pg_catalog.pg_attribute other
+				where other.attrelid = fk.conrelid and other.attnum = any(fk.conkey) and other.attnum <> pair.source_key and not other.attnotnull
+			) as "alwaysBinds",
 			json_build_object('schema', target_schema.nspname, 'table', target.relname, 'column', target_column.attname) as target
 		from pg_catalog.pg_constraint fk
 		cross join lateral unnest(fk.conkey, fk.confkey) as pair(source_key, target_key)

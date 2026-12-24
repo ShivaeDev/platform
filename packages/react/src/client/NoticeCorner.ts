@@ -39,7 +39,7 @@ export function NoticeCorner({ className, render, store }: NoticeCornerProps) {
 	return createPortal(
 		createElement(
 			"div",
-			{ "aria-live": "polite", className },
+			{ "aria-live": "polite", className, ref: store.placeIn },
 			entries.map((entry) => createElement(Entry, { entry, key: entry.id, render })),
 		),
 		document.body,

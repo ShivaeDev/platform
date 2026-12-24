@@ -20,6 +20,7 @@ export const accountModule = clientModule({ account: Account }, () => ({
 			),
 			getParentRoute: () => root,
 			path: "/sign-in",
+			staticData: { title: "Sign in" },
 			validateSearch: (search: Record<string, unknown>): { readonly mode?: LoginMode; readonly returnTo?: string } => ({
 				...(search.mode === "sign-up" ? { mode: "sign-up" } : {}),
 				...(typeof search.returnTo === "string" ? { returnTo: search.returnTo } : {}),
@@ -29,18 +30,20 @@ export const accountModule = clientModule({ account: Account }, () => ({
 			component: ForgotPassword,
 			getParentRoute: () => root,
 			path: "/forgot-password",
+			staticData: { title: "Forgot your password?" },
 		});
 		const resetPassword = createRoute({
 			component: (): ReactElement => <ResetPassword token={resetPassword.useSearch().token} />,
 			getParentRoute: () => root,
 			path: "/reset-password",
+			staticData: { title: "Reset password" },
 			validateSearch: (search: Record<string, unknown>) => ({ token: typeof search.token === "string" ? search.token : "" }),
 		});
 		const accountPage = createRoute({
 			component: AccountScreen,
 			getParentRoute: () => root,
 			path: "/account",
-			staticData: { signedIn: true },
+			staticData: { signedIn: true, title: "Your account" },
 		});
 		return [signIn, forgotPassword, resetPassword, accountPage];
 	},

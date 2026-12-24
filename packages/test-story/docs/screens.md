@@ -16,7 +16,7 @@ Strings must match exactly; a regular expression can match a part. Each target m
 
 ## Act
 
-`click`, `enter`, `select`, `submit`, `focus`, `blur`, `hover` and `pressKey` each do one thing. A disabled control refuses, as it does for a person. None of them waits for the result, so a story can look at the page while it still saves:
+`click`, `enter`, `select`, `submit`, `focus`, `blur`, `hover` and `pressKey` each do one thing. A disabled control refuses, as it does for a person. `select` takes the words that the option shows, as in `screen.select({ label: "Destination" }, "Paris")`. None of them waits for the result, so a story can look at the page while it still saves:
 
 ```ts
 yield* screen.enter({ label: "Title" }, "Buy milk");

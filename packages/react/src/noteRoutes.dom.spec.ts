@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, isAdmin, note, opens } from "#test/notes/traits.ts";
+import { has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
@@ -22,6 +22,22 @@ notesApp.it(
 		yield* outcomes([
 			["opening", () => alice.region("Opening"), ""],
 			["page", () => alice.page(), "Your account"],
+		]);
+	},
+);
+
+notesApp.it(
+	"each page she goes to starts at its heading and names itself in the tab, from the one after sign-in on",
+	[notes, visits("alice", "/account")],
+	function* ({ alice }) {
+		yield* alice.signsInOn("alice");
+		expect(yield* alice.focus()).toBe("Your account");
+
+		yield* alice.follows("All notes");
+		yield* alice.follows("Buy milk");
+		yield* outcomes([
+			["focus", () => alice.focus(), "Buy milk"],
+			["tab", () => alice.titleBar(), { title: "Note" }],
 		]);
 	},
 );

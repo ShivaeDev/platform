@@ -12,6 +12,8 @@ const PARSER = {
 	path: "src/parse.ts",
 };
 
+const LEGACY = { content: PARSER.content, path: "src/legacy.ts" };
+
 const exceptions = [
 	{ files: ["src/missing.ts"], reason: REASON, rules: ["comments/no-jsdoc", ANY] },
 	{ files: ["src/items.ts"], reason: REASON, rules: [SHADOW] },
@@ -29,7 +31,7 @@ repositoryStory.it(
 			{ content: `export default ${JSON.stringify({ exceptions, sources: ["src"] })};\n`, path: "custom.config.ts" },
 			{ content: JSON.stringify({ extends: ["@shivaedev/quality/biome/preset.json"], overrides: [LEGACY_OFF] }), path: "biome.json" },
 			PARSER,
-			{ content: PARSER.content, path: "src/legacy.ts" },
+			LEGACY,
 			// Quality accepts this shadowed name itself, because it is an Effect module.
 			{ content: 'import { Array } from "effect";\n\nexport const items = Array;\n', path: "src/items.ts" },
 		),
@@ -38,14 +40,14 @@ repositoryStory.it(
 		yield* runs("lint", "--config", "custom.config.ts");
 
 		yield* withMatchers((expect) => {
-			function suggests(rule: string) {
-				const entry = { files: [PARSER.path], reason: "Explain why this exception is permanent.", rules: [rule] };
+			function suggests(rule: string, path: string) {
+				const entry = { files: [path], reason: "Explain why this exception is permanent.", rules: [rule] };
 				return expect.stringContaining(`add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`);
 			}
 			return outcomes([
 				["lint", () => outcome(), "rejected"],
-				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc")],
-				["exception for a Biome finding", () => stdout(), suggests(ANY)],
+				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc", LEGACY.path)],
+				["exception for a Biome finding", () => stdout(), suggests(ANY, PARSER.path)],
 				["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
 				["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
 				["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],

@@ -1,25 +1,20 @@
-import { Console, Effect, Path } from "effect";
+import { Console, Effect } from "effect";
 import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { runSet } from "#cli/runSet.ts";
 import { evaluate, passes } from "#engine/evaluate.ts";
 import { openSession, type RunSet } from "#engine/session.ts";
 import { GateFailed, setupFailure } from "#failure.ts";
+import { reportContext } from "#report/context.ts";
 import { render } from "#report/render.ts";
 import { runSetLine } from "#report/runSetLine.ts";
 
 export const lint = Effect.fn("Cli.lint")(
 	function* (cwd: string, config: string | undefined, requested: RunSet | undefined, rules: readonly string[]) {
-		const { relative } = yield* Path.Path;
-
 		const set = yield* runSet(requested);
 		const session = yield* openSession(cwd, config, set, rules);
 		const evaluated = evaluate(session.violations, session.registry, session.baseline.entries, session.config);
 		const outcome = { ...evaluated, staleRegistry: [...evaluated.staleRegistry, ...session.staleRegistry] };
-		const context = {
-			checked: session.inventory.sources.length,
-			descriptions: new Map(session.config.active.map((rule) => [rule.id, rule.description])),
-			exceptions: `${relative(session.config.root, session.config.file)} exceptions`,
-		};
+		const context = yield* reportContext(session.config, session.inventory.sources.length);
 		const halves = session.config.active.flatMap((rule) => (rule.deepHalf === undefined ? [] : [`${rule.id} ${rule.deepHalf.name}`]));
 		const deep = [
 			...(set === "full" ? session.config.active.filter((rule) => rule.depth === "deep").map((rule) => rule.id) : session.config.skipped),

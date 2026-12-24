@@ -5,18 +5,23 @@ import { blocksStorage, has, note, opens } from "#test/notes/traits.ts";
 
 const listIsOpen = notesApp.traits(has("alice", note("Buy milk")), opens("alice", "/"));
 
-notesApp.it("a new note joins the list under the name the server gave it and leaves an empty form", [listIsOpen], function* ({ alice }) {
-	yield* alice.types("New note", "call mum");
-	yield* alice.presses("Add item");
-	yield* alice.types("Item 1", "Ask about Sunday");
+notesApp.it(
+	"a new note joins the list under the name the server gave it and leaves an empty form, with her still on its button",
+	[listIsOpen],
+	function* ({ alice }) {
+		yield* alice.types("New note", "call mum");
+		yield* alice.presses("Add item");
+		yield* alice.types("Item 1", "Ask about Sunday");
 
-	yield* alice.presses("Add note");
+		yield* alice.presses("Add note");
 
-	yield* outcomes([
-		["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
-		["new note", () => alice.newNote(), { items: [], status: "Added Call mum to Home", title: "" }],
-	]);
-});
+		yield* outcomes([
+			["focus", () => alice.focus(), "Add note"],
+			["list", () => alice.list(), ["Buy milk in Home", "Call mum in Home"]],
+			["new note", () => alice.newNote(), { items: [], status: "Added Call mum to Home", title: "" }],
+		]);
+	},
+);
 
 for (const [browser, given] of [
 	["", []],
