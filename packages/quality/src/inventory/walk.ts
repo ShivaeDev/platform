@@ -1,4 +1,4 @@
-import { join, relative, sep } from "node:path";
+import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import type { SetupFailure } from "#failure.ts";
 import { type FilesystemFailure, orWhenAbsent, readOptionalText } from "#inventory/filesystem.ts";
@@ -8,10 +8,7 @@ import type { RuleServices } from "#rule.ts";
 
 const SKIPPED = new Set([".git", ".worktrees", "node_modules"]);
 
-export function ignoreScopeAt(
-	dir: string,
-	inherited: IgnoreScope = emptyScope,
-): Effect.Effect<IgnoreScope, FilesystemFailure, FileSystem.FileSystem> {
+function ignoreScopeAt(dir: string, inherited: IgnoreScope): Effect.Effect<IgnoreScope, FilesystemFailure, FileSystem.FileSystem> {
 	if (inherited.ignored !== undefined) {
 		return Effect.succeed(inherited);
 	}
@@ -20,30 +17,9 @@ export function ignoreScopeAt(
 	);
 }
 
-export const scopeAbove = Effect.fnUntraced(function* (
-	root: string,
-	dir: string,
-): Effect.fn.Return<IgnoreScope, FilesystemFailure | SetupFailure, RuleServices> {
-	const ignored = yield* ignoredPaths(dir);
-	if (ignored !== undefined) {
-		return { ...emptyScope, ignored: new Set(ignored) };
-	}
-	const parts = relative(root, dir)
-		.split(sep)
-		.filter((part) => part !== "");
-	const ancestors = parts.length === 0 ? [] : [root, ...parts.slice(0, -1).map((_, index) => join(root, ...parts.slice(0, index + 1)))];
-	return yield* Effect.reduce(
-		ancestors,
-		() => emptyScope,
-		(scope, ancestor) => (isIgnored(scope, ancestor, true) ? Effect.succeed(scope) : ignoreScopeAt(ancestor, scope)),
-	);
-});
-
-export const walk = Effect.fnUntraced(function* (
-	dir: string,
-	inherited?: IgnoreScope,
-): Effect.fn.Return<readonly string[], FilesystemFailure | SetupFailure, RuleServices> {
-	return yield* walkDirectory(dir, inherited ?? (yield* scopeAbove(dir, dir)));
+export const walk = Effect.fnUntraced(function* (root: string): Effect.fn.Return<readonly string[], FilesystemFailure | SetupFailure, RuleServices> {
+	const ignored = yield* ignoredPaths(root);
+	return yield* walkDirectory(root, ignored === undefined ? emptyScope : { ...emptyScope, ignored: new Set(ignored) });
 });
 
 const walkDirectory = Effect.fnUntraced(function* (

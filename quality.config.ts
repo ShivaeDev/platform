@@ -31,12 +31,6 @@ export default defineConfig({
 			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
-			"files": ["packages/quality/src/adapters/runWithHeapLimit.ts"],
-			"reason":
-				"Node fixes its heap limit at startup, so quality's launcher starts itself again under the limit before the program or an Effect runtime loads, and stays only to forward signals and re-raise the child's.",
-			"rules": ["biome/lint/style/noRestrictedImports"],
-		},
-		{
 			"files": ["packages/mcp/src/test-support/stdio/spawnProgram.ts"],
 			"reason":
 				"The kit proves Effect's McpClient.stdio transport, which takes a ChildProcess.Command and spawns it through ChildProcessSpawner itself, so the kit builds that command but starts no process.",

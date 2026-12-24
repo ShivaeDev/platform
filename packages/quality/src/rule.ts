@@ -4,6 +4,7 @@ import { configureWith, noOptions, type RuleCheckResult, ruleConfiguration } fro
 import type { Compiler } from "#compiler/service.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
+import type { OwnedPaths } from "#inventory/ownedPaths.ts";
 import type { StandardSchemaV1 } from "#standardSchema.ts";
 
 export interface Finding {
@@ -35,6 +36,7 @@ export interface RuleInputs {
 	readonly exceptions?: readonly ExceptionDeclaration[];
 	readonly files: readonly string[];
 	readonly nonEffectFolders?: readonly string[];
+	readonly owned?: OwnedPaths;
 	readonly readText: (path: string) => Effect.Effect<string | undefined, FilesystemFailure>;
 	readonly root: string;
 	readonly skippedHalves?: ReadonlySet<string>;

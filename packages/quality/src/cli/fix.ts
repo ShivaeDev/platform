@@ -6,6 +6,7 @@ import { MAX_FIX_ROUNDS } from "#cli/limits.ts";
 import { loadConfig } from "#config/load.ts";
 import { SetupFailure, setupFailure } from "#failure.ts";
 import { posix } from "#inventory/ignoreScope.ts";
+import { ownedPaths } from "#inventory/ownedPaths.ts";
 import { walk } from "#inventory/walk.ts";
 import { sortManifests } from "#manifests/sorted.ts";
 import { plural } from "#report/plural.ts";
@@ -131,5 +132,9 @@ export const fix = Effect.fn("Cli.fix")(function* (
 	const paths = named.length === 0 ? ["."] : named.map((path) => posix(relative(root, resolve(cwd, path))) || ".");
 	const sorted = yield* Effect.mapError(sortManifests(root, paths), setupFailure);
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
-	yield* settle({ passes: biomePasses(root, paths, loaded), snapshot: snapshotOf(root) });
+	const owned = yield* Effect.mapError(
+		Effect.flatMap(walk(root), (walked) => ownedPaths(root, walked)),
+		setupFailure,
+	);
+	yield* settle({ passes: biomePasses(root, paths, { ...loaded, owned }), snapshot: snapshotOf(root) });
 });

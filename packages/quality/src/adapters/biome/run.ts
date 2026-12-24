@@ -1,5 +1,4 @@
 import { createRequire } from "node:module";
-import { relative } from "node:path";
 import process from "node:process";
 import { Effect } from "effect";
 import { startCommand } from "@shivaedev/command/runCommand.ts";
@@ -7,9 +6,7 @@ import type { BiomeOptions } from "#biome/Options.ts";
 import { withExceptionConfig } from "#biome/withExceptionConfig.ts";
 import { childStarted } from "#engine/childStarted.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
-import { posix } from "#inventory/ignoreScope.ts";
-import { skillCopies } from "#inventory/skillCopies.ts";
-import { toolOwnedFiles } from "#inventory/toolOwnedFiles.ts";
+import { ownedPaths } from "#inventory/ownedPaths.ts";
 import { walk } from "#inventory/walk.ts";
 
 export interface BiomeRun {
@@ -21,12 +18,10 @@ export interface BiomeRun {
 const BIN = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
 
 export const runBiome = Effect.fn("Biome.runBiome")(function* (root: string, args: readonly string[], options: BiomeOptions = {}) {
-	const paths = yield* walk(root);
-	const files = yield* toolOwnedFiles(root, paths);
-	const copies = (yield* skillCopies(paths)).paths.map((file) => posix(relative(root, file)));
+	const { copies, tools } = options.owned ?? (yield* ownedPaths(root, yield* walk(root)));
 	const toolOwned: readonly ExceptionDeclaration[] = [
 		{
-			files: ["**", "!**/pnpm-lock.yaml", ...[...files, ...copies].map((file) => `!${file}`)],
+			files: ["**", "!**/pnpm-lock.yaml", ...[...tools, ...copies].map((file) => `!${file}`)],
 			reason: "pnpm, shadcn and the skills tool own their generated files and copies.",
 			rules: ["biome/files/includes"],
 		},

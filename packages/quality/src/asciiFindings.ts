@@ -13,8 +13,18 @@ export interface AsciiOptions {
 	readonly forbidden?: readonly ForbiddenCharacter[] | undefined;
 }
 
+function charactersOf(forbidden: readonly ForbiddenCharacter[]): RegExp {
+	const ranges = forbidden.flatMap(({ codePoint, range = codePoint === undefined ? undefined : [codePoint, codePoint] }) =>
+		range === undefined ? [] : [`\\u{${range[0].toString(16)}}-\\u{${range[1].toString(16)}}`],
+	);
+	return new RegExp(`[${ranges.join("")}]`, "u");
+}
+
 function forbiddenLines(text: string, forbidden: readonly ForbiddenCharacter[], file: string) {
 	const findings: Finding[] = [];
+	if (!charactersOf(forbidden).test(text)) {
+		return findings;
+	}
 	let line = 1;
 	for (const character of text) {
 		const codePoint = character.codePointAt(0);

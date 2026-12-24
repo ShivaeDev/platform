@@ -9,8 +9,6 @@ import { knipReport } from "#adapters/knip/report.ts";
 import { childStarted } from "#engine/childStarted.ts";
 import { ignoredModules } from "#imports/graph.ts";
 import { programmaticBuilds } from "#inventory/programmaticBuilds.ts";
-import { toolOwnedFiles } from "#inventory/toolOwnedFiles.ts";
-import { walk } from "#inventory/walk.ts";
 import { entryPointFindings } from "#knip/entryPointFindings.ts";
 import { KNIP_ISSUES } from "#knip/findings.ts";
 import { sourceConfig } from "#knip/sourceConfig.ts";
@@ -34,7 +32,7 @@ export const runKnip = Effect.fn("Knip.runKnip")(function* (inputs: RuleInputs) 
 	if ((yield* readPackageManifest(inputs.readText, "package.json")) === undefined) {
 		return [];
 	}
-	const files = [...(yield* toolOwnedFiles(inputs.root, yield* walk(inputs.root))), ...(yield* ignoredModules(inputs))];
+	const files = [...(inputs.owned?.tools ?? []), ...(yield* ignoredModules(inputs))];
 	const builds = yield* programmaticBuilds(inputs);
 	const declared = declaredEntries(inputs);
 	const configuration = yield* knipConfiguration(inputs, files, builds, declared);
