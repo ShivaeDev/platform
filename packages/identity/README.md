@@ -171,7 +171,7 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' node src/ser
 
 Against a database that is not on your machine it also needs the web server's `PUBLIC_URL` and `BETTER_AUTH_SECRET`. An account that exists keeps its password and gets the role, but only if its address is confirmed: anybody could have signed up with yours.
 
-**Everybody else** gets a role on the [Users page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) of the admin area, which needs `AssignRoles`. Your own code calls `assignRole(AppAuth, userId, Owner.name)` from `@shivaedev/identity/server/better-auth/assignRole.ts`; ask who may do that before you call it. Neither takes the role from the last person who can give roles.
+**Everybody else** gets a role on their page under [People](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) in the admin area, which needs `AssignRoles`. Your own code calls `assignRole(AppAuth, userId, Owner.name)` from `@shivaedev/identity/server/better-auth/assignRole.ts`; ask who may do that before you call it. Neither takes the role from the last person who can give roles.
 
 **Demo people on your own computer** come from `defineSeed`. It creates them, gives them their role and runs your Effect as each of them, and it refuses a database on any other computer:
 
