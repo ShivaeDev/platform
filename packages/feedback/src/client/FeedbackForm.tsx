@@ -34,7 +34,7 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 					className="border-input bg-background w-full rounded-md border p-3 text-base font-normal"
 					maxLength={LONGEST_TEXT}
 					onChange={handleChange}
-					rows={5}
+					rows={4}
 					value={field.value}
 				/>
 			</label>
@@ -58,11 +58,22 @@ function GoesAlong({ path, steps }: ReturnType<typeof whatGoesAlong>) {
 			<dd>Your name and email address</dd>
 			<dt>Page</dt>
 			<dd>{path}</dd>
-			<dt>Before</dt>
-			<dd>{steps.join(", ")}</dd>
+			<Before steps={steps} />
 			<dt>App</dt>
 			<dd>The version that runs now</dd>
 		</dl>
+	);
+}
+
+function Before({ steps }: { readonly steps: readonly string[] }) {
+	if (steps.length === 0) {
+		return null;
+	}
+	return (
+		<>
+			<dt>Before</dt>
+			<dd>{steps.join(", ")}</dd>
+		</>
 	);
 }
 

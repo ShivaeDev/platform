@@ -9,7 +9,7 @@ const page: CSSProperties = {
 	gap: "0.75rem",
 	justifyContent: "center",
 	lineHeight: 1.5,
-	minHeight: "60vh",
+	minHeight: "40vh",
 	padding: "2rem 1.5rem",
 	textAlign: "center",
 	width: "100%",

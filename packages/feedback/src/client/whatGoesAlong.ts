@@ -6,5 +6,7 @@ export function pagePattern(router: AnyRouter): string {
 }
 
 export function whatGoesAlong(router: AnyRouter) {
-	return { path: pagePattern(router), steps: lastSteps() };
+	const path = pagePattern(router);
+	const steps = lastSteps();
+	return { path, steps: steps.at(-1) === path ? steps.slice(0, -1) : steps };
 }

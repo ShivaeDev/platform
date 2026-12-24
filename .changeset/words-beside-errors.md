@@ -15,3 +15,7 @@
 - `@shivaedev/contract`: `lastSteps()` names the last ten steps of this browser: the commands it sent, and what the app gave to `recordStep`.
 - `@shivaedev/server`: a browser's error report may carry an `id`, which the log keeps as the request id.
 - `@shivaedev/build`: an app that has `@shivaedev/feedback` gets the styles of its dialog and inbox.
+
+### Changed
+
+- `@shivaedev/react`: the message of a page that failed stands higher, so what a module shows under it fits on a phone.
