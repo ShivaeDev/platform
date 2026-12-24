@@ -71,14 +71,12 @@ const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential ===
 The page's entry, `src/client/main.tsx`, chooses between the two:
 
 ```tsx
+import { startWithRetry } from "@shivaedev/react/client/startWithRetry.ts";
+
 const start = Effect.gen(function* () {
 	if (import.meta.env.MODE === "native") {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
-		return yield* startPhone().pipe(
-			Effect.catchTag("NativeFailed", () => Effect.sync(() => startClient(<StartFailed />))),
-			Effect.andThen(Effect.never),
-			Effect.scoped,
-		);
+		return yield* startWithRetry(startPhone());
 	}
 	startClient(<App auth={makeAuth()} />);
 });
@@ -87,8 +85,8 @@ void Effect.runPromise(start);
 ```
 
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
-- **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
-- **`StartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button, and the app then takes the place of this screen.
+- **`startWithRetry` keeps the app running.** When the phone's storage does not answer, the person reads that the app could not open and gets a Try again button, which starts it again.
+- **For a screen of your own**, pass a component as its second argument. It gets `retry`, which starts the app again, and `retrying`, which is `true` until that start has ended.
 
 `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
