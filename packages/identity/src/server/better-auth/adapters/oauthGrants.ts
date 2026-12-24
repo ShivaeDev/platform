@@ -18,7 +18,7 @@ export interface GrantStorage {
 export interface OauthGrantAuth {
 	readonly $context: Promise<{
 		readonly adapter: GrantStorage["adapter"] & Pick<AuthContext["adapter"], "findOne" | "findMany">;
-		readonly internalAdapter: Pick<AuthContext["internalAdapter"], "findUserById">;
+		readonly internalAdapter: Pick<AuthContext["internalAdapter"], "findAccounts" | "findUserById">;
 	}>;
 }
 
@@ -95,6 +95,7 @@ export function betterAuthOauthGrants(options: {
 					emailVerified: subject.user.emailVerified,
 					id: subject.user.id,
 					name: subject.user.name,
+					providerAccounts: fromStorage(async () => (await auth.$context).internalAdapter.findAccounts(subject.user.id)),
 					...(typeof role === "string" ? { role } : {}),
 				},
 			});

@@ -1,6 +1,6 @@
 import { Context, type DateTime, type Effect, type Option } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import type { SessionUserValue } from "#identity.ts";
+import type { SessionUserWithProviderAccountsValue } from "#identity.ts";
 
 export interface OauthGrant {
 	readonly clientId: string;
@@ -19,6 +19,6 @@ export class OauthGrants extends Context.Service<
 			grantId: string,
 			userId: string,
 			clientId: string,
-		) => Effect.Effect<Option.Option<{ readonly user: SessionUserValue; readonly scopes: readonly string[] }>, AuthUnavailable>;
+		) => Effect.Effect<Option.Option<{ readonly user: SessionUserWithProviderAccountsValue; readonly scopes: readonly string[] }>, AuthUnavailable>;
 	}
 >()("@shivaedev/identity/OauthGrants") {}

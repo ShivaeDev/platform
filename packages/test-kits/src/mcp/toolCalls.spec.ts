@@ -7,10 +7,12 @@ notesTools.it(
 	[],
 	function* ({ calls, tools }) {
 		yield* outcomes([
-			["Ada's tools", () => tools("Ada"), ["read_note", "export_notes", "search_archive", "count_notes"]],
-			["Bob's tools", () => tools("Bob"), ["read_note", "export_notes", "search_archive"]],
+			["Ada's tools", () => tools("Ada"), ["read_note", "whose_github", "export_notes", "search_archive", "count_notes"]],
+			["Bob's tools", () => tools("Bob"), ["read_note", "whose_github", "export_notes", "search_archive"]],
 			["Ada's note", () => calls("Ada", "read_note", { id: 0 }), { answer: { title: "Milk" } }],
 			["Bob's note", () => calls("Bob", "read_note", { id: 0 }), { answer: { title: "Keys" } }],
+			["Ada's GitHub account", () => calls("Ada", "whose_github"), { answer: { accountIds: ["1001"] } }],
+			["Bob's, who has none", () => calls("Bob", "whose_github"), { answer: { accountIds: [] } }],
 			["a note that Ada does not have", () => calls("Ada", "read_note", { id: 8 }), { refused: "Note not found" }],
 			["a note without its id", () => calls("Ada", "read_note"), { refused: expect.stringContaining("id") }],
 			["the statistics for Ada", () => calls("Ada", "count_notes"), { answer: { notes: 2 } }],

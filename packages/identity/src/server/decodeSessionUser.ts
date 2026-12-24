@@ -32,6 +32,8 @@ export const decodeSessionUser = sessionUserDecoder(SessionUserSchema);
 export const decodeProviderAccountsUser = sessionUserDecoder(
 	Schema.Struct({
 		...SessionUserSchema.fields,
-		providerAccounts: Schema.declare((value): value is SessionUserWithProviderAccountsValue["providerAccounts"] => Effect.isEffect(value)),
+		providerAccounts: Schema.optional(
+			Schema.declare((value): value is SessionUserWithProviderAccountsValue["providerAccounts"] => Effect.isEffect(value)),
+		),
 	}),
 );

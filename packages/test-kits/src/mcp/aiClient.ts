@@ -1,6 +1,12 @@
 import { Cause, Effect, ErrorReporter, Layer, Logger, LogLevel, Predicate, type Scope } from "effect";
 import { McpProtocol, type McpSchema, McpServer, McpTest } from "effect/ai";
-import { Identity, SessionUser, type SessionUserValue } from "@shivaedev/identity/identity.ts";
+import {
+	Identity,
+	type ProviderAccountValue,
+	SessionUser,
+	type SessionUserValue,
+	SessionUserWithProviderAccounts,
+} from "@shivaedev/identity/identity.ts";
 import { audienceTools } from "@shivaedev/mcp/server/audienceTools.ts";
 import type { AnyAudience } from "@shivaedev/mcp/server/routes.ts";
 
@@ -9,6 +15,10 @@ export type ToolAnswer = { readonly answer: unknown } | { readonly cause?: strin
 export interface AiClient {
 	readonly calls: (tool: string, parameters?: Readonly<Record<string, unknown>>) => Effect.Effect<ToolAnswer, McpSchema.InputRequired>;
 	readonly tools: () => Effect.Effect<readonly string[], McpSchema.McpError>;
+}
+
+export interface AiClientPerson extends SessionUserValue {
+	readonly providerAccounts?: readonly ProviderAccountValue[];
 }
 
 type AppServices<R> = Exclude<McpServer.McpRequest.Only<"Requires", R> | McpServer.McpRequest.Without<R>, McpServer.McpServer | Scope.Scope>;
@@ -34,15 +44,21 @@ function hearsCauses(heard: (cause: string) => void) {
 	return Layer.merge(Logger.layer([logger], { mergeWithExisting: true }), ErrorReporter.layer([reporter], { mergeWithExisting: true }));
 }
 
-const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, unknown>, person: SessionUserValue | undefined) {
+const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, unknown>, person: AiClientPerson | undefined) {
 	const causes = new Map<unknown, string>();
 	const signedIn = McpServer.middleware(
 		(call, { requestContext }) => {
 			const id = requestContext.requestMetadata?.[CALL];
 			const reported = call.pipe(Effect.provide(hearsCauses((cause) => causes.set(id, cause))));
-			return person === undefined
-				? reported
-				: reported.pipe(Effect.provideService(Identity, { id: person.id }), Effect.provideService(SessionUser, person));
+			if (person === undefined) {
+				return reported;
+			}
+			const { providerAccounts = [], ...user } = person;
+			return reported.pipe(
+				Effect.provideService(Identity, { id: user.id }),
+				Effect.provideService(SessionUser, user),
+				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts: Effect.succeed(providerAccounts) }),
+			);
 		},
 		{ global: true },
 	);
@@ -71,13 +87,13 @@ const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, 
 
 export function aiClient<TAudience extends AnyAudience>(
 	audiences: readonly TAudience[],
-	person: SessionUserValue,
+	person: AiClientPerson,
 ): Effect.Effect<
 	AiClient,
 	Layer.Error<TAudience["tools"]>,
-	Exclude<AppServices<Layer.Services<TAudience["tools"]>>, Identity | SessionUser> | Scope.Scope
+	Exclude<AppServices<Layer.Services<TAudience["tools"]>>, Identity | SessionUser | SessionUserWithProviderAccounts> | Scope.Scope
 >;
-export function aiClient(audiences: readonly AnyAudience[], person: SessionUserValue) {
+export function aiClient(audiences: readonly AnyAudience[], person: AiClientPerson) {
 	return connect(audienceTools(audiences), person);
 }
 
