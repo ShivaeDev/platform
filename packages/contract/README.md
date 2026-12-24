@@ -68,7 +68,7 @@ export const Get = query("get", {
 
 `run` is an Effect without the `Effect.gen` around it: `yield*` your services, and let them fail.
 
-- **Who may call it:** anybody who is signed in, unless you [say otherwise](#decide-who-may-read). That does not make a row hers. Filter by her id, as `List` does.
+- **Who may call it:** anybody who is signed in, unless you [say otherwise](#decide-who-may-read). That does not make a row hers. Filter by her id, as `List` does. [Guests](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) are refused unless the operation says `guests: true`, and so they are in a command.
 - **What it may return:** most plain data. The build guide has [the list](https://github.com/ShivaeDev/platform/tree/main/packages/build#what-run-may-return). Return the fields that the screen needs, not the whole row.
 
 ## Write a command

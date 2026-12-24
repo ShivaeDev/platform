@@ -8,6 +8,7 @@ import { PushDevices } from "#server/PushDevices.ts";
 import { PushRegistration } from "#wire.ts";
 
 const Register = command("register", {
+	guests: true,
 	payload: PushRegistration,
 	*run(registration) {
 		const { id } = yield* Identity;
@@ -16,6 +17,7 @@ const Register = command("register", {
 });
 
 const Forget = command("forget", {
+	guests: true,
 	payload: { token: Schema.String.annotate({ sensitive: true }) },
 	*run({ token }) {
 		const { id } = yield* Identity;

@@ -111,6 +111,7 @@ Everybody else is refused before the operation runs:
 | ----------------------------------------------- | -------------------------------------------------- |
 | is not signed in, or was signed out             | `Unauthorized`, and the app shows the sign-in page |
 | lacks a permission                              | `Forbidden`                                        |
+| is a guest, and the operation is not for guests | `Forbidden`, and `QueryReadDenied` from a query    |
 | comes from a website that is not yours          | `Forbidden`                                        |
 | is signed in while the database does not answer | `AuthUnavailable`; they stay signed in             |
 

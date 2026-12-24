@@ -29,6 +29,7 @@ export type DeclaredStream<TName extends string, TPayload extends Fields, TSucce
 >;
 
 export interface Declaration<TPayload extends Schema.Top | Schema.Struct.Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> {
+	readonly guests?: true;
 	readonly payload?: TPayload;
 	readonly rejections?: TSpecs & MatchingTags<TSpecs>;
 	readonly run?: never;
@@ -63,6 +64,7 @@ export type StreamDeclaration<
 };
 
 export interface Loose {
+	readonly guests?: true;
 	readonly payload?: Schema.Top | Schema.Struct.Fields;
 	readonly rejections?: RejectionSpecs;
 	readonly success?: Schema.Top;
@@ -76,10 +78,11 @@ function payloadSchema(payload: Loose["payload"]): Schema.Top {
 }
 
 export function operation<TKind extends OperationShape["kind"]>(kind: TKind, name: string, declaration: Loose) {
-	const { payload, success } = declaration;
+	const { guests, payload, success } = declaration;
 	// The host answers every operation's unexpected and infrastructure failures through its boundary, so each declares both answers.
 	const rejections = { ...declaration.rejections, InternalServerError, ServiceUnavailable };
 	return {
+		...(guests === undefined ? {} : { guests }),
 		kind,
 		name,
 		payload: payloadSchema(payload),

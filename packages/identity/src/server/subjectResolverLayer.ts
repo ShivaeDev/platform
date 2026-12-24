@@ -56,7 +56,7 @@ function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 				Effect.provideService(Subject, { id: SubjectId(id) }),
 				Effect.provideService(SessionUser, sessionUser),
 			);
-			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user.id));
+			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user));
 		});
 }
 

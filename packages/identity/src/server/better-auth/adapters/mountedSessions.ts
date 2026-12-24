@@ -15,7 +15,10 @@ import type { ProviderAccountsSessionShape, SessionProvider } from "#server/sess
 
 // Permissions come from the roles alone, and the session says how recent the sign-in is. A person can write fields of those names on their
 // own record, so the record's are left out.
-const StoredUser = SessionUserSchema.mapFields(Struct.omit(["permissions", "recentSignIn"]));
+const StoredUser = Schema.Struct({
+	...Struct.omit(SessionUserSchema.fields, ["permissions", "recentSignIn"]),
+	isAnonymous: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+});
 const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ createdAt: Schema.Date, expiresAt: Schema.Date }), user: StoredUser }));
 const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
 const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");

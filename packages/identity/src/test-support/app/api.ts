@@ -29,6 +29,7 @@ export const Members = contract("members", {
 			success: Schema.String,
 		}),
 		query("profile", {
+			guests: true,
 			readPolicy: () => Effect.succeed(true),
 			reads: () => [],
 			success: Schema.Struct({ identity: Seen, user: Seen }),

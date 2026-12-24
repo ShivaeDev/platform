@@ -36,6 +36,7 @@ export interface ServedCommand<
 }
 
 interface RunFields<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> {
+	readonly guests?: true;
 	readonly payload?: TPayload;
 	readonly run?: RunBody<PayloadSchema<TPayload>["Type"], TYielded, TReturn>;
 }
@@ -107,14 +108,15 @@ type Invalidates = (payload: unknown, result: unknown, viewer?: Option.Option<Vi
 export type LooseCommand =
 	| (Loose & { readonly invalidates?: Invalidates; readonly run?: undefined })
 	| {
+			readonly guests?: true;
 			readonly invalidates?: (payload: unknown, viewer?: Option.Option<Viewer>) => readonly Key[];
 			readonly payload?: Schema.Top | Schema.Struct.Fields;
 			readonly run: RunGenerator;
 	  };
 
 export function withAutomatic(declaration: LooseQuery | LooseCommand): Loose {
-	const { payload, run } = declaration;
-	return run === undefined ? declaration : { ...(payload === undefined ? {} : { payload }) };
+	const { guests, payload, run } = declaration;
+	return run === undefined ? declaration : { ...(guests === undefined ? {} : { guests }), ...(payload === undefined ? {} : { payload }) };
 }
 
 export function invalidatesOf(declaration: LooseCommand): Invalidates {

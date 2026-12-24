@@ -25,6 +25,8 @@ export class CommandInvalidation extends Context.Service<CommandInvalidation, { 
 	"@shivaedev/contract/CommandInvalidation",
 ) {}
 
+export class OpenToGuests extends Context.Service<OpenToGuests, true>()("@shivaedev/contract/OpenToGuests") {}
+
 export interface QueryReference {
 	readonly payload: unknown;
 	readonly query: string;
@@ -72,6 +74,7 @@ function kindAnnotations(operation: QueryShape | CommandShape | StreamShape) {
 	return operation.kind === "query" ? Context.make(QueryDefinition, { definition: operation }) : Context.empty();
 }
 export function operationAnnotations(operation: QueryShape | CommandShape | StreamShape) {
-	const annotations = kindAnnotations(operation);
+	const kind = kindAnnotations(operation);
+	const annotations = operation.guests === true ? Context.add(kind, OpenToGuests, true) : kind;
 	return operation.generatedSuccess === true ? Context.add(annotations, GeneratedSuccess, true) : annotations;
 }

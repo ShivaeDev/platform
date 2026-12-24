@@ -8,11 +8,16 @@ import { servedReadPolicy } from "#servedReadPolicy.ts";
 import { QueryDefinition } from "#serverMetadata.ts";
 
 export interface Viewer {
+	readonly guest?: true;
 	readonly id: string;
 }
 export type QueryReadPolicy<TPayload, E = never, R = never> = (payload: TPayload, viewer: Option.Option<Viewer>) => Effect.Effect<boolean, E, R>;
 
 export const CurrentViewer = Context.Reference<Option.Option<Viewer>>("@shivaedev/contract/CurrentViewer", { defaultValue: Option.none });
+export const ACCOUNT_NEEDED = "Create an account to do this.";
+export function isGuest(viewer: Option.Option<Viewer>) {
+	return Option.exists(viewer, ({ guest }) => guest === true);
+}
 export const signedIn: QueryReadPolicy<unknown> = (_payload, viewer) => Effect.succeed(Option.isSome(viewer));
 
 export function checkQuery<E, R>(query: QueryShape<E, R>, payload: unknown, viewer: Option.Option<Viewer>) {
@@ -30,6 +35,9 @@ export const checkPolicy = Effect.fnUntraced(function* <E, R>(
 	}
 	if (query.readsCollections !== undefined && !isPermissionReadPolicy(policy)) {
 		return yield* new QueryReadDenied({ message: `Collection reads require a permission policy on query ${query.name}` });
+	}
+	if (query.guests !== true && isGuest(viewer)) {
+		return yield* new QueryReadDenied({ message: ACCOUNT_NEEDED });
 	}
 	if (!(yield* policy(payload, viewer))) {
 		return yield* new QueryReadDenied({ message: `Read not allowed for query ${query.name}` });

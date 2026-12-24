@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails } from "#test/app/emailTraits.ts";
 import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
@@ -10,6 +11,7 @@ import { guestApp, passwordMemberAs } from "#test/app/story.ts";
 
 const LIMITED = "TooManyRequests RATE_LIMITED";
 const SIGNED_OUT = "failed with unauthorized";
+const BERLIN = { locale: "de", timezone: "Europe/Berlin", units: "metric" as const };
 const EVERYONE = ["Nora", "alice", "bob", "robin"];
 
 guestApp.it(
@@ -26,6 +28,26 @@ guestApp.it(
 			["the account page", () => accountPageOf("robin"), expect.objectContaining({ hasPassword: false, isGuest: true })],
 			["pressed again", () => triesTheApp("robin again", { cookie: "robin" }), "in the app"],
 			["the notes", () => ownersIn("notes"), { notes: EVERYONE }],
+		]);
+	},
+);
+
+guestApp.it(
+	"a guest is refused by every command, query and live list that does not say it is open to guests, and a member by none",
+	[guestsMayTry, signedInAs({ alice: "member" }), notesAndProjects],
+	function* ({ copyLinkOf, followedIdentity, greeting, identity, preferencesOf, savesPreferences, triesTheApp }) {
+		yield* triesTheApp("robin");
+
+		yield* outcomes([
+			["a command", () => answered(copyLinkOf("robin")), "failed with forbidden"],
+			["a query", () => identity({ cookie: "robin" }), "failed with query read denied"],
+			["a live list", () => followedIdentity({ cookie: "robin" }), "failed with query read denied"],
+			["a command open to guests", () => savesPreferences({ cookie: "robin" }, BERLIN), "saved"],
+			["a query open to guests", () => preferencesOf({ cookie: "robin" }), expect.objectContaining(BERLIN)],
+			["what is open to strangers", () => greeting({ cookie: "robin" }), "hello robin"],
+			["a member's command", () => answered(copyLinkOf("alice")), expect.not.stringContaining("failed")],
+			["a member's query", () => identity({ cookie: "alice" }), { id: expect.any(String) }],
+			["a member's live list", () => followedIdentity({ cookie: "alice" }), "answered"],
 		]);
 	},
 );

@@ -6,6 +6,7 @@ import { AccountPreferencesStore } from "#server/account-preferences/service.ts"
 import { Subject, selfSubject } from "#subject.ts";
 
 const GetPreferences = query("get", {
+	guests: true,
 	reads: () => [accountPreferenceKeys.list],
 	*run() {
 		const { id } = yield* Subject;
@@ -14,6 +15,7 @@ const GetPreferences = query("get", {
 });
 
 const SetPreferences = command("set", {
+	guests: true,
 	invalidates: () => [accountPreferenceKeys.list],
 	payload: AccountPreferenceValues.fields,
 	*run(values) {
@@ -23,6 +25,7 @@ const SetPreferences = command("set", {
 });
 
 const CapturePreferences = command("capture", {
+	guests: true,
 	invalidates: () => [accountPreferenceKeys.list],
 	payload: AccountPreferenceValues.fields,
 	*run(values) {

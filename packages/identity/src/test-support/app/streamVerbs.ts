@@ -92,6 +92,13 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 			tell(`${name === undefined ? "every" : `${name}'s`} stored session expires`);
 			return Effect.flatMap(authTestDatabase, (storage) => storage.expireSessions(name === undefined ? undefined : account(name).user.id));
 		},
+		// The first answer of a list that keeps itself up to date, or why the caller may not have it.
+		followedIdentity: (caller: Caller) => {
+			tell(`${words(caller)} follows a query that says nothing about guests`);
+			return Effect.scoped(Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) => answered(Stream.runHead(STREAMS.identity(rpc))))).pipe(
+				Effect.map((answer) => (typeof answer === "string" ? answer : "answered")),
+			);
+		},
 		followsDeskOf: (caller: Caller, name: string) =>
 			Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) =>
 				shown(

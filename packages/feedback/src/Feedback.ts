@@ -20,6 +20,7 @@ const mayMail = countAttempt({ key: "feedback-mail", per: 20, window: "1 hour" }
 );
 
 const Send = command("send", {
+	guests: true,
 	invalidates: () => [feedbackKeys.list],
 	payload: Sent,
 	*run(sent) {

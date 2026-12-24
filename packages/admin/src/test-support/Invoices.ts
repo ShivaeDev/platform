@@ -7,6 +7,7 @@ import { countUsage } from "@shivaedev/server/countUsage.ts";
 import { invoicesWire } from "#generated/test-support/Invoices.ts";
 
 const Print = command("print", {
+	guests: true,
 	invalidates: () => [],
 	payload: { customer: Schema.String },
 	*run({ customer }) {

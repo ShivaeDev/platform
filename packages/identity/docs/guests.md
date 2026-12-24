@@ -1,6 +1,6 @@
 # Let strangers try your app
 
-One press, no address and no password: a visitor becomes a guest, looks around in an app that is already full, and is gone a day later with everything they made. A guest is signed in like everybody else, so your screens and operations stay as they are. What a guest may not do is a permission that their role lacks.
+One press, no address and no password: a visitor becomes a guest, looks around in an app that is already full, and is gone a day later with everything they made. A guest is signed in like everybody else, so your screens stay as they are. Your operations refuse guests until you open them.
 
 1. **Say who a guest is.** Name the guests in `defineAuth`, with a role of their own:
 
@@ -22,7 +22,20 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
    Guests need one more column, so [write the migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later).
 
-2. **Close what costs money or leaves the app.** Protect mails, calls to other companies, invitations and AI with a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) that members have and guests lack. The server then answers `Forbidden`, and `useCan` hides the button.
+2. **Open what guests may do.** Say `guests: true` on each operation that they need:
+
+   ```ts
+   export const List = query("list", {
+   	guests: true,
+   	*run() {
+   		return yield* (yield* Notes).findMany({ where: { ownerId: (yield* SessionUser).id } });
+   	},
+   });
+   ```
+
+   Leave it out where a call costs money or leaves the app: mails, calls to other companies, invitations and AI. Anybody can become a guest again and again, so no limit for each person holds them. The server refuses a guest there before `run` starts, with "Create an account to do this."
+
+   An operation of a module with `MaybeAuthenticated` or without `middleware` is open to strangers, and so to guests too. To hide a button from guests, give members a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) that guests lack, and ask `useCan`.
 
 3. **Fill the app.** `prepareGuest` runs as the new guest before they are let in, so it makes their first data with the operations and services you have:
 

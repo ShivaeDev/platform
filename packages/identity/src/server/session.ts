@@ -20,6 +20,7 @@ import { SessionPolicy } from "#server/SessionPolicy.ts";
 export interface SessionShape {
 	readonly user: {
 		readonly id: string;
+		readonly isAnonymous?: boolean | null | undefined;
 	};
 }
 export interface SessionProvider<TSession extends SessionShape> {
@@ -34,11 +35,12 @@ export const requireSession = Effect.fnUntraced(function* (headers: Headers.Head
 	return Option.isSome(session) ? session.value : yield* unauthorized();
 });
 // Every guard runs what it lets through as its caller, so an operator who looks for a person finds all their calls.
-export function asCaller(id: string) {
+export function asCaller({ id, isAnonymous }: SessionShape["user"]) {
+	const viewer = isAnonymous === true ? { guest: true as const, id } : { id };
 	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		Effect.andThen(Effect.annotateCurrentSpan("user.id", id), effect).pipe(
 			Effect.provideService(Identity, { id }),
-			Effect.provideService(CurrentViewer, Option.some({ id })),
+			Effect.provideService(CurrentViewer, Option.some(viewer)),
 			Effect.annotateLogs({ userId: id }),
 		);
 }
@@ -50,8 +52,8 @@ export function authenticatedLayer() {
 			(policy) =>
 				(effect, { headers, rpc }) =>
 					Effect.gen(function* () {
-						const { id } = (yield* requireSession(headers, rpc._tag)).user;
-						return yield* effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)), asCaller(id));
+						const { user } = yield* requireSession(headers, rpc._tag);
+						return yield* effect.pipe(recheckEachUpdate(rpc, user.id, resolveSession(headers, rpc._tag)), asCaller(user));
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
 	);
@@ -73,7 +75,8 @@ export function maybeAuthenticatedLayer() {
 						return yield* effect.pipe(
 							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(OptionalIdentity, Option.some({ id })),
-							asCaller(id),
+							// What is open to strangers is open to a guest.
+							asCaller({ id }),
 						);
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
@@ -87,7 +90,7 @@ export function withSessionUser(headers: Headers.Headers, operation: string) {
 		Effect.gen(function* () {
 			const session = yield* requireSession(headers, operation);
 			const user = yield* decodeSessionUser(session.user);
-			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id));
+			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(session.user));
 		});
 }
 export function authenticatedUserLayer() {
@@ -117,7 +120,7 @@ export function withProviderAccountsUser(headers: Headers.Headers, operation: st
 			return yield* effect.pipe(
 				Effect.provideService(SessionUser, user),
 				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
-				asCaller(user.id),
+				asCaller(session.user),
 			);
 		});
 }

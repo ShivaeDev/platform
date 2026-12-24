@@ -10,6 +10,7 @@ import { removeSignIn } from "#server/better-auth/removeSignIn.ts";
 import { userKeys } from "#users.ts";
 
 const Profile = query("profile", {
+	guests: true,
 	reads: (_payload, viewer) => Option.toArray(viewer).map(({ id }) => userKeys.item(id)),
 	*run() {
 		return yield* ownProfile();

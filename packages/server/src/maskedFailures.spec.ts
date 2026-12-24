@@ -54,7 +54,7 @@ host.it(
 				"reported",
 				() =>
 					Effect.map(reportedErrors(), (errors) => errors.map((error) => (error instanceof Error ? error.message : String(error)).split("\n")[0])),
-				["The ledger is out of balance, password=<redacted>", 'Failed to encode response for RPC "nativeDefect": Expected never'],
+				["The ledger is out of balance, password=<redacted>", 'Failed to encode response for RPC "nativeDefect": Expected never | Forbidden'],
 			],
 		]);
 	},
