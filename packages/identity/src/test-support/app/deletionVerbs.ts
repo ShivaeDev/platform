@@ -26,6 +26,11 @@ export function deletionVerbs(host: Host, { account, headersOf, named }: Callers
 			const rpc = yield* client(host, headersOf({ cookie: name }));
 			return yield* answered(Effect.as(rpc("identity.account.delete", { password: Redacted.make(password) }), "deleted"), refusalWords);
 		}),
+		deletesAccountNaming: Effect.fnUntraced(function* (name: string, email: string) {
+			tell(`${name}, who has no password, asks to delete the account and enters the address ${email}`);
+			const rpc = yield* client(host, headersOf({ cookie: name }));
+			return yield* answered(Effect.as(rpc("identity.account.delete", { email }), "deleted"), refusalWords);
+		}),
 		storedCodes: () =>
 			Effect.map(
 				Effect.flatMap(authTestDatabase, (storage) => storage.verifications),

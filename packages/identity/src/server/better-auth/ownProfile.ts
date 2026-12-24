@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
+import { signInAccounts } from "#server/better-auth/signInAccounts.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 
@@ -15,7 +16,7 @@ const OwnProfile = Schema.Struct({
 });
 
 export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
-	const { id } = yield* SessionUser;
+	const { id, recentSignIn = false } = yield* SessionUser;
 	const { account, user } = yield* tableNames;
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
@@ -24,5 +25,8 @@ export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 			and a.${sql(account.password)} is not null) as "hasPassword",
 		${user.isAnonymous === undefined ? sql`false` : sql`u.${sql(user.isAnonymous)} is true`} as "isGuest"
 		from ${sql(user.table)} u where u.id = ${id}`.pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.catch(providerFailure));
-	return profile ?? (yield* new Unauthorized({ message: "You are signed out. Sign in and try again." }));
+	if (profile === undefined) {
+		return yield* new Unauthorized({ message: "You are signed out. Sign in and try again." });
+	}
+	return { ...profile, recentSignIn, signIns: yield* signInAccounts(id).pipe(Effect.catch(providerFailure)) };
 });

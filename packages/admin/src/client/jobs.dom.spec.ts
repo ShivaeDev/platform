@@ -30,7 +30,7 @@ jobsStory.it(
 		yield* outcomes([
 			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, "Dead-lettered": "3", "Failed": "3" } }],
 			["mail's counts", () => figures("Queue counts"), { Mail: { Active: "0", Failed: "3", Queued: "0", Total: "3" } }],
-			["the queues to choose from", () => queues(), ["Mail (3 failed)", "Sync", "Scheduled", "Sweep expired auth sessions"]],
+			["the queues to choose from", () => queues(), ["Mail (3 failed)", "Sync", "Scheduled", "Mail new errors", "Sweep expired auth sessions"]],
 			[
 				"failed mail, newest first",
 				() => rows(),

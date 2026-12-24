@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.0 - 2026-12-24
+
+### Added
+
+- Overview in the admin area lists which phones asked for a newer page in the last 7 days, such as "Android 8, page of 2026-12-24", without naming anybody. Installed apps take part from their next page on, without a store build.
+
 ## 0.49.0 - 2026-12-24
 
 ### Added

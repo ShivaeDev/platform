@@ -1,5 +1,5 @@
 import { Equal } from "effect";
-import { openDialog } from "#client/openDialog.ts";
+import { openDialog } from "@shivaedev/contract/openDialog.ts";
 import { pageTheme } from "#client/pageTheme.ts";
 import type { DrawnBar } from "#client/parts/barOptions.ts";
 import { openBar, type PhoneBar } from "#client/phoneBar.ts";

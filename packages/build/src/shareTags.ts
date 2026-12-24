@@ -16,6 +16,20 @@ function metaTag(key: "name" | "property", name: string, content: string): strin
 	return `<meta content="${attribute(content)}" ${key}="${name}"/>`;
 }
 
+export function pictureTags({ address, alt }: { readonly address: string; readonly alt: string }): string {
+	return [
+		metaTag("property", "og:image", `${ORIGIN}${address}`),
+		metaTag("property", "og:image:width", `${PICTURE_SIZE.width}`),
+		metaTag("property", "og:image:height", `${PICTURE_SIZE.height}`),
+		metaTag("property", "og:image:alt", alt),
+		metaTag("name", "twitter:card", "summary_large_image"),
+	].join("");
+}
+
+export function wordTags({ description, name }: { readonly description: string | undefined; readonly name: string }): string {
+	return [metaTag("property", "og:title", name), ...(description === undefined ? [] : [metaTag("property", "og:description", description)])].join("");
+}
+
 // A page has one address of its own. An invitation has one per code, which no search engine may keep.
 export function shareTags(
 	page: Pick<RenderedPage, "kind" | "path">,
@@ -26,15 +40,5 @@ export function shareTags(
 		page.kind === "invitation"
 			? [metaTag("name", "robots", "noindex")]
 			: [`<link href="${address}" rel="canonical"/>`, metaTag("property", "og:url", address)];
-	const pictured =
-		picture === undefined
-			? []
-			: [
-					metaTag("property", "og:image", `${ORIGIN}${picture.address}`),
-					metaTag("property", "og:image:width", `${PICTURE_SIZE.width}`),
-					metaTag("property", "og:image:height", `${PICTURE_SIZE.height}`),
-					metaTag("property", "og:image:alt", picture.alt),
-					metaTag("name", "twitter:card", "summary_large_image"),
-				];
-	return [...place, ...pictured].join("");
+	return [...place, ...(picture === undefined ? [] : [pictureTags(picture)])].join("");
 }

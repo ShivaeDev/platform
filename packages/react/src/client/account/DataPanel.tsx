@@ -1,8 +1,11 @@
 import { Effect, Option } from "effect";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { DeleteSheet } from "#client/account/DeleteSheet.tsx";
+import type { Profile } from "#client/account/ProfileRows.tsx";
 import { Row, RowGroup, Rows } from "#client/account/Rows.tsx";
+import { sheetNames } from "#client/account/sheetNames.ts";
+import { useSheet } from "#client/account/useSheet.ts";
 import { hostOrigin } from "#client/hostOrigin.ts";
 import { useAction, useQuery } from "#client/resultState.ts";
 import { useClient } from "#client/useClient.ts";
@@ -16,7 +19,7 @@ export function DataPanel({ children }: { readonly children: ReactNode }) {
 		<Rows title="Your data">
 			<RowGroup>
 				<Download />
-				<Deletion hasPassword={data.value.hasPassword}>{children}</Deletion>
+				<Deletion profile={data.value}>{children}</Deletion>
 			</RowGroup>
 		</Rows>
 	);
@@ -40,25 +43,28 @@ function Download() {
 	);
 }
 
-// The password proves that the person means it, so without one there is no deletion here.
-function Deletion({ children, hasPassword }: { readonly children: ReactNode; readonly hasPassword: boolean }) {
-	const [open, setOpen] = useState(false);
-	if (!hasPassword) {
-		return null;
-	}
+function Deletion({ children, profile }: { readonly children: ReactNode; readonly profile: Profile }) {
+	const [open, setOpen] = useSheet(sheetNames.deleteAccount);
 	return (
 		<>
 			<Row label="Delete account" onPress={() => setOpen(true)} />
-			<Asked onClose={() => setOpen(false)} open={open}>
+			<Asked onClose={() => setOpen(false)} open={open} profile={profile}>
 				{children}
 			</Asked>
 		</>
 	);
 }
 
-function Asked({ children, onClose, open }: { readonly children: ReactNode; readonly onClose: () => void; readonly open: boolean }) {
+interface AskedProps {
+	readonly children: ReactNode;
+	readonly onClose: () => void;
+	readonly open: boolean;
+	readonly profile: Profile;
+}
+
+function Asked({ open, ...props }: AskedProps) {
 	if (!open) {
 		return null;
 	}
-	return <DeleteSheet onClose={onClose}>{children}</DeleteSheet>;
+	return <DeleteSheet {...props} />;
 }

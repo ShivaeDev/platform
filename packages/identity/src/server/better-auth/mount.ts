@@ -14,11 +14,13 @@ import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
+import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
+import { attemptLimits } from "#server/better-auth/attemptLimits.ts";
 import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import { endCopyLinks } from "#server/better-auth/copyLinks.ts";
@@ -30,6 +32,7 @@ import { guestHooks, type PrepareGuest } from "#server/better-auth/guestHooks.ts
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
+import { providerKeys } from "#server/better-auth/providerKeys.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
@@ -38,8 +41,6 @@ import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
-
-const GUESTS_PER_ADDRESS = { max: 5, window: 3600 };
 
 export interface BetterAuthMountOptions<E = never, R = never> {
 	readonly accountPreferences?: boolean;
@@ -60,7 +61,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		yield* declaration.roles.resolve(defaultRole).pipe(Effect.mapError(() => new UndeclaredDefaultRole({ role: defaultRole })));
 	}
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
-	const options = { ...declaration.options, database: yield* betterAuthDatabase() };
+	const options = providerOptions({ ...declaration.options, database: yield* betterAuthDatabase() }, yield* providerKeys(declaration.providers));
 	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	if (mount.signIn !== undefined) {
 		yield* mount.signIn.accounts;
@@ -92,7 +93,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		...authOptions,
 		rateLimit: {
 			...options.rateLimit,
-			customRules: { "/sign-in/anonymous": GUESTS_PER_ADDRESS, ...options.rateLimit?.customRules },
+			customRules: { ...attemptLimits, ...options.rateLimit?.customRules },
 			customStorage: yield* rateLimitStorage,
 			enabled: true,
 		},
@@ -118,6 +119,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		authTables,
 		nativeOrigins,
 		origin,
+		signInProviders: (yield* fromStorage(() => auth.$context)).socialProviders.map(({ id, name }) => ({ id, name })),
 	};
 	return {
 		admitsUser,

@@ -17,6 +17,7 @@ export const SessionUserSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	permissions: Schema.optionalKey(Schema.Array(Permission)),
+	recentSignIn: Schema.optionalKey(Schema.Boolean),
 	role: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type SessionUserValue = typeof SessionUserSchema.Type;

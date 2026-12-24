@@ -27,7 +27,7 @@ import {
 } from "typescript/ast";
 import { isExported } from "#compiler/nodes.ts";
 import { importOrigins, originOf } from "#rules/importOrigins.ts";
-import { registersAppModule } from "#rules/registersAppModule.ts";
+import { registersWithPlatform } from "#rules/registersWithPlatform.ts";
 import { importBindings } from "#rules/stories/importBindings.ts";
 import { singleReturn } from "#rules/stories/singleReturn.ts";
 
@@ -138,7 +138,7 @@ export function secondNames(source: SourceFile): readonly SecondName[] {
 	const exported = exportedNames(source);
 	return source.statements.flatMap((statement) =>
 		declarations(statement, exported).flatMap((node) => {
-			if (isVariableDeclaration(node) && node.initializer !== undefined && registersAppModule(node.initializer, bindings)) {
+			if (isVariableDeclaration(node) && node.initializer !== undefined && registersWithPlatform(node.initializer, bindings)) {
 				return [];
 			}
 			const modules = declarationOrigins(node, origins, source);

@@ -1,4 +1,4 @@
-import { openDialog } from "#client/openDialog.ts";
+import { openDialog } from "#openDialog.ts";
 
 // Dialogs close on Escape, so an open one gets that key where the person's focus is. The browser closes its own <dialog> only for a key
 // that a person pressed, so that one is asked the way the browser asks it.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0 - 2026-12-24
+
+### Added
+
+- A link to any page of the app shows the app's name, its description and a picture in a chat. The build also draws the icons for a home screen from the SVG in `index.html` and writes a web manifest. An app that names its own keeps them.
+
 ## 0.30.0 - 2026-12-24
 
 ### Added

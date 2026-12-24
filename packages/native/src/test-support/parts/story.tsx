@@ -48,6 +48,7 @@ export const phoneParts = storyKit({
 			};
 		}
 		return {
+			canShare: () => Effect.sync(() => [...document.querySelectorAll("button")].some(({ textContent }) => textContent === "Share note")),
 			click: (name: string) => driver(engine, story.tell).click({ name, role: "button" }).pipe(Effect.andThen(settles)),
 			closesAndReopens: () => {
 				story.tell("the phone ends the app, and the person opens it again");
@@ -66,6 +67,8 @@ export const phoneParts = storyKit({
 			resumes: happens("the person comes back to the app", () => phoneOf(engine).resumes()),
 			runningVersion: () => Effect.sync(() => engine.store.runningVersion()),
 			saved: () => Effect.sync(() => document.querySelector("output")?.textContent),
+			shared: () => Effect.sync(() => phoneOf(engine).shared()),
+			shareProblem: () => Effect.sync(() => document.querySelector("[role=alert]")?.textContent),
 			storageFills: happens("the phone's storage fills up", () => engine.store.fillsStorage()),
 			storeAnswersLate: happens("the store's late answer arrives", () => engine.store.answersLate()),
 			storeHoldsNextAnswer: happens("the store takes its time over its next answer", () => engine.store.holdsNextAnswer()),
@@ -77,9 +80,14 @@ export const phoneParts = storyKit({
 	},
 });
 
-type StoreGiven = Omit<FakeStoreOptions, "app">;
+interface StoreGiven extends Omit<FakeStoreOptions, "app"> {
+	readonly hasShareSheet?: boolean;
+}
 
-export function installed(system: PhoneSystem, { broken, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {}) {
+export function installed(
+	system: PhoneSystem,
+	{ broken, hasShareSheet = true, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {},
+) {
 	const version = newerVersion ? "which has a newer version" : "which has no newer version";
 	const origin = installedFrom === "store" ? `from its store, ${version}` : `without its store, ${version}`;
 	const limits = inApp === false ? " that Play does not download inside the app" : "";
@@ -87,11 +95,12 @@ export function installed(system: PhoneSystem, { broken, inApp, installedFrom = 
 	const fault = broken === undefined ? "" : plugin[broken];
 	return phoneParts.trait(
 		"screen",
-		`${system} runs the notes app with both of its optional parts, installed ${origin}${limits}${fault}`,
+		`${system} runs the notes app with both of its optional parts, installed ${origin}${limits}${fault}${hasShareSheet ? "" : ", from before the share sheet"}`,
 		function* (engine) {
 			engine.store = fakeStore({ app: notes.app, broken, installedFrom, newerVersion, ...(inApp === undefined ? {} : { inApp }) });
 			engine.phone = yield* installedPhone({
 				app: notes.app,
+				hasShareSheet,
 				host: notes.app.origin,
 				parts: [engine.haptics, engine.store],
 				start: () => startNative(fullApp, () => startClient(<NoteScreen />), { haptics, storeUpdates }),
@@ -102,6 +111,19 @@ export function installed(system: PhoneSystem, { broken, inApp, installedFrom = 
 	);
 }
 
-export function onTheWeb() {
-	return phoneParts.trait("screen", "a browser shows the same screen of the notes app", () => Effect.asVoid(render(<NoteScreen />)));
+export function onTheWeb(sheet?: "closes") {
+	return phoneParts.trait(
+		"screen",
+		`a browser shows the same screen of the notes app${sheet === undefined ? "" : ", whose person closes each share sheet"}`,
+		() =>
+			Effect.gen(function* () {
+				if (sheet !== undefined) {
+					yield* Effect.acquireRelease(
+						Effect.sync(() => Object.assign(navigator, { share: () => Promise.reject(new DOMException("Share canceled", "AbortError")) })),
+						() => Effect.sync(() => Reflect.deleteProperty(navigator, "share")),
+					);
+				}
+				yield* render(<NoteScreen />);
+			}),
+	);
 }

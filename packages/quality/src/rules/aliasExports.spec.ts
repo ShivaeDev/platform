@@ -5,6 +5,11 @@ import { DEFAULT_FILES } from "#testing/adapters/tree.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SECOND_NAMES = {
+	"src/client/routing.ts": `import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
+import { Home } from "./Home.tsx";
+import { Shell } from "./Shell.tsx";
+export const routing = { home: Home, shell: Shell } satisfies SessionRouting;
+`,
 	"src/columns.ts": `import { createColumnHelper } from "library";
 export const plain = () => createColumnHelper(); // reported: "library"
 export const arrow = () => createColumnHelper<Feature>();
@@ -80,7 +85,7 @@ export const localAlias = originalName;
 };
 
 ruleStory.it(
-	"an import keeps one name: a second name or an index module is reported, a wrapper that adds something and an app module's registration are not",
+	"an import keeps one name: a second name or an index module is reported, a wrapper that adds something and what an app registers with Platform are not",
 	[repositoryShows(SECOND_NAMES)],
 	function* ({ check, marked }) {
 		yield* check(noBarrel);

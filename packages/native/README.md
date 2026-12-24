@@ -65,14 +65,12 @@ export function startPhone() {
 The page's entry, `src/client/main.tsx`, chooses between the two:
 
 ```tsx
+import { startWithRetry } from "@shivaedev/react/client/startWithRetry.ts";
+
 const start = Effect.gen(function* () {
 	if (import.meta.env.MODE === "native") {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
-		return yield* startPhone().pipe(
-			Effect.catchTag("NativeFailed", () => Effect.sync(() => startClient(<StartFailed />))),
-			Effect.andThen(Effect.never),
-			Effect.scoped,
-		);
+		return yield* startWithRetry(startPhone());
 	}
 	startClient(<App auth={makeAuth()} />);
 });
@@ -81,8 +79,8 @@ void Effect.runPromise(start);
 ```
 
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
-- **`Effect.never` keeps the app running.** When the scope closes, the app lets go of the phone.
-- **`StartFailed` is yours.** It is all a person sees when the phone's storage does not answer, so say what to do. `startNative` can be called again, for example from a Retry button, and the app then takes the place of this screen.
+- **`startWithRetry` keeps the app running.** When the phone's storage does not answer, the person reads that the app could not open and gets a Try again button, which starts it again.
+- **For a screen of your own**, pass a component as its second argument. It gets `retry`, which starts the app again, and `retrying`, which is `true` until that start has ended.
 
 An app from `create-app` already has the rest of this step. In another app, `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
@@ -120,7 +118,7 @@ The rest needs a hand from your pages:
 
 - **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
-- **Android's back gesture closes an open dialog first.** A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape. Write `inert` on a closed drawer that is only moved off the screen, or back tries to close it.
+- **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address).
 - **The status bar's text is light while `<html>` has the class `dark`.** Give `<html>` or `<body>` a background color, because the area behind the bars takes it.
 - **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0, unless [a frame](https://github.com/ShivaeDev/platform/tree/main/packages/site#frame-the-signed-in-app) lies around the app. In an app from `create-app` the page and its notices already have this, so pad only what you fix to an edge yourself.
 - **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.
@@ -182,6 +180,19 @@ function save() {
 	lightTap();
 }
 ```
+
+### Share a link
+
+`share` opens the phone's own share sheet, and the browser's on the web. It needs no part. Show the button only while `canShare()` is `true`:
+
+```tsx
+import * as Atom from "effect/reactivity/Atom";
+import { canShare, share } from "@shivaedev/native/client/share.ts";
+
+const shareInvite = Atom.fn<string>()((url) => share({ text: "Join my notes", url }));
+```
+
+A person who closes the sheet has done nothing wrong, so `share` succeeds. An Android build from before this function has no sheet, and `canShare()` is `false` there.
 
 ### Offer the store's update
 

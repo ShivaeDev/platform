@@ -130,6 +130,20 @@ nativeShell.it(
 );
 
 nativeShell.it(
+	"a person whose phone does not answer reads that the app could not open, and opens it with Try again",
+	[installed("iOS", { login: "alice", opened: false, retries: true })],
+	function* ({ canStartDuringSilence, click, findsText, sees, silenceEnds, silences }) {
+		yield* silences("storage");
+		yield* canStartDuringSilence();
+		yield* findsText(/^The app could not open/u);
+
+		yield* silenceEnds();
+		yield* click("Try again");
+		yield* sees("Your notes");
+	},
+);
+
+nativeShell.it(
 	"silent system bars do not hold up the start",
 	[installed("iOS", { login: "alice", opened: false })],
 	function* ({ canStart, sees, silences }) {

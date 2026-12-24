@@ -66,5 +66,10 @@ export const releaseRegistry = Effect.fn("ReleaseRegistry.releaseRegistry")(func
 	});
 	yield* fs.writeFileString(join(root, ".npmrc"), `registry=${server.url}/\n//${new URL(server.url).host}/:_authToken=release-stories\n`);
 	yield* fs.writeFileString(join(root, ".git/info/exclude"), ".npmrc\n", { flag: "a" });
-	return { add, publications };
+	return {
+		add,
+		publications,
+		refuseNextUpload: () =>
+			server.scriptFault("publish", { kind: "status", reply: { body: { error: "Refused" }, status: HttpStatus.fromLiteral("Forbidden") } }),
+	};
 });

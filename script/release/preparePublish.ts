@@ -3,7 +3,7 @@ import { PackageManifest } from "@shivaedev/releases/model.ts";
 import { packageFolders } from "@shivaedev/releases/workspace.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { git } from "#release/git.ts";
-import type { PublishedPackage } from "#release/publishedPackages.ts";
+import type { PublishedPackage } from "#release/PublishedPackage.ts";
 
 const Manifest = Schema.fromJsonString(PackageManifest);
 

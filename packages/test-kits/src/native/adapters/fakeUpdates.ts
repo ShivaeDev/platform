@@ -1,9 +1,8 @@
-import { Clock, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { UpdatePlugins } from "@shivaedev/native/client/parts/UpdatePlugins.ts";
 import type { DeclaredApp } from "@shivaedev/native/DeclaredApp.ts";
 import { CAPACITOR, NO_BUILD } from "@shivaedev/native/feed/capacitorShell.ts";
 import { archivePath, FEED_PATH } from "@shivaedev/native/feed/PageRelease.ts";
-import { versionText } from "@shivaedev/native/feed/PageVersion.ts";
 import type { NativeApp, PartName } from "@shivaedev/native/NativeApp.ts";
 import { phoneAnswers } from "#native/adapters/phoneAnswers.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
@@ -11,8 +10,9 @@ import { updaterPlugin } from "#native/adapters/updaterPlugin.ts";
 import { type BrokenPlugin, brokenCall } from "#native/brokenCall.ts";
 import { BUILTIN, bundleOf } from "#native/bundleOf.ts";
 import type { Forgery } from "#native/Forgery.ts";
+import { nextPages } from "#native/nextPages.ts";
 import { phoneEvents } from "#native/phoneEvents.ts";
-import { nativeSeal, releaseKey } from "#native/signedRelease.ts";
+import { releaseKey } from "#native/signedRelease.ts";
 import { stampRunningPage } from "#native/stampRunningPage.ts";
 import type { UpdaterState } from "#native/UpdaterState.ts";
 import type { WebViewHistory } from "#native/webViewHistory.ts";
@@ -21,6 +21,7 @@ export interface FakeUpdatesOptions<TPart extends PartName> {
 	readonly app: DeclaredApp<TPart>;
 	readonly broken?: BrokenPlugin | undefined;
 	readonly build?: number;
+	readonly public?: boolean;
 }
 
 interface Publication {
@@ -29,33 +30,26 @@ interface Publication {
 	readonly minimumBuild?: { readonly android: number; readonly ios: number };
 }
 
-const A_MINUTE = 60;
 const ERRORS_PATH = "/_platform/errors";
 
 // The updater's plugin of an installed app and the pages of its host. Give it to installedPhone as its `updates` and start its `app`, which
 // is the given one with a key that this fake signs with. The document cannot load another page, so installedPhone starts the app again when
 // the phone has switched to one; each start writes the version of the page that runs into the document. `build` is the number of the
-// installed store build, and the pages are built a minute apart from the story's clock on.
+// installed store build, `public` says whether the App Store shows the app, and the pages are built a minute apart from the story's clock on.
 export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart extends PartName>({
 	app,
 	broken,
 	build = 1,
+	public: isPublic = true,
 }: FakeUpdatesOptions<TPart>) {
 	const key = yield* releaseKey;
 	const strangersKey = yield* releaseKey;
 	const phone = yield* phoneAnswers;
-	const firstBuild = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+	const nextPage = yield* nextPages;
 	const { parts }: NativeApp = app;
 	const declared = parts?.updates?.minimumBuild ?? { android: 1, ios: 1 };
 	const keyed = { parts: { ...parts, updates: { minimumBuild: declared, publicKey: key.publicKey } } };
 	const signedApp: DeclaredApp<TPart> = Object.assign(structuredClone(app), keyed);
-	let made = 0;
-	function nextPage(name: string) {
-		made += 1;
-		const page = made.toString(16).padStart(64, "0");
-		const builtAt = firstBuild + made * A_MINUTE;
-		return { archive: page, builtAt, name, page, version: versionText({ builtAt, page }), ...nativeSeal(page) };
-	}
 	const state: UpdaterState = {
 		current: BUILTIN,
 		damaged: false,
@@ -66,7 +60,9 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 		history: undefined,
 		installed: nextPage("the installed page"),
 		installedBuild: build,
+		leftFor: undefined,
 		offline: false,
+		public: isPublic,
 		published: new Map(),
 		refusesRestarts: false,
 		restarts: [],
@@ -77,7 +73,7 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	const updater = updaterPlugin(state, (call) => (refuse === undefined ? phone.answers(call) : refuse()));
 	function answerFeed(url: string) {
 		return phone.answers(() => {
-			if (state.offline || url !== new URL(FEED_PATH, app.origin).href) {
+			if (state.offline || url.split("?")[0] !== new URL(FEED_PATH, app.origin).href) {
 				throw new TypeError("Failed to fetch");
 			}
 			phone.decides(true);
@@ -88,6 +84,10 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 	return {
 		...phoneEvents(state, nextPage),
 		app: signedApp,
+		build: () => {
+			phone.decides(false);
+			return state.installedBuild;
+		},
 		damagesDownloads: (damages: boolean) =>
 			Effect.sync(() => {
 				state.damaged = damages;
@@ -110,12 +110,15 @@ export const fakeUpdates = Effect.fn("NativeStory.fakeUpdates")(function* <TPart
 					state.history = history;
 					stampRunningPage(state);
 					return {
-						app: { getInfo: () => phone.answers(() => ({ build: String(state.installedBuild), id: app.id, name: app.name, version: "1.0.0" })) },
 						fetch: answerFeed,
+						leaveFor: (url: string) => {
+							state.leftFor = url;
+						},
 						updater,
 					};
 				}),
 			),
+		leftFor: () => state.leftFor,
 		pending: phone.pending,
 		publishes: Effect.fnUntraced(function* (name: string, { capacitor = CAPACITOR, forged, minimumBuild = declared }: Publication = {}) {
 			const { archive, builtAt, checksum, page, sessionKey } = nextPage(name);

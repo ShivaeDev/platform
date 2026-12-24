@@ -1,16 +1,18 @@
 import { Effect, Queue } from "effect";
-import { sendErrorReport } from "@shivaedev/contract/adapters/sendErrorReport.ts";
 import { findNewerPage } from "@shivaedev/contract/newerPage.ts";
+import { installedBuild } from "#client/adapters/phoneCalls.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
+import { type FailureReport, failureReports } from "#client/parts/failureReports.ts";
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { restartInto } from "#client/parts/restartInto.ts";
 import { resumes } from "#client/parts/resumes.ts";
 import { rememberLeftRoute } from "#client/parts/routeAfterUpdate.ts";
+import { askingPhone } from "#feed/AskingPhone.ts";
 import { CAPACITOR, shellOf } from "#feed/capacitorShell.ts";
 import { pageVersion, versionText } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
@@ -19,25 +21,7 @@ import { pageHost } from "#pageHost.ts";
 
 type Updates = NonNullable<NonNullable<NativeApp["parts"]>["updates"]>;
 
-// Writes each failure to the host's error log, once for as long as the page runs. What the host did not take is told again next time.
-const failureReports = Effect.fnUntraced(function* (updater: PageUpdater) {
-	const told = new Set<string>();
-	const { number, system } = yield* updater.build;
-	return Effect.fnUntraced(function* ({ cause, message }: Pick<NativeFailed, "cause" | "message">) {
-		const reason = cause instanceof Error ? `${message}: ${cause.message}` : message;
-		yield* Effect.logWarning(reason, cause);
-		if (told.has(reason)) {
-			return true;
-		}
-		const taken = yield* sendErrorReport({ kind: "error", message: `${reason} (${system} build ${number})` });
-		if (taken === "taken") {
-			told.add(reason);
-		}
-		return taken === "taken";
-	});
-});
-
-const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report: Effect.Success<ReturnType<typeof failureReports>>) {
+const recallRollback = Effect.fnUntraced(function* (updater: PageUpdater, report: FailureReport) {
 	const failed = yield* updater.failed;
 	if (failed !== undefined) {
 		yield* rolledBackPage.write({ archive: failed.checksum, reported: false, version: failed.version });
@@ -60,11 +44,11 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 	resumed: Queue.Dequeue<void>,
 ) {
 	const drawn = yield* pageBeforeDrawing;
-	const report = yield* failureReports(updater);
+	const report = yield* failureReports;
 	const phone = yield* PhonePlugins;
 	yield* Effect.addFinalizer(() => Effect.sync(() => findNewerPage(undefined)));
-	const offer = Effect.gen(function* () {
-		const token = yield* updater.askHost;
+	const offer = Effect.fnUntraced(function* (asking: string) {
+		const token = yield* updater.askHost(`?${asking}`);
 		return token === null
 			? undefined
 			: yield* Effect.mapError(
@@ -75,10 +59,10 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 
 	const check = Effect.gen(function* () {
 		const refused = yield* recallRollback(updater, report);
-		const release = yield* offer;
 		const running = yield* updater.running;
+		const { number, system } = yield* installedBuild;
+		const release = yield* offer(askingPhone(system, number, running.builtAt));
 		const held = yield* updater.held;
-		const { number, system } = yield* updater.build;
 		const needs = release === undefined ? undefined : shellOf(release);
 		const newer =
 			release !== undefined
@@ -92,7 +76,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
 		yield* Effect.forEach(useless, updater.discard, { discard: true });
 		if (!fits) {
-			return findNewerPage(newer ? { by: "store", take: updater.openStore, version: release.archive } : undefined);
+			return findNewerPage(newer ? { ...(yield* updater.outlet), version: release.archive } : undefined);
 		}
 		if (page === undefined) {
 			findNewerPage(undefined);

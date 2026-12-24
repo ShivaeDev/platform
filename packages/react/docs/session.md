@@ -64,6 +64,18 @@ function SignIn() {
 
 A wrong password shows as a notice. The identity guide lists [the other account pages and the codes of the refusals](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
 
+## Sign in with Google
+
+`SignInWays` goes below the form. It shows a button for each provider that the server offers, says which way was used last in this browser, and says why a provider's account was turned away:
+
+```tsx
+import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
+
+<SignInWays returnTo="/" />;
+```
+
+`returnTo` is the page that she wanted. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md), and in an installed phone app, it shows nothing.
+
 ## The account page
 
 Two ready parts go on a page of your own for signed-in people:
@@ -83,9 +95,9 @@ export function AccountScreen() {
 }
 ```
 
-`AccountSection` changes her name, her email address and her password, and sends the confirmation mail again while the address is not confirmed. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
+`AccountSection` changes her name and her email address, and sends the confirmation mail again while the address is not confirmed. Below that are her ways to sign in: she changes her password, or adds and removes a Google account. The last way stays. `DataSection` gives her a file with everything that is hers, and deletes the account. The text between its tags is what she reads before she enters her password. Somebody without a password enters their address instead, and signs in again first when the last time is more than a day ago. Each row opens a dialog in the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
 
-They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of `changeName`, `changeEmail`, `changePassword` and `sendConfirmation` does not show its row. Somebody without a password, who signs in with GitHub, sees the name and the download.
+They use the `actions` above and the [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) on the server. An app that leaves out one of the actions does not show its row. Somebody without a password can have one sent by mail, when the app's `emailAndPassword` options have `sendResetPassword`.
 
 [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) sees neither part. If your app has a way for a guest to get an account, show it to them there: `<AccountSection forGuest={<KeepWhatYouMade />} />`.
 

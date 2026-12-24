@@ -86,12 +86,9 @@ export const releasePullRequest = storyKit({
 				yield* git("push", "origin", "main");
 				api.state.open = false;
 			}),
-			npmHas: (name: string, version: string) =>
-				Effect.sync(() => {
-					registry.add(name, version);
-				}),
+			npmRefusesNextUpload: () => registry.refuseNextUpload(),
 			onRelease: (path: string) => git("show", `origin/release/next:${path}`),
-			publications: () => Effect.sync(() => [...registry.publications]),
+			publications: () => Effect.sync(() => registry.publications.toSorted((left, right) => left.localeCompare(right))),
 			publish: (before: string) =>
 				Effect.gen(function* () {
 					story.tell("the publish workflow runs");

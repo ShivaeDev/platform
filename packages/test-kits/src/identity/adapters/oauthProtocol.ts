@@ -80,6 +80,8 @@ export const oauthProtocol = Effect.fnUntraced(function* (options: Omit<OauthPro
 					: { body: [{ email: profile.email, primary: true, verified: profile.emailVerified ?? true }] };
 			},
 		},
+		googleAuthorize: { path: "/o/oauth2/v2/auth", reply: authorization.authorize },
+		googleToken: { method: "POST", path: "/token", reply: exchange },
 		jwks: { path: "/jwks", reply: () => ({ body: signing.jwks }) },
 		token: { method: "POST", path: "/login/oauth/access_token", reply: exchange },
 		user: {

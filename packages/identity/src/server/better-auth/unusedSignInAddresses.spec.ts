@@ -7,6 +7,7 @@ const EVERY_APP = [
 	"/error",
 	"/get-session",
 	"/list-sessions",
+	"/offered-sign-ins",
 	"/revoke-other-sessions",
 	"/revoke-session",
 	"/revoke-sessions",

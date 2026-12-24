@@ -10,9 +10,14 @@ project.it(
 		expect(yield* builds()).toBe("built");
 
 		const pages = yield* prerendered();
-		const pictures = Object.keys(pages).filter((file) => file.endsWith(".png"));
+		const pictures = Object.keys(pages).filter((file) => file.includes("/share-"));
+		const icons = Object.keys(pages).filter((file) => file.includes("/icon-"));
+		const [manifest = ""] = Object.keys(pages).filter((file) => file.endsWith(".webmanifest"));
 		expect(Object.keys(pages)).toStrictEqual([
 			"about.html",
+			"app.html",
+			manifest,
+			...icons,
 			...pictures,
 			"index.html",
 			"join/$code.html",
@@ -37,6 +42,26 @@ project.it(
 			["the welcome page's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
 			["the pictures", () => Effect.forEach(pictures, pictureSize), pictures.map(() => ({ height: 630, type: "PNG", width: 1200 }))],
 			["one picture for each page", pictures.length, 4],
+			[
+				"any other page, in a chat",
+				pages["app.html"],
+				expect.stringMatching(
+					/<meta content="Tally" property="og:title"\/><meta content="%PUBLIC_ORIGIN%\/prerendered\/assets\/share-[a-f0-9]{12}\.png" property="og:image"\/>/u,
+				),
+			],
+			[
+				"the icons for a home screen",
+				() => Effect.forEach(icons, pictureSize),
+				[180, 192, 512].map((size) => ({ height: size, type: "PNG", width: size })),
+			],
+			[
+				"every page names them",
+				pages["sign-up.html"],
+				expect.stringMatching(
+					/<link href="\/prerendered\/assets\/icon-180-[a-f0-9]{12}\.png" rel="apple-touch-icon"\/><link href="\/prerendered\/assets\/app-[a-f0-9]{12}\.webmanifest" rel="manifest"\/>/u,
+				),
+			],
+			["the name on the home screen", pages[manifest], expect.stringContaining('"name":"Tally"')],
 			["the about page's title", pages["about.html"], expect.stringContaining('<title data-default="Tally">About Tally</title>')],
 			[
 				"the about page's address and picture",
@@ -88,7 +113,7 @@ project.it("vite build fails with the route and the rule when a marketing page h
 });
 
 project.it(
-	"vite build prerenders nothing for an installed app, whose phone opens index.html, nor for an application without src/client/prerender.ts",
+	"vite build prerenders nothing for an installed app, whose phone opens index.html, and only the preview and the icons for an application without src/client/prerender.ts",
 	[marketingPages()],
 	function* ({ builds, prerendered, prerenderedPaths, removes }) {
 		yield* outcomes([
@@ -100,8 +125,8 @@ project.it(
 		yield* removes("src/client/prerender.ts");
 		yield* outcomes([
 			["the build without an entry", () => builds(), "built"],
-			["its pages", () => prerendered(), {}],
-			["its list", () => prerenderedPaths(), "no list"],
+			["its pages", () => Effect.map(prerendered(), (files) => Object.keys(files).filter((file) => file.endsWith("html"))), ["app.html"]],
+			["its list", () => prerenderedPaths(), { paths: [] }],
 		]);
 	},
 );

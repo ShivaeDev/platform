@@ -21,7 +21,7 @@ import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, phoneOf, type Shell, silenceOf } from "#test/shell/app.ts";
 import { notesClient } from "#test/shell/client/notes.tsx";
-import { openNotes } from "#test/shell/client/openNotes.tsx";
+import { keepsOpeningNotes, openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
@@ -124,6 +124,7 @@ export const nativeShell = storyKit({
 				yield* phoneActs("the person presses back", phoneOf(shell).pressesBack());
 				return { left: dialogs(), opened };
 			}),
+			findsText: (text: RegExp | string) => screen().findText(text).pipe(Effect.asVoid),
 			follow: (name: string) => screen().click({ name, role: "link" }).pipe(Effect.andThen(settles)),
 			heading: () => Effect.sync(() => document.querySelector("h1")?.textContent),
 			hostNamed: () => Effect.sync(() => namedHost()?.origin),
@@ -182,7 +183,6 @@ export const nativeShell = storyKit({
 				return hostOf(shell).revokeSessions(name);
 			},
 			sees: (heading: string) => screen().find({ name: heading, role: "heading" }).pipe(Effect.asVoid),
-			seesNote: (title: string) => screen().findText(title).pipe(Effect.asVoid),
 			setsBodyColor: (color: string) =>
 				phoneActs(
 					`the page gives its body the color ${color}`,
@@ -259,9 +259,13 @@ interface Installed {
 	readonly login?: string;
 	readonly notifications?: FakePushOptions["permission"];
 	readonly opened?: boolean;
+	readonly retries?: boolean;
 }
 
-export function installed(system: PhoneSystem, { account, hostDeclares, link, login, notifications = "unasked", opened = true }: Installed = {}) {
+export function installed(
+	system: PhoneSystem,
+	{ account, hostDeclares, link, login, notifications = "unasked", opened = true, retries = false }: Installed = {},
+) {
 	const keeps = login === undefined ? "with no login saved" : `with ${login}'s login saved`;
 	const how = opened ? `opened ${link === undefined ? "from its icon" : `by the link ${link}`}` : "not opened yet";
 	const knows = account === undefined ? "" : `, where ${account} has an account`;
@@ -283,7 +287,7 @@ export function installed(system: PhoneSystem, { account, hostDeclares, link, lo
 				link,
 				login: login === undefined ? undefined : yield* host.credentialFor(login),
 				parts: [fakePush({ permission: notifications })],
-				start: (client) => openNotes(shell.app, client),
+				start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
 				system,
 			});
 			yield* olderWebView;

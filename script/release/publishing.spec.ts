@@ -48,24 +48,27 @@ releasePullRequest.it(
 );
 
 releasePullRequest.it(
-	"publishing the same push again ships only what npm misses, and nothing once npm has it all",
-	[],
-	function* ({ gitHub, main, merges, npmHas, publications, publish, pushMain, run }) {
+	"when npm refuses a package, the entry points wait, and publishing the same push again finishes the release and its notes once",
+	[missed],
+	function* ({ gitHub, main, merges, npmRefusesNextUpload, publications, publish, pushMain, run }) {
 		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* pushMain(".changeset/later.md", changeset("react", "minor", "### Added\n\n- Follow the later feature."));
 		yield* run();
 		const before = yield* main();
 		yield* merges();
-		yield* npmHas("@shivaedev/create-app", "0.9.1");
-		const missing = ["@shivaedev/platform@0.15.1"];
-		const releases = [{ body: expect.not.stringContaining("create-app") }];
+		yield* npmRefusesNextUpload();
+		const released = [...APPROVED, "@shivaedev/react@0.39.0"];
+		const releases = [{ body: expect.stringMatching(/## @shivaedev\/create-app 0\.9\.1.*## @shivaedev\/react 0\.39\.0/su) }];
 
 		yield* outcomes([
-			["publishing after an attempt that broke off", () => publish(before), "published"],
-			["npm gets", publications, missing],
+			["publishing", () => publish(before), "failed: Publishing @shivaedev/react@0.39.0 failed with exit 1."],
+			["npm gets", publications, []],
+			["publishing again", () => publish(before), "published"],
+			["npm has", publications, released],
 			["GitHub releases", gitHub, { releases }],
 			["publishing once more", () => publish(before), "published"],
-			["npm got", publications, missing],
-			["GitHub releases again", gitHub, { releases }],
+			["npm still has", publications, released],
+			["GitHub releases still", gitHub, { releases }],
 		]);
 	},
 );

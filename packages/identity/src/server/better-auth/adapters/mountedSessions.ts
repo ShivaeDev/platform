@@ -8,13 +8,15 @@ import { type ProviderAccountValue, SessionUserSchema } from "#identity.ts";
 import { authCall } from "#server/adapters/authCall.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { sessionHeaders } from "#server/better-auth/bearerSessions.ts";
+import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 import type { PolicyStorage, SignInGate } from "#server/better-auth/signInGate.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { ProviderAccountsSessionShape, SessionProvider } from "#server/session.ts";
 
-// Permissions come from the roles alone. A person can write a field of that name on their own record, so the record's is left out.
-const StoredUser = SessionUserSchema.mapFields(Struct.omit(["permissions"]));
-const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ expiresAt: Schema.Date }), user: StoredUser }));
+// Permissions come from the roles alone, and the session says how recent the sign-in is. A person can write fields of those names on their
+// own record, so the record's are left out.
+const StoredUser = SessionUserSchema.mapFields(Struct.omit(["permissions", "recentSignIn"]));
+const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ createdAt: Schema.Date, expiresAt: Schema.Date }), user: StoredUser }));
 const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
 const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");
 // Better Auth renews a session once a day and sends the browser its new cookie with that answer. These reads answer no browser, so a
@@ -27,6 +29,7 @@ type AccountLookup = Effect.Effect<readonly ProviderAccountValue[], AuthUnavaila
 
 interface SessionStorage extends PolicyStorage {
 	readonly authCookies: { readonly sessionToken: { readonly name: string } };
+	readonly sessionConfig: { readonly freshAge: number };
 }
 
 export interface MountedAuth {
@@ -60,10 +63,13 @@ export function mountedSessions(
 		const found = yield* authCall(async () =>
 			Schema.decodeUnknownSync(AuthSession)(await api("getSession")({ asResponse: false, headers, query: renewal(headers), returnHeaders: false })),
 		).pipe(Effect.catch((error) => providerFailure(error.cause)));
-		if (found === null || found.session.expiresAt.getTime() <= (yield* Clock.currentTimeMillis)) {
+		const now = yield* Clock.currentTimeMillis;
+		if (found === null || found.session.expiresAt.getTime() <= now) {
 			return Option.none();
 		}
-		return Option.some({ user: { ...found.user, providerAccounts: providerAccounts(headers) } });
+		const { freshAge } = (yield* fromStorage(storage)).sessionConfig;
+		const recent = recentSignIn(found.session.createdAt, freshAge, now);
+		return Option.some({ user: { ...found.user, providerAccounts: providerAccounts(headers), recentSignIn: recent } });
 	});
 	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
 		const context = gate !== undefined || bearerSessions ? yield* fromStorage(storage) : undefined;

@@ -11,7 +11,7 @@ const MARK_TYPES = [
 	[".png", "image/png"],
 ] as const;
 
-function linked(template: string, rel: string): readonly string[] {
+export function linked(template: string, rel: string): readonly string[] {
 	return [...template.matchAll(LINK)]
 		.filter(([tag]) => new RegExp(`\\brel=["']${rel}["']`, "iu").test(tag))
 		.flatMap(([tag]) => /\bhref=["'](?<href>[^"']+)["']/iu.exec(tag)?.groups?.href ?? []);
@@ -21,7 +21,7 @@ function ruleOf(rules: string, name: string): string | undefined {
 	return new RegExp(`(?:^|;)\\s*${name}:\\s*(?<value>[^;]+)`, "iu").exec(rules)?.groups?.value?.trim();
 }
 
-interface PictureFont {
+export interface PictureFont {
 	readonly data: Buffer;
 	readonly name: string;
 	readonly style: "italic" | "normal";
@@ -99,7 +99,7 @@ export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, tem
 			props: {
 				children: [
 					{ props: { children: { props: { children: styles }, type: "style" } }, type: "head" },
-					{ props: { children: content, style: { display: "flex", flexGrow: 1, fontSynthesisWeight: "auto" } }, type: "body" },
+					{ props: { children: content, style: { display: "flex", flexGrow: 1, fontSynthesisWeight: "auto", margin: 0 } }, type: "body" },
 				],
 				className: theme,
 				style: { display: "flex", height: "100%", width: "100%" },
@@ -110,3 +110,5 @@ export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, tem
 		mark: yield* markOf(outDir, template),
 	};
 });
+
+export type AppLook = Effect.Success<ReturnType<typeof appLook>>;

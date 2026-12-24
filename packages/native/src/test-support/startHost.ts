@@ -1,6 +1,7 @@
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { ConfigProvider, Context, Effect, Layer, Logger, Option, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import { RpcGroup } from "effect/rpc";
+import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
@@ -17,7 +18,18 @@ const sessions = Effect.fnUntraced(function* (app: NativeApp) {
 	} satisfies SessionPolicy["Service"];
 });
 
-export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: string) {
+function countsInto(names: string[]) {
+	return Layer.succeed(PhoneCount, (name) => Effect.sync(() => void names.push(name)));
+}
+
+export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: string, publicUrl = "http://127.0.0.1:5173") {
+	const errors: string[] = [];
+	const recorded = Logger.make(({ logLevel, message }) => {
+		if (logLevel === "Error") {
+			errors.push(String(message));
+		}
+	});
+	const counted: string[] = [];
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },
@@ -25,7 +37,11 @@ export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: 
 			handlers: Layer.empty,
 			routes: Layer.merge(nativeAssociation(app), nativeUpdates(app, updates)),
 			sessions: Layer.effect(SessionPolicy, Effect.orDie(sessions(app))),
-		}),
+		}).pipe(
+			Layer.provide(Logger.layer([recorded])),
+			Layer.provide(countsInto(counted)),
+			Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "PUBLIC_URL": publicUrl }))),
+		),
 	);
-	return HttpServer.formatAddress(Context.get(services, HttpServer.HttpServer).address);
+	return { counted, errors, url: HttpServer.formatAddress(Context.get(services, HttpServer.HttpServer).address) };
 });

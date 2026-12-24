@@ -22,6 +22,7 @@ import { deletionVerbs } from "#test/app/deletionVerbs.ts";
 import { directoryVerbs } from "#test/app/directoryVerbs.ts";
 import { doorVerbs } from "#test/app/doorVerbs.ts";
 import { emailVerbs } from "#test/app/emailVerbs.ts";
+import { googleVerbs } from "#test/app/googleVerbs.ts";
 import { guestVerbs } from "#test/app/guestVerbs.ts";
 import { startHost } from "#test/app/host.ts";
 import { mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
@@ -67,6 +68,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...directoryVerbs(host, known, story.tell),
 				...doorVerbs(host, known, story.tell),
 				...emailVerbs(state, known, story.tell),
+				...googleVerbs(state, known, story.tell),
 				...guestVerbs(state, known, story.tell),
 				...preferenceVerbs(host, known, story.tell),
 				...recordVerbs(host, known, story.tell),

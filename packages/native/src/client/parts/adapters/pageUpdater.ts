@@ -2,7 +2,7 @@ import type { BundleInfo } from "@capgo/capacitor-updater";
 import { Effect, Schema } from "effect";
 import { answer, call } from "#client/adapters/phoneCalls.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
-import { PhonePlugins } from "#client/PhonePlugins.ts";
+import { storeOutlet } from "#client/parts/adapters/storeOutlet.ts";
 import { UpdatePlugins } from "#client/parts/UpdatePlugins.ts";
 import { archivePath, FEED_PATH, Feed, type PageRelease } from "#feed/PageRelease.ts";
 import { PAGE_META, pageVersion, versionText } from "#feed/PageVersion.ts";
@@ -12,18 +12,15 @@ const DOWNLOAD_LIMIT = "10 minutes";
 const decodeFeed = Schema.decodeUnknownEffect(Feed);
 
 export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
-	const { platform } = yield* PhonePlugins;
-	const { app, fetch, updater } = yield* UpdatePlugins;
-	const system = platform.getPlatform() === "ios" ? "ios" : "android";
-
+	const { fetch, updater } = yield* UpdatePlugins;
 	const embedded = Effect.map(
 		answer("The phone did not say which page the app was installed with", () => updater.getBuiltinVersion()),
 		({ version }) => pageVersion(version),
 	);
 	return {
-		askHost: Effect.gen(function* () {
+		askHost: Effect.fnUntraced(function* (phone = "") {
 			const response = yield* answer("The host did not answer whether it has an update", () =>
-				fetch(new URL(FEED_PATH, origin).href, { cache: "no-store", credentials: "omit" }),
+				fetch(new URL(`${FEED_PATH}${phone}`, origin).href, { cache: "no-store", credentials: "omit" }),
 			);
 			const message = `The host answered ${response.status} and no update feed`;
 			const { release } = yield* Effect.flatMap(
@@ -32,10 +29,6 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			);
 			return release;
 		}),
-		build: Effect.map(
-			answer("The phone did not say which build of the app it runs", () => app.getInfo()),
-			({ build }) => ({ number: Number(build), system }) as const,
-		),
 		confirm: answer("The phone did not take the sign that this page works", () => updater.notifyAppReady()),
 		discard: ({ id }: BundleInfo) => answer("The phone did not delete an update that it no longer needs", () => updater.delete({ id })),
 		download: (release: PageRelease) =>
@@ -60,7 +53,7 @@ export const pageUpdater = Effect.fnUntraced(function* (origin: string) {
 			answer("The phone did not say which updates it holds", () => updater.list()),
 			({ bundles }) => bundles,
 		),
-		openStore: call("The store's page did not open", () => updater.openAppStore()),
+		outlet: storeOutlet,
 		// The page tells its own version. The label the plugin keeps is whatever the caller of its download chose.
 		running: Effect.gen(function* () {
 			const { bundle } = yield* answer("The phone did not say which page runs", () => updater.current());

@@ -1,4 +1,4 @@
-import { Config, Effect, FileSystem, Path, Schema } from "effect";
+import { Config, Effect, Path, Schema } from "effect";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { forwardedEntry } from "@shivaedev/releases/forwardedEntry.ts";
@@ -6,7 +6,8 @@ import { type Entry, parseBody, renderEntries } from "@shivaedev/releases/sectio
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
-import { type PublishedPackage, PublishedPackages } from "#release/publishedPackages.ts";
+import type { PublishedPackage } from "#release/PublishedPackage.ts";
+import { preparePublish } from "#release/preparePublish.ts";
 
 // GitHub's releases API refuses a longer body with "body is too long (maximum is 125000 characters)". Its REST
 // documentation states no limit; the number is taken from that refusal, which other release tools also truncate for.
@@ -76,13 +77,20 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 		return;
 	}
 	const tag = `release-${commit}`;
+	const github = yield* GitHub;
+	const written = yield* github.read(`/repos/${repository}/releases/tags/${tag}`).pipe(
+		Effect.as(true),
+		Effect.catchTag("RemoteNotFound", () => Effect.succeed(false)),
+	);
+	if (written) {
+		return;
+	}
 	const { packages, rules } = yield* publishedNotes(root, published);
 	const body = releaseBody(
 		migrationChecklist(packages, rules),
 		packages,
 		({ directory }) => `https://github.com/${repository}/blob/${tag}/${directory}/CHANGELOG.md`,
 	);
-	const github = yield* GitHub;
 	yield* github
 		.write("POST", `/repos/${repository}/releases`, {
 			body,
@@ -96,11 +104,10 @@ export const publishNotes = Effect.fn("Release.publishNotes")(function* (
 defineScript(import.meta, {
 	run: () =>
 		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			const root = path.resolve(".");
-			const summary = yield* fs.readFileString(path.join(root, "pnpm-publish-summary.json"));
-			const { publishedPackages } = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(PublishedPackages))(summary);
-			yield* publishNotes(root, yield* Config.String("GITHUB_REPOSITORY"), publishedPackages, yield* Config.String("RELEASE_HEAD_SHA"));
+			const head = yield* Config.String("RELEASE_HEAD_SHA");
+			const { packages } = yield* preparePublish(root, head, yield* Config.String("CHANGELOG_BASE_REF"));
+			yield* publishNotes(root, yield* Config.String("GITHUB_REPOSITORY"), packages, head);
 		}).pipe(Effect.provide(githubLayer)),
 });

@@ -28,12 +28,14 @@ const declaration = files(
 	"packages/native/src/pushLink.ts",
 );
 const updates = files(
+	"packages/native/src/feed/AskingPhone.ts",
 	"packages/native/src/feed/capacitorShell.ts",
 	"packages/native/src/feed/PageRelease.ts",
 	"packages/native/src/feed/PageVersion.ts",
 	"packages/native/src/feed/verifyRelease.ts",
 );
-// What a phone tells the server that sends to it.
+// How a page finds its open dialog and closes it, which uses the document alone.
+const dialogs = files("packages/contract/src/closeDialog.ts", "packages/contract/src/openDialog.ts");
 const pushWire = files("packages/push/src/wire.ts");
 // The one file for the application's list of client modules, which a page without Platform's React client leaves out.
 const phonesModule = files("packages/native/src/client/phonesModule.ts");
@@ -50,7 +52,7 @@ export default [
 	fence("native-shell-knows-only-the-phone")
 		.because("An app whose client is not Platform's builds on the shell, so the shell reaches the phone's plugins and the declaration only.")
 		.from(shell)
-		.mayNotReach(anything.except(shellCode, declaration, plugins, modules("effect")))
+		.mayNotReach(anything.except(shellCode, declaration, dialogs, plugins, modules("effect")))
 		.demonstratedBy({
 			illegal: ["packages/native/src/client/openShell.ts", "packages/contract/src/resume.ts"],
 			legal: ["packages/native/src/client/openShell.ts", external("@capacitor/app")],
