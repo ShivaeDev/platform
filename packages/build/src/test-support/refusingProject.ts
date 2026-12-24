@@ -11,7 +11,7 @@ export class SoldOut extends Schema.TaggedError<SoldOut>()("SoldOut", { message:
 `,
 	"node_modules/@acme/stock/package.json": `{ "exports": { ".": "./index.ts" }, "name": "@acme/stock", "type": "module" }
 `,
-	"src/modules/refused/operations.ts": `import { Effect, Schema } from "effect";
+	"src/modules/refused/operations.ts": `import { Effect, Option, Schema } from "effect";
 import { stock } from "@acme/stock";
 import { query } from "@shivaedev/contract/operation.ts";
 import { Worn as WornDraft } from "#modules/refused/payloads.ts";
@@ -154,6 +154,13 @@ export const FailsFromPackage = query("failsFromPackage", {
 	reads: () => [shared.list],
 	*run() {
 		return yield* stock;
+	},
+});
+
+export const FailsFromLibrary = query("failsFromLibrary", {
+	reads: () => [shared.list],
+	*run() {
+		return yield* Effect.fromOption(Option.fromNullishOr(loose.summary));
 	},
 });
 

@@ -19,6 +19,9 @@ export function isRejection(packageName: string | undefined, declared: DeclaredC
 }
 
 function refusalOf(label: string, failure: Failure): string | undefined {
+	if ((failure.kind === "unexported" || (failure.kind === "class" && !failure.schema)) && failure.fromPackage) {
+		return `${label}: run fails with ${failure.tag} of a package, which the browser cannot decode; answer it in run with a failure of your own, such as Effect.catchTag("${failure.tag}", () => Effect.fail(new NotFound({ message: "..." }))) with NotFound from @shivaedev/errors/taxonomy.ts`;
+	}
 	switch (failure.kind) {
 		case "untagged":
 			return `${label}: run fails with ${failure.text}, which has no _tag; fail with an exported tagged error class instead`;

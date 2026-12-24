@@ -13,6 +13,8 @@ const REFUSALS = {
 	deniesLocal: `refused.deniesLocal: readPolicy fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 	failsDataTagged:
 		'refused.failsDataTagged: run fails with Busy (Busy), which is not a Schema class, so the browser cannot decode it; declare it as a Schema tagged error, such as class Busy extends Schema.TaggedError<Busy>()("Busy", { ... })',
+	failsFromLibrary:
+		'refused.failsFromLibrary: run fails with NoSuchElementError of a package, which the browser cannot decode; answer it in run with a failure of your own, such as Effect.catchTag("NoSuchElementError", () => Effect.fail(new NotFound({ message: "..." }))) with NotFound from @shivaedev/errors/taxonomy.ts',
 	failsFromPackage:
 		"refused.failsFromPackage: SoldOut in node_modules/@acme/stock/internal.ts cannot be imported by the generated file; export it from a module its package exports",
 	failsLocal: `refused.failsLocal: run fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
