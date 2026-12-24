@@ -1,5 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { googleVisit } from "#test-support/googleVisit.ts";
+import { googleVisit } from "#platform-stories/test-support/googleVisit.ts";
+
+const ROWS = "section button[aria-label]";
 
 googleVisit.it(
 	"alice, who has a password, reaches her account with Google, and after a sign-out the page says that Google was the last way",
@@ -15,14 +17,14 @@ googleVisit.it(
 			["page", account.route, "/account"],
 			[
 				"rows",
-				account.accountRows,
+				() => account.controlTexts(ROWS),
 				[
-					"Name: alice",
-					"Email: alice@app.test, Confirmed",
+					"Namealice",
+					"Emailalice@app.testConfirmed",
 					"Password",
-					"Google: alice@app.test",
+					"Googlealice@app.test",
 					"Add another Google account",
-					"Download my data: Everything that is yours, as one file",
+					"Download my dataEverything that is yours, as one file",
 					"Delete account",
 				],
 			],
@@ -48,13 +50,13 @@ googleVisit.it(
 		yield* outcomes([
 			[
 				"rows",
-				account.accountRows,
+				() => account.controlTexts(ROWS),
 				[
-					"Name: grace",
-					"Password: Not set",
-					"Google: grace@app.test",
+					"Namegrace",
+					"PasswordNot set",
+					"Googlegrace@app.test",
 					"Add another Google account",
-					"Download my data: Everything that is yours, as one file",
+					"Download my dataEverything that is yours, as one file",
 					"Delete account",
 				],
 			],

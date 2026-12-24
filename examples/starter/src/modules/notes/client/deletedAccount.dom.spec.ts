@@ -1,6 +1,5 @@
 import { expect } from "vitest";
 import { deletedAccountNotes } from "#modules/notes/test-support/deletedAccount.ts";
-import { ALICE_PASSWORD } from "#test-support/account.ts";
 
 deletedAccountNotes.it(
 	"when alice deletes her account, her note is gone from PostgreSQL and bob's stays",
@@ -11,7 +10,7 @@ deletedAccountNotes.it(
 		yield* bobsNotes.create("Bob's note");
 		expect(yield* storedTitles()).toStrictEqual(["Alice's note", "Bob's note"]);
 
-		yield* deletesAccount(ALICE_PASSWORD);
+		yield* deletesAccount();
 
 		expect(yield* storedTitles()).toStrictEqual(["Bob's note"]);
 	},

@@ -16,7 +16,7 @@ It uses Platform's source, so a change to a package shows here at once.
 
 ## Stories about Platform
 
-[`src/platform-stories`](src/platform-stories) holds what only a whole app can prove about Platform: a deploy that hands jobs from the old worker to the new one, the commands, and the development server. New apps do not get them. The stories beside them are models for app owners, about one for each thing that a person does.
+[`src/platform-stories`](src/platform-stories) holds what only a whole app can prove about Platform: the ready account page over a real sign-in, a deploy that hands jobs from the old worker to the new one, the commands, and the development server. New apps do not get them. The stories beside them are models for app owners, about one for each thing that a person does.
 
 ## Check a generated app
 

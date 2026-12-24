@@ -44,13 +44,18 @@ app.it(
 app.it(
 	"an email leads on only within the app, even to a site from which people may sign in",
 	[sendsEmails(), siblingOrigins([APP_PAGE, OTHER_SITE]), ...people],
-	function* ({ continuesAt }) {
+	function* ({ asksForEmail, continuesAt }) {
 		const nowhere = "the app's own page";
 		yield* outcomes([
 			["a path", () => continuesAt("alice", INVITATION), INVITATION],
 			["a page of the app", () => continuesAt("alice", `${APP_PAGE}${INVITATION}`), `${APP_PAGE}${INVITATION}`],
 			["the other site", () => continuesAt("alice", `${OTHER_SITE}/invite`), nowhere],
 			["the other site without its protocol", () => continuesAt("alice", "//other.example.test/invite"), REFUSED],
+			[
+				"a sign-up on the way there",
+				() => asksForEmail("alice", "AccountAlreadyExists", { returnTo: "//other.example.test/invite" }),
+				"INVALID_CALLBACK_URL",
+			],
 			["a script", () => continuesAt("alice", "javascript:alert(1)"), REFUSED],
 		]);
 	},
