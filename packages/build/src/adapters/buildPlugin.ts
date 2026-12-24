@@ -2,6 +2,7 @@ import { Option } from "effect";
 import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
 import { bundleCheck } from "#adapters/bundleCheck.ts";
 import { developmentCheck } from "#adapters/developmentCheck.ts";
+import { phoneBarsPlugin } from "#adapters/phoneBarsPlugin.ts";
 import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { generatorRuntime } from "#adapters/runNode.ts";
 import { themePlugin } from "#adapters/themePlugin.ts";
@@ -134,5 +135,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin(): Plugin[] {
-	return [generateFiles(), bundleCheck(), developmentCheck(), prerenderPlugin(), themePlugin()];
+	return [generateFiles(), bundleCheck(), developmentCheck(), phoneBarsPlugin(), prerenderPlugin(), themePlugin()];
 }
