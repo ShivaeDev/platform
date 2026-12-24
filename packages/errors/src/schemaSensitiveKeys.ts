@@ -30,6 +30,7 @@ const compilePolicy = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra:
 	return Object.assign(sensitive, {
 		die: maskedValue(rpc.defectSchema.ast, keys),
 		fail: maskedValue(Errors.ast, keys),
+		keys,
 		redactFailure: (reason: "Fail" | "Die", value: unknown) => (reason === "Fail" ? fail(value) : die(value)),
 	});
 });
@@ -67,8 +68,9 @@ export const schemaSensitiveKeys = Effect.fnUntraced(function* <R extends Rpc.An
 	if (conflicts.length > 0) {
 		return yield* new SensitiveFieldConflict({ conflicts });
 	}
+	const keys = new Set([...extra, ...[...policies.values()].flatMap((policy) => [...policy.keys])]);
 	function sensitive(key: string) {
-		return extra.includes(key) || isSensitiveKey(key) || [...policies.values()].some((policy) => policy(key));
+		return keys.has(key) || isSensitiveKey(key);
 	}
 	return Object.assign(sensitive, {
 		forRpc: (tag: string | undefined) => (tag === undefined ? sensitive : (policies.get(tag) ?? sensitive)),
