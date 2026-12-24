@@ -27,6 +27,26 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a page is read when her finger touches its link, so it is there when she lets go, and other links read nothing",
+	[notes, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		expect(yield* theServer.timesAsked("read")).toBe(0);
+		yield* alice.touches("Buy milk");
+		yield* outcomes([
+			["page", () => alice.page(), "Your notes"],
+			["times the server read a note", () => theServer.timesAsked("read"), 1],
+		]);
+
+		yield* theServer.holdsNext("read");
+		yield* alice.follows("Buy milk");
+		yield* outcomes([
+			["page", () => alice.page(), "Buy milk"],
+			["times the server read a note", () => theServer.timesAsked("read"), 1],
+		]);
+	},
+);
+
+notesApp.it(
 	"each page she goes to starts at its heading and names itself in the tab, from the one after sign-in on",
 	[notes, visits("alice", "/account")],
 	function* ({ alice }) {
