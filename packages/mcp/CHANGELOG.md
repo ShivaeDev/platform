@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0 - 2026-12-24
+
+### Added
+
+- A tool can use `SessionUserWithProviderAccounts`, so an access check that asks for a person's GitHub account works in tools as it does on your pages.
+
 ## 0.21.1 - 2026-12-24
 
 ### Changed

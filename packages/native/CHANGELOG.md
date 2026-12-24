@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 - 2026-12-24
+
+### Added
+
+- `phonesModule` from `@shivaedev/native/client/phonesModule.ts`, listed in your client modules, registers the phone for whoever is signed in and forgets it when they sign out. Delete your own commands and components for this.
+
 ## 0.16.0 - 2026-12-24
 
 ### Added
