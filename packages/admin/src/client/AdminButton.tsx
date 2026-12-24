@@ -1,5 +1,11 @@
 import type { ComponentProps } from "react";
 
-export function AdminButton(props: ComponentProps<"button">) {
-	return <button className="max-w-full rounded-md border px-3 py-2 wrap-anywhere whitespace-normal disabled:opacity-50" type="button" {...props} />;
+export function AdminButton({ className = "bg-card hover:bg-muted", ...props }: ComponentProps<"button">) {
+	return (
+		<button
+			className={`${className} inline-flex min-h-10 max-w-full items-center justify-center rounded-md border px-3 py-1.5 text-sm font-medium wrap-anywhere disabled:opacity-50 sm:min-h-9`}
+			type="button"
+			{...props}
+		/>
+	);
 }

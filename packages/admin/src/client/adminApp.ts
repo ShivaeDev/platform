@@ -1,12 +1,13 @@
-import { type AnyRoute, type AnyRouter, createRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, createRoute, useMatches, useRouter } from "@tanstack/react-router";
 import { Array as Arr, Option, Order } from "effect";
-import { type ComponentType, createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import type { BindContracts, ClientModule, ModuleConnection, RootRoute } from "@shivaedev/react/client/module.ts";
+import { AdminFrame, type AdminNavigation } from "#client/AdminFrame.tsx";
 import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
-import { shellKnowing } from "#client/besideErrors.ts";
+import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
 import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
@@ -18,24 +19,12 @@ import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { UsersPage } from "#users/Page.ts";
 
-export interface AdminNavigation {
-	readonly path: string;
-	readonly title: string;
-}
-
-export interface AdminShellProps {
-	readonly children?: ReactNode;
-	readonly pages: readonly AdminNavigation[];
-	readonly title: string;
-}
-
 export interface AdminScreen<TPage extends ScreenPage = ScreenPage> {
 	readonly bind: (clientsFor: BindContracts, connection: ModuleConnection) => AdminScreenRoute & { readonly detail?: AdminScreenRoute };
 	readonly page: TPage;
 	readonly route: AdminRoute;
 }
 
-// The screen binds its page's own contract here, so each screen keeps its client's type inside the app's list of screens.
 export function adminScreen<const TPage extends ScreenPage>(
 	page: TPage & ChecksPermission<TPage["contract"]> & DetailBelowPage<TPage>,
 	routes: (client: ContractClient<TPage["contract"]>, connection: ModuleConnection) => AdminScreenRoutes<TPage>,
@@ -49,12 +38,15 @@ export function adminScreen<const TPage extends ScreenPage>(
 	};
 }
 
-const readyScreens = [
+// The menu starts with the people, goes on with the app's own pages, and ends with what keeps the app running.
+const peopleScreens = [adminScreen(UsersPage, () => ({ component: UsersView }))] as const;
+const operationScreens = [
 	adminScreen(ErrorsPage, () => ({ component: ErrorsView })),
 	adminScreen(JobsPage, () => ({ component: JobsView })),
 	adminScreen(SessionsPage, () => ({ component: SignedInSessions })),
-	adminScreen(UsersPage, () => ({ component: UsersView })),
 ] as const;
+
+type ReadyScreen = (typeof peopleScreens)[number] | (typeof operationScreens)[number];
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
@@ -64,7 +56,6 @@ declare module "@tanstack/react-router" {
 
 export interface AdminAppOptions {
 	readonly screens: readonly AdminScreen[];
-	readonly shell: ComponentType<AdminShellProps>;
 }
 
 const LAYOUT_ID = "/_admin";
@@ -80,17 +71,18 @@ function useTitle(): string {
 	return useMatches({ select: (matches) => matches.findLast((match) => match.staticData.title !== undefined)?.staticData.title ?? "" });
 }
 
-function AdminLayout({ shell }: { readonly shell: ComponentType<AdminShellProps> }) {
-	return createElement(shell, { pages: useAdminNavigation(), title: useTitle() }, createElement(Outlet));
+function AdminLayout() {
+	return createElement(AdminFrame, { pages: useAdminNavigation(), title: useTitle() });
 }
 
 function routeOptions({ besideError: _besideError, detail: _detail, ...options }: AdminScreenRoute): object {
 	return options;
 }
 
-function layoutRoute(root: RootRoute, routes: readonly AdminRoute[], shell: ComponentType<AdminShellProps>) {
+function layoutRoute(root: RootRoute, routes: readonly AdminRoute[], written: readonly AdminScreenRoute[]) {
+	const value = written.flatMap(({ besideError }) => besideError ?? []);
 	return createRoute({
-		component: () => createElement(AdminLayout, { shell }),
+		component: () => createElement(BesideErrorsContext.Provider, { value }, createElement(AdminLayout)),
 		getParentRoute: () => root,
 		id: "_admin",
 		staticData: { adminRoutes: routes },
@@ -126,21 +118,25 @@ type ScreenRoute<TPath extends string> = TPath extends string ? ReturnType<typeo
 
 // The route tree names every admin path as its own route, so a typed link to an admin page asks only for that path's params.
 export type AdminAreaRoute<TScreens extends readonly AdminScreen[]> =
-	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<(typeof readyScreens)[number] | TScreens[number]>>;
+	AdminLayoutRoute | ReturnType<typeof adminIndexRoute> | ScreenRoute<ScreenPath<ReadyScreen | TScreens[number]>>;
 
 export function adminApp<const TScreens extends readonly AdminScreen[]>(
 	options: AdminAppOptions & { readonly screens: TScreens },
 ): ClientModule<AdminAreaRoute<TScreens>, never>;
-export function adminApp({ screens: own, shell }: AdminAppOptions): ClientModule<AnyRoute, never> {
-	const ready = readyScreens.filter((screen) => !own.some(({ page }) => page === screen.page));
-	const screens = Arr.sortWith([...ready, ...own], ({ page }) => page.path, Order.String);
+export function adminApp({ screens: own }: AdminAppOptions): ClientModule<AnyRoute, never> {
+	function inPlace(ready: readonly AdminScreen[]) {
+		return ready.map((screen) => own.find(({ page }) => page === screen.page) ?? screen);
+	}
+	const [people, operation] = [inPlace(peopleScreens), inPlace(operationScreens)];
+	const added = own.filter((screen) => ![...people, ...operation].includes(screen));
+	const screens = [...people, ...Arr.sortWith(added, ({ page }) => page.path, Order.String), ...operation];
 	const routes = screens.map((screen) => screen.route);
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.path, screen.page.contract]));
 	function connect(clientsFor: BindContracts, connection: ModuleConnection) {
 		return {
 			routes: (root: RootRoute) => {
 				const written = screens.map((screen) => screen.bind(clientsFor, connection));
-				const layout = layoutRoute(root, routes, shellKnowing(written, shell));
+				const layout = layoutRoute(root, routes, written);
 				const pages = Arr.zip(screens, written).flatMap(([screen, routed]) => screenRoutes(layout, screen, routed));
 				return [adminIndexRoute(root, routes), layout.addChildren(pages)];
 			},

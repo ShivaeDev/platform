@@ -15,11 +15,10 @@ export const serverModules = appModules([...modules, feedback(AppAuth)]);
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { feedbackScreen } from "@shivaedev/feedback/client/admin/feedbackScreen.ts";
 import { feedbackModule } from "@shivaedev/feedback/client/feedbackModule.ts";
-import { AdminShell } from "#client/admin/Shell.tsx";
 import { adminScreens } from "#generated/client/adminScreens.ts";
 import { modules } from "#generated/client/modules.ts";
 
-export const appModules = [...modules, feedbackModule, adminApp({ screens: [...adminScreens, feedbackScreen], shell: AdminShell })] as const;
+export const appModules = [...modules, feedbackModule, adminApp({ screens: [...adminScreens, feedbackScreen] })] as const;
 ```
 
 That is the whole setup. `pnpm migrate` makes the table, and the crash page and the inbox at `/admin/feedback` are there.

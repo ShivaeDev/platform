@@ -38,7 +38,10 @@ function deletionFailure(cause: Cause.Cause<unknown>): string {
 }
 
 function failure(message: Option.Option<string>) {
-	return Option.match(message, { onNone: () => null, onSome: (text) => createElement("p", { role: "alert" }, text) });
+	return Option.match(message, {
+		onNone: () => null,
+		onSome: (text) => createElement("p", { className: "text-destructive text-sm", role: "alert" }, text),
+	});
 }
 
 export function UsersView() {
@@ -93,7 +96,7 @@ export function UsersView() {
 			? null
 			: createElement(
 					"nav",
-					{ "aria-label": "User pages", className: "flex flex-wrap gap-3" },
+					{ "aria-label": "User pages", className: "mt-4 flex flex-wrap gap-3" },
 					createElement(Pager<string>, {
 						change: go,
 						cursors,

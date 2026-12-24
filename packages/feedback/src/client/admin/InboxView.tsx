@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyState } from "@shivaedev/admin/client/EmptyState.ts";
 import { Pager } from "@shivaedev/admin/client/Pager.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
@@ -29,7 +30,7 @@ export function InboxView() {
 
 function Entries({ entries }: { readonly entries: readonly FeedbackEntry[] }) {
 	if (entries.length === 0) {
-		return <p>No feedback yet.</p>;
+		return <EmptyState title="No feedback yet.">What people send you shows up here.</EmptyState>;
 	}
 	return (
 		<ul aria-label="Feedback received" className="grid min-w-0 gap-4">

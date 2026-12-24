@@ -28,13 +28,18 @@ export function Confirmation<A>({
 		return null;
 	}
 	return (
-		<fieldset aria-label={label} className="min-w-0 space-y-3 rounded-md border p-4 wrap-anywhere" ref={confirmationRef} tabIndex={-1}>
+		<fieldset
+			aria-label={label}
+			className="bg-card sticky bottom-4 min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere shadow-lg"
+			ref={confirmationRef}
+			tabIndex={-1}
+		>
 			<p>{question(selected)}</p>
 			<div className="flex flex-wrap gap-3">
 				<AdminButton disabled={pending} onClick={onCancel}>
 					Cancel
 				</AdminButton>
-				<AdminButton disabled={pending} onClick={() => onConfirm(selected)}>
+				<AdminButton className="bg-primary text-primary-foreground hover:opacity-90" disabled={pending} onClick={() => onConfirm(selected)}>
 					{confirm}
 				</AdminButton>
 			</div>

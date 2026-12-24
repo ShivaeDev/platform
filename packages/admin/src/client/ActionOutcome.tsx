@@ -11,10 +11,18 @@ export function ActionOutcome<A>({
 	readonly failed: string;
 }) {
 	if (Option.isSome(action.cause)) {
-		return <p role="alert">{failed}</p>;
+		return (
+			<p className="text-destructive text-sm" role="alert">
+				{failed}
+			</p>
+		);
 	}
 	if (Option.isSome(action.data)) {
-		return <p role="status">{done(action.data.value)}</p>;
+		return (
+			<p className="text-muted-foreground text-sm" role="status">
+				{done(action.data.value)}
+			</p>
+		);
 	}
 	return null;
 }
