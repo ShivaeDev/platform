@@ -329,7 +329,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
@@ -397,12 +397,14 @@ When another person signs in, everything of the previous one is gone: answers, f
 Tell TypeScript about your app once, for typed links, a typed session and what `useAuth()` returns:
 
 ```ts
+import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import type { AuthActions } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 
 declare module "@shivaedev/react/client/module.ts" {
 	interface Register {
 		readonly auth: AuthActions;
-		readonly session: AppSession;
+		readonly session: RememberedSession;
 	}
 }
 
@@ -415,7 +417,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. The auth client takes it as its `baseURL`. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 
@@ -496,6 +498,6 @@ It needs Node 24 or later. Import each name from its own file; there is no root 
 
 ## Read more
 
-- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out and delete an account.
+- [The session](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md): sign in, sign out and the ready account page.
 - [Errors and traces from the browser](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/watch-the-app.md): see on the server what goes wrong in a page.
 - [How a session lives and ends](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/how-a-session-lives.md): for whoever changes this package.

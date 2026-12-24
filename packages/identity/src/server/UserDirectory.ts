@@ -9,6 +9,8 @@ export class UserDirectory extends Context.Service<
 	{
 		// Those among the ids who have an account of their own: neither a guest nor somebody who left.
 		readonly accountHolders: (userIds: Iterable<string>) => Effect.Effect<ReadonlySet<string>, AuthUnavailable>;
+		// The email addresses of those who have an account of their own, for a message that the app sends them.
+		readonly addresses: (userIds: Iterable<string>) => Effect.Effect<ReadonlyMap<string, string>, AuthUnavailable>;
 		readonly list: (input: typeof UserListInput.Type) => Effect.Effect<typeof UserList.Type, AuthUnavailable>;
 		readonly user: (userId: string) => Effect.Effect<typeof DirectoryUser.Type, AuthUnavailable | NotFound>;
 		readonly signUpsSince: (time: DateTime.Utc) => Effect.Effect<number, AuthUnavailable>;

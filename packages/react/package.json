@@ -15,12 +15,19 @@
 		"directory": "packages/react"
 	},
 	"license": "MIT",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.css"
+	],
 	"type": "module",
 	"imports": {
 		"#test/*": "./src/test-support/*",
 		"#*.ts": {
 			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"#*.tsx": {
+			"@shivaedev/source": "./src/*.tsx",
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		}
@@ -31,7 +38,8 @@
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./tailwind.css": "./tailwind.css"
 	},
 	"files": [
 		"dist",
@@ -43,7 +51,8 @@
 		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
 		"CHANGELOG.md",
-		"README.md"
+		"README.md",
+		"tailwind.css"
 	],
 	"scripts": {
 		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && tsc --project tsconfig.build.json",
@@ -74,6 +83,7 @@
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
+		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"happy-dom": "catalog:",
 		"react": "catalog:",
@@ -84,12 +94,16 @@
 	"peerDependencies": {
 		"@effect/atom-react": "catalog:",
 		"@tanstack/react-router": "catalog:",
+		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@tanstack/react-router": {
+			"optional": true
+		},
+		"better-auth": {
 			"optional": true
 		},
 		"react-dom": {

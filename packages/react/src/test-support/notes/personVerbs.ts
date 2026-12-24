@@ -178,6 +178,8 @@ export function personVerbs(world: World, person: Person) {
 		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
 		titleBar: () =>
 			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
+		touches: (name: string) =>
+			acts((driver) => Effect.map(driver.find({ name, role: "link" }), (link) => link.dispatchEvent(new Event("touchstart", { bubbles: true })))),
 		tries: Effect.fnUntraced(function* (name: string) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));

@@ -12,10 +12,12 @@ export class SessionPolicy extends Context.Service<
 	{
 		// Only the mounted sign-in knows the tables of every plugin that runs, so it brings the deletion.
 		readonly accountDeletion?: Layer.Layer<AccountDeletion, never, Reactivity.Reactivity | SqlClient.SqlClient>;
-		// The names that the app gave the tables and columns of its sessions and people.
+		// The names that the app gave the tables and columns of its sign-in.
 		readonly authTables?: {
+			readonly account: Readonly<Record<"password" | "providerId" | "table" | "userId", string>>;
 			readonly session: Readonly<Record<"createdAt" | "expiresAt" | "table" | "updatedAt" | "userId", string>>;
-			readonly user: Readonly<Record<"email" | "name" | "table", string>> & { readonly isAnonymous?: string | undefined };
+			readonly user: Readonly<Record<"email" | "emailVerified" | "name" | "table", string>> & { readonly isAnonymous?: string | undefined };
+			readonly verification: Readonly<Record<"createdAt" | "expiresAt" | "identifier" | "table" | "updatedAt" | "value", string>>;
 		};
 		readonly nativeOrigins?: NativeOrigins | undefined;
 		readonly origin: OriginPolicy;

@@ -8,7 +8,8 @@ const buildTimeCode = files(
 	"packages/react/src/client/adapters/staticMarkup.ts",
 );
 // The browser code may not reach the build-time renderer, so no client bundle carries react-dom/static.
-const browserCode = folders("packages/react/src").except(buildTimeCode);
+const signIn = files("packages/react/src/client/adapters/makeAuth.ts");
+const browserCode = folders("packages/react/src").except(buildTimeCode, signIn);
 
 export default [
 	fence("react-never-imports-server")
@@ -22,9 +23,12 @@ export default [
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
+					"packages/identity/src/identity.ts",
+					"packages/identity/src/middleware.ts",
 					"packages/identity/src/PermissionSession.ts",
 				),
 				browserCode,
+				folders("packages/identity/src/generated"),
 				packages("access", "contract", "errors", "form"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
@@ -32,6 +36,23 @@ export default [
 		.demonstratedBy({
 			illegal: ["packages/react/src/client/resultState.ts", external("vitest")],
 			legal: ["packages/react/src/client/resultState.ts", external("effect")],
+		}),
+	fence("better-auth-only-for-the-sign-in")
+		.because("Better Auth is an optional peer, so an app without it must load every other file.")
+		.from(signIn)
+		.mayNotReach(
+			anything.except(
+				signIn,
+				browserCode,
+				folders("packages/identity/src/client"),
+				files("packages/identity/src/PermissionSession.ts", "packages/identity/src/authRefusal.ts"),
+				packages("access", "changes", "contract", "errors", "form"),
+				modules("better-auth", "effect"),
+			),
+		)
+		.demonstratedBy({
+			illegal: ["packages/react/src/client/adapters/makeAuth.ts", external("vitest")],
+			legal: ["packages/react/src/client/adapters/makeAuth.ts", external("better-auth/react")],
 		}),
 	fence("react-dom-only-for-the-page-root-and-the-notice-corner")
 		.because("Browser code needs react-dom only to start the page and to show notices outside its root; rendering belongs to the build.")
@@ -54,8 +75,11 @@ export default [
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
+					"packages/identity/src/identity.ts",
+					"packages/identity/src/middleware.ts",
 					"packages/identity/src/PermissionSession.ts",
 				),
+				folders("packages/identity/src/generated"),
 				packages("access", "contract", "errors", "form"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
