@@ -103,22 +103,27 @@ Apple, Google, the job queue and the logs see the placeholder and sealed text. *
 
 ## Test it
 
-`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` to your app's `replacements`, where it takes the place of both:
+`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` as `replacements` to the host and to the worker, which sends the messages. In an app from `create-app` that is `startHost(phones.layer)` and `startWorker(phones.layer)`, and `protocol` comes from `host.signedIn("ada")`:
 
 ```ts
+import { Effect } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import { pushPhones } from "@shivaedev/push/server/pushPhones.ts";
 
 const phones = yield* pushPhones();
+const ada = yield* makeClient({ phones: Phones }, { protocol }).client;
 
 const registration = yield* phones.askForPush("Ada's phone");
 yield* ada["phones.register"](registration);
 yield* remind;
 
 const shown = yield* phones.nextPush("Ada's phone");
-const answered = yield* phones.answer(appUrl, shown, "log");
+const answered = yield* phones.answer(appUrl, shown, "log").pipe(Effect.provide(FetchHttpClient.layer));
 ```
 
-`ada` is the RPC client of a signed-in person, and `shown` is the notification as the phone shows it. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
+`shown` is the notification as the phone shows it. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
 
 ## Install
 
