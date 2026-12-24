@@ -31,7 +31,7 @@ export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppVi
 			host: network?.hostname ?? "127.0.0.1",
 			port: webPort,
 			proxy: Object.fromEntries(
-				["/.well-known", "/_platform", "/api/", "/mcp", "/rpc"].map((path) => [
+				["/.well-known", "/_platform", "/api/", "/calendar/callback", "/mcp", "/push/answer", "/rpc"].map((path) => [
 					path,
 					{ changeOrigin: false, headers, target: `http://127.0.0.1:${apiPort}`, ws: path === "/rpc" },
 				]),

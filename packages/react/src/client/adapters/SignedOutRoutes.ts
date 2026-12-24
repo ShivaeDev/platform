@@ -1,6 +1,7 @@
 import { RouterContextProvider, type RouterHistory, RouterProvider } from "@tanstack/react-router";
 import { createContext, createElement, type ReactNode, Suspense, use } from "react";
 import { useRealAddress } from "#client/adapters/useRealAddress.ts";
+import type { ShownPath } from "#client/focusHeading.ts";
 import { marketingLocation } from "#client/marketingRoutes.ts";
 import type { signedOutRouter } from "#client/signedOutRouter.ts";
 import { useRouteHead } from "#client/useRouteHead.ts";
@@ -39,14 +40,16 @@ function LoadedRoutes({ start }: { readonly start: SignedOutStart }): ReactNode 
 export function SignedOutRoutes({
 	checking,
 	pending,
+	shownRef,
 	start,
 }: {
 	readonly checking: ReactNode;
 	readonly pending: boolean;
+	readonly shownRef: ShownPath;
 	readonly start: SignedOutStart;
 }): ReactNode {
 	const { router } = start;
-	useRouteHead(router);
+	useRouteHead(router, shownRef);
 	const linkable = { children: checking, router };
 	const waiting = createElement(RouterContextProvider, linkable);
 	if (start.loaded !== undefined) {

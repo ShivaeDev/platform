@@ -20,10 +20,30 @@ export function Confirmation<A>({
 }) {
 	const confirmationRef = useRef<HTMLFieldSetElement>(null);
 	useEffect(() => {
-		if (selected !== undefined) {
-			confirmationRef.current?.focus();
+		if (selected === undefined) {
+			return undefined;
 		}
+		const asker = document.activeElement;
+		confirmationRef.current?.focus();
+		return () => {
+			// Another button that asks in between already has the focus.
+			if (document.activeElement === document.body && asker instanceof HTMLElement) {
+				asker.focus();
+			}
+		};
 	}, [selected]);
+	useEffect(() => {
+		if (selected === undefined || pending) {
+			return undefined;
+		}
+		function handleKeyDown({ key }: KeyboardEvent) {
+			if (key === "Escape") {
+				onCancel();
+			}
+		}
+		document.addEventListener("keydown", handleKeyDown);
+		return () => document.removeEventListener("keydown", handleKeyDown);
+	}, [onCancel, pending, selected]);
 	if (selected === undefined) {
 		return null;
 	}

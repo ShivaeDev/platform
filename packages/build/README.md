@@ -40,7 +40,7 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
+The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
 
 The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page.
 

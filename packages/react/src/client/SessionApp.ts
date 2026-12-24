@@ -1,6 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
-import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useState } from "react";
+import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSentPage, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
@@ -46,14 +46,14 @@ interface SignedOutProps extends Omit<RoutedProps, "connection" | "onShown" | "p
 	readonly sent: boolean;
 }
 
-function SignedOutRouter({ app, checking, pending, sent, ...routing }: SignedOutProps): ReactNode {
+function SignedOutRouter({ app, checking, pending, sent, shownRef, ...routing }: SignedOutProps): ReactNode {
 	const registry = useContext(RegistryContext);
 	const [start] = useState(() =>
 		sent && pending
 			? startSentPage((pathname) => builtPageRouter(app, routing, registry, pathname), routing.history)
 			: startSignedOut(signedOutRouter(app, routing, registry), pending),
 	);
-	return createElement(SignedOutRoutes, { checking, pending, start });
+	return createElement(SignedOutRoutes, { checking, pending, shownRef, start });
 }
 
 // A sign-out or account deletion lands the visitor on the home page; a home that needs a session sends them on to sign-in with nothing to return to.
@@ -85,6 +85,8 @@ export function SessionApp({
 }: SessionAppProps): ReactNode {
 	useBrowserErrors();
 	const routing = { home, loadFailure, notFound, notices, queryFailure, queryLoading, shell };
+	// Signing in and out changes the router, and the next page is still one that the person went to.
+	const shownRef = useRef<string>(undefined);
 	const redirectTo = returnTarget(history);
 	const { answered, waiting } = useSessionCheck(check, checking, loadFailure, redirectTo !== undefined);
 	const { kept, release, sent, session } = useSentPage(answered, redirectTo);
@@ -105,11 +107,12 @@ export function SessionApp({
 				queryLoading,
 				sent,
 				shell,
+				shownRef,
 			}),
 		[app, waiting, history, home, loadFailure, notFound, notices, queryFailure, queryLoading, sent, signedOutPending, shell],
 	);
 	function children(connection: AppConnection): ReactNode {
-		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session });
+		return createElement(RoutedApp, { ...routing, connection, history, onShown: release, preload: kept, session, shownRef });
 	}
 	const boundary = createElement(SessionBoundary, {
 		children,

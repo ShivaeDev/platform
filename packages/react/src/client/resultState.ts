@@ -3,11 +3,12 @@ import { Cause, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useContext, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { type ActionOptions, type OperationActionOptions, useActionSource } from "#client/actionCompletion.ts";
 import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailureChoices, FailuresChecked } from "#client/failures.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
+import { useKeptFocus } from "#client/useKeptFocus.ts";
 import { usePermissionFailure } from "#client/usePermissionFailure.ts";
 import { useRecheckOnUnauthorized } from "#client/useRecheckOnUnauthorized.ts";
 import { useRefreshFailures } from "#client/useRefreshFailures.ts";
@@ -107,8 +108,16 @@ export function useActionState<TInput, A, E, R, TRuntimeError>(
 	source: Atom.AtomResultFn<TInput, A, E> | BoundOperation<TInput, A, E, R, TRuntimeError>,
 	options: ActionOptions<TInput, A, E, R> & FailureChoices = {},
 ): ActionState<TInput, A, E | TRuntimeError> {
-	const { atom, dispatch } = useActionSource(source, options);
+	const { atom, dispatch: start } = useActionSource(source, options);
 	const result = useAtomValue(atom);
+	const keepFocus = useKeptFocus(result);
+	const dispatch = useCallback(
+		(input: TInput) => {
+			keepFocus();
+			start(input);
+		},
+		[keepFocus, start],
+	);
 	useFinishedWork(atom);
 	useRecheckOnUnauthorized(result);
 	return { ...state(result, AsyncResult.value(result), AsyncResult.cause(result)), dispatch };

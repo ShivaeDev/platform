@@ -18,8 +18,6 @@ export function mapSqlError(options: {
 			reason._tag === "ConstraintError"
 			&& typeof reason.cause === "object"
 			&& reason.cause !== null
-			&& "code" in reason.cause
-			&& (reason.cause.code === "23503" || reason.cause.code === "23514")
 			&& "constraint" in reason.cause
 			&& typeof reason.cause.constraint === "string"
 		) {

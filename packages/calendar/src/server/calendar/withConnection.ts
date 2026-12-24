@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
+import { CalendarAccessLost, CalendarNotConnected } from "#failures.ts";
 import { type CalendarConnection, CalendarConnections } from "#server/CalendarConnections.ts";
-import { CalendarAccessLost, CalendarNotConnected } from "#server/failures.ts";
 
 export const withConnection = Effect.fnUntraced(function* <A, E, R>(owner: string, use: (connection: CalendarConnection) => Effect.Effect<A, E, R>) {
 	const connections = yield* CalendarConnections;

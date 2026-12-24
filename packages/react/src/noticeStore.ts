@@ -3,9 +3,11 @@ import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type NoticeAction, type NoticeClock, type NoticeEntry, type NoticeKind, noticeEntry } from "#noticeEntry.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
+import { repeatedNotice } from "#repeatedNotice.ts";
 
 export function noticeStore(registry: AtomRegistry.AtomRegistry, clock: NoticeClock) {
 	const entries = Atom.make<readonly NoticeEntry[]>([]);
+	let corner: Element | null = null;
 	let nextId = 0;
 	let unmountEntries: (() => void) | undefined;
 	function remove(id: number) {
@@ -13,6 +15,10 @@ export function noticeStore(registry: AtomRegistry.AtomRegistry, clock: NoticeCl
 			entries,
 			registry.get(entries).filter((entry) => entry.id !== id),
 		);
+	}
+	// Asked when the time is over, because the browser reports no leave and no blur for an element that is removed.
+	function pointedAt() {
+		return corner?.matches(":hover, :has(:focus-visible)") ?? false;
 	}
 	const store = {
 		active: false,
@@ -36,11 +42,15 @@ export function noticeStore(registry: AtomRegistry.AtomRegistry, clock: NoticeCl
 			store.active = true;
 			unmountEntries ??= registry.mount(entries);
 		},
+		placeIn: (element: Element | null) => {
+			corner = element;
+		},
 		publish: (descriptor: Pick<NoticeDescriptor, "about" | "expiresIn" | "message">, kind: NoticeKind, action?: NoticeAction) => {
 			if (!store.active) {
 				return undefined;
 			}
-			const entry = noticeEntry(registry, clock, nextId, descriptor, remove, action, kind);
+			repeatedNotice(registry.get(entries), descriptor, kind, action)?.dismiss();
+			const entry = noticeEntry(registry, clock, nextId, descriptor, remove, action, kind, pointedAt);
 			nextId += 1;
 			registry.set(entries, [...registry.get(entries), entry]);
 			return entry.dismiss;

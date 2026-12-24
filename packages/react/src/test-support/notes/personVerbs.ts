@@ -76,6 +76,11 @@ export function personVerbs(world: World, person: Person) {
 			}),
 		field: (label: string) => sees((driver) => driver.value({ label })),
 		firstPaint: () => Effect.map(tab, ({ firstPaint }) => firstPaint),
+		focus: () =>
+			sees(() => {
+				const { activeElement } = document;
+				return activeElement instanceof HTMLInputElement ? activeElement.labels?.[0]?.textContent : activeElement?.textContent;
+			}),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
 		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
@@ -91,6 +96,8 @@ export function personVerbs(world: World, person: Person) {
 		look: () => Effect.sync(pageLook),
 		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
+		movesAwayFrom: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.blur())),
+		movesTo: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.focus())),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),

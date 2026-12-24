@@ -92,16 +92,15 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 }
 ```
 
-- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
+- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
-- A second `dispatch` stops the first one. With `concurrent: true` both finish, which a list with a button in every row needs.
+- Every `dispatch` runs to its answer, also when she presses again before that, so one `useAction` serves a list with a button in every row. Where a second press must not count, disable the button while the action is `pending`.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
 A notice can offer an action, such as Undo:
 
 ```ts
 const remove = useAction(client.delete, {
-	concurrent: true,
 	notices: {
 		onSuccess: (deleted) => ({
 			action: { label: "Undo", run: client.restore.run({ id: deleted.id }) },
@@ -316,7 +315,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 			component: () => <h1>{noteQuery.useQuery().data.title}</h1>,
 			getParentRoute: () => root,
 			path: "/notes/$id",
-			staticData: { signedIn: true },
+			staticData: { signedIn: true, title: "Note" },
 			...noteQuery,
 		});
 		return [note];
@@ -333,6 +332,10 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 **An error of your own** needs its words here too: `queryRoute(build, { failures: { … } })`.
 
 **A loader that does more than one read** calls `loadQuery(context.registry, atom, loaderContext)` from `@shivaedev/react/adapters/loadQuery.ts`. The page then reads with `useLoaderQuery(atom, route.useLoaderData())` from `@shivaedev/react/client/useLoaderQuery.ts`.
+
+**Its name** is `title` in `staticData`. The tab and the browser history say "Note · Notes", with the app's name from `index.html`, and it is the heading when the page cannot load. A name that comes from data goes into the route's `head`, which the tab shows as you write it: `head: ({ loaderData }) => ({ meta: [{ title: … }] })`.
+
+A new page puts the keyboard and the screen reader at its `<h1>`, so give each page one. A page that focuses a field of its own keeps it.
 
 ### Who may open it
 
@@ -426,7 +429,7 @@ It renders before anybody is known, so it reads no query and has no loader and n
 
 **A page for visitors**, a route with `signedOut: true`, is written as HTML too, so sign-up and sign-in show at once. So is an invitation: its address opens with the sign-up page. The build knows no address, so an invitation first shows with `$code` for the code, and the real one arrives as soon as the app has started. What somebody has typed stays. It may read data, which then shows as loading. The host leaves an address with anything but `returnTo` in its search to the app, so a password reset never shows without its token. One with a loader or an `$id` in its path is not written, and opens as every other page.
 
-`head` works on every route: `document.title` follows the page. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
+The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 
