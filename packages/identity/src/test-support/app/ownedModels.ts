@@ -48,6 +48,8 @@ class AccountSettings extends Model.Class<AccountSettings>("OwnedDataAccountSett
 	theme: Schema.String,
 }) {}
 
+class Phone extends Model.Class<Phone>("OwnedDataPhone")({ id: Schema.Number, userId: owner(Schema.String, { device: true }) }) {}
+
 class Review extends Model.Class<Review>("OwnedDataReview")({
 	id: Schema.Number,
 	reviewerId: owner(Schema.String),
@@ -65,6 +67,7 @@ export const ownedModels = {
 	labels: Effect.asVoid(makeRepository(Label, { tableName: "labels" })),
 	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),
 	notes: Effect.asVoid(makeRepository(Note, { tableName: "notes" })),
+	phones: Effect.asVoid(makeRepository(Phone, { tableName: "phones" })),
 	projects: Effect.asVoid(makeRepository(Project, { tableName: "projects" })),
 	reviews: Effect.asVoid(makeRepository(Review, { tableName: "reviews" })),
 	revisions: Effect.asVoid(makeRepository(Revision, { tableName: "revisions" })),

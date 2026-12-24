@@ -211,10 +211,10 @@ Each command of `accountClient` goes into a form as it is, for example `useCreat
 | asks for the confirmation mail again | `sendConfirmation`                                                                    |
 | confirms on a page of your own       | `confirmEmail` with the token of the link                                             |
 | changes their name                   | `changeName`, then `session.refresh`                                                  |
-| changes their password               | `changePassword`. It signs out their other devices                                    |
+| changes their password               | `changePassword`. It signs out their other devices and stops the notifications there  |
 | changes their email address          | `changeEmail`, with the current password                                              |
 | forgot it, and asks for a link       | `requestPasswordReset`                                                                |
-| chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions                            |
+| chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions and notifications          |
 
 `signUp`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. `signIn` takes none: when it succeeds, call `useSessionRecheck()`, and the app goes on to the page the person came for.
 

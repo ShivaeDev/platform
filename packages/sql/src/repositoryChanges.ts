@@ -15,14 +15,14 @@ export const repositoryChanges = Effect.fnUntraced(function* (model: Model.Any, 
 	const sql = yield* SqlClient.SqlClient;
 	const { fields } = model;
 	// Every repository builds its changes once here, so this is where the host learns the model it is built on.
-	const ownerField = yield* declaredOwner(table, fields);
+	const mark = yield* declaredOwner(table, fields);
 	const names = yield* sqlNameTransforms;
 	function storedName(name: string) {
 		return names?.transformQueryNames?.(name) ?? name;
 	}
 	yield* (yield* RepositoryModels).declare({
 		model,
-		owner: ownerField === undefined ? undefined : { column: storedName(ownerField), field: ownerField },
+		owner: mark === undefined ? undefined : { ...mark, column: storedName(mark.field) },
 		table: storedName(table),
 	});
 	const buckets = declaredBuckets(fields).map(({ decode, field }, index) => ({ decode, field, old: `shivaeOldBucket${index}` }));

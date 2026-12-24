@@ -63,6 +63,15 @@ export const notesAndProjects = tables(
 	}),
 );
 
+export const notifiedPhones = tables("alice and bob each own a project and a phone that gets notifications", ["phones", "projects"], (sql, state) =>
+	Effect.forEach(["phones", "projects"], (table) =>
+		Effect.andThen(
+			sql`create table ${sql(table)} (id integer primary key, user_id text not null)`,
+			ofEach(state, (_name, userId, id) => sql`insert into ${sql(table)} (id, user_id) values (${id}, ${userId})`),
+		),
+	),
+);
+
 export const memoTables = tables(
 	"alice and bob each have a memo in memos and in archived_memos, two tables whose repositories share one model",
 	["memos", "archivedMemos"],
