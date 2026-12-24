@@ -93,7 +93,7 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 ```
 
 - `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
-- `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
+- `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to [go to another page](#a-page-and-its-address). They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - Every `dispatch` runs to its answer, also when she presses again before that, so one `useAction` serves a list with a button in every row. Where a second press must not count, disable the button while the action is `pending`.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
 
@@ -142,7 +142,9 @@ function EditNote({ id }: { readonly id: number }) {
 	return (
 		<QueryView
 			content={() => {
-				if (editor.form === undefined) return null;
+				if (editor.form === undefined) {
+					return null;
+				}
 				return (
 					<form onSubmit={editor.save}>
 						<Title form={editor.form} />
@@ -214,14 +216,14 @@ The command returns what it saved, because the form reads it back. To read the d
 
 **The record has another shape than the form.** Pass `values: (row) => …` to `useEditor`. It returns what the inputs show.
 
-**The command needs something that is made at the moment of saving**, such as a new id or the version that the record has by then. `fixed` says what the form is for, `input` adds what is made at the moment of saving. It gets `fixed` and the values, runs once for each press and returns the whole payload, or an Effect of it:
+**The command needs something that is made at the moment of saving**, such as a new id or the version that the record has by then. `fixed` says what the form is for, `input` adds what is made at the moment of saving. It gets `fixed` and the values, runs once for each press and returns the whole payload, or an Effect of it. `SecureRandom` comes from `effect/crypto`:
 
 ```ts
 const create = useCreate(client.addLine, {
 	fields: LineFields,
 	fixed: { orderId },
 	initialValues: { name: "", quantity: "1" },
-	input: (values) => ({ ...values, id: crypto.randomUUID() }),
+	input: (values) => Effect.sync(() => ({ ...values, id: SecureRandom.uuidV4Unsafe() })),
 	onSuccess: close,
 });
 ```
@@ -334,6 +336,8 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 
 `queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
+**To another page by code**, after a delete for example, goes `navigate` from the context of the routes. In the page it is `const { navigate } = note.useRouteContext()`, and `navigate("/notes")` goes there. Hand it to the screen as a prop, or take it from `useRouter().options.context` in a component that belongs to no route. Do not use TanStack's `useNavigate`: it returns a Promise, which [the lint](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) refuses in a screen.
+
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
 **Search values** come in as `search`. Check them with `validateSearch: Schema.toStandardSchemaV1(Search)` on the route.
@@ -348,7 +352,7 @@ A new page puts the keyboard and the screen reader at its `<h1>`, so give each p
 
 **Going back closes an open dialog first** and stays on the page, as in the Android app. A dialog is a `<dialog>`, or an element with the role `dialog` or `alertdialog` that closes on Escape. Write `inert` on a closed drawer that is only moved off the screen, or going back tries to close it. On the first page that somebody opened, going back still leaves the site.
 
-**A back button on a page** returns to the page it was opened from. Somebody who opened it from a link has no such page, so name one: `useBack(() => void navigate({ to: "/notes" }))` from `@shivaedev/react/client/useBack.ts` returns the function for the button.
+**A back button on a page** returns to the page it was opened from. Somebody who opened it from a link has no such page, so name one: `useBack(() => navigate("/notes"))` from `@shivaedev/react/client/useBack.ts` returns the function for the button.
 
 ### Who may open it
 

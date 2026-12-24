@@ -22,7 +22,7 @@ const ListNotes = Tool.make("list_notes", {
 export const NoteTools = Toolkit.make(ListNotes);
 
 export const noteHandlers = toolHandlers(NoteTools, {
-	list_notes: () =>
+	"list_notes": () =>
 		Effect.gen(function* () {
 			const repository = yield* NotesRepository;
 			const { id: userId } = yield* SessionUser;
@@ -139,7 +139,7 @@ Annotations tell the client how careful to be: `Tool.Readonly`, `Tool.Destructiv
 A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) built for each request gives its handler the service's Layer, and lists in `dependencies` what that Layer requires:
 
 ```ts
-list_spaces: () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
+"list_spaces": () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),
 ```
 
 A tool can ask the person for more before it acts, by failing with Effect's `McpSchema.InputRequired`. **The answer and the `requestState` that come back are unsigned, so check them like any other input**, and check again what the person may do. Clients older than `2026-07-28` cannot be asked, and get an error instead.
