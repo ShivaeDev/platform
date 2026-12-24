@@ -69,6 +69,21 @@ column user.nickname requires NOT NULL`,
 );
 
 schemaMigrations.it(
+	"a sign-in that starts before its migration has run logs the command that writes one",
+	[],
+	function* ({ declareUserFields, migrate, savesAuthMigration, signInLogs }) {
+		yield* savesAuthMigration("0001_auth");
+		yield* migrate();
+		yield* declareUserFields({ nickname: { required: false, type: "string" } });
+
+		expect(yield* signInLogs()).toStrictEqual([
+			"Authentication provider failed",
+			"Database schema mismatch Missing columns user.nickname help: Write a migration with `node src/server/main.ts auth-migration > src/server/migrations/<number>_auth.ts` and run it.",
+		]);
+	},
+);
+
+schemaMigrations.it(
 	"the guard accepts the app's own tables with a column it does not know, and names the column and the table they lose",
 	[tablesOfTheApp],
 	function* ({ checkSchema, loses }) {
