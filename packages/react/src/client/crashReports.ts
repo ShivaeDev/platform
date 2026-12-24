@@ -2,12 +2,14 @@ import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { Cause } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { isInternalServerError } from "@shivaedev/errors/taxonomy.ts";
+import { type Crash, newCrash } from "#client/adapters/newCrash.ts";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import { queriesFailedWith } from "#queriesFailedWith.ts";
 
 interface Reported {
 	readonly address: string;
-	readonly messages: Set<string>;
+	readonly messages: Map<string, Crash>;
 }
 
 const reported = new WeakMap<AnyRouter, Reported>();
@@ -27,14 +29,28 @@ export function reportCrash(router: AnyRouter, registry: AtomRegistry.AtomRegist
 	if (answered(registry, error)) {
 		return;
 	}
+	const crash = crashOf(router, error);
+	if (!crash.sent) {
+		crash.sent = true;
+		reportBrowserError("error", error, { id: crash.id });
+	}
+}
+
+function crashOf(router: AnyRouter, error: unknown): Crash {
 	const address = router.state.location.href;
 	const message = crashMessage(error);
 	const earlier = reported.get(router);
-	const messages = earlier?.address === address ? earlier.messages : new Set<string>();
-	if (!messages.has(message)) {
-		reported.set(router, { address, messages: messages.add(message) });
-		reportBrowserError("error", error);
+	const messages = earlier?.address === address ? earlier.messages : new Map<string, Crash>();
+	const crash = messages.get(message) ?? newCrash();
+	reported.set(router, { address, messages: messages.set(message, crash) });
+	return crash;
+}
+
+export function crashId(router: AnyRouter, registry: AtomRegistry.AtomRegistry, error: unknown): string | undefined {
+	if (isInternalServerError(error)) {
+		return error.requestId;
 	}
+	return answered(registry, error) ? undefined : crashOf(router, error).id;
 }
 
 export function forgetCrash(router: AnyRouter): void {

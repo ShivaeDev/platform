@@ -1,8 +1,9 @@
 import { Option } from "effect";
 import type { Plugin, Rollup } from "vite";
-import { uncoloredNames, withFrameworkStyles } from "#frameworkStyles.ts";
+import { loadsTailwind, uncoloredNames, withFrameworkStyles } from "#frameworkStyles.ts";
 
-const STYLES = "@shivaedev/admin/tailwind.css";
+const ADMIN_STYLES = "@shivaedev/admin/tailwind.css";
+const FEEDBACK_STYLES = "@shivaedev/feedback/tailwind.css";
 const CSS_FILE = /\.css(?:$|\?)/u;
 
 export function stylesPlugin(): Plugin {
@@ -28,13 +29,13 @@ export function stylesPlugin(): Plugin {
 		},
 		name: "shivaedev:build-styles",
 		async transform(this: Rollup.PluginContext, code, id) {
-			const styled = CSS_FILE.test(id) ? withFrameworkStyles(code, STYLES) : code;
-			const resolved = styled === code ? null : await this.resolve(STYLES, id);
+			const resolved = CSS_FILE.test(id) && loadsTailwind(code) ? await this.resolve(ADMIN_STYLES, id) : null;
 			if (resolved === null) {
 				return null;
 			}
 			styles = Option.some(resolved.id);
-			return { code: styled, map: null };
+			const feedback = await this.resolve(FEEDBACK_STYLES, id);
+			return { code: withFrameworkStyles(code, feedback === null ? [ADMIN_STYLES] : [ADMIN_STYLES, FEEDBACK_STYLES]), map: null };
 		},
 	};
 }

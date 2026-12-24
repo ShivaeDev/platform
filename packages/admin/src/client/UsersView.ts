@@ -6,7 +6,7 @@ import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { AdminButton } from "#client/AdminButton.tsx";
 import { Confirmation } from "#client/Confirmation.tsx";
-import { Pager } from "#client/Pager.tsx";
+import { Pager } from "#client/Pager.ts";
 import { UsersTable } from "#client/UsersTable.tsx";
 import type { ChangeRoleInput } from "#users/ChangeRoleInput.ts";
 import type { UsersList } from "#users/List.ts";

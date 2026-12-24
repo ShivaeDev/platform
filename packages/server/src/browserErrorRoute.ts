@@ -11,6 +11,7 @@ import { resolveSession } from "@shivaedev/identity/server/session.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
 
 const BrowserErrorReport = Schema.Struct({
+	id: Schema.optional(Schema.String.check(Schema.isUUID())),
 	kind: Schema.Literals(["error", "unhandledrejection"]),
 	message: Schema.String,
 	stack: Schema.optional(Schema.String),
@@ -42,6 +43,7 @@ const receiveReport = Effect.fnUntraced(function* (userId: string | undefined) {
 		Effect.annotateLogs({
 			"browser.kind": parsed.value.kind,
 			"url.full": maskedAddress(parsed.value.url),
+			...(parsed.value.id === undefined ? {} : { requestId: parsed.value.id }),
 			...(userId === undefined ? {} : { "user.id": userId }),
 		}),
 	);

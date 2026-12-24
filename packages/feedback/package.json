@@ -1,0 +1,125 @@
+{
+	"name": "@shivaedev/feedback",
+	"version": "0.0.0",
+	"private": true,
+	"description": "A feedback button, a crash screen that asks what happened, and the inbox that receives both",
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/feedback"
+	},
+	"license": "MIT",
+	"sideEffects": [
+		"*.css"
+	],
+	"type": "module",
+	"imports": {
+		"#test/*": "./src/test-support/*",
+		"#*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"#*.tsx": {
+			"@shivaedev/source": "./src/*.tsx",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		}
+	},
+	"exports": {
+		"./*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json",
+		"./tailwind.css": "./tailwind.css"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx",
+		"!src/**/*.spec.ts",
+		"!src/**/*.spec.tsx",
+		"!src/**/test-support",
+		"CHANGELOG.md",
+		"README.md",
+		"tailwind.css"
+	],
+	"scripts": {
+		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && pnpm generate && tsc --project tsconfig.build.json",
+		"generate": "shivaedev-build generate",
+		"ready": "pnpm typecheck && pnpm test && pnpm build",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@shivaedev/admin": "workspace:*",
+		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/email": "workspace:*",
+		"@shivaedev/environment": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/form": "workspace:*",
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/rate-limit": "workspace:*",
+		"@shivaedev/sql": "workspace:*"
+	},
+	"devDependencies": {
+		"@effect/atom-react": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@shivaedev/access": "workspace:*",
+		"@shivaedev/build": "workspace:*",
+		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/react": "workspace:*",
+		"@shivaedev/server": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
+		"@shivaedev/test-sql": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
+		"@tanstack/react-router": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"better-auth": "catalog:",
+		"effect": "catalog:",
+		"happy-dom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"@effect/atom-react": "catalog:",
+		"@shivaedev/react": "workspace:*",
+		"@tanstack/react-router": "catalog:",
+		"effect": "catalog:",
+		"react": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"@effect/atom-react": {
+			"optional": true
+		},
+		"@shivaedev/react": {
+			"optional": true
+		},
+		"@tanstack/react-router": {
+			"optional": true
+		},
+		"react": {
+			"optional": true
+		}
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

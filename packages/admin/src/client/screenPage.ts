@@ -1,9 +1,13 @@
 import type { RouteComponent } from "@tanstack/react-router";
+import type { ComponentType } from "react";
 import type { ClientContract } from "@shivaedev/contract/makeClient.ts";
 import type { ADMIN_INDEX } from "#adminIndex.ts";
 import type { AdminDetail } from "#page.ts";
 
-export type AdminScreenRoute = { readonly component: RouteComponent } & Readonly<Record<string, unknown>>;
+// Shown inside each error on the Errors page, for a screen that knows more about it.
+export type BesideError = ComponentType<{ readonly errorId: string }>;
+
+export type AdminScreenRoute = { readonly besideError?: BesideError; readonly component: RouteComponent } & Readonly<Record<string, unknown>>;
 
 export interface ScreenPage {
 	readonly contract: ClientContract;

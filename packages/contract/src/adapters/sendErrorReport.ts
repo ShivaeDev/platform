@@ -6,6 +6,8 @@ const ERRORS_PATH = "/_platform/errors";
 const headers = { "content-type": "application/json" };
 
 export interface ErrorReport {
+	// Names the report as a request id names a request, so that what a person writes about the failure finds it.
+	readonly id?: string | undefined;
 	readonly kind: "error" | "unhandledrejection";
 	readonly message: string;
 	readonly stack?: string | undefined;
@@ -15,8 +17,14 @@ export interface ErrorReport {
 // Any other presents the stored credential, which is for the named host alone, so it follows no redirect; fetch sends no cookie to another
 // origin unless it is told to.
 export const sendErrorReport = Effect.fnUntraced(
-	function* ({ kind, message, stack }: ErrorReport) {
-		const body = JSON.stringify({ kind, message: message.slice(0, 2048), stack: stack?.slice(0, 8192), url: window.location.href.slice(0, 2048) });
+	function* ({ id, kind, message, stack }: ErrorReport) {
+		const body = JSON.stringify({
+			id,
+			kind,
+			message: message.slice(0, 2048),
+			stack: stack?.slice(0, 8192),
+			url: window.location.href.slice(0, 2048),
+		});
 		const host = namedHost();
 		if (host === undefined || host.origin === window.location.origin) {
 			return yield* Effect.tryPromise(() => fetch(ERRORS_PATH, { body, headers, keepalive: true, method: "POST" }));
