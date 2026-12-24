@@ -1,6 +1,6 @@
 # @shivaedev/admin
 
-Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages for errors, users, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
+Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages that show who uses the app, the people, errors, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
 
 ```tsx
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
@@ -100,7 +100,7 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
 
    `pnpm generate` finds the screen and puts it on the list that the admin area is built from.
 
-The page is now in the menu of everybody who has `notes.statistics.read`. Your own pages stand between Users and Errors, in the order of their addresses. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
+The page is now in the menu of everybody who has `notes.statistics.read`. Your own pages stand between People and Errors, in the order of their addresses. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
 
 Build the view from the parts that the ready pages use, and it looks like them: `Figures`, `AdminTable`, `AdminButton`, `AdminSelect`, `EmptyState` and `Timestamp`, each from its file in `@shivaedev/admin/client`:
 
@@ -125,9 +125,10 @@ The ready pages use these permissions. Give them to your roles:
 
 | Permission       | Import from                       | What it allows                                      |
 | ---------------- | --------------------------------- | --------------------------------------------------- |
+| `ReadUsage`      | `@shivaedev/admin/permissions.ts` | see the Overview, and what each person uses         |
 | `ReadUsers`      | `@shivaedev/admin/permissions.ts` | see everybody with name, email address and role     |
-| `AssignRoles`    | `@shivaedev/identity/roles.ts`    | change a person's role on the Users page            |
-| `DeleteUsers`    | `@shivaedev/identity/roles.ts`    | delete an account on the Users page                 |
+| `AssignRoles`    | `@shivaedev/identity/roles.ts`    | change a person's role on their page                |
+| `DeleteUsers`    | `@shivaedev/identity/roles.ts`    | delete an account on the person's page              |
 | `ManageSessions` | `@shivaedev/identity/roles.ts`    | see who is signed in and sign them out              |
 | `ReadErrors`     | `@shivaedev/admin/permissions.ts` | see the Errors page, clear it, and get its mail     |
 | `ReadJobs`       | `@shivaedev/admin/permissions.ts` | see the Jobs page                                   |
@@ -140,9 +141,9 @@ import { ReadJobs, ReadUsers, RetryJobs } from "@shivaedev/admin/permissions.ts"
 export const Support = role("support", [ReadUsers, ReadJobs, RetryJobs]);
 ```
 
-`AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. When no role has `AssignRoles`, the same protects the last person who has `DeleteUsers` from being deleted. People delete their own account in their account settings, not here.
+`AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. Without `ReadUsage`, the People page still lists everybody, but not when they were last active or how much they use. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. When no role has `AssignRoles`, the same protects the last person who has `DeleteUsers` from being deleted. People delete their own account in their account settings, not here.
 
-The Users page shows roles by their key. To show other names, put `RoleNamesContext` around your app, in its own shell:
+The People page shows roles by their key. To show other names, put `RoleNamesContext` around your app, in its own shell:
 
 ```tsx
 import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";
@@ -177,7 +178,9 @@ yield* countUsage("Assistant answers", 1);
 yield* countUsage("AI cost in $", 0.0125);
 ```
 
-The name is shown as you write it, so put the unit into it. In a job, where nobody is calling, say whose number it is with `Effect.provideService(Identity, { id: userId })`.
+The Overview shows today, the last 7 and the last 30 days: how many people came, how many are new, what they use most and least, who uses most, and each of your own numbers with the people behind it. A person's page shows the same for one person. Both name operations and numbers, never content.
+
+The name of your number is shown as you write it, so put the unit into it. In a job, where nobody is calling, say whose number it is with `Effect.provideService(Identity, { id: userId })`.
 
 ## Make the Jobs page easy to read
 
@@ -203,13 +206,13 @@ A queue or schedule is on the page when its feature lists it under `queues` in t
 
 ## Show a ready page your way
 
-Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is, and `OurUsers` gets its client with `useClient(UsersPage.contract)`:
+Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is, and `OurUsers` and `OurPerson` get their client with `useClient(UsersPage.contract)`:
 
 ```tsx
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 
-export const usersScreen = adminScreen(UsersPage, () => ({ component: OurUsers }));
+export const usersScreen = adminScreen(UsersPage, () => ({ component: OurUsers, detail: { component: OurPerson } }));
 ```
 
 Any other two pages with the same address are refused when the app starts.

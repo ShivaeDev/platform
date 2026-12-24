@@ -3,10 +3,8 @@ import { type Rpc, type RpcGroup, RpcMiddleware } from "effect/rpc";
 import { prependMiddleware } from "@shivaedev/contract/prependMiddleware.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { ChangesQueries } from "@shivaedev/contract/serverMetadata.ts";
+import { isCounted } from "#isCounted.ts";
 import { WaitingUses } from "#WaitingUses.ts";
-
-// The admin area and the account pages belong to Platform. Counting them would say nothing about what people do with the app.
-const UNCOUNTED = /^(?:admin|identity)\./u;
 
 const Opened = Schema.decodeUnknownOption(Schema.Struct({ queries: Schema.Array(Schema.Struct({ query: Schema.String })) }));
 
@@ -22,7 +20,7 @@ export class OperationCounter extends RpcMiddleware.Service<OperationCounter>()(
 	static readonly layer = Layer.effect(
 		this,
 		Effect.map(WaitingUses, (waiting) => (effect, { payload, rpc }) => {
-			if (waiting === undefined || UNCOUNTED.test(rpc._tag)) {
+			if (waiting === undefined || !isCounted(rpc._tag)) {
 				return effect;
 			}
 			return Effect.gen(function* () {

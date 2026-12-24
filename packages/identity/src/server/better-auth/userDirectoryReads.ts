@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { AccessPolicy } from "@shivaedev/access/roleSet.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
@@ -27,6 +27,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 	// The username plugin keeps a normalized username for lookups and the user's own spelling as displayUsername.
 	const spelling = user.displayUsername === undefined ? sql`` : sql`${sql(user.displayUsername)}, `;
 	const username = user.username === undefined ? sql`` : sql`, coalesce(${spelling}${sql(user.username)}) as username`;
+	const columns = sql`id, ${sql(user.name)} as name, ${sql(user.email)} as email, ${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt"${username}`;
 	return {
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
 			const request = yield* Schema.decodeUnknownEffect(UserListInput)(input).pipe(Effect.mapError(unavailable));
@@ -36,9 +37,9 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				limit: request.limit,
 				orderBy: [],
 				read: ({ limit, orderBy, seek }) =>
-					readSql(User)`select id, ${sql(user.name)} as name, ${sql(user.email)} as email,
-							${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt"${username} from ${sql(user.table)}
-							where ${seek} order by ${orderBy} limit ${limit}`.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+					readSql(User)`select ${columns} from ${sql(user.table)} where ${seek} order by ${orderBy} limit ${limit}`.pipe(
+						Effect.provideService(SqlClient.SqlClient, sql),
+					),
 				tieBreaker: { column: "id", direction: "asc", value: (cursor: string) => cursor },
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
@@ -58,5 +59,20 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			return found?.role ?? (yield* new NotFound({ message: "This user no longer exists." }));
 		}),
 		roles: () => Effect.succeed(access.Role.literals),
+		signUpsSince: Effect.fn("UserDirectory.signUpsSince")(function* (time: DateTime.Utc) {
+			const [found] = yield* readSql(Schema.Struct({ people: Schema.Int }))`
+				select count(*)::int as people from ${sql(user.table)} where ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
+				Effect.provideService(SqlClient.SqlClient, sql),
+				Effect.mapError(unavailable),
+			);
+			return found?.people ?? 0;
+		}),
+		user: Effect.fn("UserDirectory.user")(function* (id: string) {
+			const [found] = yield* readSql(User)`select ${columns} from ${sql(user.table)} where id = ${id}`.pipe(
+				Effect.provideService(SqlClient.SqlClient, sql),
+				Effect.mapError(unavailable),
+			);
+			return found === undefined ? yield* new NotFound({ message: "This user no longer exists." }) : withoutEmptyUsername(found);
+		}),
 	};
 });

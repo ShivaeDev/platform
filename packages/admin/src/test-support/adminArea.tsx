@@ -11,6 +11,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adminApp, adminScreen } from "#client/adminApp.ts";
 import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
+import { OverviewPage } from "#overview/Page.ts";
 import { Access } from "#test/Access.ts";
 import { homeModule } from "#test/homeModule.tsx";
 import { NotFound } from "#test/NotFound.tsx";
@@ -20,8 +21,12 @@ import { UsersPage } from "#users/Page.ts";
 
 const errorsScreen = adminScreen(ErrorsPage, () => ({ component: () => <h2>Every error</h2> }));
 const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h2>Every job</h2> }));
-const usersScreen = adminScreen(UsersPage, () => ({ component: () => <h2>Every user</h2> }));
-const adminModule = adminApp({ screens: [usersScreen, tasksScreen, jobsScreen, errorsScreen] });
+const usersScreen = adminScreen(UsersPage, () => ({
+	component: () => <h2>Every user</h2>,
+	detail: { component: () => <h2>One user</h2> },
+}));
+const overviewScreen = adminScreen(OverviewPage, () => ({ component: () => <h2>Every number</h2> }));
+const adminModule = adminApp({ screens: [usersScreen, overviewScreen, tasksScreen, jobsScreen, errorsScreen] });
 
 interface Visit {
 	readonly history: RouterHistory;

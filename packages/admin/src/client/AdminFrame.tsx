@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useMatches } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
 export interface AdminNavigation {
@@ -8,10 +8,13 @@ export interface AdminNavigation {
 
 interface AdminFrameProps {
 	readonly pages: readonly AdminNavigation[];
-	readonly title: string;
 }
 
-export function AdminFrame({ pages, title }: AdminFrameProps) {
+function useTitle(): string {
+	return useMatches({ select: (matches) => matches.findLast((match) => match.staticData.title !== undefined)?.staticData.title ?? "" });
+}
+
+export function AdminFrame({ pages }: AdminFrameProps) {
 	return (
 		<div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 lg:px-8">
 			<aside className="px-4 pt-3 lg:sticky lg:top-0 lg:self-start lg:px-0 lg:pt-8">
@@ -24,7 +27,7 @@ export function AdminFrame({ pages, title }: AdminFrameProps) {
 			<main className="min-w-0 space-y-6 px-4 pt-6 pb-12 lg:px-0 lg:pt-8">
 				<header>
 					<ParentLink pages={pages} />
-					<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+					<h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{useTitle()}</h1>
 				</header>
 				<Outlet />
 			</main>
@@ -32,7 +35,7 @@ export function AdminFrame({ pages, title }: AdminFrameProps) {
 	);
 }
 
-function AdminMenu({ pages }: Pick<AdminFrameProps, "pages">) {
+function AdminMenu({ pages }: AdminFrameProps) {
 	const { pathname } = useLocation();
 	const menuRef = useRef<HTMLElement>(null);
 	// On a phone the menu is one row that scrolls sideways, so the page that is open could be outside of it.
@@ -59,7 +62,7 @@ function AdminMenu({ pages }: Pick<AdminFrameProps, "pages">) {
 	);
 }
 
-function ParentLink({ pages }: Pick<AdminFrameProps, "pages">) {
+function ParentLink({ pages }: AdminFrameProps) {
 	const { pathname } = useLocation();
 	const parent = pages.find(({ path }) => pathname.startsWith(`${path}/`));
 	if (parent === undefined) {

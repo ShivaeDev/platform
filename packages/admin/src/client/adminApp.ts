@@ -1,4 +1,4 @@
-import { type AnyRoute, type AnyRouter, createRoute, useMatches, useRouter } from "@tanstack/react-router";
+import { type AnyRoute, type AnyRouter, createRoute, useRouter } from "@tanstack/react-router";
 import { Array as Arr, Option, Order } from "effect";
 import { createElement } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
@@ -10,11 +10,14 @@ import { adminIndexRoute } from "#client/adapters/adminIndexRoute.ts";
 import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
 import { ErrorsView } from "#client/ErrorsView.tsx";
 import { JobsView } from "#client/JobsView.ts";
+import { OverviewView } from "#client/OverviewView.tsx";
+import { PersonView } from "#client/PersonView.tsx";
 import { SignedInSessions } from "#client/SignedInSessions.tsx";
 import type { AdminScreenRoute, AdminScreenRoutes, DetailBelowPage, ScreenPage } from "#client/screenPage.ts";
-import { UsersView } from "#client/UsersView.ts";
+import { UsersView } from "#client/UsersView.tsx";
 import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
+import { OverviewPage } from "#overview/Page.ts";
 import { type AdminRoute, type ChecksPermission, permissionOf } from "#page.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { UsersPage } from "#users/Page.ts";
@@ -38,8 +41,11 @@ export function adminScreen<const TPage extends ScreenPage>(
 	};
 }
 
-// The menu starts with the people, goes on with the app's own pages, and ends with what keeps the app running.
-const peopleScreens = [adminScreen(UsersPage, () => ({ component: UsersView }))] as const;
+// The menu starts with the overview and the people, goes on with the app's own pages, and ends with what keeps the app running.
+const peopleScreens = [
+	adminScreen(OverviewPage, () => ({ component: OverviewView })),
+	adminScreen(UsersPage, () => ({ component: UsersView, detail: { component: PersonView } })),
+] as const;
 const operationScreens = [
 	adminScreen(ErrorsPage, () => ({ component: ErrorsView })),
 	adminScreen(JobsPage, () => ({ component: JobsView })),
@@ -67,12 +73,8 @@ export function useAdminNavigation(): readonly AdminNavigation[] {
 	return routes.filter((route) => allowed(route.permission)).map((route) => ({ path: route.path, title: route.title }));
 }
 
-function useTitle(): string {
-	return useMatches({ select: (matches) => matches.findLast((match) => match.staticData.title !== undefined)?.staticData.title ?? "" });
-}
-
 function AdminLayout() {
-	return createElement(AdminFrame, { pages: useAdminNavigation(), title: useTitle() });
+	return createElement(AdminFrame, { pages: useAdminNavigation() });
 }
 
 function routeOptions({ besideError: _besideError, detail: _detail, ...options }: AdminScreenRoute): object {

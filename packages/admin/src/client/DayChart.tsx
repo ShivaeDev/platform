@@ -1,0 +1,40 @@
+import { DateTime, Option } from "effect";
+import { amountText } from "#client/amountText.ts";
+
+interface DayChartProps {
+	readonly days: readonly { readonly day: string; readonly value: number }[];
+	readonly unit: string;
+}
+
+function dayText(day: string) {
+	return Option.match(DateTime.make(day), {
+		onNone: () => day,
+		onSome: (time) => DateTime.formatUtc(time, { day: "numeric", month: "short" }),
+	});
+}
+
+// The label of a bar is always in the page for a screen reader, and the pointer makes it visible.
+export function DayChart({ days, unit }: DayChartProps) {
+	const most = Math.max(1, ...days.map(({ value }) => value));
+	return (
+		<figure>
+			<p className="text-muted-foreground mb-1 text-xs tabular-nums">{amountText(most)}</p>
+			<ol className="flex h-36 items-stretch gap-0.5 border-y">
+				{days.map(({ day, value }, index) => (
+					<li className="group hover:bg-muted relative flex min-w-0 flex-1 items-end" key={day}>
+						<span className="bg-primary/75 group-hover:bg-primary w-full rounded-t-sm" style={{ height: `${(value / most) * 100}%` }} />
+						<span
+							className={`${index < days.length / 2 ? "left-0" : "right-0"} bg-card pointer-events-none absolute bottom-full z-10 mb-1 rounded-md border px-2 py-1 text-xs whitespace-nowrap opacity-0 group-hover:opacity-100`}
+						>
+							{`${dayText(day)}: ${amountText(value)} ${unit}`}
+						</span>
+					</li>
+				))}
+			</ol>
+			<figcaption className="text-muted-foreground mt-1.5 flex justify-between text-xs">
+				<span>{dayText(days.at(0)?.day ?? "")}</span>
+				<span>Today</span>
+			</figcaption>
+		</figure>
+	);
+}

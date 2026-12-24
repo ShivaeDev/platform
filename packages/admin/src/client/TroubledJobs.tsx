@@ -1,0 +1,43 @@
+import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
+import { QueryView } from "@shivaedev/react/client/QueryView.ts";
+import { type QueryState, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { Panel } from "#client/Panel.tsx";
+import { queueTitle } from "#client/queueTitle.ts";
+import { JobsPage } from "#jobs/Page.ts";
+import type { JobsHealth } from "#jobs/schemas.ts";
+import { ReadJobs } from "#permissions.ts";
+
+export function TroubledJobs() {
+	const allowed = useCan();
+	if (!allowed(ReadJobs)) {
+		return null;
+	}
+	return <JobsPanel />;
+}
+
+function JobsPanel() {
+	const health: QueryState<typeof JobsHealth.Type, unknown> = useQuery(useClient(JobsPage.contract).health.query(undefined));
+	return (
+		<Panel path={JobsPage.path} title="Jobs that need attention">
+			<QueryView content={({ jobs }) => <TroubledQueues queues={jobs} />} query={health} />
+		</Panel>
+	);
+}
+
+function TroubledQueues({ queues }: { readonly queues: (typeof JobsHealth.Type)["jobs"] }) {
+	const troubled = queues.filter(({ deadLetteredCount, failedCount }) => deadLetteredCount + failedCount > 0);
+	if (troubled.length === 0) {
+		return <p className="text-muted-foreground text-sm">All jobs are fine.</p>;
+	}
+	return (
+		<ul className="space-y-1 text-sm">
+			{troubled.map(({ deadLetteredCount, failedCount, name }) => (
+				<li className="flex min-h-8 items-center justify-between gap-4" key={name}>
+					<span className="min-w-0 wrap-anywhere">{queueTitle(name)}</span>
+					<span className="whitespace-nowrap tabular-nums">{failedCount + deadLetteredCount} failed</span>
+				</li>
+			))}
+		</ul>
+	);
+}

@@ -31,7 +31,7 @@ const owners = Config.schema(ProviderAccounts, "AUTH_OWNER_ACCOUNTS").pipe(Confi
 const mounted = yield* betterAuthMount(AppAuth, { roleSeed: accountRoleSeed(AppAuth, Owner.name, owners) });
 ```
 
-They get the role when the server starts, or at their first sign-in. **Taking somebody off this list does not take the role away.** Take them off, restart the server, and then change the role on the Users page. As long as they are on the list, every start and sign-in gives it back.
+They get the role when the server starts, or at their first sign-in. **Taking somebody off this list does not take the role away.** Take them off, restart the server, and then change the role on their page in the admin area. As long as they are on the list, every start and sign-in gives it back.
 
 ## Ask a rule of your own
 
