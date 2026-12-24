@@ -14,6 +14,8 @@ Signed in as
 Ada · ada@app.test
 It can
 use the tools of Notes as you
+read your notes
+add and remove notes
 stay connected without asking you again
 Allow only if you started this yourself just now.
 Not nowAllow`;
@@ -26,14 +28,18 @@ Claude
 Connected Jan 1, 2026
 Disconnect`;
 
-consentStory.it("Ada reads who asks for what, allows it, and the program lists its tools", [], function* ({ asks, opens, presses, toolsOfProgram }) {
-	yield* asks({ name: "Claude", offline: true });
-	yield* outcomes([
-		["the page", () => opens(), QUESTION],
-		["her answer", () => presses("Allow"), DONE],
-		["the program", () => toolsOfProgram(), ["whoami", "accounts", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
-	]);
-});
+consentStory.it(
+	"Ada reads who asks and what the app says it can do, allows it, and the program lists its tools",
+	[],
+	function* ({ asks, opens, presses, toolsOfProgram }) {
+		yield* asks({ name: "Claude", offline: true });
+		yield* outcomes([
+			["the page", () => opens(), QUESTION],
+			["her answer", () => presses("Allow"), DONE],
+			["the program", () => toolsOfProgram(), ["whoami", "accounts", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
+		]);
+	},
+);
 
 consentStory.it(
 	"Ada finds the address to connect and the program that she let in, and once she disconnects it nothing is connected",
@@ -54,7 +60,11 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 	yield* asks({ name: null });
 	yield* outcomes([
 		["who asks", () => opens(), expect.stringContaining("Program\nIt gave no name.\nYour")],
-		["what it can do", () => opens(), expect.stringContaining("It can\nuse the tools of Notes as you\nAllow only")],
+		[
+			"what it can do",
+			() => opens(),
+			expect.stringContaining("It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nAllow only"),
+		],
 		["her answer", () => presses("Not now"), DONE],
 		["the program", () => toolsOfProgram(), "access_denied"],
 	]);

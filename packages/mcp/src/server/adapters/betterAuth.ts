@@ -31,7 +31,8 @@ export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "re
 	});
 }
 
-export interface BetterAuthMcpOptions<TAudience extends AnyAudience> extends Pick<McpOptions<TAudience>, "audiences" | "name" | "version"> {
+export interface BetterAuthMcpOptions<TAudience extends AnyAudience>
+	extends Pick<McpOptions<TAudience>, "audiences" | "instructions" | "name" | "version"> {
 	readonly mounted: {
 		readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
 		readonly auth: OauthGrantAuth & SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
@@ -45,7 +46,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth provider configuration failed" }), { cause }),
 		try: () => options.mounted.auth.api.getOAuthServerConfig(),
 	});
-	const { audiences, mounted, name, resource, version } = options;
+	const { audiences, instructions, mounted, name, resource, version } = options;
 	const grants = betterAuthOauthGrants(mounted);
 	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
@@ -95,6 +96,6 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 			);
 		}),
 	);
-	const endpoint = mcpRoutes({ audiences, name, path, resourceMetadataUrl, version }).pipe(HttpRouter.provideRequest(sessions));
+	const endpoint = mcpRoutes({ audiences, instructions, name, path, resourceMetadataUrl, version }).pipe(HttpRouter.provideRequest(sessions));
 	return { grants, routes: Layer.mergeAll(metadata, endpoint) };
 });

@@ -19,7 +19,7 @@ interface ConsentQuestionProps extends ConsentViewProps {
 	readonly query: string;
 }
 
-export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected }, calls, query }: ConsentQuestionProps) {
+export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected }, calls, can, query }: ConsentQuestionProps) {
 	const answer = useAction(calls.answer);
 	const { session }: SessionRouteContext = useRouteContext({ strict: false });
 	const person = session();
@@ -44,7 +44,7 @@ export function ConsentQuestion({ app, asked: { answersTo, name, staysConnected 
 					{person.user.name} · {person.user.email}
 				</Fact>
 			</dl>
-			<ConsentPowers app={app} staysConnected={staysConnected} />
+			<ConsentPowers app={app} can={can} staysConnected={staysConnected} />
 			<Refusal cause={answer.cause} />
 			<p style={{ margin: 0 }}>Allow only if you started this yourself just now.</p>
 			<div style={{ display: "flex", gap: "0.75rem" }}>

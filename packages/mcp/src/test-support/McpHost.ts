@@ -83,7 +83,14 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		),
 	);
 	const desk = yield* openDesk;
-	const mcp = yield* betterAuthMcp({ audiences: audiences(desk), mounted, name: "Story app", resource, version: "1" });
+	const mcp = yield* betterAuthMcp({
+		audiences: audiences(desk),
+		instructions: "Call whoami before any other tool.",
+		mounted,
+		name: "Story app",
+		resource,
+		version: "1",
+	});
 	const recorder = yield* logRecorder;
 	const modules = yield* appModules([{ applicationServices: applicationServices<OauthGrants>(), module: ConnectedClients }], {
 		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },

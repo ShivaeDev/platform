@@ -84,13 +84,17 @@ It has to be the same version as your `better-auth`, or TypeScript finds errors 
 
    Then return `Layer.mergeAll(mounted.routes, mcp.routes)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `mounted.sessions` as its `sessions`, as before.
 
-4. Add the page that asks the person to your client modules, with the name of your app:
+   `instructions` is optional text for the model, sent when a client connects. Write there the rules that hold across your tools, such as `"Call list_notes before you change a note."`; what concerns one tool belongs in its `description`.
+
+4. Add the page that asks the person to your client modules, with the name of your app and what a program can do with your tools:
 
    ```ts
    import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
 
-   export const appModules = [...modules, consentPage({ app: "Notes" })] as const;
+   export const appModules = [...modules, consentPage({ app: "Notes", can: ["read your notes", "add and remove notes"] })] as const;
    ```
+
+   The lines of `can` stand under "It can", and the person reads them just before they allow it. Write one short line for each kind of thing your tools read or change, in the person's words, and update them when you add tools.
 
    After the sign-in it asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow. [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) reads that connecting a program needs an account of their own, and the server refuses their consent.
 
