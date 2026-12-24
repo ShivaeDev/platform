@@ -1,7 +1,7 @@
-import { Data, Effect } from "effect";
+import { Effect } from "effect";
+import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { shrunkSize } from "#shrunkSize.ts";
-
-export class PhotoUnreadable extends Data.TaggedError("PhotoUnreadable")<{ readonly cause: unknown }> {}
+import { unreadablePhoto } from "#unreadablePhoto.ts";
 
 const QUALITY = 0.85;
 
@@ -23,6 +23,6 @@ async function shrunk(file: Blob): Promise<Blob> {
 }
 
 // Drawing it again also leaves everything behind that the camera wrote beside the picture, such as where it was taken.
-export function shrinkPhoto(file: Blob): Effect.Effect<Blob, PhotoUnreadable> {
-	return Effect.tryPromise({ catch: (cause) => new PhotoUnreadable({ cause }), try: () => shrunk(file) });
+export function shrinkPhoto(file: Blob): Effect.Effect<Blob, BadRequest> {
+	return Effect.tryPromise({ catch: () => unreadablePhoto, try: () => shrunk(file) });
 }

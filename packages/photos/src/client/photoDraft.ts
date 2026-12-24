@@ -1,19 +1,23 @@
 import { Deferred, Effect, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { AtomRegistry } from "effect/reactivity/AtomRegistry";
+import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { pictureUrl } from "#client/adapters/pictureUrl.ts";
-import { type PhotoUnreadable, shrinkPhoto } from "#client/adapters/shrinkPhoto.ts";
+import { shrinkPhoto } from "#client/adapters/shrinkPhoto.ts";
 import { askForPhoto } from "#client/askForPhoto.ts";
 import { PhotoId } from "#PhotoId.ts";
 
+// An empty picture for the moment that a phone takes to read a large photo, because an image without one shows as broken.
+const STILL_READING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
 export interface ChosenPhoto {
 	readonly key: number;
-	readonly preview: string | undefined;
+	readonly preview: string;
 }
 
 interface HeldPhoto extends ChosenPhoto {
 	readonly id: string | undefined;
-	readonly shrunk: Deferred.Deferred<Blob, PhotoUnreadable>;
+	readonly shrunk: Deferred.Deferred<Blob, BadRequest>;
 }
 
 const decodeAdded = Schema.decodeUnknownEffect(Schema.Struct({ id: PhotoId }));
@@ -23,7 +27,6 @@ const send = Effect.fn("Photos.send")(function* (photo: Blob) {
 	return (yield* Effect.promise(() => answer.json()).pipe(Effect.flatMap(decodeAdded), Effect.orDie)).id;
 });
 
-// The photos that somebody chose for one entry and has not saved yet.
 export function photoDraft() {
 	let next = 0;
 	const photos = Atom.make<readonly HeldPhoto[]>([]);
@@ -33,9 +36,9 @@ export function photoDraft() {
 	const read = Effect.fnUntraced(function* (file: Blob) {
 		const key = next;
 		next += 1;
-		const shrunk = yield* Deferred.make<Blob, PhotoUnreadable>();
+		const shrunk = yield* Deferred.make<Blob, BadRequest>();
 		const registry = yield* AtomRegistry;
-		registry.update(photos, (held) => [...held, { id: undefined, key, preview: undefined, shrunk }]);
+		registry.update(photos, (held) => [...held, { id: undefined, key, preview: STILL_READING, shrunk }]);
 		yield* shrinkPhoto(file).pipe(
 			Effect.onExit((exit) => Deferred.done(shrunk, exit)),
 			Effect.tapError(() => Effect.sync(() => registry.update(photos, (held) => held.filter((photo) => photo.key !== key)))),

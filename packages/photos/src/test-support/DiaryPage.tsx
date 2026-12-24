@@ -3,8 +3,8 @@ import { type SubmitEvent, useState } from "react";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { useFailureLayout } from "@shivaedev/react/client/useFailureLayout.ts";
-import { Photo } from "#client/Photo.tsx";
-import { PhotoInput } from "#client/PhotoInput.tsx";
+import { Photo } from "#client/Photo.ts";
+import { PhotoInput } from "#client/PhotoInput.ts";
 import { usePhotos } from "#client/usePhotos.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 
