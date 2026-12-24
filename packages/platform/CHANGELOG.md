@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.86.0 - 2026-12-24
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.44.0 to 0.44.1.
+- Update `@shivaedev/email` from 0.16.0 to 0.16.1.
+- Update `@shivaedev/identity` from 0.66.0 to 0.67.0.
+- Update `@shivaedev/mcp` from 0.20.1 to 0.20.2.
+- Update `@shivaedev/native` from 0.15.8 to 0.15.9.
+- Update `@shivaedev/react` from 0.88.0 to 0.88.1.
+- Update `@shivaedev/server` from 0.68.0 to 0.69.0.
+- Update `@shivaedev/site` from 0.1.0 to 0.2.0.
+
+### Breaking
+
+- `@shivaedev/site`: `Opening` no longer takes `text`. Remove it and let the title and the picture say it.
+- `@shivaedev/site`: `Points`, `Point` and `Closing` are gone. Show each point as a `Scene`, and write a last call to action as an element of your own.
+- `@shivaedev/server`: `requestServices` is gone from modules and from `appHost`. Move the work of such a service into the operation that called it, and yield the caller there: `*run() { return yield* (yield* Visit).read(); }` becomes `*run() { const { id } = yield* SessionUser; … }`. What several operations share is an `Effect.fn` beside them, which yields the caller too.
+- `@shivaedev/identity`: `signIn` of `accountClient` takes no `callbackURL`. Better Auth reloaded the page to go there, and on a phone that could lose the new session before it was stored. Delete the `callbackURL` of your sign-in form and pass `useSessionRecheck()` as its `onSuccess`; the app then goes on to the page the person came for.
+
 ## 0.85.2 - 2026-12-23
 
 ### Changed
