@@ -146,6 +146,7 @@ export const diaryStory = storyKit({
 		},
 		entries: () => entries(engine),
 		hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
+		loads: () => engine.connection.askedFor,
 		losesConnectionAfter: (photos: number) =>
 			Effect.sync(() => {
 				engine.connection.lostAfter = photos;
