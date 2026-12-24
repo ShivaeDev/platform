@@ -1,6 +1,6 @@
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt } from "better-auth/plugins";
-import { Config, ConfigProvider, DateTime, Effect, Layer, References } from "effect";
+import { Config, ConfigProvider, DateTime, Effect, Layer, References, ScopedRef } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { SqlClient } from "effect/sql";
@@ -82,22 +82,31 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	const modules = yield* appModules([{ applicationServices: applicationServices<OauthGrants>(), module: ConnectedClients }], {
 		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },
 	});
-	const context = yield* Layer.build(
-		appHost({
-			config: { port: 0 },
+	const serve = Effect.fnUntraced(function* (onPort: number) {
+		const host = appHost({
+			config: { port: onPort },
 			group: BrowserApi.merge(modules.group),
 			handlers: Layer.mergeAll(browserHandlers, modules.handlers, authenticatedUserLayer()),
 			routes: Layer.mergeAll(mounted.routes, mcp.routes),
 			services: Layer.merge(modules.services, mcp.grants),
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
-		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All"))),
-	);
-	const { address: listening } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
-	if (!NetAddress.isInetAddress(listening)) {
-		return yield* Effect.die("The app listens on a TCP port");
-	}
-	const hostUrl = `http://127.0.0.1:${listening.port}`;
+		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All")));
+		const { address: listening } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(yield* Layer.build(host)));
+		if (!NetAddress.isInetAddress(listening)) {
+			return yield* Effect.die("The app listens on a TCP port");
+		}
+		return listening.port;
+	});
+	const running = yield* ScopedRef.fromAcquire(serve(0));
+	const port = yield* ScopedRef.get(running);
+	const hostUrl = `http://127.0.0.1:${port}`;
 	const baseUrl = address === "public" ? hostUrl : (yield* forwardingProxy(hostUrl, { headers: { host: new URL(DEV_SERVER_URL).host } })).url;
+	// The old process gives its port back before the new one listens on it, and the deploy is over once the app answers again.
+	const deploys = Effect.gen(function* () {
+		yield* ScopedRef.set(running, Effect.succeed(port));
+		yield* ScopedRef.set(running, serve(port));
+		yield* Effect.tryPromise(() => fetch(`${baseUrl}/.well-known/oauth-protected-resource/mcp`)).pipe(Effect.retry({ times: 5 }));
+	});
 	const { adapter, internalAdapter } = yield* Effect.promise(() => mounted.auth.$context);
 	// The team signed up long ago, so its members are stored without going through the sign-up that the list of accounts guards.
 	const join = Effect.fnUntraced(function* (name: Member) {
@@ -120,6 +129,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		auth: mounted.auth,
 		baseUrl,
 		breaks,
+		deploys,
 		desk,
 		logs: recorder.logs,
 		pageOrigin: address === "public" ? baseUrl : DEV_SERVER_URL,

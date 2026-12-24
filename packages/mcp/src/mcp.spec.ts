@@ -115,6 +115,26 @@ mcpStory.it(
 );
 
 mcpStory.it(
+	"Codex, which speaks an older MCP, gives Alice and Ada the tools that each may use; a deploy ends its session, and it goes on without a new sign-in",
+	[connected("Alice", "Alice's Codex"), connected("Ada", "Ada's Codex")],
+	function* ({ calls, deploys, startsNewSession, tools }) {
+		yield* outcomes([
+			["Ada's tools", () => tools("Ada's Codex"), [...MEMBER_TOOLS, ...ADMIN_TOOLS]],
+			["who Ada's Codex acts as", () => calls("Ada's Codex", "whoami"), "Ada"],
+			["Alice's tools", () => tools("Alice's Codex"), MEMBER_TOOLS],
+			["who Alice's Codex acts as", () => calls("Alice's Codex", "whoami"), "Alice"],
+			["Alice publishes", () => calls("Alice's Codex", "publish"), "no such tool"],
+		]);
+
+		yield* deploys();
+		yield* outcomes([["its next call", () => calls("Alice's Codex", "whoami"), "its session is over"]]);
+		yield* startsNewSession("Alice's Codex");
+
+		yield* outcomes([["in the new session", () => calls("Alice's Codex", "whoami"), "Alice"]]);
+	},
+);
+
+mcpStory.it(
 	"Ada steps down, and her connected Claude loses the administrator tools at once",
 	[connected("Ada")],
 	function* ({ calls, stepsDown, tools }) {

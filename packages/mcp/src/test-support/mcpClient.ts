@@ -11,6 +11,9 @@ const REFUSALS = new Map([
 
 function refused(error: McpClientError.McpClientError) {
 	const { reason } = error;
+	if (reason instanceof McpClientError.ClosedError && reason.sessionExpired) {
+		return Effect.succeed("its session is over");
+	}
 	const refusal = reason instanceof McpClientError.HttpError ? REFUSALS.get(reason.status) : undefined;
 	if (!(reason instanceof McpClientError.HttpError) || refusal === undefined) {
 		return Effect.fail(error);
@@ -20,9 +23,13 @@ function refused(error: McpClientError.McpClientError) {
 }
 
 // Connecting proves nothing by itself, so a client that gets in answers with who it acts for.
-export const connect = Effect.fnUntraced(function* (url: string, headers: Readonly<Record<string, string>>) {
+export const connect = Effect.fnUntraced(function* (
+	url: string,
+	headers: Readonly<Record<string, string>>,
+	protocol: typeof McpProtocol.v2025_06_18 | typeof McpProtocol.v2026_07_28 = McpProtocol.v2026_07_28,
+) {
 	return yield* McpClient.make({ name: "Story client", version: "1" }).pipe(
-		Effect.provideServiceEffect(McpClient.Transport, McpClient.http({ headers, protocol: McpProtocol.v2026_07_28, url })),
+		Effect.provideServiceEffect(McpClient.Transport, McpClient.http({ headers, protocol, url })),
 		Effect.provide(FetchHttpClient.layer),
 	);
 });
