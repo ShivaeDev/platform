@@ -36,7 +36,9 @@ function Offered({ offers, ...props }: OfferedProps) {
 			<ProviderRefusal />
 			<LastPassword />
 			{providers.map((provider) => (
-				<ProviderButton key={provider.id} label={`Continue with ${provider.name}`} provider={provider.id} {...props} />
+				<ProviderButton key={provider.id} label={`Continue with ${provider.name}`} provider={provider.id} {...props}>
+					<LastUsed provider={provider.id} />
+				</ProviderButton>
 			))}
 		</div>
 	);
@@ -47,4 +49,11 @@ function LastPassword() {
 		return null;
 	}
 	return <p className="text-muted-foreground text-sm">Last time you signed in with your password.</p>;
+}
+
+function LastUsed({ provider }: { readonly provider: string }) {
+	if (lastSignIn() !== provider) {
+		return null;
+	}
+	return <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">Last used</span>;
 }
