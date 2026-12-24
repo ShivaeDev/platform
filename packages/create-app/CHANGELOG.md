@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.60.0 - 2026-12-24
+
+### Added
+
+- `create-app resource` also writes a form with the title field and puts a link to the page into the menu. Its story adds an item through the form.
+- `startWorker()` in the stories of a new app can start a daily job with `trigger(YourSchedule)`, and knows the app's address, so a story reads a mail with a link in it.
+- A new app is ready for the phone guide of `@shivaedev/native`: `makeAuth` takes the phone's `credential`, and the page and its notices keep clear of a phone's clock, notch and home bar.
+- A new app has an icon for its mails at `public/app-icon.png`.
+
+### Changed
+
+- The default button of a new app is 44 pixels high on a phone and 36 on a computer, with 14 pixel text, and the main button of the sign-in form takes the full width.
+- The pages of a new app, and the page that `create-app resource` writes, have their own names in the browser tab.
+
+### Fixed
+
+- The menu of a new app has space between its links and stands above the page's content. It holds Home, Administration, Your account and Sign out beside your modules' links, on every page, and shows only to people who are signed in.
+- `create-app resource` uses the release that made the app, so the new files compile also right after a newer release.
+- The worker of a new app on Railway gets `PUBLIC_URL`, so its error and feedback mails can link to the app.
+
 ## 0.59.17 - 2026-12-24
 
 ### Changed

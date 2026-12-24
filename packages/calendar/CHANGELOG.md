@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-24
+
+### Breaking
+
+- `CalendarUnavailable`, `CalendarAccessLost` and `CalendarNotConnected` moved from `@shivaedev/calendar/server/failures.ts` to `@shivaedev/calendar/failures.ts`. Change the import. An operation may now fail with them: until now the web build stopped, because the browser's contract reached a `server/` folder. A catch that turned them into another failure only for that reason can go.
+
 ## 0.1.1 - 2026-12-24
 
 ### Changed

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 - 2026-12-24
+
+### Added
+
+- Reply to a feedback mail and your answer goes to the person who wrote.
+
+### Changed
+
+- The sender's address on a feedback card is a mail link with a subject, so one tap starts the answer.
+- What a guest writes is in the inbox only and brings no mail.
+- The feedback mail is written by the same letter as every other mail.
+- The feedback mail says that your answer goes to the person who wrote.
+
 ## 0.1.3 - 2026-12-24
 
 ### Changed

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.71.0 - 2026-12-24
+
+### Added
+
+- `owner(schema, { device: true })` marks a row that stands for one of a person's devices. Identity deletes these rows when the person gets a new password.
+
+### Fixed
+
+- `mapSqlError` also maps an exclusion constraint by its name, such as the one that refuses two bookings at overlapping times.
+
 ## 0.70.1 - 2026-12-24
 
 ### Changed
