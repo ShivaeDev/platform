@@ -30,12 +30,12 @@ noteStatistics.it(
 	},
 );
 
-noteStatistics.it("above the notes, an admin has the link Administration and a user does not", [], function* ({ opensAs }) {
+noteStatistics.it("an admin has the link Administration in the menu and a user does not", [], function* ({ opensAs }) {
 	const admin = yield* opensAs("admin", "/");
 	const user = yield* opensAs("user", "/");
 
 	yield* outcomes([
-		["admin's links", () => admin.controlTexts("main header a"), ["Administration", "Your account"]],
-		["user's links", () => user.controlTexts("main header a"), ["Your account"]],
+		["admin's links", () => admin.controlTexts("nav a"), ["Home", "Administration", "Your account"]],
+		["user's links", () => user.controlTexts("nav a"), ["Home", "Your account"]],
 	]);
 });
