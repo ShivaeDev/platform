@@ -1,0 +1,42 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactElement, ReactNode } from "react";
+import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
+import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
+import { ActionFailure } from "#client/ActionFailure.tsx";
+import { Button } from "#client/ui/button.tsx";
+
+export function MainMenu({ links }: { readonly links: readonly ReactNode[] }): ReactElement {
+	return (
+		<nav
+			aria-label="Main"
+			className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm [&_a]:py-2 [&_a]:hover:underline [&_a[aria-current]]:font-semibold"
+		>
+			<Link activeOptions={{ exact: true }} to="/">
+				Home
+			</Link>
+			{links}
+			<AdministrationLink />
+			<Link to="/account">Your account</Link>
+			<SignOut />
+		</nav>
+	);
+}
+
+function AdministrationLink() {
+	if (useAdminNavigation().length === 0) {
+		return null;
+	}
+	return <Link to="/admin">Administration</Link>;
+}
+
+function SignOut() {
+	const state = useSignOut();
+	return (
+		<>
+			<Button disabled={state.pending} onClick={state.dispatch} variant="outline">
+				{state.pending ? "Signing out…" : "Sign out"}
+			</Button>
+			<ActionFailure action={state} message="Could not sign out. Try again." />
+		</>
+	);
+}

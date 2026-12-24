@@ -14,7 +14,7 @@ import { answered } from "#test/answers.ts";
 import { appAuth, renamedAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { type OpenPage, openAdminPage } from "#test/openAdminPage.tsx";
-import { alertOn, controlsOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
+import { alertOn, controlsOn, focusedOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { posts } from "#test/posts.ts";
 import { type Member, TEAM } from "#test/team.ts";
@@ -160,6 +160,7 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					story.tell(`${person} sends the request that deletes ${name}`);
 					return asks(engine, person, (rpc) => rpc["admin.users.delete"]({ userId: name.toLowerCase() }).pipe(Effect.as("deleted")));
 				},
+				focused: reads(focusedOn),
 				heading: reads(({ container }) => container.querySelector("h1")?.textContent ?? "an admin page"),
 				logged: (message: "User deleted" | "User role changed") =>
 					Effect.sync(() => loggedAs(engine, message).map(({ actorId, role, targetId }) => ({ actor: actorId, person: targetId, role }))),
@@ -174,9 +175,13 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					return opensPage(engine, person, page, story.tell);
 				},
 				opensPerson: (person: Member, name: string) => opensPerson(pageOf(engine, person), name),
-				picksRole: (person: Member, name: string, role: Role) => {
+				picksRole: (person: Member, name: string, words: string) => {
 					const page = pageOf(engine, person);
-					return opensPerson(page, name).pipe(Effect.andThen(page.driver.select("select", role)), Effect.andThen(page.driver.settle()));
+					return opensPerson(page, name).pipe(Effect.andThen(page.driver.select("select", words)), Effect.andThen(page.driver.settle()));
+				},
+				pressesEscape: (person: Member) => {
+					const { driver } = pageOf(engine, person);
+					return Effect.andThen(driver.pressKey({ name: "Cancel", role: "button" }, "Escape"), driver.settle());
 				},
 				question: reads(questionOn),
 				readsUsers: (person: Member) => {

@@ -74,7 +74,7 @@ An app from create-app has all of this already.
    export const readSession = authSession((signal) => client.getSession({ fetchOptions: { signal } }));
    ```
 
-   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) makes the sign-in page, the sign-out button and the signed-in app from these.
+   React's [session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) has `makeAuth`, which does this in one call, and the sign-in page, the sign-out button and the signed-in app.
 
    Each call of the account client, and every other `authCall`, counts as a running [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md), so the page does not reload or restart for a new version in the middle of a sign-in.
 
@@ -211,10 +211,10 @@ Each command of `accountClient` goes into a form as it is, for example `useCreat
 | asks for the confirmation mail again | `sendConfirmation`                                                                    |
 | confirms on a page of your own       | `confirmEmail` with the token of the link                                             |
 | changes their name                   | `changeName`, then `session.refresh`                                                  |
-| changes their password               | `changePassword`. It signs out their other devices                                    |
+| changes their password               | `changePassword`. It signs out their other devices and stops the notifications there  |
 | changes their email address          | `changeEmail`, with the current password                                              |
 | forgot it, and asks for a link       | `requestPasswordReset`                                                                |
-| chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions                            |
+| chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions and notifications          |
 
 `signUp`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. `signIn` takes none: when it succeeds, call `useSessionRecheck()`, and the app goes on to the page the person came for.
 
@@ -274,7 +274,7 @@ export class Note extends Model.Class<Note>("Note")({
 }) {}
 ```
 
-The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion,** with an error in the log that names it. Check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
+The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion,** with an error in the log that names it. [Personal data](docs/personal-data.md#know-that-no-column-is-forgotten) has the one exception. Check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
 
 To show who wrote something, ask for the names. The user table itself is not for your queries:
 
@@ -284,7 +284,9 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server of an app whose description names `auth` with roles provides it. Say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so a job can also read the address to mail with `user(userId)`. For a screen, say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+
+To write to people, `addresses` takes ids in the same way and answers a `Map` from id to email address. Guests and people who left are not in it.
 
 ## Start from the last session
 

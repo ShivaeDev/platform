@@ -43,7 +43,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a notice stays while she moves through the app, goes when she dismisses it, and goes by itself after its minute",
+	"a notice stays while she moves through the app or has the focus in it, goes when she dismisses it, and goes by itself after its minute",
 	[listIsOpen],
 	function* ({ alice }) {
 		yield* alice.presses("Delete Buy milk");
@@ -55,7 +55,12 @@ notesApp.it(
 		yield* alice.waits("59 seconds");
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Call mum"]);
 
+		yield* alice.movesTo("Undo Call mum");
 		yield* alice.waits("1 second");
+		expect(yield* alice.notices()).toStrictEqual(["Deleted Call mum"]);
+
+		yield* alice.movesAwayFrom("Undo Call mum");
+		yield* alice.waits("1 minute");
 		expect(yield* alice.notices()).toStrictEqual([]);
 	},
 );
@@ -74,6 +79,7 @@ notesApp.it(
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk"]);
 
 		yield* theServer.letsGo("restore");
+		yield* alice.movesAwayFrom("Undo Buy milk");
 		yield* alice.waits("59 seconds");
 		expect(yield* alice.noticesInFull()).toStrictEqual([["Deleted Buy milk", "Undo Buy milk", "You already have a note called Buy milk."]]);
 

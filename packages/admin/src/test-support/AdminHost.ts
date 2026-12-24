@@ -1,5 +1,5 @@
 import { twoFactor } from "better-auth/plugins";
-import { type Config, Context, Effect, Layer, Ref } from "effect";
+import { type Config, Context, Effect, Layer, Ref, Struct } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator } from "effect/sql";
 import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
@@ -108,7 +108,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 	});
 	const visit = Effect.fnUntraced(function* (person: Member, arrives: ReturnType<typeof httpVisitor> = httpVisitor(url)) {
 		const browser = yield* arrives;
-		yield* browser.seedCookies(team[person].cookies);
+		yield* browser.seedCookies(team[person].cookies.map((cookie) => Struct.omit(cookie, ["expires"])));
 		return browser;
 	});
 	return { accounts, adapter, context, departures, join, logs, tasks, team, url, visit };

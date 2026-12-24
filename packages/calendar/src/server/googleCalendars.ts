@@ -2,8 +2,8 @@ import { Effect, Option, type Redacted, Schema } from "effect";
 import * as Hex from "effect/encoding/Hex";
 import { HttpClientRequest } from "effect/http";
 import { type ApiClientFailure, makeApiClient } from "@shivaedev/http/apiClient.ts";
+import { CalendarUnavailable } from "#failures.ts";
 import { calendarUnavailable } from "#server/calendarUnavailable.ts";
-import { CalendarUnavailable } from "#server/failures.ts";
 import type { CalendarEvent, TimeRange } from "#server/GoogleCalendar.ts";
 
 const API = "https://www.googleapis.com/calendar/v3";

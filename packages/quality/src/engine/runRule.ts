@@ -26,27 +26,11 @@ function repositoryPath(root: string, file: string): string {
 	return posix(isAbsolute(file) ? relative(root, file) : file).replace(/^(?:\.\/)+/u, "");
 }
 
-function exceptionHint(rule: ActiveRule, finding: Finding, file: string, config: string): string {
-	const id = rule.family && finding.subject !== undefined ? `${rule.id}/${finding.subject}` : rule.id;
-	const biome = /^biome\/(?:lint|assist)\/[a-zA-Z]+\/[a-zA-Z]+$/u.test(id);
-	if (!biome && rule.registrable === false) {
-		return "";
-	}
-	const shape = JSON.stringify({
-		files: [file],
-		reason: "Explain why this exception is permanent.",
-		rules: [id],
-		...(!rule.family && finding.subject !== undefined ? { subject: finding.subject } : {}),
-	});
-	return ` For a permanent exception, add to exceptions in ${config}: ${shape}.`;
-}
-
-function violationOf(rule: ActiveRule, root: string, finding: Finding, exceptionFile: string): Violation {
+function violationOf(rule: ActiveRule, root: string, finding: Finding): Violation {
 	return {
 		...finding,
 		...(rule.half === "deep" ? { deep: true } : {}),
 		file: repositoryPath(root, finding.file),
-		message: finding.message + exceptionHint(rule, finding, repositoryPath(root, finding.file), exceptionFile),
 		rule: rule.family && finding.subject !== undefined ? `${rule.id}/${finding.subject}` : rule.id,
 	};
 }
@@ -65,11 +49,7 @@ function expectedFailure(rule: ActiveRule, root: string, cause: unknown): readon
 	return undefined;
 }
 
-export function runRule(
-	rule: ActiveRule,
-	inputs: RuleInputs,
-	exceptionFile: string,
-): Effect.Effect<readonly Violation[], SetupFailure, RuleServices> {
+export function runRule(rule: ActiveRule, inputs: RuleInputs): Effect.Effect<readonly Violation[], SetupFailure, RuleServices> {
 	return Effect.suspend(() => rule.check(inputs)).pipe(
 		Effect.map((findings) =>
 			findings
@@ -77,7 +57,7 @@ export function runRule(
 					(finding) =>
 						!(rule.id.startsWith("effect/") && inNonEffectFolder(repositoryPath(inputs.root, finding.file), inputs.nonEffectFolders ?? [])),
 				)
-				.map((finding) => violationOf(rule, inputs.root, finding, exceptionFile)),
+				.map((finding) => violationOf(rule, inputs.root, finding)),
 		),
 		Effect.catch((cause) =>
 			cause instanceof SetupFailure

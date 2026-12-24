@@ -5,19 +5,31 @@ import { AccountPage } from "#test/notes/AccountPage.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { Given } from "#test/notes/Given.tsx";
 import { SignInPage } from "#test/notes/SignInPage.tsx";
+import { SignUpPage } from "#test/notes/SignUpPage.tsx";
 import { Written } from "#test/notes/Written.tsx";
 
 export function accountModule({ own }: AppParts) {
 	return clientModule({}, () => ({
 		routes: (root) => [
-			...["/sign-in", "/join"].map((path) =>
-				createRoute({
-					component: SignInPage,
-					getParentRoute: () => root,
-					path,
-					staticData: { signedOut: true },
-				}),
-			),
+			createRoute({
+				component: () => <SignInPage heading="Sign in" />,
+				getParentRoute: () => root,
+				path: "/sign-in",
+				staticData: { signedOut: true },
+			}),
+			createRoute({
+				component: SignUpPage,
+				getParentRoute: () => root,
+				path: "/sign-up",
+				staticData: { signedOut: true },
+				validateSearch: ({ returnTo = "" }: Record<string, unknown>) => ({ returnTo: String(returnTo) }),
+			}),
+			createRoute({
+				component: (): ReactElement => <h1>You joined</h1>,
+				getParentRoute: () => root,
+				path: "/join/$code",
+				staticData: { invitation: true, signedIn: true },
+			}),
 			createRoute({
 				component: (): ReactElement => (
 					<AccountPage>

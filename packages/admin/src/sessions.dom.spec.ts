@@ -8,9 +8,9 @@ const BERLIN = "Europe/Berlin";
 const GUESTS = Array.from({ length: 17 }, (_, index) => `Guest${String(index + 1).padStart(2, "0")}`);
 
 peopleStory.it(
-	"Ada reads who is signed in with her own session marked, cancels once, and then ends Bob's session",
+	"Ada reads who is signed in with her own session marked, cancels with Escape, is back on the button she pressed, and then ends Bob's session",
 	[bobSignedInLongAgo, pageOpen("Ada", "sessions")],
-	function* ({ asksToEnd, cancels, confirms, names, question, readsUsers, seesSession }) {
+	function* ({ asksToEnd, confirms, focused, names, pressesEscape, question, readsUsers, seesSession }) {
 		yield* outcomes([
 			["her own session", () => seesSession("Ada", "Ada"), expect.objectContaining({ email: "ada@app.test", mark: "Your current session" })],
 			[
@@ -26,9 +26,10 @@ peopleStory.it(
 
 		yield* asksToEnd("Ada", "Bob");
 		expect(yield* question("Ada")).toBe("End the session for bob@app.test?");
-		yield* cancels("Ada");
+		yield* pressesEscape("Ada");
 		yield* outcomes([
 			["the question", () => question("Ada"), "no question"],
+			["the focus", () => focused("Ada"), "Revoke session for bob@app.test"],
 			["Bob's request", () => readsUsers("Bob"), "forbidden"],
 		]);
 

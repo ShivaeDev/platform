@@ -33,7 +33,7 @@ export function seenError({ annotations, cause, date, message }: ErrorLine): See
 	const failed = cause.reasons.length > 0;
 	const error = failed ? Cause.squash(cause) : details[0];
 	const what = storable(text ?? "Error without a description", LONGEST_TEXT);
-	const place = textOf(annotations, "rpc.method", "http.route", "job.queue");
+	const place = pageIn(annotations) ?? textOf(annotations, "rpc.method", "http.route", "job.queue");
 	return {
 		at: date,
 		kind: [what, place ?? "", nameIn(annotations, error)].map((part) => storable(part, LONGEST_TEXT).replaceAll(VARIABLE, "#")).join("\n"),
@@ -44,10 +44,20 @@ export function seenError({ annotations, cause, date, message }: ErrorLine): See
 	};
 }
 
+// Anybody can send a browser report, so without a session neither its text nor its page makes a kind of its own: a stranger would fill the table and the inbox.
+function isStrangers(annotations: Readonly<Record<string, unknown>>) {
+	return annotations["browser.kind"] !== undefined && annotations["user.id"] === undefined;
+}
+
+function pageIn(annotations: Readonly<Record<string, unknown>>) {
+	const isReport = annotations["browser.kind"] !== undefined && !isStrangers(annotations);
+	return isReport ? URL.parse(textOf(annotations, "url.full") ?? "")?.pathname : undefined;
+}
+
 function nameIn(annotations: Readonly<Record<string, unknown>>, error: unknown) {
 	if (annotations["browser.kind"] === undefined) {
-		return textOf(error, "name", "_tag") ?? "";
+		const reason = Predicate.hasProperty(error, "reason") ? textOf(error.reason, "_tag") : undefined;
+		return [textOf(error, "name", "_tag") ?? "", ...(reason === undefined ? [] : [reason])].join(" ");
 	}
-	// Anybody can send a browser report, so without a session its text makes no kind of its own: a stranger would fill the table and the inbox.
-	return annotations["user.id"] === undefined ? "" : (textOf(error, "message") ?? "");
+	return isStrangers(annotations) ? "" : (textOf(error, "message") ?? "");
 }

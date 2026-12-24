@@ -40,7 +40,7 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
+The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
 
 The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page.
 
@@ -229,15 +229,15 @@ The dev server shows the same message over the page as soon as the browser asks 
 An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) exports them from `src/client/prerender.ts`:
 
 ```ts
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
-import { auth } from "#client/adapters/auth.ts";
 import { routing } from "#client/routing.tsx";
 import { modules } from "#generated/client/modules.ts";
 
-export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions });
+export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().actions });
 ```
 
-`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it.
+`vite build` then writes each page as finished HTML to `dist/prerendered`, and [the host](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) serves it. A page's own title and description replace the ones in `index.html`. The build also writes `sitemap.xml` with these pages and a `robots.txt` that names it. Pages for visitors, such as sign-up, are written as well, but are not in that list.
 
 ### The picture of a shared link
 
@@ -258,7 +258,7 @@ export function SharePicture({ description, title }: SharePictureProps) {
 	);
 }
 
-export const prerender = prerenderPages(modules, { ...routing, auth: auth.actions, picture: SharePicture });
+export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().actions, picture: SharePicture });
 ```
 
 It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.
@@ -277,7 +277,7 @@ createRoute({
 });
 ```
 
-Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. The address still opens the app, and search engines are told to leave it out.
+Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. A visitor who opens the address sees the page to sign up, somebody who is signed in sees the app, and search engines are told to leave it out.
 
 ### Service workers and installed apps
 

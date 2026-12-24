@@ -15,7 +15,7 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 		app.jobs === undefined
 			? Layer.empty
 			: (yield* Effect.promise(() => import("@shivaedev/jobs/server/service.ts"))).pgBossLayer({ ...app.jobs, max: app.jobs.maxConnections });
-	const jobs = Layer.mergeAll(Layer.empty, client).pipe(Layer.provideMerge(replacements));
+	const jobs = Layer.mergeAll(client, yield* directoryOf(app)).pipe(Layer.provideMerge(replacements));
 	const errors = yield* errorsOf(app, process);
 	const usage = yield* usageOf(app);
 	const services = Layer.mergeAll(Layer.empty, modules?.services ?? Layer.empty).pipe(
@@ -31,10 +31,17 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 		: services;
 });
 
-const usageOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
+const directoryOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
 	return auth?.roles === undefined
 		? Layer.empty
-		: (yield* Effect.promise(() => import("#usageWriter.ts"))).usageWriter({ ...auth, roles: auth.roles });
+		: (yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/userDirectory.ts"))).betterAuthUserDirectory({
+				...auth,
+				roles: auth.roles,
+			});
+});
+
+const usageOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
+	return auth?.roles === undefined ? Layer.empty : (yield* Effect.promise(() => import("#usageWriter.ts"))).usageWriter;
 });
 
 const errorsOf = Effect.fnUntraced(function* ({ auth, jobs }: AppDescription, process: "web" | "worker") {

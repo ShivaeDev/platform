@@ -6,17 +6,17 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 
 const Message = Schema.Union([
-	Schema.Struct({ _tag: Schema.Literal("Confirm"), url: Schema.Redacted(Schema.String) }),
-	Schema.Struct({ _tag: Schema.Literal("Reset"), url: Schema.Redacted(Schema.String) }),
+	Schema.Struct({ _tag: Schema.Literal("Confirm"), path: Schema.Redacted(Schema.String) }),
+	Schema.Struct({ _tag: Schema.Literal("Reset"), path: Schema.Redacted(Schema.String) }),
 ]);
 export const Emails = defineEmailQueue(
 	Message,
-	({ _tag, url }) =>
+	({ _tag, path }) =>
 		Effect.succeed({
-			from: "App <app@example.test>",
-			html: `<a href="${Redacted.value(url)}">${_tag}</a>`,
+			action: { label: _tag, path: Redacted.value(path) },
+			footer: { label: "Read the <help>", path: "/help?from=mail&about=links" },
+			lines: ["Dear Alice,\nyou have an account."],
 			subject: `${_tag} your account`,
-			text: `${_tag}: ${Redacted.value(url)}`,
 			to: "alice@example.test",
 		}),
 	{ name: "story-email" },

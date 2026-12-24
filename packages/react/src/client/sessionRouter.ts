@@ -12,6 +12,7 @@ import { reportCrash } from "#client/crashReports.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
 import { guardBranch } from "#client/guardBranch.ts";
 import { installedPage } from "#client/hostOrigin.ts";
+import { invitedPage, SIGN_IN } from "#client/invitedPage.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredSession, ShellQuery } from "#client/module.ts";
 import { defaultQueryLook } from "#client/QueryLookContext.ts";
@@ -20,6 +21,7 @@ import { SessionShell } from "#client/SessionShell.ts";
 import { type SessionRootOptions, sessionRoot } from "#client/sessionRoot.ts";
 import type { ShellBrand } from "#client/shellQuery.ts";
 import { writtenSearch } from "#client/writtenSearch.ts";
+import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
 import { signInRedirect } from "#signInRedirect.ts";
 
 export interface SessionRouting extends SessionRootOptions {
@@ -37,8 +39,6 @@ export interface SessionRouterOptions<TRoute extends AnyRoute, TShell extends Sh
 	readonly registry: AtomRegistry.AtomRegistry;
 	readonly session?: (() => RegisteredSession | null | undefined) | undefined;
 }
-
-export const SIGN_IN = "/sign-in";
 
 export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery = never>({
 	connection,
@@ -74,13 +74,15 @@ export function sessionRouter<TRoute extends AnyRoute, TShell extends ShellQuery
 		context: {
 			modules: connection.modules,
 			navigate: (href: string) => navigateTo(router, href),
-			redirects: { signedOut: signInRedirect(SIGN_IN) },
+			redirects: { invited: (location): QueryRouteRedirect => signInRedirect(invitedPage(router))(location), signedOut: signInRedirect(SIGN_IN) },
 			registry,
 			session,
 		},
 		defaultErrorComponent: RouteLoadFailure,
 		defaultOnCatch: (error) => reportCrash(router, registry, error),
 		defaultPendingMs: Number.POSITIVE_INFINITY,
+		// On "viewport" every row of a long list would open its page's query, wanted or not.
+		defaultPreload: "intent",
 		// The page of another record is another page, so nothing one record's page holds shows on the next one's.
 		defaultRemountDeps: ({ params }) => params,
 		disableGlobalCatchBoundary: true,

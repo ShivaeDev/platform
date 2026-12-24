@@ -16,7 +16,7 @@ Strings must match exactly; a regular expression can match a part. Each target m
 
 ## Act
 
-`click`, `enter`, `select`, `submit`, `focus`, `blur`, `hover` and `pressKey` each do one thing. A disabled control refuses, as it does for a person. None of them waits for the result, so a story can look at the page while it still saves:
+`click`, `enter`, `select`, `submit`, `focus`, `blur`, `hover` and `pressKey` each do one thing. A disabled control refuses, as it does for a person. `select` takes the words that the option shows, as in `screen.select({ label: "Destination" }, "Paris")`. None of them waits for the result, so a story can look at the page while it still saves:
 
 ```ts
 yield* screen.enter({ label: "Title" }, "Buy milk");
@@ -191,7 +191,7 @@ Then add the domain's own verbs beside the driver's, such as `addsNote`.
 ## Requests from the page
 
 - `domPage(url)` from `@shivaedev/test-story/server/domPage.ts` puts the page at an address. Until the story ends, the page's global `fetch` accepts paths such as `/api/notes`. Acquire it before the render.
-- `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` also returns a `fetch` that keeps and sends the document's cookies, as an auth client needs: `createAuthClient({ baseURL, fetchOptions: { customFetchImpl: fetch } })`.
+- `domFetch(baseUrl)` from `@shivaedev/test-story/server/domFetch.ts` also returns a `fetch` that keeps and sends the document's cookies, as an auth client needs: `makeAuth({ fetch })`.
 
 Both have a `pending` stream for the driver's `transport`.
 

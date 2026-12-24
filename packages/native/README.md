@@ -50,23 +50,17 @@ The phone gets an entry of its own beside the web's, in `src/client/startPhone.t
 
 ```tsx
 import { startNative } from "@shivaedev/native/client/startNative.ts";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { App } from "#client/App.tsx";
-import { makeAuth } from "#client/adapters/auth.ts";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone() {
-	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth(credential)} />));
+	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth({ credential })} />));
 }
 ```
 
-`credential` is the login in the phone's secure storage. Give it to the auth client, and leave it out on the web. `hostOrigin()` is your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you:
-
-```ts
-import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
-
-const client = createAuthClient({ baseURL: hostOrigin(), plugins: credential === undefined ? [] : [sessionCredentialPlugin(credential)] });
-```
+`credential` is the login in the phone's secure storage; leave it out on the web. The requests go to your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you.
 
 The page's entry, `src/client/main.tsx`, chooses between the two:
 
@@ -88,7 +82,7 @@ void Effect.runPromise(start);
 - **`startWithRetry` keeps the app running.** When the phone's storage does not answer, the person reads that the app could not open and gets a Try again button, which starts it again.
 - **For a screen of your own**, pass a component as its second argument. It gets `retry`, which starts the app again, and `retrying`, which is `true` until that start has ended.
 
-`import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
+An app from `create-app` already has the rest of this step. In another app, `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
 ```css
 @import "@shivaedev/native/safe-area.css";
@@ -126,7 +120,7 @@ The rest needs a hand from your pages:
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
 - **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address).
 - **The status bar's text is light while `<html>` has the class `dark`.** Give `<html>` or `<body>` a background color, because the area behind the bars takes it.
-- **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0, unless [a frame](https://github.com/ShivaeDev/platform/tree/main/packages/site#frame-the-signed-in-app) lies around the app.
+- **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0, unless [a frame](https://github.com/ShivaeDev/platform/tree/main/packages/site#frame-the-signed-in-app) lies around the app. In an app from `create-app` the page and its notices already have this, so pad only what you fix to an edge yourself.
 - **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.
 - **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from `@shivaedev/react/client/hostOrigin.ts` is `true`.
 

@@ -1,13 +1,12 @@
 import type { ResourceNames } from "#resource/names.ts";
 
-export function resourceKit({ camel, name, pascal, table }: ResourceNames) {
+export function resourceKit({ camel, name, pascal }: ResourceNames) {
 	return `import { Effect, Queue, Schema, Stream } from "effect";
-import { SqlClient } from "effect/sql";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ${pascal} as Browser${pascal} } from "#generated/modules/${name}/${pascal}.ts";
-import { Item } from "#modules/${name}/model.ts";
+import { type Fields, Item } from "#modules/${name}/model.ts";
 import { type RunningHost, startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 
@@ -17,11 +16,20 @@ function connect({ protocol }: Effect.Success<ReturnType<RunningHost["visitor"]>
 
 type Client = Effect.Success<ReturnType<typeof connect>>;
 
+// An item with other fields is described here once, for every story.
+export function itemOf(title: string): typeof Fields.Type {
+	return { title };
+}
+
+function titleOf(item: typeof Item.json.Type) {
+	return item.title;
+}
+
 const decodeItems = Schema.decodeUnknownSync(Schema.toType(Schema.Array(Item.json)));
 
 function describeUpdate(update: QueryUpdate) {
 	if (update._tag === "Result") {
-		return decodeItems(update.value).map((item) => item.title);
+		return decodeItems(update.value).map(titleOf);
 	}
 	return update._tag === "Unchanged" ? "unchanged" : "read denied";
 }
@@ -49,7 +57,7 @@ export const app = storyKit({
 				return {
 					create: (title: string) => {
 						story.tell(\`\${name} creates \${JSON.stringify(title)}\`);
-						return client["${name}.create"]({ title });
+						return client["${name}.create"](itemOf(title));
 					},
 					list: () => {
 						story.tell(\`\${name} lists ${name}\`);
@@ -57,12 +65,6 @@ export const app = storyKit({
 					},
 				};
 			},
-			storedTitles: () =>
-				Effect.gen(function* () {
-					const sql = yield* SqlClient.SqlClient;
-					const rows = yield* sql<{ title: string }>\`select title from \${sql("${table}")} order by id desc\`;
-					return rows.map((row) => row.title);
-				}),
 			visitorClient: () => Effect.flatMap(engine.host.visitor(), connect),
 			watchesList: (name: string) =>
 				Effect.gen(function* () {

@@ -4,7 +4,7 @@ import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { mapSqlError } from "#mapSqlError.ts";
 import { makeRepository } from "#repository.ts";
-import { InvalidQuantity, Item, NameTaken, NameTooLong, ParentMissing, StorageUnavailable } from "#test/constrainedItemModels.ts";
+import { InvalidQuantity, Item, NameTaken, NameTooLong, ParentMissing, ShelfTaken, StorageUnavailable } from "#test/constrainedItemModels.ts";
 import { onPostgres } from "#test/engines.ts";
 import { endingOf, failureOf } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
@@ -14,6 +14,7 @@ interface ItemInput {
 	readonly name: string;
 	readonly parentId?: number;
 	readonly quantity: number;
+	readonly shelf?: number;
 }
 
 const constraintEngine = Effect.fnUntraced(function* () {
@@ -21,6 +22,7 @@ const constraintEngine = Effect.fnUntraced(function* () {
 	const table = uniqueTable("items");
 	const names = {
 		check: `${table}_quantity_check`,
+		exclusion: `${table}_shelf_excl`,
 		foreign: `${table}_parent_fkey`,
 		length: `${table}_name_${"ä".repeat(12)}_length_check`,
 		unique: `${table}_name_key`,
@@ -30,7 +32,8 @@ const constraintEngine = Effect.fnUntraced(function* () {
 		table,
 		sql`id integer generated always as identity primary key, name text not null,
 			"parentId" integer constraint ${sql(names.foreign)} references ${sql(table)} (id),
-			quantity integer not null constraint ${sql(names.check)} check (quantity >= 0),
+			quantity integer not null constraint ${sql(names.check)} check (quantity >= 0), shelf integer,
+			constraint ${sql(names.exclusion)} exclude using gist (int4range(shelf, shelf + 2) with &&) where (shelf is not null),
 			constraint ${sql(names.unique)} unique (name),
 			constraint ${sql(names.length)} check (length(name) <= 40)`,
 	);
@@ -39,6 +42,7 @@ const constraintEngine = Effect.fnUntraced(function* () {
 		onSqlError: mapSqlError({
 			constraints: {
 				[names.check]: () => new InvalidQuantity(),
+				[names.exclusion]: () => new ShelfTaken(),
 				[names.foreign]: () => new ParentMissing(),
 				[names.length]: () => new NameTooLong(),
 				[names.unique]: () => new NameTaken(),
@@ -54,7 +58,11 @@ type ConstraintEngine = Effect.Success<ReturnType<typeof constraintEngine>>;
 
 function described(items: readonly ItemInput[]) {
 	return items
-		.map(({ name, parentId, quantity }) => `${name} with quantity ${quantity}${parentId === undefined ? "" : ` under parent ${parentId}`}`)
+		.map(({ name, parentId, quantity, shelf }) => {
+			const parent = parentId === undefined ? "" : ` under parent ${parentId}`;
+			const shelves = shelf === undefined ? "" : ` on shelves ${shelf} and ${shelf + 1}`;
+			return `${name} with quantity ${quantity}${parent}${shelves}`;
+		})
 		.join(", then ");
 }
 

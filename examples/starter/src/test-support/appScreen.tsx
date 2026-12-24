@@ -1,5 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -7,7 +8,6 @@ import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
-import { makeAuth } from "#client/adapters/auth.ts";
 import { appModules } from "#client/modules.ts";
 import { type RunningHost, startHost } from "#test-support/host.ts";
 
@@ -25,7 +25,7 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 		fetch: (input, init) => send(visitor.request(input.toString(), init)),
 		location: window.location,
 	});
-	const auth = makeAuth({ fetchOptions: { customFetchImpl: fetch } });
+	const auth = makeAuth({ fetch });
 	const { activity, app, sync } = yield* connectionActivity(clientApp(appModules, { protocol: visitor.protocol }));
 	const history = createMemoryHistory({ initialEntries: [route] });
 	const view = yield* render(<App app={app} auth={auth} history={history} />);

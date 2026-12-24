@@ -2,13 +2,14 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { chosenUsername, seedsRole, signedInAs } from "#test/app/memberTraits.ts";
+import { emailOf } from "#test/app/people.ts";
 import { gitHubAnswers, githubEntries } from "#test/app/signInTraits.ts";
 import { mappedApp } from "#test/app/story.ts";
 
 mappedApp.it(
 	"an app with its own table names, column names, uuids and usernames lists its people, changes their roles and lets nobody sign up as owner",
 	[signedInAs({ alice: "member", bob: "member", owner: "owner" }), chosenUsername("alice", "AliceW")],
-	function* ({ assigns, namesOf, opensEveryDoor, pagesThroughPeople, people, signUp, watchesPeople }) {
+	function* ({ addressesOf, assigns, namesOf, opensEveryDoor, pagesThroughPeople, people, signUp, watchesPeople }) {
 		const shown = yield* watchesPeople("bob");
 		expect(yield* shown).toMatchObject({ role: "member" });
 
@@ -20,6 +21,7 @@ mappedApp.it(
 			["dana signs up as owner", () => signUp("dana", { role: "owner" }), "signed up"],
 			["the people", () => people(), ["alice is member and goes by AliceW", "bob is accountant", "dana is member", "owner is owner"]],
 			["some names", () => namesOf("alice", "nobody"), ["alice", "nobody by that id"]],
+			["their addresses", () => addressesOf("alice", "nobody"), [emailOf("alice"), "no address"]],
 		]);
 		expect((yield* pagesThroughPeople(1)).flat().toSorted()).toStrictEqual(["alice", "bob", "dana", "owner"]);
 	},

@@ -7,7 +7,7 @@ application.it(
 	function* ({ createApp, documentedRailwayVariables, railwayDatabase, railwaySharedVariables }) {
 		yield* createApp("demo", "--no-git");
 
-		const variables = { worker: ["EMAIL_FROM", "RESEND_API_KEY"] };
+		const variables = { worker: ["EMAIL_FROM", "PUBLIC_URL", "RESEND_API_KEY"] };
 		yield* outcomes([
 			["documented variables", () => documentedRailwayVariables(), variables],
 			["Railway shared variables", () => railwaySharedVariables(), variables],

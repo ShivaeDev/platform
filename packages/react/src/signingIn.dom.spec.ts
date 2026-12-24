@@ -36,7 +36,7 @@ notesApp.it("a sign-in that is refused says why, and the next one works", [hasMi
 
 for (const [asked, landing, page] of [
 	["/sign-in?returnTo=/notes/1", "/notes/1", "Buy milk"],
-	["/join", "/", "Your notes"],
+	["/sign-up", "/", "Your notes"],
 ] as const) {
 	notesApp.it(`alice, who is signed in already, opens ${asked} and is at ${landing}`, [hasMilk, opens("alice", asked)], function* ({ alice }) {
 		yield* outcomes([

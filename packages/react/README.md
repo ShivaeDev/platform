@@ -92,7 +92,7 @@ function DeleteNote({ note }: { readonly note: { readonly id: number; readonly v
 }
 ```
 
-- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it.
+- `notices.onSuccess(value, input)` returns the notice that she sees. Return `undefined` for none. A notice without `expiresIn` stays until she dismisses it. While she points at the notices or has the keyboard's focus there, none of them goes. When the same words come again, they replace the notice that said them, unless it offers an action.
 - `onSuccess(value, input)` and `onFailure(error, input)` run code of the screen, for example to go to another page. They do not run when she has left the screen. The command itself still finishes, and its notice appears where she is then.
 - Every `dispatch` runs to its answer, also when she presses again before that, so one `useAction` serves a list with a button in every row. Where a second press must not count, disable the button while the action is `pending`.
 - To fix the input or to run more than the command, write `run` in the call: `useAction({ ...client.delete, run: () => client.delete.run({ id: note.id, version: note.version }) })`. It needs no `useCallback`: a press takes the `run` of that moment. In a panel without an address of its own, such as the details beside a list, give the control the record's id as its `key`, or it keeps the answer of the first record.
@@ -166,11 +166,17 @@ What happens to her input:
 - **Somebody else changes the record.** Fields she has not touched take the new value. Her edits stay.
 - **She types while a save runs.** What she typed stays and counts as unsaved.
 - **A save fails.** Everything stays, and she can save again.
-- **The screen shows another record.** The editor starts a new form.
+- **She leaves the form**, for another page or by closing its sheet, or the screen shows another record. What she did not save is gone, as if she had discarded it. A save that still runs goes on, and when it is refused, her text waits for her.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she comes back to the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
+
+**She walks around the app before she is done**, such as with a chat message or a long page of text. Pass `keepText: true` to `useCreate` or `useEditor`, and what she typed also waits when she leaves the form:
+
+```ts
+const create = useCreate(client.send, { fixed: { conversationId }, initialValues: { body: "" }, keepText: true });
+```
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 
@@ -323,7 +329,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
 
 **An editor on the page** takes the loaded row, and its form is there at once: `useEditor(notes.update, { ...noteQuery.useLoaded(), fixed: { id } })`. A component that gets the row as a prop types it with `LoadedRow` from the module of `queryRoute`.
 
@@ -348,6 +354,8 @@ A new page puts the keyboard and the screen reader at its `<h1>`, so give each p
 | `{ permission: ReadNotes }` | people with that permission; others see the not-found page                               |
 | `{ signedOut: true }`       | visitors, for sign-up or a forgotten password; signed-in people go on to the app         |
 | `{ marketing: true }`       | everybody, without the app's frame; see [below](#a-page-that-is-there-before-javascript) |
+
+**An invitation** has `{ invitation: true, signedIn: true }`. Somebody who follows one is usually new, so a visitor goes to `/sign-up`, or to `/sign-in` if the app has no `/sign-up`, and comes back after it. Both pages find the address in their search as `returnTo`, so they can say that she is invited.
 
 Inside a page, `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts` hides what she may not use: `can(WriteNotes)`. This only hides it. The server checks every request.
 
@@ -391,12 +399,14 @@ When another person signs in, everything of the previous one is gone: answers, f
 Tell TypeScript about your app once, for typed links, a typed session and what `useAuth()` returns:
 
 ```ts
+import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import type { AuthActions } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 
 declare module "@shivaedev/react/client/module.ts" {
 	interface Register {
 		readonly auth: AuthActions;
-		readonly session: AppSession;
+		readonly session: RememberedSession;
 	}
 }
 
@@ -409,7 +419,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. The auth client takes it as its `baseURL`. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 
@@ -426,6 +436,8 @@ createRoute({
 ```
 
 It renders before anybody is known, so it reads no query and has no loader and no `$id` in its path. A page that breaks this fails the build with its name and the reason. At `/`, a visitor sees the marketing page and a signed-in person sees `home`. An installed app opens on sign-in instead. [Site](https://github.com/ShivaeDev/platform/tree/main/packages/site) has the pieces of such a page, laid out for a phone and a computer.
+
+**A page for visitors**, a route with `signedOut: true`, is written as HTML too, so sign-up and sign-in show at once. So is an invitation: its address opens with the sign-up page. The build knows no address, so an invitation first shows with `$code` for the code, and the real one arrives as soon as the app has started. What somebody has typed stays. It may read data, which then shows as loading. The host leaves an address with anything but `returnTo` in its search to the app, so a password reset never shows without its token. One with a loader or an `$id` in its path is not written, and opens as every other page.
 
 The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 

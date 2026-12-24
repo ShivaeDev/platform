@@ -59,7 +59,7 @@ In the [Google Cloud console](https://console.cloud.google.com/), in a project o
 1. Turn on the **Google Calendar API** in the API library.
 2. Under **Google Auth Platform**, fill in **Branding**. Choose **External** under **Audience**, and then **Publish app**. **While the app is in testing, Google ends every connection after seven days.**
 3. Under **Data Access**, add the scopes `https://www.googleapis.com/auth/calendar.freebusy` and `https://www.googleapis.com/auth/calendar.app.created`. This page also says whether Google calls one of them sensitive.
-4. Under **Clients**, create a client of the type **Web application** with the redirect URI `https://your-app.example/calendar/callback`. The address in front is your `PUBLIC_URL`.
+4. Under **Clients**, create a client of the type **Web application** with the redirect URI `https://your-app.example/calendar/callback`. The address in front is your `PUBLIC_URL`. To try it with `pnpm dev`, add `http://127.0.0.1:5173/calendar/callback` as well.
 
 | Variable                        | What it holds       |
 | ------------------------------- | ------------------- |
@@ -113,6 +113,8 @@ Google brings the person back to `/settings/calendar?state=…&code=…`. That p
 `put` makes the event, or changes it when it is there already. `remove` takes it away. Both may run twice.
 
 Google may be down for a while, so call them from a [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) that tries again, and queue it in the transaction that saves the booking. Let the job read the booking as it is now, so that the last change wins.
+
+The classes are in `@shivaedev/calendar/failures.ts`:
 
 | It fails with          | What it means                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -3,6 +3,7 @@ import type { Model } from "effect/schema";
 
 export interface ModelOwner {
 	readonly column: string;
+	readonly device: boolean;
 	readonly field: string;
 }
 

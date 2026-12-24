@@ -2,23 +2,13 @@ import { Effect, Record, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AuthEmail, BetterAuthEmails } from "@shivaedev/identity/server/better-auth/emails.ts";
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
-import type { Email } from "#Email.ts";
-import { type AuthEmailCopies, type AuthEmailCopy, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
+import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
-import { emailSender } from "#server/emailSender.ts";
-
-export interface AuthEmailLayoutParts {
-	readonly action: { readonly href: string; readonly label: string };
-	readonly body: string;
-	readonly footer?: string;
-	readonly subject: string;
-}
-
-export type AuthEmailLayout = (parts: AuthEmailLayoutParts) => string;
+import type { EmailLayout, Letter } from "#server/letter.ts";
 
 export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" | "windows"> {
 	readonly copy?: Partial<AuthEmailCopies>;
-	readonly layout?: AuthEmailLayout;
+	readonly layout?: EmailLayout;
 	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
 
@@ -32,13 +22,9 @@ const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	ResetPassword: "/reset-password",
 };
 
-export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows }: AuthEmailQueueOptions = {}) {
+export function authEmailQueue({ copy, layout, paths, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
-	const queue = defineEmailQueue(
-		authEmailJobs.schema,
-		(message) => Effect.map(emailSender, (from) => render(from, message, copies, layout)),
-		authEmailJobs,
-	);
+	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { layout, name: authEmailJobs.name });
 	const emails = Effect.gen(function* () {
 		const { origin } = yield* publicOrigin;
 		const jobs = yield* queue.Jobs;
@@ -52,12 +38,7 @@ export function authEmailQueue({ copy, layout = defaultLayout, paths, ...windows
 			routes: Record.map({ ...defaultPaths, ...paths }, (path) => new URL(path, origin).href),
 		} satisfies BetterAuthEmails;
 	});
-	const registration = {
-		queues: [queue.queue],
-		services: queue.producerLayer,
-		workers: queue.workerLayer,
-	};
-	return { emails, registration };
+	return { emails, registration: queue.registration };
 }
 
 function job(message: AuthEmail): AuthEmailJob {
@@ -77,26 +58,7 @@ function copyFor<TKind extends AuthEmailKind>(copies: AuthEmailCopies, kind: TKi
 	return copies[kind](message);
 }
 
-function escapeHtml(value: string) {
-	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-
-function defaultLayout({ action, body, footer }: AuthEmailLayoutParts) {
-	const opening = body === "" ? [] : [body];
-	const closing = footer === undefined ? [] : [`<p>${footer}</p>`];
-	return [...opening, `<p><a href="${action.href}">${action.label}</a></p>`, ...closing].join("\n");
-}
-
-function render(from: string, message: AuthEmailJob, copies: AuthEmailCopies, layout: AuthEmailLayout): Email {
-	const { action, footer, lines, subject }: AuthEmailCopy = copyFor(copies, message.kind, message);
-	const url = Redacted.value(message.url);
-	const closing = footer === undefined ? [] : [footer];
-	const text = [...lines, "", `${action}: ${url}`, ...closing.flatMap((line) => ["", line])].join("\n");
-	const html = layout({
-		action: { href: escapeHtml(url), label: escapeHtml(action) },
-		body: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n"),
-		...(footer === undefined ? {} : { footer: escapeHtml(footer) }),
-		subject: escapeHtml(subject),
-	});
-	return { from, html, subject, text, to: message.to };
+function letter(message: AuthEmailJob, copies: AuthEmailCopies): Letter {
+	const { action, ...copy } = copyFor(copies, message.kind, message);
+	return { ...copy, action: { label: action, path: Redacted.value(message.url) }, to: message.to };
 }

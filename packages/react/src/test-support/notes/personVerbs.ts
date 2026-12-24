@@ -96,6 +96,8 @@ export function personVerbs(world: World, person: Person) {
 		look: () => Effect.sync(pageLook),
 		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),
+		movesAwayFrom: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.blur())),
+		movesTo: (name: string) => acts((driver) => Effect.map(driver.find({ name, role: "button" }), (button) => button.focus())),
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),
@@ -125,6 +127,7 @@ export function personVerbs(world: World, person: Person) {
 			yield* shared.open(path);
 		}),
 		opensTab: (path: string) => Effect.flatMap(browser, (open) => open.open(path)),
+		opensTabAndTypesAtOnce: (path: string, text: string) => Effect.flatMap(browser, (open) => open.open(path, text)),
 		page: () => sees((_, container) => container.querySelector("h1")?.textContent ?? container.textContent),
 		pageFails: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })))),
@@ -132,7 +135,7 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
 		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
-		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
+		picks: (label: string, words: string) => acts((driver) => driver.select({ label }, words)),
 		presses: (name: string) =>
 			Effect.andThen(
 				acts((driver) => driver.click({ name, role: "button" })),
@@ -175,6 +178,8 @@ export function personVerbs(world: World, person: Person) {
 		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
 		titleBar: () =>
 			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
+		touches: (name: string) =>
+			acts((driver) => Effect.map(driver.find({ name, role: "link" }), (link) => link.dispatchEvent(new Event("touchstart", { bubbles: true })))),
 		tries: Effect.fnUntraced(function* (name: string) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));

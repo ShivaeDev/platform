@@ -11,7 +11,11 @@ export function EntryCard({ entry }: { readonly entry: FeedbackEntry }) {
 			<p className="whitespace-pre-wrap">{entry.text}</p>
 			<dl className="text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
 				<dt>From</dt>
-				<dd>{entry.fromEmail}</dd>
+				<dd>
+					<a className="underline" href={`mailto:${encodeURIComponent(entry.fromEmail)}?subject=${encodeURIComponent("Your feedback")}`}>
+						{entry.fromEmail}
+					</a>
+				</dd>
 				<dt>Page</dt>
 				<dd>{entry.path}</dd>
 				<Known name="Before" value={entry.steps.join(", ")} />

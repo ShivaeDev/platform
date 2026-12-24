@@ -5,7 +5,7 @@ import { feedbackStory, pageFailsWith, withoutMail } from "#test/feedbackStory.t
 const WORDS = "The date is wrong";
 
 feedbackStory.it(
-	"bob reads what goes along with his feedback, sends it and is thanked; ada gets a mail and finds it in the inbox until his account is deleted, and what he had open or typed is in none of it",
+	"bob reads what goes along with his feedback, sends it and is thanked; ada gets a mail that she can answer with Reply and finds it in the inbox until his account is deleted, and what he had open or typed is in none of it",
 	[],
 	function* ({ cards, clicks, deletesAccount, goesTo, mails, opens, text, untilUpToDate, writes }) {
 		yield* opens("bob", "/");
@@ -34,6 +34,7 @@ feedbackStory.it(
 				[
 					{
 						html: expect.stringContaining(WORDS),
+						replyTo: "bob@app.test",
 						subject: "Feedback from bob",
 						text: expect.stringContaining("/admin/feedback"),
 						to: "ada@app.test",
