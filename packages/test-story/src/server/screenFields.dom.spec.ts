@@ -34,42 +34,38 @@ screenApp.it("a label names one visible field, whatever else shares its words", 
 	]);
 });
 
-interactionScreen.it(
-	"selects an option by its value and reads the choices as they show",
-	[],
-	function* ({ fieldEvents, narration, select, selection }) {
-		const target = { label: "Destination" };
-		expect(selection(target).value).toBe("lon");
+interactionScreen.it("selects an option by the words it shows and reads the choices", [], function* ({ fieldEvents, narration, select, selection }) {
+	const target = { label: "Destination" };
+	expect(selection(target).value).toBe("lon");
 
-		yield* select(target, "par");
-		expect(fieldEvents()).toStrictEqual(["focusin", "change"]);
+	yield* select(target, "Paris");
+	expect(fieldEvents()).toStrictEqual(["focusin", "change"]);
 
-		expect(selection(target)).toStrictEqual({
-			options: [
-				{ label: "London", value: "lon" },
-				{ label: "Paris", value: "par" },
-			],
-			value: "par",
-		});
-		expect(narration()).toContain(
-			'read the selection in field labelled "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
-		);
-	},
-);
+	expect(selection(target)).toStrictEqual({
+		options: [
+			{ label: "London", value: "lon" },
+			{ label: "Paris", value: "par" },
+		],
+		value: "par",
+	});
+	expect(narration()).toContain(
+		'read the selection in field labelled "Destination": {"options":[{"label":"London","value":"lon"},{"label":"Paris","value":"par"}],"value":"par"}',
+	);
+});
 
 interactionScreen.it("refuses to select what the person could not choose", [], function* ({ select, selection }) {
 	yield* outcomes([
 		[
-			"a missing option",
-			() => refusal(select({ label: "Destination" }, "nyc")),
-			'died: The screen\'s field labelled "Destination" has no option "nyc".',
+			"the hidden value of an option",
+			() => refusal(select({ label: "Destination" }, "par")),
+			'died: The screen\'s field labelled "Destination" shows no option "par".',
 		],
 		[
 			"a disabled select",
-			() => refusal(select({ label: "Archived destination" }, "rom")),
+			() => refusal(select({ label: "Archived destination" }, "Rome")),
 			'died: The screen\'s field labelled "Archived destination" is disabled.',
 		],
-		["a text field", () => refusal(select({ label: "Name" }, "par")), 'died: The screen\'s field labelled "Name" is not a select.'],
+		["a text field", () => refusal(select({ label: "Name" }, "Paris")), 'died: The screen\'s field labelled "Name" is not a select.'],
 		["reading a text field", () => refusalOf(() => selection({ label: "Name" })), 'threw: The screen\'s field labelled "Name" is not a select.'],
 	]);
 });

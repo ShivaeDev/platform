@@ -174,9 +174,9 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 					return opensPage(engine, person, page, story.tell);
 				},
 				opensPerson: (person: Member, name: string) => opensPerson(pageOf(engine, person), name),
-				picksRole: (person: Member, name: string, role: Role) => {
+				picksRole: (person: Member, name: string, words: string) => {
 					const page = pageOf(engine, person);
-					return opensPerson(page, name).pipe(Effect.andThen(page.driver.select("select", role)), Effect.andThen(page.driver.settle()));
+					return opensPerson(page, name).pipe(Effect.andThen(page.driver.select("select", words)), Effect.andThen(page.driver.settle()));
 				},
 				question: reads(questionOn),
 				readsUsers: (person: Member) => {

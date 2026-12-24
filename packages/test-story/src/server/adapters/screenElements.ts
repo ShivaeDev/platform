@@ -1,4 +1,5 @@
 import { screenQueries } from "#server/adapters/screenQueries.ts";
+import { optionWords } from "#server/optionWords.ts";
 import { isRendered } from "#server/screenAccessibility.ts";
 import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { screenText } from "#server/screenText.ts";
@@ -79,14 +80,18 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 		labelled: queries.labelledElement,
 		matches: queries.matches,
 		rendered,
-		select: (selector: ScreenFieldTarget, value: string) => {
+		select: (selector: ScreenFieldTarget, words: string) => {
 			const field = selectField(selector);
 			enabled(field, selector);
-			if (!Array.from(field.options).some((option) => option.value === value)) {
-				throw new Error(`The screen's ${targetName(selector)} has no option ${JSON.stringify(value)}.\nhelp: Choose an available option value.`);
+			const [option, ...others] = Array.from(field.options).filter((each) => optionWords(each) === words);
+			if (option === undefined || others.length > 0) {
+				const shown = Array.from(field.options, (each) => JSON.stringify(optionWords(each))).join(", ");
+				throw new Error(
+					`The screen's ${targetName(selector)} shows ${others.length > 0 ? "more than one" : "no"} option ${JSON.stringify(words)}.\nhelp: Choose by the words that a person reads: ${shown}.`,
+				);
 			}
 			field.focus();
-			field.value = value;
+			option.selected = true;
 			field.dispatchEvent(new Event("change", { bubbles: true }));
 		},
 		selectField,

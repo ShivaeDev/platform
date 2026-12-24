@@ -1,11 +1,17 @@
 ---
-"@shivaedev/create-app": patch
+"@shivaedev/create-app": minor
 "@shivaedev/server": minor
+"@shivaedev/test-story": minor
 ---
+
+### Breaking
+
+- `@shivaedev/test-story`: A story picks from a list by the words on the screen: `select({ label: "Destination" }, "Paris")`. A hidden value such as `"par"` is refused, and the message lists the words you can use instead.
 
 ### Added
 
 - `@shivaedev/server`: The worker brings `UserDirectory`, as the web server does, so a job can look up the address and name of the person it mails. Remove `betterAuthUserDirectory(...)` from the `services` of your `jobs`.
+- `@shivaedev/create-app`: `startWorker()` in the stories of a new app can start a daily job with `trigger(YourSchedule)`, and knows the app's address, so a story reads a mail with a link in it.
 
 ### Fixed
 

@@ -127,7 +127,7 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
 		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
-		picks: (label: string, value: string) => acts((driver) => driver.select({ label }, value)),
+		picks: (label: string, words: string) => acts((driver) => driver.select({ label }, words)),
 		presses: (name: string) =>
 			Effect.andThen(
 				acts((driver) => driver.click({ name, role: "button" })),
