@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.93.0 - 2026-12-24
+
+### Added
+
+- The notice of a command that failed because the connection was lost or the server was down offers Retry, which sends the same input again. It stays while the command works with another input, and goes once its own input has an answer.
+- A client module can name `beforeSignOut`, which `useSignOut` runs while the person is still signed in.
+
 ## 0.92.0 - 2026-12-24
 
 ### Added

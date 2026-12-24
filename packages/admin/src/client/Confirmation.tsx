@@ -50,7 +50,7 @@ export function Confirmation<A>({
 	return (
 		<fieldset
 			aria-label={label}
-			className="bg-card sticky bottom-4 min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere shadow-lg"
+			className="bg-card sticky bottom-[calc(1rem+var(--safe-bar-bottom,0px))] min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere shadow-lg"
 			ref={confirmationRef}
 			tabIndex={-1}
 		>

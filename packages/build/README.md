@@ -93,6 +93,8 @@ Save, and look at the page:
 - **A file in a `migrations` folder** is applied first. If the migration fails, its message is in the terminal and the app keeps running as it was. Repair the file and save. A migration that is applied already is not applied again: write a new one, or [start with an empty database](https://github.com/ShivaeDev/platform/blob/main/packages/server/README.md#develop-on-your-machine).
 - **A server or worker that ends on a mistake** starts again with your next save.
 
+If the app has a `src/nativeApp.ts`, a window as narrow as a phone shows a clock and leaves the space of a phone's bars, as [the installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#what-your-screens-have-to-do) does. Scroll once: a header that slides behind the clock does so on every phone. The website that you build shows none of this.
+
 ## Add an operation
 
 1. Write it in a file of its own, under the module's `server/` folder.

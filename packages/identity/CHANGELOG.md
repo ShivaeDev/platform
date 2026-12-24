@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.71.1 - 2026-12-24
+
+### Changed
+
+- `resolveGrant` of `OauthGrants` returns the person with `providerAccounts`, which are read when somebody asks for them.
+- When your own session provider returns a user without `providerAccounts`, only a request that asks for the accounts fails. The log names what is missing.
+
 ## 0.71.0 - 2026-12-24
 
 ### Added

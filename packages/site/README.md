@@ -100,7 +100,7 @@ A window of at least 1024 px with a mouse then shows the app 512 px wide between
 
 The frame sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` of [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#what-your-screens-have-to-do), so a page that keeps clear of a phone's edges fits already. Import `site.css` after `@shivaedev/native/safe-area.css`. What is fixed or sticky counts from the window, so look at these once:
 
-- A bar that sticks to `top-0` belongs at `top-(--safe-top)`.
+- A bar that sticks to `top-0` belongs at `top-(--safe-top)`, at every width, because a phone has its clock there.
 - A notice at `right-4` belongs at `right-[calc(1rem+var(--safe-right))]`.
 - A sheet that floats on wide screens belongs at the lower edge again, with `lg:pointer-fine:bottom-0`.
 
