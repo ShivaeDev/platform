@@ -51,7 +51,7 @@ releases check origin/main
 
 Put this into CI. It accepts new change notes, and a release that is exactly what its notes produce, also after a squash merge. It refuses a version or a changelog that somebody changed by hand. CI has to fetch the whole history.
 
-A release that stands in a pull request for a while meets new change notes on main. Write the full commit that it was made from into `.changeset/release-base`, and `check` leaves those notes for the next release. A note for a package that this release publishes still fails, because the package would ship that change without its note. Make the release again then.
+A release that stands in a pull request for a while meets new change notes on main. `check` leaves them for the next release, except a note for a package that this release publishes: the package would ship that change without its note. Make the release again then.
 
 ## Rename or remove a package
 

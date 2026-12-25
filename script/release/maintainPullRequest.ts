@@ -1,5 +1,5 @@
-import { join, resolve } from "node:path";
-import { Config, Console, Effect, FileSystem } from "effect";
+import { resolve } from "node:path";
+import { Config, Console, Effect } from "effect";
 import { applyRelease } from "@shivaedev/releases/applyRelease.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
@@ -27,12 +27,10 @@ export const maintainPullRequest = Effect.fn("Release.maintainPullRequest")(func
 		}
 		return "empty";
 	}
-	const main = yield* git("rev-parse", "origin/main");
 	const standing = yield* compareRelease(root, head);
-	const sameBase = standing?.base === main;
+	const sameBase = standing?.base === (yield* git("rev-parse", "origin/main"));
 	// Midnight alone must not replace a release: a rerun on the same main keeps the date it already carries.
 	yield* applyRelease(root, config, sameBase ? standing.date : undefined);
-	yield* (yield* FileSystem.FileSystem).writeFileString(join(root, ".changeset/release-base"), `${main}\n`);
 	yield* git("add", "--all");
 	const { title, body } = yield* releasePrSummary(plan);
 	if (sameBase && standing.tree === (yield* git("write-tree"))) {

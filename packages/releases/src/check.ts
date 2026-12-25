@@ -81,5 +81,5 @@ export const checkRepository = Effect.fn("Releases.checkRepository")(function* (
 	yield* computePlan(after.packages, after.changesets, []);
 	const before = yield* readHistory(root, reference);
 	const plan = yield* validateDiff(before, after);
-	yield* checkReleaseCoverage(root, plan, after.changesets, reference);
+	yield* checkReleaseCoverage(plan, after.changesets);
 });
