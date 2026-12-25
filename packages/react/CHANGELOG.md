@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.98.0 - 2026-12-25
+
+### Added
+
+- `confirmEmailPage({ frame })` from `@shivaedev/react/client/confirmEmailPage.ts` is a ready page at `/confirm-email` for every confirmation link. It confirms the address, goes on to the page the link names with the notice "Email confirmed", and says what to do when a link is spent, a change needs a second link or the server does not answer.
+
 ## 0.97.0 - 2026-12-25
 
 ### Added

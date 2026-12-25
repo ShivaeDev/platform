@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1 - 2026-12-25
+
+### Changed
+
+- `worth-it` says how to keep a privacy page simple: one short line per outside service, and no list of cases.
+
 ## 0.12.0 - 2026-12-23
 
 ### Added

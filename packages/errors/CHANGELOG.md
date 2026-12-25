@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.2 - 2026-12-25
+
+### Changed
+
+- The README says that the person reads the `message` of a `ServiceUnavailable` or `AuthUnavailable` that you raise. It said the opposite.
+
+### Fixed
+
+- A sensitive field called `name` no longer masks the name of an error or the functions, files and lines of its stack in logs and on the Errors page. The message stays masked.
+
 ## 0.25.1 - 2026-12-24
 
 ### Fixed

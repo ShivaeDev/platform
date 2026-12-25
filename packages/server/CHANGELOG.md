@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.76.5 - 2026-12-25
+
+### Changed
+
+- The stored reason of an error starts with the innermost cause, followed by the errors that wrap it.
+- The log line of an answer that does not fit its schema has the `userId` of its caller.
+
 ## 0.76.4 - 2026-12-25
 
 ### Changed

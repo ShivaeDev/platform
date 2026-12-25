@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 - 2026-12-25
+
+### Breaking
+
+- The three confirmation mails of `authEmailQueue` open `/confirm-email` instead of confirming at Better Auth's own address. Add `confirmEmailPage({ frame })` from `@shivaedev/react` to your client modules, where `frame` is a component that takes a `title`, a `description` and `children`. An app that has its own page for these links deletes it, together with its `ApproveEmailChange`, `ConfirmAccount` and `ConfirmNewAddress` entries in `paths`. An app that keeps its own page keeps those entries.
+
 ## 0.17.9 - 2026-12-25
 
 ### Changed

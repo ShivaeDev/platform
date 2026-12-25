@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/server",
-	"version": "0.76.4",
+	"version": "0.76.5",
 	"description": "The Effect application host: HTTP and RPC serving, health, OTLP export, database and migrations",
 	"keywords": [
 		"effect"

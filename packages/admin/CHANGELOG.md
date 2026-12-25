@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.51.0 - 2026-12-25
+
+### Added
+
+- A tap on a queue under "Jobs that need attention" opens that queue, and Jobs opens on the first queue with a failed job.
+- The list of failed jobs shows when each job failed and the innermost cause. The detail of a job scrolls into view when it opens.
+
+### Changed
+
+- Errors shows the innermost cause first, then the app's own stack frames, and folds the rest away under "Everything". The Jobs page says "Kept copies", "Contents" and "Tries" instead of "Dead-lettered", "Payload" and "Retry count / limit".
+- The lists of what people use name the area first, as in "Notes, create".
+
 ## 0.50.8 - 2026-12-25
 
 ### Changed

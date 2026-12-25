@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.72.4 - 2026-12-25
+
+### Changed
+
+- The log line of a failed or crashed call has the `userId` of its caller.
+
+### Fixed
+
+- Somebody who corrects an address that was never confirmed has a confirmed one as soon as they open the link sent to the new address. The account stayed unconfirmed before and asked for another mail.
+- The copy of a person's data is a whole file when one of their rows has an `int8` column. Before, the download answered 200 and broke off at that row. The number is in the file as text, with all its digits.
+
 ## 0.72.3 - 2026-12-24
 
 ### Changed

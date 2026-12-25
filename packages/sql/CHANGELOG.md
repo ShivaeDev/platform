@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.73.0 - 2026-12-25
+
+### Added
+
+- `rowText` from `@shivaedev/sql/rowText.ts` writes a row that a model encoded as JSON, with each `int8` value as text.
+
 ## 0.72.1 - 2026-12-24
 
 ### Changed
