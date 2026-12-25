@@ -96,7 +96,7 @@ export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: 
 	}
 	const vite = yield* installedVite(root);
 	const plugins = found.filter(({ manifest }) => manifest.capacitor !== undefined || manifest.cordova !== undefined);
-	return { capacitor, plugins, runtimes: found.filter(({ name }) => name.startsWith("@capacitor/")), vite };
+	return { capacitor, plugins, vite };
 });
 
 export const binOf = Effect.fn("Native.binOf")(function* ({ folder, manifest, name }: Installed, command: string) {

@@ -10,7 +10,7 @@ import { readInstalled } from "#installed.ts";
 import { planOutput, writeOutput } from "#output.ts";
 import { CONFIG_FILE, capacitorConfig, GENERATED, WEB_FOLDER } from "#projects/capacitorConfig.ts";
 import { projectFiles } from "#projects/files.ts";
-import { linkedPackages, linkedPaths, linkedState } from "#projects/linkedState.ts";
+import { linkedPaths } from "#projects/linkedPaths.ts";
 import { ownSwiftPackages } from "#projects/ownSwiftPackages.ts";
 import type { Platform } from "#projects/platform.ts";
 import { readRecord, writeRecord } from "#projects/record.ts";
@@ -36,32 +36,22 @@ const refuseOwnConfig = Effect.fn("Native.refuseOwnConfig")(function* (root: str
 	}
 });
 
-export interface SyncedProject {
-	readonly changed: boolean;
-	readonly platform: Platform;
-}
-
-const linkProject = Effect.fn("Native.linkProject")(function* (
+const writeProject = Effect.fn("Native.writeProject")(function* (
 	root: string,
 	project: Effect.Success<ReturnType<typeof planOutput>> & { readonly folder: Platform },
 	{ capacitor, plugins }: Effect.Success<ReturnType<typeof readInstalled>>,
-	packages: string,
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const { folder: platform, record } = project;
-	const changes = yield* writeOutput(root, project);
+	const { files, folder: platform } = project;
+	yield* writeOutput(root, project);
 	if (platform === "android") {
 		yield* fs.chmod(path.join(root, platform, "gradlew"), 0o755);
+	} else {
+		yield* ownSwiftPackages(plugins);
 	}
-	const relinked = (yield* linkedState(root, platform, packages)) !== record.linked;
-	if (relinked) {
-		if (platform === "ios") {
-			yield* ownSwiftPackages(plugins);
-		}
-		yield* runTool(root, capacitor, "cap", ["sync", platform]);
-	}
-	return { changed: changes > 0 || relinked, project, relinked };
+	yield* runTool(root, capacitor, "cap", ["sync", platform]);
+	yield* writeRecord(root, platform, { files: [...files.keys()] });
 });
 
 // Reads and checks everything before the first write, so a refusal leaves the application as it was.
@@ -72,11 +62,10 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 	const artwork = yield* readArtwork(root, app);
 	yield* refuseOwnConfig(root);
 	const installed = yield* readInstalled(root, app, platforms);
-	const packages = yield* linkedPackages(root, installed);
 	const projects = yield* Effect.forEach(platforms, (platform) =>
 		Effect.gen(function* () {
 			const record = yield* readRecord(root, platform);
-			yield* refuseLinks(root, linkedPaths(platform));
+			yield* refuseLinks(root, linkedPaths[platform]);
 			const output = yield* planOutput(root, {
 				files: yield* projectFiles(root, platform, synced, artwork, installed.capacitor),
 				folder: platform,
@@ -96,14 +85,6 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);
 	yield* applyPlan(config);
 	yield* writeOutput(root, web);
-	yield* writeRecord(root, WEB_FOLDER, { files: [...web.files.keys()], linked: "" });
-	const linked = yield* Effect.forEach(projects, (project) => linkProject(root, project, installed, packages));
-	// Capacitor writes into the plugins too, so what they hold is read again once it is done with all of them.
-	const linkedTo = linked.some(({ relinked }) => relinked) ? yield* linkedPackages(root, installed) : packages;
-	return yield* Effect.forEach(linked, ({ changed, project: { files, folder: platform } }) =>
-		Effect.gen(function* () {
-			yield* writeRecord(root, platform, { files: [...files.keys()], linked: yield* linkedState(root, platform, linkedTo) });
-			return { changed, platform } satisfies SyncedProject;
-		}),
-	);
+	yield* writeRecord(root, WEB_FOLDER, { files: [...web.files.keys()] });
+	yield* Effect.forEach(projects, (project) => writeProject(root, project, installed), { discard: true });
 });

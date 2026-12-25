@@ -15,7 +15,6 @@ import { readRecord, writeRecord } from "#projects/record.ts";
 import { readDeclaration } from "#readDeclaration.ts";
 import { sealArchive } from "#server/feed/adapters/sealArchive.ts";
 import { archivePage } from "#server/feed/archivePage.ts";
-import { earlierRelease } from "#server/feed/earlierRelease.ts";
 import { signRelease } from "#server/feed/signRelease.ts";
 
 const NO_UPDATE = new Map<string, Uint8Array>();
@@ -68,19 +67,14 @@ export const publishPage = Effect.fn("Native.publishPage")(function* (root: stri
 	const key = yield* signingKey;
 	const files = yield* buildWeb(root, yield* installedVite(root), undefined);
 	const page = yield* pageIdentity(files);
-	const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-	// A changed page must be newer than the one before it, also when both were built in the same second.
-	const builtAt = Option.match(yield* earlierRelease(root), {
-		onNone: () => now,
-		onSome: (earlier) => (earlier.page === page ? earlier.iat : Math.max(now, earlier.iat + 1)),
-	});
+	const builtAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 	const bytes = yield* archivePage(stampPage(files, { builtAt, page }));
 	const archive = yield* digest.digestHex(Digest.sha256, bytes);
 	const made = Option.isNone(key) ? NO_UPDATE : yield* signedUpdate(app, updates, { archive, builtAt, bytes, page }, key.value);
 	const output = yield* planOutput(root, { files: made, folder: UPDATE_FOLDER, record });
 	yield* ignoreGenerated(root, [UPDATE_FOLDER], []);
 	yield* writeOutput(root, output);
-	yield* writeRecord(root, UPDATE_FOLDER, { files: [...made.keys()], linked: "" });
+	yield* writeRecord(root, UPDATE_FOLDER, { files: [...made.keys()] });
 	yield* Console.log(
 		Option.isNone(key)
 			? `${UPDATE_FOLDER}/ holds no update, because ${SIGNING_KEY} is not set. Only the build for production needs it`

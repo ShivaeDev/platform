@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path } from "effect";
+import { Effect, FileSystem, Option, Path, type PlatformError } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { filesUnder, linkTarget } from "#files.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
@@ -16,28 +16,22 @@ export interface PhoneProjects {
 	services: string;
 }
 
-// Every file of the application apart from its packages, with its content and when it was last written.
-export const filesOf = Effect.fn("NativeStory.filesOf")(function* (root: string) {
+// Every file of the application apart from its packages, with its content.
+export const contentsOf = Effect.fn("NativeStory.contentsOf")(function* (
+	root: string,
+): Effect.fn.Return<ReadonlyMap<string, string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const files = yield* filesUnder(root, ["node_modules", ".git"]);
 	const entries = yield* Effect.forEach(files, (file) =>
 		Effect.gen(function* () {
 			const target = yield* linkTarget(path.join(root, file));
-			if (Option.isSome(target)) {
-				return [file, { content: `link to ${target.value}`, written: "" }] as const;
-			}
-			const { mtime } = yield* fs.stat(path.join(root, file));
-			const content = Buffer.from(yield* fs.readFile(path.join(root, file))).toString("base64");
-			return [file, { content, written: Option.match(mtime, { onNone: () => "", onSome: (time) => time.toISOString() }) }] as const;
+			const content = Option.isSome(target) ? `link to ${target.value}` : Buffer.from(yield* fs.readFile(path.join(root, file))).toString("base64");
+			return [file, content] as const;
 		}),
 	);
 	return new Map(entries);
 });
-
-export function contentsOf(files: ReadonlyMap<string, { readonly content: string }>): ReadonlyMap<string, string> {
-	return new Map([...files].map(([file, { content }]) => [file, content]));
-}
 
 export function withParts(app: NativeApp, names: readonly PartName[]): NativeApp {
 	return { ...app, parts: { ...app.parts, ...partsNamed(names) } };
@@ -62,7 +56,7 @@ export const firstSync = Effect.fn("NativeStory.firstSync")(function* (engine: P
 	if (typeof printed === "string") {
 		return yield* Effect.die(new Error(printed));
 	}
-	engine.remembered = contentsOf(yield* filesOf(engine.root));
+	engine.remembered = yield* contentsOf(engine.root);
 });
 
 // An application that has not run sync yet, in a folder of a repository and with Firebase's settings outside it.
