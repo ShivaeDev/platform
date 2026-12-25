@@ -5,6 +5,16 @@ import { DEFAULT_FILES } from "#testing/adapters/tree.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SECOND_NAMES = {
+	"src/chosen.ts": `import { ACTION_IDS, first, game, MAXIMUM, SaveV49, second } from "./owner.ts";
+export const POLICIES = { first, second } as const satisfies Record<string, Policy>;
+export const MODULES: Readonly<Record<Key, Module>> = { first, second };
+export const STABLE_ACTION: ActionId = ACTION_IDS.GATHER_WOOD;
+export const CurrentSave = SaveV49;
+export const policies = { first, second } as const; // reported: "./owner.ts"
+export const GATHER_WOOD = ACTION_IDS.GATHER_WOOD; // reported: "./owner.ts"
+export const LIMIT = MAXIMUM; // reported: "./owner.ts"
+export const start = game.start; // reported: "./owner.ts"
+`,
 	"src/client/routing.ts": `import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
 import { Home } from "./Home.tsx";
 import { Shell } from "./Shell.tsx";
@@ -85,7 +95,7 @@ export const localAlias = originalName;
 };
 
 ruleStory.it(
-	"an import keeps one name: a second name or an index module is reported, a wrapper that adds something and what an app registers with Platform are not",
+	"an import keeps one name: a second name or an index module is reported, a wrapper that adds something, a value chosen among others and what an app registers with Platform are not",
 	[repositoryShows(SECOND_NAMES)],
 	function* ({ check, marked }) {
 		yield* check(noBarrel);
@@ -98,10 +108,12 @@ const SECOND_TYPE_NAMES = {
 	"src/types.ts": `import type Default from "./default.ts";
 import type { Other } from "./other.ts";
 import { create, type First, type Original as Renamed } from "./owner.ts";
+import type { SaveV49 } from "./save.ts";
 
 export type Alias = Renamed; // reported: Help: Import the type from "./owner.ts", the module that defines it, and remove the second name.
 export type Another = Other; // reported: "./other.ts"
 export type DefaultAlias = Default; // reported: "./default.ts"
+export type CurrentSave = SaveV49;
 export type Refined = First & { readonly extra: string };
 export type Selected = Pick<First, "id">;
 export const first: First = create("first");
@@ -109,7 +121,7 @@ export const first: First = create("first");
 };
 
 ruleStory.it(
-	"an imported type keeps one name too, while a type built from it gets its own",
+	"an imported type keeps one name too, while a type built from it and the current one of several versions get their own",
 	[qualityInstalled(), repositoryHas(...DEFAULT_FILES.filter(({ path }) => path !== "src/value.ts")), repositoryShows(SECOND_TYPE_NAMES)],
 	function* ({ check, marked }) {
 		yield* check(biome);

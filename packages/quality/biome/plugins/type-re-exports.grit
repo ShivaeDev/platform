@@ -9,6 +9,7 @@ or {
 	},
 	`export type $alias = $original` as $match where {
 		$original <: r"[A-Za-z_$][A-Za-z0-9_$]*",
+		! $original <: r".*V[0-9]+",
 		$match <: within {
 			contains or {
 				`import type { $imports } from $source`,
