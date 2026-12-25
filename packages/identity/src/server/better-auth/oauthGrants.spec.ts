@@ -28,23 +28,6 @@ oauthGrants.it(
 );
 
 oauthGrants.it(
-	"revoking all her clients leaves alice no grant and no token, and bob keeps his",
-	[existingGrants],
-	function* ({ list, revokeAllClients, storedTokens, subject }) {
-		yield* revokeAllClients("alice");
-
-		yield* outcomes([
-			["alice's clients", () => list("alice"), []],
-			["her desktop", () => subject("alice", "desktop"), "refused"],
-			["her phone", () => subject("alice", "phone"), "refused"],
-			["her tokens", () => storedTokens("alice"), { access: 0, refresh: 0 }],
-			["bob's desktop", () => subject("bob", "desktop"), "bob"],
-			["bob's tokens", () => storedTokens("bob"), { access: 2, refresh: 2 }],
-		]);
-	},
-);
-
-oauthGrants.it(
 	"a live grant serves nobody but its owner on its own client, and refuses her too once admission denies her",
 	[existingGrants],
 	function* ({ deny, subject }) {

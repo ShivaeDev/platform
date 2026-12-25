@@ -1,14 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	allowedList,
-	gitHubAnswers,
-	githubEntries,
-	onlyMembersSignIn,
-	passwordResets,
-	roleSeedFailsFor,
-	usersAreRenamed,
-} from "#test/app/signInTraits.ts";
+import { sendsEmails } from "#test/app/emailTraits.ts";
+import { allowedList, gitHubAnswers, githubEntries, onlyMembersSignIn, roleSeedFailsFor, usersAreRenamed } from "#test/app/signInTraits.ts";
 import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
 import { app, passwordMember } from "#test/app/story.ts";
 
@@ -85,12 +78,11 @@ app.it(
 
 app.it(
 	"bob sets a new password: his old one and everyone signed in with it are out, and alice stays signed in",
-	[passwordResets, people],
-	function* ({ passwordSignIn, requestReset, resetPassword, storedSessions }) {
-		yield* requestReset("bob");
-
+	[sendsEmails(), people],
+	function* ({ forgotPassword, passwordSignIn, resetsPassword, storedSessions }) {
 		yield* outcomes([
-			["the reset", () => resetPassword("bob"), "changed"],
+			["asking for the link", () => forgotPassword("bob"), "accepted"],
+			["the reset", () => resetsPassword(NEW_PASSWORD), "accepted"],
 			["bob's sessions", () => storedSessions("bob"), []],
 			["bob's old password", () => passwordSignIn("bob"), "INVALID_EMAIL_OR_PASSWORD"],
 			["bob's new password", () => passwordSignIn("bob", { password: NEW_PASSWORD }), "signed in"],

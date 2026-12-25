@@ -1,7 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { unconfirmed } from "#test/app/emailTraits.ts";
+import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
 import { googleAnswers, googleWithoutKeys, signedInYesterday } from "#test/app/googleTraits.ts";
-import { passwordResets } from "#test/app/signInTraits.ts";
 import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -76,7 +75,7 @@ app.it(
 
 app.it(
 	"an app that nobody gave Google's keys starts, offers only the password, and sends nobody to Google",
-	[googleWithoutKeys, passwordResets],
+	[googleWithoutKeys, sendsEmails()],
 	function* ({ googleSignIn, signInOffers }) {
 		yield* outcomes([
 			["what it offers", () => signInOffers(), { password: true, providers: [] }],
@@ -87,12 +86,11 @@ app.it(
 
 app.it(
 	"bob, who came with GitHub, sets a password through the link in his mail and signs in with it",
-	[passwordResets, signedIn("bob")],
-	function* ({ passwordSignIn, requestReset, resetPassword }) {
-		yield* requestReset("bob");
-
+	[sendsEmails(), signedIn("bob")],
+	function* ({ forgotPassword, passwordSignIn, resetsPassword }) {
 		yield* outcomes([
-			["the link", () => resetPassword("bob"), "changed"],
+			["asking for the link", () => forgotPassword("bob"), "accepted"],
+			["the link", () => resetsPassword(NEW_PASSWORD), "accepted"],
 			["the new password", () => passwordSignIn("bob", { password: NEW_PASSWORD }), "signed in"],
 		]);
 	},
