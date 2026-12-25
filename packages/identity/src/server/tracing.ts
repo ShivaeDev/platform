@@ -5,6 +5,7 @@ import { redactCause, redactDiagnosticCause } from "@shivaedev/errors/redactCaus
 import { isSensitiveKey, REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { RequestId } from "#identity.ts";
 import { RequestTracing } from "#middleware.ts";
+import { callerLogged } from "#server/callerLogged.ts";
 export interface RequestTracingOptions {
 	readonly sensitive?: SensitiveKey;
 }
@@ -68,7 +69,7 @@ export function requestTracingLayer(options: RequestTracingOptions = {}): Layer.
 
 			return yield* effect.pipe(
 				Effect.catchCauseIf(Cause.hasDies, (cause) => Effect.failCause(redactCause(cause, options.sensitive))),
-				Effect.onExit((exit) => (Exit.isFailure(exit) ? logFailure(exit.cause, payload, options.sensitive) : Effect.void)),
+				Effect.onExit((exit) => (Exit.isFailure(exit) ? callerLogged(logFailure(exit.cause, payload, options.sensitive)) : Effect.void)),
 				Effect.provideService(RequestId, requestId),
 				Effect.annotateLogs({ requestId, "rpc.method": rpc._tag }),
 				Effect.withLogSpan("rpc.duration"),
