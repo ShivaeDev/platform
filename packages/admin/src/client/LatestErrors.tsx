@@ -34,11 +34,19 @@ function LatestRows({ errors }: { readonly errors: readonly ErrorsRow[] }) {
 			{errors.map(({ id, lastAt, place, what }) => (
 				<li className="min-w-0" key={id}>
 					<p className="font-medium wrap-anywhere">{place ?? what}</p>
-					<p className="text-muted-foreground">
-						{what}, <Timestamp time={lastAt} />
+					<p className="text-muted-foreground wrap-anywhere">
+						<What place={place} what={what} />
+						<Timestamp time={lastAt} />
 					</p>
 				</li>
 			))}
 		</ul>
 	);
+}
+
+function What({ place, what }: Pick<ErrorsRow, "place" | "what">) {
+	if (place === null) {
+		return null;
+	}
+	return <>{what}, </>;
 }
