@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.73.0 - 2026-12-25
+
+### Breaking
+
+- Remove `Authenticated` and `authenticatedLayer`. Write `AuthenticatedUser` and `authenticatedUserLayer` instead; they provide `Identity` as before, and the signed-in user beside it.
+- Remove `revokeAllClients` from `OauthGrants`. End each connection with `revokeClient(userId, clientId)` for the clients that `list(userId)` names. A new password still ends all of them.
+- `AuthFailureCode` no longer lists the codes of Better Auth that no form can act on, such as `USER_ALREADY_HAS_PASSWORD`. The client reports those as `UNKNOWN`, with the original in `cause`.
+
 ## 0.72.4 - 2026-12-25
 
 ### Changed

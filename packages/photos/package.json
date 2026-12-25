@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/photos",
-	"version": "0.1.8",
+	"version": "0.1.9",
 	"description": "Photos of an app's people: taken or chosen, made smaller, kept in PostgreSQL and shown only to those who may see them",
 	"keywords": [
 		"effect"

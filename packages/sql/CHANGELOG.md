@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.74.0 - 2026-12-25
+
+### Changed
+
+- `applyPostgresSettings` compares a declared setting with what `show` prints, or with the bare number. A value in another spelling, such as `jit: "true"` or `work_mem: "4096kB"`, is written again at each start.
+
+### Breaking
+
+- `readSql` no longer fails with `MultiColumnKeyParameter`. A composite row key that is bound as one parameter still never reaches the database: the read now stops with a defect that has the same message, and the editor no longer marks it. Delete a `catchTag` for it, bind each column's value and declare the key in the query's `reads`.
+- Remove `deleteBatched` from repositories. Delete with SQL inside `transact` and announce the table once with `invalidateOnCommit([table.list])`, or use `delete({ … })` with a filter when the rows are few. A run that must not overlap another one takes `advisoryXactLock` first.
+- Remove the second argument of `clientOptions`, `{ snakeCase }`. For columns that are named like the fields, pass `transformQueryNames: identity` and `transformResultNames: identity` in the first one.
+
 ## 0.73.0 - 2026-12-25
 
 ### Added

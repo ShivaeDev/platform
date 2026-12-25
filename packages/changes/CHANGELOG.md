@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-25
+
+### Breaking
+
+- Remove the types `CompositeItemKey` and `SingleColumnItemKey`. `collection(…).item(id)` returns `ItemKey` for every id.
+
 ## 0.18.1 - 2026-12-23
 
 ### Fixed

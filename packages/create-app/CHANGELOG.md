@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.62.0 - 2026-12-25
+
+### Changed
+
+- `update` runs `pnpm skills:sync`, so lint no longer fails until you do.
+- The browser tab and the mails of a new app carry the app's name. They said "Notes".
+- `create-app resource` says to shape the table before `pnpm dev` applies it.
+- The README says how the test kit of a module moves when it no longer compiles after an update.
+
+### Fixed
+
+- `update` never deletes a migration. The next one took its number, which every database that had run the old one refused.
+- The pages in the stories of a new app run on the story's clock, so `TestClock.adjust` reaches the retry of a query. An existing app gets this with its update.
+
+### Breaking
+
+- A new app no longer starts with `select.tsx`, `switch.tsx`, `tabs.tsx` and `textarea.tsx` in `src/client/ui`, which nothing in it used. `create-app update` deletes each one your app has not changed. If a screen imports one, bring it back with `git checkout HEAD -- src/client/ui/<name>.tsx` before you commit the update, and keep its entry under `quality.toolOwned` in `package.json`. To add one later, run `pnpm dlx shadcn@latest add <name>` and add that entry.
+
 ## 0.61.2 - 2026-12-25
 
 ### Changed

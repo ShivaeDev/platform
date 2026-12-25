@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.58.0 - 2026-12-25
+
+### Breaking
+
+- `fakeGitHubApp` no longer takes `installations`, and no token request has the outcome `"not found"`. Leave the option out: every installation exists. For a story in which one is missing, script the 404 on `github.server` for the route `token`.
+- The Discord fake has no `denyGuild`, `outage`, `archiveThread` and `thread` any more. Use `denyChannel` for a refused channel, script a 503 on `discord.server` for an outage, seed an archived thread with `addThread({ archivedAt, … })`, and read a thread through the bot's own request.
+- The GitHub fake has no `unsuspend` and no `tokenLifetime` option any more. Call `setTokenLifetime(duration)` in place of the option.
+
 ## 0.57.2 - 2026-12-25
 
 ### Changed

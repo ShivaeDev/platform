@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8 - 2026-12-25
+
+### Changed
+
+- `Phones` is guarded by `AuthenticatedUser`.
+
 ## 0.4.7 - 2026-12-25
 
 ### Changed

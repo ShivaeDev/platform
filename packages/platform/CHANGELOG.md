@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.99.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.51.0 to 0.52.0.
+- Update `@shivaedev/calendar` from 0.2.4 to 0.2.5.
+- Update `@shivaedev/changes` from 0.18.1 to 0.19.0.
+- Update `@shivaedev/contract` from 0.79.2 to 0.80.0.
+- Update `@shivaedev/email` from 0.18.0 to 0.18.1.
+- Update `@shivaedev/feedback` from 0.3.0 to 0.3.1.
+- Update `@shivaedev/identity` from 0.72.4 to 0.73.0.
+- Update `@shivaedev/jobs` from 0.64.0 to 0.65.0.
+- Update `@shivaedev/mcp` from 0.23.3 to 0.23.4.
+- Update `@shivaedev/native` from 0.18.7 to 0.18.8.
+- Update `@shivaedev/photos` from 0.1.8 to 0.1.9.
+- Update `@shivaedev/push` from 0.4.7 to 0.4.8.
+- Update `@shivaedev/react` from 0.98.0 to 0.99.0.
+- Update `@shivaedev/server` from 0.76.5 to 0.77.0.
+- Update `@shivaedev/sql` from 0.73.0 to 0.74.0.
+- Update `@shivaedev/webhooks` from 0.17.13 to 0.17.14.
+
+### Breaking
+
+- `@shivaedev/admin`: `adminScreen` takes the screen's components directly instead of a function that returns them. Before: `adminScreen(page, () => ({ component: View }))`. After: `adminScreen(page, { component: View })`. A view gets its client with `useClient(page.contract)`.
+- `@shivaedev/admin`: `client/SessionsView.tsx` replaces `client/SessionsView.ts` and `client/SignedInSessions.tsx`. It takes no props, reads the sessions itself and signs out a person who ends their own session.
+- `@shivaedev/sql`: `readSql` no longer fails with `MultiColumnKeyParameter`. A composite row key that is bound as one parameter still never reaches the database: the read now stops with a defect that has the same message, and the editor no longer marks it. Delete a `catchTag` for it, bind each column's value and declare the key in the query's `reads`.
+- `@shivaedev/changes`: Remove the types `CompositeItemKey` and `SingleColumnItemKey`. `collection(…).item(id)` returns `ItemKey` for every id.
+- `@shivaedev/contract`: An operation's `rejections` takes tagged error classes only. Write `class Missing extends Schema.TaggedError<Missing>()("Missing", { id: Schema.Number }) {}` and `rejections: { Missing }` in place of `rejections: { Missing: { id: Schema.Number } }`.
+- `@shivaedev/contract`: An operation has no `reject` and no `Rejection` any more. Write `yield* new Missing({ id })` in place of `yield* operation.reject.Missing({ id })`.
+- `@shivaedev/server`: `MAX_BODY_SIZE` is no longer read. Pass `maxBodySize` to `webHost` instead; without it a body may be 1 MiB large, as before.
+- `@shivaedev/server`: `APP_NAME` is no longer read. The channel for live updates always takes its name from the name of the database, unless `config.changes.channel` names one.
+- `@shivaedev/server`: The variables for traces alone, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` and `OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`, are no longer read. Set `OTEL_EXPORTER_OTLP_ENDPOINT`, without `/v1/traces`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_TIMEOUT`. What Railway sets works as before.
+- `@shivaedev/server`: A service's name comes from `OTEL_SERVICE_NAME` alone, no longer from `service.name` in `OTEL_RESOURCE_ATTRIBUTES`. The other attributes there still arrive.
+- `@shivaedev/jobs`: Migrating a database that last ran a release before 0.61.0 no longer switches off the trigger `effect_job_changed`, which announces every job change to nobody. Migrate such a database once with 0.64.0 first.
+- `@shivaedev/sql`: Remove `deleteBatched` from repositories. Delete with SQL inside `transact` and announce the table once with `invalidateOnCommit([table.list])`, or use `delete({ … })` with a filter when the rows are few. A run that must not overlap another one takes `advisoryXactLock` first.
+- `@shivaedev/admin`: The Jobs page and `list_failed_jobs` read every figure with the operation `health`. The operation `counts`, `QueueCounts`, `jobsKeys.counts` and `RegisteredQueues.counts` are gone; a queue's figures are in `health().jobs`.
+- `@shivaedev/identity`: Remove `Authenticated` and `authenticatedLayer`. Write `AuthenticatedUser` and `authenticatedUserLayer` instead; they provide `Identity` as before, and the signed-in user beside it.
+- `@shivaedev/sql`: Remove the second argument of `clientOptions`, `{ snakeCase }`. For columns that are named like the fields, pass `transformQueryNames: identity` and `transformResultNames: identity` in the first one.
+- `@shivaedev/react`: `screenPending` moved to `@shivaedev/test-story/client/screenPending.ts`. Import it from there; it is called as before.
+- `@shivaedev/identity`: Remove `revokeAllClients` from `OauthGrants`. End each connection with `revokeClient(userId, clientId)` for the clients that `list(userId)` names. A new password still ends all of them.
+- `@shivaedev/identity`: `AuthFailureCode` no longer lists the codes of Better Auth that no form can act on, such as `USER_ALREADY_HAS_PASSWORD`. The client reports those as `UNKNOWN`, with the original in `cause`.
+
 ## 0.98.0 - 2026-12-25
 
 ### Changed

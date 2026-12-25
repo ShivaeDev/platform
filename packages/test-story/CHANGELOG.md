@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.79.0 - 2026-12-25
+
+### Added
+
+- `screenPending({ router })` tells a story kit whether the screen still waits for something.
+- `storyRuntime` from `client/storyRuntime.ts` is an atom runtime on the story's clock. Pass it to `clientApp` or `makeClient` as `runtime`.
+
+### Breaking
+
+- `otlpReceiver` no longer has `tracerLayer` and `flush`, and `server/otlpTracing.ts` with the type `OtlpTracerOptions` is gone. Build Effect's `OtlpTracer.layer` with `` url: `${receiver.url}/v1/traces` ``, and send its spans with `receiver.flushHost`, provided with the context that the layer was built into.
+- `storyKit` takes no `outbound` map any more. Start `create` with `yield* routeOutbound({ "api.example.com": fake.url })` from `@shivaedev/test-story/server/routeOutbound.ts`, which routes the same requests until the story ends.
+- `story.restart` is gone. A story that needs a second start builds it in its kit, as the visitor's `follow` does for a host that started again.
+- `browserReads` gives back `protocol`, `subscriptions` and `waitForSubscriptions` only. In place of `reads`, `readCount`, `hints` and `watchHints`, expect what the page shows after `sync()`, or watch a stream with `watchHints` from `@shivaedev/test-kits/contract/testing.ts`.
+
 ## 0.78.1 - 2026-12-25
 
 ### Changed
