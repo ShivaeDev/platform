@@ -22,7 +22,6 @@ const start = () => app.start(); // reported: Move the action into the story kit
 function place(name: string) { // reported
 	placed.push({ name });
 }
-const shelf = () => ({ tea: 3 }); // reported
 const stop = function () { // reported
 	app.stop();
 };
@@ -40,9 +39,15 @@ const repack = // reported
 	(order: Order) =>
 	(lid: Lid): void =>
 		order.close(lid);
+const discount = (order: Order) => { // reported
+	order.price -= 1;
+};
+const reopen = (order: Order) => { // reported
+	delete order.closed;
+};
 const settled = async (order: Order) => order.settled; // reported
 const refreshed = () => store.getState().refresh(); // reported
-const forTea = () => store.getOrders("tea"); // reported
+const forTea = () => store.takeOrders("tea"); // reported
 const sent = () => start(); // reported
 async function arrived(order: Order) { // reported
 	return order.arrived;
@@ -61,6 +66,17 @@ const belongsTo = (customer: Customer) => expect.objectContaining({ note: expect
 const state = () => store.getState();
 function placedNames() {
 	return state().placed.map((order) => order.name);
+}
+const shelf = (tea = 3) => ({ order: { ...ADA, labels: [] }, tea });
+const teas = () => store.getOrders("tea");
+const price = (name: string) => requireOrder(name).price;
+const button = (name: string) => within(screen.getByRole("list")).queryByRole("button", { name: new RegExp(RegExp.escape(name), "u") });
+function row(name: string) {
+	const found = button(name)?.closest("tr");
+	if (!found) {
+		throw new Error("no row for " + name);
+	}
+	return found;
 }
 const both = (left: number, right: number) => left + right;
 

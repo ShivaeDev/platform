@@ -17,22 +17,18 @@ export interface GitHubTokenScope {
 
 export interface GitHubTokenRequest extends GitHubTokenScope {
 	readonly installationId: number;
-	readonly outcome: "issued" | "not found" | "suspended";
+	readonly outcome: "issued" | "suspended";
 }
 
 export const fakeGitHubApp = Effect.fnUntraced(function* (
 	options: {
 		readonly credentials?: ReturnType<typeof githubAppCredentials>;
-		readonly installations?: readonly number[];
 		readonly prefix?: string;
 		readonly routes?: (access: GitHubAppAccess) => Readonly<Record<string, FakeHttpRoute>>;
 	} = {},
 ) {
 	const credentials = options.credentials ?? githubAppCredentials();
-	const { access, revoke, setTokenLifetime, state, suspend, token } = yield* appProvider(credentials, {
-		installations: options.installations,
-		prefix: options.prefix ?? "",
-	});
+	const { access, revoke, setTokenLifetime, state, suspend, token } = yield* appProvider(credentials, options.prefix ?? "");
 	const server = yield* fakeHttpService({
 		routes: {
 			token,

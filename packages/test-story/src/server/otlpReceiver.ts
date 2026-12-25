@@ -1,6 +1,5 @@
 import type { IncomingHttpHeaders } from "node:http";
 import * as Effect from "effect/Effect";
-import type { OtlpTracer } from "effect/observability";
 import { loopbackServer } from "#server/adapters/loopback.ts";
 import { otlpServer } from "#server/adapters/receiveOtlp.ts";
 import type { otlpReadout } from "#server/otlpReadout.ts";
@@ -8,7 +7,6 @@ import { recordedSignals } from "#server/recordedSignals.ts";
 import { type UntilOptions, until } from "#server/until.ts";
 
 export type OtlpSpan = ReturnType<typeof otlpReadout>[number];
-export type OtlpTracerOptions = Omit<Parameters<typeof OtlpTracer.layer>[0], "url" | "compression">;
 export interface OtlpExport {
 	readonly body: Buffer;
 	readonly headers: IncomingHttpHeaders;
@@ -26,13 +24,13 @@ export const otlpReceiver = Effect.fnUntraced(function* (options: OtlpReceiverOp
 	const signals = yield* recordedSignals<OtlpSpan>();
 	const server = yield* otlpServer(requests, signals.push, options);
 	const url = yield* loopbackServer(server);
-	const { otlpTracing } = yield* Effect.promise(() => import("#server/otlpTracing.ts"));
+	const { flushHost } = yield* Effect.promise(() => import("#server/flushHost.ts"));
 	const { errors, exportsSecret } = yield* Effect.promise(() => import("#server/otlpReadouts.ts"));
 	yield* Effect.addFinalizer(() => Effect.sync(() => signals.end()));
 	return {
-		...otlpTracing(`${url}${options.path ?? "/v1/traces"}`, signals.stream),
 		errors: () => errors(signals.values),
 		exportsSecret: (secret: string) => exportsSecret(requests, secret),
+		flushHost,
 		get requests(): readonly OtlpExport[] {
 			return requests;
 		},

@@ -1,11 +1,11 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { chatHistory, messageStory } from "#test/discord/messageStory.ts";
+import { botStory, storyGuild } from "#test/discord/botStory.ts";
 
 const REFUSED = { code: 50_035, message: "Invalid Form Body", refused: 400 };
 const field = { name: "n", value: "v" };
 
-messageStory.it("Discord refuses an embed that is over any of its limits with code 50035", [chatHistory], function* ({ send }) {
+botStory.it("Discord refuses an embed that is over any of its limits with code 50035", [storyGuild], function* ({ send }) {
 	yield* outcomes([
 		["a title of 300 characters", () => send({ embeds: [{ title: "t".repeat(300) }] }), REFUSED],
 		["a description of 5000 characters", () => send({ embeds: [{ description: "d".repeat(5000) }] }), REFUSED],
@@ -18,19 +18,20 @@ messageStory.it("Discord refuses an embed that is over any of its limits with co
 	]);
 });
 
-messageStory.it("an embed field without a value is refused with code 50035", [chatHistory], function* ({ send }) {
+botStory.it("an embed field without a value is refused with code 50035", [storyGuild], function* ({ send }) {
 	expect(yield* send({ embeds: [{ fields: [{ name: "n" }] }] })).toStrictEqual(REFUSED);
 });
 
-messageStory.it(
+botStory.it(
 	"an edit to an embed over the limit is refused and leaves the message as it was",
-	[chatHistory],
-	function* ({ editMessage, message, send }) {
-		yield* send({ content: "Release", embeds: [{ title: "1.2" }] });
+	[storyGuild],
+	function* ({ editMessage, embedsIn, wrote }) {
+		const release = yield* wrote("111", "Release");
+		yield* editMessage("111", release, { embeds: [{ title: "1.2" }] });
 
 		yield* outcomes([
-			["the edit", () => editMessage("Release", { embeds: [{ title: "t".repeat(257) }] }), REFUSED],
-			["the message", () => message("Release"), expect.objectContaining({ embeds: [{ title: "1.2", type: "rich" }] })],
+			["the edit", () => editMessage("111", release, { embeds: [{ title: "t".repeat(257) }] }), REFUSED],
+			["the message", () => embedsIn("111"), [[{ title: "1.2", type: "rich" }]]],
 		]);
 	},
 );
