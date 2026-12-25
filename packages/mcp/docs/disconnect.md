@@ -6,14 +6,9 @@ The page is ready. It shows the address that people add to their assistant, one 
 
    ```ts
    import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
-   import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
    import type { AppModule } from "@shivaedev/server/AppModule.ts";
-   import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 
-   export const connectedClientsRegistration = {
-   	applicationServices: applicationServices<OauthGrants>(),
-   	module: ConnectedClients,
-   } satisfies AppModule;
+   export const connectedClientsRegistration = { module: ConnectedClients } satisfies AppModule;
    ```
 
 2. Add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host.

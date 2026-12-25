@@ -5,13 +5,14 @@ import { Migrator, type SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
+import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { appDatabase } from "#appDatabase.ts";
-import { applicationServices } from "#applicationServices.ts";
 import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { migrateApp } from "#migrateApp.ts";
@@ -228,11 +229,10 @@ expectTypeOf({ group, handlers: Layer.empty, module: Readings, name: "example" }
 // @ts-expect-error Handlers without a group answer RPCs no contract declares.
 expectTypeOf({ handlers: Layer.empty, name: "example" } satisfies AppModule).not.toBeAny();
 
-const greetingsFromApplication = { applicationServices: applicationServices<Greeting>(), module: Greetings } satisfies AppModule;
+// The app's sign-in provides OauthGrants, so the registration names nothing and the host still requires it.
+const connectedClients = { module: ConnectedClients } satisfies AppModule;
 
-expectTypeOf(appModules([greetingsFromApplication])).not.toBeAny();
+expectTypeOf(appModules([connectedClients])).not.toBeAny();
 expectTypeOf<
-	Layer.Services<Effect.Success<ReturnType<typeof appModules<readonly [typeof greetingsFromApplication]>>>["handlers"]>
->().toEqualTypeOf<Greeting>();
-// @ts-expect-error Listing another service does not provide Greeting, which the hello query yields.
-expectTypeOf(appModules([{ applicationServices: applicationServices<Port>(), module: Greetings } satisfies AppModule])).not.toBeAny();
+	Extract<Layer.Services<Effect.Success<ReturnType<typeof appModules<readonly [typeof connectedClients]>>>["handlers"]>, OauthGrants>
+>().toEqualTypeOf<OauthGrants>();
