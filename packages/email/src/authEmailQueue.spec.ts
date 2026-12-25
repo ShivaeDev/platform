@@ -3,23 +3,23 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_ORIGIN } from "#test/authEmailHost.ts";
 import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } from "#test/authEmails.ts";
 
-const CONFIRMS = "/api/auth/verify-email";
+const CONFIRMS = "/confirm-email";
 const ALICE = "alice@example.test";
 
 authEmails.it(
-	"alice confirms her account, resets her password, signs up again and changes her address, and each email leads to the usual page, or confirms by itself and leads home",
+	"alice confirms her account, resets her password, signs up again and changes her address, and each email leads to the usual page with a token that the server accepts",
 	[ownResetCopy, aliceAccount],
-	function* ({ nextEmail, openLink, request }) {
+	function* ({ nextEmail, opensLink, request }) {
 		yield* request("ConfirmAccount");
 		const confirmation = yield* nextEmail();
-		const confirmed = yield* openLink(confirmation);
+		const confirmed = yield* opensLink(confirmation);
 		yield* request("ResetPassword");
 		const reset = yield* nextEmail();
 		yield* request("AccountAlreadyExists");
 		const existing = yield* nextEmail();
 		yield* request("ApproveEmailChange");
 		const approval = yield* nextEmail();
-		const approved = yield* openLink(approval);
+		const approved = yield* opensLink(approval);
 		const newAddress = yield* nextEmail();
 
 		function page(path: string) {
@@ -36,13 +36,14 @@ authEmails.it(
 				`Confirm this email address to finish setting up your account.\n\nConfirm your account: ${link}\n\nIf you did not create an account, you can ignore this email.`,
 			],
 			["1. the link in the HTML", html, expect.stringContaining(`href="${link.replaceAll("&", "&amp;")}"`)],
-			["1. where the link leads", confirmed, "/"],
+			["1. the token", confirmed, "accepted"],
 			["2. reset the password", reset, { address: page("/reset-password"), subject: "Reset your Example password", to: ALICE, token }],
 			["2. text", reset.text, `Pick a new Example password.\n\nChoose a password: ${reset.link}`],
 			["2. HTML without a footer", reset.html, expect.not.stringContaining('class="quiet"')],
 			["3. sign up again", existing, { address: page("/sign-in"), subject: "Sign in to your account", to: ALICE, token: null }],
 			["4. approve the new address", approval, { address: page(CONFIRMS), subject: "Approve your email change", to: ALICE, token }],
-			["4. where the link leads", approved, "/"],
+			["4. the step", approval.link, expect.stringContaining("/confirm-email?step=approve&")],
+			["4. the token", approved, "accepted"],
 			[
 				"5. confirm the new address",
 				newAddress,

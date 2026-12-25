@@ -11,11 +11,11 @@ export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" |
 	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
 
-// Better Auth confirms at its own route and goes on to the page that the person came from, or home.
-const CONFIRMS = "/api/auth/verify-email?callbackURL=/";
+// React's confirmEmailPage is at this address.
+const CONFIRMS = "/confirm-email";
 const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	AccountAlreadyExists: "/sign-in",
-	ApproveEmailChange: CONFIRMS,
+	ApproveEmailChange: `${CONFIRMS}?step=approve`,
 	ConfirmAccount: CONFIRMS,
 	ConfirmNewAddress: CONFIRMS,
 	ResetPassword: "/reset-password",

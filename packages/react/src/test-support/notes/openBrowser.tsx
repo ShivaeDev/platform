@@ -10,11 +10,13 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
+import { confirmEmailPage } from "#client/confirmEmailPage.ts";
 import { App } from "#test/notes/App.tsx";
 import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
+import { ConfirmFrame } from "#test/notes/ConfirmFrame.tsx";
 import type { Device } from "#test/notes/devices.ts";
 import { diaryModule } from "#test/notes/diaryModule.tsx";
 import { dropsFocus } from "#test/notes/dropsFocus.ts";
@@ -75,7 +77,13 @@ const openTab = Effect.fnUntraced(function* (
 	const runtime = factory(Layer.empty);
 	const auth = browserAuth(fetch, runtime);
 	const marketed = parts.own.has("marketing pages");
-	const modules = [accountModule(parts), notesModule(parts), diaryModule(parts), ...(marketed ? [marketingModule] : [])];
+	const modules = [
+		accountModule(parts),
+		notesModule(parts),
+		diaryModule(parts),
+		confirmEmailPage({ frame: ConfirmFrame }),
+		...(marketed ? [marketingModule] : []),
+	];
 	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
 	const noticeCorner = `notices-${crypto.randomUUID()}`;
 	const routes = routing({ noticeCorner, parts, runtime });

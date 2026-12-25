@@ -218,7 +218,7 @@ For the other pages, and for one of your own, each command of `accountClient` go
 | signs up                             | `signUp`. It answers `{ signedIn: false }` when they must confirm their address first |
 | signs in, signs out                  | `signIn`, `signOut`                                                                   |
 | asks for the confirmation mail again | `sendConfirmation`                                                                    |
-| confirms on a page of your own       | `confirmEmail` with the token of the link                                             |
+| confirms their address               | `confirmEmail` with the token of the link. React's `confirmEmailPage` does it         |
 | changes their name                   | `changeName`, then `session.refresh`                                                  |
 | changes their password               | `changePassword`. It signs out their other devices and stops the notifications there  |
 | changes their email address          | `changeEmail`, with the current password                                              |

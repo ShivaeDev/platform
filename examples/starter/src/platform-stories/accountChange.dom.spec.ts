@@ -19,7 +19,7 @@ account.it("alice gives herself another name and reads it on her account page", 
 emailedLinks.it(
 	"alice's email changes once her old address has approved it and the new one has confirmed it, and a wrong password sends nothing",
 	[],
-	function* ({ click, controlTexts, enter, opensEmailedLink, settle, sync }) {
+	function* ({ click, controlTexts, enter, heading, notices, opensEmailedLink, settle, visits }) {
 		yield* settle();
 		yield* enter({ label: "Email" }, "alice@app.test");
 		yield* enter({ label: "Password" }, ALICE_PASSWORD);
@@ -37,9 +37,13 @@ emailedLinks.it(
 		yield* click({ name: "Send approval link", role: "button" });
 		yield* settle();
 		yield* opensEmailedLink();
+		expect(yield* heading()).toBe("Change approved");
+		yield* click({ name: "Continue", role: "button" });
+		yield* settle();
 		expect((yield* controlTexts(ROWS))[1]).toBe("Emailalice@app.testConfirmed");
 		yield* opensEmailedLink();
-		yield* sync();
+		expect(yield* notices()).toStrictEqual(["Email confirmed"]);
+		yield* visits("/account");
 
 		expect((yield* controlTexts(ROWS))[1]).toBe("Emailliddell@app.testConfirmed");
 	},

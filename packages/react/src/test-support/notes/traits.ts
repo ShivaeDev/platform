@@ -48,6 +48,12 @@ export function opens(person: Person, path: string) {
 	});
 }
 
+export function hasLink(person: Person, token: string, signsIn: "and signs in" | "and does not sign in") {
+	return notesApp.trait("server", `${person} has a link by mail that confirms the address ${signsIn}`, ({ host }) =>
+		Effect.sync(() => host.people.mailsLink(token, { person, signsIn: signsIn === "and signs in" })),
+	);
+}
+
 export function visits(person: Person, path: string) {
 	return notesApp.trait("screen", `${person} is signed out and opens ${path}`, function* ({ browserOf }) {
 		yield* (yield* browserOf(person)).open(path);

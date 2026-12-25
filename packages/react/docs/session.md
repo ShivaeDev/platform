@@ -76,6 +76,18 @@ import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 
 `returnTo` is the page that she wanted. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md), and in an installed phone app, it shows nothing.
 
+## Confirm the email address
+
+Every confirmation mail of [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails) opens `/confirm-email`. Add the page to your modules and give it the frame of your sign-in pages, a component that takes a `title`, a `description` and `children`:
+
+```ts
+import { confirmEmailPage } from "@shivaedev/react/client/confirmEmailPage.ts";
+
+export const appModules = [...modules, confirmEmailPage({ frame: AuthPage })] as const;
+```
+
+It confirms the address, goes on to the `callbackURL` in the link, or to `/`, and shows the notice "Email confirmed" there. If the page needs a session and she has none, she signs in first. When she approves a change at her old address, the page says that the next link is at the new one. A spent link offers her a new one if she is signed in and not confirmed yet, and a server that does not answer offers another try.
+
 ## The account page
 
 Two ready parts go on a page of your own for signed-in people:

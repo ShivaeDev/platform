@@ -9,8 +9,8 @@ import { landingNotice } from "#client/landingNotice.ts";
 import type { ModuleParts, RegisteredAuth } from "#client/module.ts";
 import type { FailureNotice } from "#client/notices.ts";
 import { type ResultState, useAction } from "#client/resultState.ts";
-import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useAuth } from "#client/useAuth.ts";
+import { useOwnerRegistry } from "#client/useOwnerRegistry.ts";
 
 declare module "@tanstack/react-router" {
 	interface HistoryState {
@@ -25,8 +25,7 @@ export type Leaving = <A, E, R>(effect: Effect.Effect<A, E, R>, options?: { read
 // signed-out app unmounting the tree whose registry runs the request.
 export function useLeaveSession(): Leaving {
 	const router = useRouter({ warn: false });
-	const local = useContext(RegistryContext);
-	const registry = useContext(SignOutRegistryContext) ?? local;
+	const registry = useOwnerRegistry();
 	return useCallback(
 		<A, E, R>(effect: Effect.Effect<A, E, R>, options?: { readonly notice?: FailureNotice | undefined }) => {
 			const history = router?.history;
@@ -64,7 +63,7 @@ export function useSignOut(): SignOutState {
 	const router = useRouter<AnyRouter>();
 	const leaving = useLeaveSession();
 	const local = useContext(RegistryContext);
-	const registry = useContext(SignOutRegistryContext) ?? local;
+	const registry = useOwnerRegistry();
 	// The request runs in the auth owner's registry, so the signed-in tree that a successful sign-out unmounts does not cancel it.
 	const request = useMemo(
 		() =>

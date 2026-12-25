@@ -1,16 +1,15 @@
 import { Option } from "effect";
-import { usePagePath } from "#client/account/usePagePath.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useAction } from "#client/resultState.ts";
 
 interface ConfirmEmailProps {
 	readonly email: string;
+	readonly next: string;
 	readonly send: NonNullable<SessionAuth["sendConfirmation"]>;
 }
 
-export function ConfirmEmail({ email, send }: ConfirmEmailProps) {
+export function ConfirmEmail({ email, next, send }: ConfirmEmailProps) {
 	const { data, dispatch, pending } = useAction(send);
-	const path = usePagePath();
 	if (Option.isSome(data)) {
 		return <p role="status">We sent a confirmation link to {email}.</p>;
 	}
@@ -20,7 +19,7 @@ export function ConfirmEmail({ email, send }: ConfirmEmailProps) {
 			<button
 				className="min-h-11 cursor-pointer rounded-md border px-4 font-medium disabled:cursor-default disabled:opacity-50"
 				disabled={pending}
-				onClick={() => dispatch({ "callbackURL": path, email })}
+				onClick={() => dispatch({ "callbackURL": next, email })}
 				type="button"
 			>
 				Send confirmation link

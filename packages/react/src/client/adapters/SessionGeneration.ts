@@ -7,7 +7,7 @@ import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredSession } from "#client/module.ts";
-import { RecheckContext } from "#client/RecheckContext.ts";
+import { RecheckContext, type SharedRecheck } from "#client/RecheckContext.ts";
 import { registerSessionRecheck } from "#sessionRecheck.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
@@ -54,23 +54,20 @@ interface SessionGenerationProps extends ClientApp, Connection {
 	readonly children: (client: AppConnection) => ReactNode;
 	readonly device: Layer.Layer<never>;
 	readonly identity: string | undefined;
-	readonly recheck: Effect.Effect<unknown, unknown>;
+	readonly recheck: SharedRecheck["answer"];
 }
 export function SessionGeneration({ session, connect, recheck, children, identity, device, warm }: SessionGenerationProps): ReactNode {
 	const [connection] = useState(() => ({ connect, session }));
 	const [owned, own] = useState(() => owning(connection, identity));
 	// The server knows an open connection by the session it began with, so once the session is known again a new connection carries it.
 	const renewing = useMemo(
-		() =>
-			Effect.andThen(
-				recheck,
-				Effect.suspend(() => renew(owned)),
-			),
-		[owned, recheck],
+		() => Effect.tap(recheck, (answered) => (answered?.user.id === identity ? renew(owned) : Effect.void)),
+		[identity, owned, recheck],
 	);
 	const recheckLatest = useLatestCallback(() => {
 		Effect.runFork(Effect.ignore(renewing));
 	});
+	const shared = useMemo(() => ({ answer: renewing, ask: recheckLatest }), [recheckLatest, renewing]);
 	useEffect(() => registerSessionRecheck(owned.registry, renewing), [owned, renewing]);
 	useEffect(() => {
 		owned.mounted += 1;
@@ -101,7 +98,7 @@ export function SessionGeneration({ session, connect, recheck, children, identit
 	}, [owned, ready, warm]);
 	return createElement(
 		RecheckContext.Provider,
-		{ value: recheckLatest },
+		{ value: shared },
 		createElement(RegistryContext.Provider, { value: owned.registry }, ready ? children(owned.client) : null),
 	);
 }

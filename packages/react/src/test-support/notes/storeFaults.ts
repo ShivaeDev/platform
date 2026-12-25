@@ -22,10 +22,10 @@ const OUTAGE = Effect.fail(new StoreDown());
 
 export type Failure = "Crash" | "Outage" | keyof typeof REFUSALS;
 type RefusedCall = Extract<StoreCall, "pin" | "read" | "save">;
-export type AccountCall = "delete-account" | "session" | "sign-out";
+export type AccountCall = "confirm-email" | "delete-account" | "session" | "sign-out";
 export type HostCall = AccountCall | StoreCall;
 
-const ACCOUNT_CALLS: readonly HostCall[] = ["delete-account", "session", "sign-out"] satisfies readonly AccountCall[];
+const ACCOUNT_CALLS: readonly HostCall[] = ["confirm-email", "delete-account", "session", "sign-out"] satisfies readonly AccountCall[];
 
 export function isAccountCall(call: HostCall): boolean {
 	return ACCOUNT_CALLS.includes(call);
