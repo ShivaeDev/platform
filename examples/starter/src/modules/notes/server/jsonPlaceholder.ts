@@ -9,10 +9,10 @@ const Post = Schema.Struct({ title: Note.fields.title });
 
 export const jsonPlaceholderNotes = Layer.effect(NoteSource)(
 	Effect.gen(function* () {
-		const posts = yield* makeApiClient({ bodyLimit: 64 * 1024, schema: Post, source: "jsonplaceholder", timeout: "10 seconds" });
+		const posts = yield* makeApiClient({ bodyLimit: 64 * 1024, source: "jsonplaceholder", timeout: "10 seconds" });
 		return {
 			title: (id) =>
-				posts.read(`https://jsonplaceholder.typicode.com/posts/${id}`).pipe(
+				posts.read(`https://jsonplaceholder.typicode.com/posts/${id}`, Post).pipe(
 					Effect.flatMap(
 						Option.match({
 							onNone: () => Effect.fail(new NotFound({ message: "Source note not found" })),

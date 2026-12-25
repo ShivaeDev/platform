@@ -10,4 +10,4 @@ When goals conflict, lean in this order:
 4. **Cheap to run again.** A project generates before it reads the files, so an unchanged run must start no compiler and write nothing, and a run that starts one waits for no other command. The record of a run covers every input that can change the output, and the compiler, a process of its own, ends with the command, the build or the dev server that started it.
 5. **Effect at the core, the tools at the edge.** The core decides from plain facts, such as the bundler's module graph.
 
-Usage is in [README.md](./README.md). Contract owns the operation, module and wire types and the compiler checks that keep a generated file current; follow the [root guidance](../../AGENTS.md) for the neighbouring packages' jobs.
+Contract owns the operation, module and wire types and the compiler checks that keep a generated file current.

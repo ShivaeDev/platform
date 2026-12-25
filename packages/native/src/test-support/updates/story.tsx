@@ -12,6 +12,7 @@ import { reportReceiver, reportsTo } from "#test/updates/reportReceiver.ts";
 import {
 	driver,
 	install,
+	newStore,
 	newUpdates,
 	openOf,
 	type Publication,
@@ -27,7 +28,14 @@ export const pageUpdates = storyKit({
 	create: () =>
 		Effect.map(
 			removals,
-			(made): UpdatesStory => ({ blankPages: new Set(), flickeringPages: new Set(), removals: made, silent: false, takesReports: true }),
+			(made): UpdatesStory => ({
+				blankPages: new Set(),
+				flickeringPages: new Set(),
+				removals: made,
+				silent: false,
+				store: newStore(),
+				takesReports: true,
+			}),
 		),
 	inspect: ({ host, updates: given }) => ({
 		holds: given?.holds(),
@@ -73,6 +81,10 @@ export const pageUpdates = storyKit({
 				return act(Effect.sync(() => window.history.pushState(null, "", route)));
 			},
 			holds: () => Effect.sync(() => openOf(engine).updates.holds()),
+			hostFailsRemovals: () => {
+				story.tell("the host fails every removal from now on");
+				return engine.removals.breaks;
+			},
 			hostTakesReports: (takes: boolean) => {
 				story.tell(takes ? "the host takes error reports again" : "the host refuses error reports");
 				return Effect.sync(() => {
@@ -87,10 +99,18 @@ export const pageUpdates = storyKit({
 			leftFor: () => Effect.sync(() => openOf(engine).updates.leftFor()),
 			login: () => Effect.sync(() => openOf(engine).phone.savedLogin()),
 			offer: () => Effect.sync(() => document.querySelector("[data-notice=success] p")?.textContent),
+			offers: () =>
+				Effect.sync(() =>
+					[...document.querySelectorAll("[data-notice=success]")].map((notice) => [
+						notice.querySelector("p")?.textContent,
+						notice.querySelector("button")?.textContent,
+					]),
+				),
 			pageReloads: () => {
 				story.tell("the page loads again");
 				return reloads();
 			},
+			personAccepts: happens("the person accepts the update in Play's dialog", () => engine.store.personAccepts()),
 			pressesBack: Effect.fnUntraced(function* () {
 				yield* steps.pressesBack();
 				return openOf(engine).phone.inFront() ? routeShown() : "another app";
@@ -107,6 +127,7 @@ export const pageUpdates = storyKit({
 				return routeShown();
 			}),
 			problem: () => Effect.sync(() => document.querySelector("[data-notice=failure] p")?.textContent),
+			problems: () => Effect.sync(() => [...document.querySelectorAll("[data-notice=failure] p")].map(({ textContent }) => textContent)),
 			publishes: (name: string, { blank = false, flickers = false, ...options }: Publication = {}) => {
 				if (blank) {
 					story.tell(`${name} draws nothing`);
@@ -138,6 +159,7 @@ export const pageUpdates = storyKit({
 			route: () => Effect.sync(routeShown),
 			running: () => Effect.sync(() => openOf(engine).updates.running()),
 			storeOpened: () => Effect.sync(() => openOf(engine).updates.storeOpened()),
+			storePublishes: happens("the store publishes a newer build", () => engine.store.publishes()),
 			tenSecondsPass: Effect.fnUntraced(function* () {
 				story.tell("ten seconds pass");
 				if (yield* openOf(engine).updates.phoneWaitsForPage()) {

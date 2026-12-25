@@ -13,7 +13,7 @@ notesApp.it(
 				() => bobsOldPage.opens("alice's notes"),
 				'died with Missing key\n  at ["queries"][0]["payload"]["owner"]',
 			],
-			["a view whose answer has another shape", () => bobsOldPage.opens("my lists"), 'died with schema error: Expected array\n  at [0]["value"]'],
+			["a view whose answer has another shape", () => bobsOldPage.opens("my lists"), 'died with schema error: Expected array\n  at [1]["value"]'],
 			["a command that is gone", () => bobsOldPage.sends("archive"), "died with <redacted>"],
 			["a command that takes other fields", () => bobsOldPage.sends("write"), 'died with Missing key\n  at ["texts"]'],
 			["saved", () => theServer.keepsNotes(), ["One", "Hers"]],

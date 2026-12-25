@@ -73,6 +73,25 @@ When she leaves a screen and comes back within five minutes, she sees the last a
 
 Give a place a skeleton of its own with `loading={() => <Skeleton />}` on `QueryView`.
 
+### What just came in
+
+When somebody else adds a row, or she adds one on her phone, it lights up for a moment in the list she has open. `useArrived` names the rows that were not there before, and `animate-arrived` fades a color out behind them:
+
+```tsx
+import { useArrived } from "@shivaedev/react/client/useArrived.ts";
+
+function Entries({ entries }: { readonly entries: readonly Entry[] }) {
+	const arrived = useArrived(entries);
+	return entries.map((entry) => (
+		<li className={arrived.has(entry.id) ? "animate-arrived" : undefined} key={entry.id}>
+			{entry.name}
+		</li>
+	));
+}
+```
+
+Call it where the rows are there, such as inside `QueryView`, because rows that follow an empty list are all new. When the same component can show another list, give it a `key` with the id of the list. The color is your `--primary`. To light up only what others add, look at who added the row as well: `entry.addedBy !== me && arrived.has(entry.id)`.
+
 ## Change data
 
 `useAction` runs a command. The queries that it changes update by themselves:
@@ -476,7 +495,7 @@ A page that she has open when you deploy keeps running the old version. `NoticeH
 
 If something fails that the new server may no longer know, she reads "This page is out of date. Reload it to go on." instead of an offer to try again.
 
-The page compares its own script with the one the server serves now, so your server has to [serve the pages](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A visitor who is signed out learns of the new version once she signs in. A page that a service worker controls compares nothing. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), the same notice offers the page that the phone has downloaded.
+The page compares its own script with the one the server serves now, so your server has to [serve the pages](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A visitor who is signed out learns of the new version once she signs in. A page that a service worker controls compares nothing. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), the same notice offers the page that the phone has downloaded, and the newer version in the store.
 
 ## Light and dark
 

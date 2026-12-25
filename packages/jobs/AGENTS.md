@@ -1,6 +1,6 @@
 # @shivaedev/jobs
 
-You are changing the jobs boundary between native Effect applications and pg-boss. Producers and workers must agree on durable payloads, workers must reach the application's services, and a running queue client needs an owner that closes it. Keep one object Schema for the payload boundary and one scoped Layer for the client and its registrations. Usage is in [README.md](./README.md) and the pages in [docs](./docs).
+You are changing the jobs boundary between native Effect applications and pg-boss. Producers and workers must agree on durable payloads, workers must reach the application's services, and a running queue client needs an owner that closes it. Keep one object Schema for the payload boundary and one scoped Layer for the client and its registrations.
 
 ## Which way to lean
 
@@ -12,4 +12,4 @@ When goals conflict, use this order:
 4. **The client has an explicit owner.** Acquisition failures and scope release must clean up resources. One `pgBossLayer` provided to a Layer graph is its one client; environment and deployment policy stay with the application.
 5. **Evidence before convenience.** A registration call proves a setting was supplied, not that PostgreSQL executed a cron or retry correctly. Prove durable behavior against real PostgreSQL and keep claims within the tests.
 
-Applications own authorization, domain side effects, external-provider policy and transaction/outbox choices. Do not settle those policies here merely because a worker needs them. Follow the [root guidance](../../AGENTS.md) for the shared package boundaries and workflow.
+Applications own authorization, domain side effects, external-provider policy and transaction/outbox choices. Do not settle those policies here merely because a worker needs them.

@@ -1,6 +1,5 @@
 import { Clock, DateTime, Effect, Schema } from "effect";
 import { settleDeferral } from "#server/adapters/settleDeferral.ts";
-import { deferredAttempt } from "#server/deferral.ts";
 import { RetryAt } from "#server/definition.ts";
 import type { JobAttempt } from "#server/job.ts";
 
@@ -18,7 +17,7 @@ export function deferrableAttempt<A, E, R>(effect: Effect.Effect<A, E, R>, job: 
 					if (settled.claimed && !settled.deferred) {
 						return Effect.fail(error);
 					}
-					return (settled.deferred ? recordDeferral(at, error.reason) : Effect.void).pipe(Effect.as(deferredAttempt));
+					return settled.deferred ? recordDeferral(at, error.reason) : Effect.void;
 				}),
 			);
 		}),

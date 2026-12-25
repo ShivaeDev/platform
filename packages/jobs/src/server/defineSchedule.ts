@@ -24,7 +24,7 @@ export function defineSchedule<const TName extends string>(options: DefineSchedu
 				schedule: definition,
 			}),
 		scheduleOptions: Object.freeze({ tz: "UTC", ...options.schedule }),
-		workerOptions: Object.freeze({ batchSize: 10, ...options.worker }),
+		workerOptions: Object.freeze({ ...options.worker }),
 	};
 	return Object.freeze(definition);
 }

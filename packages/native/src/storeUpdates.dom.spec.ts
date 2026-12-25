@@ -4,22 +4,25 @@ import { installed, onTheWeb, phoneParts } from "#test/parts/story.tsx";
 
 const NEWER = { newerVersion: true } as const;
 
+const FOUND = "A new version is in the store.";
+const TRY_LATER = "That did not work. Try again later.";
+const AVAILABLE = [FOUND, "Update"];
+const READY = ["A new version is ready.", "Restart"];
+const IN_STORE = [FOUND, "Open the store"];
+
 phoneParts.it(
-	"on Android, an update downloads while the app runs and installs with one restart",
+	"on Android, a notice offers the update, which downloads while the app runs and installs with one restart",
 	[installed("Android", NEWER)],
-	function* ({ click, downloadFinishes, downloads, offer, personAccepts, runningVersion }) {
-		expect(yield* offer()).toBe("A new version is out");
+	function* ({ click, downloadFinishes, offer, personAccepts, runningVersion }) {
+		expect(yield* offer()).toStrictEqual(AVAILABLE);
 
 		yield* click("Update");
 		yield* personAccepts();
-		expect(yield* offer()).toBe("Downloading");
-
-		yield* downloads(0.4);
-		expect(yield* offer()).toBe("Downloading, 40%");
+		expect(yield* offer()).toBeUndefined();
 
 		yield* downloadFinishes();
 		yield* outcomes([
-			["offer", () => offer(), "The new version is ready"],
+			["offer", () => offer(), READY],
 			["running version", () => runningVersion(), "old"],
 		]);
 
@@ -35,38 +38,36 @@ phoneParts.it(
 		yield* click("Update");
 		yield* personDeclines();
 		yield* outcomes([
-			["offer", () => offer(), "A new version is out"],
-			["problem", () => problem(), ""],
+			["offer", () => offer(), AVAILABLE],
+			["problem", () => problem(), undefined],
 		]);
 
 		yield* click("Update");
 		yield* personAccepts();
 		yield* downloadFails();
-		expect(yield* offer()).toBe("A new version is out");
+		expect(yield* offer()).toStrictEqual(AVAILABLE);
 
 		yield* click("Update");
 		yield* personAccepts();
-		expect(yield* offer()).toBe("Downloading");
+		expect(yield* offer()).toBeUndefined();
 	},
 );
 
 phoneParts.it(
-	"a running download is not offered a second time when the person comes back to the app, to its screen or after the phone ended the app",
+	"a running download is not offered a second time when the person comes back to the app or after the phone ended the app",
 	[installed("Android", NEWER)],
 	function* ({ click, closesAndReopens, downloadFinishes, offer, personAccepts, resumes }) {
 		yield* click("Update");
 		yield* resumes();
-		yield* click("Leave the note");
-		yield* click("Back to the note");
-		expect(yield* offer()).toBe("Downloading");
+		expect(yield* offer()).toStrictEqual([FOUND, "Update waits"]);
 
 		yield* personAccepts();
 		yield* closesAndReopens();
-		expect(yield* offer()).toBe("Downloading");
+		expect(yield* offer()).toBeUndefined();
 
 		yield* downloadFinishes();
 		yield* closesAndReopens();
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* offer()).toStrictEqual(READY);
 	},
 );
 
@@ -82,7 +83,7 @@ phoneParts.it(
 
 		yield* storeAnswersLate();
 
-		expect(yield* offer()).toBe("The new version is ready");
+		expect(yield* offer()).toStrictEqual(READY);
 	},
 );
 
@@ -98,8 +99,8 @@ phoneParts.it(
 		yield* click("Restart");
 
 		yield* outcomes([
-			["offer", () => offer(), "The new version is ready"],
-			["problem", () => problem(), "That did not work"],
+			["offer", () => offer(), READY],
+			["problem", () => problem(), TRY_LATER],
 		]);
 	},
 );
@@ -108,7 +109,7 @@ phoneParts.it(
 	"an update that Play does not download inside the app opens the app's page in Play",
 	[installed("Android", { inApp: false, newerVersion: true })],
 	function* ({ click, offer, storePage }) {
-		expect(yield* offer()).toBe("A new version is in the store");
+		expect(yield* offer()).toStrictEqual(IN_STORE);
 
 		yield* click("Open the store");
 
@@ -122,13 +123,13 @@ phoneParts.it(
 	function* ({ click, comesOnline, goesOffline, offer, problem, resumes, storePage, storePublishes }) {
 		yield* storePublishes();
 		yield* resumes();
-		expect(yield* offer()).toBe("A new version is in the store");
+		expect(yield* offer()).toStrictEqual(IN_STORE);
 
 		yield* goesOffline();
 		yield* click("Open the store");
 		yield* outcomes([
-			["offer", () => offer(), "A new version is in the store"],
-			["problem", () => problem(), "That did not work"],
+			["offer", () => offer(), IN_STORE],
+			["problem", () => problem(), TRY_LATER],
 		]);
 
 		yield* comesOnline();
@@ -140,20 +141,21 @@ phoneParts.it(
 phoneParts.it(
 	"a store that does not answer for ten seconds says so after a tap, and is asked again when the person comes back",
 	[installed("Android", NEWER)],
-	function* ({ click, offer, problem, resumes, storeHoldsNextAnswer, tenSecondsPass }) {
+	function* ({ click, offer, personAccepts, problem, resumes, storeHoldsNextAnswer, tenSecondsPass }) {
 		yield* storeHoldsNextAnswer();
 		yield* click("Update");
 		yield* tenSecondsPass();
 		yield* outcomes([
-			["offer", () => offer(), "A new version is out"],
-			["problem", () => problem(), "That did not work"],
+			["offer", () => offer(), AVAILABLE],
+			["problem", () => problem(), TRY_LATER],
 		]);
 
 		yield* storeHoldsNextAnswer();
 		yield* resumes();
 		yield* tenSecondsPass();
 		yield* click("Update");
-		expect(yield* offer()).toBe("Downloading");
+		yield* personAccepts();
+		expect(yield* offer()).toBeUndefined();
 	},
 );
 

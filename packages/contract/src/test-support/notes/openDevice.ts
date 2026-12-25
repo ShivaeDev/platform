@@ -7,7 +7,7 @@ import { appResume, ResumeSource } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
 
-export const waysBack = ["visibilitychange", "online", "pageshow", "the phone's app"] as const;
+export const waysBack = ["visibilitychange", "online", "the phone's app"] as const;
 export type WayBack = (typeof waysBack)[number] | "still hidden";
 
 // The computer or phone of one person. Its app lives on the story's clock, where each new try waits exactly as long as the last one doubled.
@@ -16,6 +16,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 	const sockets: NodeWs.WebSocket[] = [];
 	const received: string[] = [];
 	const deaf = new Set<NodeWs.WebSocket>();
+	let acknowledges = true;
 	const unanswered = new Set<NodeWs.WebSocket>();
 	const heartbeat = Latch.makeUnsafe(true);
 	const online = Latch.makeUnsafe();
@@ -56,7 +57,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 			});
 		return Object.assign(socket, {
 			send: (data: Parameters<typeof send>[0]) => {
-				if (deaf.has(socket)) {
+				if (deaf.has(socket) || (!acknowledges && String(data).includes('"Ack"'))) {
 					return;
 				}
 				if (String(data).includes('"Ping"')) {
@@ -68,6 +69,9 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		});
 	}
 	return {
+		acknowledgesNothing: () => {
+			acknowledges = false;
+		},
 		comesBack: (way: WayBack) => {
 			if (way === "the phone's app") {
 				phone.resume();

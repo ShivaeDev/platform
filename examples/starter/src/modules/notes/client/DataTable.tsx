@@ -13,6 +13,7 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
+import { useArrived } from "@shivaedev/react/client/useArrived.ts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#client/ui/table.tsx";
 
 const features = tableFeatures({
@@ -22,6 +23,10 @@ const features = tableFeatures({
 });
 
 export type DataTableFeatures = typeof features;
+
+interface TableItem {
+	readonly id: number | string;
+}
 
 function sortDirection(sorted: false | "asc" | "desc") {
 	if (sorted === false) {
@@ -51,9 +56,9 @@ function HeadingRow<TData extends RowData>({ group }: { readonly group: HeaderGr
 	);
 }
 
-function DataRow<TData extends RowData>({ row }: { readonly row: Row<DataTableFeatures, TData> }) {
+function DataRow<TData extends TableItem>({ arrived, row }: { readonly arrived: boolean; readonly row: Row<DataTableFeatures, TData> }) {
 	return (
-		<TableRow>
+		<TableRow className={arrived ? "animate-arrived" : undefined}>
 			{row.getAllCells().map((cell) => (
 				<TableCell key={cell.id}>
 					<FlexRender cell={cell} />
@@ -63,7 +68,8 @@ function DataRow<TData extends RowData>({ row }: { readonly row: Row<DataTableFe
 	);
 }
 
-function DataRows<TData extends RowData>({ columns, rows }: { readonly columns: number; readonly rows: readonly Row<DataTableFeatures, TData>[] }) {
+function DataRows<TData extends TableItem>({ columns, rows }: { readonly columns: number; readonly rows: readonly Row<DataTableFeatures, TData>[] }) {
+	const arrived = useArrived(rows);
 	if (rows.length === 0) {
 		return (
 			<TableRow>
@@ -73,10 +79,10 @@ function DataRows<TData extends RowData>({ columns, rows }: { readonly columns: 
 			</TableRow>
 		);
 	}
-	return rows.map((row) => <DataRow key={row.id} row={row} />);
+	return rows.map((row) => <DataRow arrived={arrived.has(row.id)} key={row.id} row={row} />);
 }
 
-export function DataTable<TData extends RowData>({
+export function DataTable<TData extends TableItem>({
 	"aria-label": ariaLabel,
 	columns,
 	data,
@@ -85,7 +91,7 @@ export function DataTable<TData extends RowData>({
 	readonly columns: readonly ColumnDef<DataTableFeatures, TData>[];
 	readonly data: readonly TData[];
 }) {
-	const table = useTable({ columns, data, features });
+	const table = useTable({ columns, data, features, getRowId: ({ id }) => String(id) });
 	return (
 		<div className="overflow-hidden rounded-md border">
 			<Table aria-label={ariaLabel}>

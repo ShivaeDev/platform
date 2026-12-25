@@ -42,7 +42,10 @@ export function changesHandlerLayer(
 				Effect.map(
 					Effect.isEffect(handler) ? handler : Effect.succeed(handler),
 					(subscribe) => (payload: { readonly queries: readonly QueryReference[] }, options: Parameters<Rpc.Handler<string>["handler"]>[1]) =>
-						subscribe(payload, options).pipe(Stream.mapEffect((update) => decode(update).pipe(Effect.orDie))),
+						// Every chunk waits for the client's word that the last one arrived, so what belongs together stays in one.
+						subscribe(payload, options).pipe(
+							Stream.mapArrayEffect((updates) => Effect.forEach(updates, (update) => decode(update).pipe(Effect.orDie))),
+						),
 				),
 			),
 		);

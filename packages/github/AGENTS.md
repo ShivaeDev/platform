@@ -6,4 +6,4 @@ The ideal is a thin GitHub layer over the outbound HTTP pieces of `@shivaedev/ht
 
 When goals conflict, correct observations and typed failures win first, then quota efficiency, then convenience. A rate limit tells a caller when to defer; scheduling, retries beyond the single installation-token refresh and application policy belong to that caller.
 
-The loopback GitHub story kit in `src/test-support` drives the real service; extend it with each public behavior. Usage is in [README.md](./README.md), and the repository [AGENTS.md](../../AGENTS.md) holds the shared engineering rules.
+The loopback GitHub story kit in `src/test-support` drives the real service; extend it with each public behavior.

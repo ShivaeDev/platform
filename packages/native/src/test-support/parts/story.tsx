@@ -53,13 +53,17 @@ export const phoneParts = storyKit({
 			comesOnline: happens("the phone has its connection again", () => engine.store.goesOffline(false)),
 			downloadFails: happens("the store's download fails", () => engine.store.failsDownload()),
 			downloadFinishes: happens("the store's download finishes", () => engine.store.finishesDownload()),
-			downloads: (share: number) => happens(`${share * 100}% of the download has arrived`, () => engine.store.downloads(share))(),
 			goesOffline: happens("the phone loses its connection", () => engine.store.goesOffline(true)),
 			hapticsBreak: happens("the phone's haptics stop answering", () => engine.haptics.breaks()),
-			offer: () => Effect.sync(() => document.querySelector("aside")?.querySelector("p")?.textContent),
+			offer: () =>
+				Effect.sync(() => {
+					const [notice] = document.querySelectorAll("[data-notice=success]");
+					const button = notice?.querySelector("button");
+					return notice && [notice.querySelector("p")?.textContent, button?.disabled ? `${button.textContent} waits` : button?.textContent];
+				}),
 			personAccepts: happens("the person accepts the update in Play's dialog", () => engine.store.personAccepts()),
 			personDeclines: happens("the person declines the update in Play's dialog", () => engine.store.personDeclines()),
-			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
+			problem: () => Effect.sync(() => document.querySelector("[data-notice=failure] p")?.textContent),
 			runningVersion: () => Effect.sync(() => engine.store.runningVersion()),
 			saved: () => Effect.sync(() => document.querySelector("output")?.textContent),
 			sendsTraces: () =>

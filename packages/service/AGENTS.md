@@ -1,6 +1,6 @@
 # @shivaedev/service
 
-You are changing the package that defines Effect services, for Platform's packages and for every application built on it. A service declares once what it requires, and every operation inherits those dependencies, so no caller provides them per call. Its operations are ordinary `Effect.fn` exports that `yield*` what they need, and its Layer is its lifetime. Keep `defineService` as the one path for services: a native Context service and a native Layer, with ordinary Effect operations. Usage is in [README.md](./README.md).
+You are changing the package that defines Effect services, for Platform's packages and for every application built on it. A service declares once what it requires, and every operation inherits those dependencies, so no caller provides them per call. Its operations are ordinary `Effect.fn` exports that `yield*` what they need, and its Layer is its lifetime. Keep `defineService` as the one path for services: a native Context service and a native Layer, with ordinary Effect operations.
 
 ## The service model
 

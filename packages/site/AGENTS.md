@@ -6,4 +6,4 @@ When goals conflict, the phone comes first: an app that adds these pieces must b
 
 The landing pieces stay in the `components` layer, so a utility class of the app wins and no piece needs an option for a color, a size or a gap. Add a piece when two apps need it. The signed-in screens of an app use the window themselves, with `useComputer` and the `computer:` classes of `@shivaedev/react`.
 
-A DOM without layout proves nothing here, so the stories open real pages in Chromium. CI runs them in the merge queue. Look at a page you changed yourself at phone size, at 1440x900 and in one wide, low window. See the [README](README.md) for usage and the [root guidance](../../AGENTS.md) for repository rules.
+A DOM without layout proves nothing here, so the stories open real pages in Chromium. CI runs them in the merge queue. Look at a page you changed yourself at phone size, at 1440x900 and in one wide, low window.

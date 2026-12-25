@@ -19,7 +19,6 @@ export interface FakeStoreOptions {
 }
 
 const APP_STORE_ID = 1_234_567_890;
-const DOWNLOAD_SIZE = 1000;
 
 class StoreEvents extends WebPlugin {
 	tell(state: FlexibleUpdateState) {
@@ -46,10 +45,10 @@ export function fakeStore({ app, broken, inApp = true, installedFrom = "store", 
 		page: undefined,
 		running: "old",
 	};
-	function reports(installStatus: FlexibleUpdateInstallStatus, bytesDownloaded?: number) {
+	function reports(installStatus: FlexibleUpdateInstallStatus) {
 		store.install = installStatus;
 		if (store.listening) {
-			events.tell({ bytesDownloaded, installStatus, totalBytesToDownload: bytesDownloaded === undefined ? undefined : DOWNLOAD_SIZE });
+			events.tell({ bytesDownloaded: undefined, installStatus, totalBytesToDownload: undefined });
 		}
 		store.listening &&= installStatus !== FlexibleUpdateInstallStatus.FAILED;
 	}
@@ -85,7 +84,6 @@ export function fakeStore({ app, broken, inApp = true, installedFrom = "store", 
 	return {
 		answersLate: () =>
 			Effect.suspend(() => (store.late === undefined ? Effect.die(new Error("The store holds no answer")) : Effect.sync(store.late))),
-		downloads: (share: number) => Effect.sync(() => reports(FlexibleUpdateInstallStatus.DOWNLOADING, share * DOWNLOAD_SIZE)),
 		failsDownload: () => Effect.sync(() => reports(FlexibleUpdateInstallStatus.FAILED)),
 		fillsStorage: () =>
 			Effect.sync(() => {

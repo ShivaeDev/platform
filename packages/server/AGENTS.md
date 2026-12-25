@@ -11,5 +11,3 @@ When goals conflict, they win in this order:
 3. **Host, do not own.** Identity, sessions and permissions belong to `@shivaedev/identity`, failure vocabulary and redaction rules to `@shivaedev/errors`, persistence to `@shivaedev/sql`. The host composes them and adds only what a process needs: listeners, migrations, health, telemetry and lifecycle.
 4. **Prove the particular composition.** A test of injected HTTP or simulated socket events does not establish a deployed host's behavior. Document only the boundary the test exercises against real HTTP and PostgreSQL.
 5. **Remove repeated application code thinly.** Prefer a native Layer or one option over another framework. An extra option needs a real caller's need.
-
-The [README](README.md) teaches consumers. Follow the repository's [AGENTS.md](../../AGENTS.md) for checks and changes to public APIs.

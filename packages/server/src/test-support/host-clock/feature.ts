@@ -18,7 +18,6 @@ const Jobs = makePgBoss("test/HostClockJobs");
 const Write = defineQueue({
 	name: "write-note",
 	schema: Schema.Struct({ notBefore: Schema.Number, title: Schema.String }),
-	worker: { batchSize: 1 },
 });
 export const Api = contract("clock", {
 	commands: [command("defer", { invalidates: () => [], payload: { days: Schema.Number, title: Schema.String } })],

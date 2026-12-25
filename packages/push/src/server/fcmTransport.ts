@@ -58,11 +58,10 @@ export const fcmTransport = Effect.fnUntraced(function* (serviceAccount: Redacte
 	const account = yield* Schema.decodeUnknownEffect(ServiceAccount)(Redacted.value(serviceAccount)).pipe(Effect.mapError(unusable));
 	const signingKey = yield* Jwk.importPkcs8(Redacted.make(account.privateKey), "RS256").pipe(Effect.mapError(unusable));
 	const tokenUri = account.tokenUri ?? GOOGLE_TOKEN_URI;
-	const grants = yield* makeApiClient({ bodyLimit: 16 * 1024, schema: AccessToken, source: "google-oauth", timeout: "20 seconds" });
+	const grants = yield* makeApiClient({ bodyLimit: 16 * 1024, source: "google-oauth", timeout: "20 seconds" });
 	const messages = yield* makeApiClient({
 		bodyLimit: 64 * 1024,
 		errorSchema: FcmErrorBody,
-		schema: Schema.Struct({ name: Schema.String }),
 		source: "fcm",
 		timeout: "20 seconds",
 	});
@@ -79,7 +78,7 @@ export const fcmTransport = Effect.fnUntraced(function* (serviceAccount: Redacte
 				const request = HttpClientRequest.post(tokenUri).pipe(
 					HttpClientRequest.bodyUrlParams({ assertion: Redacted.value(assertion), "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer" }),
 				);
-				return yield* grants.write(request).pipe(Effect.catchTag("ApiClientError", grantOutcome));
+				return yield* grants.write(request, AccessToken).pipe(Effect.catchTag("ApiClientError", grantOutcome));
 			}),
 		{
 			capacity: 1,
@@ -100,7 +99,7 @@ export const fcmTransport = Effect.fnUntraced(function* (serviceAccount: Redacte
 			HttpClientRequest.bodyJson(fcmMessage(device.token, sealed, placeholder, ttl)),
 			Effect.orDie,
 		);
-		return yield* messages.write(request).pipe(
+		return yield* messages.send(request).pipe(
 			Effect.as("delivered" as const),
 			Effect.catchTag("ApiClientError", (failure) => fcmOutcome(failure, expire(accessToken))),
 		);

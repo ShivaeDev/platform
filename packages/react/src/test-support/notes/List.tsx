@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useArrived } from "#client/useArrived.ts";
 import { EditSheet } from "#test/notes/EditSheet.tsx";
 import { FreeSpace } from "#test/notes/FreeSpace.tsx";
 import { PinSwitch } from "#test/notes/PinSwitch.tsx";
@@ -12,14 +13,15 @@ interface NoteListProps {
 }
 
 interface RowProps {
+	readonly arrived: boolean;
 	readonly note: Note;
 	readonly onDelete: () => void;
 	readonly onEdit: () => void;
 }
 
-function Row({ note, onDelete, onEdit }: RowProps) {
+function Row({ arrived, note, onDelete, onEdit }: RowProps) {
 	return (
-		<li>
+		<li className={arrived ? "animate-arrived" : undefined}>
 			<span>
 				<Link params={{ noteId: String(note.id) }} to="/notes/$noteId">
 					{note.title}
@@ -46,6 +48,7 @@ function OpenSheet({ note }: { readonly note: Note | undefined }) {
 }
 
 export function NoteList({ children, notes }: NoteListProps) {
+	const arrived = useArrived(notes);
 	const deletion = useDeletion();
 	const [edited, edit] = useState<Note["id"]>();
 	return (
@@ -54,7 +57,13 @@ export function NoteList({ children, notes }: NoteListProps) {
 			{children}
 			<ul aria-label="Notes">
 				{notes.map((note) => (
-					<Row key={note.id} note={note} onDelete={() => deletion.dispatch({ id: note.id })} onEdit={() => edit(note.id)} />
+					<Row
+						arrived={arrived.has(note.id)}
+						key={note.id}
+						note={note}
+						onDelete={() => deletion.dispatch({ id: note.id })}
+						onEdit={() => edit(note.id)}
+					/>
 				))}
 			</ul>
 			<OpenSheet note={notes.find(({ id }) => id === edited)} />

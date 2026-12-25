@@ -4,7 +4,7 @@ Calls to outside HTTP APIs that end in a value or a typed failure, and native ro
 
 ## Call an outside API
 
-`makeApiClient` makes one client per API and answer:
+`makeApiClient` makes one client per API, and each call names the Schema of its answer:
 
 ```ts
 import { Effect, Schema } from "effect";
@@ -14,22 +14,25 @@ import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 const Food = Schema.Struct({ name: Schema.String });
 
 const example = Effect.gen(function* () {
-	const foods = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, timeout: "6 seconds" });
+	const foods = yield* makeApiClient({ source: "foods", bodyLimit: 256 * 1024, timeout: "6 seconds" });
 
-	const oats = yield* foods.read("https://api.example/foods/oats");
+	const oats = yield* foods.read("https://api.example/foods/oats", Food);
 	const renamed = yield* foods.write(
 		HttpClientRequest.patch("https://api.example/foods/oats").pipe(HttpClientRequest.bodyJsonUnsafe({ name: "Oats" })),
+		Food,
 	);
 	yield* foods.send(HttpClientRequest.post("https://api.example/foods/oats/publish"));
 	return { oats, renamed };
 });
 ```
 
-| Call             | Use it to                                                                                  | It gives                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `read(request)`  | ask for something. A URL is sent as a GET; a search that posts its criteria is a read too. | An `Option`. A 404 is `Option.none()`: the API says that there is no such thing.                                  |
-| `write(request)` | change something and use the answer                                                        | The decoded value. A 404 fails.                                                                                   |
-| `send(request)`  | change something when only the status matters                                              | Nothing. The body is not read. A redirect fails, because the login page behind it says nothing about the command. |
+| Call                     | Use it to                                                                                  | It gives                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `read(request, schema)`  | ask for something. A URL is sent as a GET; a search that posts its criteria is a read too. | An `Option`. A 404 is `Option.none()`: the API says that there is no such thing.                                  |
+| `write(request, schema)` | change something and use the answer                                                        | The decoded value. A 404 fails.                                                                                   |
+| `send(request)`          | change something when only the status matters                                              | Nothing. The body is not read. A redirect fails, because the login page behind it says nothing about the command. |
+
+Wrap a field that the API often gets wrong in `optionalField` from `optionalField.ts`: a broken value then reads as missing.
 
 A timed-out `write` or `send` may still have reached the API, so repeat it only when the API allows that.
 
@@ -37,16 +40,15 @@ The client takes the native `HttpClient` from the Effect environment; provide `F
 
 ### Options
 
-| Option        | What it does                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `source`      | Names the API in failures and logs, and is its circuit breaker's key.                                                                            |
-| `schema`      | Decodes the answer. Wrap a field that the API often gets wrong in `optionalField` from `optionalField.ts`: a broken value then reads as missing. |
-| `bodyLimit`   | The most bytes of an answer that are read, counted after unpacking.                                                                              |
-| `timeout`     | How long one call may take, its body included. 30 seconds unless you set it; choose less where a person waits.                                   |
-| `cacheFor`    | Keeps each answer of `read` this long, a 404 included and a failure never.                                                                       |
-| `errorSchema` | Decodes the explanation in a refusal, see below.                                                                                                 |
+| Option        | What it does                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `source`      | Names the API in failures and logs, and is its circuit breaker's key.                                          |
+| `bodyLimit`   | The most bytes of an answer that are read, counted after unpacking.                                            |
+| `timeout`     | How long one call may take, its body included. 30 seconds unless you set it; choose less where a person waits. |
+| `cacheFor`    | Keeps each answer of `read` this long, a 404 included and a failure never.                                     |
+| `errorSchema` | Decodes the explanation in a refusal, see below.                                                               |
 
-`cacheFor` holds up to 256 answers. Two requests share one only when their method, URL, query, headers and body are the same; a body that is a stream or form data is not kept. Build such a client once, in the Layer of the service that owns the API, or the answers are lost with it:
+`cacheFor` holds up to 256 answers. Two reads share one only when their schema, method, URL, query, headers and body are the same, so keep the schema in a constant; a body that is a stream or form data is not kept. Build such a client once, in the Layer of the service that owns the API, or the answers are lost with it:
 
 ```ts
 import { Context, Effect, Layer, type Option } from "effect";
@@ -60,8 +62,8 @@ export class FoodSource extends Context.Service<
 export const foodSource = Layer.effect(
 	FoodSource,
 	Effect.gen(function* () {
-		const foods = yield* makeApiClient({ source: "foods", schema: Food, bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
-		return { food: (name: string) => foods.read(`https://api.example/foods/${encodeURIComponent(name)}`) };
+		const foods = yield* makeApiClient({ source: "foods", bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
+		return { food: (name: string) => foods.read(`https://api.example/foods/${encodeURIComponent(name)}`, Food) };
 	}),
 );
 ```
@@ -78,7 +80,7 @@ Every failure is an `ApiClientError` with the `source` and a `reason`:
 | `timeout`        | The call took too long.                                                                                                                                                      |
 | `transport`      | No connection, or it was lost.                                                                                                                                               |
 | `body-too-large` | The answer is over `bodyLimit`.                                                                                                                                              |
-| `decode`         | The answer does not fit `schema`.                                                                                                                                            |
+| `decode`         | The answer does not fit the call's `schema`.                                                                                                                                 |
 | `circuit-open`   | The circuit breaker let nothing through.                                                                                                                                     |
 
 An operation of `@shivaedev/contract` lets it fail. For `timeout`, `transport`, `circuit-open` and the statuses 429 and 5xx the person reads your app's text for an outage, and a query asks again by itself. Any other failure is an unexpected error, which your [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) lists. Nothing that the API answered reaches the browser. Catch `ApiClientError` only in two cases:
@@ -91,9 +93,12 @@ To act on the explanation, such as a revoked grant, give the client an `errorSch
 ```ts
 const OauthError = Schema.Struct({ error: Schema.String });
 
-const tokens = yield* makeApiClient({ source: "whoop", schema: Token, errorSchema: OauthError, bodyLimit: 64 * 1024 });
+const tokens = yield* makeApiClient({ source: "whoop", errorSchema: OauthError, bodyLimit: 64 * 1024 });
 const refreshed = yield* tokens
-	.write(HttpClientRequest.post("https://api.example/oauth2/token").pipe(HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token })))
+	.write(
+		HttpClientRequest.post("https://api.example/oauth2/token").pipe(HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token })),
+		Token,
+	)
 	.pipe(
 		Effect.catchTag("ApiClientError", (failure) =>
 			Effect.fail(failure.errorBody?.error === "invalid_grant" ? new GrantRevoked() : new ProviderUnavailable()),
@@ -112,7 +117,7 @@ import { HttpClient } from "effect/http";
 import { reportRefusedKey } from "@shivaedev/http/reportRefusedKey.ts";
 
 const http = reportRefusedKey(yield* HttpClient.HttpClient, { service: "USDA", setting: "USDA_API_KEY" });
-const foods = yield* makeApiClient({ source: "usda", schema: Food, bodyLimit: 256 * 1024 }).pipe(Effect.provideService(HttpClient.HttpClient, http));
+const foods = yield* makeApiClient({ source: "usda", bodyLimit: 256 * 1024 }).pipe(Effect.provideService(HttpClient.HttpClient, http));
 ```
 
 The error reads "USDA refuses our key. Renew it or pay for it at USDA, then set USDA_API_KEY." The call itself fails as before. With `filterStatus`, wrap the client before you pass it on.

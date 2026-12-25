@@ -1,4 +1,5 @@
 import { Effect, Fiber } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { isAdmin, joined, notesApp, wrote } from "#test/notes/story.ts";
 
@@ -21,6 +22,17 @@ notesApp.it(
 			["bob discards the trip", () => alice.rereadsAfter(bob.discards("trip")), [...everybodys, ...trip]],
 			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...hers, "note 1", ...everybodys, ...trip]],
 		]);
+	},
+);
+
+notesApp.it(
+	"alice's notes are in the first thing that the server sends, so they wait for no word from her page",
+	[wrote("alice", "Buy milk")],
+	function* ({ alice }) {
+		yield* alice.acknowledgesNothing();
+		yield* alice.opens("my notes");
+
+		expect(yield* alice.sees("my notes")).toBe("Buy milk");
 	},
 );
 

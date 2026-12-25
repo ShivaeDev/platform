@@ -1,1 +1,1 @@
-import "@shivaedev/jobs/server/deadlineOf.ts";
+import "@shivaedev/jobs/server/isPermanent.ts";

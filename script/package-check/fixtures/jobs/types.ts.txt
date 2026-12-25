@@ -11,7 +11,7 @@ const Queue = defineQueue({
   name: "mail",
   queue: { policy: "standard", expireInSeconds: 60, retryLimit: 2 },
   schema: Schema.Struct({ id: Schema.NumberFromString }),
-  worker: { batchSize: 2, localConcurrency: 5 },
+  worker: { localConcurrency: 5 },
 })
 // @ts-expect-error Durable payloads must be object schemas.
 defineQueue({ name: "primitive", schema: Schema.String })

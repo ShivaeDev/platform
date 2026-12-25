@@ -7,11 +7,11 @@ description: "Use this skill before you write or reshape a package's AGENTS.md, 
 
 A README is a page that a person reads to get something done with the package. Good ones to copy from: [webhooks](../../../packages/webhooks/README.md) for a small package, [native](../../../packages/native/README.md) for a large one with pages in `docs/`.
 
-| File                        | Reader                         | Holds                                                                                                      |
-| --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `packages/<name>/README.md` | Somebody who uses the package  | What they want to do, in the order in which they meet it                                                   |
-| `packages/<name>/docs/*.md` | The few who need one long part | One subject each, such as a release or a wire format. `docs` stands in `files` of the `package.json`.      |
-| `packages/<name>/AGENTS.md` | Somebody who changes it        | About a screen: what it is for, and what wins when two goals conflict. `CLAUDE.md` beside it is a symlink. |
+| File                        | Reader                         | Holds                                                                                                                                                                  |
+| --------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/<name>/README.md` | Somebody who uses the package  | What they want to do, in the order in which they meet it                                                                                                               |
+| `packages/<name>/docs/*.md` | The few who need one long part | One subject each, such as a release or a wire format. `docs` stands in `files` of the `package.json`.                                                                  |
+| `packages/<name>/AGENTS.md` | Somebody who changes it        | About a screen: what it is for, and what wins when two goals conflict. It does not send the reader to the README or the root file. `CLAUDE.md` beside it is a symlink. |
 
 ## Before you write
 

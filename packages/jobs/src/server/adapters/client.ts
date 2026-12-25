@@ -22,16 +22,13 @@ export interface ClientQueueOptions extends Omit<QueueOptions, "policy"> {
 	readonly policy?: string;
 }
 
-export type JobTarget = string | string[] | { id: string; retryCount: number } | { id: string; retryCount: number }[];
 export interface ClientConnectionOptions {
 	readonly db?: ClientDatabase;
 }
 export interface ClientSendOptions extends EnqueueOptions, ClientConnectionOptions {}
 export interface PgBossClient {
-	readonly complete: (name: string, id: JobTarget, data?: object | null, options?: ClientConnectionOptions) => Promise<object>;
 	readonly createQueue: (name: string, options?: ClientQueueOptions) => Promise<void>;
 	readonly deleteQueue: (name: string) => Promise<void>;
-	readonly fail: (name: string, id: JobTarget, data?: object | null, options?: ClientConnectionOptions) => Promise<object>;
 	readonly findJobs: (name: string, options?: JobReadOptions) => Promise<readonly Job<unknown>[]>;
 	readonly getDb: () => ClientDatabase;
 	readonly getQueue: (name: string) => Promise<ClientQueueOptions | null>;
@@ -57,6 +54,7 @@ export interface PgBossClient {
 	readonly work: (
 		name: string,
 		options: WorkerOptions & {
+			readonly batchSize: 1;
 			readonly burstWhenBatchFull: boolean;
 			readonly includeMetadata: boolean;
 			readonly notifyPollingIntervalSeconds: number;
