@@ -13,8 +13,6 @@ import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
 
-class Missing extends Schema.TaggedError<Missing>()("Missing", { id: Schema.Number }) {}
-
 export const ReadPage = contract("page", {
 	commands: [command("write", { invalidates: () => [], payload: { id: Schema.Number, title: Schema.String }, success: Schema.String })],
 	queries: [
@@ -22,7 +20,6 @@ export const ReadPage = contract("page", {
 			payload: { id: Schema.Number },
 			readPolicy: () => Effect.succeed(true),
 			reads: ({ id }) => [{ _tag: "Item", collection: "pages", id }],
-			rejections: { Missing },
 			success: Schema.String,
 		}),
 		query("second", {
@@ -34,10 +31,8 @@ export const ReadPage = contract("page", {
 	],
 });
 
-const decodePage = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.Number }));
-
 export const readPageHost = Effect.gen(function* () {
-	const titles = new Map([[1, "First page"]]);
+	let firstTitle = "First page";
 	const held = yield* Deferred.make<"hint" | "defect">();
 	let readGate: Deferred.Deferred<void> | undefined;
 	const reading = yield* Queue.unbounded<void>();
@@ -53,13 +48,12 @@ export const readPageHost = Effect.gen(function* () {
 	}
 	const opened = yield* PubSub.unbounded<number>();
 	const changes = yield* PubSub.unbounded<LiveHint>();
-	const get = Effect.fnUntraced(function* ({ id }: { readonly id: number }) {
+	const get = Effect.fnUntraced(function* () {
 		if (readGate !== undefined) {
 			yield* Queue.offer(reading, undefined);
 			yield* Deferred.await(readGate);
 		}
-		const title = titles.get(id);
-		return title === undefined ? yield* new Missing({ id }) : title;
+		return firstTitle;
 	});
 	function second() {
 		return Effect.succeed("Second page");
@@ -69,7 +63,7 @@ export const readPageHost = Effect.gen(function* () {
 		"page.second": second,
 		"page.write": ({ id, title }) =>
 			Effect.gen(function* () {
-				titles.set(id, title);
+				firstTitle = title;
 				yield* PubSub.publish(changes, { _tag: "Changed", keys: [{ _tag: "Item", collection: "pages", id }] });
 				return title;
 			}),
@@ -93,7 +87,7 @@ export const readPageHost = Effect.gen(function* () {
 						return Stream.die(new Error("Live page stream failed"));
 					}
 					const subscription = yield* querySubscription(options.rpc, queries, yield* CurrentViewer);
-					const compare = compareQueries(subscription, ({ payload, query: { name } }) => (name === "get" ? get(decodePage(payload)) : second()));
+					const compare = compareQueries(subscription, ({ query: { name } }) => (name === "get" ? get() : second()));
 					return Stream.concat(Stream.succeed({ _tag: "Resync" } as const), related).pipe(
 						Stream.mapEffect((hint) => compare(hint)),
 						Stream.flatMap(Stream.fromIterable),
@@ -118,7 +112,6 @@ export const readPageHost = Effect.gen(function* () {
 		opened,
 		reading,
 		releaseRead,
-		retitle: (title: string) => titles.set(1, title),
 		url: `http://127.0.0.1:${server.address.port}/rpc`,
 	};
 });

@@ -29,14 +29,6 @@ export const Queues = query("queues", {
 	},
 });
 
-export const Counts = query("counts", {
-	payload: { queue: Schema.String },
-	reads: ({ queue }) => [jobsKeys.counts.item(queue)],
-	*run({ queue }) {
-		return yield* (yield* RegisteredQueues).counts(queue);
-	},
-});
-
 export const Failed = query("failed", {
 	payload: { ...PageFields, queue: Schema.String },
 	reads: ({ queue }) => [jobsKeys.failed.item(queue)],

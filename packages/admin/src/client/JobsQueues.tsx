@@ -16,15 +16,14 @@ interface JobsQueuesProps {
 	readonly queues: readonly RegisteredQueue[];
 }
 
-const NO_FAILURES = { deadLetteredCount: 0, failedCount: 0 };
-function failuresOf(health: JobsQueuesProps["health"], queue: string) {
-	return Option.getOrUndefined(health.data)?.jobs.find(({ name }) => name === queue) ?? NO_FAILURES;
+function healthOf(health: JobsQueuesProps["health"], queue: string) {
+	return Option.getOrUndefined(health.data)?.jobs.find(({ name }) => name === queue);
 }
 
 // The page stays on the queue it opened on, also when a retry leaves that one without a failure.
 export function JobsQueues({ asked, health, queues }: JobsQueuesProps) {
 	const [selected, setSelected] = useState(
-		() => (queues.find((queue) => queue.name === asked) ?? queues.find((queue) => failedJobs(failuresOf(health, queue.name)) > 0))?.name,
+		() => (queues.find((queue) => queue.name === asked) ?? queues.find((queue) => failedJobs(healthOf(health, queue.name)) > 0))?.name,
 	);
 	const shown = queues.find((queue) => queue.name === selected) ?? queues[0];
 	if (shown === undefined) {
@@ -37,7 +36,7 @@ export function JobsQueues({ asked, health, queues }: JobsQueuesProps) {
 				<QueueChoice health={health} onChoose={setSelected} queue={name} queues={queues} />
 				<RunScheduleControl key={`run-${name}`} queue={shown} />
 			</div>
-			<JobsQueueView failures={failuresOf(health, name)} key={name} queue={name} subject={subject} />
+			<JobsQueueView health={healthOf(health, name)} key={name} queue={name} subject={subject} />
 		</div>
 	);
 }
@@ -56,7 +55,7 @@ function QueueChoice({
 			</label>
 			<AdminSelect id={choiceId} onChange={(event) => onChoose(event.target.value)} value={queue}>
 				{queues.map(({ name }) => (
-					<QueueOption failed={failedJobs(failuresOf(health, name))} key={name} name={name} />
+					<QueueOption failed={failedJobs(healthOf(health, name))} key={name} name={name} />
 				))}
 			</AdminSelect>
 		</div>

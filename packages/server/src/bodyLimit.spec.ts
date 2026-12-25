@@ -2,7 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { echoRpc, largestAcceptedMessage, message, oversizedBatch } from "#test/app-host/body.ts";
 import { socketBody } from "#test/app-host/socketBody.ts";
-import { configuration, environment } from "#test/app-host/story.ts";
+import { configuration } from "#test/app-host/story.ts";
 
 const DEFAULT_LIMIT = 1024 * 1024;
 
@@ -24,8 +24,8 @@ socketBody.it(
 );
 
 socketBody.it(
-	"a socket message over the limit of the config, which goes before MAX_BODY_SIZE, closes the connection before any handler runs, and the host warns once with the limit and nothing of the message",
-	[echoRpc, configuration({ maxBodySize: 256 }), environment({ "MAX_BODY_SIZE": "1048576" })],
+	"a socket message over the app's own limit closes the connection before any handler runs, and the host warns once with the limit and nothing of the message",
+	[echoRpc, configuration({ maxBodySize: 256 })],
 	function* ({ handledCalls, openSocket, recordedWarnings, sendSocketMessage, socketAnswer }) {
 		yield* openSocket();
 		yield* sendSocketMessage(message("short note"));
@@ -43,7 +43,7 @@ socketBody.it(
 					{
 						annotations: { "rpc.maxBodySize": 256, "url.path": "/rpc" },
 						message:
-							"An RPC message exceeded the 256-byte body limit at /rpc, so the host closed the socket with code 1009. Raise maxBodySize or MAX_BODY_SIZE if the application sends larger messages.",
+							"An RPC message exceeded the 256-byte body limit at /rpc, so the host closed the socket with code 1009. Raise maxBodySize if the application sends larger messages.",
 					},
 				],
 			],

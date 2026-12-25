@@ -8,7 +8,7 @@ function fixture(name: string) {
 
 export const STORIES = fixture("failingStories");
 
-export const RESTARTED_STORIES = fixture("restartedStories");
+export const REFUSED_TRAIT_STORIES = fixture("refusedTraitStories");
 
 export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 

@@ -4,17 +4,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { schemaKit } from "#test/schema/kit.ts";
-import {
-	announcedChanges,
-	enqueuedBy,
-	installed,
-	installedByPgBoss,
-	ran,
-	rolledBackTo,
-	snapshotHeld,
-	stopped,
-	upgradedTo,
-} from "#test/schema/traits.ts";
+import { enqueuedBy, installed, installedByPgBoss, ran, rolledBackTo, snapshotHeld, stopped, upgradedTo } from "#test/schema/traits.ts";
 import { worker } from "#test/workers.ts";
 
 const Orders = defineQueue({ name: "orders", schema: Schema.Struct({ id: Schema.Number }) });
@@ -96,34 +86,6 @@ schemaKit.it(
 		yield* enqueue("old release", Orders, { id: 43 }, { as: "order 43" });
 		yield* untilJob("order 43", "completed");
 		expect(yield* attempts(Orders)).toStrictEqual(["order 42", "order 43"]);
-	},
-);
-
-schemaKit.it(
-	"an app that runs while the next release migrates keeps working, and the database stops announcing every job change but keeps the trigger that the older release looks for",
-	[installed(), ran("old release", [worker(Orders, "succeeds")], {}), announcedChanges("pgboss")],
-	function* ({ announcements, answered, checkSchema, enqueue, migrateSchema, untilJob }) {
-		expect(yield* announcements("pgboss")).toStrictEqual([
-			{ enabled: true, table: "job" },
-			{ enabled: true, table: "job_common" },
-		]);
-
-		yield* migrateSchema();
-		yield* checkSchema();
-		yield* outcomes([
-			["check", () => answered(), "done"],
-			[
-				"announcements",
-				() => announcements("pgboss"),
-				[
-					{ enabled: false, table: "job" },
-					{ enabled: false, table: "job_common" },
-				],
-			],
-		]);
-
-		yield* enqueue("old release", Orders, { id: 42 }, { as: "order 42" });
-		yield* untilJob("order 42", "completed");
 	},
 );
 

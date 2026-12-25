@@ -86,7 +86,6 @@ function namesKit(name: string, column: string, options: object) {
 }
 
 export const snakeCaseNames = namesKit("snake_case SQL names", "created_at", clientOptions({}));
-export const preservedNames = namesKit("preserved SQL names", "createdAt", clientOptions({}, { snakeCase: false }));
 export const customNames = namesKit(
 	"custom SQL names",
 	"createdAt",

@@ -130,7 +130,7 @@ export const jobsStory = storyKit({
 				const rpc = yield* browserOf(engine, name).rpc(JobsPage.contract);
 				return yield* answered(Effect.map(rpc["admin.jobs.queues"](), (queues) => queues.length));
 			}, Effect.scoped),
-			refreshes: (section: "Jobs health" | "Queue counts" | "Job detail" | "Job list") => {
+			refreshes: (section: "Jobs health" | "Job detail" | "Job list") => {
 				const { driver } = pageOf(engine);
 				const target = section === "Job list" ? '[role="tabpanel"]' : `section[aria-label="${section}"]`;
 				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());

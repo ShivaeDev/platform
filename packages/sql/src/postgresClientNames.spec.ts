@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { customNames, nativeSnakeCaseJson, preservedNames, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
+import { customNames, nativeSnakeCaseJson, snakeCaseJson, snakeCaseNames } from "#test/clientNameKits.ts";
 
 const noon = new Date("2026-10-01T12:00:00.000Z");
 const later = new Date("2026-10-01T13:00:00.000Z");
@@ -21,13 +21,11 @@ snakeCaseNames.it(
 	},
 );
 
-for (const kit of [customNames, preservedNames]) {
-	kit.it("an application's own name rules win over snake_case", [], function* ({ insertRow, rawCreatedAtWithRowId }) {
-		yield* insertRow(noon);
+customNames.it("an application's own name rules win over snake_case", [], function* ({ insertRow, rawCreatedAtWithRowId }) {
+	yield* insertRow(noon);
 
-		yield* outcomes([["the column keeps its name", () => rawCreatedAtWithRowId(), [{ createdAt: noon, "row_id": 1 }]]]);
-	});
-}
+	yield* outcomes([["the column keeps its name", () => rawCreatedAtWithRowId(), [{ createdAt: noon, "row_id": 1 }]]]);
+});
 
 const cooked = { "item:cooked_fish": 1, "raw_fish": 2 };
 

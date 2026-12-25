@@ -10,7 +10,8 @@ export const sensitiveDiagnostics = host.trait(
 	"configured",
 	"a failed route writes a cookie and a URL with a code into every part of its span and an address with an id on its link, and the service's resource attributes hold a token",
 	(state) => {
-		state.env.OTEL_RESOURCE_ATTRIBUTES = "service.name=resource-name,api.token=hidden-resource-token";
+		state.env.OTEL_RESOURCE_ATTRIBUTES = "api.token=hidden-resource-token";
+		state.env.OTEL_SERVICE_NAME = "resource-name";
 		state.routes = HttpRouter.add(
 			"GET",
 			"/diagnostics",

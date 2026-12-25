@@ -1,6 +1,5 @@
 import { Deferred, Effect, SubscriptionRef } from "effect";
 import { useState } from "react";
-import { ActivityPageView } from "#test/activityPageView.ts";
 import type { createSettlingApp } from "#test/createSettlingApp.ts";
 
 type App = Effect.Success<ReturnType<typeof createSettlingApp>>;
@@ -31,7 +30,6 @@ export function SettlingApp({ app }: { readonly app: App }) {
 	}
 	return (
 		<>
-			<ActivityPageView client={app.client} />
 			<button onClick={handlePreview} type="button">
 				Prepare preview
 			</button>

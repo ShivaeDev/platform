@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Option, type Schema } from "effect";
 import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
-import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob, QueueCounts } from "@shivaedev/jobs/server/health.ts";
+import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob } from "@shivaedev/jobs/server/health.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { Job } from "@shivaedev/jobs/server/job.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
@@ -21,7 +21,6 @@ export class RegisteredQueues extends Context.Service<
 	RegisteredQueues,
 	{
 		readonly activeJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<ActiveJob>, Listing>;
-		readonly counts: (queue: string) => Effect.Effect<QueueCounts, Read>;
 		readonly deadLetteredJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<DeadLetteredJob<Option.Option<unknown>>>, Listing>;
 		readonly failedJobs: (queue: string, options: JobPageOptions) => Effect.Effect<JobPage<ListedJob<Option.Option<unknown>>>, Listing>;
 		readonly getJob: (queue: string, id: string) => Effect.Effect<Option.Option<Job<Option.Option<unknown>>>, Read | JobsPayloadInvalid>;
@@ -50,7 +49,6 @@ export class RegisteredQueues extends Context.Service<
 			}
 			return RegisteredQueues.of({
 				activeJobs: (queue, options) => read(queue, (definition) => inspection.activeJobs(definition, options)),
-				counts: (queue) => read(queue, inspection.counts),
 				deadLetteredJobs: (queue, options) =>
 					read(queue, (definition) => Effect.flatMap(inspection.deadLetteredJobs(definition, options), decodeJobs(definition))),
 				failedJobs: (queue, options) =>

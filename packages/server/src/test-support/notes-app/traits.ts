@@ -117,8 +117,8 @@ export const servesOldApiOnly = notesApp.trait("configured", "the app serves its
 });
 
 export function bodyLimit(bytes: number) {
-	return notesApp.trait("configured", `the app takes bodies of ${bytes} bytes at most`, ({ env }) => {
-		env.MAX_BODY_SIZE = String(bytes);
+	return notesApp.trait("configured", `the app takes bodies of ${bytes} bytes at most`, (app) => {
+		app.site = { ...app.site, maxBodySize: bytes };
 	});
 }
 

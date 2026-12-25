@@ -1,11 +1,24 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-JsxAttribute(name=$attribute, initializer=JsxAttributeInitializerClause(value=JsxExpressionAttributeValue(expression=$handler))) where {
+JsxAttribute(name=$attribute, initializer=JsxAttributeInitializerClause(value=JsxExpressionAttributeValue(expression=$handler) as $passed)) where {
 	$attribute <: r"on[A-Z][A-Za-z0-9]*",
 	$handler <: JsIdentifierExpression(),
 	! $handler <: r"handle[A-Z][A-Za-z0-9]*",
 	! $handler <: r"on[A-Z][A-Za-z0-9]*",
 	! $handler <: r"set[A-Z][A-Za-z0-9]*",
-	register_diagnostic(span=$handler, message="A function passed to an onX prop is named handleX, such as onClick={handleClick}, or is an onX prop forwarded as it is, or a state setter passed as it is, such as onChange={setValue}.")
+	$handler <: within JsFunctionBody() as $body where {
+		$body <: contains or {
+			JsFunctionDeclaration(id=$handler),
+			`const $handler = $value` where {
+				$value <: or {
+					JsArrowFunctionExpression(),
+					JsFunctionExpression(),
+					`useCallback($_)`,
+					`useCallback($_, $_)`
+				}
+			}
+		}
+	},
+	register_diagnostic(span=$passed, message="A function that the component writes for an onX prop is named handleX, such as onClick={handleClick}. A function from a hook, a store, an import or a prop is passed under its own name: do not rename or wrap it.")
 }
