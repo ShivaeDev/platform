@@ -81,6 +81,8 @@ Every failure is an `ApiClientError` with the `source` and a `reason`:
 | `decode`         | The answer does not fit `schema`.                                                                                                                                            |
 | `circuit-open`   | The circuit breaker let nothing through.                                                                                                                                     |
 
+An operation of `@shivaedev/contract` lets it fail. For `timeout`, `transport`, `circuit-open` and the statuses 429 and 5xx the person reads your app's text for an outage, and a query asks again by itself. Any other failure is an unexpected error, which your [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) lists. Nothing that the API answered reaches the browser. Catch `ApiClientError` only where your app does something else then, such as showing an older value.
+
 To act on the explanation, such as a revoked grant, give the client an `errorSchema`. `errorBody` then has the decoded explanation, or is missing when it does not fit:
 
 ```ts

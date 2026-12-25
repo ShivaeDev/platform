@@ -13,6 +13,7 @@ import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
+import { Forecast } from "#test/notes-app/forecast.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
 import { Coaching } from "#test/notes-app/journal.ts";
 import { Published } from "#test/notes-app/published.ts";
@@ -24,6 +25,7 @@ export type Door = "post" | "socket" | "phone";
 
 const contracts = {
 	coaching: Coaching,
+	forecast: Forecast,
 	notes: Notes,
 	published: Published,
 	statistics: Statistics,

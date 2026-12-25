@@ -5,7 +5,8 @@ import type * as Atom from "effect/reactivity/Atom";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import type { Page } from "#test/notes-app/page.ts";
 
-export type Question = "diary" | "every note" | "journal" | "notes" | "published notes" | "statistics" | "theme" | "unguarded notes" | "visit";
+export type Question =
+	"diary" | "every note" | "forecast" | "journal" | "notes" | "published notes" | "statistics" | "theme" | "unguarded notes" | "visit";
 
 export interface Asked {
 	readonly of: string;
@@ -19,6 +20,8 @@ export function ask(page: Page, question: Question, asked: Asked): Effect.Effect
 			return page.call((client) => client("coaching.diary", undefined, options));
 		case "every note":
 			return page.call((client) => client("notes.all", undefined, options));
+		case "forecast":
+			return page.call((client) => client("forecast.today", undefined, options));
 		case "journal":
 			return page.call((client) => client("coaching.note", undefined, options));
 		case "notes":
@@ -43,6 +46,8 @@ export function live({ api }: Page, question: Question, { of, subject }: Asked):
 			return api.coaching.diary.query(undefined, options);
 		case "every note":
 			return api.notes.all.query(undefined, options);
+		case "forecast":
+			return api.forecast.today.query(undefined, options);
 		case "journal":
 			return api.coaching.note.query(undefined, options);
 		case "notes":

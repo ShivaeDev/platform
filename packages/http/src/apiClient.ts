@@ -18,7 +18,18 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 	retryAfter: Schema.optionalKey(Schema.DateTimeUtc),
 	source: Schema.String,
 	status: Schema.optionalKey(Schema.Number),
-}) {}
+}) {
+	// The host answers a retryable failure as an outage and any other as an unexpected error, so what the API said stays on the server.
+	get isRetryable(): boolean {
+		const { reason, status = 0 } = this;
+		return ["timeout", "transport", "circuit-open"].includes(reason) || status === 429 || status >= 500;
+	}
+	override get message(): string {
+		const { bodyExcerpt, reason, source, status } = this;
+		const failed = `${source} failed with ${status === undefined ? reason : `HTTP ${status}`}`;
+		return bodyExcerpt === undefined ? failed : `${failed}: ${bodyExcerpt}`;
+	}
+}
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 

@@ -9,17 +9,23 @@ import type { NotesApp } from "#test/notes-app/story.ts";
 
 type Headers = Readonly<Record<string, string>>;
 
-const THEME = `${JSON.stringify({ _tag: "Request", headers: [], id: "1", payload: {}, tag: "theme.current" })}\n`;
+function requestOf(tag: string, payload: object | null) {
+	return `${JSON.stringify({ _tag: "Request", headers: [], id: "1", payload, tag })}\n`;
+}
 
 // fetch cannot send another Host, so the call goes through node:http as a browser or a proxy would send it.
-function posted({ url }: HostState, headers: Headers) {
-	return Effect.callback<string>((resume) => {
+function posted({ url }: HostState, headers: Headers, call: string) {
+	return Effect.callback<{ readonly body: string; readonly status: number | undefined }>((resume) => {
 		const outgoing = request(`${url}/rpc`, { headers: { "content-type": "application/ndjson", ...headers }, method: "POST" }, (response) => {
-			response.resume();
-			resume(Effect.succeed(response.statusCode === 200 ? "answered" : `refused with ${response.statusCode}`));
+			let body = "";
+			response.setEncoding("utf8");
+			response.on("data", (part: string) => {
+				body += part;
+			});
+			response.on("end", () => resume(Effect.succeed({ body, status: response.statusCode })));
 		});
 		outgoing.on("error", (error) => resume(Effect.die(error)));
-		outgoing.end(THEME);
+		outgoing.end(call);
 	});
 }
 
@@ -39,7 +45,14 @@ export function doorVerbs(app: NotesApp, tell: (line: string) => void) {
 	return {
 		posts: (device: string, headers: Headers) => {
 			tell(`${device}'s browser posts a call with ${JSON.stringify(headers)}`);
-			return posted(app.first, { cookie: `session=${encodeURIComponent(device)}`, ...headers });
+			return Effect.map(
+				posted(app.first, { cookie: `session=${encodeURIComponent(device)}`, ...headers }, requestOf("theme.current", {})),
+				({ status }) => (status === 200 ? "answered" : `refused with ${status}`),
+			);
+		},
+		sentFor: (device: string, operation: string) => {
+			tell(`${device}'s browser asks for ${operation}`);
+			return Effect.map(posted(app.first, { cookie: `session=${encodeURIComponent(device)}` }, requestOf(operation, null)), ({ body }) => body);
 		},
 		startsWith: (env: Readonly<Record<string, string>>) => {
 			tell(`a second host starts with ${JSON.stringify(env)}`);

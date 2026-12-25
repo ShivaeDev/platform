@@ -11,6 +11,7 @@ import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
 import { ownSignIn, Roles } from "#test/notes-app/access.ts";
 import { Api, Visits } from "#test/notes-app/contracts.ts";
+import type { forecastModule } from "#test/notes-app/forecast.ts";
 import { handlers, visits } from "#test/notes-app/handlers.ts";
 import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
@@ -84,14 +85,15 @@ type Queues = Pick<AppModule, "queues">;
 
 export interface Modules {
 	coaching: typeof coachingModule | typeof coachingWithoutRule;
+	forecast: ReturnType<typeof forecastModule>;
 	published: (typeof publishedModule & Queues) | typeof publishedByFake | typeof publishedByHand;
 	statistics: typeof statisticsModule & Queues;
 }
 
-export function notesDescription({ coaching, published, statistics }: Modules, ledger: string[], release: Release = {}) {
+export function notesDescription({ coaching, forecast, published, statistics }: Modules, ledger: string[], release: Release = {}) {
 	return {
 		database: {},
-		modules: appModules([notesModule(ledger), coaching, published, statistics, release], { wording: APP_WORDS }),
+		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, release], { wording: APP_WORDS }),
 	} satisfies AppDescription;
 }
 

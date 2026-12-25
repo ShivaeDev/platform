@@ -17,20 +17,26 @@ class SourceFault extends Error {
 	override readonly [ErrorReporter.severity] = "Info";
 }
 
+boundaryEngine.it("a declared rejection keeps its identity and is not logged", [], function* ({ answer, fault, loggedLines }) {
+	const conflict = new Conflict({ field: "name", message: "Name is taken" });
+
+	yield* fault("failure", conflict);
+
+	yield* outcomes([
+		["the same rejection", () => Effect.map(answer(), (rejection) => rejection === conflict), true],
+		["log lines", () => loggedLines(), []],
+	]);
+});
+
 boundaryEngine.it(
-	"a declared rejection keeps its identity, an outage the operation declares itself too, and neither is logged",
-	[],
-	function* ({ answer, fault, loggedLines }) {
-		const conflict = new Conflict({ field: "name", message: "Name is taken" });
-		const maintenance = new ServiceUnavailable({ message: "Notes are read-only during maintenance" });
+	"an outage that the operation raises itself tells the person the application's text and the operator what was away",
+	[worded({ unavailable: "Notes are offline" })],
+	function* ({ fault, loggedLines, wireAnswer }) {
+		yield* fault("failure", new ServiceUnavailable({ message: "The catalog at 10.0.0.4 is away" }));
 
-		yield* fault("failure", conflict);
-		expect(yield* answer()).toBe(conflict);
-
-		yield* fault("failure", maintenance);
 		yield* outcomes([
-			["the declared outage itself", () => Effect.map(answer(), (outage) => outage === maintenance), true],
-			["log lines", () => loggedLines(), []],
+			["the person", () => wireAnswer(), { _tag: "ServiceUnavailable", message: "Notes are offline" }],
+			["the operator", () => loggedLines(), [expect.stringMatching(/The catalog at 10\.0\.0\.4 is away[\s\S]*RPC infrastructure failure/u)]],
 		]);
 	},
 );

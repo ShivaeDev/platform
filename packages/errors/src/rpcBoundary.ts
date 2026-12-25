@@ -3,7 +3,7 @@ import { BoundaryWording, UNAVAILABLE_WORDING, UNEXPECTED_WORDING } from "#Bound
 import { isRetryable } from "#infrastructure.ts";
 import { redactDiagnosticCause } from "#redactCause.ts";
 import { isSensitiveKey, redactText } from "#sensitive.ts";
-import { InternalServerError, ServiceUnavailable } from "#taxonomy.ts";
+import { AuthUnavailable, InternalServerError, isAuthUnavailable, isServiceUnavailable, ServiceUnavailable } from "#taxonomy.ts";
 
 class ReportableError extends Error {
 	override readonly [ErrorReporter.severity] = "Error";
@@ -42,12 +42,19 @@ function reportUnexpected(cause: Cause.Cause<unknown>): Effect.Effect<void> {
 		),
 	);
 }
+// A live view asks through handlers that have a boundary of their own, so an outage can meet a second one after it was worded and logged.
+const answered = new WeakSet<object>();
+function isOutage(failure: unknown) {
+	return (isServiceUnavailable(failure) || isAuthUnavailable(failure)) && !answered.has(failure);
+}
 function infrastructureAnswer(failure: unknown, unavailable: string) {
-	if (!isRetryable(failure)) {
+	if (!(isRetryable(failure) || isOutage(failure))) {
 		return undefined;
 	}
-	const answer = new ServiceUnavailable({ message: unavailable });
+	const Answer = isAuthUnavailable(failure) ? AuthUnavailable : ServiceUnavailable;
+	const answer = new Answer({ message: unavailable });
 	Object.defineProperty(answer, "cause", { configurable: true, enumerable: false, value: failure });
+	answered.add(answer);
 	return answer;
 }
 function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown) => value is E, unavailable: string) {
@@ -61,7 +68,7 @@ function declaredCause<E>(cause: Cause.Cause<unknown>, declared: (value: unknown
 		if (!Cause.isFailReason(reason)) {
 			return undefined;
 		}
-		const rejection = declared(reason.error) ? undefined : infrastructureAnswer(reason.error, unavailable);
+		const rejection = declared(reason.error) && !isOutage(reason.error) ? undefined : infrastructureAnswer(reason.error, unavailable);
 		const answer = rejection ?? reason.error;
 		if (!declared(answer)) {
 			return undefined;
