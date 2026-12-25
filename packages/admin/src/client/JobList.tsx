@@ -27,7 +27,7 @@ export function JobList({ queue, kind, subject }: QueueJobs & { readonly kind: J
 	}
 	return (
 		<div className="space-y-6">
-			<JobsQueryPanel state={state} title={kind === "failed" ? "Failed" : "Dead-lettered"}>
+			<JobsQueryPanel state={state} title={kind === "failed" ? "Failed" : "Kept copies"}>
 				{(page) => (
 					<>
 						<JobTable jobs={page.jobs} kind={kind} select={(job) => select(job.id)} subject={subject} />
@@ -57,9 +57,9 @@ function SelectedJob({
 		return null;
 	}
 	return (
-		<section aria-label="Dead-letter detail">
-			<h2 className="mb-4 text-lg font-semibold">Dead-letter detail</h2>
-			<JobRecord job={job.value} />
+		<section aria-label="Copy detail">
+			<h2 className="mb-4 text-lg font-semibold">Copy detail</h2>
+			<JobRecord job={job.value} key={job.value.id} />
 		</section>
 	);
 }

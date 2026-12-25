@@ -42,7 +42,7 @@ export function JobsQueueView({ failures, ...jobs }: QueueJobs & { readonly fail
 				{(
 					[
 						["failed", "Failed"],
-						["deadLettered", "Dead-lettered"],
+						["deadLettered", "Kept copies"],
 						["running", "Running"],
 					] as const
 				).map(([value, tabLabel]) => (

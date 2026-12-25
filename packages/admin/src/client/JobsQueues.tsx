@@ -64,5 +64,6 @@ function QueueChoice({
 }
 
 function QueueOption({ failed, name }: { readonly failed: number; readonly name: string }) {
-	return <option value={name}>{failed === 0 ? queueTitle(name) : `${queueTitle(name)} (${failed} failed)`}</option>;
+	const failures = failed === 0 ? "" : ` (${failed} failed)`;
+	return <option value={name}>{`${queueTitle(name)}${failures}`}</option>;
 }
