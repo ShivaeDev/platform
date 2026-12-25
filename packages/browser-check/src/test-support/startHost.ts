@@ -8,7 +8,6 @@ export interface SignIn {
 }
 
 export const startHost = Effect.gen(function* () {
-	const visits: string[] = [];
 	const signIns: SignIn[] = [];
 	const notes = { heading: "Notes" };
 	const server = createServer(async (request, response) => {
@@ -21,7 +20,6 @@ export const startHost = Effect.gen(function* () {
 			response.end();
 			return;
 		}
-		visits.push(request.url ?? "");
 		if (request.url === "/missing") {
 			response.writeHead(404);
 			response.end("Missing page");
@@ -31,7 +29,7 @@ export const startHost = Effect.gen(function* () {
 		response.end(pageContent(request, notes.heading));
 	});
 	const url = yield* loopbackServer(server);
-	return { notes, signIns, url, visits };
+	return { notes, signIns, url };
 });
 
 function pageContent(request: IncomingMessage, heading: string) {

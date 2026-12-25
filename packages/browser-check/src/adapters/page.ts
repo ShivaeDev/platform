@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { Page } from "playwright";
 import { attempt } from "#adapters/attempt.ts";
+import { BrowserCheckError } from "#BrowserCheckError.ts";
 import type { BrowserPage } from "#BrowserPage.ts";
 
 const PATIENCE = { timeout: 5000 };
@@ -45,14 +46,17 @@ export function pageAdapter(page: Page): BrowserPage {
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
 	return {
-		checkText: (text) => attempt(() => page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor({ state: "visible" })),
+		checkText: (text) =>
+			attempt(() => page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor({ state: "visible" })).pipe(
+				Effect.mapError(() => new BrowserCheckError({ message: `Page ${page.url()} does not show the text ${JSON.stringify(text)}.` })),
+			),
 		scrollToEnd: attempt(() =>
 			page.evaluate(() => {
 				window.scrollTo({ behavior: "instant", top: document.documentElement.scrollHeight });
 				return window.scrollY > 0;
 			}),
 		),
-		uncaughtErrors: Effect.sync(() => [...uncaught]),
+		uncaughtErrors: Effect.sync(() => uncaught.splice(0)),
 		visit: (url) =>
 			attempt(async () => {
 				const response = await page.goto(url);
