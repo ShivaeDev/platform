@@ -106,6 +106,17 @@ export function WriteEntry() {
 
    For photos that nobody but their owner sees, write `photoRoutes(() => Effect.succeed(false))`.
 
+   A visitor who is not signed in sees none of them. If your app has public pages, say beside the rule which photos are for everybody:
+
+   ```ts
+   export const diaryPhotos = photoRoutes(maySee, {
+   	forEverybody: Effect.fnUntraced(function* ({ id }) {
+   		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id where photo_id = ${id} and published`;
+   		return entries.length > 0;
+   	}),
+   });
+   ```
+
 3. **Add the module** to your app's description: `modules: appModules([...modules, photos()])`, with `photos` from `@shivaedev/photos/server/photos.ts`. Your worker then removes the photos that no entry has any more.
 
 ## Save an entry with its photos

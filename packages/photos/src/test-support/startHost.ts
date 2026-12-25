@@ -24,7 +24,8 @@ const diaryTables = Effect.gen(function* () {
 	yield* sql`create table entries (
 		title text primary key,
 		writer text not null references "user" (id) on delete cascade,
-		shown_to text references "user" (id) on delete set null
+		shown_to text references "user" (id) on delete set null,
+		published boolean not null
 	)`;
 	yield* sql`create table entry_photos (
 		title text not null references entries (title) on delete cascade,
@@ -32,13 +33,24 @@ const diaryTables = Effect.gen(function* () {
 	)`;
 });
 
+// Everybody who is signed in sees every photo of an entry.
+const membersPhotos = photoRoutes(() => Effect.succeed(true));
+
+const Shown = Schema.Struct({ title: Schema.String });
+
 const shownPhotos = photoRoutes(
 	Effect.fnUntraced(function* ({ id }) {
 		const reader = yield* SessionUser;
-		const shown = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from entry_photos join entries using (title)
+		const shown = yield* readSql(Shown)`select title from entry_photos join entries using (title)
 			where photo_id = ${id} and shown_to = ${reader.id}`;
 		return shown.length > 0;
 	}),
+	{
+		forEverybody: Effect.fnUntraced(function* ({ id }) {
+			const published = yield* readSql(Shown)`select title from entry_photos join entries using (title) where photo_id = ${id} and published`;
+			return published.length > 0;
+		}),
+	},
 );
 
 const app = {
@@ -62,9 +74,9 @@ const app = {
 	]),
 };
 
-export const startHost = Effect.fnUntraced(function* () {
+export const startHost = Effect.fnUntraced(function* (visitors: boolean) {
 	const web = Effect.map(betterAuthMount(appAuth), ({ routes, sessions }) => ({
-		routes: Layer.mergeAll(routes, shownPhotos, documents),
+		routes: Layer.mergeAll(routes, visitors ? shownPhotos : membersPhotos, documents),
 		sessions,
 	}));
 	return yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))), { auth: appAuth });

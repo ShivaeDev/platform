@@ -7,16 +7,23 @@ import { PHOTOS_PATH } from "#photosPath.ts";
 import { addPhoto } from "#server/addPhoto.ts";
 import { type MaySee, showPhoto } from "#server/showPhoto.ts";
 
-const asSessionUser = Effect.fnUntraced(function* <A, E, R>(operation: string, effect: Effect.Effect<A, E, R>) {
-	const { headers } = yield* HttpServerRequest.HttpServerRequest;
-	return yield* effect.pipe(withSessionUser(headers, operation));
-});
+interface PhotoRouteOptions<E, R> {
+	// Which photos a visitor sees too, such as those of a public page. Without it, none.
+	readonly forEverybody?: MaySee<E, R>;
+}
 
-export function photoRoutes<E, R>(maySee: MaySee<E, R>) {
+function nobody() {
+	return Effect.succeed(false);
+}
+
+export function photoRoutes<E, R, EOpen = never, ROpen = never>(
+	maySee: MaySee<E, R>,
+	{ forEverybody = nobody }: PhotoRouteOptions<EOpen, ROpen> = {},
+) {
 	const add = HttpRouter.add(
 		"POST",
 		PHOTOS_PATH,
-		asSessionUser(`POST ${PHOTOS_PATH}`, addPhoto()).pipe(
+		Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => addPhoto().pipe(withSessionUser(headers, `POST ${PHOTOS_PATH}`))).pipe(
 			Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
 			Effect.catchTag(["AuthUnavailable", "BadRequest", "Forbidden", "TooManyRequests", "Unauthorized"], (refused) =>
 				Effect.succeed(ProblemDetails.toResponse(problemDetails(refused))),
@@ -26,10 +33,8 @@ export function photoRoutes<E, R>(maySee: MaySee<E, R>) {
 	const show = HttpRouter.add(
 		"GET",
 		`${PHOTOS_PATH}/:id`,
-		asSessionUser(`GET ${PHOTOS_PATH}`, showPhoto(maySee)).pipe(
-			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound", "Unauthorized"], (refused) =>
-				Effect.succeed(ProblemDetails.toResponse(problemDetails(refused))),
-			),
+		showPhoto(maySee, forEverybody).pipe(
+			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(ProblemDetails.toResponse(problemDetails(refused)))),
 		),
 	);
 	return Layer.merge(add, show);

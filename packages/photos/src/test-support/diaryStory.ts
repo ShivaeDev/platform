@@ -21,8 +21,8 @@ import { openPage, type Page } from "#test/openPage.tsx";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { startHost } from "#test/startHost.ts";
 
-const diaryEngine = Effect.fnUntraced(function* () {
-	const host = yield* startHost();
+const diaryEngine = Effect.fnUntraced(function* (visitors: boolean) {
+	const host = yield* startHost(visitors);
 	const people = yield* Effect.all({
 		ada: host.signedIn("ada", { role: TEAM.ada }),
 		bob: host.signedIn("bob", { role: TEAM.bob }),
@@ -66,13 +66,18 @@ const sees = Effect.fnUntraced(function* ({ host, people }: Engine, person: Pers
 
 interface Entry {
 	readonly photos: readonly string[];
-	readonly shownTo?: Person;
+	readonly shownTo?: Person | "everybody";
 }
 
 const writes = Effect.fnUntraced(function* ({ people }: Engine, person: Person, title: string, { photos, shownTo }: Entry) {
 	const rpc = yield* people[person].rpc(Diary);
 	return yield* answered(
-		rpc["diary.write"]({ photoIds: photos, shownTo: shownTo === undefined ? null : people[shownTo].user.id, title }).pipe(Effect.as("saved")),
+		rpc["diary.write"]({
+			photoIds: photos,
+			published: shownTo === "everybody",
+			shownTo: shownTo === undefined || shownTo === "everybody" ? null : people[shownTo].user.id,
+			title,
+		}).pipe(Effect.as("saved")),
 	);
 }, Effect.scoped);
 
@@ -123,59 +128,64 @@ const entries = Effect.fnUntraced(function* (engine: Engine) {
 	return { pictures: list?.querySelectorAll("img").length, words: list?.textContent };
 });
 
-export const diaryStory = storyKit({
-	around: (effect) => withIsolatedDatabase(withControlledDate(effect)),
-	clock: DateTime.makeUnsafe("2026-10-14T12:00:00Z"),
-	create: diaryEngine,
-	inspect: () => ({ page: document.body.textContent }),
-	layer: postgresLayer,
-	name: "a diary with photos",
-	runIf: testDatabase,
-	stages: ["host"],
-	verbs: (engine, story) => ({
-		adds: (person: Person, photo: Uint8Array<ArrayBuffer>) => {
-			story.tell(`${person} adds a photo`);
-			return adds(engine, person, photo);
-		},
-		addsPhotos: (person: Person, photo: Uint8Array<ArrayBuffer>, count: number) => {
-			story.tell(`${person} adds ${count} photos`);
-			return addsPhotos(engine, person, photo, count);
-		},
-		chooses: (count: number) => chooses(engine, count),
-		connectionReturns: () =>
-			Effect.sync(() => {
-				engine.connection.lostAfter = Number.POSITIVE_INFINITY;
-			}),
-		copyOf: (person: Person) => copyOf(engine, person),
-		dayPasses: () => Effect.andThen(TestClock.adjust("25 hours"), sweep(engine)),
-		deletesAccount: (person: Person) => {
-			story.tell(`carol deletes the account of ${person}`);
-			return deletesAccount(engine, person);
-		},
-		entries: () => entries(engine),
-		guestAdds: (photo: Uint8Array<ArrayBuffer>) => {
-			story.tell("a visitor tries the app as a guest and adds a photo");
-			return guestAdds(engine, photo);
-		},
-		hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
-		loads: () => engine.connection.askedFor,
-		losesConnectionAfter: (photos: number) =>
-			Effect.sync(() => {
-				engine.connection.lostAfter = photos;
-			}),
-		opens: (person: Person) => opens(engine, person, story.tell),
-		presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
-		problem: () => pageOf(engine).text("[role=alert]"),
-		sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
-		storedPhotos: () => storedPhotos(engine),
-		tears: (person: Person, title: string) => tears(engine, person, title),
-		titles: (title: string) => pageOf(engine).enter({ label: "Title" }, title),
-		writes: (person: Person, title: string, entry: Entry) => {
-			story.tell(`${person} writes ${title}`);
-			return writes(engine, person, title, entry);
-		},
-	}),
-});
+function diary(name: string, visitors: boolean) {
+	return storyKit({
+		around: (effect) => withIsolatedDatabase(withControlledDate(effect)),
+		clock: DateTime.makeUnsafe("2026-10-14T12:00:00Z"),
+		create: () => diaryEngine(visitors),
+		inspect: () => ({ page: document.body.textContent }),
+		layer: postgresLayer,
+		name,
+		runIf: testDatabase,
+		stages: ["host"],
+		verbs: (engine, story) => ({
+			adds: (person: Person, photo: Uint8Array<ArrayBuffer>) => {
+				story.tell(`${person} adds a photo`);
+				return adds(engine, person, photo);
+			},
+			addsPhotos: (person: Person, photo: Uint8Array<ArrayBuffer>, count: number) => {
+				story.tell(`${person} adds ${count} photos`);
+				return addsPhotos(engine, person, photo, count);
+			},
+			chooses: (count: number) => chooses(engine, count),
+			connectionReturns: () =>
+				Effect.sync(() => {
+					engine.connection.lostAfter = Number.POSITIVE_INFINITY;
+				}),
+			copyOf: (person: Person) => copyOf(engine, person),
+			dayPasses: () => Effect.andThen(TestClock.adjust("25 hours"), sweep(engine)),
+			deletesAccount: (person: Person) => {
+				story.tell(`carol deletes the account of ${person}`);
+				return deletesAccount(engine, person);
+			},
+			entries: () => entries(engine),
+			guestAdds: (photo: Uint8Array<ArrayBuffer>) => {
+				story.tell("a visitor tries the app as a guest and adds a photo");
+				return guestAdds(engine, photo);
+			},
+			hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
+			loads: () => engine.connection.askedFor,
+			losesConnectionAfter: (photos: number) =>
+				Effect.sync(() => {
+					engine.connection.lostAfter = photos;
+				}),
+			opens: (person: Person) => opens(engine, person, story.tell),
+			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
+			problem: () => pageOf(engine).text("[role=alert]"),
+			sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
+			storedPhotos: () => storedPhotos(engine),
+			tears: (person: Person, title: string) => tears(engine, person, title),
+			titles: (title: string) => pageOf(engine).enter({ label: "Title" }, title),
+			writes: (person: Person, title: string, entry: Entry) => {
+				story.tell(`${person} writes ${title}`);
+				return writes(engine, person, title, entry);
+			},
+		}),
+	});
+}
+
+export const diaryStory = diary("a diary with photos", true);
+export const membersDiary = diary("a diary for members", false);
 
 function sweep({ host }: Engine) {
 	return Effect.andThen(host.jobs.trigger(RemoveUnusedPhotos), host.jobs.runUntilIdle());

@@ -12,15 +12,15 @@ import { PhotoRef } from "#PhotoRef.ts";
 import { keepPhotos } from "#server/keepPhotos.ts";
 import { StoredEntries } from "#test/StoredEntries.ts";
 
-// A diary whose entries the writer may show to one other person.
+// A diary whose entries the writer may show to one other person, or to everybody.
 const Write = command("write", {
-	payload: { photoIds: Schema.Array(PhotoId), shownTo: Schema.NullOr(Schema.String), title: Schema.String },
-	*run({ photoIds, shownTo, title }) {
+	payload: { photoIds: Schema.Array(PhotoId), published: Schema.Boolean, shownTo: Schema.NullOr(Schema.String), title: Schema.String },
+	*run({ photoIds, published, shownTo, title }) {
 		const { id } = yield* SessionUser;
 		const entries = yield* StoredEntries;
 		const sql = yield* SqlClient.SqlClient;
 		yield* Effect.gen(function* () {
-			yield* entries.insert({ shownTo, title, writer: id });
+			yield* entries.insert({ published, shownTo, title, writer: id });
 			for (const photoId of photoIds) {
 				yield* sql`insert into entry_photos (title, photo_id) values (${title}, ${photoId})`;
 			}

@@ -3,7 +3,7 @@ import * as Base64 from "effect/encoding/Base64";
 import { expect } from "vitest";
 import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { diaryStory } from "#test/diaryStory.ts";
+import { diaryStory, membersDiary } from "#test/diaryStory.ts";
 import { gradientWithExif } from "#test/withExif.ts";
 
 const HIDDEN = "refused with 404";
@@ -21,7 +21,32 @@ diaryStory.it(
 			["ada", () => sees("ada", id), samplePhoto],
 			["bob", () => sees("bob", id), samplePhoto],
 			["carol, who may delete accounts", () => sees("carol", id), HIDDEN],
-			["a stranger", () => sees("a stranger", id), "refused with 401"],
+			["a stranger", () => sees("a stranger", id), HIDDEN],
+		]);
+	},
+);
+
+diaryStory.it("a stranger sees bob's photo once he shows its entry to everybody", [], function* ({ adds, sees, writes }) {
+	const id = yield* adds("bob", samplePhoto);
+	const early = yield* sees("a stranger", id);
+	yield* writes("bob", "Lake", { photos: [id], shownTo: "everybody" });
+
+	yield* outcomes([
+		["before he saves the entry", early, HIDDEN],
+		["after", () => sees("a stranger", id), samplePhoto],
+	]);
+});
+
+membersDiary.it(
+	"where everybody who is signed in may see every photo, and none is for everybody, carol sees bob's and a stranger does not",
+	[],
+	function* ({ adds, sees, writes }) {
+		const id = yield* adds("bob", samplePhoto);
+		yield* writes("bob", "Lake", { photos: [id] });
+
+		yield* outcomes([
+			["carol", () => sees("carol", id), samplePhoto],
+			["a stranger", () => sees("a stranger", id), HIDDEN],
 		]);
 	},
 );
