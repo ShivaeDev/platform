@@ -1,11 +1,15 @@
 import { Effect, Option, Schema, Stream } from "effect";
 import type { jsonResponse } from "#json.ts";
-import type { ListOptions } from "#ListOptions.ts";
+
+export interface ListOptions {
+	readonly arrayKey?: string;
+	readonly onDecodeError?: "fail" | "skip";
+}
 
 export function decodePages<TSchema extends Schema.Constraint, E, R>(
 	pages: Stream.Stream<ReturnType<typeof jsonResponse> & { readonly hasNext: boolean }, E, R>,
 	schema: TSchema,
-	options: ListOptions<unknown> = {},
+	options: ListOptions = {},
 ) {
 	const decode = Schema.decodeUnknownEffect(schema);
 	return pages.pipe(

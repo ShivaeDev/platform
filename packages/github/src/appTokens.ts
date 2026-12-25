@@ -3,6 +3,7 @@ import { Signature } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 import { readBoundedJson } from "@shivaedev/http/body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "@shivaedev/http/defaults.ts";
+import { apiRequest } from "#apiRequest.ts";
 import { type AppSigner, appJwt } from "#appJwt.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { GitHubAppError } from "#errors.ts";
@@ -10,7 +11,6 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import type { AppInstallation } from "#githubApp.ts";
 import { rateLimits } from "#rateLimits.ts";
-import { resolveApiUrl } from "#resolveApiUrl.ts";
 import { githubMessage } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
 import { transportReason, unanswered } from "#transportFailure.ts";
@@ -70,7 +70,7 @@ function appRequests(apiUrl: string) {
 		schema: TSchema,
 		body: unknown,
 	) {
-		const input = yield* HttpClientRequest.post(resolveApiUrl(apiUrl, path), { headers: { Accept: "application/vnd.github+json" } }).pipe(
+		const input = yield* apiRequest("POST", apiUrl, path).pipe(
 			HttpClientRequest.bodyJson(body),
 			Effect.mapError((cause) => new GitHubAppError({ reason: "encode" }, { cause })),
 		);

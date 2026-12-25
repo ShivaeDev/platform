@@ -6,7 +6,7 @@ it("keeps a hostile owner or repository name inside its own path segment", () =>
 });
 
 it("asks for full pages and leaves out what the caller did not set", () => {
-	expect(pathWithQuery("/repos/acme/widgets/issues", { query: { assignee: undefined, labels: "bug&state=all" } })).toBe(
+	expect(pathWithQuery("/repos/acme/widgets/issues", { assignee: undefined, labels: "bug&state=all" })).toBe(
 		"/repos/acme/widgets/issues?per_page=100&labels=bug%26state%3Dall",
 	);
 });

@@ -6,12 +6,12 @@ import type { Client } from "#test/calls.ts";
 import { fakeGitHub } from "#test/fakeGitHub.ts";
 import { recorded } from "#test/secrets.ts";
 
-export const createEngine = Effect.fnUntraced(function* (prefix: string) {
-	const fake = yield* fakeGitHub(prefix);
+export const createEngine = Effect.fnUntraced(function* () {
+	const fake = yield* fakeGitHub();
 	const recording = yield* recorded;
 	const scope = yield* Effect.scope;
 	const setup: { appClientBeside: boolean; caller: Caller } = { appClientBeside: false, caller: appClient(INSTALLED_VARIABLES) };
-	const url = `${fake.server.url}${prefix}${prefix === "" ? "" : "/"}`;
+	const url = fake.server.url;
 	// Built on the first call, after the traits have said who calls.
 	const client = yield* Effect.cached(
 		Effect.suspend(() => Effect.map(Layer.buildWithScope(setup.caller(url), scope), (context) => Context.get(context, GitHub))),

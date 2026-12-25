@@ -5,7 +5,7 @@ import { DEFAULT_EXCHANGE_BUDGET } from "@shivaedev/http/defaults.ts";
 import { GitHubTransportError } from "#errors.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { manualRedirects } from "#manualRedirects.ts";
-import { failRateLimited, type RateLimits } from "#rateLimits.ts";
+import { failRateLimited, type RateLimits, resourceOf } from "#rateLimits.ts";
 import { checkStatus, isUnauthorized, isUnchanged } from "#status.ts";
 import { TokenRefresh } from "#TokenRefresh.ts";
 import { transportFailure, unanswered } from "#transportFailure.ts";
@@ -17,10 +17,10 @@ export function authenticatedRequest(rates: RateLimits) {
 		const refresh = yield* TokenRefresh;
 		const accessToken = Effect.isEffect(token) ? token : Effect.succeed(token);
 		const path = new URL(input.url).pathname;
-		const resource = rates.resource(path);
+		const resource = resourceOf(path);
 		const blocked = rates.blocked.get(resource);
 		if (blocked !== undefined && DateTime.isGreaterThan(blocked.retryAt, yield* DateTime.now)) {
-			return yield* failRateLimited(path, blocked, rates.observations.get(resource)?.remaining);
+			return yield* failRateLimited(path, blocked);
 		}
 		function send(current: Option.Option<Redacted.Redacted<string>>) {
 			const sent = client.execute(withCredential(input, current));
@@ -39,7 +39,7 @@ export function authenticatedRequest(rates: RateLimits) {
 			yield* refresh(credential);
 			response = yield* send(yield* accessToken);
 		}
-		const observedResource = rates.observe(response);
+		const observedResource = resourceOf(path, response.headers);
 		if (!((mode === "revalidate" && isUnchanged(response)) || (mode === "manual" && response.status === HttpStatus.fromLiteral("Found")))) {
 			yield* checkStatus(response, observedResource, rates.failures.get(observedResource) ?? 0).pipe(
 				Effect.onError(() => Effect.scoped(Stream.toPull(response.stream))),
@@ -47,7 +47,7 @@ export function authenticatedRequest(rates: RateLimits) {
 				Effect.catchTag("GitHubRateLimited", (error) => {
 					rates.blocked.set(error.resource, error);
 					rates.failures.set(error.resource, (rates.failures.get(error.resource) ?? 0) + 1);
-					return failRateLimited(path, error, rates.observations.get(error.resource)?.remaining);
+					return failRateLimited(path, error);
 				}),
 			);
 		}

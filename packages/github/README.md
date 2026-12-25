@@ -23,7 +23,7 @@ await Effect.runPromise(createIssue.pipe(Effect.provide(client)));
 
 Install `@shivaedev/github` beside `effect`.
 
-`GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`. When neither is set, it calls GitHub without a token, so a private repository answers "not found". `GitHubToken.layerOrCli()` asks the `gh` command next, which suits a script on your own machine. A variable with another name is a `Config`:
+`GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`. When neither is set, it calls GitHub without a token, so a private repository answers "not found". A variable with another name is a `Config`:
 
 ```ts
 import { Config } from "effect";
@@ -32,7 +32,7 @@ import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
 const token = GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")));
 ```
 
-Provide the client once around the application. It remembers answers and rate limits, and a second client would not know them.
+Provide the client once around the application. It remembers answers and when GitHub said to wait, and a second client would not know it.
 
 ## Act as a GitHub App
 
@@ -101,7 +101,7 @@ const artifacts = Effect.gen(function* () {
 
 `arrayKey` names the list when GitHub wraps it in an object. One item that does not match the schema fails the whole call; with `onDecodeError: "skip"` it is left out and counted in `skipped`.
 
-`list` gives the pages as a `Stream` and fetches the next one only when you want it. `listIssues`, `listCommits` and `listPullRequestFiles` do the same with their schemas.
+`listIssues`, `listCommits` and `listPullRequestFiles` need no schema. They give the pages as a `Stream`, which fetches the next one only when you want it.
 
 ### GraphQL
 
@@ -122,7 +122,7 @@ You get `{ data, errors }`. GitHub can answer a part and refuse the rest, so mak
 
 ### Large answers
 
-An answer over 1 MiB fails with `ResponseBodyTooLarge`. Each method takes a higher limit in bytes, and `GitHubConfig` sets one for the whole client. It also takes the `apiUrl` of a GitHub Enterprise server.
+An answer over 32 MiB fails with `ResponseBodyTooLarge`. `read` takes a lower limit in bytes as its second argument, for a file that a stranger may have written.
 
 ## Keep one comment on a pull request
 
@@ -203,5 +203,7 @@ const patient = createIssue.pipe(
 	),
 );
 ```
+
+To see how many calls are left, `read("/rate_limit")`, which GitHub does not count.
 
 Everything else that GitHub refuses fails with a class from [`@shivaedev/http/errors.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), such as `RemoteNotFound`. GitHub answers "not found" also for a private repository that the token may not see.

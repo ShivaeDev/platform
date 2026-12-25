@@ -49,6 +49,7 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 				addresses: addressesOf(page.path),
 				kind: page.kind,
 				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
+				text,
 				visitors: page.kind === "invitation" || page.kind === "signedOut" || page.path === "/",
 			};
 		}),

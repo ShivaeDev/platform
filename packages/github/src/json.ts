@@ -7,13 +7,7 @@ export const decodeJson = Effect.fnUntraced(function* <TSchema extends Schema.Co
 	if (entry.status === HttpStatus.fromLiteral("NoContent")) {
 		return yield* Schema.decodeUnknownEffect(schema)(undefined);
 	}
-	const cached = entry.decoded.get(schema);
-	if (entry.decoded.has(schema) && Schema.is(schema)(cached)) {
-		return cached;
-	}
-	const value = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(new TextDecoder().decode(entry.bytes));
-	entry.decoded.set(schema, value);
-	return value;
+	return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(new TextDecoder().decode(entry.bytes));
 });
 
 export function jsonResponse(entry: CachedResponse): GitHubResponse {

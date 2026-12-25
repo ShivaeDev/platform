@@ -1,19 +1,16 @@
 import { Effect } from "effect";
 import { HttpClientRequest } from "effect/http";
+import { apiRequest } from "#apiRequest.ts";
 import { GitHubConfig } from "#GitHubConfig.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { jsonResponse } from "#json.ts";
 import { requests } from "#requests.ts";
-import { resolveApiUrl } from "#resolveApiUrl.ts";
 
 export function write(state: GitHubState) {
-	return Effect.fn("GitHub.write")(function* (method: "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, byteLimit?: number) {
-		const { apiUrl, responseByteLimit = 1024 * 1024 } = yield* GitHubConfig;
-		const request = requests(state);
-		return yield* HttpClientRequest.make(method)(resolveApiUrl(apiUrl, path), { headers: { Accept: "application/vnd.github+json" } }).pipe(
-			(input) => (body === undefined ? Effect.succeed(input) : HttpClientRequest.bodyJson(input, body)),
-			Effect.flatMap((input) => request(input, byteLimit ?? responseByteLimit)),
-			Effect.map(jsonResponse),
-		);
+	const request = requests(state);
+	return Effect.fn("GitHub.write")(function* (method: "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown) {
+		const { apiUrl } = yield* GitHubConfig;
+		const input = apiRequest(method, apiUrl, path);
+		return jsonResponse(yield* request(body === undefined ? input : yield* HttpClientRequest.bodyJson(input, body)));
 	});
 }

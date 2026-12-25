@@ -47,10 +47,10 @@ Tools for one person's own computer need no app and no sign-in: [serve them from
 Your app is also the place where people sign their client in. This needs [Better Auth on your app](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app) and one more library:
 
 ```sh
-pnpm add @better-auth/oauth-provider
+pnpm add "@better-auth/oauth-provider@$(node -p "require('./node_modules/better-auth/package.json').version")"
 ```
 
-The catalog in `pnpm-workspace.yaml` of an app from `create-app` names it at the version of `better-auth`, and `pnpm add` takes that one. Keep the two versions the same, or TypeScript finds errors all over your sign-in.
+This takes the version of your `better-auth`. Keep the two versions the same, or TypeScript finds errors all over your sign-in.
 
 1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint:
 
@@ -186,10 +186,14 @@ The answers are what a real client gets, with one addition. When a tool breaks, 
 
 Your tools use the services of your story, such as its database. The package tests the sign-in itself.
 
-When the story is about the connection, such as your consent page or the list of connected apps, start [your app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and let a signed-in person connect Claude for real:
+When the story is about the connection, such as your consent page or the list of connected apps, start [your app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and let a signed-in person connect Claude for real. `behindProxy` gives the app its public address. Without it every call is `MCP HTTP status 401`, because the address of your endpoint is not the one the story uses:
 
 ```ts
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { assistantAsks, connectedAssistant } from "@shivaedev/test-kits/mcp/assistant.ts";
+
+const host = yield* startedHost(webHost(app, web), { auth: AppAuth, behindProxy: true });
+const ada = yield* host.signedIn("ada");
 
 const { page } = yield* assistantAsks(ada); // the path of your consent page, with Claude's request in it
 

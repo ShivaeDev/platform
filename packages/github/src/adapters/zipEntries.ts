@@ -1,15 +1,12 @@
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js";
 import { Effect, Stream } from "effect";
 import { GitHubArtifactExtractionError } from "#artifactErrors.ts";
 
 function invalidArchive() {
-	return new GitHubArtifactExtractionError({ reason: "invalid-archive" });
+	return new GitHubArtifactExtractionError();
 }
 
 export const zipEntries = Effect.fn("GitHub.zipEntries")(function* (bytes: Uint8Array) {
-	const { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } = yield* Effect.tryPromise({
-		catch: () => new GitHubArtifactExtractionError({ reason: "reader-unavailable" }),
-		try: () => import("@zip.js/zip.js"),
-	});
 	const reader = new ZipReader(new Uint8ArrayReader(bytes), {
 		checkCrc32: true,
 		// Core validates paths so refusals retain their dedicated typed error.

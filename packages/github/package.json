@@ -49,15 +49,12 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@shivaedev/command": "workspace:*",
-		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@zip.js/zip.js": "catalog:"
 	},
 	"devDependencies": {
 		"@effect/platform-node": "catalog:",
-		"@effect/platform-node-shared": "catalog:",
 		"@effect/vitest": "catalog:",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",

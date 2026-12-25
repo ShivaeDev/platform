@@ -1,4 +1,4 @@
-import { Effect, Layer, Redacted, Schema, Stream } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import { GitHubApp } from "#app/service.ts";
 import { GitHub } from "#github/service.ts";
 import type { InstallationScope } from "#githubApp.ts";
@@ -9,7 +9,7 @@ import { credentials } from "#test/fakeGitHub.ts";
 import { verifyWebhook } from "#verifyWebhook.ts";
 
 const Repositories = Schema.Struct({ repositories: Schema.Array(Schema.Struct({ name: Schema.String })) });
-const Installations = Schema.Array(Schema.Struct({ account: Schema.Struct({ login: Schema.String }) }));
+const Installation = Schema.Struct({ account: Schema.Struct({ login: Schema.String }) });
 const AppRecord = Schema.Struct({ slug: Schema.String });
 const INSTALLATIONS = { alice: 7, bob: 8 };
 
@@ -30,16 +30,7 @@ export function accountVerbs({ installations, jwts, revoke, url }: Engine, { att
 		jwts: () => Effect.sync(() => jwts),
 		listInstallations: () =>
 			withClient("the App lists its installations", (client) =>
-				client.list("/app/installations").pipe(
-					Effect.flatMap((pages) =>
-						pages.pipe(
-							Stream.mapEffect((page) => page.decode(Installations)),
-							Stream.flattenIterable,
-							Stream.map(({ account }) => account.login),
-							Stream.runCollect,
-						),
-					),
-				),
+				client.listBounded("/app/installations", Installation, 5).pipe(Effect.map(({ items }) => items.map(({ account }) => account.login))),
 			),
 		readApp: () =>
 			withClient("the App reads its own record", (client) =>

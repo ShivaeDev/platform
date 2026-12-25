@@ -17,6 +17,7 @@ import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journa
 import { Ledger } from "#test/notes-app/Ledger.ts";
 import type { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
 import type { Release } from "#test/notes-app/releases.ts";
+import { signInAccountsModule } from "#test/notes-app/signInAccountsModule.ts";
 import type { siteRoutes } from "#test/notes-app/siteRoutes.ts";
 import type { statisticsModule } from "#test/notes-app/statistics.ts";
 import { migrations } from "#test/notes-app/tables.ts";
@@ -51,7 +52,14 @@ export function sessions(members: Members): SessionPolicy["Service"] {
 					const device = deviceOf(headers);
 					members.lookups.push(device);
 					return Option.map(Option.fromUndefinedOr(members.devices.get(device)), (id) => ({
-						user: { email: `${id}@notes.example`, emailVerified: true, id, name: id, role: members.roles.get(id) ?? "member" },
+						user: {
+							email: `${id}@notes.example`,
+							emailVerified: true,
+							id,
+							name: id,
+							providerAccounts: Effect.succeed([{ accountId: `${id}-1`, providerId: "github" }]),
+							role: members.roles.get(id) ?? "member",
+						},
 					}));
 				}),
 		},
@@ -94,7 +102,7 @@ export interface Modules {
 export function notesDescription({ coaching, forecast, published, statistics }: Modules, ledger: string[], release: Release = {}) {
 	return {
 		database: {},
-		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, release], { wording: APP_WORDS }),
+		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, signInAccountsModule, release], { wording: APP_WORDS }),
 	} satisfies AppDescription;
 }
 

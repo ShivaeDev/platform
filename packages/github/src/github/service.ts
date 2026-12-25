@@ -11,12 +11,10 @@ import { getIssue } from "#github/getIssue.ts";
 import { getPullRequest } from "#github/getPullRequest.ts";
 import { getTree } from "#github/getTree.ts";
 import { graphql } from "#github/graphql.ts";
-import { list } from "#github/list.ts";
 import { listBounded } from "#github/listBounded.ts";
 import { listCommits } from "#github/listCommits.ts";
 import { listIssues } from "#github/listIssues.ts";
 import { listPullRequestFiles } from "#github/listPullRequestFiles.ts";
-import { observations } from "#github/observations.ts";
 import { read } from "#github/read.ts";
 import { upsertStickyComment } from "#github/upsertStickyComment.ts";
 import { write } from "#github/write.ts";
@@ -35,12 +33,10 @@ export const GitHub = defineService({
 		getPullRequest: getPullRequest(state),
 		getTree: getTree(state),
 		graphql: graphql(state),
-		list: genericMethod(list(state)),
 		listBounded: genericMethod(listBounded(state)),
-		listCommits: genericMethod(listCommits(state)),
-		listIssues: genericMethod(listIssues(state)),
-		listPullRequestFiles: genericMethod(listPullRequestFiles(state)),
-		observations: observations(state),
+		listCommits: listCommits(state),
+		listIssues: listIssues(state),
+		listPullRequestFiles: listPullRequestFiles(state),
 		read: read(state),
 		upsertStickyComment: upsertStickyComment(state),
 		write: write(state),

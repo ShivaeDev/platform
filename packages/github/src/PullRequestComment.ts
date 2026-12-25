@@ -6,12 +6,3 @@ export const PullRequestComment = Schema.Struct({
 	performedViaGithubApp: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.Number }))),
 	user: Schema.NullOr(Schema.Struct({ login: Schema.String, type: Schema.optional(Schema.String) })),
 }).pipe(Schema.encodeKeys({ performedViaGithubApp: "performed_via_github_app" }));
-
-export const StickyComment = Schema.Struct({
-	appId: Schema.Number,
-	body: Schema.String,
-	marker: Schema.String,
-	number: Schema.Number,
-	owner: Schema.String,
-	repo: Schema.String,
-});
