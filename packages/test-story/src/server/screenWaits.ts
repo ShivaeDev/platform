@@ -52,14 +52,19 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			Effect.catchIf((error): error is NativeFieldRoleTarget => error instanceof NativeFieldRoleTarget, Effect.die),
 		);
 	}
-	function wait<A>(line: string, read: () => A, timeout: number | undefined, expired: (stillBusy: Effect.Effect<string>) => Effect.Effect<A>) {
+	function wait<A>(
+		line: string,
+		read: Effect.Effect<A, unknown>,
+		timeout: number | undefined,
+		expired: (stillBusy: Effect.Effect<string>) => Effect.Effect<A>,
+	) {
 		const limit = timeout ?? timeoutMs;
 		const { observed, stillBusy } = observation();
 		return withLive(
 			Effect.sync(() => tell(line)).pipe(
 				Effect.andThen(
 					Effect.raceFirst(
-						waitForScreen({ ...options, act, observed, pending, root }, attempt(read)),
+						waitForScreen({ ...options, act, observed, pending, root }, read),
 						loadingDeadline(root, loading, limit, timeout === undefined ? LOADING_TIMEOUT_MS : limit, () => expired(stillBusy)),
 					),
 				),
@@ -68,30 +73,24 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 	}
 	// The error of a lookup names everything on the screen, which is too slow for each look of a wait.
 	function present(target: ScreenTarget) {
-		if (elements.matches(target).length !== 1) {
-			throw new Error("not on the screen yet");
-		}
-		return elements.element(target);
+		return attempt(() => elements.matches(target)).pipe(
+			Effect.flatMap((matches) => (matches.length === 1 ? attempt(() => elements.element(target)) : Effect.fail(undefined))),
+		);
 	}
 	return {
 		find: (target: ScreenTarget, settings: { readonly timeout?: number } = {}) => {
 			const limit = settings.timeout ?? timeoutMs;
-			return wait(
-				`find ${targetName(target)}`,
-				() => present(target),
-				settings.timeout,
-				(stillBusy) => {
-					const lookup = Effect.sync(() => elements.element(target));
-					return supplied ? lookup.pipe(Effect.andThen(unsettled(limit, stillBusy))) : lookup;
-				},
-			);
+			return wait(`find ${targetName(target)}`, present(target), settings.timeout, (stillBusy) => {
+				const lookup = Effect.sync(() => elements.element(target));
+				return supplied ? lookup.pipe(Effect.andThen(unsettled(limit, stillBusy))) : lookup;
+			});
 		},
 		findText: (text: string | RegExp, settings: { readonly timeout?: number } = {}) => {
 			const name = typeof text === "string" ? JSON.stringify(text) : String(text);
 			const limit = settings.timeout ?? timeoutMs;
 			return wait(
 				`find text ${name}`,
-				() => elements.textElement(text),
+				attempt(() => elements.textElement(text)),
 				settings.timeout,
 				(stillBusy) => Effect.sync(() => elements.textElement(text)).pipe(Effect.andThen(textUnfinished(name, limit, stillBusy))),
 			);
