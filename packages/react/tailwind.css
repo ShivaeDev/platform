@@ -3,3 +3,16 @@
 
 /* A wide window with a mouse. useComputer asks the same question. */
 @custom-variant computer (@media (width >= 64rem) and (pointer: fine));
+
+/* A row that useArrived names. Who wants less motion sees the color stay and go at once, without a fade. */
+@utility animate-arrived {
+	animation: arrived 3s ease-out;
+	@media (prefers-reduced-motion: reduce) {
+		animation-timing-function: step-end;
+	}
+}
+@keyframes arrived {
+	from {
+		background-color: color-mix(in oklab, var(--primary) 25%, transparent);
+	}
+}

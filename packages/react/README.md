@@ -73,6 +73,25 @@ When she leaves a screen and comes back within five minutes, she sees the last a
 
 Give a place a skeleton of its own with `loading={() => <Skeleton />}` on `QueryView`.
 
+### What just came in
+
+When somebody else adds a row, or she adds one on her phone, it lights up for a moment in the list she has open. `useArrived` names the rows that were not there before, and `animate-arrived` fades a color out behind them:
+
+```tsx
+import { useArrived } from "@shivaedev/react/client/useArrived.ts";
+
+function Entries({ entries }: { readonly entries: readonly Entry[] }) {
+	const arrived = useArrived(entries);
+	return entries.map((entry) => (
+		<li className={arrived.has(entry.id) ? "animate-arrived" : undefined} key={entry.id}>
+			{entry.name}
+		</li>
+	));
+}
+```
+
+Call it where the rows are there, such as inside `QueryView`, because rows that follow an empty list are all new. When the same component can show another list, give it a `key` with the id of the list. The color is your `--primary`. To light up only what others add, look at who added the row as well: `entry.addedBy !== me && arrived.has(entry.id)`.
+
 ## Change data
 
 `useAction` runs a command. The queries that it changes update by themselves:

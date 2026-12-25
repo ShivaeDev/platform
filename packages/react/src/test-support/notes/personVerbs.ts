@@ -100,6 +100,8 @@ export function personVerbs(world: World, person: Person) {
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
 		links: () => sees((_, container) => [...container.querySelectorAll("nav a")].map((link) => link.textContent)),
 		list: () => sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li > span")].map((item) => item.textContent)),
+		litUp: () =>
+			sees((_, container) => [...container.querySelectorAll("[aria-label=Notes] > li.animate-arrived > span")].map((item) => item.textContent)),
 		look: () => Effect.sync(pageLook),
 		losesStoredData: () => Effect.flatMap(browser, (open) => open.losesStoredData),
 		losesTheConnection: () => Effect.flatMap(browser, (open) => open.goesOffline),

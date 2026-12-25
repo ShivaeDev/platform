@@ -21,6 +21,21 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"a note that comes from her phone lights up in the open list for a moment, and the notes that were there do not",
+	[notes, opens("alice", "/")],
+	function* ({ alice, alicesPhone }) {
+		expect(yield* alice.litUp()).toStrictEqual([]);
+
+		yield* alicesPhone.adds("Pay rent");
+		yield* alicesPhone.saves(1, { title: "Buy oat milk" });
+		expect(yield* alice.litUp()).toStrictEqual(["Pay rent in Home"]);
+
+		yield* alice.waits("4 seconds");
+		expect(yield* alice.litUp()).toStrictEqual([]);
+	},
+);
+
 notesApp.it("a change made while the page opens is on it", [notes, opens("alice", "/account")], function* ({ alice, alicesPhone, theServer }) {
 	yield* theServer.holdsNext("list", "after it is stored");
 	yield* alice.follows("All notes");
