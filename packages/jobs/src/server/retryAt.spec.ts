@@ -4,17 +4,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import {
-	claimTimedOut,
-	deferred,
-	deferredDaily,
-	enqueued,
-	joined,
-	running,
-	stoppedAfterwards,
-	storedTogether,
-	waiting,
-} from "#test/postgres/traits.ts";
+import { claimTimedOut, deferred, deferredDaily, enqueued, running, stoppedAfterwards } from "#test/postgres/traits.ts";
 import { scheduled, worker, workerBy } from "#test/workers.ts";
 
 const Sync = defineQueue({
@@ -83,7 +73,6 @@ const Limited = defineQueue({
 	name: "limited",
 	queue: { expireInSeconds: 60, retryBackoff: false, retryDelay: 0, retryLimit: 3 },
 	schema: Schema.Struct({}),
-	worker: { batchSize: 1 },
 });
 const deferring = worker(
 	Limited,
@@ -114,7 +103,7 @@ const Stately = defineQueue({
 	name: "stately",
 	queue: { policy: "stately", retryLimit: 0 },
 	schema: Schema.Struct({}),
-	worker: { batchSize: 1, localConcurrency: 2 },
+	worker: { localConcurrency: 2 },
 });
 
 database.it(
@@ -147,33 +136,6 @@ database.it(
 					expect.objectContaining({ job: "second", retryCount: 0, state: "completed" }),
 				]),
 			],
-		]);
-	},
-);
-
-const Reclaimed = defineQueue({ name: "reclaimed", schema: Schema.Struct({ id: Schema.Number }), worker: { batchSize: 2 } });
-
-database.it(
-	"a deferred job that another worker has taken over stays running when the batch it came from finishes",
-	[
-		storedTogether(Reclaimed, [
-			{ as: "deferred job", data: { id: 1 }, priority: 10 },
-			{ as: "slow job", data: { id: 2 }, priority: 9 },
-		]),
-		running("app", [workerBy(Reclaimed, ({ id }) => (id === 1 ? { defers: "Next fetch", until: "now" } : { waitsFor: "slow" }))], {
-			handsBatchesOver: "by priority",
-		}),
-		waiting("slow", "the slow job of the same batch is still running"),
-		joined("sibling", [worker(Reclaimed, { waitsFor: "sibling" })]),
-		waiting("sibling", "the sibling has taken over the deferred job"),
-	],
-	function* ({ job, open, stop }) {
-		yield* open("slow");
-		yield* stop("app");
-
-		yield* outcomes([
-			["slow job", () => job("slow job"), expect.objectContaining({ state: "completed" })],
-			["deferred job", () => job("deferred job"), expect.objectContaining({ retryCount: 0, state: "active" })],
 		]);
 	},
 );

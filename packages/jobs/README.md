@@ -159,18 +159,16 @@ const later = Effect.fail(new RetryAt({ at: quotaResetsAt, reason: "Provider quo
 
 An attempt has 15 minutes unless the queue sets `expireInSeconds`. After that the handler is interrupted and the job is tried again.
 
-**A worker takes up to ten jobs at once and runs them one after another, and the time of all ten starts when they are taken.** Ten jobs of two minutes do not fit into fifteen. Give work that takes more than a few seconds a batch of one:
+A worker process handles the jobs of a queue one after another. Let several run side by side with `localConcurrency`:
 
 ```ts
 const ImportBook = defineQueue({
 	name: "import-book",
 	schema: Schema.Struct({ bookId: Schema.Number }),
 	queue: { expireInSeconds: 300 },
-	worker: { batchSize: 1, localConcurrency: 3 },
+	worker: { localConcurrency: 3 },
 });
 ```
-
-`localConcurrency` is how many batches run side by side in one process, one unless you set it.
 
 ## Rename, remove or change a queue
 

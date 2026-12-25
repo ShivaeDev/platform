@@ -29,7 +29,7 @@ const ids = Array.from({ length: 30 }, (_, id) => id);
 const Backlog = defineQueue({ name: "backlog", schema: Numbered });
 
 database.it(
-	"a worker with default settings drains a backlog of three full batches before its next poll",
+	"a worker works through a backlog of thirty jobs before its next poll",
 	[
 		storedTogether(
 			Backlog,
@@ -62,35 +62,30 @@ database.it(
 	},
 );
 
-const Batched = defineQueue({ name: "batched", queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 }, schema: Numbered });
-const batchIds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const poisoned: Readonly<Record<number, Attempt>> = { 3: { fails: "Poison job" }, 5: { dies: "Poison job" }, 7: { failsWithText: "Poison job" } };
+const Mixed = defineQueue({ name: "mixed", queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 }, schema: Numbered });
+const poisoned: Readonly<Record<number, Attempt>> = { 1: { fails: "Poison job" }, 2: { dies: "Poison job" }, 3: { failsWithText: "Poison job" } };
 
 database.it(
-	"a failure, a defect and a plain text failure in a batch of ten fail only their own jobs",
+	"a job that fails, dies or fails with plain text is tried again and keeps what it said, and the next job still runs",
 	[
 		storedTogether(
-			Batched,
-			batchIds.map((id) => ({ as: `job ${id}`, data: { id } })),
+			Mixed,
+			[1, 2, 3, 4].map((id) => ({ as: `job ${id}`, data: { id } })),
 		),
 	],
-	function* ({ attemptCounts, job, start, storedStates, untilSettled }) {
-		expect(Object.values(yield* storedStates("batched"))).toStrictEqual(batchIds.map(() => "created"));
+	function* ({ attemptCounts, job, start, untilSettled }) {
+		expect(yield* attemptCounts(Mixed)).toStrictEqual({});
 
-		yield* start("app", [workerBy(Batched, ({ id }) => poisoned[id] ?? "succeeds")]);
-		yield* untilSettled(Batched, batchIds.length);
+		yield* start("app", [workerBy(Mixed, ({ id }) => poisoned[id] ?? "succeeds")]);
+		yield* untilSettled(Mixed, 4);
 
 		const failed = expect.objectContaining({ error: "Error: Poison job", retryCount: 1, state: "failed" });
 		yield* outcomes([
-			["attempts", () => attemptCounts(Batched), Object.fromEntries(batchIds.map((id) => [`job ${id}`, id in poisoned ? 2 : 1]))],
+			["attempts", () => attemptCounts(Mixed), { "job 1": 2, "job 2": 2, "job 3": 2, "job 4": 1 }],
+			["job 1", () => job("job 1"), failed],
+			["job 2", () => job("job 2"), failed],
 			["job 3", () => job("job 3"), failed],
-			["job 5", () => job("job 5"), failed],
-			["job 7", () => job("job 7"), failed],
-			[
-				"stored states",
-				() => storedStates("batched"),
-				Object.fromEntries(batchIds.map((id) => [`job ${id}`, id in poisoned ? "failed" : "completed"])),
-			],
+			["job 4", () => job("job 4"), expect.objectContaining({ state: "completed" })],
 		]);
 	},
 );

@@ -10,23 +10,22 @@ import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { queueOf } from "#server/queueOf.ts";
 import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
 import { failureOf } from "#test/failureOf.ts";
-import { type Observation, observed } from "#test/postgres/clientObservers.ts";
 import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
+import { observed } from "#test/postgres/observed.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
 import { Jobs, type Registration, registrations } from "#test/workers.ts";
 
 const MoreJobs = makePgBoss("@test/MoreJobs");
 
-export type StartOptions = Omit<PgBossOptions, "connectionString"> &
-	Observation & {
-		readonly retired?: readonly string[];
-		readonly controller?: "none";
-		readonly finalizesInParallel?: true;
-		readonly moreWorkers?: readonly Registration[];
-		readonly sslMode?: "require";
-		readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
-	};
+export type StartOptions = Omit<PgBossOptions, "connectionString"> & {
+	readonly retired?: readonly string[];
+	readonly controller?: "none";
+	readonly finalizesInParallel?: true;
+	readonly moreWorkers?: readonly Registration[];
+	readonly sslMode?: "require";
+	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
+};
 
 export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effect: Effect.Effect<A, E, R>) {
 	const release = engine.release;
@@ -60,7 +59,6 @@ export const startRuntime = Effect.fnUntraced(function* (
 		moreWorkers: _moreWorkers,
 		sslMode,
 		startsUnderLogAnnotations,
-		handsBatchesOver,
 		...layerOptions
 	} = options;
 	const story = yield* Scope.Scope;
@@ -72,7 +70,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 	const clientLayer = pgBossLayer({ connectionString: connectionStringFor(engine.url, name, sslMode), ...layerOptions }).pipe(
 		Layer.provide(
 			Layer.succeed(JobsClientFactory, (construct) => {
-				client = observed(engine, factory({ ...construct, clock: engine.clock }), { handsBatchesOver });
+				client = observed(engine, factory({ ...construct, clock: engine.clock }));
 				return client;
 			}),
 		),

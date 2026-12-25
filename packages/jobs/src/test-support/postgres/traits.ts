@@ -212,9 +212,3 @@ export function claimedByVanishedWorker(as: string) {
 		}
 	});
 }
-
-export function databaseTimeAt(date: string) {
-	return database.trait("database", `PostgreSQL's jobs clock is at ${date}`, (engine) =>
-		Effect.promise(() => engine.clock.setTime(Date.parse(date))),
-	);
-}

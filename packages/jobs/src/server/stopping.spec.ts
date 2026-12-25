@@ -61,12 +61,13 @@ database.it(
 			[
 				"worker reports",
 				() => logged("app"),
-				expect.arrayContaining(
-					["first", "second"].map((queue) => ({
+				[
+					{ level: "Info", message: "Worker ready to take jobs" },
+					...["first", "second"].map((queue) => ({
 						level: "Warn",
 						message: `pg-boss worker drain timed out for queue ${queue} after 65000ms; interrupting in-flight work`,
 					})),
-				),
+				],
 			],
 		]);
 

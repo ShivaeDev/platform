@@ -88,7 +88,6 @@ const crossJobsLayer = Jobs.layer({
 });
 expectTypeOf<Layer.Services<typeof crossJobsLayer>>().toEqualTypeOf<"@test/EmailJobs" | import("#server/PgBoss.ts").PgBoss>();
 
-defineQueue({ name: "batch", schema: Schema.Struct({}), worker: { batchSize: 5, localConcurrency: 3 } });
 // @ts-expect-error pg-boss concurrency remains numeric.
 defineQueue({ name: "invalid-concurrency", schema: Schema.Struct({}), worker: { localConcurrency: "3" } });
 

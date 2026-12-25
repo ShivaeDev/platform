@@ -57,6 +57,7 @@ export interface PgBossClient {
 	readonly work: (
 		name: string,
 		options: WorkerOptions & {
+			readonly batchSize: 1;
 			readonly burstWhenBatchFull: boolean;
 			readonly includeMetadata: boolean;
 			readonly notifyPollingIntervalSeconds: number;
