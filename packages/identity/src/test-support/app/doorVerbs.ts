@@ -117,7 +117,7 @@ export function doorVerbs(host: Host, { headersOf, named, remember, words }: Cal
 				const answer = yield* kept(authRequest(host, "sign-in/email", { origin: from }, { email: emailOf(name), password: CURRENT_PASSWORD }));
 				return {
 					answer: answer.status === HttpStatus.fromLiteral("OK") ? "signed in" : refused(answer),
-					cookie: /session_token=[^;]+;.*HttpOnly/iu.test(answer.headers.get("set-cookie") ?? "") ? "HttpOnly" : "none",
+					cookie: /session_token=[^;]+;.*(?<kind>HttpOnly(?:; Secure)?)/iu.exec(answer.headers.get("set-cookie") ?? "")?.groups?.kind ?? "none",
 					credential: answer.headers.get("set-auth-token") === null ? "none" : "issued",
 				};
 			}),

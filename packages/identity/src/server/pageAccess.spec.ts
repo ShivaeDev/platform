@@ -40,7 +40,7 @@ app.it(
 				() => warnings(),
 				[expect.stringMatching(/^The session policy refused origin http:\/\/127\.0\.0\.1:\d+ calling members\.profile\. Add the origin/u)],
 			],
-			["public sign-in", () => signIn("alice", PUBLIC_URL), { answer: "signed in" }],
+			["public sign-in", () => signIn("alice", PUBLIC_URL), { answer: "signed in", cookie: "HttpOnly; Secure" }],
 			["public profile", () => profile({ cookie: "alice", from: PUBLIC_URL }), "alice's profile"],
 			["public CORS", () => lastCors(), { allowOrigin: PUBLIC_URL, credentials: "allowed" }],
 		]);

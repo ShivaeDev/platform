@@ -175,7 +175,7 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 		sessionAddresses: () =>
 			Effect.map(
 				Effect.flatMap(authTestDatabase, (storage) => storage.sessions),
-				(sessions) => sessions.flatMap(({ email, ipAddress }) => (ipAddress ? [`${nameOf(email)} at ${ipAddress}`] : [])),
+				(sessions) => sessions.flatMap(({ email, ipAddress }) => (ipAddress ? [`${nameOf(email)} at ${ipAddress}`] : [])).toSorted(),
 			),
 		sessionEndsDuringAccountRead: () =>
 			Effect.sync(() => {
