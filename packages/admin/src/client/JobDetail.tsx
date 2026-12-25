@@ -18,7 +18,7 @@ import { RetryJobs } from "#permissions.ts";
 export function JobDetail({ queue, id }: { readonly queue: string; readonly id: string }) {
 	const state = useQuery(useClient(JobsPage.contract).job.query({ id, queue }));
 	return (
-		<section aria-label="Job detail">
+		<section aria-label="Job detail" className="scroll-mt-[calc(1rem+var(--safe-top,0px))]">
 			<JobsQueryPanel state={state} title="Job detail">
 				{(job) => <JobResult job={job} />}
 			</JobsQueryPanel>
@@ -65,11 +65,11 @@ export function JobRecord({ children, job }: { readonly children?: ReactNode; re
 				<h3 className="font-medium">Reason</h3>
 				<JobReason failure={failureOf(job)} />
 				<h3 className="font-medium">Contents</h3>
-				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">
+				<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">
 					{Option.match(job.data, { onNone: () => <UnfitContents />, onSome: (data) => JSON.stringify(data, null, 2) })}
 				</pre>
 				<h3 className="font-medium">Output</h3>
-				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
+				<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">{JSON.stringify(job.output, null, 2)}</pre>
 				<DeadLetterSource job={job} />
 				{children}
 			</div>
@@ -106,7 +106,7 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 		<>
 			<h3 className="font-medium">Copy of</h3>
 			<p className="text-sm break-all">{Option.getOrElse(job.sourceId, () => "Unknown original")}</p>
-			<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
+			<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
 		</>
 	);
 }
