@@ -11,7 +11,7 @@ const Active = defineQueue({
 	name: "active-reports",
 	queue: { expireInSeconds: 45, retryBackoff: false, retryDelay: 0, retryLimit: 1 },
 	schema: Numbered,
-	worker: { batchSize: 1, localConcurrency: 2 },
+	worker: { localConcurrency: 2 },
 });
 
 database.it(

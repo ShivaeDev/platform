@@ -115,7 +115,7 @@ export function defineQueue<const TName extends string, const TPayload extends J
 		name: options.name,
 		queueOptions: Object.freeze({ ...options.queue }),
 		schema: options.schema,
-		workerOptions: Object.freeze({ batchSize: 10, ...options.worker }),
+		workerOptions: Object.freeze({ ...options.worker }),
 	};
 	return Object.freeze(definition);
 }

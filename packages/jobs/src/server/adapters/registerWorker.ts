@@ -1,6 +1,6 @@
 import { Effect, Fiber, Scope } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import { batchHandler } from "#server/batchHandler.ts";
+import { attemptHandler } from "#server/attemptHandler.ts";
 import { deferrableAttempt } from "#server/deferrableAttempt.ts";
 import { toPgBossError } from "#server/error.ts";
 import type { WorkerJob } from "#server/job.ts";
@@ -24,12 +24,12 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 	function runJob(job: WorkerJob<unknown>) {
 		return traceJob(deferrableAttempt(run(job), job).pipe(Effect.provideService(PgBoss, { client, schema })), job, name);
 	}
-	const handle = batchHandler(client, name, schema, runJob);
+	const handle = attemptHandler(client, name, schema, runJob);
 	const id = yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, name),
 		try: () =>
-			client.work(name, { ...options, burstWhenBatchFull: true, includeMetadata: true, notifyPollingIntervalSeconds: 2 }, (jobs) =>
-				execute(handle(jobs).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join))),
+			client.work(name, { ...options, batchSize: 1, burstWhenBatchFull: true, includeMetadata: true, notifyPollingIntervalSeconds: 2 }, (jobs) =>
+				execute(Effect.forEach(jobs, handle, { discard: true }).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join))),
 			),
 	});
 	yield* Scope.addFinalizer(
