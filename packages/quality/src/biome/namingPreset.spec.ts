@@ -16,7 +16,7 @@ const fixtures: Readonly<Record<string, readonly Line[]>> = {
 		["\tconst reopen = useCallback(() => onClose(), [onClose]);"],
 		["\tconst { toggle } = useDraft();"],
 		["\tconst undo = useDraft((draft) => draft.undo);"],
-		["\tfunction save() {"],
+		["\tasync function save(): Promise<void> {"],
 		["\t\tonClose();"],
 		["\t}"],
 		["\tconst handleOpen = () => onClose();"],

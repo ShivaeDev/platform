@@ -9,8 +9,7 @@ JsxAttribute(name=$attribute, initializer=JsxAttributeInitializerClause(value=Js
 	! $handler <: r"set[A-Z][A-Za-z0-9]*",
 	$handler <: within JsFunctionBody() as $body where {
 		$body <: contains or {
-			`function $handler($_) { $_ }`,
-			`async function $handler($_) { $_ }`,
+			JsFunctionDeclaration(id=$handler),
 			`const $handler = $value` where {
 				$value <: or {
 					JsArrowFunctionExpression(),
