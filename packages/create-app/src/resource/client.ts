@@ -106,9 +106,9 @@ import { screen } from "#modules/${name}/test-support/screen.ts";
 screen.it(
 	"alice opens the page from the menu, adds an item and sees it in her list",
 	[],
-	function* ({ atComputer, click, controlTexts, enter, heading, settle }) {
-		yield* atComputer();
+	function* ({ click, controlTexts, enter, heading, settle }) {
 		yield* settle();
+		yield* click({ name: "Menu", role: "button" });
 		yield* click({ name: "${title}", role: "link" });
 		yield* settle();
 		yield* enter({ label: "Title" }, "First item");
