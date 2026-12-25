@@ -11,7 +11,6 @@ import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
-import { webhookReceiptRetention } from "#server/receiptRetention.ts";
 import { webhookRoute } from "#server/route.ts";
 import { WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
@@ -47,8 +46,6 @@ export interface InboxState {
 	testing: PgBossTesting | undefined;
 	url: string;
 }
-
-export const retention = webhookReceiptRetention({ olderThan: "30 days" });
 
 export const inboxState = Effect.fnUntraced(function* () {
 	const state: InboxState = {
@@ -104,11 +101,7 @@ function hostLayer(state: InboxState) {
 			};
 			const testing = makePgBossTesting({ clock });
 			state.testing = testing;
-			const handled = [
-				issueQueue.handle(recordHandled(state, issueQueue.name)),
-				auditQueue.handle(recordHandled(state, auditQueue.name)),
-				retention,
-			] as const;
+			const handled = [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name))] as const;
 			const app = {
 				database: {},
 				jobs: { runIn: "web" as const },
