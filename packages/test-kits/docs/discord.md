@@ -26,9 +26,8 @@ In the kit's traits, fill the server with `addUser`, `addGuild`, `addChannel`, `
 
 - `messagesIn(channelId)` lists the channel's messages, oldest first.
 - `rolesOf(guildId, userId)` lists a member's roles.
-- `thread(id)` is the thread with its owner.
 
-They read the fake directly and make no request. Each fails the story when the fake does not know the channel, member or thread.
+They read the fake directly and make no request. Each fails the story when the fake does not know the channel or member.
 
 ## Discord refuses
 
@@ -38,11 +37,7 @@ These last until you yield the `lift` that they return:
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `denyChannel(id)`              | `Missing Access` to the channel, its history and its messages. With an archived thread's id, a thread whose messages it cannot read |
 | `denyMemberList(guildId)`      | `Missing Access` to the guild's member list                                                                                         |
-| `denyGuild(guildId)`           | `Missing Access` to everything in the guild, also to what is added later. The bot's own list still names the guild                  |
 | `refuseDirectMessages(userId)` | `Cannot send messages to this user`                                                                                                 |
-| `outage()`                     | 503 from every REST route                                                                                                           |
-
-`archiveThread(id, archivedAt)` archives a thread, for example between the bot's listing and its reading. The bot can no longer edit there, and a new message opens the thread again.
 
 Discord's own limits hold without a call: empty messages, embeds that are too long, a reply to a message that is gone and an edit of somebody else's message are refused. For a rate limit, script the answer on `discord.server`, which has the controls of [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 

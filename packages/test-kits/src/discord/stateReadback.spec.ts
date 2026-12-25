@@ -41,37 +41,21 @@ messageStory.it(
 	},
 );
 
-directoryStory.it(
-	"a member's roles and a thread's archived state read back as the bot changes them",
-	[storyGuild],
-	function* ({ grantRole, post, rolesOf, thread }) {
-		yield* outcomes([
-			["alice's roles before", () => rolesOf("201"), ["333"]],
-			[
-				"the archived thread before",
-				() => thread("402"),
-				expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: true }) }),
-			],
-		]);
+directoryStory.it("a member's roles read back as the bot changes them", [storyGuild], function* ({ grantRole, rolesOf }) {
+	expect(yield* rolesOf("201")).toStrictEqual(["333"]);
 
-		yield* grantRole("201", "334");
-		yield* post("402", "one more thing");
+	yield* grantRole("201", "334");
 
-		yield* outcomes([
-			["alice's roles", () => rolesOf("201"), ["333", "334"]],
-			["the thread", () => thread("402"), expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: false }) })],
-		]);
-	},
-);
+	expect(yield* rolesOf("201")).toStrictEqual(["333", "334"]);
+});
 
 directoryStory.it(
-	"reading back a channel, member or thread the fake does not know fails the story, and a known channel without messages reads empty",
+	"reading back a channel or member the fake does not know fails the story, and a known channel without messages reads empty",
 	[storyGuild],
-	function* ({ messagesIn, rolesOf, thread }) {
+	function* ({ messagesIn, rolesOf }) {
 		yield* outcomes([
 			["an unknown channel", () => defectLine(messagesIn("999")), "The fake Discord has no channel 999"],
 			["an unknown member", () => defectLine(rolesOf("999")), "The fake Discord has no member 999 in guild 222"],
-			["an unknown thread", () => defectLine(thread("999")), "The fake Discord has no thread 999"],
 			["a silent channel", () => messagesIn("111"), []],
 		]);
 	},

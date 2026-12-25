@@ -7,7 +7,6 @@ import type { GitHubAppAccess, GitHubTokenRequest, GitHubTokenScope } from "#git
 export interface AppProviderOptions {
 	readonly installations?: readonly number[] | undefined;
 	readonly prefix: string;
-	readonly tokenLifetime?: Duration.Input | undefined;
 }
 
 const DOCUMENTATION = "https://docs.github.com/rest/apps/apps#create-an-installation-access-token-for-an-app";
@@ -24,7 +23,7 @@ function refusal(status: number, message: string) {
 
 export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, options: AppProviderOptions) {
 	const clock = yield* Clock.Clock;
-	let lifetime = Duration.toMillis(options.tokenLifetime ?? "1 hour");
+	let lifetime = Duration.toMillis("1 hour");
 	const installed = options.installations === undefined ? undefined : new Set(options.installations);
 	const suspended = new Set<number>();
 	const state: { exchanges: number; jwts: (AppJwt | undefined)[]; tokenRequests: GitHubTokenRequest[] } = {
@@ -93,6 +92,5 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 			path: `${options.prefix}/app/installations/:installationId/access_tokens`,
 			reply: exchange,
 		},
-		unsuspend: (installationId: number) => Effect.sync(() => void suspended.delete(installationId)),
 	};
 });
