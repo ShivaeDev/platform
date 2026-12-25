@@ -783,6 +783,11 @@
 				"useBaseline": {
 					"level": "error",
 					"options": {
+						"allowProperties": ["overscroll-behavior", "resize"],
+						"allowPropertyValues": {
+							"font-family": ["ui-monospace", "ui-rounded", "ui-sans-serif", "ui-serif"],
+							"text-wrap": ["pretty"]
+						},
 						"available": 2026
 					}
 				},

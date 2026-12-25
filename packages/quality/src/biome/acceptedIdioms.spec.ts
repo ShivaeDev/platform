@@ -10,6 +10,7 @@ const INCREMENT = "lint/style/noIncrementDecrement";
 const LABEL = "lint/a11y/noLabelWithoutControl";
 const VAR = "lint/suspicious/noVar";
 const HTML = "lint/security/noDangerouslySetInnerHtml";
+const BASELINE = "lint/suspicious/useBaseline";
 
 const SHADOWING = [
 	{ content: "const Array = [1];\nexport const items = Array;\n", path: "src/constant.ts" },
@@ -71,6 +72,21 @@ const AMBIENT = {
 	path: "src/measured.ts",
 };
 
+const STYLES = {
+	content: [
+		".note {",
+		"\tfont-family: ui-monospace, monospace;",
+		"\toverscroll-behavior: contain;",
+		"\tresize: vertical;",
+		"\ttext-wrap: pretty;",
+		"\tword-break: break-word;",
+		"\tline-clamp: 3;",
+		"}",
+		"",
+	].join("\n"),
+	path: "src/note.css",
+};
+
 const HELPERS = ["describe", "it", "test"].map(helperNamed);
 const WRONG_TITLES = ["src/titles.spec.ts", "src/titles.test.ts", "src/test-support/titles.ts"].map(invalidTestTitle);
 
@@ -85,6 +101,7 @@ biomeStory.it(
 			COUNTING,
 			LABELS,
 			AMBIENT,
+			STYLES,
 			...HELPERS,
 			...WRONG_TITLES,
 			{
@@ -113,6 +130,7 @@ biomeStory.it(
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
 			["a label around a checkbox component, and one around nothing", () => linesOf(LABEL, LABELS.path), [8]],
 			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
+			["CSS that a browser may skip without harm, and CSS that the page needs", () => linesOf(BASELINE, STYLES.path), [6, 7]],
 			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],
 			["HTML from anywhere else", () => linesOf(HTML, "src/Undeclared.tsx"), [1]],
 		]);

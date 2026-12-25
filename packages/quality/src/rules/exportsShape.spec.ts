@@ -57,6 +57,8 @@ const EXPORTS = {
 { "name": "root-only", "exports": { ".": "./dist/index.js", "./package.json": "./package.json" } }`,
 	"modules/source-as-private/package.json": `// reported: Export "./*" does not preserve the module's file path.
 { "name": "source-as-private", "exports": { "./*": "./src/*" } }`,
+	"modules/source-at-root/package.json": `// reported: Export "./*" does not preserve the module's file path.
+{ "name": "source-at-root", "exports": { "./*": "./*" } }`,
 	"modules/source-only/package.json": `// reported: Export "./*.ts" does not preserve the module's file path.
 { "name": "source-only", "private": false, "exports": { "./*.ts": "./src/*.ts" } }`,
 	"modules/standard/package.json": `{ "name": "standard", "exports": { ".": "./dist/index.js", "./*.ts": ${BUILT}, "./package.json": "./package.json" } }`,
@@ -92,12 +94,20 @@ const PRIVATE = {
 	"modules/alias/package.json": `// reported: Export "./server.ts" does not preserve the module's file path.
 { "name": "alias", "private": true, "exports": { "./*.ts": "./src/*.ts", "./server.ts": "./src/server/module.ts" } }`,
 	"modules/built/package.json": `{ "name": "built", "private": true, "exports": { "./*.ts": ${BUILT} }, "imports": { "#test/*": "./src/test-support/*" } }`,
+	"modules/extensions/package.json": `// reported: found 2. // reported: For a private package without a src/ folder, the single entry "./*": "./*" // reported: Export "./*.tsx" does not
+{ "name": "extensions", "private": true, "exports": { "./*.ts": "./*.ts", "./*.tsx": "./*.tsx" } }`,
 	"modules/flat/package.json": `// reported: For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.
 { "name": "flat", "private": true, "exports": { "./*.ts": "./src/server/*.ts" } }`,
+	"modules/flat/src/server/app.ts": "export const app = 1;\n",
 	"modules/other-package/package.json": `// reported: Import "#test/*" must map to "./src/test-support/*" or the package’s own test/, tests/ or test-support/ tree.
 { "name": "other-package", "private": true, "imports": { "#test/*": "./test/../../other/test/*" } }`,
 	"modules/outside/package.json": `// reported: Import "#test/*" must map to "./src/test-support/*" or
 { "name": "outside", "private": true, "imports": { "#test/*": "../other/test/*" } }`,
+	"modules/root-with-source/package.json": `// reported: Export "./*" does not preserve the module's file path.
+{ "name": "root-with-source", "private": true, "exports": { "./*": "./*" } }`,
+	"modules/root-with-source/src/app.ts": "export const app = 1;\n",
+	"modules/root/app.ts": "export const app = 1;\n",
+	"modules/root/package.json": '{ "name": "root", "private": true, "exports": { "./*": "./*" } }',
 	"modules/source-folder/package.json": `// reported: Import "#test/*" must map to "./src/test-support/*" or
 { "name": "source-folder", "private": true, "imports": { "#test/*": "./src/other/*" } }`,
 	"modules/source/package.json":
