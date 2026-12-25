@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.66.0 - 2026-12-25
+
+### Fixed
+
+- Every job has the full `expireInSeconds` of its queue. Before, up to ten jobs shared one deadline, so a slow job could use up the time of those behind it, and they counted as failed without having run.
+
+### Breaking
+
+- `enqueue` takes only `id` and `startAfter`. Set retries and `expireInSeconds` under the queue's `queue`, and delete `singletonKey`: a queue with a `policy` names its `key` instead, and jobs already waiting under the old key do not hold back new ones.
+- A schedule's `schedule` takes only `tz`. Retries go under `queue`. A schedule that had a `key` keeps its old timetable in the database next to the new one, so give it a new name and list the old one and its `-dlq` in `retired`.
+- `runScheduleNow` needs only the schedule's `name`, and `PgBossNotFoundError` has no `key`.
+- `RetryOptions` is gone, use `QueueOptions`. `ScheduleOptions` comes from `@shivaedev/jobs/server/ScheduleOptions.ts`.
+- A worker takes one job at a time instead of ten, and `batchSize` is gone. Delete it from `worker`, and delete `worker: { batchSize: 1 }` whole. To work through many quick jobs faster, raise `localConcurrency`.
+- `PgBossClient` no longer lists `complete` and `fail`, and `JobTarget` is gone. A client you supply through `JobsClientFactory` can drop both methods.
+- `PgBossInspection` has `unfinishedJobs(queues)` in place of `busy(queues)`: every job of these queues that is not completed or cancelled, with `due` for one that a worker can take now. `busy` was true when a job was `due` or its `state` was `"active"`.
+
 ## 0.65.0 - 2026-12-25
 
 ### Changed

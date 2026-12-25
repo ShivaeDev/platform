@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.74.0 - 2026-12-25
+
+### Fixed
+
+- When one person changes their time zone, only their own open pages read the account preferences again.
+
+### Breaking
+
+- The `capture` command of `identity.accountPreferences` is gone. `betterAuthMount` with `accountPreferences: true` stores a browser's time zone and locale at sign-in; a story that called `capture` calls `set`. `set` also replaces what is already saved, so drop a `capture` that came second.
+- `/api/auth` no longer answers `list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions` and `update-session`. The Sessions page of the admin area lists and ends sessions.
+- `UserDirectory.list` answers the newest person first, and its `cursor` and `next` are a `UserCursor` from `@shivaedev/identity/users.ts` in place of a string. A loop that hands `next` back as `cursor` only changes the type of its variable.
+- `permissionReadPolicy` moved here from `@shivaedev/contract/permissionReadPolicy.ts`. Import it from `@shivaedev/identity/server/permissionReadPolicy.ts`. It asks for the permission itself. Write `readPolicy: permissionReadPolicy(ManageNotes.any)` in place of `permissionReadPolicy(ManageNotes.any, (required) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, required)))`. A policy that asks something else is a plain function: `readPolicy: (payload, viewer) => …`.
+- `UserDirectory.signUpsSince` returns when each person joined, by user id, instead of how many joined. Read `.size` for the number.
+
 ## 0.73.0 - 2026-12-25
 
 ### Breaking

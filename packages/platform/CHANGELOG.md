@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.100.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.52.0 to 0.53.0.
+- Update `@shivaedev/calendar` from 0.2.5 to 0.2.6.
+- Update `@shivaedev/contract` from 0.80.0 to 0.81.0.
+- Update `@shivaedev/discord` from 0.11.5 to 0.11.6.
+- Update `@shivaedev/email` from 0.18.1 to 0.19.0.
+- Update `@shivaedev/feedback` from 0.3.1 to 0.3.2.
+- Update `@shivaedev/github` from 0.32.5 to 0.33.0.
+- Update `@shivaedev/http` from 0.24.0 to 0.25.0.
+- Update `@shivaedev/identity` from 0.73.0 to 0.74.0.
+- Update `@shivaedev/jobs` from 0.65.0 to 0.66.0.
+- Update `@shivaedev/mcp` from 0.23.4 to 0.23.5.
+- Update `@shivaedev/native` from 0.18.8 to 0.19.0.
+- Update `@shivaedev/photos` from 0.1.9 to 0.1.10.
+- Update `@shivaedev/push` from 0.4.8 to 0.4.9.
+- Update `@shivaedev/react` from 0.99.0 to 0.100.0.
+- Update `@shivaedev/server` from 0.77.0 to 0.78.0.
+- Update `@shivaedev/webhooks` from 0.17.14 to 0.18.0.
+
+### Breaking
+
+- `@shivaedev/http`: `makeApiClient` makes one client for the whole API, and each call names the Schema of its answer. Move `schema` from the options into the calls: `makeApiClient({ source, bodyLimit })`, then `client.read(request, Food)` and `client.write(request, Food)`. `send(request)` stays as it is, and a client that only sends needs no schema. Clients that differed only in their schema become one; give it the largest `bodyLimit` of them. With `cacheFor`, keep the schema in a constant, because an answer is kept per request and schema. The type is now `ApiClient<TError>`, and a schema whose decoding needs an Effect service is no longer accepted.
+- `@shivaedev/github`: `getIssue`, `getPullRequest`, `getCommit`, `compareCommits`, `getTree`, `getCollaboratorPermission`, `write`, `graphql` and the lists no longer take a byte limit, and `GitHubConfig` has no `responseByteLimit`. Every answer may now hold 32 MiB, so remove the limits you passed. `read` still takes a lower one as its second argument.
+- `@shivaedev/github`: `list` is gone. Use `listBounded`, which decodes the items and takes the number of pages, or `listIssues`, `listCommits` and `listPullRequestFiles`.
+- `@shivaedev/github`: `listIssues`, `listCommits` and `listPullRequestFiles` take no `onDecodeError` and no `arrayKey`, and `listPullRequestFiles` no `query`. If you need one of them, call `listBounded` with the path.
+- `@shivaedev/github`: `graphql` answers without `body`. Read the answer with `decode`, which gives `data` and `errors`.
+- `@shivaedev/github`: The `beforeRequest` hook and `observations()` are gone. A spent rate limit fails with `GitHubRateLimited` and its `retryAt`. To see what is left, call `read("/rate_limit")`, which GitHub does not count.
+- `@shivaedev/github`: `GitHubToken.layerOrCli()` and `GitHubTokenError` are gone. Set `GH_TOKEN`, for example with `GH_TOKEN=$(gh auth token)`, and use `GitHubToken.layer()`.
+- `@shivaedev/github`: GraphQL calls go to `/graphql` on the client's own `apiUrl`. The `apiUrl` option of a single call and the other address of a GitHub Enterprise server are gone.
+- `@shivaedev/github`: `GitHubArtifactExtractionError` has no `reason`. It always means that the archive cannot be read.
+- `@shivaedev/github`: Import `PullRequestComment` from `PullRequestComment.ts` instead of `stickyCommentSchemas.ts`, which is gone with the `StickyComment` schema.
+- `@shivaedev/admin`: `adminPages(…).handlers` no longer brings the permission checks of its pages, because the host does. Only a server without `webHost` that calls `adminPages` itself is affected: provide `permissionLayer(YourPermission)` from `@shivaedev/identity/server/permissionLayer.ts` beside the handlers.
+- `@shivaedev/identity`: The `capture` command of `identity.accountPreferences` is gone. `betterAuthMount` with `accountPreferences: true` stores a browser's time zone and locale at sign-in; a story that called `capture` calls `set`. `set` also replaces what is already saved, so drop a `capture` that came second.
+- `@shivaedev/identity`: `/api/auth` no longer answers `list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions` and `update-session`. The Sessions page of the admin area lists and ends sessions.
+- `@shivaedev/jobs`: `enqueue` takes only `id` and `startAfter`. Set retries and `expireInSeconds` under the queue's `queue`, and delete `singletonKey`: a queue with a `policy` names its `key` instead, and jobs already waiting under the old key do not hold back new ones.
+- `@shivaedev/jobs`: A schedule's `schedule` takes only `tz`. Retries go under `queue`. A schedule that had a `key` keeps its old timetable in the database next to the new one, so give it a new name and list the old one and its `-dlq` in `retired`.
+- `@shivaedev/jobs`: `runScheduleNow` needs only the schedule's `name`, and `PgBossNotFoundError` has no `key`.
+- `@shivaedev/jobs`: `RetryOptions` is gone, use `QueueOptions`. `ScheduleOptions` comes from `@shivaedev/jobs/server/ScheduleOptions.ts`.
+- `@shivaedev/webhooks`: `webhookJob` takes only `id` and `startAfter`, like `enqueue`.
+- `@shivaedev/identity`: `UserDirectory.list` answers the newest person first, and its `cursor` and `next` are a `UserCursor` from `@shivaedev/identity/users.ts` in place of a string. A loop that hands `next` back as `cursor` only changes the type of its variable.
+- `@shivaedev/jobs`: A worker takes one job at a time instead of ten, and `batchSize` is gone. Delete it from `worker`, and delete `worker: { batchSize: 1 }` whole. To work through many quick jobs faster, raise `localConcurrency`.
+- `@shivaedev/jobs`: `PgBossClient` no longer lists `complete` and `fail`, and `JobTarget` is gone. A client you supply through `JobsClientFactory` can drop both methods.
+- `@shivaedev/email`: `resendMailerLayer()` reads `RESEND_API_KEY` and takes no `Config` for a key of another name. Name the setting `RESEND_API_KEY` and use `mailerLayer(mailLook)`.
+- `@shivaedev/native`: `NoticeHost` offers what the `storeUpdates` part finds in the store, in the notice for a new version. An app with `updates` as well no longer offers the same store build twice. `storeUpdate` and `updateFromStore` from `client/storeUpdate.ts` are gone: delete the component that showed them.
+- `@shivaedev/contract`: `NewerPage` also has `hostIsAhead`, which says whether the host already serves a newer page, and `by` can be `"download"` or `"install"`.
+- `@shivaedev/contract`: `readsCollections` is gone from `query`. Name the tables in `reads`, which does the same: `reads: () => [notes.list]` in place of `reads: () => [], readsCollections: [notes]`. A query that reads through a repository needs neither.
+- `@shivaedev/identity`: `permissionReadPolicy` moved here from `@shivaedev/contract/permissionReadPolicy.ts`. Import it from `@shivaedev/identity/server/permissionReadPolicy.ts`. It asks for the permission itself. Write `readPolicy: permissionReadPolicy(ManageNotes.any)` in place of `permissionReadPolicy(ManageNotes.any, (required) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, required)))`. A policy that asks something else is a plain function: `readPolicy: (payload, viewer) => …`.
+- `@shivaedev/react`: `queryRoute(…)` no longer returns `useRetry`. A route without an `errorComponent` of its own shows Retry already. In an `errorComponent`, call `registry.refresh(query)` and then `router.invalidate()`.
+- `@shivaedev/jobs`: `PgBossInspection` has `unfinishedJobs(queues)` in place of `busy(queues)`: every job of these queues that is not completed or cancelled, with `due` for one that a worker can take now. `busy` was true when a job was `due` or its `state` was `"active"`.
+- `@shivaedev/server`: A module's operations use Identity's `OauthGrants` and `UserDirectory` without a line in the registration, so `applicationServices` and `@shivaedev/server/applicationServices.ts` are gone. Delete the field: `{ module: ConnectedClients } satisfies AppModule` is the whole registration of the connected clients. The host still does not compile when the app's sign-in leaves such a service out. A service of your own goes into the registration's `services` or `ports`.
+- `@shivaedev/webhooks`: The route deletes receipts older than 30 days itself, so `webhookReceiptRetention` and `server/receiptRetention.ts` are gone. Remove it from your jobs. An app that never had it no longer keeps every receipt forever.
+- `@shivaedev/identity`: `UserDirectory.signUpsSince` returns when each person joined, by user id, instead of how many joined. Read `.size` for the number.
+
 ## 0.99.0 - 2026-12-25
 
 ### Changed

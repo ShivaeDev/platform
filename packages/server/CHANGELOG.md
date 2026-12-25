@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.78.0 - 2026-12-25
+
+### Added
+
+- `linkPreview(path, words)` from `@shivaedev/server/linkPreview.ts` gives a page with data, such as an event, a title and a description of its own when its link is pasted into a chat. Return it among the `routes` of the web server.
+
+### Fixed
+
+- a module or an operation with `middleware: permissionMiddleware(YourPermission)` works without anything in its registration. An app that followed the guide and put `permissionLayer` into its `services` did not compile. Remove `permissionLayer` from your registrations; the host brings the check.
+- A module with `middleware: AuthenticatedUserWithProviderAccounts` works without anything in its registration. Without `authenticatedUserWithProviderAccountsLayer()` every call of such a module failed with an internal error, and with it in `services`, as the guide said, the app did not compile. If you serve the module through hand-written `handlers` only to merge that layer in, register it as `module` and delete the layer.
+
+### Breaking
+
+- A module's operations use Identity's `OauthGrants` and `UserDirectory` without a line in the registration, so `applicationServices` and `@shivaedev/server/applicationServices.ts` are gone. Delete the field: `{ module: ConnectedClients } satisfies AppModule` is the whole registration of the connected clients. The host still does not compile when the app's sign-in leaves such a service out. A service of your own goes into the registration's `services` or `ports`.
+
 ## 0.77.0 - 2026-12-25
 
 ### Changed

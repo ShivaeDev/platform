@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.63.0 - 2026-12-25
+
+### Added
+
+- A note that arrives from another device lights up in the list of a new app.
+
+### Changed
+
+- After a merge, an app's CI on `main` takes over the reports of the pull request's run when that run passed with exactly the same files, and ends within seconds instead of testing them again. `ci.yml` needs `actions: read` beside `contents: read` under `permissions`; `create-app update` adds it together with the new workflow commit. The upload is now called `coverage-tests-<hash of the tested files>` instead of `coverage-tests`.
+- A new app shows a failed read with space and a real Retry button. The look is in `src/client/QueryFailure.tsx`.
+- `startWorker` of a new app's stories has `timePasses`, for a story about a reminder or another delayed job.
+
 ## 0.62.1 - 2026-12-25
 
 ### Changed

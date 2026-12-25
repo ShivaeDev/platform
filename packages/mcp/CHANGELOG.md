@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.5 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/http` from 0.24.0 to 0.25.0.
+- Update `@shivaedev/identity` from 0.73.0 to 0.74.0.
+- Update `@shivaedev/react` from 0.99.0 to 0.100.0.
+
 ## 0.23.4 - 2026-12-25
 
 ### Changed

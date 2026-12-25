@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.81.0 - 2026-12-25
+
+### Fixed
+
+- The first answer of a live query, and the word that a command's change is on the screen, reach the page one round trip sooner. The server sent each part of an answer by itself and waited for the page to acknowledge the part before it.
+- A page that opens asks once who is signed in. Browsers report every ordinary page load with the event that the client took for a return to the page, so most loads broke off the running session check and started it again.
+
+### Breaking
+
+- `NewerPage` also has `hostIsAhead`, which says whether the host already serves a newer page, and `by` can be `"download"` or `"install"`.
+- `readsCollections` is gone from `query`. Name the tables in `reads`, which does the same: `reads: () => [notes.list]` in place of `reads: () => [], readsCollections: [notes]`. A query that reads through a repository needs neither.
+
 ## 0.80.0 - 2026-12-25
 
 ### Breaking

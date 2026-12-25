@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 - 2026-12-25
+
+### Changed
+
+- `browser-check` says "Start it first" when the app does not answer, instead of printing the refused connection.
+
 ## 0.10.0 - 2026-12-25
 
 ### Added
