@@ -48,7 +48,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 			<PeopleApp
 				app={tracked.app}
 				history={history}
-				session={{ atom: Atom.make((get) => AsyncResult.success(get(session))), refresh: Effect.succeed(browser.session) }}
+				session={{ atom: Atom.make((get) => AsyncResult.success(get(session))), end: Effect.succeed(null), refresh: Effect.succeed(browser.session) }}
 				signOut={signOut}
 			/>
 		</RoleNamesContext>,

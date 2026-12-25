@@ -25,7 +25,11 @@ export interface PrerenderRouting extends SessionRouting {
 	readonly picture?: ComponentType<SharePictureProps> | undefined;
 }
 
-const UNANSWERED: SessionAppProps["session"] = { atom: Atom.make(AsyncResult.initial<null, unknown>(true)), refresh: Effect.never };
+const UNANSWERED: SessionAppProps["session"] = {
+	atom: Atom.make(AsyncResult.initial<null, unknown>(true)),
+	end: Effect.never,
+	refresh: Effect.never,
+};
 
 const prerenderBody = Effect.fn("React.prerenderBody")(function* (path: string, app: ClientApp, routing: PrerenderRouting) {
 	const router = builtPageRouter(app, routing, AtomRegistry.make(), path);

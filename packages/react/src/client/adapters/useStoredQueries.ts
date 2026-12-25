@@ -1,10 +1,9 @@
 import { Effect, Exit, type Layer } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { type OpenedQueryStorage, storedQueries } from "@shivaedev/contract/storedQueries.ts";
-import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { pageHidden } from "#client/pageHidden.ts";
 
 type Opened = { readonly storage: OpenedQueryStorage | undefined } | undefined;
@@ -48,10 +47,4 @@ export function useStoredQueryWipes(device: Layer.Layer<never>, identity: string
 		}
 		Effect.runFork(clearStoredQueries(identity === undefined ? undefined : before).pipe(Effect.provide(device)));
 	}, [device, identity, pending]);
-}
-
-export function useDeviceWipe(device: Layer.Layer<never>): () => void {
-	return useCallback(() => {
-		Effect.runFork(Effect.provide(forgetSession, device));
-	}, [device]);
 }

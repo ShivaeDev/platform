@@ -36,7 +36,7 @@ export const openPage = Effect.fnUntraced(function* ({ onCaughtError, protocol, 
 			history={history}
 			notFound={() => <h1>Page not found</h1>}
 			notices={NoticeHost}
-			session={{ atom: Atom.make(AsyncResult.success(session)), refresh: Effect.succeed(session) }}
+			session={{ atom: Atom.make(AsyncResult.success(session)), end: Effect.succeed(null), refresh: Effect.succeed(session) }}
 			shell={Shell}
 		/>,
 		{ onCaughtError },

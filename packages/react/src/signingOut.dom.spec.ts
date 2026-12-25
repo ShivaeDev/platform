@@ -42,15 +42,12 @@ notesApp.it("a sign-out the server refuses says that she is still signed in, and
 });
 
 notesApp.it(
-	"once she is signed out nothing of hers shows, even while the app cannot ask who is signed in",
+	"once the server has signed her out the sign-in page is there at once, without asking who is signed in",
 	[milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("session");
-		yield* alice.presses("Sign out");
-		expect(yield* alice.page()).toBe("");
 
-		yield* theServer.answersAgain();
-		yield* alice.comesBack();
+		yield* alice.presses("Sign out");
 
 		yield* outcomes([
 			["address", () => alice.addressInFull(), "/sign-in"],

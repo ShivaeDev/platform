@@ -9,6 +9,7 @@ import { deviceStorage } from "#client/deviceStorage.ts";
 
 export interface AuthSession<A, E> {
 	readonly atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
+	readonly end: Effect.Effect<A, E, AtomRegistry.AtomRegistry>;
 	readonly refresh: Effect.Effect<A, E, AtomRegistry.AtomRegistry>;
 }
 
@@ -100,11 +101,23 @@ export function authSession<E>(
 	read: Effect.Effect<VerifiedSession | null, E>,
 	{ runtime = defaultRuntime }: AuthSessionOptions = {},
 ): AuthSession<RememberedSession | null, E> {
-	const check = Atom.make((get) => read.pipe(Effect.flatMap(rememberSession), Effect.provide(get(deviceStorage))));
+	const ended = Atom.make(false);
+	const check = Atom.make((get) => {
+		const answer = get.once(ended) ? Effect.succeed(null) : read;
+		return answer.pipe(Effect.flatMap(rememberSession), Effect.provide(get(deviceStorage)));
+	});
 	const refresh = Effect.gen(function* () {
 		const registry = yield* AtomRegistry.AtomRegistry;
 		registry.refresh(check);
 		return yield* AtomRegistry.getResult(registry, check, { suspendOnWaiting: true });
 	});
-	return { atom: remembering(retrying(check, runtime)), refresh };
+	const end = Effect.gen(function* () {
+		const registry = yield* AtomRegistry.AtomRegistry;
+		return yield* Effect.acquireUseRelease(
+			Effect.sync(() => registry.set(ended, true)),
+			() => refresh,
+			() => Effect.sync(() => registry.set(ended, false)),
+		);
+	});
+	return { atom: remembering(retrying(check, runtime)), end, refresh };
 }
