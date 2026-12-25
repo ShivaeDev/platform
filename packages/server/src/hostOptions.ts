@@ -17,6 +17,7 @@ export type HostCoreOptions<TRpcs extends Rpc.Any, THandlers, THandlerError, THa
 		readonly disablePreemptiveShutdown?: boolean;
 		readonly gracefulShutdownTimeout?: Duration.Input;
 	};
+	readonly rpcPath?: HttpRouter.PathInput;
 } & (
 	| { readonly group: RpcGroup.RpcGroup<TRpcs>; readonly handlers: Layer.Layer<THandlers, THandlerError, THandlerRequirements> }
 	| { readonly group?: never; readonly handlers?: never }
