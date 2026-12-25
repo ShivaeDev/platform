@@ -3,6 +3,12 @@ import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
+	"src/invoice.test.ts": `import { it } from "vitest";
+
+it("is no story", () => {
+	document.title = "Invoice";
+});
+`,
 	"src/orders.ts": `import { mkdirSync } from "node:fs";
 
 export const start = () => mkdirSync("orders");
@@ -89,6 +95,18 @@ orders.it("ships", [], function* () {
 	yield* copyFile("order.json", "copy.json");
 	expect(readFileSync("order.json", "utf8")).toBe("{}");
 });
+
+orders.it("shows the order", [], function* ({ text }) {
+	expect(document.querySelector("h1")?.textContent).toBe("Order 1"); // reported: Read it with a readout: text(target)
+	document.querySelector("input")?.focus(); // reported
+	expect(document.title).toBe("Order 1"); // reported
+	expect(text({ role: "heading" })).toBe("Order 1");
+});
+
+orders.it("keeps the invoice", [], function* ({ document }) {
+	expect(document.lines).toEqual([]);
+	expect(invoice.document.title).toBe("Invoice");
+});
 `,
 	"src/stock.unit.test.ts": `import { copyFileSync } from "node:fs";
 import { it } from "vitest";
@@ -104,11 +122,12 @@ it("counts", () => {
 	"src/test-support/orders.ts": `import { mkdtempSync } from "node:fs";
 
 export const start = () => app.start(mkdtempSync("orders"));
+export const heading = () => document.querySelector("h1")?.textContent;
 `,
 };
 
 ruleStory.it(
-	"a story keeps its expectations and what reads them, while its kit owns setup, actions and fixture files",
+	"a story keeps its expectations and what reads them, while its kit owns setup, actions, fixture files and what the page shows",
 	[repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(specHelpers);
