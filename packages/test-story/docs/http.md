@@ -59,8 +59,6 @@ yield* routeOutbound({ "api.github.com": api.url, "github.com": api.url });
 
 The app's `fetch` then reaches the fake with its path, query, headers and body unchanged.
 
-A kit whose fake runs outside the story can give the same map as its `outbound` option.
-
 ## Visit the app
 
 `httpVisitor` is one person with their own cookies who talks to the real server:
