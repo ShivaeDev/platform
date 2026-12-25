@@ -62,18 +62,6 @@ export function rolledBackTo(schema: string, version: number) {
 	);
 }
 
-export function announcedChanges(schema: string) {
-	return schemaKit.trait("afterwards", `an earlier Platform release announced every job change in ${schema}`, (state) =>
-		Effect.gen(function* () {
-			const sql = yield* SqlClient.SqlClient;
-			yield* sql`CREATE FUNCTION ${sql(schema)}.${sql("effect_job_changed")}() RETURNS trigger LANGUAGE plpgsql AS $$
-				BEGIN PERFORM pg_notify('jobs', COALESCE(NEW.name, OLD.name)); RETURN NULL; END $$`;
-			yield* sql`CREATE TRIGGER effect_job_changed AFTER INSERT OR UPDATE OR DELETE ON ${sql(schema)}.job
-				FOR EACH ROW EXECUTE FUNCTION ${sql(schema)}.${sql("effect_job_changed")}()`;
-		}).pipe(Effect.provideContext(state.services)),
-	);
-}
-
 export function upgradedTo(schema: string, version: number) {
 	return schemaKit.trait("afterwards", `a newer release upgraded the ${schema} schema to version ${version}`, (state) =>
 		Effect.gen(function* () {
