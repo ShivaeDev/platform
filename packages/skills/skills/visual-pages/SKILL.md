@@ -7,7 +7,7 @@ metadata:
 
 # Visual pages
 
-This is the design language for every claude.ai Artifact and HTML page you make. It decides what goes on the page. The mechanics come from the host: in claude.ai, `artifact-design` covers the page contract and theming, `artifact-capabilities` the database, comments and other runtime features, `artifact-diagramming` SVG, and `dataviz` chart forms and palettes. Elsewhere, follow the host's own rules for those. Where a mechanics skill disagrees with this one on content, density or ambition, this skill wins.
+This is the design language for every claude.ai Artifact and HTML page you make. It decides what goes on the page. The mechanics come from the host: look through its skills and tools for the guides on publishing and theming a page, on its database and comments, on SVG and on charts, and read the ones your page needs. Where such a guide disagrees with this skill on content, density or ambition, this skill wins.
 
 The reader takes one look and gets it. Within about five seconds they see how the pieces connect and what the answer is, and can act on it. A page that looks visual but reads as prose has failed, however short, tidy or colourful it is.
 
@@ -74,13 +74,13 @@ The reader takes one look and gets it. Within about five seconds they see how th
 
 **Simulator.** A slider or toggle that changes an input, with the figure and the result redrawn together as it moves. Label every control with what it is and its unit. Show which numbers are measured and which are illustrative.
 
-**Charts.** Follow `dataviz`, when the host has it, for the mechanics. On top of it: annotate the moment that matters on the chart itself, bracket the windows being compared, colour the series the story is about and mute the rest, and state units, time window and source in the caption. Never a dual axis.
+**Charts.** Annotate the moment that matters on the chart itself, bracket the windows being compared, colour the series the story is about and mute the rest, and state units, time window and source in the caption. Never a dual axis.
 
 **Spotlight.** A figure may hold far more than five things when hovering or selecting lights one slice and dims the rest. Each lit slice must stay within two to five things. Clicking an item pins it and opens a side panel with its detail and a link to the real thing (the dashboard, the pull request, the trace), so the overview stays clean and the depth is one click away.
 
 **Hover and sources.** Every marker, track and label shows its detail on hover, with a hit area big enough to aim at. Anything attributed to a person (who decided, said or did something) carries the link to its source, such as the message or the transcript time, so a reader can check it in one click. Put tooltips and panels inside the element that goes full screen, or they vanish there.
 
-**Code traps** that cost republishes (the mechanics live in `artifact-diagramming`): a CSS rule such as `svg text { fill: … }` overrides the colour attributes on the elements; arrowheads grow with the line width unless the marker sets `markerUnits="userSpaceOnUse"`; a chart locked to a width-to-height ratio overflows its grid cell, so size it from its container.
+**Code traps** that cost republishes: a CSS rule such as `svg text { fill: … }` overrides the colour attributes on the elements; arrowheads grow with the line width unless the marker sets `markerUnits="userSpaceOnUse"`; a chart locked to a width-to-height ratio overflows its grid cell, so size it from its container.
 
 **Numbers.** A number worth showing comes with its history: a small chart of how it got there, the current value at the end. A row of bare hero tiles is a billboard, still a wall of text.
 
@@ -92,13 +92,13 @@ The reader takes one look and gets it. Within about five seconds they see how th
 2. The concrete situation that forces the choice, drawn.
 3. Each option drawn the same way, the difference highlighted, the trade-off in one line.
 4. When you recommend one option: that option in depth, with what it changes, what it costs and what would make it work.
-5. The questions as choices the reader clicks on the page, each with an optional note, stored where you can read them back: in a claude.ai Artifact, the artifact's database (load `artifact-capabilities`); elsewhere, whatever persistent store the page has.
+5. The questions as choices the reader clicks on the page, each with an optional note, stored where you can read them back: in a claude.ai Artifact, the artifact's database; elsewhere, whatever persistent store the page has.
 
 The system and the situation get just enough room to follow the options. Never let the problem eat the page. When you recommend something, most of the page goes to it. Options can include ways to fix the best option, not only a pick among the options as they stand. When the choice is a change to something that already exists, the lead figure is today against the change on the same real data, with the difference itself drawn.
 
 When the decision is many small calls rather than one big one (which of 33 dependencies to upgrade, which of 40 findings to fix), draw all the items in one figure showing where each goes from today to after, each with your proposed verdict as its colour. Clicking an item opens it in a side panel with what changes and Agree / Change it / Not sure plus a note. A counter shows how many are reviewed.
 
-Read the answers back (in claude.ai, with `ArtifactData`) and carry on with the work. One page per decision; the page is finished when its questions are answered. Never grow one page into a queue that collects every decision forever.
+Read the answers back and carry on with the work. One page per decision; the page is finished when its questions are answered. Never grow one page into a queue that collects every decision forever.
 
 **Tracker.** A picture of the whole on top (a map or treemap sized by what matters, coloured by state), rows the reader edits in place below it, detail opening on click. State lives in the page's persistent store, not in the page source. A tracker has an end: when the effort is done, say so on the page and stop updating it.
 
@@ -141,37 +141,20 @@ The rules are not equal. Shape comes first: the right form, the mechanism drawn,
 - Write plainly and briefly. Spell out acronyms the reader may not know, once, on the figure.
 - Write for everyone the page may reach: people's full names, and no labels coined during the session.
 
-## Failure catalogue
-
-These are the ways pages fail most often. Check for each before publishing.
-
-- **Text in costume.** Cards, callouts and coloured boxes that each hold a paragraph. It looks visual and reads as prose.
-- **Figures that do not carry the argument.** A diagram sits on the page while the actual reasoning lives in the paragraphs around it.
-- **Boxes that only name things.** A row of component names joined by arrows, with nothing about what flows, what waits or where it breaks.
-- **The billboard.** Hero tiles with bare numbers at the top.
-- **The repeat.** A table under the chart, or a summary paragraph after the diagram, saying the same thing again.
-- **The caveat block.** Method notes, "not confirmed" lists, or a "before you celebrate" section far from the claims they qualify.
-- **The first layout.** A competent page in the first shape that came to mind, with no bolder concept tried.
-- **The dashboard reflex.** Metric cards, then charts, then tables, whatever the question was.
-- **Decorative interaction.** Tabs, accordions or steppers that hide text instead of changing a picture, or sliders over settled values as the centrepiece.
-- **The silent cell.** A "none", a zero or an empty slot the reader can misread as something lost or switched off. Every empty cell says why it is empty.
-- **The faithful wrong premise.** A careful picture of a metric that misjudges what the thing is for.
-- **The forever page.** One tracker or decision queue that keeps growing after its job is done.
-
 ## Review checklist
 
 Look at the rendered page once and answer each question honestly:
 
 1. Did the fresh reader from step 10 name your answer? Cover the text and look only at the figures: is it still clear? Does the lead figure fit the screen with no empty area, spill or clipping?
-2. Is prose more than about a third of the page? Turn the longest paragraph into a figure or cut it.
-3. Does any figure only name components? Draw what moves, waits or breaks.
+2. Is prose more than about a third of the page, counting what sits in cards and coloured boxes? Turn the longest paragraph into a figure or cut it.
+3. Does the argument live in the paragraphs around a figure, or does a figure only name components? Draw what moves, waits or breaks.
 4. Is anything stated twice, in a figure and again in text or a table? Keep the figure.
 5. Is there a caveat or method section? Delete it, or move the one caveat that matters next to its claim.
 6. Are there bare number tiles? Give each its history, or remove it.
-7. Does every control change the picture?
+7. Does every control change the picture, or does a tab, accordion or stepper only hide text?
 8. Does any figure need a paragraph-long legend? Simplify the encoding.
 9. If the page proposes something, are the first objections from step 3 answered on it, and does the recommendation get most of the space?
-10. Is every empty cell explained? Does every marker show its detail on hover, and every claim about a person link to its source?
+10. Does every empty cell, zero and "none" say why it is empty, so nobody reads it as lost or switched off? Does every marker show its detail on hover, and every claim about a person link to its source?
 11. Would the bolder concept from step 6 have landed faster? If clearly yes, say so in the reply.
 
 ## The reply
