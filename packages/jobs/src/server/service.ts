@@ -14,9 +14,7 @@ export interface PgBossService {
 		options?: NoInfer<QueueEnqueueOptions<TQueue>>,
 	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, TPayload["EncodingServices"]>;
 	readonly retry: (queue: Pick<QueueDefinition, "name">, id: string) => Effect.Effect<void, PgBossError>;
-	readonly runScheduleNow: (
-		schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">,
-	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossNotFoundError>;
+	readonly runScheduleNow: (schedule: Pick<ScheduleDefinition, "name">) => Effect.Effect<Option.Option<string>, PgBossError | PgBossNotFoundError>;
 }
 
 export interface PgBossOptions extends Pick<ClientOptions, "schema"> {

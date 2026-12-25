@@ -2,8 +2,7 @@ import { Schema } from "effect";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import type { JobsQueue } from "#jobs/schemas.ts";
 
-export type JobsEntry = (JobsQueue | { readonly name: string; readonly schema?: never; readonly scheduleOptions?: { readonly key?: string } }) &
-	QueueDisplay;
+export type JobsEntry = (JobsQueue | { readonly name: string; readonly schema?: never }) & QueueDisplay;
 
 export interface RegisteredQueue extends QueueDisplay {
 	readonly schedule: boolean;

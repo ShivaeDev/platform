@@ -1,6 +1,6 @@
 import type { ScheduleDefinition } from "#server/definition.ts";
-import type { ScheduleOptions } from "#server/enqueueOptions.ts";
 import type { QueueOptions } from "#server/queueOptions.ts";
+import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export interface DefineScheduleOptions<TName extends string> {

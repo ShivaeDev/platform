@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
+import { PermanentFailure } from "#server/PermanentFailure.ts";
 import { accountSyncQueue, sync } from "#test/accountSyncQueue.ts";
 import { database } from "#test/postgres/database.ts";
 import { enqueued, reached, running, storedTogether, waiting } from "#test/postgres/traits.ts";
@@ -137,10 +138,17 @@ const Retried = pullRequestQueue({ retryBackoff: false, retryDelay: 3600, retryL
 database.it(
 	"an entity's next job runs while an earlier one for it waits to retry or was dead-lettered",
 	[
-		running("app", [pullRequestWorker(Retried, { reconcile: "succeeds", refresh: { fails: "Provider unavailable" } })]),
+		running("app", [
+			workerBy(Retried, ({ _tag, pullRequestId }) => {
+				if (_tag === "Reconcile") {
+					return "succeeds";
+				}
+				return pullRequestId === 99 ? { failsWith: new PermanentFailure({ reason: "No such pull request" }) } : { fails: "Provider unavailable" };
+			}),
+		]),
 		enqueued(Retried, refresh(42), { as: "refresh 42" }),
 		reached("refresh 42", "retry"),
-		enqueued(Retried, refresh(99), { as: "refresh 99", retryLimit: 0 }),
+		enqueued(Retried, refresh(99), { as: "refresh 99" }),
 		reached("refresh 99", "failed"),
 	],
 	function* ({ attempts, enqueue, untilJob }) {
