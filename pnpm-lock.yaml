@@ -2610,9 +2610,6 @@ importers:
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
-      '@shivaedev/github':
-        specifier: workspace:*
-        version: link:../github
       '@shivaedev/mcp':
         specifier: workspace:*
         version: link:../mcp
