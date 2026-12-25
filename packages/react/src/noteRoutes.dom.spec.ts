@@ -60,6 +60,22 @@ notesApp.it(
 		yield* outcomes([
 			["focus", () => alice.focus(), "Buy milk"],
 			["tab", () => alice.titleBar(), { title: "Note" }],
+			["announced", () => alice.announced(), ""],
+		]);
+	},
+);
+
+notesApp.it(
+	"alice goes to a page with a link of the menu, keeps the keyboard there, and her screen reader says which page it is",
+	[notes, opens("alice", "/account")],
+	function* ({ alice }) {
+		expect(yield* alice.announced()).toBe("");
+
+		yield* alice.followsByKeyboard("All notes");
+
+		yield* outcomes([
+			["focus", () => alice.focus(), "All notes"],
+			["announced", () => alice.announced(), "Your notes"],
 		]);
 	},
 );
