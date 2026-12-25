@@ -1,9 +1,14 @@
 import { Effect } from "effect";
 import { BrowserCheckError } from "#BrowserCheckError.ts";
 
+function messageOf(cause: unknown) {
+	const message = String(cause);
+	return /ECONNREFUSED|ERR_CONNECTION_REFUSED/u.test(message) ? "Your app does not answer. Start it first, or name its address with --url." : message;
+}
+
 export function attempt<A>(run: () => Promise<A>) {
 	return Effect.tryPromise({
-		catch: (cause) => new BrowserCheckError({ message: String(cause) }),
+		catch: (cause) => new BrowserCheckError({ message: messageOf(cause) }),
 		try: run,
 	});
 }

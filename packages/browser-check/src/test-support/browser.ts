@@ -53,6 +53,10 @@ export const browser = storyKit({
 				story.tell(`browser-check is given the address ${url}`);
 				return runsAt(url, []);
 			},
+			checksTheStoppedApp: () => {
+				story.tell("browser-check looks at an app that is not running");
+				return Effect.flatMap(Effect.scoped(startHost), ({ url }) => runsAt(url, []));
+			},
 			outcome: () =>
 				Effect.map(finished(), (result) => {
 					if (result.code === 0) {
