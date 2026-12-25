@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.8 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/jobs` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/mcp` from 0.23.1 to 0.23.2.
+- Update `@shivaedev/react` from 0.96.0 to 0.97.0.
+
 ## 0.50.7 - 2026-12-24
 
 ### Changed

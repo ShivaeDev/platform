@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.6 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/push` from 0.4.5 to 0.4.6.
+- Update `@shivaedev/react` from 0.96.0 to 0.97.0.
+
 ## 0.18.5 - 2026-12-24
 
 ### Changed
