@@ -27,6 +27,7 @@ import { keepsOpeningNotes, openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
+import { notificationVerbs } from "#test/shell/notificationVerbs.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
@@ -74,6 +75,7 @@ export const nativeShell = storyKit({
 		}
 		return {
 			...steps,
+			...notificationVerbs(shell, story.tell),
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
 			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
 			canStart: () => {
@@ -134,8 +136,6 @@ export const nativeShell = storyKit({
 			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
 			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
-			notifiedPhones: (name: string) => hostOf(shell).notifiedPhones(name),
-			offered: () => Effect.sync(() => document.querySelector("aside") !== null),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
 				yield* hostOf(shell).writeNote(title);
@@ -159,8 +159,6 @@ export const nativeShell = storyKit({
 				);
 			},
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
-			personAnswers: (answer: "allows" | "refuses") =>
-				phoneActs(`the person ${answer} notifications`, shell.push?.personAnswers(answer) ?? Effect.die(new Error("No phone is installed"))),
 			phoneTurns: (theme: "dark" | "light") => phoneActs(`the phone turns ${theme}`, phoneTheme(theme)),
 			reinstalls: () => {
 				story.tell("the person deletes the app, installs it again and opens it");
@@ -212,12 +210,6 @@ export const nativeShell = storyKit({
 			}),
 			slowAnswerArrives: () => phoneActs("the slow answer arrives", shell.slowAnswer ?? Effect.die(new Error("No answer is on its way"))),
 			spoilsLogin: () => phoneOf(shell).spoilsLogin(),
-			switches: () =>
-				Effect.sync(() =>
-					Object.fromEntries(
-						[...document.querySelectorAll("[role=switch]")].map((shown) => [shown.getAttribute("aria-label"), shown.getAttribute("aria-checked")]),
-					),
-				),
 			switchesTheme: (theme: "dark" | "light") =>
 				phoneActs(
 					`the page turns ${theme}`,
@@ -231,7 +223,6 @@ export const nativeShell = storyKit({
 						Effect.sync(() => void document.body.dispatchEvent(new Event("transitionend", { bubbles: true }))),
 					),
 				),
-			turns: (kind: string) => screen().click({ name: kind, role: "switch" }).pipe(Effect.andThen(settles)),
 			webStorage: () => Effect.sync(() => JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])),
 		};
 	},

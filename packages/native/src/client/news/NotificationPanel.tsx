@@ -52,7 +52,7 @@ function TurnOn({ news }: { readonly news: News }) {
 			<SettingsGroup>
 				<SettingsRow busy={pending} detail={news.map(({ label }) => label).join(" · ")} label="Turn on notifications" onPress={() => dispatch()} />
 			</SettingsGroup>
-			<p className="text-destructive px-1 text-sm" role="status">
+			<p className="text-destructive px-1 text-sm empty:-mt-2" role="status">
 				{Option.isSome(cause) ? "That did not work. Try again later." : ""}
 			</p>
 		</>

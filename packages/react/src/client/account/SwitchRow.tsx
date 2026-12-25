@@ -26,7 +26,7 @@ export function SwitchRow({ busy = false, detail, label, on, onTurn }: SwitchRow
 				<span aria-hidden className="font-medium">
 					{label}
 				</span>
-				<span id={id}>
+				<span className="flex" id={id}>
 					<Beside className="text-sm wrap-anywhere">{detail}</Beside>
 				</span>
 			</span>
