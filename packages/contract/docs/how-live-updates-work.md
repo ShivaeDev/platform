@@ -16,7 +16,7 @@ A `NOTIFY` holds less than 8,000 bytes. A longer list of keys becomes several, a
 
 Every process keeps one connection of its pool for `LISTEN`; the others serve queries. When that connection is lost, the server listens again after a second, and waits at most ten seconds between two tries. A connection that dies without a word is found by TCP keep-alive, which first asks after a quiet minute.
 
-The channel's name comes from `APP_NAME`, or else from the name of the database. The web server and the worker must agree on it. A server without a database tells its own open queries directly.
+The channel's name comes from the name of the database, so the web server and the worker agree on it. A server without a database tells its own open queries directly.
 
 Each open query has a list of keys:
 

@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Clock, Config, Effect, Layer, Redacted } from "effect";
+import { Clock, Effect, Layer, Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
@@ -49,8 +49,7 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 			yield* applyPostgresSettings(options.postgresSettings);
 			const hints = yield* LiveServer;
 			const url = yield* databaseUrlOf(options.config);
-			const name = yield* Config.String("APP_NAME").pipe(Config.withDefault(new URL(Redacted.value(url)).pathname));
-			const channel = changes?.channel ?? (yield* defaultChangesChannel(name));
+			const channel = changes?.channel ?? (yield* defaultChangesChannel(new URL(Redacted.value(url)).pathname));
 			return postgresChanges({
 				channel,
 				client,

@@ -6,7 +6,7 @@ import type * as Socket from "effect/socket/Socket";
 export const boundedRpcSocket = Effect.fnUntraced(function* (limit: number, route: string) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	const refused = Effect.logWarning(
-		`An RPC message exceeded the ${limit}-byte body limit at ${route}, so the host closed the socket with code 1009. Raise maxBodySize or MAX_BODY_SIZE if the application sends larger messages.`,
+		`An RPC message exceeded the ${limit}-byte body limit at ${route}, so the host closed the socket with code 1009. Raise maxBodySize if the application sends larger messages.`,
 	).pipe(Effect.annotateLogs({ "rpc.maxBodySize": limit, "url.path": route }));
 	const upgrade = Effect.map(
 		request.upgrade,
