@@ -26,7 +26,7 @@ function inChromium(path: string, text: string) {
 		const url = new URL(path, site.url).href;
 		const html = yield* Effect.promise(() => fetch(url).then((response) => response.text()));
 		const session = yield* (yield* Browser).open;
-		const page = yield* session.newPage;
+		const page = yield* session.newPage();
 		yield* page.visit(url);
 		yield* page.checkText(text);
 		yield* page.checkText("Sign in");

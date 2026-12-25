@@ -87,7 +87,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 | [test-sql](../../packages/test-sql/README.md)             | A clean PostgreSQL database for every test.                                      |
 | [quality](../../packages/quality/README.md)               | The checks every change passes, with the rules already chosen.                   |
 | [local-postgres](../../packages/local-postgres/README.md) | One PostgreSQL on your machine for all your apps. Platform brings it.            |
-| [browser-check](../../packages/browser-check/README.md)   | A screenshot of the running app, for you or your agent.                          |
+| [browser-check](../../packages/browser-check/README.md)   | Pictures of the running app, on a phone and a computer, and old against new.     |
 | [vitest-rerun](../../packages/vitest-rerun/README.md)     | Runs a failed test again and tells you which ones are flaky.                     |
 | [heavy-lock](../../packages/heavy-lock/README.md)         | Lets only one heavy command run at a time on your machine.                       |
 | [skills](../../packages/skills/README.md)                 | Instructions for coding agents, copied into your repository.                     |

@@ -24,7 +24,7 @@ A ternary, `&&`, `||` or `??` never picks JSX. Extract a component that receives
 
 ## Development
 
-`pnpm dev` prepares the local databases and starts development, `pnpm format` repairs formatting, and `pnpm ready` runs lint, typecheck, build and tests. A server change needs a real PostgreSQL and HTTP story; a form change needs a happy-dom story.
+`pnpm dev` prepares the local databases and starts development, `pnpm format` repairs formatting, and `pnpm ready` runs lint, typecheck, build and tests. A server change needs a real PostgreSQL and HTTP story; a form change needs a happy-dom story. After you change a screen, look at it: `pnpm db:seed` once, then `pnpm browser-check --page /account --as user@demo.test` beside `pnpm dev`. It takes pictures as a phone and as a computer, and [`--against`](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#compare-old-with-new) compares them with earlier ones.
 
 Write and review stories using the [story-testing skill](.agents/skills/story-testing/SKILL.md). Write about one story for each thing a person does in the app, on the real host; the framework's own behavior is proven in its packages. Extend the kits in `src/test-support` and in each module's `test-support` with domain traits, actions and readouts. The skills are copies that `pnpm skills:sync` writes: run it after changing the skills dependency, and commit them.
 

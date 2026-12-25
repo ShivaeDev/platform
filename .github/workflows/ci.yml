@@ -50,7 +50,7 @@ jobs:
       # These specs need neither archives nor PostgreSQL, and this job ends long before the last one.
       - name: Install Chromium for the browser specs
         if: github.event_name == 'merge_group'
-        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
+        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
       - name: Test browser-check and site in Chromium
         if: github.event_name == 'merge_group'
         run: pnpm --filter @shivaedev/browser-check --filter @shivaedev/site test --project slow
@@ -200,7 +200,7 @@ jobs:
       # Only platform CI loads the generated app in a browser; browser-check keeps browser tests out of an app's own CI.
       - name: Install Chromium for the prerendered-page hydration check
         if: matrix.variant == 'full'
-        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium --no-shell
+        run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
       - name: Wait for the package archives and download them
         env:
           GH_TOKEN: ${{ github.token }}

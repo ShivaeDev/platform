@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Config, Effect, Option } from "effect";
+import { Config, Effect } from "effect";
 import { Flag } from "effect/cli";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { playwright } from "#adapters/playwright.ts";
@@ -7,15 +7,21 @@ import { check } from "#check.ts";
 
 defineScript(import.meta, {
 	args: {
-		pages: Flag.String("page").pipe(Flag.atLeast(0), Flag.withDescription("Page path to open and screenshot; repeat for more pages.")),
+		against: Flag.String("against").pipe(Flag.optional, Flag.withDescription("Folder of an earlier run to compare the pictures with.")),
+		light: Flag.Boolean("light").pipe(Flag.withDefault(false), Flag.withDescription("Look at the light theme instead of the dark one.")),
+		pages: Flag.String("page").pipe(Flag.atLeast(0), Flag.withDescription("Page path to photograph; repeat for more pages.")),
+		people: Flag.String("as").pipe(Flag.atLeast(0), Flag.withDescription("Email of a seeded person to sign in as; repeat for more people.")),
+		size: Flag.String("size").pipe(
+			Flag.optional,
+			Flag.withDescription("Window such as 1920x700, instead of a phone (390x844) and a computer (1440x900)."),
+		),
 		text: Flag.String("text").pipe(Flag.atLeast(0), Flag.withDescription("Visible text required on each page; repeat for more checks.")),
 		url: Flag.String("url").pipe(Flag.withDefault("http://127.0.0.1:5173")),
 	},
-	description: "Opt-in local screenshots and smoke checks. Start your app first.",
-	run: ({ url, pages, text }) =>
+	description: "Pictures of your running app, as a phone and as a computer. Start the app first.",
+	run: ({ light, pages, ...options }) =>
 		Effect.gen(function* () {
-			const email = yield* Config.String("BROWSER_CHECK_EMAIL").pipe(Config.option);
-			const credentials = Option.isSome(email) ? { email: email.value, password: yield* Config.String("BROWSER_CHECK_PASSWORD") } : undefined;
-			yield* check({ pages: pages.length === 0 ? ["/"] : pages, text, url, ...(credentials === undefined ? {} : { credentials }) });
+			const password = yield* Config.String("BROWSER_CHECK_PASSWORD").pipe(Config.withDefault("local-demo-password"));
+			yield* check({ ...options, pages: pages.length === 0 ? ["/"] : pages, password, theme: light ? "light" : "dark" });
 		}).pipe(Effect.provide(playwright)),
 });
