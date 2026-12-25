@@ -12,7 +12,6 @@ const MISTAKES = {
 	duplicateQuery: "Operation names must be unique; duplicated: get",
 	fieldRejection: `Type '"body"' is not assignable to type '"title"'`,
 	handlerMismatch: "missing the following properties from type 'Note': body, title",
-	inlineReject: "Property 'Anything' does not exist",
 	inlineSuccess: "Type 'number' is not assignable to type 'void",
 	invalidatesResult: "Property 'missing' does not exist on type 'Note'",
 	keyId: "Argument of type 'string' is not assignable to parameter of type 'number'",
@@ -25,7 +24,6 @@ const MISTAKES = {
 	runReturnsAny: 'operationProblem: RunReturnsAny<"parsesDraft", "decode the value with a schema, or give run\'s return a type">',
 	undeclaredRejection:
 		"Type 'Effect<never, Other, never>' is not assignable to type 'WrapperOr<Effect<Deferred<Note, InternalServerError | NoteMissing | QueryReadDenied | ServiceUnavailable> | Note, Denied | InternalServerError | MissingReadPolicy | NoteMissing | QueryReadDenied | ServiceUnavailable | WebSocketRequired, any>>'",
-	unknownReject: "Property 'Other' does not exist",
 } as const;
 
 const STALE_MODULES = {

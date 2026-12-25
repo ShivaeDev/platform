@@ -1,13 +1,13 @@
-import type { Schema } from "effect";
+import { Schema } from "effect";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { CommandShape, QueryShape } from "#operation.ts";
-import { rejectionSet } from "#rejection.ts";
-import type { ClassRejections, SpecsOf } from "#runProof.ts";
+import type { RejectionSpecs } from "#rejection.ts";
+import type { SpecsOf } from "#runProof.ts";
 import type { ServedCommand, ServedQuery } from "#servedOperation.ts";
 
 // The schemas an operation's run implies, as values: types are erased, so the server encodes and the browser decodes with these.
 export interface WireEntry {
-	readonly rejections: ClassRejections;
+	readonly rejections: RejectionSpecs;
 	readonly success: Schema.Top;
 }
 
@@ -30,7 +30,7 @@ export type WiredAll<TOperations extends readonly unknown[], TWire> = {
 	>;
 };
 
-export function wireRejections(rejections: ClassRejections) {
+export function wireRejections(rejections: RejectionSpecs) {
 	return { ...rejections, InternalServerError, ServiceUnavailable };
 }
 
@@ -40,5 +40,5 @@ export function wired(operation: QueryShape | CommandShape, entry: WireEntry | u
 		return operation;
 	}
 	const rejections = wireRejections(entry.rejections);
-	return { ...operation, generatedSuccess: true, rejections, success: entry.success, ...rejectionSet(rejections) };
+	return { ...operation, error: Schema.Union(Object.values(rejections)), generatedSuccess: true, rejections, success: entry.success };
 }

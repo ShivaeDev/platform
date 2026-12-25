@@ -13,6 +13,8 @@ import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { QueryReadDenied } from "@shivaedev/contract/readPolicyErrors.ts";
 
+class Missing extends Schema.TaggedError<Missing>()("Missing", { id: Schema.Number }) {}
+
 export const ReadPage = contract("page", {
 	commands: [command("write", { invalidates: () => [], payload: { id: Schema.Number, title: Schema.String }, success: Schema.String })],
 	queries: [
@@ -20,7 +22,7 @@ export const ReadPage = contract("page", {
 			payload: { id: Schema.Number },
 			readPolicy: () => Effect.succeed(true),
 			reads: ({ id }) => [{ _tag: "Item", collection: "pages", id }],
-			rejections: { Missing: { id: Schema.Number } },
+			rejections: { Missing },
 			success: Schema.String,
 		}),
 		query("second", {
@@ -57,7 +59,7 @@ export const readPageHost = Effect.gen(function* () {
 			yield* Deferred.await(readGate);
 		}
 		const title = titles.get(id);
-		return title === undefined ? yield* ReadPage.declaration.queries[0].reject.Missing({ id }) : title;
+		return title === undefined ? yield* new Missing({ id }) : title;
 	});
 	function second() {
 		return Effect.succeed("Second page");

@@ -18,7 +18,7 @@ const AtomRegistry = await import('effect/reactivity/AtomRegistry');
 class Missing extends Schema.TaggedError<Missing>()('Missing', { id: Schema.Number }) {}
 const Subscribe = stream('subscribe', { payload: { id: Schema.Number }, success: Schema.String, rejections: { Missing }, reads: ({ id }) => [notes.item(id)] });
 const Feed = contract('feed', { streams: [Subscribe] });
-const handlers = Feed.toLayer({ 'feed.$changes': () => Stream.never, 'feed.subscribe': ({ id }) => id > 0 ? Stream.make(`note:${id}`, 'done') : Stream.fromEffect(Subscribe.reject.Missing({ id })) });
+const handlers = Feed.toLayer({ 'feed.$changes': () => Stream.never, 'feed.subscribe': ({ id }) => id > 0 ? Stream.make(`note:${id}`, 'done') : Stream.fail(new Missing({ id })) });
 const client = makeClient({ feed: Feed }, { protocol: memoryProtocol(Feed).pipe(Layer.provide(handlers)) });
 const api = client.api.feed;
 const registry = AtomRegistry.make();
