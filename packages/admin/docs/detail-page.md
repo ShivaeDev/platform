@@ -12,7 +12,7 @@ export const workspacesScreen = adminScreen(
 		path: "/admin/workspaces",
 		title: "Workspaces",
 	},
-	() => ({
+	{
 		component: WorkspaceList,
 		detail: {
 			component: () => {
@@ -20,7 +20,7 @@ export const workspacesScreen = adminScreen(
 				return <Workspace id={workspaceId} />;
 			},
 		},
-	}),
+	},
 );
 ```
 

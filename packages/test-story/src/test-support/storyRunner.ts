@@ -20,7 +20,6 @@ export type Fixture =
 	| "lifecycleFailureStories"
 	| "onlyStories"
 	| "optionalImportStories"
-	| "outboundStories"
 	| "outcomeStories"
 	| "plainValueStories"
 	| "quotedStories"

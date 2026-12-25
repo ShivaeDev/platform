@@ -8,6 +8,7 @@ import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
 import { updateChecks } from "#updateChecks.ts";
 import { appWorkspace, updatePins } from "#updatePins.ts";
+import { withKeptMigrations } from "#withKeptMigrations.ts";
 
 const applyPatch = Effect.fn("CreateApp.applyPatch")(function* (
 	target: string,
@@ -66,13 +67,9 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 			const workspace = yield* appWorkspace(target);
 			// An app that removed the notes example is updated like one created without it.
 			const minimal = generation.minimal === true || !(yield* fs.exists(join(target, "src/modules/notes")));
-			const patch = yield* starterPatch(
-				target,
-				directory,
-				generation.name,
-				yield* appTemplate(previous, minimal, workspace),
-				yield* appTemplate(current, minimal, workspace),
-			);
+			const before = yield* appTemplate(previous, minimal, workspace);
+			const after = withKeptMigrations(before, yield* appTemplate(current, minimal, workspace));
+			const patch = yield* starterPatch(target, directory, generation.name, before, after);
 			yield* applyChanges(target, repository, patch, current);
 			yield* writeGeneration(target, { ...generation, version });
 			const failures = yield* updateChecks(target);

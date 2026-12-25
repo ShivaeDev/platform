@@ -3,6 +3,7 @@ import { Cause, Option, Predicate } from "effect";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { ActionOutcome } from "#client/ActionOutcome.ts";
 import { AdminButton } from "#client/AdminButton.ts";
 import { Confirmation } from "#client/Confirmation.tsx";
 import type { PersonDetail } from "#users/List.ts";
@@ -42,14 +43,7 @@ function Deletion({ user }: Pick<PersonDetail, "user">) {
 			<AdminButton aria-label={`Delete ${user.email}`} disabled={deletion.pending} onClick={() => select(user)}>
 				Delete this account
 			</AdminButton>
-			{Option.match(deletion.cause, {
-				onNone: () => null,
-				onSome: (cause) => (
-					<p className="text-destructive text-sm" role="alert">
-						{failureText(cause)}
-					</p>
-				),
-			})}
+			<ActionOutcome action={deletion} failed={failureText} />
 			<Confirmation
 				confirm={deletion.pending ? "Deleting…" : "Confirm delete"}
 				label="Confirm user deletion"

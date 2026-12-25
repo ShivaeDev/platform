@@ -4,6 +4,7 @@ import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { AppAccess } from "#AppAccess.ts";
@@ -26,7 +27,7 @@ export const openApp = Effect.fn("AppStory.openApp")(function* ({
 		location: window.location,
 	});
 	const auth = makeAuth({ fetch });
-	const { activity, app, sync } = yield* connectionActivity(clientApp(appModules, { protocol: visitor.protocol }));
+	const { activity, app, sync } = yield* connectionActivity(clientApp(appModules, { protocol: visitor.protocol, runtime: yield* storyRuntime }));
 	const history = createMemoryHistory({ initialEntries: [route] });
 	const view = yield* render(<App app={app} auth={auth} history={history} />);
 	function pending() {
