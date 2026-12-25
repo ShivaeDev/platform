@@ -59,7 +59,7 @@ In the browser `authCall` fails with `UNKNOWN`, and the error in its `cause` car
 
 ## Read which accounts a person has
 
-Declare `AuthenticatedUserWithProviderAccounts` from `@shivaedev/identity/middleware.ts` for the module, and merge `authenticatedUserWithProviderAccountsLayer()` from `@shivaedev/identity/server/session.ts` into the `services` of its registration:
+Declare `AuthenticatedUserWithProviderAccounts` from `@shivaedev/identity/middleware.ts` as the `middleware` of the module. Its registration needs nothing for it:
 
 ```ts
 import { SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";

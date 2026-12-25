@@ -47,9 +47,11 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			boss,
 			inspection,
 			time,
-			wakeWorkers: () => {
-				for (const worker of client.getWipData()) {
-					client.notifyWorker(worker.id);
+			wakeWorkers: (due) => {
+				for (const { id, name } of client.getWipData()) {
+					if (due.has(name)) {
+						client.notifyWorker(id);
+					}
 				}
 			},
 		};

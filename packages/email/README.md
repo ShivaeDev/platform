@@ -72,8 +72,6 @@ export const mailLook: MailLook = {
 
 A worker that misses one stops at its start and names it.
 
-If your key has another name, provide `resendMailerLayer(Config.Redacted("MAIL_API_KEY"))` from `@shivaedev/email/server/adapters/resendMailerLayer.ts` in its place, merged with `Layer.succeed(MailLook, mailLook)`.
-
 ## Send Better Auth's emails
 
 `authEmailQueue` writes the five mails of the sign-in: confirm an account, reset a password, approve a new address, confirm it, and tell somebody that they already have an account. Give only what you want different:

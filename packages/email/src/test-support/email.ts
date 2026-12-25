@@ -13,7 +13,6 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { Mailer } from "#server/log-mailer/service.ts";
 import { mailerLayer } from "#server/mailerLayer.ts";
 import { Emails, look, postgres, testDatabase } from "#test/fixture.ts";
 
@@ -42,7 +41,7 @@ export const email = storyKit({
 			),
 		);
 		const logs = yield* logRecorder;
-		const worker: { environment: Record<string, string>; mailer: "inbox" | "log" | "selected"; process: Layer.Layer<never> } = {
+		const worker: { environment: Record<string, string>; mailer: "inbox" | "selected"; process: Layer.Layer<never> } = {
 			environment: { "EMAIL_FROM": "App <app@example.test>", "PUBLIC_URL": "https://app.test" },
 			mailer: "inbox",
 			process: Layer.empty,
@@ -66,7 +65,7 @@ export const email = storyKit({
 		const buildWorker = Effect.suspend(() =>
 			Layer.build(
 				Emails.registration.workers.pipe(
-					Layer.provide({ inbox: engine.mail.mailerLayer, log: Mailer.layer, selected: mailerLayer(look) }[engine.mailer]),
+					Layer.provide(engine.mailer === "inbox" ? engine.mail.mailerLayer : mailerLayer(look)),
 					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),
 					Layer.provide(engine.logs.layer),

@@ -1,0 +1,22 @@
+import { Context, Effect, FileSystem, Option, Path } from "effect";
+import type { AssetOptions } from "#AssetOptions.ts";
+import { prerenderedPages } from "#prerenderedPages.ts";
+
+// The HTML that starts the app, with the preview the build wrote into it. A host without a built page has none.
+export class AppPage extends Context.Service<AppPage, Option.Option<string>>()("@shivaedev/server/AppPage") {}
+
+export const appPage = Effect.fn("Server.appPage")(function* (assets: AssetOptions | undefined) {
+	if (assets === undefined) {
+		return Option.none<string>();
+	}
+	const built = (yield* prerenderedPages(assets.root)).find(({ kind }) => kind === "app");
+	if (built !== undefined) {
+		return Option.some(built.text);
+	}
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	return yield* fs.readFileString(path.join(assets.root, "index.html")).pipe(
+		Effect.map(Option.some),
+		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(Option.none<string>())),
+	);
+});

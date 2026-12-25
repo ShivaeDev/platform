@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { logMailerInProduction, withoutResendKey } from "#test/traits.ts";
+import { withoutResendKey } from "#test/traits.ts";
 
 const PATH = "/reset?token=secret-link";
 const LINK = `https://app.test${PATH}`;
@@ -38,23 +38,6 @@ email.it(
 			],
 			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
 			["sent to Resend", () => delivered(), []],
-		]);
-	},
-);
-
-email.it(
-	"the log mailer in production writes each email to the log with its link redacted, and nothing to the terminal",
-	[logMailerInProduction],
-	function* ({ enqueue, logs, startWorker, terminal, untilIdle }) {
-		yield* enqueue("Reset", PATH);
-
-		yield* startWorker();
-		yield* untilIdle();
-
-		yield* outcomes([
-			["log", () => logs(), expect.stringMatching(/Reset your account.*https:\/\/app\.test\/reset\?token=<redacted>/u)],
-			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
-			["terminal", () => terminal(), ""],
 		]);
 	},
 );

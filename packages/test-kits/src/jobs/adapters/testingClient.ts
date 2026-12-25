@@ -14,10 +14,10 @@ export interface TestingControls {
 export function testingClient(options: ClientOptions, { failures, queues, retryPolicy, started, stopping }: TestingControls): EngineClient {
 	const client = new PgBoss(options);
 	const createQueue = client.createQueue.bind(client);
+	const schedule = client.schedule.bind(client);
 	const send = client.send.bind(client);
 	const start = client.start.bind(client);
 	const stop = client.stop.bind(client);
-	const updateQueue = client.updateQueue.bind(client);
 	function withRetryPolicy<TOptions extends { readonly retryDelayMax?: number | null }>(settings: TOptions) {
 		if (retryPolicy === undefined) {
 			return settings;
@@ -25,13 +25,14 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 		const { retryDelayMax: _backoffCeiling, ...rest } = settings;
 		return { ...rest, ...retryPolicy };
 	}
-	const overrides: Pick<EngineClient, "createQueue" | "send" | "start" | "stop" | "updateQueue"> = {
+	const overrides: Pick<EngineClient, "createQueue" | "schedule" | "send" | "start" | "stop"> = {
 		createQueue: (name, settings = {}) => {
 			if (settings.deadLetter !== undefined) {
 				queues.add(name);
 			}
-			return createQueue(name, withRetryPolicy(settings));
+			return createQueue(name, settings);
 		},
+		schedule: (name, cron, data, settings = {}) => schedule(name, cron, data, withRetryPolicy(settings)),
 		send: async (name, data, settings = {}) => {
 			if (failures.delete(name)) {
 				throw new Error("Injected pg-boss send failure");
@@ -50,8 +51,6 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 		stop: async (settings) => {
 			await Promise.all([stopping(), stop(settings)]);
 		},
-		updateQueue: (name, settings) =>
-			updateQueue(name, { ...withRetryPolicy(settings), ...(retryPolicy === undefined ? {} : { retryDelayMax: null }) }),
 	};
 	return Object.assign(client, overrides);
 }
