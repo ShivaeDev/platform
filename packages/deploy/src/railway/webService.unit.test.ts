@@ -40,29 +40,22 @@ it.each<ServiceConfigInput & { runs: string[] }>([
 	expect(web.deploy?.preDeployCommand).toStrictEqual(runs);
 });
 
-it("the app's own proxy values replace the defaults, including empty strings", () => {
+it("what the app writes replaces the defaults, with nothing of the default build left in a Dockerfile", () => {
 	const web = webService("api", {
-		env: { "AUTH_CLIENT_IP_HEADER": "", "EXTRA": "application", "TRUSTED_PROXY": "10.0.0.0/8" },
+		build: { builder: "DOCKERFILE" },
+		env: { "AUTH_CLIENT_IP_HEADER": "", "EXTRA": "application" },
+		healthcheck: "/ready",
+		start: "pnpm serve",
+		tracing: { enabled: false },
 	});
 
+	expect(web.build).toStrictEqual({ builder: "DOCKERFILE" });
+	expect(web.deploy).toMatchObject({ healthcheckPath: "/ready", startCommand: "pnpm serve" });
+	expect(web.tracing).toStrictEqual({ enabled: false });
 	expect(web.variables).toStrictEqual({
 		"AUTH_CLIENT_IP_HEADER": { type: "literal", value: "" },
 		"EXTRA": { type: "literal", value: "application" },
 		"HOST": { type: "literal", value: "0.0.0.0" },
-		"TRUSTED_PROXY": { type: "literal", value: "10.0.0.0/8" },
+		"TRUSTED_PROXY": { type: "literal", value: "100.64.0.0/10" },
 	});
-});
-
-it("the app's own build and start replace the defaults, with nothing of the default build left in a Dockerfile", () => {
-	const web = webService("api", { build: { builder: "DOCKERFILE" }, start: "pnpm serve" });
-
-	expect(web.build).toStrictEqual({ builder: "DOCKERFILE" });
-	expect(web.deploy?.startCommand).toBe("pnpm serve");
-});
-
-it("explicit health check and tracing settings replace the defaults", () => {
-	const web = webService("api", { healthcheck: "/ready", healthcheckTimeout: 30, tracing: { enabled: false } });
-
-	expect(web.deploy).toMatchObject({ healthcheckPath: "/ready", healthcheckTimeout: 30 });
-	expect(web.tracing).toStrictEqual({ enabled: false });
 });

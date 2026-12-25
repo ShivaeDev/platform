@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { postgresStartCommand } from "#railway/postgresStartCommand.ts";
 import { postgres, registryUnavailable, singleManifest } from "#test-support/postgresStory.ts";
 
 postgres.it(
@@ -22,10 +23,17 @@ postgres.it(
 );
 
 for (const given of [[], [singleManifest]]) {
-	postgres.it("a matching image yields the Railway Postgres image", given, function* ({ defineDatabase }) {
+	postgres.it("a matching image yields Railway's Postgres in the app's region and with the app's limits", given, function* ({ defineDatabase }) {
 		const { database } = yield* defineDatabase();
 
-		expect(database.source).toMatchObject({ image: "ghcr.io/railwayapp-templates/postgres-ssl:18" });
+		expect(database).toMatchObject({
+			deploy: {
+				limitOverride: { containers: { cpu: 1, memoryBytes: 536_870_912 } },
+				multiRegionConfig: { "europe-west4": { numReplicas: 1 } },
+				startCommand: postgresStartCommand(),
+			},
+			source: { image: "ghcr.io/railwayapp-templates/postgres-ssl:18" },
+		});
 	});
 }
 
