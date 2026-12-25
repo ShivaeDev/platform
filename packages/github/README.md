@@ -204,4 +204,6 @@ const patient = createIssue.pipe(
 );
 ```
 
+To see how many calls are left, `read("/rate_limit")`, which GitHub does not count.
+
 Everything else that GitHub refuses fails with a class from [`@shivaedev/http/errors.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), such as `RemoteNotFound`. GitHub answers "not found" also for a private repository that the token may not see.

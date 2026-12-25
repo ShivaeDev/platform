@@ -192,6 +192,13 @@ github.it("an answer over the limit its caller gives fails, also when the stored
 	]);
 });
 
+const longTitle = "x".repeat(2 * 1024 * 1024);
+const longAnswer = answers("pull", "a title of 2 MiB", { body: { number: 1, title: longTitle } });
+
+github.it("a long answer arrives whole", [longAnswer], function* ({ read }) {
+	yield* outcomes([["read", () => read(), { number: 1, title: longTitle }]]);
+});
+
 const hidden = [{ message: "bob is hidden" }];
 const partialAnswers = answers(
 	"graphql",
