@@ -6,7 +6,7 @@ A new app gets these files, except this page, `AGENTS.md`, `published-versions.j
 
 ## Run it here
 
-Run `./script/update` at the root of the repository. Copy `.env.example` to `.env.local` in this folder and replace the secret with the output of `openssl rand -base64 32`. Then:
+Run `bash ./script/update` at the root of the repository. Copy `.env.example` to `.env.local` in this folder and replace the secret with the output of `openssl rand -base64 32`. Then:
 
 ```sh
 pnpm dev
