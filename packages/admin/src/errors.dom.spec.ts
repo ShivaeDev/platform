@@ -6,7 +6,7 @@ import { errorsStory, withoutMail } from "#test/errorsStory.ts";
 const PAGE = "http://127.0.0.1:5173/admin/errors";
 const JAMMED = {
 	happened: "3 times",
-	reason: expect.stringContaining("the printer is jammed: password=<redacted>"),
+	reason: "Error: the printer is jammed: password=<redacted>",
 	what: "invoices.print: Invoice not printed",
 };
 const UNFIT = { happened: "once", reason: expect.stringContaining('["on"]'), what: "invoices.due: RPC defect" };
@@ -14,7 +14,7 @@ const UNFIT = { happened: "once", reason: expect.stringContaining('["on"]'), wha
 errorsStory.it(
 	"Ada, who owns the app, hears of a failure once by mail, reads how often it happened and why, and hears of it again when it comes back after the repair",
 	[],
-	function* ({ cards, clicks, timePasses, mails, opens, prints, text, untilUpToDate }) {
+	function* ({ cards, clicks, frames, timePasses, mails, opens, prints, text, untilUpToDate }) {
 		yield* prints();
 		yield* prints();
 		yield* prints();
@@ -26,6 +26,8 @@ errorsStory.it(
 		yield* opens("Ada");
 		yield* outcomes([
 			["the page", () => cards(), [JAMMED]],
+			["where it happened", () => frames(), expect.arrayContaining([expect.stringMatching(/Invoices\.ts:\d+:\d+/u)])],
+			["the paths of libraries", () => frames(), expect.not.arrayContaining([expect.stringContaining("node_modules")])],
 			["mails before five minutes are over", early, []],
 			[
 				"the mails",

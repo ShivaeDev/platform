@@ -11,7 +11,7 @@ const Print = command("print", {
 	payload: { customer: Schema.String },
 	*run({ customer }) {
 		yield* countUsage("Pages printed", 2);
-		yield* Effect.logError("Invoice not printed", new Error(`the printer is jammed: password=${customer}`));
+		yield* Effect.logError("Invoice not printed", new Error("Printing failed", { cause: new Error(`the printer is jammed: password=${customer}`) }));
 	},
 });
 
