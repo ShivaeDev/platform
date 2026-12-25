@@ -8,7 +8,7 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
 		yield* alice.comesBack("online");
-		yield* alice.comesBack("pageshow");
+		yield* alice.comesBack("visibilitychange");
 		yield* alice.writes("One");
 		yield* alice.waits("5 seconds");
 		expect(yield* alice.connections()).toMatchObject({ opened: 1 });
@@ -18,7 +18,6 @@ notesApp.it(
 		yield* alice.startsWriting("Two");
 		yield* alice.untilWaitsForConnection();
 		yield* alice.waits("1 second");
-		yield* alice.comesBack("pageshow");
 		yield* alice.comesBack("visibilitychange");
 		expect(yield* alice.waitingFor()).toBe("a connection");
 		yield* alice.waits("1500 millis");
