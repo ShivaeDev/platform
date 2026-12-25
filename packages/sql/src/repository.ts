@@ -5,6 +5,7 @@ import { type BatchWrites, makeInsertMany } from "#batchWrites.ts";
 import type { ColumnKey } from "#ColumnKey.ts";
 import { makeCompositeCrud, type PrimaryKey, type Repository } from "#compositeRepository.ts";
 import { type ConflictColumns, type ConflictWrites, makeConflictWrites } from "#conflictWrites.ts";
+import { type DeletedRows, makeDeletedRows } from "#deletedRows.ts";
 import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryptedKeys.ts";
 import { type InsertOrFind, makeInsertOrFind } from "#insertOrFind.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
@@ -92,11 +93,16 @@ export function makeRepository<
 >;
 export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
 	model: TModel,
+	options: RepositoryOptions<TModel, TId> & { readonly keepsDeleted: true; readonly versionColumn?: never; readonly conflictColumns?: never },
+): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & Queries<TModel> & DeletedRows<TModel>>;
+export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
+	model: TModel,
 	options: RepositoryOptions<TModel, TId> & { readonly versionColumn?: never; readonly conflictColumns?: never },
 ): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & Queries<TModel>>;
 export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TModel>>(
 	model: TModel,
 	options: RepositoryOptions<TModel, TId | readonly [TId, TId, ...TId[]]> & {
+		readonly keepsDeleted?: true;
 		readonly versionColumn?: string;
 		readonly conflictColumns?: readonly string[];
 	},
@@ -104,13 +110,14 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 	return Effect.fnUntraced(function* () {
 		const resolved = resolveRepositoryOptions(options);
 		const { idColumn, tableName } = resolved;
+		const keepsDeleted = options.keepsDeleted === true;
 		const idColumns = (typeof idColumn === "object" ? idColumn : [idColumn]).map(String);
 		yield* refuseKeyFields(tableName, model.fields, { conflictColumns: options.conflictColumns, idColumns });
 		yield* validateRepositoryCollection(model.fields, resolved);
-		const changes = yield* repositoryChanges(model, tableName, idColumns);
+		const changes = yield* repositoryChanges(model, tableName, idColumns, { keepsDeleted });
 		yield* loadColumnKeyFor(model.fields);
 		const recordRead = makeRecordRead(model, { idColumns, tableName });
-		const crud = yield* makeCompositeCrud(model, { ...resolved, columns: idColumns, recordRead }, changes);
+		const crud = yield* makeCompositeCrud(model, { ...resolved, columns: idColumns, keepsDeleted, recordRead }, changes);
 		const queries = yield* makeQueries(model, { ...resolved, recordRead });
 		const { conflictColumns, versionColumn } = options;
 		const writes =
@@ -130,6 +137,7 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 		return {
 			...crud,
 			...queries,
+			...(keepsDeleted ? yield* makeDeletedRows(model, { ...resolved, recordRead }, changes) : {}),
 			...writes,
 			...(insertOrIgnore === undefined
 				? {}

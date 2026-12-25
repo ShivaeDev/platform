@@ -134,6 +134,8 @@ With `columns` the update writes only these columns. Without it you give the who
 
 `delete({ ownerId: undefined })` is refused, so a value that turned out missing cannot empty the table. To empty it on purpose, pass `allRows` from `@shivaedev/sql/allRows.ts`.
 
+For something that people make over weeks and lose in one tap, a delete can be [taken back for 30 days](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/recently-deleted.md).
+
 ## Save several things together
 
 `transact` makes everything inside it happen, or nothing:

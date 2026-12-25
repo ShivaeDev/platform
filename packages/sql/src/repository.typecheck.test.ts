@@ -106,7 +106,16 @@ const program = Effect.gen(function* () {
 	owned.upsert({ id: 1, name: "draft", ownerId: "owner" }, { updateColumns: ["name"] });
 	// @ts-expect-error The version column cannot be any component of the primary key.
 	makeRepository(OwnedDocument, { idColumn: ["id", "lockVersion"], spanPrefix: "Owned", tableName: "owned", versionColumn: "lockVersion" });
+	const kept = yield* makeRepository(Document, { ...options, keepsDeleted: true });
+	expectTypeOf<Effect.Success<ReturnType<typeof kept.restore>>[number]["name"]>().toEqualTypeOf<string>();
+	expectTypeOf<Effect.Services<ReturnType<typeof kept.recentlyDeleted>>>().toEqualTypeOf<Prefix>();
+	// @ts-expect-error An id that turned out missing would bring back everything.
+	kept.restore({ id: undefined });
+	// @ts-expect-error An upsert cannot write to a table that keeps deleted rows.
+	makeRepository(Document, { ...options, conflictColumns: ["name"], keepsDeleted: true });
 	const plain = yield* makeRepository(Document, options);
+	// @ts-expect-error Only a repository that keeps deleted rows can bring them back.
+	plain.restore({ id: 1 });
 	plain.delete(1);
 	// @ts-expect-error Unversioned delete retains its one-argument signature.
 	plain.delete(1, 0);

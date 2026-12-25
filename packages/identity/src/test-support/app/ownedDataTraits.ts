@@ -1,6 +1,7 @@
-import { Effect } from "effect";
+import { Effect, type Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import { keepDeleted } from "@shivaedev/sql/keepDeleted.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { inHost } from "#test/app/accountDataVerbs.ts";
 import { ownedModels } from "#test/app/ownedModels.ts";
@@ -18,7 +19,7 @@ function idOf(state: State, name: string) {
 function tables(
 	line: string,
 	models: readonly (keyof typeof ownedModels)[],
-	create: (sql: SqlClient.SqlClient, state: State) => Effect.Effect<unknown, SqlError>,
+	create: (sql: SqlClient.SqlClient, state: State) => Effect.Effect<unknown, Schema.SchemaError | SqlError, SqlClient.SqlClient>,
 ) {
 	return app.trait("accounts", line, function* (state) {
 		yield* create(yield* SqlClient.SqlClient, state);
@@ -44,6 +45,19 @@ export const notesAndBookmarks = tables(
 			),
 		);
 		yield* sql`insert into bookmarks (title) values ('unowned bookmark')`;
+	}),
+);
+
+export const deletedAlbums = tables(
+	"alice and bob each have an album that they deleted a moment ago",
+	["albums"],
+	Effect.fnUntraced(function* (sql, state) {
+		yield* sql`create table albums (id integer primary key, title text not null, user_id text not null)`;
+		yield* keepDeleted("albums");
+		yield* ofEach(
+			state,
+			(name, userId, id) => sql`insert into albums (id, title, user_id, deleted_at) values (${id}, ${`${name}'s album`}, ${userId}, now())`,
+		);
 	}),
 );
 
