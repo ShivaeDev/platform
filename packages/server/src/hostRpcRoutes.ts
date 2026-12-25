@@ -8,7 +8,7 @@ import type { schemaSensitiveKeys } from "@shivaedev/errors/schemaSensitiveKeys.
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { authenticatedUserLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
+import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "@shivaedev/identity/server/session.ts";
 import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolverLayer.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { boundedRpcRequest } from "#boundedRpcRequest.ts";
@@ -63,7 +63,13 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 		subjectResolverLayer(),
 		options.policy === "loopback"
 			? rpcRequestTracing(sensitive)
-			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(options.group), rpcRequestTracing(sensitive)),
+			: Layer.mergeAll(
+					authenticatedUserLayer(),
+					authenticatedUserWithProviderAccountsLayer(),
+					maybeAuthenticatedLayer(),
+					permissionChecks(options.group),
+					rpcRequestTracing(sensitive),
+				),
 	);
 	const script = options.assets === undefined ? Effect.succeed(undefined) : pageScript(options.assets);
 	return HttpRouter.use((router) =>
