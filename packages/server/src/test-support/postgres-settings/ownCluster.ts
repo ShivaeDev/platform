@@ -41,6 +41,7 @@ export const ownCluster = Effect.fnUntraced(function* () {
 		commandOutput(pgCtl, ["start", "--wait", "--pgdata", data, "--log", path.join(root, "log"), "--options", `-h '' -k ${root}`]),
 		() => commandOutput(pgCtl, ["stop", "--wait", "--pgdata", data, "--mode", "immediate"]).pipe(Effect.orDie),
 	);
+	yield* fs.symlink(path.join(root, ".s.PGSQL.5432"), path.join(root, ".s.PGSQL.55432"));
 	const url = new URL("postgresql://postgres@localhost/postgres");
 	url.searchParams.set("host", root);
 	return url.toString();

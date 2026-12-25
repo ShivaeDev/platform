@@ -20,9 +20,9 @@ export const settingsCluster = storyKit({
 			observeUntil(engine.liveSetting(name), (live) => live !== before, `live ${name} to change from ${before}`),
 		recordedSettingWarnings: () => Effect.sync(() => settingWarnings(engine.recorder.logs)),
 		settingsFileAtFirstMigration: () => Effect.succeed(engine.state.settingsFileAtFirstMigration),
-		start: () => {
-			story.tell("the app builds its database on the cluster and runs its startup migration");
-			return engine.start();
+		start: (port = 5432) => {
+			story.tell(`the app builds its database on port ${port} of the cluster and runs its startup migration`);
+			return engine.start(port);
 		},
 		writtenSystemSettings: () => engine.writtenSettings(),
 	}),

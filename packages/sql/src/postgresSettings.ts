@@ -10,8 +10,7 @@ const Setting = Schema.Struct({
 	context: Schema.String,
 	pendingRestart: Schema.Boolean,
 	setting: Schema.String,
-	unit: Schema.NullOr(Schema.String),
-	vartype: Schema.String,
+	shown: Schema.String,
 });
 
 export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(function* (settings: PostgresSettings) {
@@ -28,7 +27,9 @@ export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(func
 	}
 	const sql = yield* SqlClient.SqlClient;
 	function read(name: string) {
-		return readSql(Setting)`select setting, unit, vartype, context, pending_restart as "pendingRestart" from pg_settings where name = ${name}`;
+		return readSql(
+			Setting,
+		)`select setting, current_setting(name) as shown, context, pending_restart as "pendingRestart" from pg_settings where name = ${name}`;
 	}
 	const changed: Array<{ name: string; live: string; wanted: string; restart: boolean }> = [];
 	for (const [name, wanted] of Object.entries(settings)) {
@@ -38,8 +39,8 @@ export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(func
 			if (current === undefined) {
 				return yield* Effect.logWarning("PostgreSQL setting is unknown", { live, setting: name, wanted });
 			}
-			live = `${current.setting}${current.unit === null ? "" : ` ${current.unit}`}`;
-			if (yield* settingMatches(current, wanted)) {
+			live = current.shown;
+			if ([current.setting, live].includes(wanted)) {
 				return;
 			}
 			yield* sql.unsafe(`ALTER SYSTEM SET "${name.replaceAll('"', '""')}" = '${wanted.replaceAll("'", "''")}'`).unprepared;
@@ -67,26 +68,4 @@ export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(func
 			),
 		),
 	);
-});
-
-const settingMatches = Effect.fnUntraced(function* (current: typeof Setting.Type, wanted: string) {
-	if (current.setting === wanted) {
-		return true;
-	}
-	const sql = yield* SqlClient.SqlClient;
-	let comparison = sql`${current.setting} = ${wanted}`;
-	if (current.vartype === "bool") {
-		comparison = sql`${current.setting}::boolean = ${wanted}::boolean`;
-	} else if (["integer", "real"].includes(current.vartype)) {
-		if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(wanted.trim())) {
-			comparison = sql`${current.setting}::numeric = ${wanted}::numeric`;
-		} else if (["B", "kB", "8kB", "MB"].includes(current.unit ?? "")) {
-			const unit = current.unit === "8kB" ? "8kB" : `1${current.unit}`;
-			comparison = sql`${current.setting}::numeric * pg_size_bytes(${unit}) = pg_size_bytes(${wanted})`;
-		} else if (["us", "ms", "s", "min", "h", "d"].includes(current.unit ?? "")) {
-			comparison = sql`${current.setting}::numeric * extract(epoch from ${`1 ${current.unit}`}::interval) = extract(epoch from ${wanted}::interval)`;
-		}
-	}
-	const [row] = yield* readSql(Schema.Struct({ matches: Schema.Boolean }))`select ${comparison} as matches`;
-	return row?.matches === true;
 });

@@ -17,8 +17,8 @@ function writtenSettings(sql: SqlClient.SqlClient) {
 
 // Each story gets its own cluster because ALTER SYSTEM changes the whole cluster and outlives any database.
 export const clusterEngine = Effect.fnUntraced(function* () {
-	const databaseUrl = Redacted.make(yield* ownCluster());
-	const sql = Context.get(yield* Layer.build(PgClient.layer({ url: databaseUrl })), SqlClient.SqlClient);
+	const cluster = yield* ownCluster();
+	const sql = Context.get(yield* Layer.build(PgClient.layer({ url: Redacted.make(cluster) })), SqlClient.SqlClient);
 	const state: {
 		env: Record<string, string>;
 		settings: PostgresSettings;
@@ -35,18 +35,18 @@ export const clusterEngine = Effect.fnUntraced(function* () {
 	};
 	const recorder = yield* logRecorder;
 	return {
-		liveSetting: (name: string) =>
-			Effect.map(sql<{ setting: string; unit: string | null }>`select setting, unit from pg_settings where name = ${name}`, ([row]) =>
-				row === undefined ? undefined : `${row.setting}${row.unit === null ? "" : ` ${row.unit}`}`,
-			),
+		liveSetting: (name: string) => Effect.map(sql<{ shown: string }>`select current_setting(${name}) as shown`, ([row]) => row?.shown),
 		recorder,
-		start: () =>
-			Layer.build(
-				appDatabase({ config: { databaseUrl }, migrations, postgresSettings: state.settings }).pipe(
+		start: (port: number) => {
+			const databaseUrl = new URL(cluster);
+			databaseUrl.port = String(port);
+			return Layer.build(
+				appDatabase({ config: { databaseUrl: Redacted.make(databaseUrl.toString()) }, migrations, postgresSettings: state.settings }).pipe(
 					Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: state.env }))),
 					Layer.provide(recorder.layer),
 				),
-			).pipe(Effect.asVoid),
+			).pipe(Effect.asVoid);
+		},
 		state,
 		writtenSettings: () => writtenSettings(sql),
 	};
