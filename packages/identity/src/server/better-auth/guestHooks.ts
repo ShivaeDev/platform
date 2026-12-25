@@ -25,15 +25,16 @@ export function guestHooks<R>(
 			create: {
 				after: (user, endpoint) =>
 					Effect.gen(function* () {
-						// Better Auth stores the guest before their session, so a guest who could not be prepared is never signed in.
-						if (endpoint?.path === "/sign-in/anonymous") {
-							const { email, emailVerified, id, name } = user;
-							const access = yield* Effect.orDie(resolveRole(roles, guests.role));
-							if (remember !== undefined) {
-								yield* Effect.orDie(remember(id, endpoint.headers));
-							}
-							yield* prepare.pipe(asUser({ email, emailVerified, id, name, ...access }));
+						if (endpoint?.path !== "/sign-in/anonymous") {
+							return;
 						}
+						// Better Auth stores the guest before their session, so a guest who could not be prepared is never signed in.
+						const { email, emailVerified, id, name } = user;
+						if (remember !== undefined) {
+							yield* Effect.orDie(remember(id, endpoint.headers));
+						}
+						const access = yield* Effect.orDie(resolveRole(roles, guests.role));
+						yield* prepare.pipe(asUser({ email, emailVerified, id, name, ...access }));
 					}),
 				before: (user) => Effect.succeed("isAnonymous" in user && user.isAnonymous === true ? { data: { ...user, role: guests.role } } : true),
 			},
