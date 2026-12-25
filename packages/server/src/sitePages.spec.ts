@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_PAGE } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
@@ -77,6 +78,40 @@ notesApp.it(
 			["any other page, for a chat that accepts anything", () => asksFor("/notes", { headers: { accept: "*/*", range: "bytes=0-2" } }), APP],
 			["a missing API address, for a program", () => asksFor("/api/missing", { headers: { accept: "*/*" } }), { status: 404 }],
 			["the list for search engines", () => asksFor("/sitemap.xml"), { body: "<loc>https://www.notes.example/about</loc>", status: 200 }],
+		]);
+	},
+);
+
+function tag(name: string, content: string): string {
+	return `<meta content="${content}" property="og:${name}"/>`;
+}
+
+notesApp.it(
+	"a link to a shared list shows a chat the list's name in the app's own page, and a list that is gone, damaged or misspelled still opens the app",
+	[servesSite],
+	function* ({ asksFor }) {
+		const shared = { cached: "no-store", contentType: "text/html; charset=utf-8", frames: UNFRAMED, status: 200 };
+		yield* outcomes([
+			["its name", () => asksFor("/shared/groceries"), { ...shared, body: expect.stringContaining(tag("title", "Groceries")) }],
+			[
+				"its words",
+				() => asksFor("/shared/groceries"),
+				{ ...shared, body: expect.stringContaining(tag("description", "Milk &lt; &quot;bread&quot; &amp; more")) },
+			],
+			[
+				"the app's picture",
+				() => asksFor("/shared/groceries"),
+				{ ...shared, body: expect.stringContaining(tag("image", "https://www.notes.example/share.png")) },
+			],
+			[
+				"a picture of its own",
+				() => asksFor("/shared/party"),
+				{ ...shared, body: expect.stringContaining(tag("image", "https://www.notes.example/photos/party.jpg")) },
+			],
+			["the app's name instead", () => asksFor("/shared/party"), { ...shared, body: expect.not.stringContaining('content="Notes"') }],
+			["a list that is gone", () => asksFor("/shared/empty"), APP],
+			["a damaged list", () => asksFor("/shared/lost"), APP],
+			["a misspelled one", () => asksFor("/shared/grocery"), APP],
 		]);
 	},
 );

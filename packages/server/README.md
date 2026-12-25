@@ -220,6 +220,29 @@ export const download = HttpRouter.add(
 
 Somebody who is not signed in gets 401, and somebody without the permission, or a page of another site, gets 403. `ordersAsCsv` is your handler. It finds the caller in `SessionUser`. Leave out `requirePermission` if everybody who is signed in may have the file.
 
+### What a link to a page shows
+
+Somebody pastes the link to an event into a chat. The chat shows your app's name, because it does not run your app and so never reads the event. `linkPreview` gives such a page a name, a description and a picture of its own:
+
+```ts
+import { Effect, Schema } from "effect";
+import { HttpRouter } from "effect/http";
+import { linkPreview } from "@shivaedev/server/linkPreview.ts";
+
+export const eventPreview = linkPreview(
+	"/events/:id",
+	Effect.gen(function* () {
+		const { id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: Schema.NumberFromString }));
+		const event = yield* publishedEvent(id);
+		return { title: event.title, description: event.place };
+	}),
+);
+```
+
+`publishedEvent` is your function. Return `eventPreview` among the `routes`. People still get the app at this address, and what is not there or fails shows the app's own preview. `picture` takes an address such as `/photos/party.jpg`; without it the link shows the app's picture.
+
+**Everybody with the link sees the preview, signed in or not,** so give one only to a page that everybody may open. `pnpm dev` does not show it: run `pnpm build`, then `pnpm start`.
+
 Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and read a body yourself with [`readBoundedBody`](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body).
 
 ## Limit what people send

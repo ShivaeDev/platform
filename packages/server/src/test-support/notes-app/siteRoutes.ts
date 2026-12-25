@@ -1,6 +1,8 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+import { linkPreview } from "#linkPreview.ts";
 
 const FORWARDING = ["cf-connecting-ip", "forwarded", "x-forwarded-for", "x-real-ip"];
 
@@ -13,6 +15,19 @@ export function siteRoutes(ledger: string[], oldApi: HttpRouter.PathInput) {
 			Effect.map(HttpServerRequest.HttpServerRequest, ({ headers }) => {
 				ledger.push("the export ran");
 				return HttpServerResponse.text(`exported with ${headers.cookie ?? "no cookie"}`);
+			}),
+		),
+		linkPreview(
+			"/shared/:list",
+			Effect.gen(function* () {
+				const { list } = yield* HttpRouter.schemaPathParams(Schema.Struct({ list: Schema.Literals(["empty", "groceries", "lost", "party"]) }));
+				if (list === "lost") {
+					return yield* Effect.die(new Error("The list is damaged"));
+				}
+				if (list === "empty") {
+					return yield* new NotFound({ message: "No such list" });
+				}
+				return list === "party" ? { picture: "/photos/party.jpg", title: "Party" } : { description: 'Milk < "bread" & more', title: "Groceries" };
 			}),
 		),
 		HttpRouter.add("GET", "/.well-known/assetlinks.json", HttpServerResponse.text("the statements of the Android app")),
