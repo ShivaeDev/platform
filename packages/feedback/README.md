@@ -37,7 +37,7 @@ It is an ordinary button with your classes and your text, and it opens the dialo
 
 ## What goes along
 
-The person reads this list under the field before they send:
+The person reads under the field, in plain words, that this goes along:
 
 | Goes along                         | For example                            |
 | ---------------------------------- | -------------------------------------- |
