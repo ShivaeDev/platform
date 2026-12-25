@@ -1,6 +1,7 @@
 import type { BetterAuthOptions, BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession, verifyPassword } from "better-auth/api";
 import { Clock, Effect, Option, Schema } from "effect";
+import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
@@ -65,6 +66,6 @@ export function withHardening<TOptions extends BetterAuthOptions>(options: TOpti
 			...options.emailAndPassword,
 			revokeSessionsOnPasswordReset: true,
 		},
-		plugins: [servedAddresses, ...(options.plugins ?? []), accountChanges],
+		plugins: [servedAddresses, ...(options.plugins ?? []), accountChanges, confirmNewAddress],
 	};
 }

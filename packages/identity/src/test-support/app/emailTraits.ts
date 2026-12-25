@@ -43,6 +43,10 @@ export const confirmsSignUps = configured("the app confirms new accounts by emai
 	settings.options = { ...settings.options, emailVerification: { sendOnSignUp: true } };
 });
 
+export const newAddressesConfirmedFirst = configured("an address changes only once the new one is confirmed", (settings) => {
+	settings.options = { ...settings.options, user: { changeEmail: { enabled: true } } };
+});
+
 export const mailIsDown = app.trait("configured", "the app's mail service is down", ({ mail }) => {
 	mail.down = true;
 });
