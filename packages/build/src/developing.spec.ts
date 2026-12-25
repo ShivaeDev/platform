@@ -10,10 +10,10 @@ const KEEPS_FIRST_VERSION =
 const MIGRATIONS = "src/modules/notes/server/migrations";
 
 developmentApp.it(
-	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code, a page opened before the server listens waits for it, and Ctrl-C ends them and Vite",
+	"the development runner prepares the database, migrates it and starts the server and the worker, whose restarts find their compiled code and which trust Vite as their proxy when PUBLIC_URL in .env.local names an address in the network, so that a phone can call them, a page opened before the server listens waits for it, and Ctrl-C ends them and Vite",
 	[],
-	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, opensPage, runningHosts, start }) {
-		yield* start({ worker: true });
+	function* ({ compiledCodeFolders, developerStops, devServerAnswers, hostStarts, opensPage, runningHosts, start, trustedProxies }) {
+		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: true });
 		expect(yield* opensPage()).toStrictEqual({ serverListens: true });
 
 		yield* outcomes([
@@ -21,6 +21,7 @@ developmentApp.it(
 			["the other host", () => hostStarts(), HOST],
 			["running", () => runningHosts(), ["server", "worker"]],
 			["compiled code", () => compiledCodeFolders(), ["server: node-compile-cache", "worker: node-compile-cache"]],
+			["trusted proxies", () => trustedProxies(), ["server: 127.0.0.1", "worker: 127.0.0.1"]],
 			["Vite answers", () => devServerAnswers(), true],
 		]);
 
@@ -72,17 +73,6 @@ developmentApp.it(
 			`${MIGRATIONS}/0003_colour.ts ${KEEPS_FIRST_VERSION}`,
 			`${MIGRATIONS}/0001_notes.ts ${KEEPS_FIRST_VERSION}`,
 		]);
-	},
-);
-
-developmentApp.it(
-	"with a PUBLIC_URL in .env.local that names an address in the network, the app trusts Vite as its proxy, so that a phone can call it",
-	[],
-	function* ({ hostStarts, start, trustedProxies }) {
-		yield* start({ publicUrl: "http://192.0.2.20:5173", worker: false });
-		yield* hostStarts();
-
-		expect(yield* trustedProxies()).toStrictEqual(["server: 127.0.0.1"]);
 	},
 );
 
