@@ -1,6 +1,7 @@
-import { Effect, Schema, Struct } from "effect";
+import { DateTime, Effect, Schema, Struct } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient, SqlSchema } from "effect/sql";
+import type { Fragment } from "effect/sql/Statement";
 import { restrictingFilter } from "#deleteFilter.ts";
 import { wholeRowValues } from "#generatedOnUpdate.ts";
 import { generatedValues } from "#generatedValues.ts";
@@ -10,11 +11,11 @@ import { selectedUpdate } from "#repositoryUpdate.ts";
 
 export const repositoryWrites = Effect.fnUntraced(function* (
 	model: Model.Any,
-	options: { readonly idColumns: readonly string[]; readonly tableName: string; readonly spanPrefix: string },
+	options: { readonly idColumns: readonly string[]; readonly keepsDeleted: boolean; readonly tableName: string; readonly spanPrefix: string },
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const { idColumns, tableName, spanPrefix } = options;
+	const { idColumns, keepsDeleted, tableName, spanPrefix } = options;
 	const { where } = yield* makeFilter(model);
 	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
@@ -66,19 +67,23 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	const idColumn = idColumns[0] ?? "";
 	const Key = Schema.Struct(Struct.pick(model.fields, idColumns));
 	const isKey = Schema.is(Key);
+	function removeWhere(clause: Fragment) {
+		return Effect.flatMap(DateTime.now, (now) =>
+			(keepsDeleted
+				? sql`update ${sql(tableName)} set deleted_at = ${DateTime.formatIso(now)} where ${clause} returning ${changes.returning()}`
+				: sql`delete from ${sql(tableName)} where ${clause} returning ${changes.returning()}`
+			).pipe(Effect.tap(changes.record)),
+		);
+	}
 	const removeByKey = SqlSchema.void({
-		execute: (key) => sql`delete from ${sql(tableName)} where ${predicate(key)} returning ${changes.returning()}`.pipe(Effect.tap(changes.record)),
+		execute: (key) => removeWhere(predicate(key)),
 		Request: Key,
 	});
 	function remove(input: unknown) {
 		const key = { [idColumn]: input };
 		return idColumns.length === 1 && isKey(key)
 			? removeByKey(key)
-			: Effect.flatMap(Effect.flatMap(filterRecord(input), restrictingFilter), (filter) =>
-					Effect.flatMap(where(filter), (clause) =>
-						sql`delete from ${sql(tableName)} where ${clause} returning ${changes.returning()}`.pipe(Effect.tap(changes.record), Effect.asVoid),
-					),
-				);
+			: Effect.flatMap(Effect.flatMap(filterRecord(input), restrictingFilter), (filter) => Effect.asVoid(Effect.flatMap(where(filter), removeWhere)));
 	}
 	return {
 		delete: (id: unknown) => changes.write(remove(id)).pipe(Effect.withSpan(`${spanPrefix}.delete`)),

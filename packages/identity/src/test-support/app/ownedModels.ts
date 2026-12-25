@@ -32,6 +32,8 @@ class Conversation extends Model.Class<Conversation>("OwnedDataConversation")({ 
 class Message extends Model.Class<Message>("OwnedDataMessage")({ id: Schema.Number, userId: owner(Schema.String) }) {}
 class Plan extends Model.Class<Plan>("OwnedDataPlan")({ id: Schema.Number, userId: owner(Schema.String) }) {}
 
+class Album extends Model.Class<Album>("OwnedDataAlbum")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
+
 class Memo extends Model.Class<Memo>("OwnedDataMemo")({ id: Schema.Number, text: Schema.String, userId: owner(Schema.String) }) {}
 
 class Entry extends Model.Class<Entry>("OwnedDataEntry")({
@@ -69,6 +71,7 @@ class Review extends Model.Class<Review>("OwnedDataReview")({
 // Building a repository is what reports its model to the host, as an application's Layers do at startup.
 export const ownedModels = {
 	accountSettings: Effect.asVoid(makeRepository(AccountSettings, { idColumn: "ownerId", tableName: "account_settings" })),
+	albums: Effect.asVoid(makeRepository(Album, { keepsDeleted: true, tableName: "albums" })),
 	archivedMemos: Effect.asVoid(makeRepository(Memo, { tableName: "archived_memos" })),
 	bookmarks: Effect.asVoid(makeRepository(Bookmark, { tableName: "bookmarks" })),
 	comments: Effect.asVoid(makeRepository(Comment, { tableName: "comments" })),

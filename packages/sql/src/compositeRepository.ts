@@ -60,6 +60,7 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 	model: Model.Any,
 	options: {
 		readonly columns: readonly string[];
+		readonly keepsDeleted: boolean;
 		readonly recordRead: RecordRead;
 		readonly tableName: string;
 		readonly spanPrefix: string;

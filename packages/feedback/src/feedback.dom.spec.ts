@@ -21,7 +21,7 @@ feedbackStory.it(
 		yield* opens("ada", "/admin/feedback");
 		const kept = yield* cards("Feedback received");
 		yield* outcomes([
-			["what bob reads before he sends", announced, expect.stringContaining("Page/notes/$noteIdBefore/, /notes/$noteId, notes.rename")],
+			["what bob reads before he sends", announced, expect.stringContaining("PageThe one you are onBeforeYour last steps in the app")],
 			["what bob reads after it", thanked, expect.stringContaining("Thank you. Your words have arrived.")],
 			[
 				"the inbox",

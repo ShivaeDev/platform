@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { heldBy, leftFromBeforeReboot, lockStory, waiting } from "#test/kit.ts";
+import { heldBy, killedWhileReclaiming, leftFromBeforeReboot, lockStory, waiting } from "#test/kit.ts";
 
 lockStory.it(
 	"when build is killed while four commands wait, one of them takes over its lock and the others go on waiting",
@@ -33,3 +33,18 @@ for (const [described, contents] of [
 		]);
 	});
 }
+
+lockStory.it(
+	"a run that was killed while it took over a dead lock stops nobody: ready takes the lock and nothing is left beside it",
+	[killedWhileReclaiming()],
+	function* ({ lock, starts, stateOf, timePasses }) {
+		yield* timePasses(60_000);
+
+		yield* starts("ready");
+
+		yield* outcomes([
+			["ready", () => stateOf("ready"), "running"],
+			["files beside the lock", () => lock.filesBesideLock(), ["heavy-process.lock"]],
+		]);
+	},
+);

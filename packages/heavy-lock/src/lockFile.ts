@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path } from "effect";
+import { Clock, Duration, Effect, FileSystem, Option, Path } from "effect";
 import { decodeHolder, encodeHolder, type Holder } from "#holder.ts";
 import { isHolderAlive } from "#processStart.ts";
 
@@ -27,6 +27,17 @@ const removeDead = Effect.fn("HeavyLock.removeDead")(function* (lock: string, de
 	yield* fs.remove(lock, { force: true });
 });
 
+const GATE_ABANDONED_AFTER = Duration.seconds(10);
+
+const removeAbandonedGate = Effect.fn("HeavyLock.removeAbandonedGate")(function* (gate: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const { mtime } = yield* fs.stat(gate);
+	const nowMs = yield* Clock.currentTimeMillis;
+	if (Option.exists(mtime, (made) => nowMs - made.getTime() >= Duration.toMillis(GATE_ABANDONED_AFTER))) {
+		yield* fs.remove(gate, { force: true, recursive: true });
+	}
+});
+
 // Reclaimers serialize the check and removal; a live holder's path never disappears.
 export const reclaim = Effect.fn("HeavyLock.reclaim")(function* (lock: string, dead: Option.Option<Holder>) {
 	const fs = yield* FileSystem.FileSystem;
@@ -35,7 +46,7 @@ export const reclaim = Effect.fn("HeavyLock.reclaim")(function* (lock: string, d
 		Effect.acquireUseRelease(
 			fs.makeDirectory(gate).pipe(
 				Effect.as(true),
-				Effect.catchReason("PlatformError", "AlreadyExists", () => Effect.succeed(false)),
+				Effect.catchReason("PlatformError", "AlreadyExists", () => Effect.as(removeAbandonedGate(gate), false)),
 				Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(false)),
 			),
 			(acquired) => (acquired ? removeDead(lock, dead) : Effect.void),
