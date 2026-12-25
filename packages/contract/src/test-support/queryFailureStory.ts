@@ -5,10 +5,10 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient, RpcMiddleware, RpcSerialization } from "effect/rpc";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
+import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeClient } from "#makeClient.ts";
 import { ClientOffline, Guard, Records } from "#test/queryFailureContract.ts";
-import { storyRuntime } from "#test/storyRuntime.ts";
 
 export const queryFailureStory = storyKit({
 	clock: "test",
