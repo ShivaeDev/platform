@@ -10,7 +10,7 @@ export interface Difference {
 
 export interface BrowserSession {
 	readonly compare: (earlier: Uint8Array, now: Uint8Array) => Effect.Effect<Difference, BrowserCheckError>;
-	readonly newPage: (look: Look) => Effect.Effect<BrowserPage, BrowserCheckError>;
+	readonly newPage: (look?: Look) => Effect.Effect<BrowserPage, BrowserCheckError>;
 	readonly signIn: (url: string, email: string, password: string) => Effect.Effect<void, BrowserCheckError>;
 }
 

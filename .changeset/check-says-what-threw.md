@@ -6,9 +6,9 @@
 
 - The check prints every error that a page's scripts threw, with the page and its size, such as `http://127.0.0.1:5173/account (phone) threw: …`. An empty picture no longer sends you to the browser's console.
 
-### Breaking
+### Changed
 
-- `BrowserSession.newPage` needs its `Look`, and `BrowserPage.uncaughtErrors` gives the errors since it was last read. The command itself is unchanged.
+- `BrowserPage.uncaughtErrors` gives the errors since it was last read.
 
 ### Fixed
 

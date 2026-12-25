@@ -8,7 +8,11 @@ import type { Look } from "#Look.ts";
 
 const PHONE_WIDTH = 640;
 
-async function newContext(browser: Browser, cookies: BrowserContextOptions, { now, size, theme }: Look) {
+async function newContext(browser: Browser, cookies: BrowserContextOptions, look: Look | undefined) {
+	if (look === undefined) {
+		return browser.newContext(cookies);
+	}
+	const { now, size, theme } = look;
 	const phone = size.width < PHONE_WIDTH;
 	const context = await browser.newContext({
 		...cookies,
