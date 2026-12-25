@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.53.0 - 2026-12-25
+
+### Added
+
+- The Overview shows how many of the people who joined in the last 90 days came back 1, 4 and 8 weeks later.
+
+### Fixed
+
+- The People page of the admin area shows whoever joined last at the top.
+- A failure with a long name no longer makes the Overview wider than a phone, and its name stands there once.
+
+### Breaking
+
+- `adminPages(…).handlers` no longer brings the permission checks of its pages, because the host does. Only a server without `webHost` that calls `adminPages` itself is affected: provide `permissionLayer(YourPermission)` from `@shivaedev/identity/server/permissionLayer.ts` beside the handlers.
+
 ## 0.52.0 - 2026-12-25
 
 ### Changed

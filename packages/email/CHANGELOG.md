@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 - 2026-12-25
+
+### Changed
+
+- The mailer that prints to the terminal no longer writes a redacted log record in a deployment. `mailerLayer` never picks it there.
+
+### Breaking
+
+- `resendMailerLayer()` reads `RESEND_API_KEY` and takes no `Config` for a key of another name. Name the setting `RESEND_API_KEY` and use `mailerLayer(mailLook)`.
+
 ## 0.18.1 - 2026-12-25
 
 ### Changed

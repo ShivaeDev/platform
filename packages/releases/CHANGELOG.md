@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.2 - 2026-12-25
+
+### Changed
+
+- A standing release needs no `.changeset/release-base` any more: `releases check` leaves every later change note for the next release unless it names a package that this release publishes. Delete the file.
+
 ## 0.20.1 - 2026-12-23
 
 ### Changed

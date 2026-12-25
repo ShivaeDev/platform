@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.115.13 - 2026-12-25
+
+### Changed
+
+- `quality lint` finishes about a fifth sooner in a large repository: the Biome plugins need half the processor time, and the rules that ask the compiler for names skip files that cannot match.
+
+### Fixed
+
+- `effect/service-definition-assembly` says in plain words how to write a `defineService` declaration that it refuses
+
 ## 0.115.12 - 2026-12-25
 
 ### Changed

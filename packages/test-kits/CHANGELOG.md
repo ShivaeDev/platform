@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.59.0 - 2026-12-25
+
+### Added
+
+- `fakeStore({ app, country: "DE" })` is an App Store that has the app in that country alone.
+
+### Changed
+
+- stories that wait for jobs run up to a fifth faster. A wait reads all queues with one query and wakes only the workers that have a job to run.
+
+### Breaking
+
+- `fakeGitHubApp` takes no `prefix`. Its routes start at the root, as on GitHub.
+- `trigger` needs only the schedule's `name`. Delete `scheduleOptions` from an object you build by hand.
+- `fakeStore` no longer has `downloads(share)`, because no screen shows the progress. Remove the call; `personAccepts()` starts the download and `finishesDownload()` ends it.
+
 ## 0.58.0 - 2026-12-25
 
 ### Breaking
