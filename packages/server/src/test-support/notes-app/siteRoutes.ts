@@ -20,14 +20,14 @@ export function siteRoutes(ledger: string[], oldApi: HttpRouter.PathInput) {
 		linkPreview(
 			"/shared/:list",
 			Effect.gen(function* () {
-				const { list } = yield* HttpRouter.schemaPathParams(Schema.Struct({ list: Schema.Literals(["empty", "groceries", "lost", "party"]) }));
+				const { list } = yield* HttpRouter.schemaPathParams(Schema.Struct({ list: Schema.Literals(["empty", "groceries", "lost"]) }));
 				if (list === "lost") {
 					return yield* Effect.die(new Error("The list is damaged"));
 				}
 				if (list === "empty") {
 					return yield* new NotFound({ message: "No such list" });
 				}
-				return list === "party" ? { picture: "/photos/party.jpg", title: "Party" } : { description: 'Milk < "bread" & more', title: "Groceries" };
+				return { description: 'Milk < "bread" & more', title: "Groceries" };
 			}),
 		),
 		HttpRouter.add("GET", "/.well-known/assetlinks.json", HttpServerResponse.text("the statements of the Android app")),

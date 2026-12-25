@@ -103,12 +103,7 @@ notesApp.it(
 				() => asksFor("/shared/groceries"),
 				{ ...shared, body: expect.stringContaining(tag("image", "https://www.notes.example/share.png")) },
 			],
-			[
-				"a picture of its own",
-				() => asksFor("/shared/party"),
-				{ ...shared, body: expect.stringContaining(tag("image", "https://www.notes.example/photos/party.jpg")) },
-			],
-			["the app's name instead", () => asksFor("/shared/party"), { ...shared, body: expect.not.stringContaining('content="Notes"') }],
+			["the app's name instead", () => asksFor("/shared/groceries"), { ...shared, body: expect.not.stringContaining('content="Notes"') }],
 			["a list that is gone", () => asksFor("/shared/empty"), APP],
 			["a damaged list", () => asksFor("/shared/lost"), APP],
 			["a misspelled one", () => asksFor("/shared/grocery"), APP],

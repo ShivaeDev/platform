@@ -1,6 +1,5 @@
 import { Effect, Option, Predicate } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { AppPage } from "#AppPage.ts";
 import { assetHeaders } from "#assetHeaders.ts";
 import { type PreviewWords, previewedPage } from "#previewedPage.ts";
@@ -23,8 +22,7 @@ export function linkPreview<E, R>(path: HttpRouter.PathInput, words: Effect.Effe
 				Effect.catchIf(isWrongAddress, () => Effect.succeedNone),
 				Effect.catchCause((cause) => Effect.as(Effect.logError("Link preview failed", cause), Option.none<PreviewWords>())),
 			);
-			const { origin } = yield* publicOrigin;
-			const html = Option.match(preview, { onNone: () => page.value, onSome: (shown) => previewedPage(page.value, shown, origin) });
+			const html = Option.match(preview, { onNone: () => page.value, onSome: (shown) => previewedPage(page.value, shown) });
 			return HttpServerResponse.text(html, { contentType: "text/html; charset=utf-8", headers: yield* assetHeaders("index.html") });
 		}),
 	);
