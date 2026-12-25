@@ -1,5 +1,4 @@
 import { Effect, Queue } from "effect";
-import { findNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { installedBuild } from "#client/adapters/phoneCalls.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart } from "#client/PhonePart.ts";
@@ -7,6 +6,7 @@ import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { offeredPage, rolledBackPage } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
 import { type FailureReport, failureReports } from "#client/parts/failureReports.ts";
+import { offerNewer } from "#client/parts/offerNewer.ts";
 import { pageAtStart } from "#client/parts/pageAtStart.ts";
 import { pageBeforeDrawing } from "#client/parts/pageBeforeDrawing.ts";
 import { restartInto } from "#client/parts/restartInto.ts";
@@ -46,7 +46,7 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 	const drawn = yield* pageBeforeDrawing;
 	const report = yield* failureReports;
 	const phone = yield* PhonePlugins;
-	yield* Effect.addFinalizer(() => Effect.sync(() => findNewerPage(undefined)));
+	yield* Effect.addFinalizer(() => Effect.sync(() => offerNewer({ host: undefined })));
 	const offer = Effect.fnUntraced(function* (asking: string) {
 		const token = yield* updater.askHost(`?${asking}`);
 		return token === null
@@ -76,16 +76,16 @@ const watchHost = Effect.fn("Native.watchHost")(function* (
 		const useless = held.filter(({ id, status }) => (status === "pending" && id !== running.id && id !== page?.id) || status === "error");
 		yield* Effect.forEach(useless, updater.discard, { discard: true });
 		if (!fits) {
-			return findNewerPage(newer ? { ...(yield* updater.outlet), version: release.archive } : undefined);
+			return offerNewer({ host: newer ? { ...(yield* updater.outlet), version: release.archive } : undefined });
 		}
 		if (page === undefined) {
-			findNewerPage(undefined);
+			offerNewer({ host: undefined });
 		}
 		const ready = page ?? (yield* updater.download(release));
 		yield* offeredPage.write({ archive: release.archive, version: versionText({ builtAt: release.iat, page: release.page }) });
 		// The screen's action runs it, which knows no phone.
 		const take = restartInto(updater, ready).pipe(Effect.provideService(PhonePlugins, phone), Effect.tapError(report));
-		return findNewerPage({ by: "restart", take, version: release.archive });
+		return offerNewer({ host: { by: "restart", take, version: release.archive } });
 	}).pipe(Effect.catchTag("NativeFailed", report));
 
 	yield* drawn;

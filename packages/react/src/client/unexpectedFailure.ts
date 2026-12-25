@@ -27,7 +27,7 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 	}
 	// A page from before a deployment may ask for what the new host no longer knows, and no try of it can work.
 	const newer = newerPageNow();
-	if (newer !== undefined) {
+	if (newer?.hostIsAhead) {
 		return { cause, kind: "outdated", message: newerPageWords[newer.by].failed };
 	}
 	if (isInternalServerError(error)) {

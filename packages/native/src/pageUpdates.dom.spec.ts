@@ -92,6 +92,41 @@ pageUpdates.it(
 );
 
 pageUpdates.it(
+	"when Play has the newer build that the host's page needs, one notice offers it, and nothing more is offered while it downloads",
+	[installed()],
+	function* ({ click, offers, personAccepts, publishes, resumes, storePublishes }) {
+		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
+		yield* storePublishes();
+		yield* resumes();
+		expect(yield* offers()).toStrictEqual([["A new version is in the store.", "Update"]]);
+
+		yield* click("Update");
+		yield* personAccepts();
+		yield* resumes();
+		expect(yield* offers()).toStrictEqual([]);
+	},
+);
+
+pageUpdates.it(
+	"a removal that fails is blamed on the app's age once the host needs a newer build, and not while only the store has one",
+	[installed()],
+	function* ({ click, hostFailsRemovals, offer, problems, publishes, resumes, storePublishes }) {
+		yield* storePublishes();
+		yield* resumes();
+		expect(yield* offer()).toBe("A new version is in the store.");
+		yield* hostFailsRemovals();
+
+		yield* click("Remove note");
+		expect(yield* problems()).toStrictEqual(["Something went wrong. Try again."]);
+
+		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
+		yield* resumes();
+		yield* click("Remove note");
+		expect(yield* problems()).toStrictEqual(["Something went wrong. Try again.", "This app is out of date. Update it to go on."]);
+	},
+);
+
+pageUpdates.it(
 	"an iPhone app that is not public yet sends the person to TestFlight in place of the store",
 	[installed({ inTestFlight: true, system: "iOS" })],
 	function* ({ click, leftFor, offer, publishes, resumes, storeOpened }) {
