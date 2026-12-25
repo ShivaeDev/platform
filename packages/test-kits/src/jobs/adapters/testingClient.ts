@@ -40,7 +40,7 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 				// The app's own transaction runs on a connection that reads real time until it opts in to pg-boss's test clock.
 				await settings.db?.executeSql(enableClockOverride());
 			}
-			return send(name, data, settings);
+			return send(name, data, { ...settings, ...retryPolicy });
 		},
 		start: async () => {
 			const result = await start();

@@ -60,7 +60,7 @@ database.it(
 
 		yield* outcomes([
 			["deferrals", () => deferralsKept("ada's sync"), ["ran again at or after the deferral time"]],
-			["ada's sync", () => job("ada's sync"), expect.objectContaining({ retryCount: 0 })],
+			["ada's sync", () => job("ada's sync"), expect.objectContaining({ retryCount: 0, singletonKey: '[["account","string","ada"]]' })],
 			[
 				"yearly run",
 				() => storedJobs("yearly"),
