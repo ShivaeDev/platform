@@ -1,7 +1,7 @@
 import type { BetterAuthOptions, BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession, verifyPassword } from "better-auth/api";
 import { Clock, Effect, Option, Schema } from "effect";
-import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
+import { confirmNewAddress } from "#server/better-auth/confirmNewAddress.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 
