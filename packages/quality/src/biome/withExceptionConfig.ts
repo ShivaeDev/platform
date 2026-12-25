@@ -4,7 +4,7 @@ import { parseConfig, relocateConfig } from "#adapters/biome/relocateConfig.ts";
 import { exceptionConfig, type RulesOff } from "#biome/exceptionConfig.ts";
 import { gitIgnorePatterns } from "#biome/gitIgnorePatterns.ts";
 import type { BiomeOptions } from "#biome/Options.ts";
-import { rootConfigText } from "#biome/rootConfig.ts";
+import { rootConfigText } from "#biome/rootConfigText.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { ignoredPaths } from "#inventory/trackedPaths.ts";
 

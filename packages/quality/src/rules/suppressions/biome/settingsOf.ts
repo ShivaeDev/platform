@@ -5,7 +5,6 @@ export interface Setting {
 	readonly line: number;
 	readonly rule: string;
 	readonly weak: boolean;
-	readonly wholeGroup: boolean;
 }
 
 const LINT_WEAK = new Set(["off", "warn", "info"]);
@@ -16,8 +15,8 @@ function levelOf(node: Json): string | undefined {
 	return textOf(node) ?? textOf(member(node, "level"));
 }
 
-function at(rule: string, node: Json | undefined, weak: boolean, wholeGroup = false): readonly Setting[] {
-	return node === undefined ? [] : [{ line: node.line, rule, weak, wholeGroup }];
+function at(rule: string, node: Json | undefined, weak: boolean): readonly Setting[] {
+	return node === undefined ? [] : [{ line: node.line, rule, weak }];
 }
 
 function enabled(rule: string, section: Json | undefined): readonly Setting[] {
@@ -47,7 +46,7 @@ function groupSettings(prefix: string, weak: ReadonlySet<string>, groups: Json |
 			const severity = textOf(rules);
 			return severity === undefined
 				? [...defaults(`${prefix}/${group}`, rules), ...ruleSettings(`${prefix}/${group}`, weak, rules)]
-				: at(`${prefix}/${group}`, rules, weak.has(severity), true);
+				: at(`${prefix}/${group}`, rules, weak.has(severity));
 		});
 }
 

@@ -1,125 +1,52 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
-import { resolvePackage } from "#biome/resolvePackage.ts";
-import { rootConfigText } from "#biome/rootConfig.ts";
-import type { Json, JsonText } from "#compiler/readJson.ts";
+import { PRESET, rootConfigText } from "#biome/rootConfigText.ts";
+import type { Json } from "#compiler/readJson.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
-import { type Declaration, decodeShipped, PRESET_DECLARATIONS } from "#rules/suppressions/biome/declarations.ts";
 import { itemsOf, member, textOf } from "#rules/suppressions/biome/json.ts";
 
-export interface Preset {
-	readonly declared: readonly Declaration[];
-	readonly file: string;
-	readonly line: number;
-	readonly specifier: string;
-}
-
-export interface Layer {
+export interface BiomeConfig {
+	readonly base: string;
 	readonly json: Json;
 	readonly path: string;
-	readonly preset: Preset | undefined;
 }
 
-export interface Chain {
-	readonly base: string;
-	readonly layers: readonly Layer[];
-}
+const CONFIG = /(?:^|\/)biome\.jsonc?$/u;
 
-interface Loaded {
-	readonly layers: readonly Layer[];
-	readonly problems: readonly Finding[];
-}
+// Biome reads "//" in a nested config as the root config.
+const ROOT = "//";
 
-type ReadText = RuleInputs["readText"];
-
-const NESTED = /(?:^|\/)biome\.jsonc?$/u;
-
-const RELATIVE = /^\.\.?(?:\/|$)/u;
-
-function directoryOf(path: string): string {
-	return posix.dirname(path) === "." ? "" : posix.dirname(path);
-}
-
-const read = Effect.fn("Biome.read")(function* (readText: ReadText, path: string) {
-	const compiler = yield* Compiler;
-	const text = yield* readText(path);
-	return text === undefined ? ({ _tag: "Unreadable", reason: "the file does not exist" } satisfies JsonText) : yield* compiler.readJson(text);
-});
-
-function problem(file: string, message: string, line?: number): Loaded {
-	return { layers: [], problems: [{ file, line, message }] };
-}
-
-const local = Effect.fn("Biome.local")(function* (readText: ReadText, path: string) {
-	const parsed = yield* read(readText, path);
-	return parsed._tag === "Parsed"
-		? { layers: [{ json: parsed.json, path, preset: undefined }], problems: [] }
-		: problem(path, `Cannot read this Biome config: ${parsed.reason}.`);
-});
-
-const fromPackage = Effect.fn("Biome.fromPackage")(function* (readText: ReadText, from: string, entry: Json, specifier: string) {
-	const target = yield* resolvePackage(readText, specifier);
-	if (target === undefined) {
-		return problem(from, `Cannot resolve the Biome config "${specifier}" from node_modules.`, entry.line);
-	}
-	const parsed = yield* read(readText, target);
-	if (parsed._tag === "Unreadable") {
-		return problem(from, `Cannot read the Biome config "${specifier}" at ${target}: ${parsed.reason}.`, entry.line);
-	}
-	const shipped = posix.join(posix.dirname(target), PRESET_DECLARATIONS);
-	const declared = decodeShipped(yield* readText(shipped));
-	if (declared._tag === "Invalid") {
-		return problem(from, `Cannot read the declarations shipped with "${specifier}" at ${shipped}: ${declared.issues.join("; ")}.`, entry.line);
-	}
-	const preset = { declared: declared.value, file: from, line: entry.line, specifier };
-	return { layers: [{ json: parsed.json, path: target, preset }], problems: [] };
-});
-
-const extended = Effect.fn("Biome.extended")(function* (readText: ReadText, from: string, entry: Json) {
-	const specifier = textOf(entry);
-	if (specifier === undefined) {
-		return { layers: [], problems: [] };
-	}
-	if (RELATIVE.test(specifier)) {
-		return yield* local(readText, posix.join(posix.dirname(from), specifier));
-	}
-	const relative = posix.normalize(specifier);
-	return yield* (yield* readText(relative)) === undefined ? fromPackage(readText, from, entry, specifier) : local(readText, relative);
-});
-
-function extendsOf(json: Json): readonly Json[] {
-	return itemsOf(member(json, "extends"));
-}
-
-const chainOf = Effect.fn("Biome.chainOf")(function* (readText: ReadText, path: string) {
-	const own = yield* local(readText, path);
-	const [layer] = own.layers;
-	if (layer === undefined) {
-		return own;
-	}
-	const parents = yield* Effect.forEach(extendsOf(layer.json), (entry) => extended(readText, path, entry), { concurrency: "unbounded" });
-	return { layers: [...parents.flatMap((parent) => parent.layers), layer], problems: parents.flatMap((parent) => parent.problems) };
-});
-
-export interface BiomeConfigs {
-	readonly chains: readonly Chain[];
-	readonly problems: readonly Finding[];
-	readonly root: string;
+function presetFindings({ base, json, path }: BiomeConfig): readonly Finding[] {
+	const extended = member(json, "extends");
+	const entries = itemsOf(extended).map(textOf);
+	return (entries.length === 1 && entries[0] === PRESET) || (base !== "" && textOf(extended) === ROOT)
+		? []
+		: [
+				{
+					file: path,
+					line: extended?.line,
+					message: `Extend "${PRESET}" and nothing else${base === "" ? "" : `, or "${ROOT}" for the root config`}. Without it Biome drops the shared checks for the files under this config, and another preset can turn them off unseen.`,
+					subject: "preset",
+				},
+			];
 }
 
 export const biomeConfigs = Effect.fn("Biome.biomeConfigs")(function* ({ files, readText }: RuleInputs) {
-	const { path: root, text } = yield* rootConfigText(readText);
-	const rootChain = text === undefined ? { layers: [], problems: [] } : yield* chainOf(readText, root);
-	const loaded = new Set(rootChain.layers.map((layer) => layer.path));
-	const nested = files.filter((path) => NESTED.test(path) && path !== root && !loaded.has(path));
-	const below = yield* Effect.forEach(nested, (path) => Effect.map(chainOf(readText, path), (chain) => ({ base: directoryOf(path), ...chain })), {
-		concurrency: "unbounded",
-	});
-	const all = [{ base: "", ...rootChain }, ...below];
-	return {
-		chains: all.filter((chain) => chain.layers.length > 0).map(({ base, layers }) => ({ base, layers })),
-		problems: all.flatMap((chain) => chain.problems),
-		root,
-	} satisfies BiomeConfigs;
+	const compiler = yield* Compiler;
+	const { path: root } = yield* rootConfigText(readText);
+	const read = yield* Effect.forEach(
+		new Set([root, ...files.filter((path) => CONFIG.test(path))]),
+		Effect.fnUntraced(function* (path) {
+			const parsed = yield* compiler.readJson((yield* readText(path)) ?? "{}");
+			if (parsed._tag === "Unreadable") {
+				return { configs: [], problems: [{ file: path, message: `Cannot read this Biome config: ${parsed.reason}.` }] };
+			}
+			const directory = posix.dirname(path);
+			const config: BiomeConfig = { base: directory === "." ? "" : directory, json: parsed.json, path };
+			return { configs: [config], problems: presetFindings(config) };
+		}),
+		{ concurrency: "unbounded" },
+	);
+	return { configs: read.flatMap(({ configs }) => configs), problems: read.flatMap(({ problems }) => problems) };
 });
