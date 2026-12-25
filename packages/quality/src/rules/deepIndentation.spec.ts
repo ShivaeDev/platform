@@ -8,7 +8,7 @@ const NESTED = {
 	"src/common.d.cts": `${SEVEN}\tvalue\n`,
 	"src/deep.ts": `shallow
 ${SEVEN}allowed
-${SEVEN}\ttooDeep // reported: Indentation is 8+ tabs deep. Extract a named function or component.
+${SEVEN}\ttooDeep // reported: Indentation is 8+ tabs deep. Extract a named function, component or constant.
 ${SEVEN}\t\tdeeper // reported
 `,
 	"src/module.d.mts": `${SEVEN}\tvalue\n`,
