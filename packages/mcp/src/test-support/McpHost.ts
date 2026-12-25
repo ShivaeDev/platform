@@ -10,7 +10,6 @@ import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { applicationServices } from "@shivaedev/server/applicationServices.ts";
@@ -99,7 +98,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		const host = appHost({
 			config: { port: onPort },
 			group: BrowserApi.merge(modules.group),
-			handlers: Layer.mergeAll(browserHandlers, modules.handlers, authenticatedUserLayer()),
+			handlers: Layer.mergeAll(browserHandlers, modules.handlers),
 			routes: Layer.mergeAll(mounted.routes, mcp.routes),
 			services: Layer.merge(modules.services, mcp.grants),
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),

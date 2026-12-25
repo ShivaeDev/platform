@@ -1,8 +1,6 @@
 import { Effect, Layer, Predicate, type Scope } from "effect";
 import { RpcGroup } from "effect/rpc";
-import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import { servedHost } from "#appHostHttp.ts";
 import { announcedRelease } from "#appRelease.ts";
@@ -32,7 +30,7 @@ type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : Session
 type ServedApp<TApp, TWeb> = ReturnType<
 	typeof servedHost<
 		Rpcs<TApp, TWeb>,
-		Layer.Success<Handlers<TApp, TWeb>> | ([Sessions<TWeb>] extends [never] ? never : AuthenticatedUser),
+		Layer.Success<Handlers<TApp, TWeb>>,
 		Layer.Error<Handlers<TApp, TWeb>>,
 		Layer.Services<Handlers<TApp, TWeb>>,
 		Layer.Success<WebServices<TApp, TWeb>>,
@@ -127,12 +125,7 @@ function webOptions(
 		handlers: Layer.mergeAll(pages?.handlers ?? Layer.empty, modules?.handlers ?? Layer.empty),
 	};
 	if (sessions !== undefined) {
-		return {
-			...shared,
-			...served,
-			handlers: Layer.merge(served.handlers, authenticatedUserLayer()),
-			sessions,
-		};
+		return { ...shared, ...served, sessions };
 	}
 	return policy === undefined ? shared : { ...shared, ...served, policy };
 }

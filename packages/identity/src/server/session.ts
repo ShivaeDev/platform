@@ -11,7 +11,7 @@ import {
 	SessionUserWithProviderAccounts,
 	type SessionUserWithProviderAccountsValue,
 } from "#identity.ts";
-import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
+import { AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
 import { lookupSession, sessionRequest } from "#server/lookupSession.ts";
 import { providerAccountsUser } from "#server/providerAccountsUser.ts";
@@ -41,20 +41,6 @@ export function asCaller(id: string) {
 			Effect.provideService(CurrentViewer, Option.some({ id })),
 			Effect.annotateLogs({ userId: id }),
 		);
-}
-export function authenticatedLayer() {
-	return Layer.effect(
-		Authenticated,
-		Effect.map(
-			SessionPolicy,
-			(policy) =>
-				(effect, { headers, rpc }) =>
-					Effect.gen(function* () {
-						const { id } = (yield* requireSession(headers, rpc._tag)).user;
-						return yield* effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)), asCaller(id));
-					}).pipe(Effect.provideService(SessionPolicy, policy)),
-		),
-	);
 }
 export function maybeAuthenticatedLayer() {
 	return Layer.effect(

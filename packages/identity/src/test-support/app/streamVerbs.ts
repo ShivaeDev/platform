@@ -20,12 +20,11 @@ const STREAMS = {
 	accounts: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "accounts" }] }),
 	desk: (rpc: Client) => rpc("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	greeting: (rpc: Client) => rpc("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
-	identity: (rpc: Client) => rpc("ids.$changes", { queries: [{ payload: undefined, query: "whoami" }] }),
 	note: (rpc: Client) => rpc("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
 	notes: (rpc: Client) => rpc("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	repositories: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "repositories" }] }),
 };
-const EVERY_STREAM = ["accounts", "desk", "greeting", "identity", "note", "notes"] as const;
+const EVERY_STREAM = ["accounts", "desk", "greeting", "note", "notes"] as const;
 
 interface OpenStream {
 	readonly ending: Effect.Effect<unknown>;
