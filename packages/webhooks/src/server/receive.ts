@@ -6,6 +6,7 @@ import { SqlClient } from "effect/sql";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
 import { BadRequest, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { deleteOldReceipts } from "#server/deleteOldReceipts.ts";
 import { privateFailures } from "#server/diagnostics.ts";
 import { enqueueWebhookJobs, type WebhookSource } from "#server/registration.ts";
 import { WebhookIgnored } from "#server/WebhookIgnored.ts";
@@ -30,6 +31,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 	const sql = yield* SqlClient.SqlClient;
 	const table = sql(receiptsTable);
 	return yield* Effect.gen(function* () {
+		yield* deleteOldReceipts(receiptsTable);
 		const inserted = yield* sql`insert into ${table} (source, delivery_id, event, outcome, job_ids)
 				values (${name}, ${id}, ${event}, 'ignored', array[]::text[])
 				on conflict (source, delivery_id) do nothing returning delivery_id`;

@@ -18,13 +18,6 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 	const send = client.send.bind(client);
 	const start = client.start.bind(client);
 	const stop = client.stop.bind(client);
-	function withRetryPolicy<TOptions extends { readonly retryDelayMax?: number | null }>(settings: TOptions) {
-		if (retryPolicy === undefined) {
-			return settings;
-		}
-		const { retryDelayMax: _backoffCeiling, ...rest } = settings;
-		return { ...rest, ...retryPolicy };
-	}
 	const overrides: Pick<EngineClient, "createQueue" | "schedule" | "send" | "start" | "stop"> = {
 		createQueue: (name, settings = {}) => {
 			if (settings.deadLetter !== undefined) {
@@ -32,7 +25,7 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 			}
 			return createQueue(name, settings);
 		},
-		schedule: (name, cron, data, settings = {}) => schedule(name, cron, data, withRetryPolicy(settings)),
+		schedule: (name, cron, data, settings = {}) => schedule(name, cron, data, { ...settings, ...retryPolicy }),
 		send: async (name, data, settings = {}) => {
 			if (failures.delete(name)) {
 				throw new Error("Injected pg-boss send failure");
@@ -41,7 +34,7 @@ export function testingClient(options: ClientOptions, { failures, queues, retryP
 				// The app's own transaction runs on a connection that reads real time until it opts in to pg-boss's test clock.
 				await settings.db?.executeSql(enableClockOverride());
 			}
-			return send(name, data, withRetryPolicy(settings));
+			return send(name, data, { ...settings, ...retryPolicy });
 		},
 		start: async () => {
 			const result = await start();

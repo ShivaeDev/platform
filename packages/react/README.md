@@ -401,7 +401,7 @@ Inside a page, `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts`
 
 A query that answers `NotFound`, or that she may not read, shows the not-found page. When a page cannot load, or throws while it renders, she sees the message and Retry in its place; the menu around it still works, and the server gets a report. You need no error boundary.
 
-A route's own `notFoundComponent` or `errorComponent` wins. In an `errorComponent`, `noteQuery.useRetry()` reads again.
+A route's own `notFoundComponent` or `errorComponent` wins.
 
 ## Start the app
 

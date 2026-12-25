@@ -1,17 +1,7 @@
 import type { AuthContext, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-const everyApp = new Set([
-	"/error",
-	"/get-session",
-	"/list-sessions",
-	"/revoke-other-sessions",
-	"/revoke-session",
-	"/revoke-sessions",
-	"/sign-out",
-	"/update-session",
-	"/update-user",
-]);
+const everyApp = new Set(["/error", "/get-session", "/sign-out", "/update-user"]);
 const passwordApp = new Set([
 	"/change-email",
 	"/change-password",

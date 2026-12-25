@@ -70,7 +70,7 @@ export class RegisteredQueues extends Context.Service<
 					if (schedule === undefined || "schema" in schedule) {
 						return Effect.fail(new JobsQueueUnregistered({ queue: name }));
 					}
-					return runtime.runScheduleNow({ name: schedule.name, scheduleOptions: schedule.scheduleOptions ?? {} }).pipe(
+					return runtime.runScheduleNow(schedule).pipe(
 						Effect.catchTag("PgBossNotFoundError", () => Effect.fail(new JobsQueueUnregistered({ queue: name }))),
 						Effect.catchTag("PgBossError", (error) => Effect.fail(new JobsUnavailable({ operation: error.operation }))),
 					);

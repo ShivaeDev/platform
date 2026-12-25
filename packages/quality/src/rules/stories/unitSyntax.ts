@@ -12,8 +12,7 @@ export interface LibraryUse {
 
 const LIBRARIES = /^(?:effect|vitest|@effect\/vitest)(?:\/|$)/u;
 
-// The members of Effect and Vitest that a module reads.
-export function libraryUses(tree: Tree): readonly LibraryUse[] {
+function usesIn(tree: Tree): readonly LibraryUse[] {
 	const bindings = importBindings(tree);
 	return nodesWhere(tree, isPropertyAccessExpression).flatMap((node) => {
 		const from = isIdentifier(node.expression) ? bindings.get(node.expression.text) : undefined;
@@ -23,4 +22,13 @@ export function libraryUses(tree: Tree): readonly LibraryUse[] {
 		const receiver = from.imported === NAMESPACE ? basename(from.module) : from.imported;
 		return [{ line: lineOf(tree, node), what: `${receiver}.${node.name.text}` }];
 	});
+}
+
+const known = new WeakMap<Tree, readonly LibraryUse[]>();
+
+// The members of Effect and Vitest that a module reads. Many unit tests reach the same modules, so each is read once.
+export function libraryUses(tree: Tree): readonly LibraryUse[] {
+	const uses = known.get(tree) ?? usesIn(tree);
+	known.set(tree, uses);
+	return uses;
 }

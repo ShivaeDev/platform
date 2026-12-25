@@ -1,9 +1,10 @@
 import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import type { ClientOptions, StopOptions } from "#server/clientOptions.ts";
 import type { EngineSchedule } from "#server/engineClient.ts";
-import type { EnqueueOptions, ScheduleOptions } from "#server/enqueueOptions.ts";
+import type { EnqueueOptions } from "#server/enqueueOptions.ts";
 import type { Job, WorkerJob } from "#server/job.ts";
 import type { QueueOptions } from "#server/queueOptions.ts";
+import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export interface JobReadOptions {
@@ -25,7 +26,9 @@ export interface ClientQueueOptions extends Omit<QueueOptions, "policy"> {
 export interface ClientConnectionOptions {
 	readonly db?: ClientDatabase;
 }
-export interface ClientSendOptions extends EnqueueOptions, ClientConnectionOptions {}
+export interface ClientSendOptions extends EnqueueOptions, ClientConnectionOptions {
+	readonly singletonKey?: string;
+}
 export interface PgBossClient {
 	readonly createQueue: (name: string, options?: ClientQueueOptions) => Promise<void>;
 	readonly deleteQueue: (name: string) => Promise<void>;

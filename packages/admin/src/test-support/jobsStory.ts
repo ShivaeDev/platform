@@ -37,7 +37,7 @@ const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Membe
 });
 
 const enqueues = Effect.fnUntraced(function* (engine: JobsEngine, id: number, secrets: Partial<typeof Mail.schema.Type> = {}) {
-	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { ...secrets, id }, { retryLimit: 0 })), `mail ${id}`);
+	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { ...secrets, id })), `mail ${id}`);
 });
 
 const namesDeadLetters = Effect.fnUntraced(function* (engine: JobsEngine) {
@@ -213,7 +213,7 @@ export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran 
 });
 
 export const nightlyUnscheduled = jobsStory.trait("jobs", "pg-boss lost the schedule of the nightly cleanup", ({ onClient }) =>
-	onClient((client) => client.unschedule(ScheduledWorker.name, ScheduledWorker.scheduleOptions.key)),
+	onClient((client) => client.unschedule(ScheduledWorker.name)),
 );
 
 function olderAppFails(name: string, what: string, output: object) {

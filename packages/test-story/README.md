@@ -40,7 +40,7 @@ pnpm db:setup                       # once in a new checkout: makes the test dat
 pnpm vitest --watch writingNotes    # runs again within a few seconds after each save
 ```
 
-`pnpm test writingNotes` runs it as CI does, a failing story twice. Vitest checks no types, so run `pnpm ready` before you finish.
+`pnpm test writingNotes` runs it once. CI gives a failing story a second try. Vitest checks no types, so run `pnpm ready` before you finish.
 
 **Without `TEST_DATABASE_URL` in `.env.local` the stories are skipped, and a skipped story proves nothing.** The line `notes screen skipped: …` says so.
 

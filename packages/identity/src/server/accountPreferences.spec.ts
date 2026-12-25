@@ -43,9 +43,9 @@ app.it(
 );
 
 app.it(
-	"what alice chose stays through her next sign-in, the next session read and a page that reports its browser",
+	"what alice chose stays through her next sign-in and the next session read",
 	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ preferencesOf, reportsBrowser, savesPreferences, shellChecksSession, shellSignsIn }) {
+	function* ({ preferencesOf, savesPreferences, shellChecksSession, shellSignsIn }) {
 		yield* outcomes([
 			["alice saves", () => savesPreferences({ cookie: "alice" }, CHOSEN), "saved"],
 			["alice", () => preferencesOf({ cookie: "alice" }), CHOSEN],
@@ -55,20 +55,14 @@ app.it(
 
 		yield* outcomes([
 			["the session", () => shellChecksSession(), "alice"],
-			["the page", () => reportsBrowser({ cookie: "alice" }, { locale: "fr-FR", timezone: "Europe/Paris", units: "metric" }), "taken"],
 			["alice, after all of it", () => preferencesOf({ cookie: "alice" }), CHOSEN],
 		]);
 	},
 );
 
-app.it(
-	"a stranger can neither read, save nor report account preferences",
-	[signedIn("alice")],
-	function* ({ preferencesOf, reportsBrowser, savesPreferences }) {
-		yield* outcomes([
-			["read", () => preferencesOf({}), REFUSED],
-			["save", () => savesPreferences({}, CHOSEN), REFUSED],
-			["report", () => reportsBrowser({}, CHOSEN), REFUSED],
-		]);
-	},
-);
+app.it("a stranger can neither read nor save account preferences", [signedIn("alice")], function* ({ preferencesOf, savesPreferences }) {
+	yield* outcomes([
+		["read", () => preferencesOf({}), REFUSED],
+		["save", () => savesPreferences({}, CHOSEN), REFUSED],
+	]);
+});

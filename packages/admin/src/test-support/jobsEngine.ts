@@ -76,7 +76,7 @@ export const jobsEngine = Effect.gen(function* () {
 	});
 	function olderAppSends(queue: string, data: object) {
 		return Effect.promise(async () => {
-			const id = await boss.client?.send(queue, data, { retryLimit: 0 });
+			const id = await boss.client?.send(queue, data);
 			if (typeof id !== "string") {
 				throw new Error(`The jobs client sent nothing to ${queue}`);
 			}

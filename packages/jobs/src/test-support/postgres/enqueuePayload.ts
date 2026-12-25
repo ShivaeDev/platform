@@ -8,13 +8,7 @@ export function enqueuePayload<TPayload extends StoryPayload>(
 	jobs: PgBossService,
 	queue: QueueDefinition<string, TPayload>,
 	payload: Schema.Schema.Type<TPayload>,
-	options: Omit<EnqueueOptions, "id">,
+	options: Pick<EnqueueOptions, "startAfter">,
 ) {
-	const { singletonKey: _key, ...keyed } = options;
-	if (queue.id === undefined) {
-		return queue.key === undefined
-			? jobs.enqueue({ ...queue, id: undefined, key: undefined }, payload, options)
-			: jobs.enqueue({ ...queue, id: undefined }, payload, keyed);
-	}
-	return queue.key === undefined ? jobs.enqueue({ ...queue, key: undefined }, payload, options) : jobs.enqueue(queue, payload, keyed);
+	return queue.id === undefined ? jobs.enqueue({ ...queue, id: undefined }, payload, options) : jobs.enqueue(queue, payload, options);
 }

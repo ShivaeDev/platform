@@ -2,6 +2,7 @@ import { nonEffectFolderPath } from "#config/nonEffectFolders.ts";
 
 const EFFECT_PLUGINS: ReadonlySet<string> = new Set([
 	"ambient-runtime.grit",
+	"ambient-state.grit",
 	"browser-io.grit",
 	"effect-fn-spans.grit",
 	"effect-fn-functions.grit",

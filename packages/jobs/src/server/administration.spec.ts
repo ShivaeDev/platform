@@ -11,7 +11,7 @@ import { scheduled, worker } from "#test/workers.ts";
 const Legacy = defineQueue({ name: "legacy", queue: { retryLimit: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
 const Current = defineQueue({ name: "current", schema: Legacy.schema });
 const Unlisted = defineQueue({ name: "unlisted", schema: Legacy.schema });
-const OldNightly = defineSchedule({ cron: "17 3 * * *", name: "old-nightly", schedule: { key: "nightly" } });
+const OldNightly = defineSchedule({ cron: "17 3 * * *", name: "old-nightly" });
 const retired = { retired: ["legacy", "old-nightly"] };
 
 database.it(
@@ -69,21 +69,21 @@ database.it(
 	{ clock: DateTime.makeUnsafe("2026-01-01T03:15:30Z") },
 );
 
-const Daily = defineSchedule({ cron: "17 3 * * *", name: "nightly", schedule: { key: "daily", startAfter: 86_400 } });
+const Weekly = defineSchedule({ cron: "17 3 * * 1", name: "weekly" });
 
 database.it(
-	"running a schedule now runs it once at once and leaves its timetable alone, and an unregistered one is refused by name and key",
-	[running("app", [scheduled(Daily, "succeeds")])],
+	"running a schedule now runs it once at once and leaves its timetable alone, and an unregistered one is refused by name",
+	[running("app", [scheduled(Weekly, "succeeds")])],
 	function* ({ answered, ask, handled, runScheduleNow, storedSchedules, untilIdle }) {
-		yield* runScheduleNow("app", Daily, "manual run");
+		yield* runScheduleNow("app", Weekly, "manual run");
 		yield* untilIdle("app");
 
 		yield* ask("app", "run an unregistered schedule", (jobs) => jobs.runScheduleNow(Nightly));
 
 		yield* outcomes([
-			["answer for the unregistered schedule", () => answered(), 'refused: Schedule nightly with key "" does not exist'],
-			["runs", () => handled(Daily), [null]],
-			["timetable", () => storedSchedules("nightly"), [{ cron: "17 3 * * *", options: { startAfter: 86_400 } }]],
+			["answer for the unregistered schedule", () => answered(), "refused: Schedule nightly does not exist"],
+			["runs", () => handled(Weekly), [null]],
+			["timetable", () => storedSchedules("weekly"), [expect.objectContaining({ cron: "17 3 * * 1" })]],
 		]);
 	},
 );

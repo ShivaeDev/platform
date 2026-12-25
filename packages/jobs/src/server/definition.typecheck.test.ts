@@ -2,7 +2,6 @@ import { Context, type DateTime, Effect, Layer, Redacted, Schema, SchemaGetter }
 import { expectTypeOf } from "vitest";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue, type JobRegistration } from "#server/definition.ts";
-import type { EnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
 import { makePgBoss, pgBossLayer } from "#server/service.ts";
 import { PullRequestJob } from "#test/singletonQueueOptions.ts";
@@ -24,18 +23,13 @@ const program = Effect.gen(function* () {
 	yield* jobs.retry(Queue, "job-id");
 	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { startAfter: 1 });
 	yield* jobs.enqueue(Queue, { _tag: "Reconcile", pullRequestId: 42 });
-	// @ts-expect-error The definition owns the singleton key.
-	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { singletonKey: "wrong" });
-	const conflicting: EnqueueOptions = { singletonKey: "wrong" };
-	// @ts-expect-error Non-literal options cannot override the key either.
-	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, conflicting);
 	// @ts-expect-error Producers supply decoded payloads.
 	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: "42" });
 	// @ts-expect-error Only declared tagged job kinds are accepted.
 	yield* jobs.enqueue(Queue, { _tag: "Unknown", pullRequestId: 42 });
 	// @ts-expect-error The queue owns its deterministic id.
 	yield* jobs.enqueue(Identified, { _tag: "Refresh", pullRequestId: 42 }, { id: "override" });
-	yield* jobs.enqueue(Ordinary, {}, conflicting);
+	yield* jobs.enqueue(Ordinary, {}, { id: "chosen" });
 });
 void program;
 

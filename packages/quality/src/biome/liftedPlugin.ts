@@ -1,7 +1,7 @@
 import { Effect, FileSystem } from "effect";
 import { cacheConfig } from "#biome/cacheConfig.ts";
 
-export const LIFTED_PLUGINS: ReadonlySet<string> = new Set(["ambient-runtime.grit", "browser-io.grit"]);
+export const LIFTED_PLUGINS: ReadonlySet<string> = new Set(["ambient-runtime.grit", "ambient-state.grit", "browser-io.grit"]);
 
 const EXEMPT = "(?:adapters|test-support)";
 

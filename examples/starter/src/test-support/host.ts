@@ -30,6 +30,7 @@ export const startWorker = Effect.fn("AppStory.startWorker")(function* (replacem
 	).pipe(Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" })));
 	return {
 		finishesJobs: () => jobs.runUntilIdle(),
+		timePasses: jobs.timePasses,
 		trigger: jobs.trigger,
 	};
 });
