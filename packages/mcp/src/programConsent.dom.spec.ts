@@ -46,16 +46,15 @@ consentStory.it(
 );
 
 consentStory.it(
-	"Ada finds the address to connect and the program that she let in, and once she disconnects it nothing is connected",
+	"Ada finds the address to connect and the assistant that she let in, which answers while her page is open, until she disconnects it there",
 	[],
-	function* ({ asks, opens, opensConnectedApps, presses, toolsOfProgram }) {
-		yield* asks({ name: "Claude", offline: true });
-		yield* opens();
-		yield* presses("Allow");
-		yield* toolsOfProgram();
+	function* ({ connectsAnAssistant, opensConnectedApps, presses }) {
+		const assistant = yield* connectsAnAssistant();
 		yield* outcomes([
 			["the page", () => opensConnectedApps(), CONNECTED],
+			["the assistant", () => assistant.calls("whoami"), { answer: { text: "Ada" } }],
 			["once she disconnects it", () => presses("Disconnect Claude"), expect.stringMatching(/Connected now\nNothing is connected yet\.$/u)],
+			["the assistant, once she disconnects it", () => assistant.calls("whoami"), { refused: "MCP HTTP status 401" }],
 		]);
 	},
 );
