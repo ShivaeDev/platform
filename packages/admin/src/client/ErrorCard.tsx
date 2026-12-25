@@ -1,5 +1,5 @@
 import { createElement, Fragment, useContext } from "react";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
 import { readReason } from "#client/readReason.ts";
 import { Timestamp } from "#client/Timestamp.ts";
