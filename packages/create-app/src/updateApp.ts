@@ -4,6 +4,7 @@ import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
+import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
 import { updateChecks } from "#updateChecks.ts";
@@ -75,6 +76,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 			yield* applyChanges(target, repository, patch, current);
 			yield* writeGeneration(target, { ...generation, version });
 			const failures = yield* updateChecks(target);
+			yield* reportBreaking(target, workspace);
 			if (patch.conflicts.length > 0) {
 				failures.push(
 					`Starter deletions conflict with app changes:\n${patch.conflicts.map((conflict) => conflict.path).join("\n")}\nKeep a file with git add -- <path>, or accept its deletion with git rm -- <path>.`,

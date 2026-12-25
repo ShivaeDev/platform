@@ -36,7 +36,7 @@ updates.it(
 		}),
 		enclosingRepository,
 		starterAt020("adds one file, removes two and rewrites four", {
-			"added.txt": "starter file\n",
+			"added.txt": "[Placeholder] starter file\n",
 			"both edit.txt": "starter text\n",
 			"customized.txt": null,
 			"deleted by app.txt": "starter text\n",
@@ -59,6 +59,9 @@ Files with conflict markers:
 both edit.txt
 old conflict.txt
 
+The starter's placeholder texts changed here. Write your own, or keep what you had:
+added.txt
+
 Unresolved Git conflicts:
 apps/my-app/both edit.txt
 apps/my-app/customized.txt
@@ -71,7 +74,7 @@ Keep a file with git add -- <path>, or accept its deletion with git rm -- <path>
 				"changed files",
 				() => changedFiles(),
 				{
-					"added.txt": "added: starter file\n",
+					"added.txt": "added: [Placeholder] starter file\n",
 					"both edit.txt": "conflict: <<<<<<< ours\nmy-app's text\n=======\nstarter text\n>>>>>>> theirs\n",
 					"customized.txt": "deleted by the starter: my-app's content\n",
 					"merged.txt": "changed: my-app's first\n\n\n\nstarter's last\n",

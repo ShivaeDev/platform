@@ -66,6 +66,12 @@ export function starterAt020(described: string, change: Change) {
 	);
 }
 
+export function installedChangelog(name: string, changelog: string) {
+	return updates.trait("current", `the install brings the changelog of ${name}`, (engine) =>
+		Effect.sync(() => applyTo(engine.target, { [`node_modules/${name}/CHANGELOG.md`]: changelog })),
+	);
+}
+
 export function starterPins(release: "current" | "previous", version: string) {
 	return updates.trait(release, `the starter's published pieces are all at ${version}`, (engine) =>
 		Effect.sync(() => applyTo(engine.source.starter, { "published-versions.json": (source) => source.replaceAll(/: "[^"]+"/gu, `: "${version}"`) })),

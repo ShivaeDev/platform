@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { updates } from "#test/updates.ts";
-import { appCommits, createdWith010, published010, starterAt010, starterAt020, starterPins } from "#test/updateTraits.ts";
+import { appCommits, createdWith010, installedChangelog, published010, starterAt010, starterAt020, starterPins } from "#test/updateTraits.ts";
 
 updates.it(
 	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
@@ -44,6 +44,67 @@ updates.it(
 			["both pins", () => file("pnpm-workspace.yaml"), expect.stringContaining("  fontsource-inter: 5.0.0\n  lucide-react: 1.5.0\n")],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
+		]);
+	},
+);
+
+const CHANGELOG = `# Changelog
+
+## 1.9.0 - 2026-12-25
+
+### Changed
+
+- \`@shivaedev/http\`: \`makeApiClient\` is faster.
+
+### Breaking
+
+- \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
+- \`@shivaedev/github\`: \`makeApiClient\` is gone.
+
+## 1.1.0 - 2026-12-24
+
+### Breaking
+
+- \`@shivaedev/errors\`: \`taxonomy.ts\` is now \`failures.ts\`.
+
+## 1.0.0 - 2026-12-23
+
+### Breaking
+
+- \`@shivaedev/http\`: \`makeApiClient\` is new.
+`;
+
+updates.it(
+	"an update shows the breaking changes since my-app's version that name something my-app imports, with the files",
+	[
+		starterPins("previous", "1.0.0"),
+		createdWith010("--minimal"),
+		published010,
+		appCommits("calls an outside API", {
+			"src/server/weather.ts": `import {
+	makeApiClient,
+} from "@shivaedev/http/apiClient.ts";
+import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
+`,
+		}),
+		starterPins("current", "1.9.0"),
+		starterAt020("is unchanged", {}),
+		installedChangelog("@shivaedev/platform", CHANGELOG),
+	],
+	function* ({ answer, update }) {
+		yield* update();
+
+		yield* outcomes([
+			[
+				"answer",
+				() => answer(),
+				expect.stringContaining(`2 of 3 breaking changes name something this app imports. Read them, because a typecheck does not find all:
+- \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
+  Imported in src/server/weather.ts
+- \`@shivaedev/errors\`: \`taxonomy.ts\` is now \`failures.ts\`.
+  Imported in src/server/weather.ts
+`),
+			],
 		]);
 	},
 );

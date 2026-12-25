@@ -35,7 +35,11 @@ function catalogBlocks(workspace: string) {
 	return new Map([...workspace.matchAll(CATALOGS)].map(([block]) => [catalogOf(block), block]));
 }
 
-export function catalogReferences(source: string, catalog = "") {
+export function frameworkPins(workspace: string) {
+	return pinsOf(catalogBlocks(workspace).get("framework") ?? "");
+}
+
+function catalogReferences(source: string, catalog = "") {
 	return new Set(
 		[...source.matchAll(/(?<name>[@\w./-]+)["']?[ \t]*:[ \t]*["']?catalog:(?<catalog>\w*)/gu)].flatMap(({ groups }) =>
 			groups?.name !== undefined && groups.catalog === catalog ? [groups.name] : [],
