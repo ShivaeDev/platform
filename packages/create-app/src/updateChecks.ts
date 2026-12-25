@@ -14,6 +14,17 @@ const conflictMarkers = Effect.fn("CreateApp.conflictMarkers")(function* (target
 	return result.stdout.split("\0").filter(Boolean);
 });
 
+// A clean merge can put the starter's text on a page that people already use.
+const newPlaceholders = Effect.fn("CreateApp.newPlaceholders")(function* (target: string) {
+	return (yield* commandOutput(
+		"git",
+		["diff", "HEAD", "--name-only", "--diff-filter=AM", "--relative", "-G", String.raw`\[Placeholder\]`, "--", "."],
+		{
+			cwd: target,
+		},
+	)).trim();
+});
+
 export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (target: string) {
 	const failures: string[] = [];
 	for (const args of [
@@ -36,6 +47,10 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 	const markers = yield* conflictMarkers(target);
 	if (markers.length > 0) {
 		failures.unshift(`Files with conflict markers:\n${markers.join("\n")}`);
+	}
+	const placeholders = yield* newPlaceholders(target);
+	if (placeholders !== "") {
+		failures.push(`The starter's placeholder texts changed here. Write your own, or keep what you had:\n${placeholders}`);
 	}
 	const unresolved = (yield* commandOutput("git", ["diff", "--name-only", "--diff-filter=U", "--", "."], { cwd: target })).trim();
 	if (unresolved !== "") {

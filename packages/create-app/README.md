@@ -56,13 +56,14 @@ Commit your work, then run in the app:
 pnpm dlx @shivaedev/create-app@latest update
 ```
 
-It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it, and so does a starter file that your own code imports. `package.json` and the catalogs in `pnpm-workspace.yaml` never conflict: what you set stays, versions only go up, and the update names the settings that the starter changed as well. Then it installs, copies the new skills, runs the typecheck and lists what is left for you. Look at the changes and commit them yourself.
+It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it, and so does a starter file that your own code imports. `package.json` and the catalogs in `pnpm-workspace.yaml` never conflict: what you set stays, versions only go up, and the update names the settings that the starter changed as well. Then it installs, copies the new skills, runs the typecheck and lists what is left for you: the breaking changes since your version that name something your app imports, with the files, placeholder texts it brought, and what failed. Look at the changes and commit them yourself.
 
-| It says                                                                                 | What to do                                                                                                                           |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| A file has conflict markers                                                             | Resolve them, then run `pnpm install` and `pnpm typecheck`.                                                                          |
-| The typecheck finds errors in the `test-support` of a module from `create-app resource` | Run `create-app resource sample` and carry over what differs in `src/modules/sample/test-support`. Then delete `src/modules/sample`. |
-| The starter deleted a file that you had edited                                          | Keep yours with `git add -- <path>`, or delete it with `git rm -- <path>`.                                                           |
-| pnpm reports a trust downgrade                                                          | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first.                       |
+| It says                                                                                     | What to do                                                                                                     |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A file has conflict markers                                                                 | Resolve them, then run `pnpm install` and `pnpm typecheck`.                                                    |
+| The typecheck or a story fails in the kit or a story of a module from `create-app resource` | Run `create-app resource sample` and carry over what differs in `src/modules/sample`. Then delete it.          |
+| The starter deleted a file that you had edited                                              | Keep yours with `git add -- <path>`, or delete it with `git rm -- <path>`.                                     |
+| Breaking changes name something your app imports                                            | Read each entry and look at the files under it. Most need nothing.                                             |
+| pnpm reports a trust downgrade                                                              | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first. |
 
 In a repository with several apps, only the folder of this app must be clean, and only it changes.
