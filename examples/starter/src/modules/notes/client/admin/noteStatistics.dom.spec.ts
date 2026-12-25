@@ -33,6 +33,7 @@ noteStatistics.it(
 noteStatistics.it("an admin has the link Administration in the menu and a user does not", [], function* ({ opensAs }) {
 	const admin = yield* opensAs("admin", "/");
 	const user = yield* opensAs("user", "/");
+	yield* admin.atComputer();
 
 	yield* outcomes([
 		["admin's links", () => admin.controlTexts("nav a"), ["Home", "Administration", "Your account"]],

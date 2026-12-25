@@ -35,7 +35,7 @@ The declaration above lives in `src/nativeApp.ts`. The browser, the server and t
 Two values are for good once people have the app. A store never lets you change the `id`, and the logins and saved data on the phones belong to the `origin`.
 
 - **`background`** is the color until the page draws. After that the page's own background counts.
-- **`icon`** and **`mark`** are PNG files of 1024x1024 pixels. The icon has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture, because Android crops the rest.
+- **`icon`** and **`mark`** are PNG files of 1024x1024 pixels. The icon has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture, because Android crops the rest. An app from `create-app` has both in `native/`, for you to replace.
 - **`collects`** names the data the app collects, in the words of Apple's privacy manifest. The manifest then says that each is linked to the person, serves the app itself and is not used for tracking.
 - **`association`** connects the app to your site: which links open the app, and that both share saved passwords. `playCertificates` stays empty until [the first Android release](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md#the-first-android-release).
 - **`appScheme: true`** lets links such as `com.example.notes://settings` open the app, for a sign-in that comes back from the system browser. The debug build on Android answers to `com.example.notes.debug`.

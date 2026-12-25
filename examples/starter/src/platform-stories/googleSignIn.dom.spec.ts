@@ -30,6 +30,7 @@ googleVisit.it(
 			],
 		]);
 
+		yield* account.click({ name: "Menu", role: "button" });
 		yield* account.click({ name: "Sign out", role: "button" });
 		yield* account.settle();
 		yield* account.closes();
