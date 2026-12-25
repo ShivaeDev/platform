@@ -6,12 +6,12 @@ import { type Context, Effect, Fiber, FileSystem, Option, type Scope, Stream } f
 import type { ChildProcessSpawner } from "effect/process";
 import { runCommand, startCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#services.ts";
 import { ciApplication } from "#test/ciApplication.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { type Output, qualityArgs } from "#testing/adapters/cli.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 const PACKAGE_JSON = `{
 	"name": "app",
@@ -109,7 +109,7 @@ export const runningQuality = storyKit({
 		return engine;
 	},
 	inspect: ({ answer, output }) => ({ answer, output }),
-	layer: services,
+	layer: sharedServices,
 	name: "Quality while it runs",
 	stages: ["repository"],
 	verbs: (engine, story) => ({

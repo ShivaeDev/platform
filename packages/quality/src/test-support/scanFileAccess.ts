@@ -5,8 +5,8 @@ import { systemError } from "effect/PlatformError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadConfig } from "#config/load.ts";
 import { scan } from "#engine/session.ts";
-import { services } from "#services.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 const RULES = new Set(["manifests/valid", "suppressions/biome-overrides"]);
 
@@ -21,7 +21,7 @@ export const scanFileAccess = storyKit({
 		return { config: { ...config, active: config.active.filter(({ id }) => RULES.has(id)) }, root };
 	},
 	inspect: ({ root }) => ({ root }),
-	layer: services,
+	layer: sharedServices,
 	name: "Quality scan file access",
 	stages: [],
 	verbs: ({ config, root }, story) => ({

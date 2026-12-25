@@ -5,8 +5,8 @@ import { Config, ConfigProvider, Console, Effect, Option } from "effect";
 import { type CommandResult, runCommand } from "@shivaedev/command/runCommand.ts";
 import { exitCode, explained } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
-import { services } from "#services.ts";
 import { isolatedEnvironment, qualityGitEnvironment } from "#testing/adapters/git.ts";
+import { sharedContext } from "#testing/sharedServices.ts";
 
 const SOURCE = import.meta.url.endsWith(".ts");
 const CLI = fileURLToPath(new URL(SOURCE ? "../../cli.ts" : "../../cli.js", import.meta.url));
@@ -95,7 +95,7 @@ export function runQualityWith(root: string, variables: Readonly<Record<string, 
 			const exit = yield* explained(command).pipe(
 				Effect.provideService(ConfigProvider.ConfigProvider, environment),
 				Effect.provideService(Console.Console, capturing(output)),
-				Effect.provide(services),
+				Effect.provide(yield* sharedContext),
 				Effect.exit,
 			);
 			return { exitCode: exitCode(exit), ...output };

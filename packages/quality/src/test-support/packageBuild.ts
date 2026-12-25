@@ -6,8 +6,8 @@ import process from "node:process";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#services.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 interface BuildEngine {
 	built: { readonly declarations: Map<string, string>; readonly diagnostics: readonly string[] } | undefined;
@@ -50,7 +50,7 @@ export const packageBuild = storyKit({
 		declarations: engine.built === undefined ? undefined : [...engine.built.declarations.keys()],
 		diagnostics: engine.built?.diagnostics,
 	}),
-	layer: services,
+	layer: sharedServices,
 	name: "Quality package build",
 	stages: ["package"],
 	verbs: (engine, story) => ({

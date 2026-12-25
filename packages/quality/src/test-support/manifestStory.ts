@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#services.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 interface ManifestEngine {
 	answer: CliAnswer | undefined;
@@ -29,7 +29,7 @@ export const manifestStory = storyKit({
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
 	inspect: ({ answer }) => ({ answer }),
-	layer: services,
+	layer: sharedServices,
 	name: "Quality manifest",
 	stages: ["repository"],
 	verbs: (engine, story) => ({

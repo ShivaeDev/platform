@@ -5,9 +5,9 @@ import { Config, Effect } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#services.ts";
 import { answers, projectFiles } from "#test/vitestReports.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 interface TestRun {
 	readonly output: string;
@@ -73,7 +73,7 @@ const vitestRun = Effect.fn("VitestProjectsStory.vitestRun")(function* (
 
 export const vitestProjectsStory = storyKit({
 	create: (): TestProjectsEngine => ({ ci: "", files: [PASSING_TEST], installed: ["vitest"], maxWorkers: undefined, run: undefined }),
-	layer: services,
+	layer: sharedServices,
 	name: "Test projects",
 	stages: ["files", "environment"],
 	verbs: (engine, story) => ({

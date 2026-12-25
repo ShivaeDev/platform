@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { services } from "#services.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { closedReaderRun } from "#test/closedReaderRun.ts";
 import { linkBin } from "#test/hookRepository.ts";
@@ -11,6 +10,7 @@ import { formatTree } from "#test/qualityTree.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
+import { sharedServices } from "#testing/sharedServices.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;
@@ -39,7 +39,7 @@ export const repositoryStory = storyKit({
 			(engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true })),
 		),
 	inspect: ({ answer }) => ({ answer }),
-	layer: services,
+	layer: sharedServices,
 	name: "Quality repository",
 	stages: ["repository", "formatting", "generation", "history"],
 	verbs: (engine, story) => ({
