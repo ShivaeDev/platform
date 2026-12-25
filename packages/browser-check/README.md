@@ -10,7 +10,7 @@ Start the app, then name the pages and who looks at them:
 pnpm browser-check --page / --page /account --as owner@demo.test
 ```
 
-The pictures are in `.browser-check`, and their names say the page, the person and the size: `account-owner-phone.png`, `account-owner-computer.png`. They are dark and show the whole page. A page that scrolls on the phone gets a second picture, `account-owner-phone-scrolled.png`, because only that shows a header behind the phone's clock. Each run empties the folder first.
+The pictures are in `.browser-check`, and their names say the page, the person and the size: `account-owner-phone.png`, `account-owner-computer.png`. They are dark and show the whole page. A page that scrolls on the phone gets a second picture, `account-owner-phone-scrolled.png`, because only that shows a header behind the phone's clock. Each run empties the folder first. When a script of a page throws, the command prints the error.
 
 | Option                | What it does                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------- |

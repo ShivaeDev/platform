@@ -16,7 +16,7 @@ export const browser = storyKit({
 		const run: { last: CliRun | undefined; password: string | undefined } = { last: undefined, password: undefined };
 		return { host, root, run };
 	},
-	inspect: ({ host, run }) => ({ output: run.last, signIns: host.signIns, visits: host.visits }),
+	inspect: ({ host, run }) => ({ output: run.last, signIns: host.signIns }),
 	layer: NodeServices.layer,
 	name: "local browser check",
 	stages: ["environment"],
@@ -57,6 +57,7 @@ export const browser = storyKit({
 				story.tell("browser-check looks at an app that is not running");
 				return Effect.flatMap(Effect.scoped(startHost), ({ url }) => runsAt(url, []));
 			},
+			errors: () => Effect.map(finished(), (result) => reported(result).filter((line) => line.includes(" threw: "))),
 			outcome: () =>
 				Effect.map(finished(), (result) => {
 					if (result.code === 0) {
@@ -65,7 +66,6 @@ export const browser = storyKit({
 					const failure = reported({ ...result, stdout: "" }).at(-1);
 					return `failed: ${failure ?? `exit code ${result.code} without a browser-check error`}`;
 				}),
-			pagesVisited: () => Effect.sync(() => [...host.visits]),
 			pictures: () =>
 				Effect.gen(function* () {
 					const fs = yield* FileSystem.FileSystem;

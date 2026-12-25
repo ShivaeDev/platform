@@ -70,10 +70,23 @@ browser.it("text that only the hidden menu holds fails the check, and its page g
 	yield* checks("--text", "Settings", "--size", "800x600");
 
 	yield* outcomes([
-		["outcome", () => outcome(), "failed: TimeoutError: locator.waitFor: Timeout 5000ms exceeded."],
+		["outcome", () => outcome(), 'failed: Page the app/ does not show the text "Settings".'],
 		["pictures", () => pictures(), []],
 	]);
 });
+
+browser.it(
+	"when a script threw and left its page empty, the check says what it threw beside the text that is missing",
+	[],
+	function* ({ checks, errors, outcome }) {
+		yield* checks("--page", "/throws", "--text", "Alice", "--size", "800x600");
+
+		yield* outcomes([
+			["outcome", () => outcome(), 'failed: Page the app/throws does not show the text "Alice".'],
+			["errors", () => errors(), ["the app/throws (800x600) threw: Uncaught failure"]],
+		]);
+	},
+);
 
 browser.it(
 	"an address typed without http is refused before a browser opens, with what the check expects",

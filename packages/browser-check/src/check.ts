@@ -80,6 +80,12 @@ const compared = Effect.fn("BrowserCheck.compared")(function* (
 	return `differs in ${Number((share * 100).toPrecision(2))}% (${file})`;
 });
 
+function tellErrors(page: BrowserPage, where: string) {
+	return Effect.flatMap(page.uncaughtErrors, (messages) =>
+		Effect.forEach(messages, (message) => Console.log(`browser-check: ${where} threw: ${message}`), { discard: true }),
+	);
+}
+
 export const check = Effect.fn("BrowserCheck.check")(function* (options: CheckOptions) {
 	const fs = yield* FileSystem.FileSystem;
 	const earlier = yield* Effect.transposeOption(Option.map(options.against, earlierRun));
@@ -95,18 +101,21 @@ export const check = Effect.fn("BrowserCheck.check")(function* (options: CheckOp
 		if (person !== undefined) {
 			yield* session.signIn(new URL("/api/auth/sign-in/email", base).href, person, options.password);
 		}
+		const photograph = Effect.fnUntraced(function* (page: BrowserPage, size: Size, url: URL) {
+			yield* page.visit(url.href);
+			yield* Effect.forEach(options.text, page.checkText);
+			for (const { part, png } of yield* picturesOf(page, size)) {
+				const name = `${pictureName({ person, size, theme: options.theme, url })}${part}`;
+				const file = `${FOLDER}/${name}.png`;
+				yield* fs.writeFile(file, png);
+				const verdict = Option.isSome(earlier) ? ` ${yield* compared(session, earlier.value.pictures, name, png)}` : "";
+				yield* Console.log(`browser-check: ${file}${verdict}`);
+			}
+		});
 		const look = Effect.fnUntraced(function* (size: Size) {
 			const page = yield* session.newPage({ now, size, theme: options.theme });
 			for (const url of urls) {
-				yield* page.visit(url.href);
-				yield* Effect.forEach(options.text, page.checkText);
-				for (const { part, png } of yield* picturesOf(page, size)) {
-					const name = `${pictureName({ person, size, theme: options.theme, url })}${part}`;
-					const file = `${FOLDER}/${name}.png`;
-					yield* fs.writeFile(file, png);
-					const verdict = Option.isSome(earlier) ? ` ${yield* compared(session, earlier.value.pictures, name, png)}` : "";
-					yield* Console.log(`browser-check: ${file}${verdict}`);
-				}
+				yield* Effect.ensuring(photograph(page, size, url), tellErrors(page, `${url.href} (${size.name})`));
 			}
 		});
 		yield* Effect.forEach(sizes, look, { concurrency: "unbounded", discard: true });
