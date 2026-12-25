@@ -41,6 +41,8 @@ A caller that is interrupted during the commit still waits for its outcome, and 
 
 `beforeCommit` runs inside the transaction, just before it commits, with all its changes, and a failure there rolls everything back. SQL uses it to send its `NOTIFY` with the write.
 
+What `beforeCommit` has already done must not happen twice, so give `publishCommitted` the rest: it runs after a commit in place of `publish`, which then only serves changes recorded outside a transaction.
+
 Record while the body runs. A forked fiber that records after its transaction has ended dies with an error, so that no change is lost in silence.
 
 When `publish` fails, the write is already committed. The channel logs the error and the caller gets its result, so retry inside `publish` if you want that.

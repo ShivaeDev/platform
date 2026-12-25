@@ -4,7 +4,6 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
 import { type BeforeCommit as CommitHook, makeChannel } from "@shivaedev/changes/channel.ts";
-import { type Observer, unobserved } from "@shivaedev/changes/observe.ts";
 import type { Publish } from "@shivaedev/changes/publish.ts";
 import { flatten, type Invalidation, keysOf } from "#invalidationKeys.ts";
 
@@ -14,7 +13,13 @@ export interface AnnouncementOptions {
 
 type Services = SqlClient.SqlClient | Reactivity.Reactivity;
 
-export const ChangeObserver = Context.Reference<Observer<unknown>>("@shivaedev/sql/ChangeObserver", { defaultValue: () => unobserved });
+export type Observer = (published: readonly unknown[]) => Effect.Effect<void>;
+
+export function unobserved(_published: unknown): Effect.Effect<void> {
+	return Effect.void;
+}
+
+export const ChangeObserver = Context.Reference<Observer>("@shivaedev/sql/ChangeObserver", { defaultValue: () => unobserved });
 export const BeforeCommit = Context.Reference<CommitHook<unknown, SqlError, Services>>("@shivaedev/sql/BeforeCommit", {
 	defaultValue: () => () => Effect.void,
 });
@@ -58,10 +63,12 @@ const invalidations = makeChannel<Invalidation, Services, SqlError>({
 	owner: Effect.map(SqlClient.SqlClient, (sql) => sql.transactionService),
 	// Without a transaction the write is already stored, so its readers here still hear of it when the other processes cannot.
 	publish: (changes) =>
-		announceShared(changes).pipe(
+		observe(changes).pipe(
+			Effect.andThen(announceShared(changes)),
 			Effect.andThen(committed(changes)),
 			Effect.tapCause(() => invalidate(keysOf(changes))),
 		),
+	publishCommitted: (changes) => Effect.andThen(observe(changes), committed(changes)),
 	unowned: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		const native = yield* Effect.serviceOption(sql.transactionService);
@@ -74,9 +81,7 @@ const invalidations = makeChannel<Invalidation, Services, SqlError>({
 });
 
 export const invalidateOnCommit = Effect.fn("Sql.invalidateOnCommit")(function* (keys: readonly unknown[], options?: AnnouncementOptions) {
-	yield* invalidations
-		.record(flatten(keys).map((key) => ({ key, publication: options?.publication ?? "shared" })))
-		.pipe(Effect.provideService(invalidations.Observer, observe));
+	yield* invalidations.record(flatten(keys).map((key) => ({ key, publication: options?.publication ?? "shared" })));
 });
 
 export interface TransactOptions<TError> {
@@ -95,13 +100,11 @@ export const transact: {
 	Effect.fn("Sql.transact")(function* <A, E, R, TError>(effect: Effect.Effect<A, E, R>, options?: TransactOptions<TError>) {
 		const sql = yield* SqlClient.SqlClient;
 		const native = yield* Effect.serviceOption(sql.transactionService);
-		const transacted = invalidations
-			.within((body, boundary) =>
-				native._tag === "Some"
-					? sql.withTransaction(body)
-					: boundary.restore(sql.withTransaction(Effect.tap(body, () => sql.afterCommit(boundary.committed)))),
-			)(effect)
-			.pipe(Effect.provideService(invalidations.Observer, observe), Effect.provideService(invalidations.CommittedSink, committed));
+		const transacted = invalidations.within((body, boundary) =>
+			native._tag === "Some"
+				? sql.withTransaction(body)
+				: boundary.restore(sql.withTransaction(Effect.tap(body, () => sql.afterCommit(boundary.committed)))),
+		)(effect);
 		if (options === undefined) {
 			return yield* transacted;
 		}
