@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { transport } from "#test/rpc/transport.ts";
 
@@ -19,4 +20,8 @@ transport.it("without a proxy, only this machine may call, and only by a name of
 			],
 		],
 	]);
+});
+
+transport.it("a loopback-only Fetch page is served even without a transport address", [], function* ({ loopbackPageWithoutAddress }) {
+	expect(yield* loopbackPageWithoutAddress()).toBe("served");
 });
