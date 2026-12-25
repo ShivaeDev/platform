@@ -1,6 +1,6 @@
 # @shivaedev/sql
 
-You are changing Platform's persistence and migration path for native Effect applications. A feature should describe its row once with an Effect model, get ordinary repository operations from it, and use native SQL for the query that needs more. A write's changed keys must follow the database that committed it. Migration runners must agree on one ledger without a second migration engine. The usage guide is in [README.md](README.md).
+You are changing Platform's persistence and migration path for native Effect applications. A feature should describe its row once with an Effect model, get ordinary repository operations from it, and use native SQL for the query that needs more. A write's changed keys must follow the database that committed it. Migration runners must agree on one ledger without a second migration engine.
 
 ## Which way to lean
 
