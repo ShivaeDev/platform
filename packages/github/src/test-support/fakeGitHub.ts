@@ -167,7 +167,6 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 	}
 	const app = yield* fakeGitHubApp({
 		credentials,
-		installations: [...PEOPLE.keys()],
 		prefix,
 		routes: (access) => {
 			const reader = anyReader(access);
