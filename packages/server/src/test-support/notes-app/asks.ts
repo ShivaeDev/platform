@@ -22,6 +22,7 @@ function answer(response: IncomingMessage, body: string) {
 		exposed: headers["access-control-expose-headers"],
 		frames: [headers["x-frame-options"], headers["content-security-policy"]].filter((header) => header !== undefined),
 		location: headers.location,
+		packedWith: headers["content-encoding"],
 		status,
 		varies: headers.vary,
 	};

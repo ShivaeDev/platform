@@ -1,5 +1,6 @@
 import { Option } from "effect";
 import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
+import { brotliPlugin } from "#adapters/brotliPlugin.ts";
 import { bundleCheck } from "#adapters/bundleCheck.ts";
 import { developmentCheck } from "#adapters/developmentCheck.ts";
 import { phoneBarsPlugin } from "#adapters/phoneBarsPlugin.ts";
@@ -135,5 +136,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin(): Plugin[] {
-	return [generateFiles(), bundleCheck(), developmentCheck(), phoneBarsPlugin(), prerenderPlugin(), themePlugin()];
+	return [generateFiles(), bundleCheck(), developmentCheck(), phoneBarsPlugin(), prerenderPlugin(), themePlugin(), brotliPlugin()];
 }

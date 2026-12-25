@@ -59,6 +59,33 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a browser that reads brotli gets the build's packed copy of a script, and the plain file where there is none or it asks for a part",
+	[servesSite],
+	function* ({ asksFor }) {
+		const brotli = { "accept-encoding": "gzip, deflate, br, zstd" };
+		const script = "/assets/app-a1b2c3d4.js";
+		const plain = { body: "console.log('notes')", packedWith: undefined };
+		const packed = {
+			...FOREVER,
+			body: "the script, packed",
+			contentType: "text/javascript; charset=utf-8",
+			packedWith: "br",
+			varies: "Accept-Encoding",
+		};
+		yield* outcomes([
+			["the script", () => asksFor(script, { headers: brotli }), packed],
+			["the script, for a browser without brotli", () => asksFor(script, { headers: { "accept-encoding": "gzip" } }), plain],
+			["a part of it", () => asksFor(script, { headers: { ...brotli, range: "bytes=0-6" } }), { ...plain, body: "console", status: 206 }],
+			[
+				"a style without a copy",
+				() => asksFor("/assets/app-DiwrgTda.css", { headers: brotli }),
+				{ body: "main { color: red }", packedWith: undefined },
+			],
+		]);
+	},
+);
+
+notesApp.it(
 	"a chat or a search engine that is sent to the app learns the app's own address, gets each page's picture and sees that a link is an invitation, whatever its code, and a page that lives on the code in its address is left to the app",
 	[servesSite],
 	function* ({ asksFor }) {
