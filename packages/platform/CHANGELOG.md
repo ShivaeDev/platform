@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.97.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.50.7 to 0.50.8.
+- Update `@shivaedev/email` from 0.17.8 to 0.17.9.
+- Update `@shivaedev/feedback` from 0.2.8 to 0.2.9.
+- Update `@shivaedev/jobs` from 0.63.0 to 0.63.1.
+- Update `@shivaedev/mcp` from 0.23.1 to 0.23.2.
+- Update `@shivaedev/native` from 0.18.5 to 0.18.6.
+- Update `@shivaedev/photos` from 0.1.6 to 0.1.7.
+- Update `@shivaedev/push` from 0.4.5 to 0.4.6.
+- Update `@shivaedev/react` from 0.96.0 to 0.97.0.
+- Update `@shivaedev/server` from 0.76.3 to 0.76.4.
+- Update `@shivaedev/webhooks` from 0.17.11 to 0.17.12.
+
+### Breaking
+
+- `@shivaedev/react`: The type `EditorOptions` no longer holds `query`, so it loses the type parameters of the query's row and its error: write `EditorOptions<Fields, Saved, Services>`. Calls of `useEditor` stay as they are.
+
 ## 0.96.1 - 2026-12-24
 
 ### Changed

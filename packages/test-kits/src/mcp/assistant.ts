@@ -1,6 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { McpClient, type McpClientError, McpProtocol, McpSchema } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
+import { ownFetch } from "#mcp/adapters/ownFetch.ts";
 import type { ToolAnswer } from "#mcp/aiClient.ts";
 import { toolText } from "#mcp/toolText.ts";
 
@@ -93,7 +94,7 @@ export const connectedAssistant = Effect.fn("TestKits.connectedAssistant")(funct
 			McpClient.Transport,
 			McpClient.http({ headers: { authorization }, protocol: McpProtocol.v2026_07_28, url: `${baseUrl}/mcp` }),
 		),
-		Effect.provide(FetchHttpClient.layer),
+		Effect.provide(FetchHttpClient.layer.pipe(Layer.provide(ownFetch))),
 	);
 	return {
 		calls: (tool: string, parameters: Readonly<Record<string, unknown>> = {}): Effect.Effect<ToolAnswer> =>

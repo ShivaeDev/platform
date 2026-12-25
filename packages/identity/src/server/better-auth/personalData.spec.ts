@@ -9,6 +9,7 @@ import {
 	forgottenTable,
 	listEntries,
 	memoTables,
+	nights,
 	notesAndBookmarks,
 	ownedCycle,
 	restrictChain,
@@ -189,6 +190,23 @@ app.it(
 			["a link left for five minutes", () => opensCopyLink(left), EXPIRED],
 			["a made-up link", () => opensCopyLink("/api/auth/copy/made-up"), EXPIRED],
 		]);
+	},
+);
+
+app.it(
+	"the copy of alice's data is a whole file when a column of hers holds a bigint, and says the number to its last digit",
+	[signedIn("alice"), nights],
+	function* ({ copyLinkOf, opensCopyLink, userId }) {
+		const id = yield* userId("alice");
+		const { owned } = readCopy((yield* opensCopyLink(yield* copyLinkOf("alice"))).text);
+
+		expect(owned).toContainEqual({
+			rows: [
+				{ asleepFor: "9007199254740993", id: 1, userId: id },
+				{ asleepFor: null, id: 2, userId: id },
+			],
+			table: "nights",
+		});
 	},
 );
 

@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { int8 } from "@shivaedev/sql/int8.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
@@ -41,6 +42,12 @@ class Entry extends Model.Class<Entry>("OwnedDataEntry")({
 	userId: owner(Schema.String),
 }) {}
 
+class Night extends Model.Class<Night>("OwnedDataNight")({
+	asleepFor: Schema.NullOr(int8(Schema.BigInt)),
+	id: Schema.Number,
+	userId: owner(Schema.String),
+}) {}
+
 class Forgotten extends Model.Class<Forgotten>("OwnedDataForgotten")({
 	editorId: Schema.NullOr(Schema.String),
 	id: Schema.Number,
@@ -72,6 +79,7 @@ export const ownedModels = {
 	labels: Effect.asVoid(makeRepository(Label, { tableName: "labels" })),
 	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),
 	messages: Effect.asVoid(makeRepository(Message, { tableName: "messages" })),
+	nights: Effect.asVoid(makeRepository(Night, { tableName: "nights" })),
 	notes: Effect.asVoid(makeRepository(Note, { tableName: "notes" })),
 	phones: Effect.asVoid(makeRepository(Phone, { tableName: "phones" })),
 	plans: Effect.asVoid(makeRepository(Plan, { tableName: "plans" })),

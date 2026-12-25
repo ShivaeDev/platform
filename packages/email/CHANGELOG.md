@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.9 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/jobs` from 0.63.0 to 0.63.1.
+
 ## 0.17.8 - 2026-12-24
 
 ### Changed

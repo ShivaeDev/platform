@@ -2,11 +2,11 @@ import { DateTime, Deferred, type Duration, Effect, Fiber, Predicate, Queue } fr
 import { type McpClient, McpProtocol } from "effect/ai";
 import { TestClock } from "effect/testing";
 import { assignRole } from "@shivaedev/identity/server/better-auth/assignRole.ts";
-import { connectedAssistant } from "@shivaedev/test-kits/mcp/assistant.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AccountChange, changeAccount, givePassword } from "#test/accountChanges.ts";
+import { assistantOf } from "#test/assistantOf.ts";
 import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#test/badToken.ts";
 import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import { type Address, type Outage, startHost } from "#test/McpHost.ts";
@@ -183,16 +183,10 @@ function appStory(address: Address) {
 				engine.signedIn.set("Alice", yield* signInClient(engine, "Alice", {}, clientId));
 				yield* connects(engine, "Alice");
 			}),
-			connectsAnAssistant: Effect.fnUntraced(function* (person: Member) {
+			connectsAnAssistant: (person: Member) => {
 				story.tell(`${person} connects the assistant of the test kit`);
-				const { baseUrl, pageOrigin, team } = engine;
-				return yield* connectedAssistant(baseUrl, {
-					request: (path, init) =>
-						Effect.promise(() =>
-							fetch(`${baseUrl}${path}`, { ...init, headers: { ...init?.headers, cookie: team[person].cookie, origin: pageOrigin } }),
-						),
-				});
-			}),
+				return assistantOf(engine, person);
+			},
 			deploys: () => {
 				story.tell("a new version of the app takes over");
 				return engine.deploys;

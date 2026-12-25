@@ -4,6 +4,7 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { givePassword } from "#test/accountChanges.ts";
+import { assistantOf } from "#test/assistantOf.ts";
 import { startHost } from "#test/McpHost.ts";
 import { connect, listTools } from "#test/mcpClient.ts";
 import { openMcpPage } from "#test/openMcpPage.tsx";
@@ -66,6 +67,10 @@ export const consentStory = storyKit({
 			state.address = yield* pageFor(host, authorization, person);
 			state.finish = finish;
 		}),
+		connectsAnAssistant: () => {
+			story.tell("Ada connects the assistant of the test kit");
+			return assistantOf(host, "Ada");
+		},
 		connectsSignedOut: Effect.fnUntraced(function* (stays: Duration.Input) {
 			story.tell("a program asks while Ada is signed out, and she signs in on the page she comes to");
 			const { authorization } = yield* startSignIn(host);
