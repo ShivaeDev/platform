@@ -3,7 +3,6 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { makeRepository } from "#repository.ts";
 import type { Table } from "#test/createQueryTables.ts";
-import type { crossTableReads } from "#test/cross-table/reads.ts";
 import { InvoiceLine, LatestRun, LedgerEntry, PartialRow, Payment, Sample, TestResult, UtcPayment } from "#test/queryModels.ts";
 
 export type Compiled = readonly [string, readonly unknown[]];
@@ -26,10 +25,8 @@ export const queryEngine = Effect.fnUntraced(function* () {
 	const tables = tableNames();
 	const announced: string[] = [];
 	const statements: Compiled[] = [];
-	const dashboard: { reads?: Effect.Success<typeof crossTableReads> } = {};
 	return {
 		announced,
-		dashboard,
 		ledger: yield* makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], tableName: tables.ledger }),
 		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", tableName: tables.lines }),
 		partialRows: yield* makeRepository(PartialRow, { idColumn: "id", tableName: tables.partialRows }),

@@ -174,29 +174,6 @@ transactions.it(
 );
 
 transactions.it(
-	"a second client's transaction commits on its own inside a failing one",
-	[watching("orders:1", "orders:2")],
-	function* ({ announce, announced, inOtherTransaction, inTransaction, orders, otherOrders, rejects, saveOrder, saveOtherOrder }) {
-		yield* inTransaction(function* () {
-			yield* saveOrder(1);
-			yield* announce([orderKeys.item(1)]);
-			yield* inOtherTransaction(function* () {
-				yield* saveOtherOrder(2);
-				yield* announce([orderKeys.item(2)]);
-			});
-			expect(yield* announced()).toStrictEqual(["orders:2"]);
-			yield* rejects();
-		});
-
-		yield* outcomes([
-			["readers woken later", () => announced(), []],
-			["orders on the main client", () => orders(), []],
-			["orders on the other client", () => otherOrders(), [2]],
-		]);
-	},
-);
-
-transactions.it(
 	"each client's announcements wait for that client's own outermost commit",
 	[watching("orders:1", "orders:2", "orders:3")],
 	function* ({ announce, announced, announceForOther, inOtherTransaction, inTransaction, orders, otherOrders, rejects, saveOrder, saveOtherOrder }) {

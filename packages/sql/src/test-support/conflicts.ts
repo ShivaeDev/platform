@@ -68,6 +68,8 @@ const forged = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
 function conflictVerbs({ accounts, readings, sql, tables }: ConflictEngine, tell: (line: string) => void) {
 	return {
+		amountsUnderKey: (externalKey: string) =>
+			prefixed(Effect.map(accounts.findMany({ select: ["amount"], where: { externalKey } }), (rows) => rows.map(({ amount }) => amount))),
 		deleteReading: (source: string, sequence: number) =>
 			Effect.suspend(() => {
 				tell(`delete removes reading ${readingKey(source, sequence)}`);

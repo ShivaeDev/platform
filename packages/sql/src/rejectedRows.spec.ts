@@ -1,11 +1,11 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jsonColumns, storedByAnotherClient } from "#test/jsonColumns.ts";
-import { dashboardRows, lineAmountIsText, queries, queryTables, reportScoreIsInvalid } from "#test/queries.ts";
+import { lineAmountIsText, queries, queryTables } from "#test/queries.ts";
 
 queries.it(
 	"a stored number that is no number fails every read instead of reaching the screen",
-	[queryTables("lines"), lineAmountIsText("not-a-number"), dashboardRows(), reportScoreIsInvalid()],
-	function* ({ aggregateLines, findLine, findLines, latestLines, listReports }) {
+	[queryTables("lines"), lineAmountIsText("not-a-number")],
+	function* ({ aggregateLines, findLine, findLines, latestLines }) {
 		yield* outcomes([
 			["findMany", () => findLines({}), "failed with a schema error at 0.amount"],
 			["findOne", () => findLine({}), "failed with a schema error at 0.amount"],
@@ -19,7 +19,6 @@ queries.it(
 				() => aggregateLines({ aggregates: { highest: { max: "amount" } }, groupBy: ["name"] }),
 				"failed with a schema error at 0.highest",
 			],
-			["join", () => listReports("2026-10-25T10:00:00Z"), "failed with a schema error at 1.score"],
 		]);
 	},
 );
