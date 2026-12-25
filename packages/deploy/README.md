@@ -1,8 +1,9 @@
 # @shivaedev/deploy
 
-Describes your app for Railway: a PostgreSQL database with backups, a web server that migrates before it starts, and a worker that finishes its jobs before it stops. You name the services and their limits, and everything else has a value that works.
+Describes your app for Railway: a PostgreSQL database with backups, a web server that migrates before it starts, and a worker that finishes its jobs before it stops. You name the services, their variables and the database's limits, and everything else has a value that works.
 
 ```ts
+// .railway/railway.ts
 import { Effect } from "effect";
 import { volume } from "railway/iac";
 import { defineRailway } from "@shivaedev/deploy/adapters/railway/define.ts";
@@ -26,11 +27,15 @@ export default defineRailway((ctx, project) =>
 
 ## Change the web server or the worker
 
-Both take Railway's own service options, and what you write replaces the value from here. Secrets and limits are yours to name:
+Both take Railway's own service options, and what you write replaces the value from here; in `env` and `deploy` the rest stays. Secrets come from the project's shared variables, never from this file:
 
 ```ts
 const web = webService("web", {
-	env: { DATABASE_URL: database.env.DATABASE_URL, PUBLIC_URL: ctx.shared.PUBLIC_URL },
+	env: {
+		BETTER_AUTH_SECRET: ctx.shared.BETTER_AUTH_SECRET,
+		DATABASE_URL: database.env.DATABASE_URL,
+		PUBLIC_URL: ctx.shared.PUBLIC_URL,
+	},
 	deploy: { limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } } },
 });
 ```

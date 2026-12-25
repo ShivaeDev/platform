@@ -41,7 +41,9 @@ It says nothing of the mail transport, because the app provides that once, to th
 const live = Welcome.layer.pipe(Layer.provide(mailTransport));
 ```
 
-**Is it a service at all?** It is when it holds something that outlives a call: a connection to the outside, such as the mail transport here, or a cache that its callers share. Work that holds nothing is a plain `Effect.fn`, and that may ask for the caller itself.
+The mail is only an example here. A real app sends its mails with [`@shivaedev/email`](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme).
+
+**Is it a service at all?** It is when it holds something that outlives a call: a connection to the outside, such as the mail transport here, or a cache that its callers share. Work that holds nothing is a plain `Effect.fn`, and that may read `SessionUser` itself.
 
 ## Write an operation
 
@@ -64,7 +66,7 @@ export const Totals = defineService({
 });
 ```
 
-`add(total)` returns the `Effect.fn`. **Everybody shares this state,** since the host builds a service once. So a service cannot require the caller, and nothing about one person belongs in it unless it is stored under their id.
+`add(total)` returns the `Effect.fn`. **Everybody shares this state,** since the host builds a service once. So a service cannot require `SessionUser`, and nothing about one person belongs in it unless it is stored under their id.
 
 ## When it does not compile
 

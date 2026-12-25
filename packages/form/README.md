@@ -7,7 +7,7 @@ A form for React that knows what an input holds, what your service gets, and wha
 ## Declare the form
 
 ```ts
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { form } from "@shivaedev/form/form.ts";
 import { NumberFromInput } from "@shivaedev/form/numberFromInput.ts";
 
@@ -20,7 +20,7 @@ const newOrder = () =>
 	});
 ```
 
-The Schema says how an input's text becomes a value: she types `300`, and `saveOrder` gets the number. `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
+The Schema says how an input's text becomes a value: she types `300`, and `saveOrder`, an Effect of your own, gets the number. `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 

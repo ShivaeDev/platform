@@ -10,7 +10,7 @@ const head = commandOutput("git", ["rev-parse", "HEAD"], { cwd: repository });
 
 `head` gives what git printed. When git ends with another code than 0, it fails with `CommandFailed`, and the message reads `git exited with code 128: fatal: not a git repository`.
 
-It takes the program's start from `NodeServices.layer` of `@effect/platform-node`. A script and the host have that already.
+It needs `ChildProcessSpawner`, which `NodeServices.layer` of `@effect/platform-node` provides. A script and an operation of the web server have it already. For a job, merge that Layer into the `services` of `jobs` in your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs).
 
 ## Run a command to its end
 
@@ -21,7 +21,7 @@ It takes the program's start from `NodeServices.layer` of `@effect/platform-node
 
 - **`env` is everything that the command sees.** Add `extendEnv: true` to put your variables on top of the current ones.
 - **`input`** is what the command reads: a text, or a stream of text. Without it the command finds an empty input.
-- **`inherit: true`** shows the output in your terminal, as if you had started the command there. The result then has no text.
+- **`inherit: true`** shows the output in your terminal, and the result then has no text. Add `interactive: true` when somebody has to answer the command, such as a login.
 
 `CommandFailed` holds the end of what the command printed as an error. It leaves the arguments out, because they can carry a password and failures reach the log. Turn it into an error of your own once, where your callers expect one:
 
@@ -29,11 +29,11 @@ It takes the program's start from `NodeServices.layer` of `@effect/platform-node
 commandOutput("git", args, { cwd }).pipe(Effect.catchTag("CommandFailed", ({ message }) => Effect.fail(new GitFailure({ message }))));
 ```
 
-A command that cannot start fails with Effect's `PlatformError`. `missingExecutable(error)` is `true` when the program is not installed, so that you can take another one.
+A command that cannot start fails with Effect's `PlatformError`. `missingExecutable(error)`, from `runCommand.ts` too, is `true` when the program is not installed, so that you can take another one.
 
 ## Work while a command runs
 
-`startCommand` returns as soon as the program runs. It stops with the scope in which you start it:
+`startCommand`, from the same module, returns as soon as the program runs. It stops with the scope in which you start it:
 
 ```ts
 const running = yield* startCommand("postgres", args, { killSignal: "SIGINT" });
