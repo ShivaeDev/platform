@@ -131,18 +131,16 @@ Two cases need a wrapper, or React warns:
 - A step outside the driver that changes what React shows runs in `act(effect)` from `@shivaedev/test-story/client/adapters/react.ts`.
 - A kit that also renders the server's HTML in the same process wraps that in `inServerRender(effect)` from `@shivaedev/test-story/server/domDocument.ts`.
 
-## Count what a page asks for
+## Wait for a page's live queries
 
-`browserReads` from `@shivaedev/test-story/server/browserReads.ts` sits between a page's client and its server, for a story such as "opening the list asks once":
+`browserReads` from `@shivaedev/test-story/server/browserReads.ts` sits between a page's client and its server:
 
 ```ts
 const observed = yield* browserReads({ contracts: [Notes], protocol: visitor.protocol });
 const client = makeClient({ notes: Notes }, { protocol: observed.protocol });
 ```
 
-- `readCount("notes.list")` counts the requests for one query, and `reads()` lists them all.
-- `subscriptions()` lists each live query and whether it was answered or refused. `yield* waitForSubscriptions` waits until all have an answer.
-- `yield* watchHints()` before a change, then `yield* hints.next`, waits until the server has told the page about it. The page may still have to render it.
+`observed.subscriptions()` lists each live query and whether it was answered or refused. `yield* observed.waitForSubscriptions` waits until all have an answer.
 
 ## Set up a page kit
 

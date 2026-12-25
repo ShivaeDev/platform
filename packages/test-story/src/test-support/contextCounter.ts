@@ -23,9 +23,3 @@ export const contextCounter = storyKit({
 		count: () => engine.count,
 	}),
 });
-
-export function startsAt(count: number) {
-	return contextCounter.trait("built", `the counter starts at ${count}`, (engine) => {
-		engine.count = count;
-	});
-}

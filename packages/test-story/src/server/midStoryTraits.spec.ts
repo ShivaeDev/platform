@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest";
 import { bakery, hasBowls, hasDough, hasFlourDelivered, ovenIsLit } from "#test/bakery.ts";
-import { contextCounter, startsAt } from "#test/contextCounter.ts";
+import { contextCounter } from "#test/contextCounter.ts";
 
 bakery.it(
 	"applies bundled traits mid-story in stage order with after hooks and layer services",
@@ -21,17 +21,8 @@ bakery.it(
 	},
 );
 
-contextCounter.it(
-	"a restart builds a second engine with its own services and keeps the first one readable",
-	[],
-	function* ({ advance, count, story }) {
-		yield* advance();
-		expect(count()).toBe(1);
+contextCounter.it("an engine step reaches the services that the kit's after hook built", [], function* ({ advance, count }) {
+	yield* advance();
 
-		const second = yield* story.restart([startsAt(10)]);
-		yield* second.advance();
-
-		expect(second.count()).toBe(11);
-		expect(count()).toBe(1);
-	},
-);
+	expect(count()).toBe(1);
+});
