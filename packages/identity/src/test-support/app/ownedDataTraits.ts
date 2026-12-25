@@ -94,6 +94,15 @@ export const listEntries = tables(
 	}),
 );
 
+export const nights = tables(
+	"alice has two nights in a table that counts in bigint, one longer than a JSON number can say and one that nobody measured",
+	["nights"],
+	Effect.fnUntraced(function* (sql, state) {
+		yield* sql`create table nights (id integer primary key, asleep_for bigint, user_id text not null)`;
+		yield* sql`insert into nights (id, asleep_for, user_id) values (1, 9007199254740993, ${idOf(state, "alice")}), (2, null, ${idOf(state, "alice")})`;
+	}),
+);
+
 export const restrictChain = tables(
 	"alice and bob each own a project, a task in it and a comment on it, and each reference holds its row back with RESTRICT or NO ACTION",
 	["comments", "projects", "tasks"],

@@ -3,6 +3,7 @@ import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { SqlClient } from "effect/sql";
+import { rowText } from "@shivaedev/sql/rowText.ts";
 import { ownedRows } from "#server/account-data/ownedRows.ts";
 import { AUTH_SCHEMA, accountData } from "#server/better-auth/accountData.ts";
 import { COPY_PATH, redeemCopyLink } from "#server/better-auth/copyLinks.ts";
@@ -17,7 +18,7 @@ type OwnedRows = Effect.Success<ReturnType<typeof ownedRows>>;
 function tableText({ rows, table }: OwnedRows[number], index: number) {
 	const lines = rows.pipe(
 		Stream.zipWithIndex,
-		Stream.map(([row, line]) => `${line === 0 ? "" : ","}\n${JSON.stringify(row)}`),
+		Stream.map(([row, line]) => `${line === 0 ? "" : ","}\n${rowText(row)}`),
 	);
 	return Stream.make(`${index === 0 ? "" : ","}\n{"table":${JSON.stringify(table)},"rows":[`).pipe(
 		Stream.concat(lines),
