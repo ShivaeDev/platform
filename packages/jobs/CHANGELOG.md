@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.65.0 - 2026-12-25
+
+### Changed
+
+- The types of the pg-boss client describe only what the package calls.
+
+### Breaking
+
+- Migrating a database that last ran a release before 0.61.0 no longer switches off the trigger `effect_job_changed`, which announces every job change to nobody. Migrate such a database once with 0.64.0 first.
+
 ## 0.64.0 - 2026-12-25
 
 ### Added

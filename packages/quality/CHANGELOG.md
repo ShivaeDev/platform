@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.115.12 - 2026-12-25
+
+### Changed
+
+- `tests/story-engine` accepts a call to a `make`, `create` or `build` function that returns only data, such as `createInitialState()` or `makeTokenKey(word)`. One that returns anything with a method, such as an engine, a layer, an Effect or a promise, stays reported. For a component test that ignores its kit, the message now asks for a verb that renders the component, because the `.unit` file it named before refuses the DOM.
+- Four Biome rules let harmless code pass. A function or callback may be empty, while an empty `catch`, `.catch(() => {})` and an empty branch stay refused. A component may take a fixed text as its `id`, such as `<Profiler id="App">`, unless a label or an `aria-` attribute in the file refers to it. A literal may be widened, as in `["--wide" as string]`. `delete record[key]` passes, because TypeScript already refuses it on a readonly record.
+- `biome/lint/nursery/noUnsafeTypeAssertion` names the repair: let TypeScript check the value with an annotation, decode it, brand it or narrow it.
+- `biome/plugin` asks for the name `handleX` only from a function that the component itself writes for an `onX` prop. A function from a hook, a store, an import or a prop, and one at the top level of the module, is passed under its own name: `onClick={toggle}` after `const { toggle } = useSection()`. An app can remove an arrow function or a `handleX` name that only satisfied the rule.
+- `biome/lint/style/useNamingConvention` accepts a type parameter that starts with a capital letter, such as `K`, `V`, `S`, `Id` and `TItem`. One in lower case stays refused.
+- `tests/story-specs`, `tests/story-engine` and `tests/follow` suggest a file name that fits one file only: `predictor.materials.test.ts` becomes `predictorMaterials.unit.spec.ts`, no longer `predictor.unit.test.ts`, which its neighbours were told to take as well.
+- `tests/story-specs` tells a `.unit` test that reaches the file system to import content that ships with the app as a module, and its description says what a `.unit` test may do.
+- `tests/spec-helpers` keeps a helper that only builds data out of its arguments, takes something with a getter, or finds an element of the page: `screen.getByRole("button", { name })`. A helper that assigns, counts up or deletes is refused in every spelling.
+- `manifests/exports-shape` accepts the single entry `"./*": "./*"` in a private package that has no `src/` folder.
+- `useBaseline` accepts CSS that a browser can skip without harm: `text-wrap: pretty`, `resize`, `overscroll-behavior` and system fonts such as `ui-monospace`.
+
+### Fixed
+
+- `structure/no-barrel` and the rule against type re-exports accept a name that says which import was chosen: a lookup table typed as a `Record`, a constant picked from a group (`STABLE_ACTION = ACTION_IDS.GATHER_WOOD`) and the current one of several versions (`CurrentSave = SaveV49`). Plain aliases, untyped facades and unchanged forwarding functions stay reported.
+- `effect/boundary` accepts a call to a throwing helper from a `test-support/` folder, where the helper itself was already allowed to throw. A helper that throws anywhere else outside `adapters/` stays reported at every call.
+- Lint accepts `Effect.forEach` inside a `pipe`. It took it for the `forEach` of an array.
+
 ## 0.115.11 - 2026-12-25
 
 ### Changed

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.52.0 - 2026-12-25
+
+### Changed
+
+- The Jobs page no longer shows the total of a queue, which also counted finished jobs. Its figures for a queue refresh together with the health above them.
+
+### Breaking
+
+- `adminScreen` takes the screen's components directly instead of a function that returns them. Before: `adminScreen(page, () => ({ component: View }))`. After: `adminScreen(page, { component: View })`. A view gets its client with `useClient(page.contract)`.
+- `client/SessionsView.tsx` replaces `client/SessionsView.ts` and `client/SignedInSessions.tsx`. It takes no props, reads the sessions itself and signs out a person who ends their own session.
+- The Jobs page and `list_failed_jobs` read every figure with the operation `health`. The operation `counts`, `QueueCounts`, `jobsKeys.counts` and `RegisteredQueues.counts` are gone; a queue's figures are in `health().jobs`.
+
 ## 0.51.0 - 2026-12-25
 
 ### Added

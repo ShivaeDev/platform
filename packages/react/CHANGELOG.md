@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.99.0 - 2026-12-25
+
+### Breaking
+
+- `screenPending` moved to `@shivaedev/test-story/client/screenPending.ts`. Import it from there; it is called as before.
+
 ## 0.98.0 - 2026-12-25
 
 ### Added
