@@ -58,12 +58,12 @@ const Leave = command("leave", {
 	},
 });
 
-// It deletes in batches and does not look at the single notes, so it can only say that any note may have changed.
+// It does not look at the single notes, so it can only say that any note may have changed.
 const Clear = command("clear", {
+	invalidates: () => [notes.list],
 	payload: { day: Schema.Number },
 	*run({ day }) {
-		const { deleteBatched } = yield* noteRepository;
-		yield* Effect.orDie(deleteBatched({ batchSize: 100, maxRows: 1000, pause: "1 second", where: { day } }));
+		yield* SqlClient.SqlClient.use((sql) => sql`delete from notes where day = ${day}`);
 	},
 });
 

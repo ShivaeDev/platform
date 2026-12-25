@@ -79,21 +79,18 @@ const found = yield* loans.findMany({
 
 The last argument names the types of the columns in the database.
 
-## Delete old rows without stopping the app
+## Delete old rows
 
-One `delete` of a million rows holds them all until it is done. `deleteBatched` takes them in small steps, with a pause for the others:
+`delete({ lentAt: { lt: monthAgo } })` reads back every row that it deletes and announces each one. For many rows, write the SQL and announce the table once:
 
 ```ts
-const removed = yield* loans.deleteBatched({
-	where: { lentAt: { lt: monthAgo } },
-	batchSize: 1_000,
-	maxRows: 50_000,
-	pause: "100 millis",
-});
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
+
+const deleteOld = Effect.fn("Loans.deleteOld")(function* (before: Date) {
+	const sql = yield* SqlClient.SqlClient;
+	yield* sql`delete from loans where lent_at < ${before}`;
+	yield* invalidateOnCommit([loans.list]);
+}, transact());
 ```
 
-Run it from a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme). What `maxRows` leaves over is for the next run. If one is still going, a second one returns 0 and does nothing.
-
-Each step stays deleted, whatever happens later, so it cannot run inside `transact`. It needs two connections of the pool, and does not work through a pooler that hands out a connection per transaction, such as PgBouncer in that mode.
-
-To delete everything, write `where: allRows`, from `@shivaedev/sql/allRows.ts`. `delete(allRows)` does the same in one go.
+Run it from a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).

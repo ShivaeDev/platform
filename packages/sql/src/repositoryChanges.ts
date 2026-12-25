@@ -71,10 +71,5 @@ export const repositoryChanges = Effect.fnUntraced(function* (model: Model.Any, 
 	function write<A, E, R>(effect: Effect.Effect<A, E, R>) {
 		return provide(transact(effect));
 	}
-	const recordTable = Effect.fnUntraced(function* (rows: number) {
-		if (rows > 0) {
-			yield* provide(invalidateOnCommit(invalidationKeys([{ _tag: "List", collection: table }])));
-		}
-	});
-	return { record, recordTable, returning, write };
+	return { record, returning, write };
 });

@@ -1,7 +1,6 @@
 import { Data, Effect, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
-import { makeBatchedDelete } from "#batchedDelete.ts";
 import { type BatchWrites, makeInsertMany } from "#batchWrites.ts";
 import type { ColumnKey } from "#ColumnKey.ts";
 import { makeCompositeCrud, type PrimaryKey, type Repository } from "#compositeRepository.ts";
@@ -111,10 +110,7 @@ export function makeRepository<TModel extends Model.Any, TId extends IdColumn<TM
 		const changes = yield* repositoryChanges(model, tableName, idColumns);
 		yield* loadColumnKeyFor(model.fields);
 		const recordRead = makeRecordRead(model, { idColumns, tableName });
-		const crud = {
-			...(yield* makeCompositeCrud(model, { ...resolved, columns: idColumns, recordRead }, changes)),
-			deleteBatched: yield* makeBatchedDelete(model, resolved, changes),
-		};
+		const crud = yield* makeCompositeCrud(model, { ...resolved, columns: idColumns, recordRead }, changes);
 		const queries = yield* makeQueries(model, { ...resolved, recordRead });
 		const { conflictColumns, versionColumn } = options;
 		const writes =

@@ -3,7 +3,6 @@ import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient, SqlSchema } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
-import type { BatchedDelete } from "#batchedDelete.ts";
 import type { DefinedEntryRequired, DeleteFilter } from "#deleteFilter.ts";
 import type { RecordRead } from "#recordRepositoryRead.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
@@ -32,8 +31,7 @@ export interface Inserts<TModel extends Model.Any> {
 	) => Effect.Effect<void, SqlError | Schema.SchemaError, TModel["insert"]["EncodingServices"]>;
 }
 
-export type Repository<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = BatchedDelete<TModel> &
-	Inserts<TModel> &
+export type Repository<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = Inserts<TModel> &
 	([TId] extends [IdColumn<TModel>]
 		? Omit<NativeRepository<TModel, Extract<TId, IdColumn<TModel>>>, "delete" | "insert" | "insertVoid" | "update" | "updateVoid"> & {
 				readonly delete: NativeRepository<TModel, Extract<TId, IdColumn<TModel>>>["delete"] & DeleteWhere<TModel>;
