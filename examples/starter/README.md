@@ -24,7 +24,7 @@ It uses Platform's source, so a change to a package shows here at once.
 pnpm --filter @shivaedev/starter check:published
 ```
 
-It needs PostgreSQL and does what a stranger would do. It packs `create-app`, makes a full and a minimal app outside the workspace, and runs `pnpm ready` in each. The minimal one gets three resources from `create-app resource` first. Then it makes an app with an earlier `create-app`, updates it, and builds and tests that one. The merge queue and the release pull request run it as Packed starter.
+It needs PostgreSQL and does what a stranger would do. It packs `create-app`, makes a full and a minimal app outside the workspace, and runs `pnpm ready` in each. The minimal one gets three resources from `create-app resource` first. Then it makes an app with an earlier `create-app`, updates it, and builds and tests that one. The merge queue runs it as Packed starter.
 
 Each package comes from this repository when the next release would publish it, and from npm otherwise. So the check also finds a package that needs a release and has no changeset.
 

@@ -1,13 +1,7 @@
 # @shivaedev/skills
 
-You are changing both ShivaeDev's shared agent skills and the practical way repositories receive them. Agent environments do not reliably load every plugin or follow every installation link, especially in cloud checkouts. The instructions should be ordinary repository files that humans and agents can read directly. A versioned dependency supplies updates; sync makes them reviewable copies; check makes drift visible. Maintaining useful shared instructions and making them easy to distribute are both this package's job.
+The shared agent skills, and the way they reach a repository. Agent environments do not reliably load a plugin or follow a link, above all in a cloud checkout, so a skill arrives as an ordinary committed file. A dependency brings the version, `sync` makes the copy that people review, and `check` shows drift.
 
-When goals conflict, lean in this order:
-
-1. **Keep Effect native.** Filesystem work and failures stay in Effect, with the existing filesystem services and typed errors visible.
-2. **Keep the instructions directly available.** Ordinary committed files are the core delivery path. Preserve supporting files. A plugin, machine-local setup or compatibility link must not become the only way to reach the content. Prefer simple repository copies and updates to a new distribution framework; this is not a plugin manager or agent runtime.
-3. **Protect repository ownership.** The manifest marks the names this package owns. Refuse a collision before changing files; convenience never justifies replacing an unowned instruction. Keep local skills beside the shared ones.
-4. **Maintain the skills and their updates together.** Shared improvements belong here, including the instructions themselves. Managed copies are sync output, not forks to merge. Make the update visible in review and give drift failures a concrete recovery step.
-5. **Keep adoption explicit and claims proven.** Repositories choose skills, commits, hooks and CI permissions. A copy check proves only its checked files and records; it does not prove every host discovers or follows them.
-
-Read [the README](README.md) to use the package. The [root guidance](../../AGENTS.md) owns repository-wide rules.
+1. **The files are the delivery.** A plugin, a machine's setup or the Claude link never becomes the only way to the content. This is no plugin manager.
+2. **A repository's own skills are never touched.** The manifest names what `sync` wrote. It refuses a collision before it changes anything.
+3. **Improve a shared skill here,** never in a copy. Other repositories read it without this one at hand, so a link out of the skill's folder is a full URL.

@@ -1,33 +1,39 @@
 # {{appName}}
 
-This application runs on the ShivaeDev framework: Effect services and SQL on the server, native RPC contracts shared with React, and application-owned UI and authorization policy. Keep failures typed and preserve scope, interruption, transactions and authorization across boundaries. Prefer native Effect composition and the framework's existing APIs over a second path or helpers that hide them.
+This app is written in Effect on the ShivaeDev Platform: services and SQL on the server, commands and queries that React calls with their types, and its own look and rules about who may do what. Use what Effect and Platform bring before you write a helper or a second way; [the framework docs](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) name the package for each job. Failures stay typed, and scope, interruption, transactions and authorization stay intact across every boundary.
 
-The framework comes through `@shivaedev/platform`, and tests through `@shivaedev/test-story` and `@shivaedev/test-kits`: import each piece by its own name, and list no piece beside the entry point that brings it.
-
-An `admin/` path segment means admin-only code. Put wholly admin-only modules under `src/modules/admin/<name>`. Admin-only declarations, reads and views for a member module stay in its `admin/`, `server/admin/` and `client/admin/` folders. Each module reads only its own tables; compose another module’s exposed operations for its data. Paths show intent; permissions enforce access.
-
-Write an operation once: a file under `<module>/server/` that exports a `query` or `command` with `payload` (when it has input) and a generator `*run` that yields its services and returns the public shape. Its success and rejections are never written: `pnpm generate` derives them from `run` into the module's wire. A repository announces what it wrote by itself; only a write that no repository sees needs `invalidates`, or `commandResult` inside `run` when the keys depend on what `run` did. The module file lists the operations with `defineModule` and passes the wire from `#generated/...`; it lists no services, because the compiler reads them from what each `run` yields and checks that the module's registration provides them. Client code imports the module's contract from `src/generated`, which is written by `pnpm generate`, never edited and never committed. Map a constraint violation in `run` only when the operation knows what it means; anything unmapped answers `InternalServerError`.
-
-A server module exports its registration from `server/registration.ts`, written `satisfies AppModule`. Its folder registers it, so never list a module by hand. Keep numbered migrations in the module’s server folder and use the next number across all modules.
-
-Tests start the real host through `src/test-support/host.ts`. A fake replaces a port through the host's `replacements`, a single Layer that is merged over the real services. Add ports as Effect services instead of adding one host option per port.
+The packages come through `@shivaedev/platform`, `@shivaedev/test-story` and `@shivaedev/test-kits`. Import each by its own name, and do not list it in `package.json`.
 
 ## Is it needed?
 
 Decide whether a change is needed before you decide how to build it. For a guard, retry, limit, option or test, name the person who meets the case, the ordinary day on which they do, and what happens if you do nothing. What is rare and puts itself right, by itself or after a reload or a second try, gets no code, no test and no mention. Who may see or do what, a stranger's input and lost data always count. The [worth-it skill](.agents/skills/worth-it/SKILL.md) helps with the cases in between, in a review too.
 
+## Modules
+
+A folder under `src/modules` is found by its files, so you list it nowhere. `create-app resource` writes the first version of one, and [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) goes through it.
+
+- **An operation is one file** under `<module>/server/`: a `query` or `command` whose `*run` yields what it needs and returns what the browser may see. Its result and its failures are derived from `run`, so write them nowhere else.
+- **Client code imports the contract from `src/generated`,** never the module file. `pnpm dev` and `pnpm generate` write that folder; it is not edited and not committed.
+- **A repository announces what it wrote.** Only a write that no repository sees needs `invalidates`, or `commandResult` inside `run`.
+- **Map a constraint violation only where the operation knows what it means.** Everything else becomes an `InternalServerError` by itself.
+- **A module reads its own tables.** For another module's data, use the operations it offers.
+- **Migrations share one row of numbers** across all modules.
+- **Code only for admins has `admin/` in its path:** a whole module in `src/modules/admin/<name>`, or the `admin/`, `server/admin/` and `client/admin/` folders of a member module. The path shows the intent, and the permission enforces it.
+
 ## Screens
 
-A page reads its data with `queryRoute`, and a part of a page with `useQuery` inside `QueryView`, which shows that the data is loading or could not be read. Give both one look for the whole app, as `queryLoading` and `queryFailure` in `src/client/routing.tsx`. Each component gets its client with `useClient(Contract)`, as in `useQuery(useClient(Notes).list.query())`, and the app's sign-in actions with `useAuth()`; nothing hands either down as a prop. Never show an error or a "Refreshing…" beside data: a refresh that fails is a notice, which the framework publishes. A sheet or dialog about one row keeps the row's id in state and reads the row from the query, so it follows changes and closes when the row is gone.
+A page reads its data with `queryRoute`, a part of a page with `useQuery` inside `QueryView`. Give both one look for loading and one for a failed read, as `queryLoading` and `queryFailure` in `src/client/routing.tsx`. A component gets its client with `useClient(Contract)` and the sign-in actions with `useAuth()`, never as a prop. Show no error and no "Refreshing…" beside data: Platform publishes a notice when a refresh fails. A sheet or dialog about one row keeps the row's id and reads the row from the query, so it follows changes and closes when the row is gone.
 
 A ternary, `&&`, `||` or `??` never picks JSX. Extract a component that receives the data, decides with an `if` and an early return, and returns `null` when there is nothing to show. Name it after what the screen shows, not a general `<Show when={…}>`.
 
-## Development
+## Before you push
 
-`pnpm dev` prepares the local databases and starts development, `pnpm format` repairs formatting, and `pnpm ready` runs lint, typecheck, build and tests. A server change needs a real PostgreSQL and HTTP story; a form change needs a happy-dom story. After you change a screen, look at it: `pnpm db:seed` once, then `pnpm browser-check --page /account --as user@demo.test` beside `pnpm dev`. It takes pictures as a phone and as a computer, and [`--against`](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#compare-old-with-new) compares them with earlier ones.
+`pnpm dev` runs the app, `pnpm format` repairs the format, and `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
 
-Write and review stories using the [story-testing skill](.agents/skills/story-testing/SKILL.md). Write about one story for each thing a person does in the app, on the real host; the framework's own behavior is proven in its packages. Extend the kits in `src/test-support` and in each module's `test-support` with domain traits, actions and readouts. The skills are copies that `pnpm skills:sync` writes: run it after changing the skills dependency, and commit them.
+Write about one story for each thing a person does, on the real host, with the [story-testing skill](.agents/skills/story-testing/SKILL.md). Platform proves its own behavior. Extend the kits in `src/test-support` and in each module's `test-support`. A fake replaces a port through the `replacements` of `src/test-support/host.ts`; give the thing to replace a service of its own instead of the host an option.
 
-Fix every Quality finding you can before recording debt. When a finding misreads your code, report it to Platform with the file, lines and what Quality would need instead of leaving it as debt. The README has the baseline commands.
+After you change a screen, look at it: `pnpm db:seed` once, then `pnpm browser-check --page /account --as user@demo.test` beside `pnpm dev`. It takes pictures as a phone and as a computer, and [`--against`](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#compare-old-with-new) compares them with earlier ones.
 
-Read the [README](README.md) for setup and deployment, the [framework docs](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) for design boundaries, and the [quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) for the application workflow. Never skip the pre-commit hook.
+Fix a Quality finding before you think of recording it. When it misreads your code, report it to Platform with the file and the lines.
+
+The skills in `.agents/skills` are copies: `pnpm skills:sync` writes them after an update of the package, and you commit them.

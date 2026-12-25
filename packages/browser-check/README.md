@@ -49,8 +49,6 @@ Add `"browser-check": "browser-check"` to your package scripts and `.browser-che
 
 A phone app has the space of [the phone's bars](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme) in its pictures while `pnpm dev` serves it.
 
-## Programmatic use
+## Leave it out of CI
 
-Compose page checks with the `Browser` service from `@shivaedev/browser-check/Browser.ts` and provide the `playwright` Layer from `@shivaedev/browser-check/adapters/playwright.ts`. Open a scoped session, sign in through its HTTP endpoint when needed, and create pages with `session.newPage()`. Pages support visits, text checks and pictures, and `page.uncaughtErrors` lists the message of every error the page's scripts threw and nothing caught, in order, since the page opened; an error a script only logs is not on it. A page is signed in as the person who signed in last before it was created.
-
-End-to-end browser tests do not belong in an app's CI: they cost CI minutes on private repositories. Prove behavior with stories. Browser check is for looking at the app locally; keep it out of CI and `pnpm ready`.
+It is for looking. A browser in CI costs minutes on every run, so prove what the app does with [stories](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme).

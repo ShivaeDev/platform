@@ -66,21 +66,3 @@ It raises the packages and merges what changed in the starter since your version
 | pnpm reports a trust downgrade                                                          | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first.                       |
 
 In a repository with several apps, only the folder of this app must be clean, and only it changes.
-
-## Reuse the generator
-
-Generator modules are available through `@shivaedev/create-app/*.ts`. Compose their Effects with your application’s services when you need scaffolding outside the CLI:
-
-```ts
-import { packTemplate } from "@shivaedev/create-app/packTemplate.ts";
-
-const template = packTemplate("/path/to/starter", "/path/to/template.json", "main");
-```
-
-The third argument is the Platform commit, or a branch, whose CI workflow the generated app calls. `packTemplate` reads its filesystem service from the Effect environment. Node integrations need `@effect/platform-node` and `@effect/platform-node-shared`; the CLI bundles them. Test-support files stay outside the published archive.
-
-## Requirements
-
-Use Node 24 or newer and pnpm. See the [framework quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) for the way from here to a running app.
-
-The [packed starter check](https://github.com/ShivaeDev/platform/blob/main/examples/starter/README.md#check-a-generated-app) proves that generated apps build and pass their stories.
