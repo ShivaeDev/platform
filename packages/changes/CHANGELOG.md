@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 - 2026-12-25
+
+### Breaking
+
+- a channel from `makeChannel` no longer has `Observer` and `CommittedSink`, and `@shivaedev/changes/observe.ts` is gone. Watch the changes inside `publish`, and pass what should run after a commit as the option `publishCommitted`.
+
 ## 0.19.0 - 2026-12-25
 
 ### Breaking

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.65.0 - 2026-12-25
+
+### Added
+
+- `update` prints the breaking changes since your version that name something your app imports, each with the files that import it. It also says how many there are in total, because an entry about a setting of your deployment can only be found in the changelog.
+- `update` names the files where it brought a `[Placeholder]` text of the starter, so none reaches the people who use your app.
+
+### Changed
+
+- The `AGENTS.md` of a new app says how files are named, before Quality refuses the first one.
+- When the setup of a new app fails, the message also says to commit the app after the second try. `create-app update` needs that commit.
+- `update` merges `package.json` and the catalogs in `pnpm-workspace.yaml` setting by setting, so a package or a script that you added no longer conflicts with the starter's next to it. A conflict there stopped pnpm, and the update could not install or check anything. What you changed stays, a version only goes up, a pin that nothing refers to goes, and the update prints each setting where the starter now has something else.
+- `package.json` of a new app names `src/client/ui/*.tsx` as one entry under `quality.toolOwned`, so a component you add with shadcn needs no entry.
+
+### Fixed
+
+- `pnpm ready` passes after you remove the notes as the README of a new app describes. It failed because the README still named a file that it told you to delete.
+- `update` keeps a starter file that your own code imports, such as `src/client/ui/switch.tsx`, after the starter has dropped it. It deleted the file, and the typecheck failed.
+
 ## 0.64.0 - 2026-12-25
 
 ### Added

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0 - 2026-12-25
+
+### Added
+
+- The check prints every error that a page's scripts threw, with the page and its size, such as `http://127.0.0.1:5173/account (phone) threw: …`. An empty picture no longer sends you to the browser's console.
+
+### Changed
+
+- `BrowserPage.uncaughtErrors` gives the errors since it was last read.
+
+### Fixed
+
+- A page without the text of `--text` fails with the page and the text it does not show, instead of `Timeout 5000ms exceeded`.
+
 ## 0.10.1 - 2026-12-25
 
 ### Changed

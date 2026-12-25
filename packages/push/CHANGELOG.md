@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.19.0 to 0.20.0.
+- Update `@shivaedev/contract` from 0.81.0 to 0.81.1.
+- Update `@shivaedev/identity` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/jobs` from 0.66.1 to 0.66.2.
+- Update `@shivaedev/sql` from 0.75.0 to 0.76.0.
+
 ## 0.5.0 - 2026-12-25
 
 ### Added

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.1 - 2026-12-25
+
+### Changed
+
+- An app opens with less work on a phone, because the client prepares the saved form of a query only when a page opens that query.
+
 ## 0.81.0 - 2026-12-25
 
 ### Fixed
