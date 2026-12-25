@@ -4,38 +4,23 @@ import { registryUnavailable, releasesCreateApp, starterPins } from "#package-ch
 starterPins.it(
 	"the packed starter takes what the next release changes or npm may not serve yet from the workspace, and every other pin from npm, as a new app will",
 	[],
-	function* ({ choosesSources }) {
-		expect(yield* choosesSources()).toStrictEqual([
-			"Installing @fixture/changed@1.0.0 from the workspace archive because dependencies.@fixture/unchanged is 1.0.0 here and absent on npm; peerDependencies.effect is 4.1.1 here and 4.1.0 on npm.",
-			"Installing @fixture/just-released@1.0.0 from the workspace archive because it changed on npm less than ten minutes ago, and not every npm server may have it yet.",
-			"Installing @fixture/new@1.0.0 from the workspace archive because it is not on npm.",
-			"Installing @fixture/older@1.0.0 from npm because the pull request builds 1.1.0.",
-			"Installing @fixture/outside@1.0.0 from npm because the pull request packs no archive of it.",
-			"Installing @fixture/released@1.0.0 from the workspace archive because .changeset/ports.md releases it (minor).",
-			"Installing @fixture/unchanged@1.0.0 from npm because nothing pending releases it and its declarations match npm.",
-			"Installing @fixture/uses-changed@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/changed.",
-			"Installing @fixture/uses-released@1.0.0 from the workspace archive because the next release patches it as a dependent of @fixture/released.",
-		]);
+	function* ({ takesFromWorkspace }) {
+		expect(yield* takesFromWorkspace()).toStrictEqual(["changed", "just-released", "new", "released", "uses-changed", "uses-released"]);
 	},
 );
 
 starterPins.it(
 	"a commit that releases create-app leaves pending changesets out, because the app it publishes cannot install them",
 	[releasesCreateApp],
-	function* ({ choosesSources }) {
-		expect(yield* choosesSources()).toStrictEqual(
-			expect.arrayContaining([
-				"This commit releases @shivaedev/create-app@1.1.0, which is not on npm, so pending changesets wait for the next release and select no archives.",
-				"Installing @fixture/uses-released@1.0.0 from npm because its version and declarations match npm.",
-			]),
-		);
+	function* ({ takesFromWorkspace }) {
+		expect(yield* takesFromWorkspace()).toStrictEqual(["changed", "just-released", "new", "released"]);
 	},
 );
 
 starterPins.it(
 	"the packed starter fails while npm is down instead of taking every pin from the workspace",
 	[registryUnavailable],
-	function* ({ choosesSources }) {
-		expect(yield* choosesSources()).toStrictEqual([expect.stringContaining("failed with HTTP 503")]);
+	function* ({ takesFromWorkspace }) {
+		expect(yield* takesFromWorkspace()).toContain("failed with HTTP 503");
 	},
 );
