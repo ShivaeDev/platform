@@ -18,97 +18,89 @@ function sent({ credentialOf, server }: Engine) {
 	return server.requests.map((request) => `${request.method} ${request.path} ${request.status} with ${credentialOf(request)}`);
 }
 
-function githubAt(prefix: string) {
-	return storyKit({
-		*create() {
-			return yield* createEngine(prefix);
-		},
-		inspect: (engine) => sent(engine),
-		name: prefix === "" ? "GitHub" : `GitHub Enterprise at ${prefix}`,
-		stages: ["caller", "github"],
-		verbs: (engine, story) => {
-			const { client, recording, server, state } = engine;
-			server.narrate(story.tell);
-			const act = acting(engine, story.tell);
-			function call(kind: Call, byteLimit?: number) {
-				return act.withClient<unknown, unknown, never>(`the client makes a ${kind} call`, (service) => calls[kind](service, byteLimit));
-			}
-			return {
-				...accountVerbs(engine, act, story.tell),
-				...repositoryVerbs(engine, act, story.tell),
-				budgets: () =>
-					Effect.flatMap(client, (service) => service.observations()).pipe(
-						Effect.map((observed) => Object.fromEntries(observed.map(({ limit, remaining, resource }) => [resource, `${remaining} of ${limit}`]))),
+export const github = storyKit({
+	*create() {
+		return yield* createEngine();
+	},
+	inspect: (engine) => sent(engine),
+	name: "GitHub",
+	stages: ["caller", "github"],
+	verbs: (engine, story) => {
+		const { recording, server, state } = engine;
+		server.narrate(story.tell);
+		const act = acting(engine, story.tell);
+		function call(kind: Call) {
+			return act.withClient<unknown, unknown, never>(`the client makes a ${kind} call`, calls[kind]);
+		}
+		return {
+			...accountVerbs(engine, act, story.tell),
+			...repositoryVerbs(engine, act, story.tell),
+			call,
+			callsSent: () => Effect.sync(() => sent(engine).filter((request) => !EXCHANGE.test(request))),
+			connectionReleased: (path: string) =>
+				server.untilAbandoned((request) => request.path === path, { name: `connection of ${path} released` }).pipe(Effect.as("released")),
+			limitStrikes: () => {
+				story.tell("GitHub meets the next read with a limit that names no time");
+				return server.scriptFault("pull", { kind: "status", reply: { body: { message: SECONDARY_LIMIT }, status: 403 } });
+			},
+			read: () => call("read"),
+			readTogether: (readers: number) =>
+				Effect.all(
+					Array.from({ length: readers }, () => call("read")),
+					{ concurrency: "unbounded" },
+				),
+			readTyped: (kind: TypedRead) => act.withClient<unknown, unknown, never>(`the client reads the ${kind}`, typedReads[kind]),
+			readUnfinished: () =>
+				Effect.gen(function* () {
+					story.tell("GitHub starts to answer the client's first read and never finishes");
+					yield* server.stall("pull");
+					const reading = yield* Effect.forkChild(call("read"));
+					// The token exchange and the read each start one timer for their headers and one for their body.
+					yield* Effect.repeat(untilTimer("30 seconds"), { times: 3 });
+					return yield* passes("30 seconds", Fiber.join(reading));
+				}),
+			readWhile: (trouble: "dropped" | "reset" | "silent") =>
+				Effect.gen(function* () {
+					story.tell(`GitHub is ${trouble} when the client reads`);
+					if (trouble !== "silent") {
+						yield* server.scriptFault("pull", { kind: trouble === "dropped" ? "drop" : "reset" });
+						return yield* call("read");
+					}
+					const silence = yield* server.hold("pull");
+					const reading = yield* Effect.forkChild(call("read"));
+					yield* silence.waiting;
+					const answer = yield* passes("30 seconds", Fiber.join(reading));
+					yield* silence.release;
+					return answer;
+				}),
+			readWithin: (byteLimit: number) =>
+				act.withClient(`the client reads pull request 1 and takes at most ${byteLimit} bytes`, (service) =>
+					service.read(`${REPOSITORY}/pulls/1`, byteLimit).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
+				),
+			readWithPrivateQuery: () =>
+				act.withClient("the client reads pull request 1 with a private query", (service) =>
+					service.read(`${REPOSITORY}/pulls/1?ref=${PRIVATE_QUERY}`).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
+				),
+			requests: () => Effect.sync(() => sent(engine)),
+			search: () =>
+				act.withClient("the client searches issues", (service) =>
+					service.read(`/search/issues?q=${PRIVATE_QUERY}`).pipe(
+						Effect.flatMap((response) => response.decode(SearchResult)),
+						Effect.map((result) => `${result.totalCount} found`),
 					),
-				call,
-				callsSent: () => Effect.sync(() => sent(engine).filter((request) => !EXCHANGE.test(request))),
-				connectionReleased: (path: string) =>
-					server.untilAbandoned((request) => request.path === path, { name: `connection of ${path} released` }).pipe(Effect.as("released")),
-				limitStrikes: () => {
-					story.tell("GitHub meets the next read with a limit that names no time");
-					return server.scriptFault("pull", { kind: "status", reply: { body: { message: SECONDARY_LIMIT }, status: 403 } });
-				},
-				read: () => call("read"),
-				readTogether: (readers: number) =>
-					Effect.all(
-						Array.from({ length: readers }, () => call("read")),
-						{ concurrency: "unbounded" },
-					),
-				readTyped: (kind: TypedRead, responseByteLimit?: number) =>
-					act.withClient<unknown, unknown, never>(`the client reads the ${kind}`, (service) =>
-						typedReads[kind](service, responseByteLimit === undefined ? {} : { responseByteLimit }),
-					),
-				readUnfinished: () =>
-					Effect.gen(function* () {
-						story.tell("GitHub starts to answer the client's first read and never finishes");
-						yield* server.stall("pull");
-						const reading = yield* Effect.forkChild(call("read"));
-						// The token exchange and the read each start one timer for their headers and one for their body.
-						yield* Effect.repeat(untilTimer("30 seconds"), { times: 3 });
-						return yield* passes("30 seconds", Fiber.join(reading));
-					}),
-				readWhile: (trouble: "dropped" | "reset" | "silent") =>
-					Effect.gen(function* () {
-						story.tell(`GitHub is ${trouble} when the client reads`);
-						if (trouble !== "silent") {
-							yield* server.scriptFault("pull", { kind: trouble === "dropped" ? "drop" : "reset" });
-							return yield* call("read");
-						}
-						const silence = yield* server.hold("pull");
-						const reading = yield* Effect.forkChild(call("read"));
-						yield* silence.waiting;
-						const answer = yield* passes("30 seconds", Fiber.join(reading));
-						yield* silence.release;
-						return answer;
-					}),
-				readWithPrivateQuery: () =>
-					act.withClient("the client reads pull request 1 with a private query", (service) =>
-						service.read(`${REPOSITORY}/pulls/1?ref=${PRIVATE_QUERY}`).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
-					),
-				requests: () => Effect.sync(() => sent(engine)),
-				search: () =>
-					act.withClient("the client searches issues", (service) =>
-						service.read(`/search/issues?q=${PRIVATE_QUERY}`).pipe(
-							Effect.flatMap((response) => response.decode(SearchResult)),
-							Effect.map((result) => `${result.totalCount} found`),
-						),
-					),
-				secretsSeen: () => Effect.sync(() => secretsSeen(engine, recording)),
-				spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
-				spend: (resource: Resource, until: number) =>
-					Effect.sync(() => {
-						story.tell(`the ${resource} budget is spent`);
-						state.budgets.exhaust(resource, until);
-					}),
-				timePasses: (duration: Duration.Input) => {
-					story.tell(`${duration} pass`);
-					return TestClock.adjust(duration);
-				},
-				warnings: () => Effect.sync(() => warnings(recording)),
-			};
-		},
-	});
-}
-
-export const github = githubAt("");
-export const enterprise = githubAt("/api/v3");
+				),
+			secretsSeen: () => Effect.sync(() => secretsSeen(engine, recording)),
+			spanNames: () => Effect.sync(() => recording.spans.map(({ name }) => name)),
+			spend: (resource: Resource, until: number) =>
+				Effect.sync(() => {
+					story.tell(`the ${resource} budget is spent`);
+					state.budgets.exhaust(resource, until);
+				}),
+			timePasses: (duration: Duration.Input) => {
+				story.tell(`${duration} pass`);
+				return TestClock.adjust(duration);
+			},
+			warnings: () => Effect.sync(() => warnings(recording)),
+		};
+	},
+});

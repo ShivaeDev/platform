@@ -274,7 +274,7 @@ export class Note extends Model.Class<Note>("Note")({
 }) {}
 ```
 
-The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion,** with an error in the log that names it. [Personal data](docs/personal-data.md#know-that-no-column-is-forgotten) has the one exception. Check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
+The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion,** with an error in the log that names it. [Personal data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten) has the one exception. Check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
 
 To show who wrote something, ask for the names. The user table itself is not for your queries:
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.100.0 - 2026-12-25
+
+### Added
+
+- `useArrived` names the rows that came into a list while it is open, and the class `animate-arrived` lights them up for a moment.
+- `useFailureWords(cause)` from `@shivaedev/react/client/useFailureWords.ts` gives the words for a failure that you show in place, such as one of a call with `silent: true`. They are the words that the notice would have had. It returns nothing while there is no failure, and nothing for what a form already says beside an input. It replaces `useFailureLayout()({ cause, retry: undefined, retrying: false }).message`.
+
+### Changed
+
+- The notice for a new version also offers an update from the store with Update and, once it is downloaded, Restart.
+- `QueryView` offers no Retry beside a failure that a second read cannot change, such as a `NotFound`. Pages and notices already left it out.
+- An action whose `run` takes no input starts with `dispatch()`. It asked for `dispatch(undefined)`.
+
+### Breaking
+
+- `queryRoute(…)` no longer returns `useRetry`. A route without an `errorComponent` of its own shows Retry already. In an `errorComponent`, call `registry.refresh(query)` and then `router.invalidate()`.
+
 ## 0.99.0 - 2026-12-25
 
 ### Breaking

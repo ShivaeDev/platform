@@ -60,7 +60,22 @@ export const workspacePackages = Effect.fn("Imports.workspacePackages")(function
 	return named.flatMap(({ directory, name }): readonly WorkspacePackage[] => (name === undefined ? [] : [{ directory, name }]));
 });
 
+const owners = new WeakMap<readonly WorkspacePackage[], ReadonlyMap<string, WorkspacePackage>>();
+
+function ownersOf(packages: readonly WorkspacePackage[]): ReadonlyMap<string, WorkspacePackage> {
+	const known = owners.get(packages) ?? new Map(packages.map((owner) => [owner.directory, owner]));
+	owners.set(packages, known);
+	return known;
+}
+
+// Rules ask this for every file and import, so it looks up the folders above the path instead of comparing every package.
 export function packageOf(packages: readonly WorkspacePackage[], path: string): WorkspacePackage | undefined {
-	const owners = packages.filter((candidate) => path.startsWith(`${candidate.directory}/`));
-	return owners.toSorted((left, right) => right.directory.length - left.directory.length)[0];
+	const known = ownersOf(packages);
+	for (let end = path.lastIndexOf("/"); end !== -1; end = path.lastIndexOf("/", end - 1)) {
+		const owner = known.get(path.slice(0, end));
+		if (owner !== undefined) {
+			return owner;
+		}
+	}
+	return undefined;
 }

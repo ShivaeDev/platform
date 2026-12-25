@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.1 - 2026-12-25
+
+### Changed
+
+- Screen stories run up to a tenth faster: finding an element by its role and name no longer computes the style and name of everything else on the page.
+
 ## 0.79.0 - 2026-12-25
 
 ### Added

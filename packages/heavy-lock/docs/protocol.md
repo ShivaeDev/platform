@@ -1,10 +1,10 @@
-# Shared heavy-process lock protocol
+# The protocol of the heavy lock
 
-The command line and Effect API use the same protocol. Another implementation must use the same lock path, holder format and ownership rules to participate. This reference describes the file exchange; the [README](../README.md) explains usage.
+For somebody who writes another program that takes the same lock. It must use the same path, the same file and the same rules. To use the lock, read the [README](../README.md).
 
-## Holder file
+## The file
 
-The file is one JSON object, in this key order, with no formatting whitespace or trailing newline:
+One JSON object with its keys in this order, without spaces between them and without a newline at the end. It is spread out here to be read; [this file](https://github.com/ShivaeDev/platform/blob/main/packages/heavy-lock/src/test-support/fixtures/reference-holder.lock) has the exact bytes:
 
 ```json
 {
@@ -17,47 +17,35 @@ The file is one JSON object, in this key order, with no formatting whitespace or
 }
 ```
 
-The same bytes are in [the reference fixture](https://github.com/ShivaeDev/platform/blob/main/packages/heavy-lock/src/test-support/fixtures/reference-holder.lock).
+| Field              | Meaning                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `id`               | A new random UUID for each hold                                                                         |
+| `pid`              | The process that holds the lock and waits for its command                                               |
+| `processStartedAt` | When that process started, as `LC_ALL=C ps -o lstart= -p <pid>` prints it, without the spaces around it |
+| `command`          | What a waiting command shows. The command line joins the program and its arguments with spaces.         |
+| `cwd`              | The directory of the holder                                                                             |
+| `startedAtMs`      | When it took the lock, in milliseconds since 1970                                                       |
+| `branch`           | The Git branch, last in the file. It may be missing, and it says nothing about who holds the lock.      |
 
-| Field              | Meaning                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `id`               | A fresh random UUID identifying one hold.                                                                     |
-| `pid`              | The process holding the lock and waiting for its command.                                                     |
-| `processStartedAt` | The holding process's start time from `LC_ALL=C ps -o lstart= -p <pid>`, with surrounding whitespace trimmed. |
-| `command`          | The command description; the CLI joins the executable and arguments with single spaces.                       |
-| `cwd`              | The holder's working directory.                                                                               |
-| `startedAtMs`      | Acquisition time in milliseconds since the epoch.                                                             |
-| `branch`           | Optional Git branch recorded when acquisition begins; written after `startedAtMs` when available.             |
+**A holder is alive** only when `ps` succeeds for its `pid` and prints exactly `processStartedAt`. The number alone is not enough, because the system gives it to a new process later. A file that nobody can read names no living holder.
 
-Participants accept holder files without `branch`. Branch metadata does not affect ownership or liveness.
+## Take the lock
 
-The PID alone is insufficient. The holder is live only when `ps` succeeds, prints a nonempty start time and that time equals `processStartedAt`. A dead process or a reused PID with a different start time does not protect the lock. An undecodable holder file does not identify a live holder.
+1. The path is `HEAVY_PROCESS_LOCK`, or else `HOME/.cache/heavy-process.lock`. Make its directory when it is missing.
+2. Read the start time of your own process. When there is no `ps`, touch nothing, say so on stderr and run the command without the lock. When `ps` runs but gives no start time, fail before you start the command.
+3. Write the whole file to `<lock>.<id>.draft`, make a hard link from the draft to `<lock>`, and remove the draft. Remove it also after a failure or an interruption. When that fails, fail too. A lock that you had already linked is then cleared by the next one, once your process has ended.
+4. When `<lock>` exists and its holder is alive, wait and try again. Never take the lock from it.
+5. When its holder is not alive, create the directory `<lock>.reclaim`. Creating it is the gate: when it exists already, somebody else is clearing, so wait and try again.
+6. Behind the gate, read `<lock>` again. Remove it only when it still names the same dead holder or still cannot be read. Then remove the gate and start again at step 3. Let nothing interrupt you between the creation of the gate and its removal.
 
-## Acquire and reclaim
+**Every program that shares the path has to use the gate.** One that moves the file away before it has looked can let two holders in. A process that is killed behind the gate leaves the directory there, and nobody clears it: stop all of them and delete it.
 
-1. Resolve the path from `HEAVY_PROCESS_LOCK`, then `HOME/.cache/heavy-process.lock`. Create its directory if missing.
-2. Read this process's start time before taking a new hold. If `ps` is not found, take no hold and leave the lock file and gate alone: run the command without the lock, as under CI, and say so on stderr. If `ps` runs but fails or supplies no start time, fail before starting the command.
-3. Register cleanup for `<lock>.<id>.draft`, write the complete holder there, hard-link the draft to `<lock>` and remove the draft. Cleanup also runs after a partial write, failure or interruption. If cleanup fails, report the failure; once that process ends, the next attempt reclaims a lock it had published.
-4. If the path already exists and its holder is live, return that holder to the waiting loop. Do not preempt it.
-5. Otherwise acquire the reclamation gate by atomically creating the directory `<lock>.reclaim`. If it already exists, leave the lock alone and retry acquisition.
-6. While owning the gate, read the lock again. If the path is absent, leave it absent. If it identifies a different hold or a live holder, leave it in place. Otherwise remove the dead or undecodable file. Keep the gate until the removal completes, then remove the gate and retry acquisition. Gate ownership and cleanup are uninterruptible.
+## Give it back
 
-An interrupted waiter leaves the current holder's file unchanged and no draft behind.
+Remove `<lock>` only when it still holds your own `id`. When a removal fails, report it and fail.
 
-Every implementation sharing a path must follow the gate protocol. A participant that renames a possibly live lock before checking ownership can admit a second holder even when other participants use the gate. Stop participants before upgrading implementations of the protocol.
+## Run under a lock that is already held
 
-An uncatchable termination during reclamation can leave the gate directory behind. After stopping participants, remove the abandoned `<lock>.reclaim` directory before restarting them; automatic recovery of an abandoned gate is not part of this protocol.
+A holder gives its child `HEAVY_PROCESS_LOCK_ID=<id>` and `HEAVY_PROCESS_LOCK=<path>`. A program whose `HEAVY_PROCESS_LOCK_ID` is the `id` in the file runs at once, and gives nothing back. When the file is gone or names another, it takes the lock like everybody else.
 
-## Release and joined holds
-
-Release removes the lock only when the decoded file still names the releasing hold's ID. A joined caller neither acquires nor registers a release for the outer hold.
-
-Draft and gate cleanup failures fail acquisition. Scoped release failures surface as defects containing a `HeavyLockError` and the filesystem cause; Effect retains any work failure alongside the cleanup failure.
-
-A child receives `HEAVY_PROCESS_LOCK_ID=<id>` and `HEAVY_PROCESS_LOCK=<selected path>`. A run joins when its inherited ID equals the ID in the lock file. This join checks the recorded ID; it does not repeat the liveness check used when competing for a new hold. If the old file is gone, an inherited ID does not prevent a fresh acquisition.
-
-## CI and waiting output
-
-A nonempty `CI` value skips acquisition. The API returns an empty held environment; the CLI supplies no new hold ID to the child. The child still inherits its surrounding environment, so this does not clear an ID that was already inherited. Settings resolve a usable lock path before applying the CI bypass.
-
-A waiter prints through Effect's `Console.error`, which the CLI sends to stderr, when it first sees a holder, when the holder's ID changes and every minute. The waiting line names the PID, command, directory, optional branch, local acquisition time and age of the hold. At the next poll after the hold reaches 15 minutes, it adds `holder may be hung`, including when a new waiter first encounters an old hold. Subsequent reminders retain the warning while that holder remains old enough; a new holder is evaluated using its own acquisition time. The warning leaves the holder's lock alone. After waiting, acquisition prints the caller's elapsed wait. Elapsed durations use seconds under a minute and minutes plus seconds from a minute onward. The [README](../README.md) shows the output.
+When `CI` is set and not empty, take no lock and give the child no `id`.

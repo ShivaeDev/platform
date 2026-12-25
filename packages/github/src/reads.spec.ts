@@ -1,8 +1,6 @@
 import { Effect } from "effect";
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { script } from "#test/callers.ts";
-import { enterprise, github } from "#test/github.ts";
+import { github } from "#test/github.ts";
 import { answers, checkRuns, listLeadsElsewhere } from "#test/traits.ts";
 
 const ONE = { number: 1, title: "Pull request 1" };
@@ -115,22 +113,29 @@ github.it("each typed read returns its record", [], function* ({ readTyped }) {
 	]);
 });
 
-github.it(
-	"taking the first item of a list asks for one page, and taking all of it asks for each page",
-	[],
-	function* ({ call, callsSent, listFirst }) {
-		yield* outcomes([
-			["first item", () => listFirst(), [1]],
-			["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`]],
-			["whole list", () => call("list"), [1, 2, 3, 4, 5]],
-			[
-				"requests",
-				() => callsSent().pipe(Effect.map((sent) => sent.slice(1))),
-				[`${PULLS} 304 ${WITH_TOKEN}`, `${PULLS}?page=2 200 ${WITH_TOKEN}`, `${PULLS}?page=3 200 ${WITH_TOKEN}`],
-			],
-		]);
-	},
-);
+github.it("a list asks only for as many pages as its caller wants", [], function* ({ call, callsSent, listFirstPage }) {
+	yield* outcomes([
+		[
+			"one page",
+			() => listFirstPage(),
+			{
+				items: [
+					{ number: 1, title: "Pull request 1" },
+					{ number: 2, title: "Pull request 2" },
+				],
+				skipped: 0,
+				truncated: true,
+			},
+		],
+		["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`]],
+		["whole list", () => call("list"), [1, 2, 3, 4, 5]],
+		[
+			"requests",
+			() => callsSent().pipe(Effect.map((sent) => sent.slice(1))),
+			[`${PULLS} 304 ${WITH_TOKEN}`, `${PULLS}?page=2 200 ${WITH_TOKEN}`, `${PULLS}?page=3 200 ${WITH_TOKEN}`],
+		],
+	]);
+});
 
 github.it(
 	"an unchanged list read again still asks for every page, and follows a link that GitHub has moved",
@@ -179,59 +184,20 @@ github.it(
 	},
 );
 
-github.it("a pacing check hears of the budget before each page and can stop the list", [], function* ({ callsSent, listPaced, pacingChecks }) {
+github.it("an answer over the limit its caller gives fails, also when the stored answer is", [], function* ({ read, readWithin }) {
 	yield* outcomes([
-		["list", () => listPaced(3), "unavailable: enough for this hour"],
-		["checks", () => pacingChecks(), ["core", "core", "core"]],
-		["requests", () => callsSent(), [`${PULLS} 200 ${WITH_TOKEN}`, `${PULLS}?page=2 200 ${WITH_TOKEN}`]],
+		["over the limit", () => readWithin(8), "body over 8 bytes"],
+		["without a limit", () => read(), ONE],
+		["stored answer", () => readWithin(8), "body over 8 bytes"],
 	]);
 });
 
-github.it("every kind of call fails on an answer over its caller's limit, also when the stored answer is", [], function* ({ call, read, readTyped }) {
-	const over = "body over 8 bytes";
-	yield* outcomes([
-		["read", () => call("read", 8), over],
-		["list", () => call("list", 8), over],
-		["write", () => call("write", 8), over],
-		["GraphQL", () => call("graphql", 8), over],
-		["typed read", () => readTyped("issue", 8), over],
-		["typed list", () => readTyped("files", 8), over],
-		["read within the limit", () => read(), ONE],
-		["stored answer", () => call("read", 8), over],
-	]);
+const longTitle = "x".repeat(2 * 1024 * 1024);
+const longAnswer = answers("pull", "a title of 2 MiB", { body: { number: 1, title: longTitle } });
+
+github.it("a long answer arrives whole", [longAnswer], function* ({ read }) {
+	yield* outcomes([["read", () => read(), { number: 1, title: longTitle }]]);
 });
-
-const overOneMebibyte = answers("pull", "more than 1 MiB", { body: "x".repeat(1024 * 1024) });
-
-github.it("a call without a limit of its own stops at the application's limit, or at 1 MiB", [overOneMebibyte], function* ({ readAs }) {
-	yield* outcomes([
-		["no limit set", () => readAs("a script", script({})), "body over 1 MiB"],
-		["application limit", () => readAs("a script limited to 8 bytes", script({}, 8)), "body over 8 bytes"],
-	]);
-});
-
-enterprise.it(
-	"every kind of call to a GitHub Enterprise address keeps its path, and GraphQL goes to /api/graphql",
-	[],
-	function* ({ call, requests }) {
-		for (const kind of ["read", "list", "write", "graphql", "artifact"] as const) {
-			yield* call(kind);
-		}
-
-		const root = "/api/v3/repos/acme/widgets";
-		expect(yield* requests()).toStrictEqual([
-			"POST /api/v3/app/installations/7/access_tokens 201 with the App's JWT",
-			`GET ${root}/pulls/1 200 ${WITH_TOKEN}`,
-			`GET ${root}/pulls 200 ${WITH_TOKEN}`,
-			`GET ${root}/pulls?page=2 200 ${WITH_TOKEN}`,
-			`GET ${root}/pulls?page=3 200 ${WITH_TOKEN}`,
-			`POST ${root}/issues 201 ${WITH_TOKEN}`,
-			`POST /api/graphql 200 ${WITH_TOKEN}`,
-			`GET ${root}/actions/artifacts/7/zip 302 ${WITH_TOKEN}`,
-			"GET /storage/archive.zip?signature=signed 200 with no credential",
-		]);
-	},
-);
 
 const hidden = [{ message: "bob is hidden" }];
 const partialAnswers = answers(

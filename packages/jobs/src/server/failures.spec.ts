@@ -73,13 +73,17 @@ const Orders = defineQueue({
 	schema: Numbered,
 	worker: { localConcurrency: 2 },
 });
-const orders: Readonly<Record<number, Attempt>> = { 3: { waitsFor: "warehouse" }, 4: "succeeds" };
+const orders: Readonly<Record<number, readonly Attempt[]>> = {
+	1: [{ failsWith: new PermanentFailure({ reason: "No such article" }) }],
+	3: [{ waitsFor: "warehouse" }],
+	4: ["succeeds"],
+};
 
 database.it(
 	"retrying a failed job or one waiting to retry runs it again at once under its id, and leaves a running, completed or unknown job alone",
 	[
-		running("app", [workerBy(Orders, ({ id }, attempt) => orders[id] ?? (attempt === 0 ? { fails: "Try again" } : "succeeds"))]),
-		enqueuedUntil(Orders, { id: 1 }, { as: "failed order", retryLimit: 0 }, "failed"),
+		running("app", [workerBy(Orders, ({ id }, attempt) => orders[id]?.[attempt] ?? (attempt === 0 ? { fails: "Try again" } : "succeeds"))]),
+		enqueuedUntil(Orders, { id: 1 }, { as: "failed order" }, "failed"),
 		enqueued(Orders, { id: 2 }, { as: "waiting order" }),
 		reached("waiting order", "retry"),
 		enqueuedUntil(Orders, { id: 4 }, { as: "completed order" }, "completed"),

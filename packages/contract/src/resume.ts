@@ -2,7 +2,7 @@ import { Context } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
-type ResumeEvent = "online" | "visibilitychange" | "pageshow";
+type ResumeEvent = "online" | "visibilitychange";
 
 export interface ResumeWindow {
 	readonly addEventListener: (type: ResumeEvent, listener: () => void) => void;
@@ -46,7 +46,7 @@ function windowSource(target: ResumeWindow): ResumeSource {
 	if (existing !== undefined) {
 		return existing;
 	}
-	const made = combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online"), whileVisible(target, "pageshow")]);
+	const made = combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online")]);
 	windowSources.set(target, made);
 	return made;
 }

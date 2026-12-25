@@ -34,7 +34,7 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 - **Who may do what** is in `src/roles`, one file for each role.
 - **How people sign in** is in [`src/server/AppAuth.ts`](src/server/AppAuth.ts). The Google button shows once the web server has [its two settings](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md). Some other changes there need [a migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), and a story fails until it exists.
 
-To remove the notes, delete `src/modules/notes` and the `@tanstack/react-table` lines in `package.json` and `pnpm-workspace.yaml`. Then run `pnpm install` and `pnpm ready`.
+To remove the notes, delete `src/modules/notes` and the `@tanstack/react-table` lines in `package.json` and `pnpm-workspace.yaml`, and `src/ReadStatistics.ts` with its two mentions in `src/roles`. Then run `pnpm install` and `pnpm ready`.
 
 ## Administer it
 

@@ -5,7 +5,8 @@ import { repository } from "#repositoryPaths.ts";
 import { PullRequest } from "#repositorySchemas.ts";
 
 export function getPullRequest(state: GitHubState) {
-	return Effect.fn("GitHub.getPullRequest")(function* (owner: string, repo: string, number: number, byteLimit?: number) {
-		return yield* Effect.flatMap(read(state)(`${repository(owner, repo)}/pulls/${number}`, byteLimit), (page) => page.decode(PullRequest));
+	return Effect.fn("GitHub.getPullRequest")(function* (owner: string, repo: string, number: number) {
+		const response = yield* read(state)(`${repository(owner, repo)}/pulls/${number}`);
+		return yield* response.decode(PullRequest);
 	});
 }

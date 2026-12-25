@@ -139,6 +139,18 @@ phoneParts.it(
 );
 
 phoneParts.it(
+	"on an iPhone in Germany, an app sold only there offers its update and opens its page",
+	[installed("iOS", { ...NEWER, country: "DE" })],
+	function* ({ click, offer, storePage }) {
+		expect(yield* offer()).toStrictEqual(IN_STORE);
+
+		yield* click("Open the store");
+
+		expect(yield* storePage()).toBe("https://apps.apple.com/app/id1234567890");
+	},
+);
+
+phoneParts.it(
 	"a store that does not answer for ten seconds says so after a tap, and is asked again when the person comes back",
 	[installed("Android", NEWER)],
 	function* ({ click, offer, personAccepts, problem, resumes, storeHoldsNextAnswer, tenSecondsPass }) {

@@ -900,6 +900,10 @@
 		},
 		{
 			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"path": "./node_modules/@shivaedev/quality/biome/plugins/ambient-state.grit"
+		},
+		{
+			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/browser-io.grit"
 		},
 		{

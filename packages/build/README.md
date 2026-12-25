@@ -267,7 +267,7 @@ It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It
 
 ### Every other address
 
-A link to any other page of your app, such as a note, says only what `index.html` says: the app's name and its description, with the picture of the page at `/` or one drawn from these words. This needs no `src/client/prerender.ts`. A page behind a sign-in never gets words of its own, because everybody with the link sees the preview.
+A link to any other page of your app, such as a note, says only what `index.html` says: the app's name and its description, with the picture of the page at `/` or one drawn from these words. This needs no `src/client/prerender.ts`. A page that everybody may open, such as an event, gets words from its data with [`linkPreview`](https://github.com/ShivaeDev/platform/tree/main/packages/server#what-a-link-to-a-page-shows). A page behind a sign-in never gets words of its own, because everybody with the link sees the preview.
 
 ### The preview of an invitation
 

@@ -1,6 +1,6 @@
 import { Context, Effect } from "effect";
 
-// The route and retention read it. The component takes its schema as an option, because a migration builds no services.
+// The route reads it. The component takes its schema as an option, because a migration builds no services.
 export const WebhookReceiptsSchema = Context.Reference<string | undefined>("@shivaedev/webhooks/WebhookReceiptsSchema", {
 	defaultValue: () => undefined,
 });

@@ -68,6 +68,14 @@ notesApp.it(
 	},
 );
 
+notesApp.it("alice sees which account she signs in with, and a visitor sees none", [signedIn("alice")], function* ({ callsTogether }) {
+	const accounts = [{ tag: "signInAccounts.mine" }];
+	yield* outcomes([
+		["alice's accounts", () => callsTogether(accounts, "alice"), { body: expect.stringContaining("alice signs in with github alice-1") }],
+		["a visitor's accounts", () => callsTogether(accounts, "nobody"), { body: expect.stringContaining('"_tag":"Unauthorized"') }],
+	]);
+});
+
 notesApp.it("a visit whose message names bob's account is still alice's own", [signedIn("alice", "bob")], function* ({ claims }) {
 	expect(yield* claims("alice", "bob", "visit")).toBe("alice visits alice as alice");
 });

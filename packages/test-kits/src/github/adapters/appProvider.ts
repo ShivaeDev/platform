@@ -16,7 +16,7 @@ function refusal(status: number, message: string) {
 	return { body: { "documentation_url": DOCUMENTATION, message, status: String(status) }, status };
 }
 
-export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, prefix: string) {
+export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>) {
 	const clock = yield* Clock.Clock;
 	let lifetime = Duration.toMillis("1 hour");
 	const suspended = new Set<number>();
@@ -79,7 +79,7 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		token: {
 			guard: access.appRequest,
 			method: "POST",
-			path: `${prefix}/app/installations/:installationId/access_tokens`,
+			path: "/app/installations/:installationId/access_tokens",
 			reply: exchange,
 		},
 	};

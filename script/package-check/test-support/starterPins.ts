@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { ConfigProvider, Effect, FileSystem, Logger } from "effect";
+import { ConfigProvider, Effect, FileSystem } from "effect";
 import { FetchHttpClient } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -68,21 +68,21 @@ export const starterPins = storyKit({
 	name: "starter pins",
 	stages: ["release"],
 	verbs: (engine, story) => ({
-		choosesSources: Effect.fn("StarterPins.choosesSources")(function* () {
+		takesFromWorkspace: Effect.fn("StarterPins.takesFromWorkspace")(function* () {
 			story.tell("the packed starter job chooses where each package that the starter pins comes from");
 			const { createApp, packages, registry, root } = engine;
-			const lines: string[] = [];
-			const failure = yield* pinnedTarballs(
+			return yield* pinnedTarballs(
 				root,
 				[...packages, { directory: join(root, "packages/create-app"), manifest: { name: CREATE_APP, version: createApp }, tarball: "" }],
 				Object.fromEntries([...BUILT, ...PUBLISHED].filter(({ name }) => name !== CREATE_APP).map(({ name }) => [name, "1.0.0"])),
 			).pipe(
 				Effect.provide(FetchHttpClient.layer),
 				Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "npm_config_registry": registry.url }))),
-				Effect.provide(Logger.layer([Logger.make(({ message }) => lines.push(...[message].flat().map(String)))])),
-				Effect.match({ onFailure: (error) => [error.message], onSuccess: () => [] }),
+				Effect.match({
+					onFailure: (error) => error.message,
+					onSuccess: (tarballs) => Object.keys(tarballs).map((name) => name.replace("@fixture/", "")),
+				}),
 			);
-			return [...lines, ...failure];
 		}),
 	}),
 });

@@ -13,6 +13,7 @@ import type { StoreState } from "#native/StoreState.ts";
 export interface FakeStoreOptions {
 	readonly app: NativeApp;
 	readonly broken?: BrokenPlugin | undefined;
+	readonly country?: string;
 	readonly inApp?: boolean;
 	readonly installedFrom?: "elsewhere" | "store";
 	readonly newerVersion?: boolean;
@@ -27,10 +28,11 @@ class StoreEvents extends WebPlugin {
 }
 
 // Google Play or the App Store as @capawesome/capacitor-app-update shows it. Give it to installedPhone as one of its parts.
-export function fakeStore({ app, broken, inApp = true, installedFrom = "store", newerVersion = false }: FakeStoreOptions) {
+export function fakeStore({ app, broken, country = "US", inApp = true, installedFrom = "store", newerVersion = false }: FakeStoreOptions) {
 	const events = new StoreEvents();
 	const store: StoreState = {
 		asked: false,
+		country,
 		dialog: undefined,
 		full: false,
 		holdsNext: false,
@@ -68,7 +70,8 @@ export function fakeStore({ app, broken, inApp = true, installedFrom = "store", 
 		});
 	}
 	function lookup(url: string, responseType: string | undefined) {
-		const results = url === `https://itunes.apple.com/lookup?bundleId=${app.id}` ? [{ bundleId: app.id, trackId: APP_STORE_ID }] : [];
+		const found = url === `https://itunes.apple.com/lookup?bundleId=${app.id}&country=${country}`;
+		const results = found ? [{ bundleId: app.id, trackId: APP_STORE_ID }] : [];
 		const answer = { resultCount: results.length, results };
 		// Apple labels its answer as JavaScript, which Capacitor reads as text unless the call asks for JSON.
 		return { data: responseType === "json" ? answer : JSON.stringify(answer), headers: {}, status: 200, url };

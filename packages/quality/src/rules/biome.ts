@@ -71,7 +71,7 @@ const bridge = defineRule({
 		name: "scanner half",
 	},
 	description:
-		"Biome's lint, format and assist findings under the shared preset. The rules that need Biome's project scanner (its project and types domains) run as the scanner half, in CI and with `quality lint --full`; that half also runs the ambient-runtime and browser-io plugins over adapters/ without their folder exemption, as evidence for effect/adapter-bridges. `quality fix` applies Biome's lint fixes, unsafe ones included, its assist actions and formatting.",
+		"Biome's lint, format and assist findings under the shared preset. The rules that need Biome's project scanner (its project and types domains) run as the scanner half, in CI and with `quality lint --full`; that half also runs the ambient-runtime, ambient-state and browser-io plugins over adapters/ without their folder exemption, as evidence for effect/adapter-bridges. `quality fix` applies Biome's lint fixes, unsafe ones included, its assist actions and formatting.",
 	id: "biome",
 	needs: "child-process",
 	registrable: false,

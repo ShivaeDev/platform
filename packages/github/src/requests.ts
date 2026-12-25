@@ -10,14 +10,14 @@ import type { GitHubState } from "#initializeGitHub.ts";
 import { isUnchanged } from "#status.ts";
 import { transportFailure, unanswered } from "#transportFailure.ts";
 
+// Far above what GitHub sends: a page of a hundred long issues, a wide comparison and the tree of a large repository all fit.
+const ANSWER_LIMIT = 32 * 1024 * 1024;
+
 export function requests({ cache, rates }: GitHubState) {
-	return Effect.fn("GitHub.request")(function* (input: HttpClientRequest.HttpClientRequest, limit: number) {
+	return Effect.fn("GitHub.request")(function* (input: HttpClientRequest.HttpClientRequest, limit = ANSWER_LIMIT) {
 		const key = JSON.stringify([input.url, input.urlParams, input.headers.accept]);
 		const cached = input.method === "GET" ? cache.get(key) : undefined;
-		let request = HttpClientRequest.removeHeader(input, "if-none-match");
-		if (cached?.etag !== undefined) {
-			request = HttpClientRequest.setHeader(request, "If-None-Match", cached.etag);
-		}
+		const request = cached?.etag === undefined ? input : HttpClientRequest.setHeader(input, "If-None-Match", cached.etag);
 		const response = yield* authenticatedRequest(rates)(request, cached === undefined ? undefined : "revalidate");
 		if (isUnchanged(response) && cached !== undefined) {
 			if (cached.bytes.byteLength > limit) {
@@ -37,7 +37,6 @@ export function requests({ cache, rates }: GitHubState) {
 		);
 		const entry: CachedResponse = {
 			bytes: new Uint8Array(bytes).buffer,
-			decoded: new Map(),
 			etag: response.headers.etag,
 			headers: response.headers,
 			status: response.status,

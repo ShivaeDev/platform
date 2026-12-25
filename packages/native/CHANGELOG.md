@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 - 2026-12-25
+
+### Fixed
+
+- On an iPhone, the `storeUpdates` part offers a newer version of an app that is not sold in the United States. It asks the App Store of the country in the phone's language setting.
+
+### Breaking
+
+- `NoticeHost` offers what the `storeUpdates` part finds in the store, in the notice for a new version. An app with `updates` as well no longer offers the same store build twice. `storeUpdate` and `updateFromStore` from `client/storeUpdate.ts` are gone: delete the component that showed them.
+
 ## 0.18.8 - 2026-12-25
 
 ### Changed

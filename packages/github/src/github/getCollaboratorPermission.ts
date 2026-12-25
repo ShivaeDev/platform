@@ -5,10 +5,8 @@ import { repository } from "#repositoryPaths.ts";
 import { CollaboratorPermission } from "#repositorySchemas.ts";
 
 export function getCollaboratorPermission(state: GitHubState) {
-	return Effect.fn("GitHub.getCollaboratorPermission")(function* (owner: string, repo: string, username: string, byteLimit?: number) {
-		return yield* Effect.flatMap(
-			read(state)(`${repository(owner, repo)}/collaborators/${encodeURIComponent(username)}/permission`, byteLimit),
-			(page) => page.decode(CollaboratorPermission),
-		);
+	return Effect.fn("GitHub.getCollaboratorPermission")(function* (owner: string, repo: string, username: string) {
+		const response = yield* read(state)(`${repository(owner, repo)}/collaborators/${encodeURIComponent(username)}/permission`);
+		return yield* response.decode(CollaboratorPermission);
 	});
 }

@@ -5,6 +5,7 @@ import { transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { decodeJob } from "#server/decodeJobs.ts";
 import type { QueueDefinition } from "#server/definition.ts";
+import type { EnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBossError, PgBossPayloadError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
 import type { Job } from "#server/job.ts";
@@ -18,7 +19,7 @@ import type { Registration } from "#test/workers.ts";
 
 type Tell = (line: string) => void;
 
-export interface Enqueue extends Omit<SendOptions, "id"> {
+export interface Enqueue extends Pick<EnqueueOptions, "startAfter"> {
 	readonly as: string;
 	readonly underSpan?: string;
 }
@@ -114,7 +115,7 @@ export function testingOf(engine: DatabaseEngine, name: string): PgBossTesting {
 
 export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 	return {
-		adminSends: (queue: string, data: object | null, { as, ...options }: Enqueue) => {
+		adminSends: (queue: string, data: object | null, { as, ...options }: SendOptions & Pick<Enqueue, "as">) => {
 			tell(`another producer sends ${as} to ${queue} through pg-boss directly`);
 			return Effect.gen(function* () {
 				const client = yield* admin(engine);

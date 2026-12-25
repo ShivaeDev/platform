@@ -114,7 +114,7 @@ With `"worker"`, the web server only adds jobs, and the worker does them. With `
 | `schema`         | The PostgreSQL schema of the tables, `pgboss` without it. Change it later and the waiting jobs stay in the old one. |
 | `maxConnections` | The most connections each process opens for its jobs, beside those of `database.maxConnections`.                    |
 
-`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. If strangers may [try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), those who came a day ago are erased every hour. When your sign-in has roles, the host also serves the admin area's Errors, Jobs, Sessions and Users pages. Leave `auth` out if your app has no Better Auth.
+`auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). With it, the sessions that have expired are deleted every day at midnight UTC, and the [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) shows this as **Sweep expired auth sessions**. If strangers may [try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), those who came a day ago are erased every hour. When your sign-in has roles, the host also serves the [ready pages of the admin area](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme). Leave `auth` out if your app has no Better Auth.
 
 `auth` is a plain value, so a secret from the settings goes in where you mount the sign-in:
 
@@ -221,6 +221,29 @@ export const download = HttpRouter.add(
 Somebody who is not signed in gets 401, and somebody without the permission, or a page of another site, gets 403. `ordersAsCsv` is your handler. It finds the caller in `SessionUser`. Leave out `requirePermission` if everybody who is signed in may have the file.
 
 Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and read a body yourself with [`readBoundedBody`](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body).
+
+### What a link to a page shows
+
+Somebody pastes the link to an event into a chat. The chat shows your app's name, because it does not run your app and so never reads the event. `linkPreview` gives such a page a name and a description of its own, beside your app's picture:
+
+```ts
+import { Effect, Schema } from "effect";
+import { HttpRouter } from "effect/http";
+import { linkPreview } from "@shivaedev/server/linkPreview.ts";
+
+export const eventPreview = linkPreview(
+	"/events/:id",
+	Effect.gen(function* () {
+		const { id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: Schema.FiniteFromString }));
+		const event = yield* publishedEvent(id);
+		return { title: event.title, description: event.place };
+	}),
+);
+```
+
+`publishedEvent` is your function. Return `eventPreview` among the `routes`. People still get the app at this address, and what is not there or fails shows the app's own preview. Give the address a first part of its own, such as `/events/`, because `/:club` would also answer for `/about`, the icons and `/service-worker.js`.
+
+**Everybody with the link sees the preview, signed in or not,** so give one only to a page that everybody may open. If some events at the address are only for members, fail with `NotFound` for those. It stays quiet, while `Forbidden` is logged as an error at each opening. `pnpm dev` does not show it: run `pnpm build`, then `pnpm start`.
 
 ## Limit what people send
 

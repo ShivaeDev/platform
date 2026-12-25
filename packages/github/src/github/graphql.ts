@@ -1,18 +1,26 @@
 import { Effect, Schema } from "effect";
-import { GitHubConfig } from "#GitHubConfig.ts";
+import { GitHubGraphqlError } from "#errors.ts";
 import { write } from "#github/write.ts";
-import { decodeGraphqlData, type GraphqlOptions } from "#graphqlRequests.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
+
+const Envelope = Schema.Struct({
+	data: Schema.optionalKey(Schema.Unknown),
+	errors: Schema.optionalKey(Schema.Array(Schema.Struct({ message: Schema.String }))),
+});
+
+const decodeData = Effect.fnUntraced(function* <TSchema extends Schema.Constraint>(envelope: typeof Envelope.Type, schema: TSchema) {
+	const errors = envelope.errors ?? [];
+	if (errors.length > 0 && (envelope.data === undefined || envelope.data === null)) {
+		return yield* new GitHubGraphqlError({ errors });
+	}
+	const data = yield* Schema.decodeUnknownEffect(schema)(envelope.data);
+	return { data, errors };
+});
+
 export function graphql(state: GitHubState) {
-	return Effect.fn("GitHub.graphql")(function* (query: string, variables: unknown, options?: GraphqlOptions) {
-		const { apiUrl } = yield* GitHubConfig;
-		const url = new URL(options?.apiUrl ?? apiUrl);
-		url.pathname = url.pathname.replace(/\/api\/v3\/?$/u, "/api/graphql");
-		if (!url.pathname.endsWith("/api/graphql")) {
-			url.pathname = `${url.pathname.replace(/\/$/u, "")}/graphql`;
-		}
-		const response = yield* write(state)("POST", url.href, { query, variables }, options?.responseByteLimit);
-		const body = yield* response.decode(Schema.Unknown);
-		return { body, decode: <TSchema extends Schema.Constraint>(schema: TSchema) => decodeGraphqlData(body, schema) };
+	return Effect.fn("GitHub.graphql")(function* (query: string, variables: unknown) {
+		const response = yield* write(state)("POST", "/graphql", { query, variables });
+		const envelope = yield* response.decode(Envelope);
+		return { decode: <TSchema extends Schema.Constraint>(schema: TSchema) => decodeData(envelope, schema) };
 	});
 }

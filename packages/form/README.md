@@ -1,40 +1,13 @@
 # @shivaedev/form
 
-Keep input values, decoded submissions and fresh server data in one form. Define fields with Effect Schema, submit domain values, and preserve local edits when a refresh or save finishes.
+A form for React that knows what an input holds, what your service gets, and what the server has now. When fresh data arrives while a person is typing, their edits stay and the rest follows.
 
-## Why you want this
+**In an app with [`@shivaedev/react`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record), start there.** Its `useEditor` and `useCreate` make the form for a record, give it the server's values and save it. This page describes the form that they return, and how to make one yourself.
 
-An input gives you a string; your service needs a number. Meanwhile, fresh server data can arrive beside an unsaved edit. Repeating those conversions and merge rules in components makes every form another state machine. Here, the schema owns the conversion and the form owns the editing session:
-
-```ts
-const order = form(Schema.Struct({ name: Schema.String, quantity: NumberFromInput }), {
-	initialValues: { name: "Paper", quantity: "300" },
-	onSubmit: Effect.succeed,
-});
-
-order.change("name", "Copy paper");
-order.receive({ name: "Paper", quantity: "350" });
-```
-
-The name stays `"Copy paper"`; the untouched quantity becomes `"350"`. Submitting gives the handler quantity `350`, a number. The same form can be used through native atoms or small React hooks, so the component does not need another draft model.
-
-## Using it
-
-A form is one **editing session** over a `Schema.Struct`. Its fields hold **encoded values**, what an input edits; its handler receives **decoded values**, what the schema makes of them. The **baseline** is the encoded value that an edit is compared with: it starts as `initialValues` and moves when the server sends values or a save succeeds. A field that equals its baseline follows the server, an edited field keeps its input, and discarding goes back to the baseline.
-
-Make one form per record and signed-in session. In an application with `@shivaedev/react`, [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md) make the form, feed it the server's values and reset it; the rest of this page describes the form they return.
-
-```sh
-pnpm add @shivaedev/form effect
-pnpm add @effect/atom-react react
-```
-
-The second line is for the React hooks; the form itself needs only `effect`. There is no root entry: import each name from the module that defines it. The package needs Node 24 or newer.
-
-### Declare the form
+## Declare the form
 
 ```ts
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { form } from "@shivaedev/form/form.ts";
 import { NumberFromInput } from "@shivaedev/form/numberFromInput.ts";
 
@@ -43,15 +16,15 @@ const Order = Schema.Struct({ name: Schema.NonEmptyString, quantity: NumberFromI
 const newOrder = () =>
 	form(Order, {
 		initialValues: { name: "Paper", quantity: "300" },
-		onSubmit: (values) => Effect.succeed(values),
+		onSubmit: (values) => saveOrder(values),
 	});
 ```
 
-`NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
+The Schema says how an input's text becomes a value: she types `300`, and `saveOrder`, an Effect of your own, gets the number. `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
-### Show it
+## Show it
 
 ```tsx
 import { useAtomValue } from "@effect/atom-react";
@@ -96,7 +69,9 @@ A field holds any value, not only text. A choice that she has to save, such as a
 
 The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 
-### Save it
+## Save it
+
+A field that she has not touched shows what the server has. The value that an edit is compared with is the **baseline**: first `initialValues`, then what the server sent or a save stored.
 
 `onSubmit` receives the decoded values, the `submitter` that [refuses a field](#refuse-a-value), and the encoded values as they were when she saved. Input that the schema refuses fails with `Invalid` before the handler runs. `submit.result` holds the native result, and the application words every failure that no field shows.
 
@@ -120,7 +95,7 @@ order.origins.value; // { name: "Paper" }, and the server has "Card"
 
 The `order.validate` atom shows every message and decodes the form without saving, for a preview or the next step of a wizard. It succeeds with the `encoded` and `decoded` values.
 
-### Refuse a value
+## Refuse a value
 
 A save whose answer is about one field puts it there with `submitter.fail`, which takes a field's name or a path:
 
@@ -134,11 +109,11 @@ const invitation = form(Invitation, {
 
 `Invitation` and `sendInvitation` are the application's schema and save. Every other failure stays the save's own. The message goes when she changes that value. `useEditor` and `useCreate` do this for a declared field rejection without any code.
 
-### Rows
+## Rows
 
 A path names a row by its index in the submitted values. The rejection then follows its row by the row's `id`, a string or number that no other row of the field has: it moves with the row, also when it arrives after the move, and goes when that value changes or the row is removed. A row without an `id` keeps its rejection at its place for as long as the same value stands there, and rows that share an `id` lose it with the next change to any row of the field. This holds for the rows of a top-level array; rows inside a row go by their place.
 
-### What survives a reload
+## What survives a reload
 
 A form of react's [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record) keeps what a signed-in person typed in the browser. A form that you make with `form` keeps nothing.
 
@@ -148,7 +123,7 @@ Signing out removes all her drafts, also those of an earlier page load. So does 
 
 A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a file or a text that does not fit into 256 KiB; the other fields come back.
 
-### Secret inputs
+## Secret inputs
 
 ```tsx
 import { Effect, Redacted, Schema } from "effect";
@@ -165,3 +140,13 @@ function Password() {
 ```
 
 The form and the handler hold a `Redacted` value; only `useField` and `useFieldAt` give the input its plain text. This works for a field that is itself `Schema.Redacted`, also an optional or nested one. A refused password says `Expected a valid value` in place of the schema's own message, which could repeat it. After a reload the field starts again from `initialValues`.
+
+## Install
+
+An application on `@shivaedev/platform` already has it. Another one adds it with:
+
+```sh
+pnpm add @shivaedev/form effect @effect/atom-react react
+```
+
+Without React, `effect` alone is enough.

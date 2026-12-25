@@ -7,7 +7,7 @@ import { appResume, ResumeSource } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
 
-export const waysBack = ["visibilitychange", "online", "pageshow", "the phone's app"] as const;
+export const waysBack = ["visibilitychange", "online", "the phone's app"] as const;
 export type WayBack = (typeof waysBack)[number] | "still hidden";
 
 // The computer or phone of one person. Its app lives on the story's clock, where each new try waits exactly as long as the last one doubled.

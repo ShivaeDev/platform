@@ -1,5 +1,5 @@
 import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import type { PullRequestComment } from "#stickyCommentSchemas.ts";
+import type { PullRequestComment } from "#PullRequestComment.ts";
 import type { Resource } from "#test/budgets.ts";
 import type { Caller } from "#test/callers.ts";
 import { credentials } from "#test/fakeGitHub.ts";

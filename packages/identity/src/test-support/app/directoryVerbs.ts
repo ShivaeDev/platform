@@ -14,7 +14,7 @@ import type { Callers } from "#test/app/callers.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import type { Host } from "#test/app/host.ts";
 import { recordPublished } from "#test/recordPublished.ts";
-import { roleKeys, userKeys } from "#users.ts";
+import { roleKeys, type UserCursor, userKeys } from "#users.ts";
 
 const NOBODY = "00000000-0000-4000-8000-000000000000";
 
@@ -91,7 +91,7 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 		pagesThroughPeople: Effect.fnUntraced(function* (limit: number) {
 			tell(`someone pages through the people list by ${limit}`);
 			const pages: (readonly string[])[] = [];
-			let cursor: string | undefined;
+			let cursor: typeof UserCursor.Type | undefined;
 			do {
 				const { next, users } = yield* directory.list(cursor === undefined ? { limit } : { cursor, limit });
 				pages.push(users.map(({ name }) => name));

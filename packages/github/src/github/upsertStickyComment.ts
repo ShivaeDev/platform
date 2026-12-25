@@ -2,13 +2,20 @@ import { Effect, Option, Schema, Stream } from "effect";
 import { list } from "#github/list.ts";
 import { write } from "#github/write.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
+import { PullRequestComment } from "#PullRequestComment.ts";
 import { repository } from "#repositoryPaths.ts";
-import { PullRequestComment, StickyComment } from "#stickyCommentSchemas.ts";
 
-const CommentBody = Schema.Struct({ body: Schema.String });
+export interface StickyComment {
+	readonly appId: number;
+	readonly body: string;
+	readonly marker: string;
+	readonly number: number;
+	readonly owner: string;
+	readonly repo: string;
+}
+
 export function upsertStickyComment(state: GitHubState) {
-	return Effect.fn("GitHub.upsertStickyComment")(function* (input: typeof StickyComment.Type) {
-		const { owner, repo, number, marker, body, appId } = yield* Schema.decodeUnknownEffect(StickyComment)(input);
+	return Effect.fn("GitHub.upsertStickyComment")(function* ({ appId, body, marker, number, owner, repo }: StickyComment) {
 		const hiddenMarker = `<!-- ${marker} -->`;
 		const root = `${repository(owner, repo)}/issues`;
 		const pages = yield* list(state)(`${root}/${number}/comments`);
@@ -20,7 +27,7 @@ export function upsertStickyComment(state: GitHubState) {
 			),
 			Stream.runHead,
 		);
-		const payload = yield* Schema.encodeEffect(CommentBody)({ body: `${hiddenMarker}\n${body}` });
+		const payload = { body: `${hiddenMarker}\n${body}` };
 		const response = yield* Option.isSome(existing)
 			? write(state)("PATCH", `${root}/comments/${existing.value.id}`, payload)
 			: write(state)("POST", `${root}/${number}/comments`, payload);

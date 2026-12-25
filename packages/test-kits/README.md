@@ -1,10 +1,6 @@
 # @shivaedev/test-kits
 
-Stories need an inbox, a signed-in person, a phone or a Discord server before they can begin. This package brings those outside parts as fakes that behave like the real thing, so the application under test keeps its real code.
-
-## Why you want this
-
-A story about notes should not begin with a sign-in form. One call in the kit gives it a person whose session the real host accepts:
+What stories need around the app before they can begin: an inbox, a signed-in person, a phone, a Discord server. One call gives a story about notes a person whose session the real host accepts, without a sign-in form:
 
 ```ts
 const alice = yield* host.signedIn("alice", { role: "owner" });

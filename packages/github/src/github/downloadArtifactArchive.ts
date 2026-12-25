@@ -1,10 +1,11 @@
 import { Effect } from "effect";
-import { HttpClient, type HttpClientError, HttpClientRequest } from "effect/http";
+import { HttpClient, type HttpClientError } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { readBoundedBody } from "@shivaedev/http/body.ts";
 import type { RemoteStatusError } from "@shivaedev/http/errors.ts";
 import { filterStatus } from "@shivaedev/http/filterStatus.ts";
 import type { ArtifactArchiveOptions } from "#ArtifactArchiveOptions.ts";
+import { apiRequest } from "#apiRequest.ts";
 import { extractArtifactArchive } from "#artifactExtraction.ts";
 import { authenticatedRequest } from "#authenticatedRequest.ts";
 import { GitHubArtifactError, GitHubArtifactTooLarge } from "#errors.ts";
@@ -12,7 +13,6 @@ import { GitHubConfig } from "#GitHubConfig.ts";
 import type { GitHubState } from "#initializeGitHub.ts";
 import { manualRedirects } from "#manualRedirects.ts";
 import { repository } from "#repositoryPaths.ts";
-import { resolveApiUrl } from "#resolveApiUrl.ts";
 import { transportFailure } from "#transportFailure.ts";
 
 function downloadFailure(path: string, cause: HttpClientError.HttpClientError | RemoteStatusError) {
@@ -25,7 +25,7 @@ export function downloadArtifactArchive({ rates }: GitHubState) {
 		const download = filterStatus(HttpClient.withScope(yield* HttpClient.HttpClient));
 		const send = authenticatedRequest(rates);
 		const path = `${repository(options.owner, options.repo)}/actions/artifacts/${options.artifactId}/zip`;
-		const redirect = yield* send(HttpClientRequest.get(resolveApiUrl(apiUrl, path), { accept: "application/vnd.github+json" }), "manual").pipe(
+		const redirect = yield* send(apiRequest("GET", apiUrl, path), "manual").pipe(
 			Effect.catchTag("RemoteGone", (error) => Effect.fail(new GitHubArtifactError({ stage: "redirect", status: error.status }, { cause: error }))),
 			Effect.catchTag("RemoteNotFound", (error) =>
 				Effect.fail(new GitHubArtifactError({ stage: "redirect", status: error.status }, { cause: error })),

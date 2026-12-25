@@ -25,6 +25,4 @@ export class GitHubArtifactTooManyEntries extends Schema.TaggedError<GitHubArtif
 	limit: Schema.Number,
 }) {}
 
-export class GitHubArtifactExtractionError extends Schema.TaggedError<GitHubArtifactExtractionError>()("GitHubArtifactExtractionError", {
-	reason: Schema.Literals(["reader-unavailable", "invalid-archive"]),
-}) {}
+export class GitHubArtifactExtractionError extends Schema.TaggedError<GitHubArtifactExtractionError>()("GitHubArtifactExtractionError", {}) {}

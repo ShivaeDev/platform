@@ -56,7 +56,7 @@ function memberName(node: Node): string | undefined {
 	return name !== undefined && (isIdentifier(name) || isStringLiteral(name)) ? name.text : undefined;
 }
 
-// The ambient-runtime Biome plugin reports unsafe clock reads, and Context.makeUnsafe neither throws nor acts: it only builds a Context from a raw map.
+// The ambient-state Biome plugin reports unsafe clock reads, and Context.makeUnsafe neither throws nor acts: it only builds a Context from a raw map.
 function ownedElsewhere(key: string): boolean {
 	return key.endsWith("currentTimeMillisUnsafe") || key === "Context.makeUnsafe";
 }
@@ -130,7 +130,7 @@ export const unsafeCalls = defineRule({
 			unsafeFindings,
 		),
 	description:
-		"Core code does not call Effect's …Unsafe functions bare: they run synchronously outside an Effect, so they throw on bad input (DateTime.makeUnsafe) or perform their side effect at once (Queue.offerUnsafe). The rule reports calls of …Unsafe functions imported from effect or @effect/*, such functions passed as an argument, and …Unsafe member calls on a value such as reactivity.registerUnsafe(keys). A call inside an Effect.sync, Effect.try or Effect.suspend thunk, including a callback written inside it, is accepted, as is the body of an object-literal or class member named …Unsafe, which implements an unsafe member of an interface; a function or variable named …Unsafe gets no such exemption. A repository's own …Unsafe function or module export is not reported. The finding names the safe counterpart where Effect ships one: DateTime.make and Duration.fromInput return an Option, the Duration constructors build a fixed value, Queue.offer is an Effect and Stream.callback turns a callback into a stream. Tests, tool configs, adapters/ and test-support/ are not checked. currentTimeMillisUnsafe stays with the ambient-runtime Biome plugin, and Context.makeUnsafe, which neither throws nor acts but only builds a Context from a raw map, is not reported; no-double-cast reports a Context retagged through mapUnsafe.",
+		"Core code does not call Effect's …Unsafe functions bare: they run synchronously outside an Effect, so they throw on bad input (DateTime.makeUnsafe) or perform their side effect at once (Queue.offerUnsafe). The rule reports calls of …Unsafe functions imported from effect or @effect/*, such functions passed as an argument, and …Unsafe member calls on a value such as reactivity.registerUnsafe(keys). A call inside an Effect.sync, Effect.try or Effect.suspend thunk, including a callback written inside it, is accepted, as is the body of an object-literal or class member named …Unsafe, which implements an unsafe member of an interface; a function or variable named …Unsafe gets no such exemption. A repository's own …Unsafe function or module export is not reported. The finding names the safe counterpart where Effect ships one: DateTime.make and Duration.fromInput return an Option, the Duration constructors build a fixed value, Queue.offer is an Effect and Stream.callback turns a callback into a stream. Tests, tool configs, adapters/ and test-support/ are not checked. currentTimeMillisUnsafe stays with the ambient-state Biome plugin, and Context.makeUnsafe, which neither throws nor acts but only builds a Context from a raw map, is not reported; no-double-cast reports a Context retagged through mapUnsafe.",
 	id: "effect/unsafe-calls",
 	registrable: false,
 });

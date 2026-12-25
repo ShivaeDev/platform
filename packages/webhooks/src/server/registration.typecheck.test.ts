@@ -25,7 +25,7 @@ const pure = webhookEvent(Payload, (payload) => [webhookJob(issueQueue, payload)
 webhookJob<typeof issueQueue.name, typeof issueQueue.schema>(issueQueue, { number: 42 });
 const metadata = webhookEvent(Payload, (payload, delivery) => {
 	expectTypeOf(delivery).toEqualTypeOf<WebhookDelivery>();
-	const options: EnqueueOptions = { id: delivery.id, retryLimit: 3, startAfter: 1 };
+	const options: EnqueueOptions = { id: delivery.id, startAfter: 1 };
 	return [webhookJob(issueQueue, payload, options)];
 });
 expectTypeOf<Effect.Services<ReturnType<typeof metadata.decode>>>().toEqualTypeOf<never>();
@@ -38,8 +38,6 @@ webhookJob(identified, { number: 42 }, { id: "override" });
 const conflicting: EnqueueOptions = { id: "override" };
 // @ts-expect-error Non-literal options cannot override a definition-owned id.
 webhookJob(identified, { number: 42 }, conflicting);
-// @ts-expect-error The queue definition owns its singleton key, as in jobs.enqueue.
-webhookJob(keyed, { number: 42 }, { singletonKey: "override" });
 // @ts-expect-error Enqueue options must not weaken the queue's payload type.
 webhookJob(issueQueue, { number: "42" }, { startAfter: 1 });
 const enqueued = enqueueWebhookJobs([webhookJob(issueQueue, { number: 42 })]);

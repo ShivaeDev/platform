@@ -5,8 +5,6 @@ pattern scheduler() {
 	r"(?:setTimeout|clearTimeout|setInterval|clearInterval|queueMicrotask|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback)"
 }
 
-pattern process_state() { r"(?:argv|cwd|exit|exitCode)" }
-
 predicate in_core() {
 	! $filename <: r"(?:^|.*[/\\])(?:adapters|test-support)[/\\].*|(?:^|.*[/\\])(?:cli|main|entry|.*-cli)\.[cm]?[jt]sx?$|.*\.(?:config|test|spec)\.[cm]?[jt]sx?$",
 	! $program <: contains or {
@@ -28,121 +26,73 @@ predicate in_core() {
 	}
 }
 
-// Biome tries the root on every node of the kinds it names, so each branch first names a kind of node and then a cheap test of its text. A code snippet at the root, or a text test that lets every Effect call through, costs seconds on every lint.
-or {
-	JsCallExpression(callee=$callee) as $match where {
-		$callee <: r"(?s)(?:(?:Date|Math|performance|console|Clock|Config|Random|crypto|globalThis|window)\b|Effect\s*\.\s*run).*|random(?:UUID|Bytes)|(?:set|clear)(?:Timeout|Interval)|queueMicrotask|(?:request|cancel)(?:AnimationFrame|IdleCallback)",
-		or {
-			and { $match <: `Date.now()`, $message = "Ambient time is banned. Read time through Effect's Clock service." },
-			and {
-				$match <: `Math.random()`,
-				$message = "Ambient randomness is banned. Use Effect's SecureRandom service from effect/crypto for secure values and Random for non-secure values."
+// Biome tries the root on every node of the kinds it names, and each further kind at the root makes every one of those nodes dearer. So this plugin starts from calls alone and then tests their text cheaply, and ambient-state holds the rest: a code snippet at the root, or a text test that lets every Effect call through, costs seconds on every lint.
+JsCallExpression(callee=$callee) as $match where {
+	$callee <: r"(?s)(?:(?:Date|Math|performance|console|Clock|Config|Random|crypto|globalThis|window)\b|Effect\s*\.\s*run).*|random(?:UUID|Bytes)|(?:set|clear)(?:Timeout|Interval)|queueMicrotask|(?:request|cancel)(?:AnimationFrame|IdleCallback)",
+	or {
+		and { $match <: `Date.now()`, $message = "Ambient time is banned. Read time through Effect's Clock service." },
+		and {
+			$match <: `Math.random()`,
+			$message = "Ambient randomness is banned. Use Effect's SecureRandom service from effect/crypto for secure values and Random for non-secure values."
+		},
+		and {
+			$match <: or {
+				`console.$method($...)`,
+				`console[$method]($...)`
 			},
-			and {
-				$match <: or {
-					`console.$method($...)`,
-					`console[$method]($...)`
-				},
-				$message = "console.* is banned. Log through Effect's logger."
-			},
-			and {
-				$match <: or {
-					or {
-						`Clock.$member.pipe($...)`,
-						`Config.$member($...).pipe($...)`,
-						`Random.$member.pipe($...)`
-					} where { $match <: contains `Effect.$runner` where { $runner <: r"run.*" } },
-					`Effect.$method($value, $...)` where {
-						$method <: r"run.*",
-						$value <: contains or {
-							`Clock.$member`,
-							`Config.$member`,
-							`Random.$member`
-						}
+			$message = "console.* is banned. Log through Effect's logger."
+		},
+		and {
+			$match <: or {
+				or {
+					`Clock.$member.pipe($...)`,
+					`Config.$member($...).pipe($...)`,
+					`Random.$member.pipe($...)`
+				} where { $match <: contains `Effect.$runner` where { $runner <: r"run.*" } },
+				`Effect.$method($value, $...)` where {
+					$method <: r"run.*",
+					$value <: contains or {
+						`Clock.$member`,
+						`Config.$member`,
+						`Random.$member`
 					}
-				},
-				$message = "Running Clock, Config or Random outside the current runtime is banned. Yield the computation in the caller's Effect so its services are preserved.",
-				in_core()
+				}
 			},
-			and {
-				$match <: or {
-					`crypto.randomUUID($...)`,
-					`globalThis.crypto.randomUUID($...)`,
-					`globalThis.crypto.randomBytes($...)`,
-					`crypto.getRandomValues($...)`,
-					`globalThis.crypto.getRandomValues($...)`,
-					`randomUUID($...)`,
-					`randomBytes($...)`,
-					`crypto.randomBytes($...)` where {
-						$program <: contains or {
-							`import * as crypto from "node:crypto"`,
-							`import * as crypto from "crypto"`,
-							`import crypto from "node:crypto"`,
-							`import crypto from "crypto"`
-						}
+			$message = "Running Clock, Config or Random outside the current runtime is banned. Yield the computation in the caller's Effect so its services are preserved.",
+			in_core()
+		},
+		and {
+			$match <: or {
+				`crypto.randomUUID($...)`,
+				`globalThis.crypto.randomUUID($...)`,
+				`globalThis.crypto.randomBytes($...)`,
+				`crypto.getRandomValues($...)`,
+				`globalThis.crypto.getRandomValues($...)`,
+				`randomUUID($...)`,
+				`randomBytes($...)`,
+				`crypto.randomBytes($...)` where {
+					$program <: contains or {
+						`import * as crypto from "node:crypto"`,
+						`import * as crypto from "crypto"`,
+						`import crypto from "node:crypto"`,
+						`import crypto from "crypto"`
 					}
-				},
-				$message = "Ambient cryptographic randomness is banned. Read secure values through Effect's SecureRandom service from effect/crypto.",
-				in_core()
+				}
 			},
-			and { $match <: `performance.now()`, $message = "Ambient performance time is banned. Read time through Effect's Clock service.", in_core() },
-			and {
-				$match <: or {
-					`globalThis.$name($...)`,
-					`window.$name($...)`,
-					`$name($...)`
-				},
-				$name <: scheduler(),
-				$message = "Ambient scheduling is banned. Use Effect's sleep, scheduling and fibers in the current runtime; bridge callback APIs in adapters/.",
-				in_core()
-			}
+			$message = "Ambient cryptographic randomness is banned. Read secure values through Effect's SecureRandom service from effect/crypto.",
+			in_core()
 		},
-		register_diagnostic(span=$match, message=$message)
-	},
-	JsNewExpression() as $match where {
-		$match <: `new Date()`,
-		register_diagnostic(span=$match, message="Ambient time is banned. Read time through Effect's Clock service.")
-	},
-	JsStaticMemberExpression(object=$object, member=$member) as $match where {
-		or {
-			and { $member <: r"env", $object <: `process`, $message = "process.env is banned. Read configuration through Effect's Config service." },
-			and {
-				$member <: r"env",
-				$object <: `globalThis.process`,
-				$message = "Global process.env is banned. Read configuration through Effect's Config service.",
-				in_core()
+		and { $match <: `performance.now()`, $message = "Ambient performance time is banned. Read time through Effect's Clock service.", in_core() },
+		and {
+			$match <: or {
+				`globalThis.$name($...)`,
+				`window.$name($...)`,
+				`$name($...)`
 			},
-			and {
-				$member <: r"currentTimeMillisUnsafe",
-				$message = "Unsafe clock reads are banned. Yield Clock.currentTimeMillis in the caller's Effect; bridge a synchronous callback in adapters/.",
-				in_core()
-			},
-			and {
-				$member <: process_state(),
-				$object <: or {
-					`process`,
-					`globalThis.process`
-				},
-				! $match <: within JsYieldExpression(argument=JsYieldArgument(expression=`process.exitCode`)),
-				$message = "Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.",
-				in_core()
-			}
-		},
-		register_diagnostic(span=$match, message=$message)
+			$name <: scheduler(),
+			$message = "Ambient scheduling is banned. Use Effect's sleep, scheduling and fibers in the current runtime; bridge callback APIs in adapters/.",
+			in_core()
+		}
 	},
-	JsComputedMemberExpression(object=$object, member=$member) as $match where {
-		$member <: JsStringLiteralExpression(),
-		$match <: `process["env"]`,
-		register_diagnostic(span=$match, message="process.env is banned. Read configuration through Effect's Config service.")
-	},
-	JsAssignmentExpression(left=$left) as $match where {
-		$left <: r"(?s)(?:globalThis\b.*)?process\b.*",
-		$match <: or {
-			`process.$member = $value`,
-			`globalThis.process.$member = $value`
-		},
-		$member <: process_state(),
-		in_core(),
-		register_diagnostic(span=$match, message="Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.")
-	}
+	register_diagnostic(span=$match, message=$message)
 }

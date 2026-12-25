@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0 - 2026-12-25
+
+### Breaking
+
+- `webhookJob` takes only `id` and `startAfter`, like `enqueue`.
+- The route deletes receipts older than 30 days itself, so `webhookReceiptRetention` and `server/receiptRetention.ts` are gone. Remove it from your jobs. An app that never had it no longer keeps every receipt forever.
+
 ## 0.17.14 - 2026-12-25
 
 ### Changed
