@@ -1,6 +1,5 @@
 import { Effect, Schema } from "effect";
 import { expect, it } from "vitest";
-import { collection } from "@shivaedev/changes/keys.ts";
 import { contract } from "#contract.ts";
 import { type CommandShape, command, query, type StreamShape, stream } from "#operation.ts";
 import { signedIn } from "#readPolicy.ts";
@@ -35,12 +34,6 @@ it.each<readonly [string, string, Operations, string]>([
 	["a query named $changes", "notes", { queries: [queryNamed("$changes")] }, RESERVED],
 	["a command named $changes", "notes", { commands: [commandNamed("$changes")] }, RESERVED],
 	["a stream named $changes", "notes", { streams: [streamNamed("$changes")] }, RESERVED],
-	[
-		"a member policy reading a collection",
-		"workspaces",
-		{ queries: [{ ...queryNamed("all"), readsCollections: [collection("workspaces", Schema.Int)] }] },
-		"Collection reads require a permission policy on query workspaces.all; use permissionReadPolicy instead of a member policy",
-	],
 ])("the server refuses %s in the words that repair it", (_case, name, operations, message) => {
 	expect(() => validated(name, operations)).toThrow(new Error(message));
 });

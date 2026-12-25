@@ -35,7 +35,6 @@ export interface QueryShape<E = unknown, R = unknown> extends OperationShape {
 	// A browser's contract declares no policy; a host refuses to serve a query without one.
 	readonly readPolicy?: Bivariant<QueryReadPolicy<unknown, E, R>>;
 	reads: Bivariant<(payload: unknown, viewer: Option.Option<Viewer>) => readonly Key[]>;
-	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
 	// Set when the query declares no keys, so its live subscription listens on what its repository reads infer.
 	readonly undeclaredReads?: true;
 }
@@ -64,7 +63,6 @@ export interface Query<TName extends string, TPayload extends Schema.Top, TSucce
 	readonly kind: "query";
 	readonly readPolicy: QueryReadPolicy<TPayload["Type"], RejectedBy<TSpecs>, R>;
 	reads: (payload: TPayload["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
 }
 
 export interface Streaming<TName extends string, TPayload extends Schema.Top, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs>
@@ -93,19 +91,16 @@ export function query<
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
 	TPolicyError = never,
 	TPolicyServices = never,
-	const TCollections extends readonly { readonly name: string }[] | undefined = undefined,
 >(
 	name: TName,
-	declaration: RunQueryDeclaration<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices, TCollections>,
+	declaration: RunQueryDeclaration<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices>,
 ): NoInfer<ServedQueryOf<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices>>;
 export function query(name: string, declaration: LooseQuery): QueryShape {
-	const collections: readonly Key[] = declaration.readsCollections?.map((collection) => ({ _tag: "List", collection: collection.name })) ?? [];
 	return {
 		...operation("query", name, withAutomatic(declaration)),
 		readPolicy: declaration.readPolicy ?? signedIn,
-		reads: (payload, viewer) => [...(declaration.reads?.(payload, viewer) ?? []), ...collections],
-		readsCollections: declaration.readsCollections,
-		...(declaration.reads === undefined && declaration.readsCollections === undefined ? { undeclaredReads: true } : {}),
+		reads: declaration.reads ?? (() => []),
+		...(declaration.reads === undefined ? { undeclaredReads: true } : {}),
 		...runOf(declaration),
 	};
 }

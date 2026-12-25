@@ -2,8 +2,7 @@ import { type Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import type { Command, OperationShape, PayloadSchema, Query, Streaming } from "#operation.ts";
-import type { CollectionReads } from "#permissionReadPolicy.ts";
-import type { Viewer } from "#readPolicy.ts";
+import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
 import type { MatchingTags, RejectedBy, RejectionSpecs } from "#rejection.ts";
 import type { WithAutomatic } from "#runProof.ts";
 
@@ -40,10 +39,10 @@ export type QueryDeclaration<
 	TSuccess extends Schema.Top,
 	TSpecs extends RejectionSpecs,
 	R,
-> = Declaration<TPayload, TSuccess, TSpecs> &
-	CollectionReads<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R> & {
-		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-	};
+> = Declaration<TPayload, TSuccess, TSpecs> & {
+	readonly readPolicy: QueryReadPolicy<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R>;
+	readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
+};
 
 export type CommandDeclaration<
 	TPayload extends Schema.Top | Schema.Struct.Fields,
