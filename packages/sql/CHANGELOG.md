@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.0 - 2026-12-25
+
+### Added
+
+- `keepDeleted("lists")` from `@shivaedev/sql/keepDeleted.ts` in a migration, and `keepsDeleted: true` on the repository, let people take a delete back for 30 days. `delete` then sets the row aside, `recentlyDeleted({ where })` lists what was deleted, and `restore({ id })` brings it back with everything that belongs to it. Queries that name the table no longer find such a row, also not SQL that you write yourself. The [guide](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/recently-deleted.md) says what to check in the rest of your SQL.
+
 ## 0.74.0 - 2026-12-25
 
 ### Changed
