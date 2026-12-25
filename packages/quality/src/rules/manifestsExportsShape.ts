@@ -3,14 +3,11 @@ import { Effect } from "effect";
 import { workspacePackages } from "#imports/workspace.ts";
 import { SOURCE_EXTENSIONS } from "#inventory/sourceExtensions.ts";
 import { readPackageManifest } from "#manifestInventory.ts";
+import type { PackageManifest } from "#PackageManifest.ts";
 import { defineRule, type Finding } from "#rule.ts";
-import { exportImportFindings } from "#rules/exportImportFindings.ts";
+import { exportImportFindings, isMap, lateSourceFindings, sourceAndBuild } from "#rules/exportImportFindings.ts";
 
 const PATTERN = "./*.ts";
-
-function isMap(value: unknown): value is Readonly<Record<string, unknown>> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 // Where a private package that ships no build keeps its source: `src/`, or its root when it has no such folder.
 type SourceRoot = "./" | "./src/";
@@ -26,16 +23,7 @@ function standardPattern(key: string, value: unknown, sourceRoot?: SourceRoot): 
 	if (sourceRoot !== undefined && value === `./src/${subpath}`) {
 		return true;
 	}
-	if (!isMap(value)) {
-		return false;
-	}
-	const stem = subpath.slice(0, -".ts".length);
-	const source = "@shivaedev/source" in value ? "@shivaedev/source" : "source";
-	const conditions = { default: `./dist/${stem}.js`, [source]: `./src/${subpath}`, types: `./dist/${stem}.d.ts` };
-	return (
-		Object.keys(value).length === Object.keys(conditions).length
-		&& Object.entries(conditions).every(([condition, target]) => value[condition] === target)
-	);
+	return sourceAndBuild(value, subpath);
 }
 
 function exactAsset(key: string, value: unknown): boolean {
@@ -87,6 +75,15 @@ function findingsIn(file: string, exports: unknown, sourceRoot: SourceRoot | und
 	];
 }
 
+function manifestFindings(file: string, { exports, imports, private: isPrivate }: PackageManifest, sourceRoot: SourceRoot): readonly Finding[] {
+	return [
+		...findingsIn(file, exports, isPrivate === true ? sourceRoot : undefined),
+		...exportImportFindings(file, imports, isPrivate === true),
+		...lateSourceFindings(file, isMap(exports) ? exports : {}),
+		...lateSourceFindings(file, imports),
+	];
+}
+
 export const manifestsExportsShape = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
@@ -95,24 +92,17 @@ export const manifestsExportsShape = defineRule({
 			const findings = yield* Effect.forEach(
 				files,
 				(file) =>
-					Effect.gen(function* () {
-						const manifest = yield* readPackageManifest(inputs.readText, file);
-						if (file === "package.json" && manifest === undefined) {
-							return [];
-						}
+					Effect.map(readPackageManifest(inputs.readText, file), (manifest) => {
 						const source = posix.join(posix.dirname(file), "src/");
 						const sourceRoot = inputs.files.some((path) => path.startsWith(source)) ? "./src/" : "./";
-						return [
-							...findingsIn(file, manifest?.exports, manifest?.private === true ? sourceRoot : undefined),
-							...exportImportFindings(file, manifest?.imports, manifest?.private === true),
-						];
+						return manifest === undefined ? [] : manifestFindings(file, manifest, sourceRoot);
 					}),
 				{ concurrency: "unbounded" },
 			);
 			return findings.flat();
 		}),
 	description:
-		"Packages export modules through one file-preserving wildcard without null blocks; declared #*.ts and #test/* imports preserve the source and test-support roots. Private packages may export ./src/* through ./*, or ./* when they have no src/ folder, and map #test/* into their own test tree.",
+		"Packages export modules through one file-preserving wildcard without null blocks; declared #*.ts and #test/* imports preserve the source and test-support roots, and a source condition comes first in its block, so TypeScript reads the sources whether or not built output exists. Private packages may export ./src/* through ./*, or ./* when they have no src/ folder, and map #test/* into their own test tree.",
 	id: "manifests/exports-shape",
 	registrable: false,
 });

@@ -1,15 +1,37 @@
 import type { Finding } from "#rule.ts";
 
-function sourceImport(value: unknown): boolean {
-	if (value === "./src/*.ts") {
-		return true;
-	}
-	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+export function isMap(value: unknown): value is Readonly<Record<string, unknown>> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sourceCondition(value: Readonly<Record<string, unknown>>): string {
+	return "@shivaedev/source" in value ? "@shivaedev/source" : "source";
+}
+
+// `file` is the path below the source root, such as `server/*.ts`.
+export function sourceAndBuild(value: unknown, file: string): boolean {
+	if (!isMap(value)) {
 		return false;
 	}
-	const source = "@shivaedev/source" in value ? "@shivaedev/source" : "source";
-	const conditions = { default: "./dist/*.js", [source]: "./src/*.ts", types: "./dist/*.d.ts" };
-	return Object.keys(value).length === 3 && Object.entries(conditions).every(([key, target]) => Reflect.get(value, key) === target);
+	const stem = file.slice(0, -".ts".length);
+	const conditions = { default: `./dist/${stem}.js`, [sourceCondition(value)]: `./src/${file}`, types: `./dist/${stem}.d.ts` };
+	return Object.keys(value).length === 3 && Object.entries(conditions).every(([key, target]) => value[key] === target);
+}
+
+export function lateSourceFindings(file: string, entries: Readonly<Record<string, unknown>> = {}): readonly Finding[] {
+	return Object.entries(entries).flatMap(([subject, value]) => {
+		const source = isMap(value) ? sourceCondition(value) : "";
+		const [first] = isMap(value) ? Object.keys(value) : [];
+		return isMap(value) && source in value && first !== source
+			? [
+					{
+						file,
+						message: `"${subject}" lists the "${source}" condition after "${first}". TypeScript takes the first condition that matches, so once built output exists it reads that instead of the sources. Move "${source}" to the top.`,
+						subject,
+					},
+				]
+			: [];
+	});
 }
 
 function localTestTree(value: unknown): boolean {
@@ -18,7 +40,7 @@ function localTestTree(value: unknown): boolean {
 
 export function exportImportFindings(file: string, imports: Readonly<Record<string, unknown>> = {}, isPrivate = false): readonly Finding[] {
 	return Object.entries(imports).flatMap(([key, value]) => {
-		if (key === "#*.ts" && !sourceImport(value)) {
+		if (key === "#*.ts" && value !== "./src/*.ts" && !sourceAndBuild(value, "*.ts")) {
 			return [
 				{
 					file,

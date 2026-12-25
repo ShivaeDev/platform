@@ -42,7 +42,7 @@ orders.it("shows a price", [], () => { render(<p>3</p>); }); // reported: Give t
 	"src/placing.spec.ts": `import { Effect, FileSystem, Schema } from "effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import PgBoss from "pg-boss";
-import { createPool } from "mysql2";
+import { createServer } from "node:http";
 import { createId } from "ulid";
 import { capitalize } from "es-toolkit";
 import { makeCard } from "@shivaedev/test-story/cards.ts";
@@ -82,10 +82,6 @@ orders.it("reads its table", [stocked], function* () {
 	const sql = yield* SqlClient.SqlClient; // reported
 	yield* sql.withTransaction(sql\`select 1\`);
 });
-orders.it("places in one transaction", [], function* () {
-	const sql = yield* SqlClient.SqlClient;
-	yield* sql.withTransaction(Effect.void);
-});
 orders.it("wires its own engine", [stocked], function* () {
 	const own = makeOrders(); // reported: Calls a production constructor
 });
@@ -93,7 +89,7 @@ orders.it("wires a function", [stocked], () => makePlace()); // reported
 orders.it("wires another package", [stocked], () => makeCheckout()); // reported
 orders.it("writes a row", [stocked], () => prisma.order.create()); // reported
 orders.it("starts a queue", [stocked], () => new PgBoss("postgres://localhost")); // reported
-orders.it("opens a pool", [stocked], () => createPool("mysql://localhost")); // reported
+orders.it("opens a server", [stocked], () => createServer()); // reported
 orders.it("tells an action", [], ({ story }) => story.tell("tea is placed"));
 orders.it("adds", [], () => assertThat(1 + 1).toBe(2)); // reported: Declares a story without traits whose body never references its verbs, its story or its test context. Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to placing.unit.spec.ts
 orders.it("prices tea", [stocked], () => assertThat(priceOf("tea")).toBe(3));

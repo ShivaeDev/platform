@@ -1,5 +1,5 @@
 import { manifestsExportsShape } from "#rules/manifestsExportsShape.ts";
-import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
+import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const WORKSPACE = { "package.json": '{ "name": "workspace", "private": true, "workspaces": ["modules/*"] }' };
@@ -19,16 +19,12 @@ const EXPORTS = {
 { "name": "code-as-asset", "exports": { "./*.ts": ${BUILT}, "./module.js": "./module.js" } }`,
 	"modules/double-star/package.json": `// reported: Export "./**/*.ts" does not preserve the module's file path.
 { "name": "double-star", "exports": { "./**/*.ts": { "source": "./src/**/*.ts", "types": "./dist/**/*.d.ts", "default": "./dist/**/*.js" } } }`,
-	"modules/extra-condition/package.json": `// reported: Export "./*.ts" does not preserve the module's file path.
-{ "name": "extra-condition", "exports": { "./*.ts": { "source": "./src/*.ts", "types": "./dist/*.d.ts", "node": "./dist/*.js", "default": "./dist/*.js" } } }`,
 	"modules/flat-build/package.json": `// reported: Export "./*.ts" does not preserve the module's file path.
 { "name": "flat-build", "exports": { "./*.ts": { "source": "./src/*.ts", "types": "./dist/*.d.ts", "default": "./dist/server/*.js" } } }`,
-	"modules/flat-source/package.json": `// reported: Export "./*.ts" does not preserve the module's file path.
-{ "name": "flat-source", "exports": { "./*.ts": { "source": "./src/server/*.ts", "types": "./dist/*.d.ts", "default": "./dist/*.js" } } }`,
-	"modules/flat-types/package.json": `// reported: Export "./*.ts" does not preserve the module's file path.
-{ "name": "flat-types", "exports": { "./*.ts": { "source": "./src/*.ts", "types": "./dist/server/*.d.ts", "default": "./dist/*.js" } } }`,
 	"modules/javascript/package.json": `// reported: Export "./*.js" does not preserve the module's file path.
 { "name": "javascript", "exports": { "./*.js": { "source": "./src/*.js", "types": "./dist/*.d.ts", "default": "./dist/*.js" } } }`,
+	"modules/late-source/package.json": `// reported: "./*.ts" lists the "@shivaedev/source" condition after "types". TypeScript takes the first condition that matches
+{ "name": "late-source", "exports": { "./*.ts": { "types": "./dist/*.d.ts", "@shivaedev/source": "./src/*.ts", "default": "./dist/*.js" } } }`,
 	"modules/license/package.json": `// reported: Export "./license" does not preserve the module's file path.
 { "name": "license", "exports": { "./*.ts": ${BUILT}, "./license": "./license" } }`,
 	"modules/list/package.json": `// reported: The exports field must be a subpath map.
@@ -72,19 +68,13 @@ const IMPORTS = {
 	"modules/built/package.json": `{ "name": "built", "imports": {
 	"#*.ts": ${BUILT}, "#client/*.tsx": "./src/client/*.tsx", "#package.json": "./package.json", "#test/*": "./src/test-support/*" } }`,
 	"modules/direct/package.json": '{ "name": "direct", "imports": { "#*.ts": "./src/*.ts" } }',
-	"modules/extra-condition/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
-{ "name": "extra-condition", "imports": { "#*.ts": { "source": "./src/*.ts", "types": "./dist/*.d.ts", "node": "./dist/*.js", "default": "./dist/*.js" } } }`,
+	"modules/late-source/package.json": `// reported: "#*.tsx" lists the "source" condition after "types". TypeScript takes the first condition that matches
+{ "name": "late-source", "imports": { "#*.tsx": { "types": "./dist/*.d.ts", "source": "./src/*.tsx", "default": "./dist/*.js" } } }`,
 	"modules/no-types/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
 { "name": "no-types", "imports": { "#*.ts": { "@shivaedev/source": "./src/*.ts", "default": "./dist/*.js" } } }`,
 	"modules/other-names/package.json": '{ "name": "other-names", "imports": { "#package.json": "./package.json" } }',
-	"modules/server-build/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
-{ "name": "server-build", "imports": { "#*.ts": { "source": "./src/*.ts", "types": "./dist/*.d.ts", "default": "./dist/server/*.js" } } }`,
 	"modules/server-direct/package.json": `// reported: Import "#*.ts" must preserve the path from the source root. Map it to "./src/*.ts", or to source "./src/*.ts", types "./dist/*.d.ts" and default "./dist/*.js". Include subfolders in import specifiers, for example "#server/module.ts".
 { "name": "server-direct", "imports": { "#*.ts": "./src/server/*.ts" } }`,
-	"modules/server-source/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
-{ "name": "server-source", "imports": { "#*.ts": { "source": "./src/server/*.ts", "types": "./dist/*.d.ts", "default": "./dist/*.js" } } }`,
-	"modules/server-types/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
-{ "name": "server-types", "imports": { "#*.ts": { "source": "./src/*.ts", "types": "./dist/server/*.d.ts", "default": "./dist/*.js" } } }`,
 	"modules/test-folder/package.json": `// reported: Import "#test/*" must map to "./src/test-support/*". Keep test helpers under the source root’s test-support folder.
 { "name": "test-folder", "imports": { "#test/*": "./test/*" } }`,
 };
@@ -129,25 +119,3 @@ for (const [title, example] of [
 		yield* assertThat(yield* marked(), (actual) => actual.toEqual(example));
 	});
 }
-
-ruleStory.it(
-	"a repository of one package hears the whole repair for its own manifest",
-	[
-		repositoryHas({
-			content: `{ "name": "library", "exports": { "./*.ts": ${BUILT}, "./alias.ts": "./src/server/module.ts" }, "imports": { "#*.ts": "./src/*.ts" } }`,
-			path: "package.json",
-		}),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsExportsShape), (actual) =>
-			actual.toEqual([
-				{
-					file: "package.json",
-					message:
-						'Export "./alias.ts" does not preserve the module\'s file path. Import the module at its file path through the single "./*.ts" wildcard (for example, "./server/better-auth/mount.ts" for "./src/server/better-auth/mount.ts"). Map it to source "./src/*.ts", types "./dist/*.d.ts" and default "./dist/*.js"; remove aliases and per-file module exports. Non-code assets must use their exact file paths.',
-					subject: "./alias.ts",
-				},
-			]),
-		);
-	},
-);

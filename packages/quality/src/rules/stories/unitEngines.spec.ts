@@ -68,7 +68,7 @@ import { pay } from "./total.ts";
 
 it.effect("pays", () => pay(3)); // reported
 `,
-	"src/querying.unit.test.ts": `import postgres from "@prisma-next/postgres/runtime"; // reported: reaches a database
+	"src/querying.unit.test.ts": `import { Client } from "pg"; // reported: reaches a database
 `,
 	"src/reminders.ts": `import { isLate } from "./deadline.ts";
 
