@@ -93,9 +93,10 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
    import { StatisticsView } from "#modules/notes/client/admin/StatisticsView.tsx";
 
-   export const statisticsScreen = adminScreen({ contract: Statistics, path: "/admin/notes", title: "Note statistics" }, () => ({
-   	component: StatisticsView,
-   }));
+   export const statisticsScreen = adminScreen(
+   	{ contract: Statistics, path: "/admin/notes", title: "Note statistics" },
+   	{ component: StatisticsView },
+   );
    ```
 
    `pnpm generate` finds the screen and puts it on the list that the admin area is built from.
@@ -241,7 +242,7 @@ Export a screen for the same page, and it takes the place of the ready one. The 
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 
-export const usersScreen = adminScreen(UsersPage, () => ({ component: OurUsers, detail: { component: OurPerson } }));
+export const usersScreen = adminScreen(UsersPage, { component: OurUsers, detail: { component: OurPerson } });
 ```
 
 Any other two pages with the same address are refused when the app starts.
