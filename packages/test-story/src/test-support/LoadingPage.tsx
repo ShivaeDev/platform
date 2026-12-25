@@ -50,12 +50,10 @@ export function LoadingPage({
 	loads,
 	indicator,
 	hidden,
-	missing,
 }: {
 	readonly loads: (ready: () => void) => () => void;
 	readonly hidden: boolean;
 	readonly indicator: LoadingIndicator;
-	readonly missing: boolean;
 }) {
 	const [ready, setReady] = useState(false);
 	useEffect(() => loads(() => setReady(true)), [loads]);
@@ -67,7 +65,7 @@ export function LoadingPage({
 				<input />
 			</label>
 			<section className="controls">
-				<SaveButton shown={ready && !missing} />
+				<SaveButton shown={ready} />
 			</section>
 		</main>
 	);

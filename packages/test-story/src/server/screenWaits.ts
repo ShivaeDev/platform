@@ -1,30 +1,32 @@
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import type { screenElements } from "#server/adapters/screenElements.ts";
 import { NativeFieldRoleTarget } from "#server/adapters/screenQueries.ts";
-import { loadingDeadline } from "#server/loadingDeadline.ts";
 import type { ScreenDriverOptions, ScreenTarget } from "#server/screenDriver.ts";
 import { screenLoading } from "#server/screenLoading.ts";
 import { screenNavigation } from "#server/screenNavigation.ts";
 import { targetName } from "#server/targetName.ts";
 import { waitForScreen } from "#server/waitForScreen.ts";
 
-type Options = Omit<ScreenDriverOptions, "act" | "root" | "timeoutMs" | "pending"> & {
+type Options = Omit<ScreenDriverOptions, "act" | "root" | "pending"> & {
 	readonly act: NonNullable<ScreenDriverOptions["act"]>;
 	readonly pending: ScreenDriverOptions["pending"];
 	readonly root: () => HTMLElement;
-	readonly timeoutMs: number;
 };
 
-const LOADING_TIMEOUT_MS = 10_000;
+const FIND_TIMEOUT_MS = 3000;
+export const WAIT_TIMEOUT_MS = 10_000;
 
 export function screenWaits(options: Options, elements: ReturnType<typeof screenElements>, dialogs: boolean) {
-	const { act, pending, root, tell, timeoutMs } = options;
+	const { act, pending, root, tell, timeoutMs = WAIT_TIMEOUT_MS } = options;
+	const findTimeoutMs = options.timeoutMs ?? FIND_TIMEOUT_MS;
 	const supplied = pending !== undefined || options.activity !== undefined || options.transport !== undefined;
 	const loading = screenLoading(root, dialogs);
 	function observation() {
 		let busy: Effect.Effect<readonly string[]> = Effect.succeed([]);
 		return {
+			isBusy: Effect.suspend(() => Effect.map(busy, (names) => names.length > 0)),
 			observed: (sample: typeof busy) => {
 				busy = sample;
 			},
@@ -41,35 +43,34 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 				`The screen did not settle within ${limit}ms.\n${line}\nhelp: Release held requests and check the app's pending signal and renderer act adapter.\nScreen: ${root().textContent}`,
 		);
 	}
-	function textUnfinished(name: string, limit: number, stillBusy: Effect.Effect<string>) {
-		return dieWaiting(
-			stillBusy,
-			(line) => `The screen did not finish waiting for text ${name} within ${limit}ms.\n${line}\nhelp: Check the app's pending signal.`,
-		);
-	}
 	function attempt<A>(read: () => A) {
 		return Effect.try({ catch: (error) => error, try: read }).pipe(
 			Effect.catchIf((error): error is NativeFieldRoleTarget => error instanceof NativeFieldRoleTarget, Effect.die),
 		);
 	}
-	function wait<A>(
+	const wait = Effect.fnUntraced(function* <A, E>(
 		line: string,
-		read: Effect.Effect<A, unknown>,
+		read: Effect.Effect<A, E>,
 		timeout: number | undefined,
-		expired: (stillBusy: Effect.Effect<string>) => Effect.Effect<A>,
+		expired: (limit: number, stillBusy: Effect.Effect<string>) => Effect.Effect<A>,
 	) {
-		const limit = timeout ?? timeoutMs;
-		const { observed, stillBusy } = observation();
-		return withLive(
-			Effect.sync(() => tell(line)).pipe(
-				Effect.andThen(
-					Effect.raceFirst(
-						waitForScreen({ ...options, act, observed, pending, root }, read),
-						loadingDeadline(root, loading, limit, timeout === undefined ? LOADING_TIMEOUT_MS : limit, () => expired(stillBusy)),
-					),
-				),
-			),
-		);
+		const limit = timeout ?? findTimeoutMs;
+		const { isBusy, observed, stillBusy } = observation();
+		const search = waitForScreen({ ...options, act, observed, pending, root }, read);
+		tell(line);
+		const found = yield* Effect.timeoutOption(search, limit);
+		if (Option.isSome(found)) {
+			return found.value;
+		}
+		const slow = timeout === undefined && limit < WAIT_TIMEOUT_MS && (loading() || (yield* isBusy));
+		if (!slow) {
+			return yield* expired(limit, stillBusy);
+		}
+		const late = yield* Effect.timeoutOption(search, WAIT_TIMEOUT_MS - limit);
+		return Option.isSome(late) ? late.value : yield* expired(WAIT_TIMEOUT_MS, stillBusy);
+	}, withLive);
+	function within<A, E, R>(line: string, limit: number, work: Effect.Effect<A, E, R>, expired: () => Effect.Effect<never>) {
+		return withLive(Effect.sync(() => tell(line)).pipe(Effect.andThen(work), Effect.timeoutOrElse({ duration: limit, orElse: expired })));
 	}
 	// The error of a lookup names everything on the screen, which is too slow for each look of a wait.
 	function present(target: ScreenTarget) {
@@ -78,21 +79,25 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 		);
 	}
 	return {
-		find: (target: ScreenTarget, settings: { readonly timeout?: number } = {}) => {
-			const limit = settings.timeout ?? timeoutMs;
-			return wait(`find ${targetName(target)}`, present(target), settings.timeout, (stillBusy) => {
+		find: (target: ScreenTarget, settings: { readonly timeout?: number } = {}) =>
+			wait(`find ${targetName(target)}`, present(target), settings.timeout, (limit, stillBusy) => {
 				const lookup = Effect.sync(() => elements.element(target));
 				return supplied ? lookup.pipe(Effect.andThen(unsettled(limit, stillBusy))) : lookup;
-			});
-		},
+			}),
 		findText: (text: string | RegExp, settings: { readonly timeout?: number } = {}) => {
 			const name = typeof text === "string" ? JSON.stringify(text) : String(text);
-			const limit = settings.timeout ?? timeoutMs;
 			return wait(
 				`find text ${name}`,
 				attempt(() => elements.textElement(text)),
 				settings.timeout,
-				(stillBusy) => Effect.sync(() => elements.textElement(text)).pipe(Effect.andThen(textUnfinished(name, limit, stillBusy))),
+				(limit, stillBusy) => {
+					const unfinished = `The screen did not finish waiting for text ${name} within ${limit}ms.`;
+					const lookup = Effect.sync(() => elements.textElement(text));
+					return Effect.andThen(
+						lookup,
+						dieWaiting(stillBusy, (line) => `${unfinished}\n${line}\nhelp: Check the app's pending signal.`),
+					);
+				},
 			);
 		},
 		gone: (target: ScreenTarget, settings: { readonly timeout?: number } = {}) => {
@@ -102,16 +107,14 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 					`The screen did not lose ${targetName(target)} within ${limit}ms.\nhelp: Remove or hide every matching target and complete pending work.`,
 				);
 			}
-			return withLive(
-				Effect.sync(() => tell(`wait for ${targetName(target)} to disappear`)).pipe(
-					Effect.andThen(
-						waitForScreen(
-							{ ...options, act, pending, root },
-							Effect.suspend(() => (elements.matches(target).length === 0 ? Effect.void : Effect.fail(stillHere()))),
-						),
-					),
-					Effect.timeoutOrElse({ duration: limit, orElse: () => Effect.die(stillHere()) }),
+			return within(
+				`wait for ${targetName(target)} to disappear`,
+				limit,
+				waitForScreen(
+					{ ...options, act, pending, root },
+					Effect.suspend(() => (elements.matches(target).length === 0 ? Effect.void : Effect.fail(stillHere()))),
 				),
+				() => Effect.die(stillHere()),
 			);
 		},
 		navigatedAway: (prefix: string, settings: { readonly timeout?: number } = {}) => {
@@ -123,21 +126,13 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 					),
 				);
 			}
-			return withLive(
-				Effect.sync(() => tell(`wait for navigation to ${JSON.stringify(prefix)}`)).pipe(
-					Effect.andThen(screenNavigation(root, prefix)),
-					Effect.timeoutOrElse({ duration: limit, orElse: timedOut }),
-				),
-			);
+			return within(`wait for navigation to ${JSON.stringify(prefix)}`, limit, screenNavigation(root, prefix), timedOut);
 		},
 		settle: (settings: { readonly timeoutMs?: number } = {}) => {
 			const limit = settings.timeoutMs ?? timeoutMs;
 			const { observed, stillBusy } = observation();
-			return withLive(
-				Effect.sync(() => tell("wait for the screen's pending work")).pipe(
-					Effect.andThen(waitForScreen({ ...options, act, observed, pending, root }, Effect.void)),
-					Effect.timeoutOrElse({ duration: limit, orElse: () => unsettled(limit, stillBusy) }),
-				),
+			return within("wait for the screen's pending work", limit, waitForScreen({ ...options, act, observed, pending, root }, Effect.void), () =>
+				unsettled(limit, stillBusy),
 			);
 		},
 	};

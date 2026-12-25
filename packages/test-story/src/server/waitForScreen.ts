@@ -34,7 +34,8 @@ export const waitForScreen = Effect.fnUntraced(function* <A, E>(options: WaitOpt
 		if (supplied) {
 			yield* screenAct(act, Effect.void);
 		}
-		if ((yield* busy).length === 0) {
+		const idle = (yield* busy).length === 0;
+		if (idle) {
 			const result = yield* Effect.result(read);
 			if (Result.isSuccess(result)) {
 				return result.success;
@@ -43,6 +44,7 @@ export const waitForScreen = Effect.fnUntraced(function* <A, E>(options: WaitOpt
 		if (options.clock !== undefined && (yield* screenAct(act, options.clock.advanceNext))) {
 			continue;
 		}
-		yield* supplied ? screenAct(act, Queue.take(changes)) : Queue.take(changes);
+		// React shows nothing new until its act ends, so once the signals are idle the wait for what the page shows runs outside one.
+		yield* idle ? Queue.take(changes) : screenAct(act, Queue.take(changes));
 	} while (true);
 }, Effect.scoped);

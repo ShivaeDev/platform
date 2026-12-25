@@ -66,7 +66,7 @@ A story starts while the page still loads, so its first line is often `yield* se
 
 `settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
 
-A wait ends after 3 seconds of real time, and `find` after 10 while the page says that it is loading or a dialog is open. The driver's `timeoutMs` or the wait's own option changes that.
+A wait ends after 10 seconds of real time. `find` and `findText` look for 3 seconds. They look for 10 when, after those 3, one of the driver's signals is busy, the page says that it is loading or a dialog is open. The wait's own option sets another limit. The driver's `timeoutMs` does so for every wait, but a `find` on a busy page still gets at least 10 seconds.
 
 **A page with a debounce** needs time to pass before it settles. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it to the driver as `clock`. While the page is busy, a wait then moves the story's clock to the next timer.
 

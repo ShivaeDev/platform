@@ -8,7 +8,7 @@ import { showComputer } from "#server/adapters/showComputer.ts";
 import { screenInteractions } from "#server/screenInteractions.ts";
 import { screenReadouts } from "#server/screenReadouts.ts";
 import type { ScreenSignal } from "#server/screenSignal.ts";
-import { screenWaits } from "#server/screenWaits.ts";
+import { screenWaits, WAIT_TIMEOUT_MS } from "#server/screenWaits.ts";
 import { targetName } from "#server/targetName.ts";
 import type { ScreenClock } from "#server/watchedClock.ts";
 
@@ -95,11 +95,11 @@ function unsynced(limit: number, screen: string | null) {
 }
 
 function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
-	const { root, pending, activity, transport, tell, act = directScreenAct, timeoutMs = 3000 } = options;
+	const { root, pending, activity, transport, tell, act = directScreenAct, timeoutMs = WAIT_TIMEOUT_MS } = options;
 	const supplied = pending !== undefined || activity !== undefined || transport !== undefined;
 	const currentRoot = typeof root === "function" ? root : () => root;
 	const elements = screenElements(currentRoot, dialogs);
-	const waits = screenWaits({ ...options, act, pending, root: currentRoot, timeoutMs }, elements, dialogs);
+	const waits = screenWaits({ ...options, act, pending, root: currentRoot }, elements, dialogs);
 	const perform = screenPerform(act, tell);
 	function settle(settings?: { readonly timeoutMs?: number }) {
 		return supplied ? waits.settle(settings) : Effect.fail(new MissingScreenPending());

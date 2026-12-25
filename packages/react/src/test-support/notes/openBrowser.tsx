@@ -126,8 +126,7 @@ const openTab = Effect.fnUntraced(function* (
 		transport,
 	};
 	const driver = screenDriver(screen);
-	// The first page of a run also compiles the app's code, which takes seconds on a busy machine.
-	yield* (connection.lost ? screenDriver({ ...screen, clock }) : driver).settle({ timeoutMs: 10_000 });
+	yield* (connection.lost ? screenDriver({ ...screen, clock }) : driver).settle();
 	if (connection.lost && (yield* work.connectionStatus) !== "live") {
 		yield* screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(failed), (done) => !done) }).settle();
 	}
