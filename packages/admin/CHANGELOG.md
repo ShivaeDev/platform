@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.3 - 2026-12-25
+
+### Fixed
+
+- The label of a day in the charts of `/admin` stays on the screen of a phone with large text.
+
 ## 0.53.2 - 2026-12-25
 
 ### Changed

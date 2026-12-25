@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.102.1 - 2026-12-25
+
+### Fixed
+
+- A page whose `<h1>` comes with its data gives it the keyboard and the screen reader once it is there, where before the focus stayed on nothing and the screen reader said nothing. Somebody who has moved on to a field or a button by then is left alone.
+
 ## 0.102.0 - 2026-12-25
 
 ### Fixed
