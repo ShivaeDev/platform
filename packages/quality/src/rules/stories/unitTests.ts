@@ -34,7 +34,10 @@ function reachFinding(file: string, reached: Reached<string>): Finding {
 	};
 }
 
-const RUNTIME = /^(?:Effect\.run|(?:Test)?Clock\.|(?:it|test)\.(?:effect|live)$)/u;
+const RUNTIME = /^(?:(?:Test)?Clock\.|(?:it|test)\.(?:effect|live)$)/u;
+const RUNS = /^Effect\.run/u;
+// An Effect gets these from the runtime without naming a service in its type.
+const AMBIENT = /^(?:Config\.|DateTime\.now(?:AsDate|InCurrentZone)?$|Effect\.sleep$|Random\.)/u;
 const PROVIDES = /^(?:Effect\.provide|Layer\.|ManagedRuntime\.|it\.layer$)/u;
 const MOCKS = /^vi\.(?:doMock|fn$|hoisted|mock|spyOn|stub|useFakeTimers)/u;
 
@@ -43,14 +46,14 @@ function runtimeFinding(file: string, module: string, trail: Trail, use: Library
 	return {
 		file,
 		line: module === file ? use.line : trail.line,
-		message: `This \`.unit\` test reaches \`${use.what}\` through \`${chain}\`. Exercise the Effect behaviour through the package story kit, or test an existing pure API without the runner.`,
+		message: `This \`.unit\` test reaches \`${use.what}\` through \`${chain}\`. Exercise the Effect behaviour through the package story kit. A unit test may itself run an Effect that needs no service, clock, configuration or randomness.`,
 	};
 }
 
 function standMessage({ what }: LibraryUse): string {
 	return MOCKS.test(what)
 		? `mocks with ${what}. A unit test calls real code with real values and stands nothing in for a collaborator.`
-		: `provides services with ${what}. A unit test uses plain Vitest it and pure APIs without an Effect runner or clock.`;
+		: `provides services with ${what}. A unit test uses plain Vitest it, and an Effect that it runs needs no service.`;
 }
 
 function where(file: string, module: string, trail: Trail): string {
@@ -89,8 +92,11 @@ export const unitTests = Effect.fn("Stories.unitTests")(function* (graph: Import
 			const tree = trees.get(module);
 			return tree === undefined ? [] : [{ module, trail, uses: libraryUses(tree) }];
 		});
+		const runs = modules.some(({ module, uses }) => module === file && uses.some(({ what }) => RUNS.test(what)));
 		const running = modules.flatMap(({ module, trail, uses }) =>
-			uses.filter(({ what }) => RUNTIME.test(what)).map((use) => runtimeFinding(file, module, trail, use)),
+			uses
+				.filter(({ what }) => RUNTIME.test(what) || (runs && AMBIENT.test(what)) || (module !== file && RUNS.test(what)))
+				.map((use) => runtimeFinding(file, module, trail, use)),
 		);
 		if (running[0] !== undefined) {
 			return [running[0]];

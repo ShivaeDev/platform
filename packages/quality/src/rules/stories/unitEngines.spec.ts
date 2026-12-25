@@ -74,6 +74,26 @@ it.effect("pays", () => pay(3)); // reported
 
 export const remind = (due: number) => isLate(due);
 `,
+	"src/running.ts": `import { Effect } from "effect";
+
+export const settled = (work: Effect.Effect<number>) => Effect.runSync(work);
+`,
+	"src/running.unit.test.ts": `import { settled } from "./running.ts"; // reported: reaches \`Effect.runSync\` through \`src/running.ts:3\`
+`,
+	"src/stamping.ts": `import { DateTime, Effect } from "effect";
+
+export const stamp = (order: string) => Effect.map(DateTime.now, (now) => ({ now, order }));
+export const labelled = (order: string) => order.toUpperCase();
+`,
+	"src/stamping.unit.test.ts": `import { Effect } from "effect";
+import { stamp } from "./stamping.ts"; // reported: reaches \`DateTime.now\` through \`src/stamping.ts:3\`
+
+it("stamps", () => expect(Effect.runSync(stamp("tea"))).toBeDefined());
+`,
+	"src/stampingLabels.unit.test.ts": `import { labelled } from "./stamping.ts";
+
+it("labels", () => expect(labelled("tea")).toBe("TEA"));
+`,
 	"src/summing.unit.test.ts": `import { amounts } from "#test/amounts.ts"; // reported: give the .unit file fixtures from a test-support module that reaches no engine instead of src/test-support/amounts.ts
 `,
 	"src/test-support/amounts.ts": `import { readFileSync } from "node:fs";
@@ -87,17 +107,22 @@ export const amounts = JSON.parse(readFileSync("amounts.json", "utf8"));
 export const currency = "EUR";
 export const prices = vi.fn();
 `,
+	"src/total.ts": `import { Effect } from "effect";
+
+export const pay = (amount: number) => Effect.succeed(amount);
+export const total = (amounts: readonly number[]) =>
+	amounts.length === 0 ? Effect.fail("nothing ordered") : Effect.succeed(amounts.reduce((sum, amount) => sum + amount));
+`,
 	"src/total.unit.test.ts": `import { Effect } from "effect";
 import { expect, it } from "vitest";
-import { total } from "./orders.ts";
+import { total } from "./total.ts";
 
-it("adds", () => expect(Effect.runSync(total([1, 2]))).toBe(3)); // reported
-it("adds none", () => expect(Effect.runSync(total([]))).toBe(0));
+it("adds", () => expect(Effect.runSync(total([1, 2]))).toBe(3));
 `,
 };
 
 ruleStory.it(
-	"a unit test calls pure code with real values: it reaches no engine, no Effect runner and no page, and mocks nothing",
+	"a unit test calls pure code with real values: it reaches no engine, no clock and no page, mocks nothing, and runs only Effects that need nothing",
 	[repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(storySpecs);

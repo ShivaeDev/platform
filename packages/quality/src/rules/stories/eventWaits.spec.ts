@@ -49,6 +49,7 @@ orders.it("an order ships on the next day", [], function* ({ dayPasses, orderPla
 	"packages/orders/src/test-support/clock.ts": `import { Clock, DateTime, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { setTimeout as sleep } from "node:timers/promises";
+import { vi } from "vitest";
 
 export const noon = DateTime.makeUnsafe("2026-10-17T12:00:00.000Z");
 export const present = Effect.runSync(DateTime.now); // reported
@@ -61,6 +62,8 @@ export const placedAt = new Date("2026-10-17T12:34:56.000Z");
 export const seen = new Set();
 export const dayPasses = () => TestClock.adjust("1 day");
 export const now = Clock.currentTimeMillis;
+export const minutePasses = () => vi.advanceTimersByTime(60_000);
+export const packs = () => vi.waitFor(() => packed()); // reported
 export const stamp = () => Date.now(); // reported
 export const today = () => new Date(); // reported
 export const started = performance.now(); // reported
