@@ -8,11 +8,9 @@ import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
-import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
-import { applicationServices } from "@shivaedev/server/applicationServices.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
@@ -91,7 +89,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		version: "1",
 	});
 	const recorder = yield* logRecorder;
-	const modules = yield* appModules([{ applicationServices: applicationServices<OauthGrants>(), module: ConnectedClients }], {
+	const modules = yield* appModules([{ module: ConnectedClients }], {
 		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },
 	});
 	const serve = Effect.fnUntraced(function* (onPort: number) {
