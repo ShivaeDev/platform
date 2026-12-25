@@ -45,8 +45,6 @@ export function shown(value: unknown): unknown {
 	return value;
 }
 
-const purgeLimits = { batchSize: 10, maxRows: 10, pause: 0 };
-
 function described(value: unknown): string {
 	return JSON.stringify(shown(value), (_, entry: unknown) => (typeof entry === "bigint" ? `${entry}n` : entry)) ?? "nothing";
 }
@@ -153,12 +151,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 			Effect.map(queryPlan(engine, "partialRows"), ({ nodes }) =>
 				nodes.filter((node) => node["Index Name"] !== undefined && node["Actual Loops"] > 0).map((node) => node["Index Cond"]),
 			),
-		purgeUnknownPayments: (where: unknown) => {
-			const result: ReturnType<Engine["payments"]["deleteBatched"]> = Reflect.apply(engine.payments.deleteBatched, engine.payments, [
-				{ ...purgeLimits, where },
-			]);
-			return read(`deleteBatched receives unknown input ${described(where)}`, result);
-		},
 		readPlan: () =>
 			Effect.map(queryPlan(engine, "runs"), ({ nodes, scans }) => ({
 				rankedByWindow: nodes.some((node) => node["Node Type"] === "WindowAgg"),

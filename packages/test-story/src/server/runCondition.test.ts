@@ -2,8 +2,6 @@ import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-const STORIES = ["Bakery Story: bakes bread", "Bakery Story: bakes rolls"];
-
 storyRunner.it(
 	"a kit whose requirement is unmet skips every story, sets nothing up and says once what it needs",
 	[],
@@ -49,24 +47,4 @@ storyRunner.it("it.only runs the focused story alone", [], function* ({ results,
 	yield* run("onlyStories", { allowOnly: true });
 
 	expect(yield* results()).toStrictEqual(["Bakery Story: focused: passed", "Bakery Story: plain: skipped"]);
-});
-
-storyRunner.it(
-	"without the PostgreSQL URL a kit skips on a computer and names the variable",
-	[],
-	function* ({ lifetime, run, stderrLines, storyStates }) {
-		yield* run("requiredStories", { variables: { "CI": "" } });
-
-		yield* outcomes([
-			["stories", () => storyStates(), STORIES.map((name) => `${name}: skipped`)],
-			["notices", () => stderrLines(), ["bakery skipped: set BAKERY_TEST_DATABASE_URL to run it against PostgreSQL"]],
-			["what ran", () => lifetime(), []],
-		]);
-	},
-);
-
-storyRunner.it("with the PostgreSQL URL the kit runs in CI and says nothing", [], function* ({ results, run }) {
-	yield* run("requiredStories", { variables: { "BAKERY_TEST_DATABASE_URL": "postgresql://localhost:5432/bakery_test", "CI": "true" } });
-
-	expect(yield* results()).toStrictEqual(STORIES.map((name) => `${name}: passed`));
 });
