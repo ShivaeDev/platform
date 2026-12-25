@@ -11,7 +11,7 @@ The page is ready. It shows the address that people add to their assistant, one 
    export const connectedClientsRegistration = { module: ConnectedClients } satisfies AppModule;
    ```
 
-2. Add `grants`, which you got [with the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), to the `services` of your host.
+2. In `src/server/web.ts`, return `services: mcp.grants` beside the `routes`. `mcp` is what `betterAuthMcp` gave you [for the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app).
 
 3. Add the page beside the consent page, with the name of your app:
 
@@ -19,7 +19,7 @@ The page is ready. It shows the address that people add to their assistant, one 
    import { connectedAppsPage } from "@shivaedev/mcp/client/connectedAppsPage.ts";
    import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
 
-   export const appModules = [...modules, consentPage({ app: "Notes" }), connectedAppsPage({ app: "Notes" })] as const;
+   export const appModules = [...modules, consentPage({ app: "Notes", can: ["read your notes"] }), connectedAppsPage({ app: "Notes" })] as const;
    ```
 
 It is at `/connected-apps`, for everybody who is signed in, so link to it from your menu or your account page: `<Link to="/connected-apps">Connected apps</Link>`. It names the address `/mcp` of your app, so keep your endpoint there.
