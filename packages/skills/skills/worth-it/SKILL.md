@@ -1,6 +1,6 @@
 ---
 name: worth-it
-description: "Use this skill before you add a guard, retry, timeout, limit, fallback, option, check or test, before you ask for one in a review or report one as missing, before you write the message of a failure, and when a change has grown much larger than its idea."
+description: "Use this skill before you add a guard, retry, timeout, limit, fallback, option, check or test, before you ask for one in a review or report one as missing, before you write the message of a failure or a privacy page, and when a change has grown much larger than its idea."
 metadata:
   author: marvin-bitterlich
   user-invocable: "true"
@@ -39,6 +39,12 @@ GitHub's record of a pull request, an answer from PostgreSQL and a variable on R
 ## Tell the one who can repair it
 
 Before you write the message of a failure, ask who can repair it. When our own setup is wrong, such as an expired key or a role that somebody deleted, the person who pressed the button can do nothing about it, so the app's ordinary failure is enough for them. The owner needs an error that names the cause and the repair. Write "Try again" only where a second try can work.
+
+## Keep a privacy page simple
+
+A privacy page answers one question: which feature sends my data to which outside service? Give each service one short line. Add one sentence on what the data is never used for, and say how to delete it. That people can delete their data, and that the owner of a small app runs its database, needs no list of cases.
+
+Backups, records that two people share, time limits and what happens after a deletion are ordinary operation. Each such case is true, and together they turn a plain page into a contract. When a sentence turns out to be untrue, take it out or make it shorter instead of adding the exception. A new line needs a new outside service.
 
 ## Signs that you have gone too far
 
