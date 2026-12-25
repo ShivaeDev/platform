@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Effect, FileSystem } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
-import { catalogReferences, frameworkPins, updateFrameworkPins } from "#frameworkCatalog.ts";
+import { raisePins } from "#frameworkCatalog.ts";
 import { type Template, templateText } from "#template.ts";
 
 const WORKSPACE = "pnpm-workspace.yaml";
@@ -17,14 +17,13 @@ export const updatePins = Effect.fn("CreateApp.updatePins")(function* (target: s
 	const source = yield* appWorkspace(target);
 	const sources = yield* runCommand(
 		"git",
-		["grep", "--untracked", "--exclude-standard", "-h", "catalog:framework", "--", "package.json", "**/package.json", WORKSPACE],
+		["grep", "--untracked", "--exclude-standard", "-h", "catalog:", "--", "package.json", "**/package.json", WORKSPACE],
 		{ cwd: target },
 	);
 	if (sources.exitCode > 1) {
-		return yield* new CreateAppError({ message: `Could not read the framework references: ${sources.stderr.trim()}` });
+		return yield* new CreateAppError({ message: `Could not read the references to the catalogs: ${sources.stderr.trim()}` });
 	}
-	const versions = frameworkPins(yield* templateText(current, WORKSPACE));
-	const updated = updateFrameworkPins(source, catalogReferences(sources.stdout, "framework"), versions);
+	const updated = raisePins(source, sources.stdout, yield* templateText(current, WORKSPACE));
 	if (updated === source) {
 		return;
 	}

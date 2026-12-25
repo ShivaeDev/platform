@@ -1,4 +1,3 @@
-const FRAMEWORK = /^ {2}framework:\n(?<pins>(?: {4}.*(?:\n|$))*)/mu;
 const CATALOGS = /^(?:catalog:\n(?: {2}.*(?:\n|$))*| {2}framework:\n(?: {4}.*(?:\n|$))*)/gmu;
 const PIN = /^(?<start> +["']?(?<name>[^"':\s#]+)["']?: +["']?)(?<version>[^"'\s#]+)/u;
 
@@ -28,8 +27,12 @@ function keepPins(block: string, keep: (name: string) => boolean) {
 		.join("\n");
 }
 
-export function frameworkPins(workspace: string) {
-	return pinsOf(FRAMEWORK.exec(workspace)?.groups?.pins ?? "");
+function catalogOf(block: string) {
+	return block.startsWith("catalog:") ? "" : "framework";
+}
+
+function catalogBlocks(workspace: string) {
+	return new Map([...workspace.matchAll(CATALOGS)].map(([block]) => [catalogOf(block), block]));
 }
 
 export function catalogReferences(source: string, catalog = "") {
@@ -42,15 +45,17 @@ export function catalogReferences(source: string, catalog = "") {
 
 export function referencedCatalogs(workspace: string, manifest: string, app = "") {
 	const references = new Set(["", "framework"].flatMap((catalog) => [...catalogReferences(`${manifest}\n${workspace}`, catalog)]));
-	const own = new Set([...app.matchAll(CATALOGS)].flatMap(([block]) => [...pinsOf(block).keys()]));
-	const pruned = workspace.replace(CATALOGS, (block) => keepPins(block, (name) => references.has(name) || own.has(name)));
-	// Both sides of an update carry the app's own framework pins, so the merge never touches them and updateFrameworkPins alone sets them.
-	const pins = FRAMEWORK.exec(app)?.[0];
-	return pins === undefined ? pruned : pruned.replace(FRAMEWORK, () => pins);
+	const own = catalogBlocks(app);
+	// Both sides of an update carry the app's own pins, so the merge never touches them and raisePins alone sets them.
+	return workspace.replace(CATALOGS, (block) => own.get(catalogOf(block)) ?? keepPins(block, (name) => references.has(name)));
 }
 
-export function updateFrameworkPins(workspace: string, references: ReadonlySet<string>, versions: ReadonlyMap<string, string>) {
-	return workspace.replace(FRAMEWORK, (block) => {
+export function raisePins(workspace: string, sources: string, starter: string) {
+	const released = catalogBlocks(starter);
+	return workspace.replace(CATALOGS, (block) => {
+		const catalog = catalogOf(block);
+		const references = catalogReferences(sources, catalog);
+		const versions = pinsOf(released.get(catalog) ?? "");
 		const current = pinsOf(block);
 		const kept = keepPins(block, (name) => references.has(name))
 			.split("\n")
@@ -61,7 +66,8 @@ export function updateFrameworkPins(workspace: string, references: ReadonlySet<s
 				}),
 			)
 			.join("\n");
+		const indent = catalog === "" ? "  " : "    ";
 		const added = [...versions].filter(([name]) => references.has(name) && !current.has(name));
-		return `${kept.trimEnd()}\n${added.map(([name, version]) => `    ${JSON.stringify(name)}: ${JSON.stringify(version)}\n`).join("")}`;
+		return `${kept.trimEnd()}\n${added.map(([name, version]) => `${indent}${JSON.stringify(name)}: ${JSON.stringify(version)}\n`).join("")}`;
 	});
 }

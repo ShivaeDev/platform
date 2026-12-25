@@ -56,7 +56,7 @@ Commit your work, then run in the app:
 pnpm dlx @shivaedev/create-app@latest update
 ```
 
-It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it. Then it installs, copies the new skills, runs the typecheck and lists what is left for you. Look at the changes and commit them yourself.
+It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it, and so does a starter file that your own code imports. `package.json` and the catalogs in `pnpm-workspace.yaml` never conflict: what you set stays, versions only go up, and the update names the settings that the starter changed as well. Then it installs, copies the new skills, runs the typecheck and lists what is left for you. Look at the changes and commit them yourself.
 
 | It says                                                                                 | What to do                                                                                                                           |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
