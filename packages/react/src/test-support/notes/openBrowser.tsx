@@ -110,14 +110,14 @@ const openTab = Effect.fnUntraced(function* (
 			const { registry } = view;
 			const { holds, isDown, isHolding } = host.faults;
 			const session = registry.get(auth.session.atom);
-			const checks = !isHolding("session") && (AsyncResult.isInitial(session) || !isDown("session"));
+			const checks = !(isHolding("session") || isHolding("change-password")) && (AsyncResult.isInitial(session) || !isDown("session"));
 			const recalls = Effect.runSync(kept.remembered) !== null && Option.isNone(AsyncResult.value(session));
 			return (
 				!connection.lost
 				&& Effect.runSync(work.connectionStatus) === "live"
 				&& (recalls
 					|| (view.container.querySelector("[aria-busy=true]") !== null
-						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account")))
+						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
 					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
 					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting))
 			);

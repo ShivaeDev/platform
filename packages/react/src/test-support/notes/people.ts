@@ -97,8 +97,21 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 	const routes = Layer.mergeAll(
 		HttpRouter.add(
 			"GET",
-			"/session",
+			"/api/auth/get-session",
 			answers("session", (headers) => HttpServerResponse.jsonUnsafe(Option.getOrNull(current(headers)))),
+		),
+		HttpRouter.add(
+			"POST",
+			"/api/auth/change-password",
+			answers("change-password", (headers) =>
+				Option.match(current(headers), {
+					onNone: () => HttpServerResponse.empty({ status: 401 }),
+					onSome: ({ user }) => {
+						endsSessions(user.id);
+						return keeps(signsIn(user.id).value);
+					},
+				}),
+			),
 		),
 		HttpRouter.add(
 			"POST",
