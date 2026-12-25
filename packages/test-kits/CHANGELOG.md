@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.59.3 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.2 to 0.53.3.
+- Update `@shivaedev/mcp` from 0.24.0 to 0.24.1.
+- Update `@shivaedev/native` from 0.20.1 to 0.20.2.
+- Update `@shivaedev/photos` from 0.2.0 to 0.2.1.
+- Update `@shivaedev/server` from 0.80.0 to 0.80.1.
+
 ## 0.59.2 - 2026-12-25
 
 ### Changed

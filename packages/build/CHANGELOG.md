@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.11 - 2026-12-25
+
+### Changed
+
+- `vite build` puts a brotli copy, `.br`, beside each script and style. An installed app gets none.
+
 ## 0.32.10 - 2026-12-25
 
 ### Changed
