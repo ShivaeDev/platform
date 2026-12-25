@@ -3,17 +3,11 @@ import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
-	"biome.base.json": `{
-	"overrides": [
-		{
-			"includes": ["**/*.test.ts"],
-			"linter": { "rules": { "style": { "noNonNullAssertion": "off" } } } // reported: "lint/style/noNonNullAssertion" for "**/*.test.ts"
-		}
-	]
-}
-`,
+	"apps/admin/biome.json":
+		'// reported: Extend "@shivaedev/quality/biome/preset.json" and nothing else, or "//" for the root config. Without it Biome drops the shared checks\n{ "root": false }',
+	"apps/shop/biome.json": '{ "extends": ["@shivaedev/quality/biome/preset.json"] }',
 	"biome.json": `{
-	"extends": ["./biome.base.json", "./missing.json"],
+	"extends": ["@shivaedev/quality/biome/preset.json", "@acme/lint/biome"], // reported: Extend "@shivaedev/quality/biome/preset.json" and nothing else.
 	"files": {
 		"includes": ["**", "!**/dist", "!!vendor"] // reported: Weakens "files/includes" for "**", "!**/dist", "!!vendor" without a declaration. Repair the code and remove the weakening setting.
 	},
@@ -35,6 +29,9 @@ const SHOP = {
 			"complexity": {
 				"noExcessiveCognitiveComplexity": "error",
 				"useLiteralKeys": "off" // reported: "lint/complexity/useLiteralKeys" for "**"
+			},
+			"nursery": {
+				"noShadow": { "level": "error" }
 			}
 		}
 	},
@@ -70,6 +67,9 @@ const SHOP = {
 			"includes": ["src/a.ts", "src/b.ts"],
 			"linter": {
 				"rules": {
+					"style": {
+						"noRestrictedImports": { "level": "error" } // reported: A list here replaces the preset's list, so the imports the preset restricts are no longer reported. Remove the setting and declare the import border as a fence in quality.fences.config.ts.
+					},
 					"suspicious": {
 						"noExplicitAny": "warn", // reported: "lint/suspicious/noExplicitAny" for "src/a.ts", "src/b.ts"
 						"noThenProperty": { "level": "info" } // reported: "lint/suspicious/noThenProperty" for "src/a.ts", "src/b.ts"
@@ -103,13 +103,11 @@ const SHOP = {
 };
 
 ruleStory.it(
-	"every setting that turns a check off or down, or keeps files out of it, is reported at its line in each Biome config, and so is a config nobody can read",
+	"every setting that turns a check off or down, or keeps files out of it, is reported at its line in each Biome config, and so is a config that nobody can read or that extends anything but the shared preset",
 	[repositoryShows(SHOP)],
 	function* ({ check, marked }) {
 		yield* check(biomeOverrides);
 
-		yield* assertThat(yield* marked(), (actual) =>
-			actual.toEqual({ ...SHOP, "missing.json": "// reported: Cannot read this Biome config: the file does not exist." }),
-		);
+		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
 	},
 );

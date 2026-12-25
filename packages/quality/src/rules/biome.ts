@@ -3,7 +3,6 @@ import { evidenceIn, liftedDiagnostics } from "#biome/adapterEvidence.ts";
 import { fileExclusions } from "#biome/exceptionConfig.ts";
 import { repairMessage } from "#biome/repairMessage.ts";
 import { biomeReport, type Diagnostic, FAILING } from "#biome/report.ts";
-import { PRESET, rootConfig } from "#biome/rootConfig.ts";
 import { needsScanner, withoutScanner } from "#biome/scannerRules.ts";
 import type { ExceptionDeclaration } from "#exceptions/declaration.ts";
 import { defineRule, type Finding, type Rule, type RuleInputs } from "#rule.ts";
@@ -34,11 +33,6 @@ function halfFindings({ exceptions = [] }: RuleInputs, diagnostics: readonly Dia
 		.map(findingOf);
 }
 
-const presetFinding = Effect.fn("Biome.presetFinding")(function* (inputs: Pick<RuleInputs, "readText">) {
-	const { extendsPreset, path } = yield* rootConfig(inputs.readText);
-	return extendsPreset ? [] : [{ file: path, message: `Extend "${PRESET}" from the root Biome config.`, subject: "preset" }];
-});
-
 const reports = new WeakMap<RuleInputs["sources"], ReturnType<typeof biomeReport>>();
 
 // Both halves of a full run read one pass of Biome: the half that asks first starts it, and the other waits for its report.
@@ -58,8 +52,8 @@ const reportOf = Effect.fn("Biome.reportOf")(function* ({ exceptions = [], nonEf
 const bridge = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
-			const [preset, report] = yield* Effect.all([presetFinding(inputs), reportOf(inputs)], { concurrency: "unbounded" });
-			return [...preset, ...halfFindings(inputs, report.diagnostics, false)];
+			const report = yield* reportOf(inputs);
+			return halfFindings(inputs, report.diagnostics, false);
 		}),
 	deepHalf: {
 		check: (inputs) =>

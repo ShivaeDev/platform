@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import { type Decoded, decodeWith } from "#decoded.ts";
 
 export const Declaration = Schema.Struct({
 	includes: Schema.NonEmptyArray(Schema.NonEmptyString),
@@ -8,27 +7,6 @@ export const Declaration = Schema.Struct({
 });
 
 export type Declaration = typeof Declaration.Type;
-
-export const PRESET_DECLARATIONS = "declarations.json";
-
-const ShippedDeclarations = Schema.fromJsonString(Schema.Array(Declaration));
-
-export function decodeShipped(text: string | undefined): Decoded<readonly Declaration[]> {
-	return text === undefined ? { _tag: "Valid", value: [] } : decodeWith(ShippedDeclarations, text);
-}
-
-export interface Scoped {
-	readonly includes: readonly string[];
-	readonly rule: string;
-}
-
-function sameScope(left: readonly string[], right: readonly string[]): boolean {
-	return new Set(left).size === new Set(right).size && left.every((glob) => right.includes(glob));
-}
-
-export function matches(declaration: Scoped, weakening: Scoped): boolean {
-	return declaration.rule === weakening.rule && sameScope(declaration.includes, weakening.includes);
-}
 
 export function scoped(base: string, glob: string): string {
 	const { negation = "", path = glob } = /^(?<negation>!*)(?<path>.*)$/u.exec(glob)?.groups ?? {};

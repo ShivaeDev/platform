@@ -39,11 +39,7 @@ repositoryStory.it(
 		yield* withMatchers((expect) =>
 			outcomes([
 				["exit", () => outcome(), "rejected"],
-				[
-					"report",
-					() => stdout(),
-					expect.stringContaining('error biome/preset (1)\n  biome.json  Extend "@shivaedev/quality/biome/preset.json" from the root Biome config.'),
-				],
+				["report", () => stdout(), expect.stringContaining('  biome.json:1  Extend "@shivaedev/quality/biome/preset.json" and nothing else.')],
 			]),
 		);
 	},

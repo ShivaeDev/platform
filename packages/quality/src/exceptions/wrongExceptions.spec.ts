@@ -19,6 +19,7 @@ const exceptions = [
 	{ files: ["src/items.ts"], reason: REASON, rules: [SHADOW] },
 	{ files: ["src/legacy.ts"], reason: REASON, rules: [ANY] },
 	{ files: ["src/parse.ts"], reason: REASON, rules: ["tests/wait-on-events"] },
+	{ files: ["src/parse.ts"], reason: REASON, rules: ["local/typo"] },
 ];
 
 const LEGACY_OFF = { includes: ["src/legacy.ts"], linter: { rules: { suspicious: { noExplicitAny: "off" } } } };
@@ -56,6 +57,7 @@ repositoryStory.it(
 					() => stdout(),
 					expect.stringContaining("tests/wait-on-events src/parse.ts names a rule that takes no exceptions"),
 				],
+				["exception for an unknown rule", () => stdout(), expect.stringContaining("local/typo src/parse.ts names no known rule")],
 				["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
 			]);
 		});

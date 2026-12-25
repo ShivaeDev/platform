@@ -1,13 +1,15 @@
 import { createRequire } from "node:module";
-import { Effect, FileSystem, Path } from "effect";
+import { Effect, FileSystem, Path, Schema } from "effect";
 import { runBiome } from "#adapters/biome/run.ts";
-import { PRESET } from "#biome/rootConfig.ts";
+import { PRESET } from "#biome/rootConfigText.ts";
 import type { Json } from "#compiler/readJson.ts";
 import { Compiler } from "#compiler/service.ts";
-import { decodeShipped, PRESET_DECLARATIONS } from "#rules/suppressions/biome/declarations.ts";
+import { Declaration } from "#rules/suppressions/biome/declarations.ts";
 import { member, textOf } from "#rules/suppressions/biome/json.ts";
 
 const RECOMMENDED_ONLY = '{ "linter": { "rules": { "preset": "recommended" } } }\n';
+
+const Declarations = Schema.fromJsonString(Schema.Array(Declaration));
 
 const ENABLED_RULE = /^ {4}(?<rule>[a-z0-9]+\/\w+)$/gimu;
 
@@ -43,11 +45,11 @@ export const presetBelowError = Effect.fn("Biome.presetBelowError")(function* (r
 	const fs = yield* FileSystem.FileSystem;
 	const path = createRequire(import.meta.url).resolve(PRESET);
 	const preset = yield* compiler.readJson(yield* fs.readFileString(path));
-	const declarations = decodeShipped(yield* fs.readFileString(join(dirname(path), PRESET_DECLARATIONS)));
-	if (preset._tag !== "Parsed" || declarations._tag === "Invalid") {
-		return yield* Effect.die(new Error(`Cannot read the preset shipped at ${path} or the declarations beside it`));
+	const declarations = yield* Schema.decodeUnknownEffect(Declarations)(yield* fs.readFileString(join(dirname(path), "declarations.json")));
+	if (preset._tag !== "Parsed") {
+		return yield* Effect.die(new Error(`Cannot read the preset shipped at ${path}`));
 	}
-	const declared = new Set(declarations.value.map((declaration) => declaration.rule));
+	const declared = new Set(declarations.map((declaration) => declaration.rule));
 	const rules = member(member(preset.json, "linter"), "rules");
 	return recommended.flatMap((rule) => {
 		const level = levelOf(rules, rule);
