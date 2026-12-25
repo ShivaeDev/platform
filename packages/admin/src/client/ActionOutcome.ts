@@ -1,4 +1,5 @@
 import { Option } from "effect";
+import { createElement } from "react";
 import type { ResultState } from "@shivaedev/react/client/resultState.ts";
 
 export function ActionOutcome<A>({
@@ -11,18 +12,10 @@ export function ActionOutcome<A>({
 	readonly failed: string;
 }) {
 	if (Option.isSome(action.cause)) {
-		return (
-			<p className="text-destructive text-sm" role="alert">
-				{failed}
-			</p>
-		);
+		return createElement("p", { className: "text-destructive text-sm", role: "alert" }, failed);
 	}
 	if (Option.isSome(action.data)) {
-		return (
-			<p className="text-muted-foreground text-sm" role="status">
-				{done(action.data.value)}
-			</p>
-		);
+		return createElement("p", { className: "text-muted-foreground text-sm", role: "status" }, done(action.data.value));
 	}
 	return null;
 }

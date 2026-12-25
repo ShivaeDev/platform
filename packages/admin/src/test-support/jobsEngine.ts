@@ -21,6 +21,7 @@ class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly id: n
 }
 
 const Jobs = makePgBoss("test/AdminJobs");
+export const MISSING_TABLE = 'relation "drafts" does not exist';
 export const HELD_MAIL = 99;
 export const BROWSER_ZONE = "Asia/Tokyo";
 
@@ -38,7 +39,9 @@ export const jobsEngine = Effect.gen(function* () {
 		});
 	}
 	const holdDelivery = Deferred.succeed(heldMail.delivering, undefined).pipe(Effect.andThen(Deferred.await(heldMail.released)));
-	const cleansUp = Effect.sync(() => scheduledRuns.push("nightly cleanup")).pipe(Effect.andThen(Effect.fail(new WorkerRejected({ id: 0 }))));
+	const cleansUp = Effect.sync(() => scheduledRuns.push("nightly cleanup")).pipe(
+		Effect.andThen(Effect.fail(new Error("Query failed", { cause: new Error(MISSING_TABLE) }))),
+	);
 	const clientFactory = Layer.succeed(JobsClientFactory, (options) => {
 		boss.client = testing.clientFactory(options);
 		return boss.client;

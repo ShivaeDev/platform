@@ -169,7 +169,7 @@ const Second = defineQueue({ name: "second", queue: { retryLimit: 0 }, schema: S
 const Deleted = defineQueue({ name: "deleted", schema: Schema.Struct({}) });
 
 database.it(
-	"health reports each queue's jobs and their totals once its statistics are refreshed, also for a named queue of another process, and a deleted queue as empty",
+	"health counts each queue's jobs as they are now and each failed job once, also for a named queue of another process, and a deleted queue as empty",
 	[
 		running("app", [First, Deleted]),
 		running("worker", [Second]),
@@ -177,28 +177,27 @@ database.it(
 		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
 		deletedOutside("deleted", "deleted-dlq"),
 	],
-	function* ({ answered, ask, monitorPasses }) {
+	function* ({ answered, ask, monitorPasses, timePasses }) {
 		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0 };
-		const first = { activeCount: 1, deadLetteredCount: 1, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
-		const second = { activeCount: 2, deadLetteredCount: 2, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
+		const first = { activeCount: 1, deadLetteredCount: 0, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
+		const second = { activeCount: 2, deadLetteredCount: 0, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
 
-		yield* monitorPasses("first");
-		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
-		expect(yield* answered()).toMatchObject({ jobs: [{ readyCount: 2 }, { readyCount: 0 }] });
-
-		yield* monitorPasses("first", "first-dlq", "second", "second-dlq");
-		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Second]));
+		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Deleted, Second]));
 		expect(yield* answered()).toStrictEqual({
 			activeTotal: 3,
-			deadLetteredTotal: 3,
+			deadLetteredTotal: 0,
 			failedTotal: 3,
-			jobs: [first, second],
+			jobs: [first, deleted, second],
 			queuedTotal: 6,
 			readyTotal: 3,
 		});
 
-		yield* ask("app", "report health with a deleted queue", (_jobs, inspection) => inspection.health([First, Deleted]));
-		expect(yield* answered()).toMatchObject({ jobs: [first, deleted] });
+		yield* timePasses("8 days");
+		yield* monitorPasses("first", "first-dlq", "second", "second-dlq");
+		yield* ask("app", "report health once the failed jobs are removed and the active ones have timed out", (_jobs, inspection) =>
+			inspection.health([First, Second]),
+		);
+		expect(yield* answered()).toMatchObject({ activeTotal: 0, deadLetteredTotal: 3, failedTotal: 3 });
 	},
 );
 

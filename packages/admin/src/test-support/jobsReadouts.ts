@@ -47,11 +47,22 @@ export function shownQueues({ container }: OpenPage) {
 }
 
 export function shownRows(engine: JobsEngine) {
-	const list = pageOf(engine).container.querySelector('[role="tabpanel"]');
-	const headings = list === null ? [] : texts(list, "thead th");
-	return [...(list?.querySelectorAll("tbody tr") ?? [])].map((row) =>
-		Object.fromEntries(texts(row, "td > div").map((text, index) => [headings[index], headings[index] === "Job" ? nameOf(engine, text) : text])),
+	return [...pageOf(engine).container.querySelectorAll('[role="tabpanel"] tbody tr')].map((row) => {
+		const values = texts(row, "td > div");
+		return Object.fromEntries(
+			texts(row, "td > span").map((label, index) => [label, label === "Job" ? nameOf(engine, values[index] ?? "") : values[index]]),
+		);
+	});
+}
+
+export function rowOf(engine: JobsEngine, name: string) {
+	const row = [...pageOf(engine).container.querySelectorAll<HTMLElement>("tbody tr")].find(({ textContent }) =>
+		textContent.includes(idOf(engine, name)),
 	);
+	if (row === undefined) {
+		throw new Error(`The list does not show ${name}`);
+	}
+	return { opener: row.querySelector("button")?.textContent ?? "no button", row };
 }
 
 export function shownPaging({ container }: OpenPage) {
@@ -71,7 +82,7 @@ export function shownDetail(engine: JobsEngine) {
 		nameOf(engine, heading.nextElementSibling?.textContent ?? ""),
 	]);
 	const fields = fieldsIn(detail);
-	return { ...fields, "ID": nameOf(engine, fields.ID ?? ""), ...Object.fromEntries(headed) };
+	return { ...fields, Job: nameOf(engine, fields.Job ?? ""), ...Object.fromEntries(headed) };
 }
 
 export function pageTime(instant: string) {

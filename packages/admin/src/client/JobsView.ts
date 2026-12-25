@@ -1,4 +1,6 @@
-import { createElement } from "react";
+import { useSearch } from "@tanstack/react-router";
+import { Option } from "effect";
+import { type ComponentProps, createElement } from "react";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
@@ -16,8 +18,18 @@ export function JobsView() {
 		{ className: "min-w-0 space-y-8" },
 		createElement(JobsHealthFigures, { state: health }),
 		createElement(QueryView<readonly RegisteredQueue[], unknown>, {
-			content: (registered) => createElement(JobsQueues, { health, queues: registered }),
+			content: (registered) => createElement(OpenQueue, { health, queues: registered }),
 			query: queues,
 		}),
 	);
+}
+
+type OpenQueueProps = Omit<ComponentProps<typeof JobsQueues>, "asked">;
+
+function OpenQueue({ health, queues }: OpenQueueProps) {
+	const { queue: asked }: { readonly queue?: unknown } = useSearch({ strict: false });
+	if (Option.isNone(health.data) && Option.isNone(health.cause)) {
+		return null;
+	}
+	return createElement(JobsQueues, { asked, health, queues });
 }

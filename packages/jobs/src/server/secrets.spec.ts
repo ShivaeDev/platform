@@ -38,15 +38,15 @@ database.it(
 
 const Remote = defineQueue({ name: "remote", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
 const Nightly = defineSchedule({ cron: "17 3 * * *", name: "nightly", queue: { retryLimit: 0 } });
+const nightlyFailure = new Error("nightly failed: password=scheduled-secret", {
+	cause: new Error("Query failed", { cause: new Error('relation "drafts" does not exist: token=scheduled-secret') }),
+});
 const refusedCall = new RemoteHttpError({ method: "POST", status: 503, url: "https://user:password@api.example.com/orders?token=private#fragment" });
 
 database.it(
 	"a failed HTTP call is stored without its URL's credentials and query, and a scheduled run logs its own failure without the password in it",
 	[
-		running("app", [
-			worker(Remote, { failsWith: refusedCall }),
-			Nightly.run(Effect.fail(new Error("nightly failed: password=scheduled-secret")).pipe(Effect.tapCause(Effect.logError))),
-		]),
+		running("app", [worker(Remote, { failsWith: refusedCall }), Nightly.run(Effect.fail(nightlyFailure).pipe(Effect.tapCause(Effect.logError)))]),
 		enqueued(Remote, {}, { as: "remote call" }),
 	],
 	function* ({ logged, loggedWith, runScheduleNow, storedOutput, untilJob }) {
@@ -57,6 +57,11 @@ database.it(
 		yield* outcomes([
 			["logs", () => logged("app"), expect.arrayContaining([{ level: "Error", message: "nightly failed: password=<redacted>" }])],
 			["logs with a secret", () => loggedWith(["password@", "private", "scheduled-secret"]), []],
+			[
+				"stored failure of the scheduled run, with the innermost cause",
+				() => storedOutput("nightly run"),
+				{ _tag: "Error", message: "nightly failed: password=<redacted>", rootCause: 'relation "drafts" does not exist: token=<redacted>' },
+			],
 			["stored failure", () => storedOutput("remote call"), { _tag: "RemoteHttpError", message: "HTTP 503: POST api.example.com/orders" }],
 		]);
 	},

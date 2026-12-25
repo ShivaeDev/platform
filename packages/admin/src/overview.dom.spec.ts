@@ -23,7 +23,7 @@ usageStory.it(
 				expect.objectContaining({ "Last 7 days": "2", "Last 30 days": "2", "New in 7 days": "4", "People today": "2" }),
 			],
 			["today in the chart", () => panel("Ada", "People by day").pipe(Effect.map((days) => days.at(-1))), expect.stringContaining(": 2 people")],
-			["what is used most", () => panel("Ada", "Used most"), ["Print Invoices3", "Due Invoices1"]],
+			["what is used most", () => panel("Ada", "Used most"), ["Invoices, print3", "Invoices, due1"]],
 			["who uses it most", () => panel("Ada", "Who uses it most"), ["Bob3", "Otto1"]],
 			["the app's own number", () => panel("Ada", "Pages printed"), ["Bob4", "Otto2"]],
 			["the phones", () => panel("Ada", "Phones"), ["Android 8, page of 2026-12-241"]],
@@ -33,7 +33,7 @@ usageStory.it(
 
 		yield* outcomes([
 			["Bob's numbers", () => figures("Ada"), expect.objectContaining({ "Active days": "1", "Pages printed": "4", Uses: "3" })],
-			["what he used", () => panel("Ada", "By feature"), ["Print Invoices2", "Due Invoices1"]],
+			["what he used", () => panel("Ada", "By feature"), ["Invoices, print2", "Invoices, due1"]],
 		]);
 	},
 );

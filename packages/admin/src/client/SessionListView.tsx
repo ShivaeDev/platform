@@ -1,5 +1,5 @@
 import type { SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 import { EmptyState } from "#client/EmptyState.ts";
 import { Timestamp } from "#client/Timestamp.ts";
 

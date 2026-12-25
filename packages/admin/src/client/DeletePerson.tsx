@@ -3,7 +3,7 @@ import { Cause, Option, Predicate } from "effect";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 import { Confirmation } from "#client/Confirmation.tsx";
 import type { PersonDetail } from "#users/List.ts";
 import { UsersPage } from "#users/Page.ts";

@@ -1,6 +1,6 @@
 import { Option } from "effect";
 import { createElement, Fragment, type ReactNode } from "react";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 
 export interface PagerProps<A> {
 	readonly change: (cursors: readonly A[]) => void;

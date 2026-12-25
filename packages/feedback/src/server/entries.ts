@@ -46,10 +46,16 @@ export const entriesPage = Effect.fn("Feedback.entriesPage")(function* (cursor: 
 	const sql = yield* SqlClient.SqlClient;
 	const older = cursor === undefined ? sql`true` : sql`(sent_at, id) < (select sent_at, id from feedback where id = ${cursor})`;
 	const rows = yield* readSql(FeedbackEntry)`select id, from_name, from_email, path, text, sent_at, steps, app_version, error_id
-		from feedback where ${older} order by sent_at desc, id desc limit ${PAGE_SIZE + 1}`;
+		from feedback where done_at is null and ${older} order by sent_at desc, id desc limit ${PAGE_SIZE + 1}`;
 	const entries = rows.slice(0, PAGE_SIZE);
 	return { entries, next: rows.length > PAGE_SIZE ? Option.fromUndefinedOr(entries.at(-1)?.id) : Option.none<string>() };
 });
 
 export const entriesAboutErrors = readSql(FeedbackEntry)`select id, from_name, from_email, path, text, sent_at, steps, app_version, error_id
-	from feedback where error_id in (select id from app_errors) order by sent_at desc, id desc limit 200`;
+	from feedback where done_at is null and error_id in (select id from app_errors) order by sent_at desc, id desc limit 200`;
+
+// The row stays, because what a person wrote is in their export until their account is deleted.
+export const markDone = Effect.fn("Feedback.markDone")(function* (id: string) {
+	const sql = yield* SqlClient.SqlClient;
+	yield* sql`update feedback set done_at = ${yield* DateTime.nowAsDate} where id = ${id}`;
+});

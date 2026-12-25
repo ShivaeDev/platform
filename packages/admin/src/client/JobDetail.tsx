@@ -1,14 +1,16 @@
 import { type DateTime, Option } from "effect";
 import type { ReactNode } from "react";
+import type { JobFailure } from "@shivaedev/jobs/JobFailure.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { ActionOutcome } from "#client/ActionOutcome.tsx";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { ActionOutcome } from "#client/ActionOutcome.ts";
+import { AdminButton } from "#client/AdminButton.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { EmptyState } from "#client/EmptyState.ts";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
-import { UnfitPayload } from "#client/JobTable.tsx";
+import { UnfitContents } from "#client/JobTable.tsx";
+import { failureOf, reasonOf } from "#client/jobFailure.ts";
 import { Timestamp } from "#client/Timestamp.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { RetryJobs } from "#permissions.ts";
@@ -16,7 +18,7 @@ import { RetryJobs } from "#permissions.ts";
 export function JobDetail({ queue, id }: { readonly queue: string; readonly id: string }) {
 	const state = useQuery(useClient(JobsPage.contract).job.query({ id, queue }));
 	return (
-		<section aria-label="Job detail">
+		<section aria-label="Job detail" className="scroll-mt-[calc(1rem+var(--safe-top,0px))]">
 			<JobsQueryPanel state={state} title="Job detail">
 				{(job) => <JobResult job={job} />}
 			</JobsQueryPanel>
@@ -39,40 +41,61 @@ export function JobRecord({ children, job }: { readonly children?: ReactNode; re
 	function shown(time: DateTime.DateTime) {
 		return <Timestamp time={time} />;
 	}
-	const failure = ("sourceOutput" in job ? job.sourceOutput : job.output)?.message ?? "No failure recorded.";
+	function orDash(time: Option.Option<DateTime.DateTime>) {
+		return Option.match(time, { onNone: () => "—", onSome: shown });
+	}
+	const course = [
+		["Started", orDash(job.startedOn)],
+		["Finished", orDash(job.completedOn)],
+		["State", job.state],
+		["Tries", `${job.attempt} of ${job.retryLimit + 1}`],
+	] as const;
+	const facts = [["Created", shown(job.createdOn)], ...("sourceId" in job ? [] : course), ["Queue", job.queue], ["Job", job.id]] as const;
 	return (
-		<div className="bg-card min-w-0 rounded-lg border p-4">
+		<div className="bg-card min-w-0 rounded-lg border p-4" ref={bringIntoView}>
 			<div className="min-w-0 space-y-4">
 				<dl className="grid min-w-0 gap-3 text-sm wrap-anywhere sm:grid-cols-2">
-					{Object.entries({
-						Attempt: job.attempt,
-						Completed: Option.match(job.completedOn, { onNone: () => "—", onSome: shown }),
-						Created: shown(job.createdOn),
-						"ID": job.id,
-						Queue: job.queue,
-						"Retry count / limit": `${job.retryCount} / ${job.retryLimit}`,
-						Started: Option.match(job.startedOn, { onNone: () => "—", onSome: shown }),
-						State: job.state,
-					}).map(([label, value]) => (
+					{facts.map(([label, value]) => (
 						<div key={label}>
 							<dt className="text-muted-foreground">{label}</dt>
 							<dd>{value}</dd>
 						</div>
 					))}
 				</dl>
-				<h3 className="font-medium">Payload</h3>
-				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">
-					{Option.match(job.data, { onNone: () => <UnfitPayload />, onSome: (data) => JSON.stringify(data, null, 2) })}
+				<h3 className="font-medium">Reason</h3>
+				<JobReason failure={failureOf(job)} />
+				<h3 className="font-medium">Contents</h3>
+				<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">
+					{Option.match(job.data, { onNone: () => <UnfitContents />, onSome: (data) => JSON.stringify(data, null, 2) })}
 				</pre>
-				<h3 className="font-medium">Failure</h3>
-				<p className="wrap-anywhere">{failure}</p>
 				<h3 className="font-medium">Output</h3>
-				<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.output, null, 2)}</pre>
+				<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">{JSON.stringify(job.output, null, 2)}</pre>
 				<DeadLetterSource job={job} />
 				{children}
 			</div>
 		</div>
 	);
+}
+
+// The record opens below the list, which on a phone is below the screen.
+function bringIntoView(record: HTMLElement | null) {
+	record?.closest("section")?.scrollIntoView({ block: "start" });
+}
+
+function JobReason({ failure }: { readonly failure: JobFailure | null }) {
+	return (
+		<div className="space-y-1 wrap-anywhere">
+			<p>{reasonOf(failure)}</p>
+			<WrappedIn failure={failure} />
+		</div>
+	);
+}
+
+function WrappedIn({ failure }: { readonly failure: JobFailure | null }) {
+	if (failure?.rootCause === undefined) {
+		return null;
+	}
+	return <p className="text-muted-foreground text-sm">{failure.message}</p>;
 }
 
 function DeadLetterSource({ job }: { readonly job: AdminJob }) {
@@ -81,9 +104,9 @@ function DeadLetterSource({ job }: { readonly job: AdminJob }) {
 	}
 	return (
 		<>
-			<h3 className="font-medium">Dead-letter source</h3>
+			<h3 className="font-medium">Copy of</h3>
 			<p className="text-sm break-all">{Option.getOrElse(job.sourceId, () => "Unknown original")}</p>
-			<pre className="bg-background max-w-full overflow-auto rounded-md border p-3 text-xs">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
+			<pre className="bg-background rounded-md border p-3 text-xs wrap-anywhere whitespace-pre-wrap">{JSON.stringify(job.sourceOutput, null, 2)}</pre>
 		</>
 	);
 }

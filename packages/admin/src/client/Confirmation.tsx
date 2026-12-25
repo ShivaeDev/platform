@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 
 export function Confirmation<A>({
 	confirm,

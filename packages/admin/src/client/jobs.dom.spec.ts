@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { MISSING_TABLE } from "#test/jobsEngine.ts";
 import { pageTime, rejection } from "#test/jobsReadouts.ts";
 import {
 	jobsOpen,
@@ -20,24 +21,24 @@ const MIDNIGHT = pageTime("1970-01-01T00:00:00Z");
 const NOTHING_ELSE = { Active: "0", Queued: "0", Ready: "0" };
 const MASKED = { "Link": "<redacted>", "Message": "42", "Token": "<redacted>" };
 const SECRETS = /one-time|secret/u;
-const UNFIT = "The payload no longer fits its queue.";
+const UNFIT = "Its contents no longer fit its queue.";
 const TWELVE = Array.from({ length: 12 }, (_, index) => index + 1);
 
 jobsStory.it(
-	"Ada finds the mail that failed: how many did, why, when in her own time zone, and the dead letter each left, also when a payload no longer fits its queue",
+	"Ada finds the mail that failed: how many did, why, when in her own time zone, and the copy each left, also when the contents of one no longer fit its queue",
 	[mailFails(42, 7), unfitMailFails, privateWaits, jobsOpen("Ada")],
 	function* ({ detail, figures, jobs, opensJob, opensList, queues, rows }) {
 		yield* outcomes([
-			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, "Dead-lettered": "3", "Failed": "3" } }],
+			["health of the page's queues", () => figures("Jobs health"), { Health: { ...NOTHING_ELSE, Failed: "3" } }],
 			["mail's counts", () => figures("Queue counts"), { Mail: { Active: "0", Failed: "3", Queued: "0", Total: "3" } }],
 			["the queues to choose from", () => queues(), ["Mail (3 failed)", "Sync", "Scheduled", "Mail new errors", "Sweep expired auth sessions"]],
 			[
 				"failed mail, newest first",
 				() => rows(),
 				[
-					{ Attempt: "1", Failure: "Stored data of queue mail does not fit its Schema", Job: "mail 13", Message: UNFIT, State: "failed" },
-					{ Attempt: "1", Failure: rejection(7), Job: "mail 7", Link: "—", Message: "7", State: "failed", Token: "—" },
-					{ Attempt: "1", Failure: rejection(42), Job: "mail 42", Link: "—", Message: "42", State: "failed", Token: "—" },
+					{ Contents: UNFIT, Failed: pageTime("1970-01-01T00:00:02Z"), Job: "mail 13", Reason: "Stored data of queue mail does not fit its Schema" },
+					{ Failed: pageTime("1970-01-01T00:00:01Z"), Job: "mail 7", Link: "—", Message: "7", Reason: rejection(7), Token: "—" },
+					{ Failed: MIDNIGHT, Job: "mail 42", Link: "—", Message: "42", Reason: rejection(42), Token: "—" },
 				],
 			],
 			["before she opens one", () => detail(), "no detail"],
@@ -45,31 +46,26 @@ jobsStory.it(
 
 		yield* opensJob("mail 42");
 		expect(yield* detail()).toStrictEqual({
-			"Attempt": "1",
-			"Completed": MIDNIGHT,
-			"Created": MIDNIGHT,
-			"Failure": rejection(42),
-			"ID": "mail 42",
-			"Output": expect.stringContaining('"_tag": "WorkerRejected"'),
-			"Payload": expect.stringContaining('"id": 42'),
-			"Queue": "mail",
-			"Retry count / limit": "0 / 0",
-			"Started": MIDNIGHT,
-			"State": "failed",
+			Contents: expect.stringContaining('"id": 42'),
+			Created: MIDNIGHT,
+			Finished: MIDNIGHT,
+			Job: "mail 42",
+			Output: expect.stringContaining('"_tag": "WorkerRejected"'),
+			Queue: "mail",
+			Reason: rejection(42),
+			Started: MIDNIGHT,
+			State: "failed",
+			Tries: "1 of 1",
 		});
 
 		yield* opensJob("mail 13");
-		expect(yield* detail()).toMatchObject({ "Completed": pageTime("1970-01-01T00:00:02Z"), "Payload": UNFIT, "State": "failed" });
+		expect(yield* detail()).toMatchObject({ Contents: UNFIT, Finished: pageTime("1970-01-01T00:00:02Z"), State: "failed" });
 
-		yield* opensList("Dead-lettered");
+		yield* opensList("Kept copies");
 		yield* opensJob("the dead letter of mail 42");
 		yield* outcomes([
 			["dead letters", () => jobs(), ["the dead letter of mail 13", "the dead letter of mail 7", "the dead letter of mail 42"]],
-			[
-				"the dead letter",
-				() => detail(),
-				expect.objectContaining({ "Dead-letter source": "mail 42", "Failure": rejection(42), "Queue": "mail-dlq", "Started": "—" }),
-			],
+			["the dead letter", () => detail(), expect.objectContaining({ "Copy of": "mail 42", "Queue": "mail-dlq", "Reason": rejection(42) })],
 		]);
 	},
 );
@@ -78,11 +74,11 @@ jobsStory.it(
 	"no secret of a payload or a failure leaves the server, whoever wrote the failure",
 	[secretMailFails, unfitMailFails, ...oldSyncFailures, jobsOpen("Ada")],
 	function* ({ answersAsSent, choosesQueue, detail, opensJob, opensList, rows, text }) {
-		expect(yield* rows()).toMatchObject([{ Job: "mail 13" }, { ...MASKED, Failure: rejection(42), Job: "mail 42" }]);
-		yield* opensList("Dead-lettered");
+		expect(yield* rows()).toMatchObject([{ Job: "mail 13" }, { ...MASKED, Job: "mail 42", Reason: rejection(42) }]);
+		yield* opensList("Kept copies");
 		yield* opensJob("the dead letter of mail 42");
 		yield* outcomes([
-			["dead letters", () => rows(), expect.arrayContaining([expect.objectContaining({ ...MASKED, Failure: rejection(42) })])],
+			["dead letters", () => rows(), expect.arrayContaining([expect.objectContaining({ ...MASKED, Reason: rejection(42) })])],
 			["the page", () => text(), expect.not.stringMatching(SECRETS)],
 			["what the server sent", () => answersAsSent("mail", "mail 42", "mail 13"), expect.not.stringMatching(SECRETS)],
 		]);
@@ -93,7 +89,7 @@ jobsStory.it(
 		yield* outcomes([
 			[
 				"failures",
-				() => Effect.map(rows(), (all) => all.map(({ Failure }) => Failure)),
+				() => Effect.map(rows(), (all) => all.map(({ Reason }) => Reason)),
 				["The stored failure could not be read.", "job timed out", "sync rejected: password=<redacted>"],
 			],
 			["the failure's own record", () => detail(), expect.objectContaining({ Output: expect.not.stringMatching(/secret|cause|stack/u) })],
@@ -115,14 +111,10 @@ jobsStory.it(
 		yield* refreshes("Job detail");
 		yield* outcomes([
 			["deliveries", () => deliveries(), ["mail 42", "mail 7", "mail 42"]],
-			[
-				"mail 42",
-				() => detail(),
-				expect.objectContaining({ "Failure": "No failure recorded.", "Retry count / limit": "1 / 1", "State": "completed" }),
-			],
+			["mail 42", () => detail(), expect.objectContaining({ Reason: "No failure recorded.", State: "completed", Tries: "2 of 2" })],
 			["the page", () => text(), expect.not.stringContaining("Retry job")],
 		]);
-		yield* opensList("Dead-lettered");
+		yield* opensList("Kept copies");
 		expect(yield* jobs()).toStrictEqual(["the dead letter of mail 13", "the dead letter of mail 7"]);
 
 		yield* opensList("Failed");
@@ -130,7 +122,7 @@ jobsStory.it(
 		yield* clicks("Retry job");
 		yield* answered(workersFinish());
 		yield* refreshes("Job detail");
-		expect(yield* detail()).toMatchObject({ "Retry count / limit": "1 / 1", "State": "failed" });
+		expect(yield* detail()).toMatchObject({ State: "failed", Tries: "2 of 2" });
 	},
 );
 
@@ -197,12 +189,15 @@ jobsStory.it(
 );
 
 jobsStory.it(
-	"Ada sees that the nightly cleanup failed and runs it now, once, through its normal worker",
+	"the jobs page opens on the nightly cleanup, which failed, and so does its row on the overview when mail failed too; Ada runs it now, once, through its normal worker",
 	[nightlyRunFails, jobsOpen("Ada")],
-	function* ({ choosesQueue, clicks, detail, opensJob, refreshes, rows, scheduledRuns, text, workersFinish }) {
-		expect(yield* text()).not.toContain("Run now");
-		yield* choosesQueue("Scheduled (1 failed)");
-		const failed = { Attempt: "1", Failure: rejection(0), State: "failed" };
+	function* ({ clicks, detail, follows, opensJob, refreshes, rows, scheduledRuns, sendsMail, text, workersFinish }) {
+		const failed = { Failed: expect.any(String), Reason: MISSING_TABLE };
+		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
+		yield* sendsMail(42);
+		yield* answered(workersFinish());
+		yield* follows("Overview");
+		yield* follows("Scheduled 1 failed");
 		expect(yield* rows()).toStrictEqual([{ ...failed, Job: "last night's run" }]);
 		yield* clicks("Run now");
 		expect(yield* text()).toContain("Run requested.");
@@ -213,7 +208,9 @@ jobsStory.it(
 			["failed runs", () => rows(), [expect.objectContaining(failed), { ...failed, Job: "last night's run" }]],
 		]);
 		yield* opensJob("last night's run");
-		expect(yield* detail()).toStrictEqual(expect.objectContaining({ "ID": "last night's run", Payload: "null", Queue: "scheduled" }));
+		expect(yield* detail()).toStrictEqual(
+			expect.objectContaining({ Contents: "null", Job: "last night's run", Queue: "scheduled", Reason: `${MISSING_TABLE}Query failed` }),
+		);
 	},
 );
 
@@ -238,7 +235,7 @@ jobsStory.it(
 
 		yield* clicks("Next");
 		yield* opensJob("mail 1");
-		yield* opensList("Dead-lettered");
+		yield* opensList("Kept copies");
 		yield* outcomes([
 			["dead letters", () => jobs(), newestFirst.slice(0, 10).map((name) => `the dead letter of ${name}`)],
 			["where she is", () => paging(), "Page 1, Next"],
@@ -284,7 +281,7 @@ jobsStory.it(
 		yield* pgBossStops();
 		yield* clicks("Retry job");
 		expect(yield* alerts()).toStrictEqual(["Could not retry this job. Refresh and try again."]);
-		yield* opensList("Dead-lettered");
+		yield* opensList("Kept copies");
 		yield* refreshes("Jobs health");
 		yield* refreshes("Queue counts");
 		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);

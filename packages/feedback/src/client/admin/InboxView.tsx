@@ -30,7 +30,7 @@ export function InboxView() {
 
 function Entries({ entries }: { readonly entries: readonly FeedbackEntry[] }) {
 	if (entries.length === 0) {
-		return <EmptyState title="No feedback yet.">What people send you shows up here.</EmptyState>;
+		return <EmptyState title="No open feedback.">What people send you is here until you mark it as done.</EmptyState>;
 	}
 	return (
 		<ul aria-label="Feedback received" className="grid min-w-0 gap-4">

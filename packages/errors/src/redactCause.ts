@@ -1,6 +1,7 @@
 import { Cause, Context, ErrorReporter, Predicate, type References } from "effect";
 import { redact } from "#redact.ts";
-import { isSensitiveKey, REDACTED, redactErrorStack, redactText, type SensitiveKey } from "#sensitive.ts";
+import { hidesStackHeader, redactErrorMessage, redactErrorName, redactErrorStack, redactStackFrames } from "#redactError.ts";
+import { isSensitiveKey, REDACTED, redactText, type SensitiveKey } from "#sensitive.ts";
 
 function reporterHints(error: Error, sensitive: SensitiveKey) {
 	return {
@@ -9,26 +10,20 @@ function reporterHints(error: Error, sensitive: SensitiveKey) {
 		...(ErrorReporter.attributes in error ? { [ErrorReporter.attributes]: redact(ErrorReporter.getAttributes(error), sensitive) } : {}),
 	};
 }
-// An error types its name and message as strings but can hold anything: Effect's NoSuchElementError without a message sets its message to undefined.
-function errorText(key: string, value: unknown, missing: string, sensitive: SensitiveKey): string {
-	return sensitive(key) ? REDACTED : redactText(Predicate.isString(value) ? value : missing, sensitive);
+const MAX_CAUSES = 8;
+// A cause stays an error, because a second redaction masks the name and the stack of a plain object as data.
+function redactErrorCause(cause: unknown, sensitive: SensitiveKey, depth: number): unknown {
+	if (sensitive("cause")) {
+		return REDACTED;
+	}
+	return Predicate.isError(cause) && depth < MAX_CAUSES ? redactError(cause, sensitive, depth + 1) : redact(cause, sensitive);
 }
-function redactError(error: Error, sensitive: SensitiveKey): Error {
-	const cause = sensitive("cause") ? REDACTED : redact(error.cause, sensitive);
-	const options = error.cause === undefined ? undefined : { cause };
-	const message = errorText("message", error.message, "", sensitive);
-	const copy = Object.assign(
-		new Error(message, options),
-		redact(Object.fromEntries(Object.entries(error)), sensitive),
-		reporterHints(error, sensitive),
-	);
-	Object.defineProperty(copy, "message", { configurable: true, value: message, writable: true });
-	Object.defineProperty(copy, "name", { configurable: true, value: errorText("name", error.name, "Error", sensitive), writable: true });
-	Object.defineProperty(copy, "stack", {
-		configurable: true,
-		value: redactErrorStack(error, sensitive),
-		writable: true,
-	});
+function redactError(error: Error, sensitive: SensitiveKey, depth = 0): Error {
+	const { cause: _cause, message: _message, name: _name, stack: _stack, ...fields } = Object.fromEntries(Object.entries(error));
+	const options = error.cause === undefined ? undefined : { cause: redactErrorCause(error.cause, sensitive, depth) };
+	const copy = Object.assign(new Error(redactErrorMessage(error, sensitive), options), redact(fields, sensitive), reporterHints(error, sensitive));
+	Object.defineProperty(copy, "name", { configurable: true, value: redactErrorName(error, sensitive), writable: true });
+	Object.defineProperty(copy, "stack", { configurable: true, value: redactErrorStack(error, sensitive), writable: true });
 	return copy;
 }
 export function redactDefect(defect: unknown, sensitive: SensitiveKey = isSensitiveKey): unknown {
@@ -76,7 +71,7 @@ function diagnosticAnnotations(reason: Cause.Reason<unknown>, sensitive: Sensiti
 		const frames: Array<{ readonly source: References.StackFrame; readonly name: string }> = [];
 		let current: References.StackFrame | undefined = frame;
 		while (current !== undefined && frames.length < 8) {
-			frames.push({ name: sensitive("name") ? REDACTED : redactText(current.name, sensitive), source: current });
+			frames.push({ name: redactText(current.name, sensitive), source: current });
 			current = current.parent;
 		}
 		const redactedFrame = frames.reduceRight<References.StackFrame | undefined>(
@@ -88,7 +83,7 @@ function diagnosticAnnotations(reason: Cause.Reason<unknown>, sensitive: Sensiti
 					if (value === undefined) {
 						return undefined;
 					}
-					return sensitive("name") || sensitive("message") ? REDACTED : redactText(value, sensitive);
+					return hidesStackHeader(sensitive) ? redactStackFrames(value, "Error", sensitive) : redactText(value, sensitive);
 				},
 			}),
 			undefined,

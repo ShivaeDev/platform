@@ -26,7 +26,16 @@ feedbackStory.it(
 			[
 				"the inbox",
 				kept,
-				[{ "Before": "/, /notes/$noteId, notes.rename", "From": "bob@app.test", "from": "bob", "Page": "/notes/$noteId", "text": WORDS }],
+				[
+					{
+						"Before": "/, /notes/$noteId, notes.rename",
+						"From": "bob@app.test",
+						"from": "bob",
+						"Page": "/notes/$noteId",
+						"quoted": `You wrote:\r\n> ${WORDS}`,
+						"text": WORDS,
+					},
+				],
 			],
 			[
 				"the mails",
@@ -48,22 +57,27 @@ feedbackStory.it(
 		yield* goesTo("/admin/errors");
 		yield* goesTo("/admin/feedback");
 		yield* untilUpToDate();
-		expect(yield* text()).toContain("No feedback yet.");
+		expect(yield* text()).toContain("No open feedback.");
 	},
 );
 
 feedbackStory.it(
-	"what a guest and bob write is in ada's inbox, and only bob's words bring her a mail",
+	"what a guest and bob write is in ada's inbox until she marks it as done, and only bob's words bring her a mail",
 	[],
-	function* ({ cards, guestSays, mails, opens, says }) {
+	function* ({ cards, clicks, guestSays, mails, opens, says, text }) {
 		yield* guestSays("Nice demo");
 		yield* says("bob", WORDS);
 
 		yield* opens("ada", "/admin/feedback");
 		yield* outcomes([
-			["the inbox", () => cards("Feedback received"), [{ text: WORDS }, { text: "Nice demo" }]],
+			["the inbox", () => cards("Feedback received"), [expect.objectContaining({ text: WORDS }), expect.objectContaining({ text: "Nice demo" })]],
 			["the mails", () => mails(), [expect.objectContaining({ subject: "Feedback from bob" })]],
 		]);
+
+		yield* clicks("Done: bob");
+		expect(yield* cards("Feedback received")).toMatchObject([{ text: "Nice demo" }]);
+		yield* clicks("Done: Guest");
+		expect(yield* text()).toContain("No open feedback.");
 	},
 );
 

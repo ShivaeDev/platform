@@ -6,7 +6,7 @@ import type { SessionList, SessionListInput, SignedInSession } from "@shivaedev/
 import type { BoundOperation } from "@shivaedev/react/client/boundOperation.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 import { Confirmation } from "#client/Confirmation.tsx";
 import { Pager } from "#client/Pager.ts";
 import { SessionListView } from "#client/SessionListView.tsx";
