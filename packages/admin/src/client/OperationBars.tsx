@@ -1,5 +1,6 @@
 import { amountText } from "#client/amountText.ts";
 import { operationName } from "#client/operationName.ts";
+import { ShareBar } from "#client/ShareBar.tsx";
 
 interface OperationBarsProps {
 	readonly empty: string;
@@ -16,9 +17,7 @@ export function OperationBars({ empty, operations }: OperationBarsProps) {
 			{operations.map(({ amount, name }) => (
 				<li key={name}>
 					<OperationLabel amount={amount} name={name} />
-					<div className="bg-muted mt-1.5 h-1.5 overflow-hidden rounded-full">
-						<div className="bg-primary/75 h-full rounded-full" style={{ width: `${(amount / most) * 100}%` }} />
-					</div>
+					<ShareBar share={amount / most} />
 				</li>
 			))}
 		</ul>

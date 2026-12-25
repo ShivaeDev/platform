@@ -9,6 +9,7 @@ import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { DirectoryUser, UserListInput } from "#users.ts";
 
 const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
+const Joined = Schema.Struct({ createdAt: Schema.DateTimeUtcFromDate, id: Schema.String });
 const Named = Schema.Struct({ id: Schema.String, name: Schema.String });
 
 function unavailable() {
@@ -72,12 +73,12 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 		}),
 		roles: () => Effect.succeed(access.Role.literals.filter((name) => name !== guests?.role)),
 		signUpsSince: Effect.fn("UserDirectory.signUpsSince")(function* (time: DateTime.Utc) {
-			const [found] = yield* readSql(Schema.Struct({ people: Schema.Int }))`
-				select count(*)::int as people from ${sql(user.table)} where ${people} and ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
+			const rows = yield* readSql(Joined)`
+				select id, ${sql(user.createdAt)} as "createdAt" from ${sql(user.table)} where ${people} and ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
 				Effect.provideService(SqlClient.SqlClient, sql),
 				Effect.mapError(unavailable),
 			);
-			return found?.people ?? 0;
+			return new Map(rows.map(({ createdAt, id }) => [id, createdAt]));
 		}),
 		user: Effect.fn("UserDirectory.user")(function* (id: string) {
 			const [found] = yield* readSql(User)`select ${columns} from ${sql(user.table)} where id = ${id}`.pipe(

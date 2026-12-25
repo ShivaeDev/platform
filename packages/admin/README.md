@@ -206,7 +206,7 @@ yield* countUsage("Assistant answers", 1);
 yield* countUsage("AI cost in $", 0.0125);
 ```
 
-The Overview shows today, the last 7 and the last 30 days: how many people came, how many are new, what they use most and least, who uses most, and each of your own numbers with the people behind it. A person's page shows the same for one person. Both name operations and numbers, never content.
+The Overview shows today, the last 7 and the last 30 days: how many people came, how many are new, what they use most and least, who uses most, and each of your own numbers with the people behind it. It also shows how many of the people who joined in the last 90 days came back in the week that began 1, 4 and 8 weeks after they joined. Somebody counts there once that week is over, and only if the app was already counting uses when it began. A person's page shows the same for one person. Both name operations and numbers, never content.
 
 In an app with [page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), it also shows which phones asked for a newer page in the last 7 days, such as "Android 8, page of 2026-12-24", and never whose they are.
 

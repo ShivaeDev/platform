@@ -1,4 +1,4 @@
-import { Context, Effect, Queue, Schema } from "effect";
+import { Context, DateTime, Effect, Queue, Schema } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -20,6 +20,8 @@ import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import type { Member } from "#test/team.ts";
 import { usageKeys } from "#usage/keys.ts";
 
+type Cookies = Effect.Success<ReturnType<typeof startHost>>["team"][Member]["cookies"];
+
 const Counted = Schema.Struct({ amount: Schema.Finite, name: Schema.String });
 
 const usageEngine = Effect.gen(function* () {
@@ -35,13 +37,14 @@ const usageEngine = Effect.gen(function* () {
 		// The host counts a use up to five seconds after it has answered, so a story waits until the rows have been announced.
 		countedOnce: <A, E, R>(use: Effect.Effect<A, E, R>) =>
 			Queue.clear(recorded).pipe(Effect.andThen(use), Effect.tap(TestClock.adjust("5 seconds")), Effect.tap(Queue.take(recorded))),
+		newcomers: new Map<string, Cookies>(),
 		open: new Map<Member, OpenPage>(),
 		sql: yield* SqlClient.SqlClient,
 	};
 });
 type Engine = Effect.Success<typeof usageEngine>;
 
-const prints = Effect.fnUntraced(function* (engine: Engine, cookies: Engine["team"][Member]["cookies"]) {
+const prints = Effect.fnUntraced(function* (engine: Engine, cookies: Cookies) {
 	const browser = yield* httpVisitor(engine.url);
 	yield* browser.seedCookies(cookies);
 	const rpc = yield* browser.rpc(Invoices);
@@ -89,9 +92,20 @@ export const usageStory = storyKit({
 				yield* Effect.promise(() => engine.accounts.updateUser(guest.user.id, { isAnonymous: true }));
 				yield* prints(engine, guest.cookies);
 			}),
+			joined: Effect.fnUntraced(function* (name: string, daysAgo: number) {
+				story.tell(daysAgo === 0 ? `${name} joins` : `${name} joined ${daysAgo} days ago`);
+				const { cookies, user } = yield* engine.join(name, "user");
+				const createdAt = DateTime.toDateUtc(DateTime.subtract(yield* DateTime.now, { days: daysAgo }));
+				yield* Effect.promise(() => engine.accounts.updateUser(user.id, { createdAt }));
+				engine.newcomers.set(name, cookies);
+			}),
 			joinsAndPrints: Effect.fnUntraced(function* (name: string) {
 				story.tell(`${name} joins and prints an invoice`);
 				yield* prints(engine, (yield* engine.join(name, "user")).cookies);
+			}),
+			newcomerPrints: Effect.fnUntraced(function* (name: string) {
+				story.tell(`${name} prints an invoice`);
+				yield* prints(engine, engine.newcomers.get(name) ?? []);
 			}),
 			opensInvoice: Effect.fnUntraced(function* (person: Member) {
 				story.tell(`${person} opens the page that shows when an invoice is due`);

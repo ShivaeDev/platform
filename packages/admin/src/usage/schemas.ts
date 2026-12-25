@@ -4,6 +4,8 @@ const Day = Schema.Struct({ day: Schema.String, value: Schema.Finite });
 const Amount = Schema.Struct({ amount: Schema.Finite, name: Schema.String });
 const HeavyUser = Schema.Struct({ amount: Schema.Finite, id: Schema.String, name: Schema.String });
 
+const Stayed = Schema.Struct({ joined: Schema.Int, stayed: Schema.Int, weeks: Schema.Int });
+
 export const Overview = Schema.Struct({
 	days: Schema.Array(Day),
 	leastUsed: Schema.Array(Amount),
@@ -12,6 +14,7 @@ export const Overview = Schema.Struct({
 	people: Schema.Struct({ month: Schema.Int, today: Schema.Int, week: Schema.Int }),
 	phones: Schema.Array(Amount),
 	signUps: Schema.Struct({ month: Schema.Int, week: Schema.Int }),
+	stayed: Schema.Array(Stayed),
 	users: Schema.Array(HeavyUser),
 });
 export type Overview = typeof Overview.Type;

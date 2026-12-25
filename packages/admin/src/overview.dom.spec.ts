@@ -52,3 +52,23 @@ usageStory.it(
 		]);
 	},
 );
+
+usageStory.it(
+	"Ada reads how many of the new people came back weeks after they joined, without those whom nobody could have counted yet",
+	[],
+	function* ({ daysPass, joined, newcomerPrints, opensPage, panel }) {
+		yield* joined("Vera", 20);
+		yield* joined("Nina", 0);
+		yield* joined("Paul", 0);
+		yield* newcomerPrints("Nina");
+		yield* newcomerPrints("Paul");
+		yield* daysPass(8);
+		yield* newcomerPrints("Nina");
+		yield* newcomerPrints("Vera");
+		yield* daysPass(8);
+		yield* joined("Zoe", 0);
+		yield* opensPage("Ada", "/admin");
+
+		yield* outcomes([["who stays", () => panel("Ada", "Who stays"), ["Came back after 1 week1 of 2", "Came back after 4 weeks1 of 1"]]]);
+	},
+);

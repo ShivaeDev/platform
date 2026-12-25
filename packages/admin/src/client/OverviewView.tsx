@@ -9,6 +9,7 @@ import { LatestErrors } from "#client/LatestErrors.tsx";
 import { OperationBars } from "#client/OperationBars.tsx";
 import { Panel } from "#client/Panel.tsx";
 import { TroubledJobs } from "#client/TroubledJobs.tsx";
+import { WhoStays } from "#client/WhoStays.tsx";
 import { OverviewPage } from "#overview/Page.ts";
 import type { Overview } from "#usage/schemas.ts";
 
@@ -32,6 +33,7 @@ function OverviewPanels({ overview }: { readonly overview: Overview }) {
 				<DayChart days={days} unit="people" />
 			</Panel>
 			<div className="grid gap-4 md:grid-cols-2">
+				<WhoStays stayed={overview.stayed} />
 				<LatestErrors />
 				<TroubledJobs />
 				<Panel note="uses in 30 days" title="Used most">
