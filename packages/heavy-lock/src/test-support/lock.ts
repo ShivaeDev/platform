@@ -35,7 +35,6 @@ export const createLock = Effect.gen(function* () {
 		home,
 		lock,
 		names: new Map<string, string>(),
-		omitsCommand: false,
 		paths,
 	};
 });

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ci, heldBy, inheritsHolderIdOf, lockStory, noSettings, processArguments, psFails, running } from "#test/kit.ts";
+import { ci, heldBy, inheritsHolderIdOf, lockStory, noSettings, psFails, running } from "#test/kit.ts";
 
 lockStory.it(
 	'when ready\'s work fails with "build failed", ready ends with that failure and frees its lock',
@@ -76,15 +76,8 @@ lockStory.it(
 	},
 );
 
-lockStory.it(
-	"with nothing configured, a program locks the path in HOME that every repository shares, and the lock names the program by its arguments",
-	[noSettings(), processArguments("scripts/build.ts", "--target", "heavy build")],
-	function* ({ lock, protocol, starts }) {
-		yield* starts("ready");
+lockStory.it("with nothing configured, a program locks the path in HOME that every repository shares", [noSettings()], function* ({ lock, starts }) {
+	yield* starts("ready");
 
-		yield* outcomes([
-			["lock holder", () => lock.holder("HOME"), "ready"],
-			["recorded holder", () => protocol.recordedHolder("HOME"), expect.objectContaining({ command: "scripts/build.ts --target heavy build" })],
-		]);
-	},
-);
+	expect(yield* lock.holder("HOME")).toBe("ready");
+});

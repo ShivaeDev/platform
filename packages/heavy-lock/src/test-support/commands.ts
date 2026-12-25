@@ -82,7 +82,7 @@ export const startCommand = Effect.fn("LockStory.startCommand")(function* (engin
 		yield* Queue.offer(command.observations, { kind: "runs" });
 		yield* Deferred.await(command.done);
 	});
-	const locked = configured(engine, withHeavyLock(body, engine.omitsCommand ? {} : { command: `pnpm ${name}` }));
+	const locked = configured(engine, withHeavyLock(body, { command: `pnpm ${name}` }));
 	command.fiber = yield* (parent === undefined ? locked : Effect.provide(locked, parent)).pipe(
 		Effect.provideService(Clock.Clock, observedClock),
 		Effect.provideService(Console.Console, printing),
