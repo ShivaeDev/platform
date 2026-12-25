@@ -16,6 +16,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 	const sockets: NodeWs.WebSocket[] = [];
 	const received: string[] = [];
 	const deaf = new Set<NodeWs.WebSocket>();
+	let acknowledges = true;
 	const unanswered = new Set<NodeWs.WebSocket>();
 	const heartbeat = Latch.makeUnsafe(true);
 	const online = Latch.makeUnsafe();
@@ -56,7 +57,7 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 			});
 		return Object.assign(socket, {
 			send: (data: Parameters<typeof send>[0]) => {
-				if (deaf.has(socket)) {
+				if (deaf.has(socket) || (!acknowledges && String(data).includes('"Ack"'))) {
 					return;
 				}
 				if (String(data).includes('"Ping"')) {
@@ -68,6 +69,9 @@ export const openDevice = Effect.fnUntraced(function* (url: string, person: stri
 		});
 	}
 	return {
+		acknowledgesNothing: () => {
+			acknowledges = false;
+		},
 		comesBack: (way: WayBack) => {
 			if (way === "the phone's app") {
 				phone.resume();

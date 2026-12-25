@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { TestClock } from "effect/testing";
 import { catchUp, settleScreens } from "#test/notes/catchUp.ts";
 import type { Forgettable } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -18,6 +19,9 @@ export function serverVerbs(world: World) {
 				forgets,
 			);
 			yield* Effect.forEach(pages, (page) => page.becomes("live"), { discard: true });
+			// A page asks the new host for its version up to five seconds after the connection is back.
+			yield* TestClock.adjust("5 seconds");
+			yield* catchUp(world);
 		}),
 		doubtsTheSessionsOf: (person: Person) => Effect.sync(() => people.doubts(person)),
 		endsTheSessionsOf: (person: Person) => Effect.sync(() => people.endsSessions(person)),
