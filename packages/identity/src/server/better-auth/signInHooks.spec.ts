@@ -102,12 +102,12 @@ app.it(
 app.it(
 	"whoever leaves while the app still decides cancels that decision, wherever it waits",
 	[allowedList(githubEntries("alice", "bob", "carol")), onlyMembersSignIn(["alice", "bob"]), gitHubAnswers, people],
-	function* ({ callerLeaves, gitHubSignIn, identity, passwordSignIn }) {
+	function* ({ callerLeaves, gitHubSignIn, passwordSignIn, sees }) {
 		yield* outcomes([
 			["the app's Effect at sign-in", () => callerLeaves("the app's sign-in hook", passwordSignIn("alice")), "interrupted"],
 			["the list at sign-in", () => callerLeaves("the allowed list", passwordSignIn("alice")), "interrupted"],
 			["the list at a first sign-in", () => callerLeaves("the allowed list", gitHubSignIn("carol")), "interrupted"],
-			["the list at a request", () => callerLeaves("the allowed list", identity({ cookie: "alice" })), "interrupted"],
+			["the list at a request", () => callerLeaves("the allowed list", sees({ cookie: "alice" })), "interrupted"],
 		]);
 	},
 );

@@ -3,10 +3,10 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import { ConnectedClients } from "@shivaedev/identity/generated/ConnectedClients.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
-import { Authenticated } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 
-export const BrowserApi = RpcGroup.make(Rpc.make("browserIdentity", { success: Schema.String })).middleware(Authenticated);
+export const BrowserApi = RpcGroup.make(Rpc.make("browserIdentity", { success: Schema.String })).middleware(AuthenticatedUser);
 export const browserHandlers = rpcHandlers(BrowserApi, { browserIdentity: () => Effect.map(Identity, ({ id }) => id) });
 
 const AppApi = BrowserApi.merge(ConnectedClients);

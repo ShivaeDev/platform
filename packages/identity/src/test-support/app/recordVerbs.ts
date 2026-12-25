@@ -75,18 +75,13 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 			tell("the host stops and exports its spans");
 			return host.stop;
 		},
-		identity: (caller: Caller) =>
-			Effect.gen(function* () {
-				tell(`${words(caller)} calls a handler that reads only the identity`);
-				return yield* answered((yield* client(host, headersOf(caller)))("ids.whoami", undefined));
-			}),
 		// Why something failed, each reason once, as the operator reads it from the causes in the log.
 		loggedReasons: () =>
 			Effect.sync(() => [...new Set(host.logs.filter(({ cause }) => cause.reasons.length > 0).map(({ cause }) => reasonOf(Cause.squash(cause))))]),
 		messageShown: (caller: Caller) =>
 			Effect.gen(function* () {
 				tell(`${words(caller)} reads what the app says when the call fails`);
-				return yield* Effect.flip((yield* client(host, headersOf(caller)))("ids.whoami", undefined)).pipe(Effect.map(({ message }) => message));
+				return yield* Effect.flip((yield* client(host, headersOf(caller)))("members.profile", undefined)).pipe(Effect.map(({ message }) => message));
 			}),
 		providerFailures: () =>
 			Effect.sync(() =>
