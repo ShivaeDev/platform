@@ -27,6 +27,12 @@ export interface LiveOptions<E, R> {
 	readonly stream: Stream.Stream<SubscriptionEvent, E, R>;
 }
 
+const connections = new WeakSet<Atom.Atom<unknown>>();
+
+export function isLiveConnection(atom: Atom.Atom<unknown>): boolean {
+	return connections.has(atom);
+}
+
 // The registry calls its subscribers synchronously, so subscribing is a side effect.
 function wakeOnChange(get: Atom.AtomContext, atom: Atom.Atom<unknown>, wakes: () => boolean, woken: Queue.Queue<void>) {
 	return Effect.sync(() =>
@@ -105,5 +111,6 @@ export function live<R, E, TRuntimeError>(runtime: Atom.AtomRuntime<R, TRuntimeE
 			}),
 		)
 		.pipe(Atom.setIdleTTL(0));
+	connections.add(connection);
 	return { connection, status };
 }
