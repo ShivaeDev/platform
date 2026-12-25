@@ -148,7 +148,7 @@ import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.t
 middleware: permissionMiddleware(PublishNotes),
 ```
 
-Its server half, `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, goes into the `services` of the module's registration. A check of `PublishNotes` and one of `PublishNotes.any` each need their own.
+The server refuses everybody else; the module's registration needs nothing for it.
 
 When it depends on the record, ask inside the operation. `PublishNotes` is enough for a person's own note, and somebody else's needs `PublishNotes.any`:
 

@@ -3,6 +3,8 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
+import { permission } from "@shivaedev/access/permission.ts";
+import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "#appHost.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
@@ -21,6 +23,9 @@ const complete = appHost({ ...options, services: Layer.effect(Required, Effect.f
 const sqlHandlers = rpcHandlers(Api, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) });
 const withoutDatabase = appHost({ group: Api, handlers: sqlHandlers, policy: "loopback" });
 const withoutServices = appHost({ group: Api, handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }), sessions: options.sessions });
+const Guarded = RpcGroup.make(Rpc.make("publish", { success: Schema.String }).middleware(permissionMiddleware(permission("notes.publish"))));
+const guardedHandlers = rpcHandlers(Guarded, { publish: () => Effect.succeed("published") });
+const guarded = appHost({ group: Guarded, handlers: guardedHandlers, sessions: options.sessions });
 const failingRouteHost = appHost({
 	group: Api,
 	handlers: rpcHandlers(Api, { read: () => Effect.succeed("ready") }),
@@ -35,6 +40,8 @@ expectTypeOf<Extract<Layer.Error<typeof complete>, BuildFailure>>().toEqualTypeO
 expectTypeOf<Extract<Layer.Error<typeof complete>, Config.ConfigError>>().toEqualTypeOf<Config.ConfigError>();
 expectTypeOf<Layer.Services<typeof withoutDatabase>>().toEqualTypeOf<SqlClient.SqlClient>();
 expectTypeOf<Layer.Services<typeof withoutServices>>().toEqualTypeOf<never>();
+// The host brings the check of every permission that an operation names.
+expectTypeOf<Layer.Services<typeof guarded>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof withoutServices>>().not.toBeUnknown();
 expectTypeOf<Extract<Layer.Success<typeof withoutDatabase>, SessionPolicy>>().toEqualTypeOf<never>();
 
