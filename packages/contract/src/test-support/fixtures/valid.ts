@@ -14,7 +14,7 @@ import { command, query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 import * as ModuleNotes from "#test/moduleNotes.ts";
-import { Create, type Denied, Get, Note, NoteMissing, Notes, notes, type Rename } from "#test/notes.ts";
+import { type Denied, InvalidDraft, type InvalidTitle, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
 import * as RunNotes from "#test/runNotes.ts";
 import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
@@ -36,18 +36,14 @@ export const readOnce: Effect.Effect<
 	ContractsClient
 > = api.get.run({ id: 1 });
 
-type Invalid = Effect.Error<ReturnType<typeof Rename.reject.Invalid>>;
-export const invalidField: Invalid["field"] = "title";
 export const rename: Effect.Effect<
 	Note,
-	NoteMissing | Invalid | Denied | RpcClientError | InternalServerError | ServiceUnavailable,
+	NoteMissing | InvalidTitle | Denied | RpcClientError | InternalServerError | ServiceUnavailable,
 	ContractsClient | Reactivity.Reactivity
 > = api.rename.run({
 	id: 1,
 	title: "t",
 });
-export const createInvalidField: Effect.Error<ReturnType<typeof Create.reject.Invalid>>["field"] = "body";
-export const missing: Effect.Effect<never, NoteMissing> = Get.reject.NoteMissing({ id: 1 });
 export const Inline = contract("inline", {
 	commands: [command("touch", { invalidates: () => [notes.list] })],
 	queries: [
@@ -60,13 +56,11 @@ export const Inline = contract("inline", {
 		}),
 	],
 });
-const [Find] = Inline.declaration.queries;
 const [Touch] = Inline.declaration.commands;
 export const touchSuccess: Schema.Void = Touch.success;
 export const touchPayload: Schema.Void = Touch.payload;
 export const touchError: Schema.Schema<InternalServerError | ServiceUnavailable> = Touch.error;
-export const touchRejects: [keyof typeof Touch.reject] extends [Automatic] ? true : false = true;
-export const findMissing: Effect.Effect<never, NoteMissing> = Find.reject.NoteMissing({ id: 1 });
+export const touchRejects: [keyof typeof Touch.rejections] extends [Automatic] ? true : false = true;
 export const inlineHandlers = Inline.of({
 	"inline.$changes": () => Stream.never,
 	"inline.find": ({ id }) => Effect.succeed(new Note({ body: "", id, title: "" })),
@@ -74,8 +68,9 @@ export const inlineHandlers = Inline.of({
 });
 export const handlers = Notes.of({
 	"notes.$changes": () => Stream.never,
-	"notes.create": (draft) => (draft.title === "" ? Create.reject.Invalid({ field: "title", message: "" }) : Effect.succeed({ id: 1, ...draft })),
-	"notes.get": ({ id }) => (id > 0 ? Effect.succeed({ body: "", id, title: "" }) : Get.reject.NoteMissing({ id })),
+	"notes.create": (draft) =>
+		draft.title === "" ? Effect.fail(new InvalidDraft({ field: "title", message: "" })) : Effect.succeed({ id: 1, ...draft }),
+	"notes.get": ({ id }) => (id > 0 ? Effect.succeed({ body: "", id, title: "" }) : Effect.fail(new NoteMissing({ id }))),
 	"notes.list": () => Effect.succeed([]),
 	"notes.rename": ({ id, title }) => Effect.succeed({ body: "", id, title }),
 });

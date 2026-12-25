@@ -8,6 +8,8 @@ import { fieldRejection } from "#rejection.ts";
 export class Note extends Schema.Class<Note>("Note")({ body: Schema.String, id: Schema.Number, title: Schema.String }) {}
 export const Draft = Schema.Struct({ body: Schema.String, title: Schema.String });
 export class NoteMissing extends Schema.TaggedError<NoteMissing>()("NoteMissing", { id: Schema.Number }) {}
+export class InvalidTitle extends Schema.TaggedError<InvalidTitle>()("InvalidTitle", fieldRejection(Draft, ["title"])) {}
+export class InvalidDraft extends Schema.TaggedError<InvalidDraft>()("InvalidDraft", fieldRejection(Draft)) {}
 export class Denied extends Schema.TaggedError<Denied>()("Denied", {}) {}
 export class Session extends Context.Service<Session, { readonly user: string }>()("@shivaedev/contract/test/Session") {}
 export class Guard extends RpcMiddleware.Service<Guard, { provides: Session }>()("@shivaedev/contract/test/Guard", { error: Denied }) {}
@@ -25,13 +27,13 @@ export const List = query("list", { readPolicy: () => Effect.succeed(true), read
 export const Rename = command("rename", {
 	invalidates: ({ id }) => [notes.item(id)],
 	payload: { id: Schema.Number, title: Schema.String },
-	rejections: { Invalid: fieldRejection(Draft, ["title"]), NoteMissing },
+	rejections: { InvalidTitle, NoteMissing },
 	success: Note,
 });
 export const Create = command("create", {
 	invalidates: (_draft, note) => [notes.item(note.id)],
 	payload: Draft,
-	rejections: { Invalid: fieldRejection(Draft) },
+	rejections: { InvalidDraft },
 	success: Note,
 });
 

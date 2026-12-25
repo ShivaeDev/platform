@@ -1,3 +1,3 @@
-import { Rename } from "#test/notes.ts";
+import { InvalidTitle } from "#test/notes.ts";
 
-Rename.reject.Invalid({ field: "body", message: "Only the title is checked" });
+export const fieldRejection = new InvalidTitle({ field: "body", message: "Only the title is checked" });
