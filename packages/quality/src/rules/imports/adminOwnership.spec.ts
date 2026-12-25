@@ -78,7 +78,7 @@ import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 export const votersScreen = adminScreen({ path: "/admin/voters" });
 `,
 	"src/modules/polls/readResults.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/admin/.
-import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
+import { permissionReadPolicy } from "@shivaedev/identity/server/permissionReadPolicy.ts";
 import { ReadResults } from "#modules/polls/admin/permissions.ts";
 
 export const readResults = permissionReadPolicy(ReadResults);

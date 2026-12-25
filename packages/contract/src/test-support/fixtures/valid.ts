@@ -11,7 +11,6 @@ import { defineModule } from "#defineModule.ts";
 import { type ContractsClient, makeClient } from "#makeClient.ts";
 import type { moduleHandlers } from "#moduleHandlers.ts";
 import { command, query } from "#operation.ts";
-import { permissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 import { type Denied, InvalidDraft, type InvalidTitle, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
 import * as RunNotes from "#test/runNotes.ts";
@@ -100,9 +99,8 @@ type CreateTags = keyof typeof RunNotes.Create.rejections;
 export const automaticTags: [CreateTags, Automatic] extends [Automatic, CreateTags] ? true : false = true;
 export const RunContract = contract("runNotes", { commands: [RunNotes.Create, RunNotes.Import], queries: [RunNotes.Get, RunNotes.List] });
 export const RunEveryNote = query("everyNote", {
-	readPolicy: permissionReadPolicy({ name: "notes.read" }, (_permission, viewer) => Effect.succeed(Option.isSome(viewer))),
-	reads: () => [],
-	readsCollections: [{ name: "runNotes" }],
+	readPolicy: (_payload, viewer) => Effect.succeed(Option.isSome(viewer)),
+	reads: () => [RunNotes.runNotes.list],
 	*run() {
 		const { id } = yield* RunNotes.SessionUser;
 		return id;

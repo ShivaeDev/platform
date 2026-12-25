@@ -2,7 +2,6 @@ import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import type { Operation, PayloadSchema } from "#operation.ts";
 import type { Loose } from "#operationDeclaration.ts";
-import type { PermissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
 import type { RejectionSpecs } from "#rejection.ts";
 import type { RunBody, RunCheck, RunEffect, SpecsOf } from "#runProof.ts";
@@ -19,7 +18,6 @@ export interface ServedQuery<
 	readonly kind: "query";
 	readonly readPolicy: QueryReadPolicy<TPayload["Type"], TPolicyError, TPolicyServices>;
 	reads: (payload: TPayload["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-	readonly readsCollections?: readonly { readonly name: string }[] | undefined;
 	readonly run: (payload: TPayload["Type"]) => TRun;
 }
 
@@ -45,10 +43,6 @@ interface RunFields<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded
 export type RunDeclaration<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> = RunFields<TPayload, TYielded, TReturn> &
 	NoInfer<{ readonly run: RunBody<never, unknown, unknown> }>;
 
-export type CollectionReadPolicy<TCollections, TPayload, E, R> = TCollections extends undefined
-	? unknown
-	: { readonly readPolicy: PermissionReadPolicy<TPayload, E, R> };
-
 export type RunQueryDeclaration<
 	TName extends string,
 	TPayload extends Schema.Top | Schema.Struct.Fields,
@@ -56,13 +50,10 @@ export type RunQueryDeclaration<
 	TReturn,
 	TPolicyError,
 	TPolicyServices,
-	TCollections,
-> = RunDeclaration<TPayload, TYielded, TReturn> &
-	CollectionReadPolicy<TCollections, PayloadSchema<TPayload>["Type"], TPolicyError, TPolicyServices> & {
-		readonly readPolicy?: QueryReadPolicy<PayloadSchema<TPayload>["Type"], TPolicyError, TPolicyServices>;
-		readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
-		readonly readsCollections?: TCollections;
-	} & NoInfer<RunCheck<TName, TReturn>>;
+> = RunDeclaration<TPayload, TYielded, TReturn> & {
+	readonly readPolicy?: QueryReadPolicy<PayloadSchema<TPayload>["Type"], TPolicyError, TPolicyServices>;
+	readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
+} & NoInfer<RunCheck<TName, TReturn>>;
 
 export type ServedQueryOf<
 	TName extends string,
@@ -98,7 +89,6 @@ export type RunGenerator = (payload: never) => Generator<Effect.Effect<unknown, 
 export interface LooseQuery extends Loose {
 	readonly readPolicy?: QueryReadPolicy<unknown, unknown, unknown>;
 	readonly reads?: (payload: unknown, viewer: Option.Option<Viewer>) => readonly Key[];
-	readonly readsCollections?: readonly { readonly name: string }[];
 	readonly run?: RunGenerator;
 }
 

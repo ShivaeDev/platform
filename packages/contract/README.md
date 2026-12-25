@@ -185,13 +185,13 @@ Such a query goes into a module without `AuthenticatedUser`, which would refuse 
 A page for people with a permission, such as an admin's list of all notes:
 
 ```ts
-import { hasPermission, permission } from "@shivaedev/access/permission.ts";
-import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
+import { permission } from "@shivaedev/access/permission.ts";
+import { permissionReadPolicy } from "@shivaedev/identity/server/permissionReadPolicy.ts";
 
-const ManageNotes = permission("notes.manage").any;
+const ManageNotes = permission("notes.manage");
 
 export const All = query("all", {
-	readPolicy: permissionReadPolicy(ManageNotes, (required) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, required))),
+	readPolicy: permissionReadPolicy(ManageNotes.any),
 	*run() {
 		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"] });
 	},

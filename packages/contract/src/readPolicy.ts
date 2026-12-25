@@ -2,7 +2,6 @@ import { Context, Effect, Option, type Stream, type Types } from "effect";
 import type { Rpc } from "effect/rpc";
 import { withPolicyContext } from "#adapters/withPolicyContext.ts";
 import type { QueryShape } from "#operation.ts";
-import { isPermissionReadPolicy } from "#permissionReadPolicy.ts";
 import { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 import { servedReadPolicy } from "#servedReadPolicy.ts";
 import { QueryDefinition } from "#serverMetadata.ts";
@@ -27,9 +26,6 @@ export const checkPolicy = Effect.fnUntraced(function* <E, R>(
 ) {
 	if (policy === undefined) {
 		return yield* new MissingReadPolicy({ message: `Declare a readPolicy on query ${query.name} before reading it or subscribing` });
-	}
-	if (query.readsCollections !== undefined && !isPermissionReadPolicy(policy)) {
-		return yield* new QueryReadDenied({ message: `Collection reads require a permission policy on query ${query.name}` });
 	}
 	if (!(yield* policy(payload, viewer))) {
 		return yield* new QueryReadDenied({ message: `Read not allowed for query ${query.name}` });

@@ -1,6 +1,5 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { signedIn } from "#readPolicy.ts";
 import { isAdmin, mayRead, notesApp, signedOut, wrote } from "#test/notes/story.ts";
 
 const DENIED = "failed with query read denied: Read not allowed for query";
@@ -179,17 +178,14 @@ notesApp.it("a host whose queries forgot their read policy does not start and na
 });
 
 notesApp.it(
-	"the notice board closes to everybody when the running app replaces its permission policy with an ordinary one or loses it",
+	"the notice board closes to everybody when the running app loses its read policy",
 	[wrote("alice", "Buy milk")],
 	function* ({ alice, theServer }) {
-		yield* theServer.changesPolicyOfBoard(signedIn);
-		const ordinary = yield* alice.asksForBoard();
-		yield* theServer.changesPolicyOfBoard(undefined);
+		yield* theServer.losesPolicyOfBoard();
 
 		yield* outcomes([
-			["alice asks under an ordinary policy", ordinary, "failed with query read denied: Collection reads require a permission policy on query read"],
 			[
-				"alice asks without one",
+				"alice asks for it",
 				() => alice.asksForBoard(),
 				"failed with missing read policy: Declare a readPolicy on query read before reading it or subscribing",
 			],
