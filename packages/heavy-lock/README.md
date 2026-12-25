@@ -35,8 +35,6 @@ It is the file `~/.cache/heavy-process.lock`. Set `HEAVY_PROCESS_LOCK` to anothe
 
 It needs `ps`. Without one, the command runs without the lock and says so. On Alpine, install `procps`, because the `ps` there cannot tell when a process started.
 
-A program that does not use this package can take part by [the same protocol](https://github.com/ShivaeDev/platform/blob/main/packages/heavy-lock/docs/protocol.md).
-
 ## In an Effect program
 
 ```ts
