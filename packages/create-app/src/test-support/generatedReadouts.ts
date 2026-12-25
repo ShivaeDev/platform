@@ -113,7 +113,9 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 				linkStarterModules(target());
 				const quality = fileURLToPath(new URL("../../../quality/src/cli.ts", import.meta.url));
 				const lint = ["--conditions=@shivaedev/source", quality, "lint", "--rule", "code/unused"];
-				const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, lint, { cwd: target() });
+				// The modules are links into examples/starter, and an installation would write through them.
+				const env = { "pnpm_config_verify_deps_before_run": "false" };
+				const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, lint, { cwd: target(), env, extendEnv: true });
 				return exitCode === 0 ? [] : lines(`${stdout}\n${stderr}`);
 			}),
 		workspaceFiles: () =>

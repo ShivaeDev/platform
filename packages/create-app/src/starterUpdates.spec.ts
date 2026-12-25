@@ -15,27 +15,29 @@ import {
 const UNRESOLVED = "<<<<<<< app\nours\n=======\ntheirs\n>>>>>>> starter\n";
 
 updates.it(
-	"an update inside another repository applies what is clean, leaves a file away that my-app deleted, names every file that still needs a decision, records the release and does not touch the files beside my-app",
+	"an update inside another repository applies what is clean, leaves away what my-app deleted, also the notes example, names every file that still needs a decision, records the release and does not touch the files beside my-app",
 	[
-		starterAt010("ships six files", {
+		starterAt010("ships six files and the notes example", {
 			"both edit.txt": "original\n",
 			"customized.txt": "original\n",
 			"deleted by app.txt": "original\n",
 			"merged.txt": "first\n\n\n\nlast\n",
 			"removed.txt": "original\n",
 			"rewritten.txt": "original\n",
+			"src/modules/notes/example.ts": "export const example = 1;\n",
 		}),
 		createdWith010(),
 		published010,
-		appCommits("edits three files, deletes one and still holds an old conflict", {
+		appCommits("edits three files, deletes one and the notes example and still holds an old conflict", {
 			"both edit.txt": "my-app's text\n",
 			"customized.txt": "my-app's content\n",
 			"deleted by app.txt": null,
 			"merged.txt": "my-app's first\n\n\n\nlast\n",
 			"old conflict.txt": UNRESOLVED,
+			"src/modules/notes": null,
 		}),
 		enclosingRepository,
-		starterAt020("adds one file, removes two and rewrites four", {
+		starterAt020("adds one file, removes two, rewrites four and changes and adds a file of the notes example", {
 			"added.txt": "[Placeholder] starter file\n",
 			"both edit.txt": "starter text\n",
 			"customized.txt": null,
@@ -43,6 +45,8 @@ updates.it(
 			"merged.txt": "first\n\n\n\nstarter's last\n",
 			"removed.txt": null,
 			"rewritten.txt": "starter text\n",
+			"src/modules/notes/example.ts": "export const example = 2;\n",
+			"src/modules/notes/new-example.ts": "export const example = true;\n",
 		}),
 	],
 	function* ({ answer, changedFiles, generationRecord, siblings, update }) {
@@ -89,18 +93,26 @@ Keep a file with git add -- <path>, or accept its deletion with git rm -- <path>
 );
 
 updates.it(
-	"a clean update of a minimal app passes install and typecheck, brings the new release without the notes example, keeps the Quality debt my-app recorded, stays uncommitted for review and keeps the app minimal",
+	"a clean update of a minimal app passes install and typecheck, brings the new release without the notes example, keeps the Quality debt my-app recorded and a migration that the starter has dropped, stays uncommitted for review and keeps the app minimal",
 	[
-		starterAt010("ships rewritten.txt and an empty Quality baseline", { "quality-baseline.jsonl": "", "rewritten.txt": "original\n" }),
+		starterAt010("ships rewritten.txt, an empty Quality baseline and one more migration", {
+			"quality-baseline.jsonl": "",
+			"rewritten.txt": "original\n",
+			"src/server/migrations/0006_dropped.ts": "export default 6;\n",
+		}),
 		createdWith010("--minimal"),
 		published010,
 		appCommits("records Quality debt", { "quality-baseline.jsonl": '{"path":"src/old.ts","rule":"structure/max-lines","count":1}\n' }),
-		starterAt020("rewrites one file, no longer ships a baseline and adds one file to the foundation and one to the notes example", {
-			"foundation.txt": "starter file\n",
-			"quality-baseline.jsonl": null,
-			"rewritten.txt": "starter text\n",
-			"src/modules/notes/new-example.ts": "export const example = true;\n",
-		}),
+		starterAt020(
+			"rewrites one file, no longer ships the baseline and the migration and adds one file to the foundation and one to the notes example",
+			{
+				"foundation.txt": "starter file\n",
+				"quality-baseline.jsonl": null,
+				"rewritten.txt": "starter text\n",
+				"src/modules/notes/new-example.ts": "export const example = true;\n",
+				"src/server/migrations/0006_dropped.ts": null,
+			},
+		),
 	],
 	function* ({ answer, changedFiles, commits, exists, generationRecord, update }) {
 		yield* update();
@@ -115,47 +127,6 @@ updates.it(
 			["notes example", () => exists("src/modules/notes"), false],
 			["commits", () => commits(), ["App <app@example.com>: records Quality debt", "Create App <create-app@localhost>: Initialize a generated app"]],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app", version: "0.2.0" }],
-		]);
-	},
-);
-
-updates.it(
-	"an update keeps a migration that the starter has dropped",
-	[
-		starterAt010("ships one more migration", { "src/server/migrations/0006_dropped.ts": "export default 6;\n" }),
-		createdWith010(),
-		published010,
-		starterAt020("drops it and adds one file", { "added.txt": "starter file\n", "src/server/migrations/0006_dropped.ts": null }),
-	],
-	function* ({ answer, changedFiles, update }) {
-		yield* update();
-
-		yield* outcomes([
-			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
-			["changed files", () => changedFiles(), { "added.txt": "added: starter file\n" }],
-		]);
-	},
-);
-
-updates.it(
-	"an update does not bring the notes example back once my-app has removed it",
-	[
-		starterAt010("ships the notes example", { "src/modules/notes/example.ts": "export const example = 1;\n" }),
-		createdWith010(),
-		published010,
-		appCommits("removes the notes example", { "src/modules/notes": null }),
-		starterAt020("changes one file of the notes example, adds one to it and adds one to the foundation", {
-			"foundation.txt": "starter file\n",
-			"src/modules/notes/example.ts": "export const example = 2;\n",
-			"src/modules/notes/new-example.ts": "export const example = true;\n",
-		}),
-	],
-	function* ({ exists, file, update }) {
-		yield* update();
-
-		yield* outcomes([
-			["foundation", () => file("foundation.txt"), "starter file\n"],
-			["notes example", () => exists("src/modules/notes"), false],
 		]);
 	},
 );

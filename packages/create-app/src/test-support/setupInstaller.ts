@@ -1,5 +1,3 @@
-import { dirname } from "node:path";
-
 // With a stubbed exit, the pre-commit gate records what it saw and exits without running Quality.
 function sourceBin(cli: string, stubbedExit?: number) {
 	const preCommit =
@@ -23,13 +21,12 @@ process.exit(result.status ?? 1);
 }
 
 export function setupInstaller(pnpm: string, modules: string, hoisted: string, quality: string, skills: string, stubbedQualityExit?: number) {
-	// pnpm rebuilds the seeded install before a package script, so it must keep the workspace Quality engine.
 	const qualityBin = sourceBin(quality, stubbedQualityExit);
 	const skillsBin = sourceBin(skills);
 	return `#!/usr/bin/env node
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
-const { join, relative } = require("node:path");
+const { join } = require("node:path");
 const args = process.argv.slice(2);
 const command = args.join(" ");
 if (${stubbedQualityExit !== undefined} && command === "run format") {
@@ -37,20 +34,6 @@ if (${stubbedQualityExit !== undefined} && command === "run format") {
   process.exit(0);
 }
 if (args[0] === "install") {
-  const qualityRoot = ${JSON.stringify(dirname(dirname(quality)))};
-  const qualityPackage = join(__dirname, "quality-package");
-  fs.rmSync(qualityPackage, { recursive: true, force: true });
-  fs.mkdirSync(qualityPackage, { recursive: true });
-  for (const entry of fs.readdirSync(qualityRoot)) {
-    if (entry !== "package.json") fs.symlinkSync(join(qualityRoot, entry), join(qualityPackage, entry));
-  }
-  const qualityManifest = JSON.parse(fs.readFileSync(join(qualityRoot, "package.json"), "utf8"));
-  qualityManifest.bin = { quality: "./quality.js" };
-  fs.writeFileSync(join(qualityPackage, "package.json"), JSON.stringify(qualityManifest));
-  fs.writeFileSync(join(qualityPackage, "quality.js"), ${JSON.stringify(qualityBin)}, { mode: 0o755 });
-  const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
-  manifest.devDependencies["@shivaedev/quality"] = "workspace:" + relative(process.cwd(), qualityPackage);
-  fs.writeFileSync("package.json", JSON.stringify(manifest, null, "\\t") + "\\n");
   const compiler = JSON.parse(fs.readFileSync("tsconfig.json", "utf8"));
   compiler.compilerOptions.customConditions = ["@shivaedev/source"];
   fs.writeFileSync("tsconfig.json", JSON.stringify(compiler, null, "\\t") + "\\n");
