@@ -1,13 +1,13 @@
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
-import { ConfigProvider, Effect, FileSystem, Layer } from "effect";
+import { Effect, FileSystem, Layer } from "effect";
 import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { claudePluginFolder } from "#lib/test-support/claudePluginFolder.ts";
 import { writeAll } from "#lib/test-support/writeAll.ts";
 import { checkPackedArchive } from "#package-check/archive.ts";
-import { prepareArchives, verifyArchives, workspaceArchives } from "#package-check/archives.ts";
+import { prepareArchives, workspaceArchives } from "#package-check/archives.ts";
 import { blockedEntries, exportEntries, packedFiles } from "#package-check/exports.ts";
 import { command } from "#package-check/io.ts";
 import type { Manifest } from "#package-check/model.ts";
@@ -16,10 +16,6 @@ export type Files = Readonly<Record<string, string>>;
 
 function answer<A, R>(check: Effect.Effect<A, { readonly message: string }, R>) {
 	return Effect.match(check, { onFailure: (error) => error.message.split("\n"), onSuccess: (): readonly string[] => [] });
-}
-
-function atCommit(sha: string) {
-	return Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ "GITHUB_SHA": sha }));
 }
 
 export const archives = storyKit({
@@ -32,9 +28,6 @@ export const archives = storyKit({
 	name: "package check over packed archives",
 	stages: ["workspace"],
 	verbs: ({ directory, root }, story) => ({
-		addsPackage: (name: string) =>
-			writeAll(join(root, "packages", name), { "package.json": JSON.stringify({ name: `@example/${name}`, version: "1.0.0" }) }),
-		changesArchive: (name: string) => Effect.flatMap(FileSystem.FileSystem, (fs) => fs.writeFileString(join(directory, `${name}.tgz`), "changed")),
 		checksArchive: Effect.fn("PackageCheckStory.checksArchive")(function* () {
 			story.tell("the release job checks the packed archive");
 			const [pkg] = yield* workspaceArchives(root, directory);
@@ -49,20 +42,9 @@ export const archives = storyKit({
 			);
 		}),
 		packages: () => Effect.map(workspaceArchives(root, directory), (packages) => packages.map(({ manifest }) => manifest.name)),
-		packs: (sha: string) => {
-			story.tell(`the archives job packs the workspace of commit ${sha}`);
-			return workspaceArchives(root, directory).pipe(
-				Effect.flatMap((packages) => prepareArchives(packages, directory)),
-				atCommit(sha),
-			);
-		},
-		verifies: (sha: string) => {
-			story.tell(`a job of commit ${sha} takes the shared archives`);
-			return workspaceArchives(root, directory).pipe(
-				Effect.flatMap((packages) => verifyArchives(packages, directory)),
-				atCommit(sha),
-				answer,
-			);
+		packs: () => {
+			story.tell("the archives job packs the workspace");
+			return Effect.flatMap(workspaceArchives(root, directory), (packages) => prepareArchives(packages, directory));
 		},
 	}),
 });

@@ -37,7 +37,7 @@ archives.it(
 	"an unreleased package passes with its executable, stylesheet, aliases and blocked modules, and its consumers import only what it exports",
 	[workspaceHas("board", soundBoard, soundFiles)],
 	function* ({ consumerEntries, packs }) {
-		yield* packs("abc");
+		yield* packs();
 
 		expect(yield* consumerEntries()).toStrictEqual([
 			{
