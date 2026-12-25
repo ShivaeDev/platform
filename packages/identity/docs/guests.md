@@ -30,6 +30,8 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    const { routes, sessions } = yield* betterAuthMount(AppAuth, { prepareGuest: exampleNotes });
    ```
 
+   With [`accountPreferences`](account-day.md) on the mount and `preferencesPlugin()` in the client of step 4, `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
+
    The guest waits for it. If it fails, they are not let in and can press again.
 
 4. **Put the button on your page.** `startGuest` is a command, like those of `accountClient`:
@@ -37,9 +39,10 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    ```ts
    import { anonymousClient } from "better-auth/client/plugins";
    import { createAuthClient } from "better-auth/react";
+   import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
    import { startGuest } from "@shivaedev/identity/client/startGuest.ts";
 
-   const client = createAuthClient({ baseURL: window.location.origin, plugins: [anonymousClient()] });
+   const client = createAuthClient({ baseURL: window.location.origin, plugins: [anonymousClient(), preferencesPlugin()] });
 
    export const tryTheApp = startGuest(client);
    ```

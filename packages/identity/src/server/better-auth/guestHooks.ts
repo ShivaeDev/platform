@@ -3,13 +3,19 @@ import type { Identity, SessionUser } from "#identity.ts";
 import { asUser } from "#server/asUser.ts";
 import type { BetterAuthDatabaseHooks, BetterAuthHookError } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
+import type { RememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 import { resolveRole } from "#server/resolveRole.ts";
 
 export type PrepareGuest<R> = Effect.Effect<void, BetterAuthHookError, Identity | R | SessionUser>;
 
+interface GuestArrival<R> {
+	readonly prepare: PrepareGuest<R> | undefined;
+	readonly remember: RememberVisitor | undefined;
+}
+
 export function guestHooks<R>(
 	{ guests, roles }: Pick<AuthDeclaration, "guests" | "roles">,
-	prepare: PrepareGuest<R> = Effect.void,
+	{ prepare = Effect.void, remember }: GuestArrival<R>,
 ): BetterAuthDatabaseHooks<R> | undefined {
 	if (guests === undefined || roles === undefined) {
 		return undefined;
@@ -23,6 +29,9 @@ export function guestHooks<R>(
 						if (endpoint?.path === "/sign-in/anonymous") {
 							const { email, emailVerified, id, name } = user;
 							const access = yield* Effect.orDie(resolveRole(roles, guests.role));
+							if (remember !== undefined) {
+								yield* Effect.orDie(remember(id, endpoint.headers));
+							}
 							yield* prepare.pipe(asUser({ email, emailVerified, id, name, ...access }));
 						}
 					}),
