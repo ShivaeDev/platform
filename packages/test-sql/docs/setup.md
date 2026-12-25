@@ -4,7 +4,7 @@ For a package that brings its own tables, and for a test server that runs out of
 
 ## A package with its own tables
 
-`makePostgresTestLayer` takes the package's migrations. `fixtures` runs once, after them, and every copy then has its rows; rows of a single story belong in a trait instead.
+`makePostgresTestLayer` takes the package's migrations. `fixtures` runs once in each worker, after them, and every copy then has its rows; rows of a single story belong in a trait instead.
 
 ```ts
 import { Effect } from "effect";
@@ -42,7 +42,7 @@ Raise `maxConnections` when one test holds more connections at once than its poo
 
 ## Cleaning up
 
-A copy is dropped in the background after its test, and the end of the file waits for all of them. A test that must see it gone yields `(yield* PostgresTestDatabase).awaitCleanup` after the scope has closed. Databases that a killed run left behind are dropped by the next run on the same machine. A copy that cannot be dropped fails the run.
+A copy is dropped in the background after its test, and the end of the file waits for all of them. A test that must see it gone yields `(yield* PostgresTestDatabase).awaitCleanup` after the scope has closed. The database that the copies are made from stays for the worker's next file, so an app migrates once per worker. The next run on the same machine drops it, and whatever a killed run left behind. A copy that cannot be dropped fails the run.
 
 ## In a GitHub Actions job
 

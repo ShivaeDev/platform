@@ -17,12 +17,12 @@ worker.it(
 );
 
 worker.it(
-	"a worker that closes has dropped all its databases, also the clone that was still waiting for its drop",
+	"a worker that closes has dropped every copy, also the clone that was still waiting for its drop, and keeps the template for its next spec file",
 	[workerStarted, cloneOpen, cloneClosed],
 	function* ({ closeWorker, databases }) {
 		yield* closeWorker();
 
-		expect(yield* databases()).toBe("no databases");
+		expect(yield* databases()).toBe("one database");
 	},
 );
 
