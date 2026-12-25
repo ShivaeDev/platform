@@ -23,6 +23,7 @@ async function newContext(browser: Browser, cookies: BrowserContextOptions, look
 		reducedMotion: "reduce",
 		viewport: { height: size.height, width: size.width },
 	});
+	// A comparison shows the pages the time of the earlier run, so "2 minutes ago" is not a change.
 	await context.clock.setFixedTime(now);
 	// The choice that @shivaedev/react saves; it wins over an app that is dark unless told otherwise.
 	await context.addInitScript((choice) => localStorage.setItem("theme", choice), theme);
