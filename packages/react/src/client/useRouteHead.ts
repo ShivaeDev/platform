@@ -1,6 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { focusHeading, type ShownPath } from "#client/focusHeading.ts";
+import { focusHeading, movedTo, type ShownPath } from "#client/focusHeading.ts";
 import { pageAnnouncer } from "#client/pageAnnouncer.ts";
 
 const DEFAULT = "data-default";
@@ -79,23 +79,31 @@ function applyDescription(description: string | undefined): void {
 	}
 }
 
-function applyRouteHead(router: AnyRouter, shownRef: ShownPath, announcer: HTMLElement): void {
+function applyRouteHead(router: AnyRouter): void {
 	const { description, title } = routeHead(router);
 	applyTitle(title);
 	applyDescription(description);
-	focusHeading(router.state.location.pathname, shownRef, announcer);
 }
 
 // The deepest route that names a title or description sets the document's, a `head` in its own words and `staticData.title` with the app's name behind it, on every page the router shows and not only in the HTML the build prerendered.
 export function useRouteHead(router: AnyRouter, shownRef: ShownPath): void {
 	useEffect(() => {
 		const announcer = pageAnnouncer();
-		if (router.state.resolvedLocation !== undefined) {
-			applyRouteHead(router, shownRef, announcer);
+		let stopWaiting: (() => void) | undefined;
+		function show() {
+			applyRouteHead(router);
+			if (movedTo(router.state.location.pathname, shownRef)) {
+				stopWaiting?.();
+				stopWaiting = focusHeading(announcer);
+			}
 		}
-		const unsubscribe = router.subscribe("onResolved", () => applyRouteHead(router, shownRef, announcer));
+		if (router.state.resolvedLocation !== undefined) {
+			show();
+		}
+		const unsubscribe = router.subscribe("onResolved", show);
 		return () => {
 			unsubscribe();
+			stopWaiting?.();
 			announcer.remove();
 		};
 	}, [router, shownRef]);

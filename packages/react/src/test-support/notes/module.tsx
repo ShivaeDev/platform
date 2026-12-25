@@ -11,6 +11,7 @@ import { Help } from "#test/notes/Help.tsx";
 import { NoteList } from "#test/notes/List.tsx";
 import { NewNote } from "#test/notes/New.tsx";
 import { Notebooks } from "#test/notes/Notebooks.tsx";
+import { NotebooksPage } from "#test/notes/NotebooksPage.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
@@ -58,7 +59,7 @@ export function notesModule(parts: AppParts) {
 				staticData: { signedIn: true, title: "Note" },
 			});
 			const notebooks = createRoute({
-				component: Notebooks,
+				component: NotebooksPage,
 				getParentRoute: () => root,
 				path: "/notebooks",
 				staticData: { signedIn: true },
