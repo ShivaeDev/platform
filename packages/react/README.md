@@ -293,7 +293,7 @@ const publish = useAction(client.publish, {
 
 A handler gets the error and the input. It returns a notice, `"message"` for the error's own message, or `"silent"` for nothing. In a form it can also return `{ field: "title", message: "…" }`, which puts the message beside that input. You can reword a shared rejection in the same way.
 
-`silent: true` shows nothing for any failure of the call. Then show it yourself: `useFailureWords(publish.cause)` from `@shivaedev/react/client/useFailureWords.ts` gives the words that the notice would have had, and nothing while there is no failure or a form already says it beside an input. Show it where it still stands after the person closes the dialog or sheet that started the call. If the call crashes, the server gets a report all the same.
+`silent: true` shows nothing for any failure of the call. Then show it yourself: `cause` holds the failure. Show it where it still stands after the person closes the dialog or sheet that started the call. If the call crashes, the server gets a report all the same.
 
 ### Where notices appear
 

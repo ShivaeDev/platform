@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import { type SubmitEvent, useState } from "react";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { useFailureWords } from "@shivaedev/react/client/useFailureWords.ts";
+import { useFailureLayout } from "@shivaedev/react/client/useFailureLayout.ts";
 import { Photo } from "#client/Photo.ts";
 import { PhotoInput } from "#client/PhotoInput.ts";
 import { usePhotos } from "#client/usePhotos.ts";
@@ -12,6 +12,7 @@ export function DiaryPage() {
 	const { write } = useClient(Diary);
 	const photos = usePhotos();
 	const [title, setTitle] = useState("");
+	const layoutOf = useFailureLayout();
 	const save = useAction(
 		{
 			...write,
@@ -23,7 +24,7 @@ export function DiaryPage() {
 		event.preventDefault();
 		save.dispatch(undefined);
 	}
-	const failure = useFailureWords(save.cause);
+	const failure = Option.map(save.cause, (cause) => layoutOf({ cause, retry: undefined, retrying: false }).message);
 	return (
 		<main>
 			<form onSubmit={handleSubmit}>
@@ -39,7 +40,7 @@ export function DiaryPage() {
 						<img alt="Chosen" key={key} src={preview} />
 					))}
 				</ul>
-				<p role="alert">{photos.problem ?? failure}</p>
+				<p role="alert">{photos.problem ?? Option.getOrNull(failure)}</p>
 				<button disabled={save.pending} type="submit">
 					Save
 				</button>

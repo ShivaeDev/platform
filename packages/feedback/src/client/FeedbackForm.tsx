@@ -4,7 +4,7 @@ import { type ChangeEvent, useState } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { useFailureWords } from "@shivaedev/react/client/useFailureWords.ts";
+import { useFailureLayout } from "@shivaedev/react/client/useFailureLayout.ts";
 import { whatGoesAlong } from "#client/whatGoesAlong.ts";
 import { FeedbackText, LONGEST_TEXT } from "#feedbackEntry.ts";
 import { Feedback } from "#generated/Feedback.ts";
@@ -78,13 +78,13 @@ function Before({ steps }: { readonly steps: readonly string[] }) {
 }
 
 function SendFailure({ cause }: { readonly cause: Option.Option<Cause.Cause<unknown>> }) {
-	const words = useFailureWords(cause);
-	if (words === undefined) {
+	const layoutOf = useFailureLayout();
+	if (Option.isNone(cause)) {
 		return null;
 	}
 	return (
 		<p className="text-destructive text-sm" role="alert">
-			{words}
+			{layoutOf({ cause: cause.value, retry: undefined, retrying: false }).message}
 		</p>
 	);
 }
