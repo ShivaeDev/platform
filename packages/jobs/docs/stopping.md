@@ -12,7 +12,7 @@ A handler can only be interrupted where Effect can interrupt it. A request that 
 
 ## Hand over to a new release
 
-With `migrations.release` set on the app host and the worker host of `@shivaedev/server`, only one release works the queues: of those with a running worker, the one that started last.
+When each process [knows its release](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md#jobs-and-releases), only one release works the queues: of those with a running worker, the one that started last.
 
 1. The new worker starts, on a database that is migrated.
 2. Workers of the old release finish their running jobs, take no more and log `Workers paused: another release owns the database, or the database is away`. The old release can still enqueue.
@@ -24,6 +24,6 @@ Going back to the old release works the same way: start its worker again. Queues
 
 Workers also pause when the database is away for more than about two seconds, because another release may take over meanwhile. They start again by themselves when it is back.
 
-Without `migrations.release`, both releases work the queues for as long as both run, so each may get jobs that the other one stored. Nothing compares the payloads of two releases: a job stored by the old one must still fit the new Schema.
+Without that, both releases work the queues for as long as both run, so each may get jobs that the other one stored. Nothing compares the payloads of two releases: a job stored by the old one must still fit the new Schema.
 
 `Worker ready to take jobs` is the line to wait for in a deployment. A process that has started but may not take jobs yet does not write it, and neither does a process that only enqueues.
