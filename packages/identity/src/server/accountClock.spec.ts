@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { dayStartsAt, livesIn } from "#test/app/preferenceTraits.ts";
-import { app, signedIn, usualSessionTimes } from "#test/app/story.ts";
+import { app, signedIn } from "#test/app/story.ts";
 
 const EVERYONE = ["alice", "bob", "carol"] as const;
 
@@ -118,7 +118,7 @@ app.it("a window that runs backwards or spans more than 366 days is refused in w
 
 app.it(
 	"alice lands in Bangkok and changes her timezone from Berlin's: breakfast at eight there counts for the new day and the late evening before goes with it, while the finished days and the time on every older entry stay as they were",
-	[dayStartsAt("04:00"), usualSessionTimes, signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
+	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
 	function* ({ clockTimes, daysOfEvents, dayWindow, logicalDays, movesTo, recordsEvents, timePasses }) {
 		const yesterday = "2026-11-03T21:30:00.000Z";
 		const lunch = "2026-11-04T12:00:00.000Z";
@@ -161,7 +161,7 @@ app.it(
 
 app.it(
 	"alice picks Kiritimati by mistake, where it is already tomorrow, and a minute later New York: today is today again and lasts until New York's next morning",
-	[dayStartsAt("04:00"), usualSessionTimes, signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
+	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
 	function* ({ dayRange, daysOf, movesTo, timePasses }) {
 		yield* timePasses("3 hours");
 		yield* movesTo("alice", "Pacific/Kiritimati");

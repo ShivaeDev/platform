@@ -27,7 +27,6 @@ export const appOptions = {
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
 	// A story signs in more callers from one address than the default limit lets through.
 	rateLimit: { customRules: { "/**": false } },
-	session: { expiresIn: 3600 },
 	socialProviders: { apple: credentials, github: credentials },
 } satisfies BetterAuthOptions;
 
@@ -41,7 +40,6 @@ export const mappedOptions = {
 	advanced: { ...appOptions.advanced, database: { generateId: "uuid" } },
 	plugins: [username()],
 	session: {
-		...appOptions.session,
 		fields: { createdAt: "openedAt", expiresAt: "endsAt", updatedAt: "usedAt", userId: "personId" },
 		modelName: "authSession",
 	},

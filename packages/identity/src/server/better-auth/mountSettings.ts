@@ -1,8 +1,10 @@
 import type { BetterAuthOptions } from "better-auth";
-import { Config, Effect, Redacted } from "effect";
+import { Config, Duration, Effect, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { PEER_IP_HEADER } from "#server/better-auth/setClientAddress.ts";
 import { type TrustedOriginsOptions, trustedOrigins } from "#server/trustedOrigins.ts";
+
+const STAYS_SIGNED_IN = Duration.toSeconds("90 days");
 
 export const mountSettings = Effect.fnUntraced(function* (
 	options: BetterAuthOptions,
@@ -25,6 +27,7 @@ export const mountSettings = Effect.fnUntraced(function* (
 			"baseURL":
 				options.baseURL ?? (configured ? origin : { allowedHosts: ["127.0.0.1:*", "localhost:*"], fallback: origin, protocol: "http" as const }),
 			secret,
+			session: { ...options.session, expiresIn: STAYS_SIGNED_IN },
 			// Better Auth's CSRF and callback checks trust the same browser origins identity admits, so an app lists them once.
 			trustedOrigins: [...new Set([...hostOrigins, ...browser.allow, ...nativeOrigins])],
 		} satisfies BetterAuthOptions,

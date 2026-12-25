@@ -121,10 +121,6 @@ export const userWithoutAccounts = configured("the app's session provider leaves
 	settings.user = (user) => ({ ...user, providerAccounts: undefined });
 });
 
-export const usualSessionTimes = configured("a session lasts a week and is renewed once a day, as Better Auth has it", (settings) => {
-	settings.options = { ...settings.options, session: {} };
-});
-
 export const originRequired = configured("the app refuses a caller that sends no Origin", (settings) => {
 	settings.missingOrigin = "reject";
 });

@@ -31,6 +31,9 @@ export const keptSessions = defineAuth({ options: { emailAndPassword: { enabled:
 // @ts-expect-error A cached session would outlive its revocation.
 export const cachedSessions = defineAuth({ options: { session: { cookieCache: { enabled: false } } } });
 
+// @ts-expect-error Every app keeps a person signed in for 90 days.
+export const shortSessions = defineAuth({ options: { session: { expiresIn: 3600 } } });
+
 // @ts-expect-error A predicate would admit origins Better Auth never hears of, so the mount takes the allow list it shares.
 export const predicateOrigins = betterAuthMount({ options: {} }, { origin: () => true });
 
