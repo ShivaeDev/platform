@@ -34,22 +34,3 @@ keyStory.it(
 		expect(refreshed()).toStrictEqual(["row 1's reader", "alice's reader", "list 42's reader"]);
 	},
 );
-
-keyStory.it(
-	"a throwing publication observer still lets both row 1's reader and alice's reader refresh after commit",
-	[],
-	function* ({ watch, inTransaction, record, refreshed, withThrowingPublicationObserver }) {
-		yield* watch("row 1's reader", [rows.item(1)]);
-		yield* watch("alice's reader", [rows.bucket.userId("alice")]);
-		yield* withThrowingPublicationObserver(
-			inTransaction(
-				Effect.gen(function* () {
-					yield* record([rows.item(1), rows.bucket.userId("alice")]);
-					expect(refreshed()).toStrictEqual([]);
-				}),
-			),
-		);
-
-		expect(refreshed()).toStrictEqual(["row 1's reader", "alice's reader"]);
-	},
-);

@@ -1,7 +1,6 @@
 import { Effect, Option, Order, Schema } from "effect";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { type BucketKey, type ItemKey, invalidationKeys } from "@shivaedev/changes/keys.ts";
-import { unobserved } from "@shivaedev/changes/observe.ts";
 import { expectPublished } from "@shivaedev/test-kits/sql/testing.ts";
 import type { announcedKeys } from "#test/announcedKeys.ts";
 import type { Body, Step } from "#test/body.ts";
@@ -9,7 +8,7 @@ import type { bucketRows } from "#test/bucketRows.ts";
 import { outcomeOf } from "#test/outcome.ts";
 import { recordWrites, type WideWrite, type Write, wideWrites } from "#test/recordWrites.ts";
 import { Rejected } from "#test/transactionEngine.ts";
-import { ChangeObserver, invalidateOnCommit, transact } from "#transact.ts";
+import { ChangeObserver, invalidateOnCommit, transact, unobserved } from "#transact.ts";
 
 type Records = Effect.Success<typeof bucketRows>;
 

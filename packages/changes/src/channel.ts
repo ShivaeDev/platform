@@ -1,7 +1,6 @@
 import { Context, Effect, Exit } from "effect";
 import { callerContext } from "#adapters/callerContext.ts";
 import { add, type Buffer, commitHook, keyed, makeBuffer, settled } from "#frame.ts";
-import { type Observer, unobserved } from "#observe.ts";
 import { type Publish, publisher } from "#publish.ts";
 
 export type BeforeCommit<A, E = never, R = never> = (changes: readonly A[]) => Effect.Effect<void, E, R>;
@@ -17,12 +16,11 @@ export interface ChannelOptions<A, R, E = never> {
 	readonly name: string;
 	readonly owner: Effect.Effect<unknown, never, R>;
 	readonly publish: Publish<A, R>;
+	readonly publishCommitted?: Publish<A, R>;
 	readonly unowned?: Effect.Effect<void, never, R>;
 }
 
 export interface Channel<A, R, THookError = never> {
-	readonly CommittedSink: Context.Reference<Publish<A, R> | undefined>;
-	readonly Observer: Context.Reference<Observer<A>>;
 	readonly record: (changes: Iterable<A>) => Effect.Effect<void, never, R>;
 	readonly within: <TValue, E, TBodyRequirements, TNativeError, TNativeRequirements>(
 		native: (
@@ -36,30 +34,14 @@ let channels = 0;
 
 export function makeChannel<A, R = never, THookError = never>(options: ChannelOptions<A, R, THookError>): Channel<A, R, THookError> {
 	const { name } = options;
-	const prefix = `@shivaedev/changes/${name}/${channels}`;
+	const Frames = Context.Reference<ReadonlyMap<unknown, Buffer<A>>>(`@shivaedev/changes/${name}/${channels}/Frames`, {
+		defaultValue: () => new Map(),
+	});
 	channels += 1;
-	const Frames = Context.Reference<ReadonlyMap<unknown, Buffer<A>>>(`${prefix}/Frames`, { defaultValue: () => new Map() });
-	const CommittedSink = Context.Reference<Publish<A, R> | undefined>(`${prefix}/CommittedSink`, { defaultValue: () => undefined });
-	const CurrentObserver = Context.Reference<Observer<A>>(`${prefix}/Observer`, { defaultValue: () => unobserved });
 	const keyOf = options.key ?? ((change: A): unknown => change);
 	const publish = publisher<A, R>(name);
 	const guard = options.unowned ?? Effect.void;
 	const beforeCommit = options.beforeCommit ?? (() => Effect.void);
-	function observe(changes: readonly A[]) {
-		return Effect.catchDefect(
-			Effect.flatMap(Effect.service(CurrentObserver), (observer) => observer(changes)),
-			(defect) => Effect.logError("Changes observer failed; delivery continues", defect).pipe(Effect.annotateLogs({ channel: name })),
-		);
-	}
-	function deliver(changes: readonly A[], committed: boolean) {
-		return Effect.andThen(
-			observe(changes),
-			Effect.gen(function* () {
-				const override = committed ? yield* CommittedSink : undefined;
-				yield* publish(override ?? options.publish, changes);
-			}),
-		);
-	}
 
 	const locate = Effect.gen(function* () {
 		const owner = yield* options.owner;
@@ -76,7 +58,7 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 		if (frame !== undefined) {
 			yield* add(name, frame, entries);
 		} else if (entries.size > 0) {
-			yield* deliver([...entries.values()], false);
+			yield* publish(options.publish, [...entries.values()]);
 		}
 	});
 
@@ -101,7 +83,7 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 		}
 		const changes = [...buffer.changes.values()];
 		if (committed && changes.length > 0) {
-			yield* deliver(changes, true);
+			yield* publish(options.publishCommitted ?? options.publish, changes);
 		}
 	}, Effect.uninterruptible);
 
@@ -124,5 +106,5 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 			),
 		);
 
-	return { CommittedSink, Observer: CurrentObserver, record, within };
+	return { record, within };
 }
