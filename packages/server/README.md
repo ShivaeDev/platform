@@ -241,7 +241,7 @@ export const eventPreview = linkPreview(
 );
 ```
 
-`publishedEvent` is your function. The chat shows your app's picture beside the words. For an event with a photo, return `picture` too, the address of a picture in your app, such as `` `${PHOTOS_PATH}/${event.photoId}` `` for one of [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme). The chat opens it as a visitor.
+`publishedEvent` is your function. The chat shows your app's picture beside the words. For an event with a photo, return `picture` too, the address of a picture in your app, such as `` `${PHOTOS_PATH}/${event.photoId}` `` for one of [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme). The chat opens it as a visitor, so such a photo must be one of those that `forEverybody` names.
 
 Return `eventPreview` among the `routes`. People still get the app at this address, and what is not there or fails shows the app's own preview. Give the address a first part of its own, such as `/events/`, because `/:club` would also answer for `/about`, the icons and `/service-worker.js`.
 
