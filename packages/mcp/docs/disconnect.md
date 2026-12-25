@@ -33,4 +33,4 @@ The newest connection comes first. Each program chose its name itself. One that 
 
 After **Disconnect** the client's next call is refused, and it cannot renew its token.
 
-Changing a password, setting a new one through the reset link, banning a person or deleting them ends all their clients without any code of yours. To do the same from your own server code, call `revokeAllClients(userId)` of `OauthGrants`.
+Changing a password, setting a new one through the reset link, banning a person or deleting them ends all their clients without any code of yours.
