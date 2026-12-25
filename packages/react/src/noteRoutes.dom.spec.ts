@@ -81,6 +81,54 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a page whose heading comes with its notes gives her the keyboard there once it does",
+	[notes, visits("alice", "/notebooks")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("list");
+		yield* alice.signsInOn("alice");
+		expect(yield* alice.focus()).not.toBe("Your notebooks");
+
+		yield* theServer.letsGo("list");
+		yield* outcomes([
+			["focus", () => alice.focus(), "Your notebooks"],
+			["announced", () => alice.announced(), ""],
+		]);
+	},
+);
+
+notesApp.it(
+	"she opens such a page from the menu by keyboard, and her screen reader says its name once the heading is there",
+	[notes, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("list");
+		yield* alice.followsByKeyboard("Notebooks");
+		expect(yield* alice.announced()).toBe("");
+
+		yield* theServer.letsGo("list");
+		yield* outcomes([
+			["focus", () => alice.focus(), "Notebooks"],
+			["announced", () => alice.announced(), "Your notebooks"],
+		]);
+	},
+);
+
+notesApp.it(
+	"she goes on to a button while such a page loads, and its heading neither takes the keyboard from her nor speaks",
+	[notes, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("list");
+		yield* alice.follows("Notebooks");
+		yield* alice.movesTo("Sign out");
+		yield* theServer.letsGo("list");
+		yield* outcomes([
+			["page", () => alice.page(), "Your notebooks"],
+			["focus", () => alice.focus(), "Sign out"],
+			["announced", () => alice.announced(), ""],
+		]);
+	},
+);
+
+notesApp.it(
 	"where the pages scroll in a box of the shell, each opens at its top, a search leaves its page where it is, and going back finds the place she left",
 	[notes, appHas("pages in a box"), opens("alice", "/find?text=mum")],
 	function* ({ alice }) {
