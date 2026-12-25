@@ -6,11 +6,13 @@ export function SignUpPage() {
 	const { returnTo } = useSearch({ strict: false });
 	const invited = useInvited();
 	return (
-		<>
-			<SignInPage heading={invited ? "You are invited" : "Create an account"} />
-			<Link search={{ returnTo }} to="/sign-in">
-				Already have an account
-			</Link>
-		</>
+		<SignInPage
+			heading={invited ? "You are invited" : "Create an account"}
+			other={(typedEmail) => (
+				<Link search={{ returnTo }} state={{ typedEmail }} to="/sign-in">
+					Already have an account
+				</Link>
+			)}
+		/>
 	);
 }

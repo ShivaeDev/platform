@@ -1,6 +1,7 @@
 import { createRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { clientModule } from "#client/module.ts";
+import { useTypedEmail } from "#client/useTypedEmail.ts";
 import { AccountPage } from "#test/notes/AccountPage.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { Given } from "#test/notes/Given.tsx";
@@ -12,7 +13,7 @@ export function accountModule({ own }: AppParts) {
 	return clientModule({}, () => ({
 		routes: (root) => [
 			createRoute({
-				component: () => <SignInPage heading="Sign in" />,
+				component: () => <SignInPage heading="Sign in" typed={useTypedEmail()} />,
 				getParentRoute: () => root,
 				path: "/sign-in",
 				staticData: { signedOut: true },

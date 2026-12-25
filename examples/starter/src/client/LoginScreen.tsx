@@ -7,6 +7,7 @@ import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 import type { SaveState } from "@shivaedev/react/client/saveState.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { useInvited } from "@shivaedev/react/client/useInvited.ts";
+import { useTypedEmail } from "@shivaedev/react/client/useTypedEmail.ts";
 import { AuthPage } from "#client/AuthPage.tsx";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
@@ -25,7 +26,7 @@ interface LoginFormProps extends LoginProps {
 
 export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & { readonly initialMode?: LoginMode }) {
 	const [mode, setMode] = useState<LoginMode>(initialMode);
-	const [typedEmail, setTypedEmail] = useState("");
+	const [typedEmail, setTypedEmail] = useState(useTypedEmail());
 	const Form = mode === "sign-in" ? SignIn : SignUp;
 	return (
 		<Form
@@ -59,7 +60,7 @@ function SignIn({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormPr
 		>
 			<TextField autoComplete="email" field={email} label="Email" required type="email" />
 			<TextField autoComplete="current-password" field={password} label="Password" required type="password" />
-			<Link className="block w-fit text-sm underline" to="/forgot-password">
+			<Link className="block w-fit text-sm underline" state={{ typedEmail: email.value }} to="/forgot-password">
 				Forgot your password?
 			</Link>
 		</LoginLayout>
