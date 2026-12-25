@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.76.4 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.50.7 to 0.50.8.
+- Update `@shivaedev/email` from 0.17.8 to 0.17.9.
+- Update `@shivaedev/jobs` from 0.63.0 to 0.63.1.
+
 ## 0.76.3 - 2026-12-24
 
 ### Changed
