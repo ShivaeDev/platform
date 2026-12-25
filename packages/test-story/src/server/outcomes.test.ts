@@ -106,7 +106,7 @@ storyRunner.it(
 					'bob archives the note: expected "failed with not found", but it was allowed',
 				].join("\n"),
 			],
-			["its line", () => failedAt("Outcome Table Story: one wrong row"), `at ${OUTCOME_STORIES}:8:9`],
+			["its line", () => failedAt("Outcome Table Story: one wrong row"), `at ${OUTCOME_STORIES}:9:9`],
 			[
 				"two rows with one label",
 				() => changedRows("Outcome Table Story: rows tell their lines in stated order"),

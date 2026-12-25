@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "#server/answers.ts";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
 import { outcomes } from "#server/outcomes.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
@@ -74,4 +75,12 @@ outcomeTable.it("two long texts", [], function* () {
 			"Dear Ada, your friend Bob opens a new note and writes: buy oat milk",
 		],
 	]);
+});
+
+outcomeTable.it("a wrong reading inside a captured body", [], function* ({ next }) {
+	yield* answered(
+		Effect.gen(function* () {
+			expect(yield* next(), "reading").toBe(10);
+		}),
+	);
 });
