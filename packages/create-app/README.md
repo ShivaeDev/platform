@@ -27,7 +27,7 @@ The folder may have a parent path. Its last part becomes the name of the package
 
 The command writes `.env.local` with a new secret and the addresses of two local databases, installs everything, and commits the app. [Your first app](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) goes on from there, and the README of the new app has its commands.
 
-The app comes with a GitHub workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL. You choose only its `runner`. Its `.railway/railway.ts` describes the [deployment on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md).
+The app comes with a GitHub workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL. A push to `main` with exactly the files that a pull request's run passed with takes over that run's reports, so a merge costs no second run. You choose only its `runner`. Its `.railway/railway.ts` describes the [deployment on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md).
 
 ## Add a resource
 
