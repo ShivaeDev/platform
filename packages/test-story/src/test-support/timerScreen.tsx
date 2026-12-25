@@ -1,10 +1,11 @@
-import { Clock, Effect, Latch, Layer, Option } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Clock, Effect, Latch, Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { ConnectionProvider } from "@shivaedev/react/client/useConnectionStatus.ts";
 import { render } from "#client/adapters/react.ts";
 import { reactAct } from "#client/reactAct.ts";
+import { screenPending } from "#client/screenPending.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { watchedClock } from "#server/watchedClock.ts";
@@ -22,11 +23,7 @@ export const timerScreen = storyKit({
 				<TimerSearch />
 			</ConnectionProvider>,
 		);
-		function pending() {
-			return [...view.registry.getNodes().values()].some((node) =>
-				Option.exists(node.valueOption(), (value) => AsyncResult.isAsyncResult(value) && value.waiting),
-			);
-		}
+		const pending = yield* screenPending().pipe(Effect.provideService(AtomRegistry.AtomRegistry, view.registry));
 		const outOfTimers = yield* Latch.make();
 		const advanceNext = Effect.tap(clock.advanceNext, (advanced) => (advanced ? Effect.void : outOfTimers.open));
 		return { clock: { ...clock, advanceNext }, outOfTimers, pending, view };

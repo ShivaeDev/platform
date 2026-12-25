@@ -62,7 +62,7 @@ A story starts while the page still loads, so its first line is often `yield* se
 
 - `activity` for a contract client. It covers its commands, first results and retries. A live query that another person's change runs again does not keep `settle()` waiting; that is what `sync()` is for.
 - `transport` for requests outside the contract: the `pending` stream of `domFetch` below.
-- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page.
+- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page. `screenPending({ router })` from `@shivaedev/test-story/client/screenPending.ts` makes such a function from the page's atoms and its router.
 
 `settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
 
