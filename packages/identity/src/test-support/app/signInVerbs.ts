@@ -150,10 +150,6 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				tell("the authentication provider throws an error that carries a token, a password and a cookie");
 				host.lookups.provider = "down";
 			}),
-		revokesUnlisted: () => {
-			tell("the app ends the sessions of everyone the list leaves out");
-			return answered(host.revokeUnadmitted);
-		},
 		secondsToWait: Effect.fnUntraced(function* (name: string, later: Duration.Input) {
 			tell(`${String(later)} later ${name} signs in once more`);
 			yield* TestClock.adjust(later);

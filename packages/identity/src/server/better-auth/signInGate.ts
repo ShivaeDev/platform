@@ -8,17 +8,9 @@ export interface SignInPolicy {
 }
 
 export interface PolicyStorage {
-	readonly adapter: {
-		readonly count: (query: { readonly model: string; readonly where: Array<{ readonly field: string; readonly value: string }> }) => Promise<number>;
-	};
 	readonly internalAdapter: {
 		readonly deleteUserSessions: (userId: string) => Promise<void>;
 		readonly findAccounts: (userId: string) => Promise<readonly ProviderAccountValue[]>;
-		readonly listUsers: (
-			limit: number,
-			offset: number,
-			sortBy: { readonly direction: "asc" | "desc"; readonly field: string },
-		) => Promise<readonly { readonly id: string }[]>;
 	};
 }
 
