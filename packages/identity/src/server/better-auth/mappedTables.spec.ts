@@ -46,8 +46,8 @@ mappedApp.it(
 		yield* outcomes([
 			["while they last", () => sweeps(), { announced: [], removed: 0 }],
 			[
-				"an hour later",
-				() => timePasses("1 hour").pipe(Effect.andThen(sweeps())),
+				"90 days later",
+				() => timePasses("90 days").pipe(Effect.andThen(sweeps())),
 				{ announced: ["identity.sessions", "identity.sessions:*"], removed: 2 },
 			],
 		]);
@@ -59,7 +59,7 @@ mappedApp.it(
 	[signedInAs({ bob: "member", owner: "owner" })],
 	function* ({ listsSessions, profile, revokes }) {
 		const owner = { cookie: "owner" };
-		const times = { expiresAt: "2026-11-04T13:00:00.000Z", lastActivityAt: "2026-11-04T12:00:00.000Z", startedAt: "2026-11-04T12:00:00.000Z" };
+		const times = { expiresAt: "2027-02-02T12:00:00.000Z", lastActivityAt: "2026-11-04T12:00:00.000Z", startedAt: "2026-11-04T12:00:00.000Z" };
 		expect(yield* listsSessions(owner)).toContainEqual({ ...times, id: "bob", user: { email: "bob@example.test", id: "bob", name: "bob" } });
 		yield* outcomes([
 			["bob's session", () => revokes(owner, "bob"), "ended"],

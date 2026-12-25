@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { app, signedIn, usualSessionTimes } from "#test/app/story.ts";
+import { app, signedIn } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
 
 const UNAUTHORIZED = "failed with unauthorized";
@@ -8,8 +8,8 @@ const alice = signedIn("alice");
 const page = { cookie: "alice", from: "the app" };
 
 for (const device of ["a browser", "the installed app", "the phone's widgets"] as const) {
-	app.it(`whoever uses the app in ${device} every day is never asked to sign in again`, [usualSessionTimes], function* ({ comesEveryDay }) {
-		expect(yield* comesEveryDay("dana", 10, device)).toStrictEqual(Array.from({ length: 10 }, () => "signed in"));
+	app.it(`whoever uses the app in ${device} once a month is never asked to sign in again`, [], function* ({ comesBack }) {
+		expect(yield* comesBack("dana", { every: "30 days", through: device, times: 6 })).toStrictEqual(Array.from({ length: 6 }, () => "signed in"));
 	});
 }
 
@@ -28,15 +28,15 @@ app.it(
 );
 
 app.it(
-	"alice stays signed in for the hour the app configured, and then her requests are unauthorized and the next change ends her open stream",
+	"alice stays signed in for 90 days without a visit, and then her requests are unauthorized and the next change ends her open stream",
 	[alice],
 	function* ({ announceChange, followsNote, profile, streamEndings, timePasses }) {
 		yield* followsNote(page);
 
-		yield* timePasses("59 minutes");
+		yield* timePasses("89 days");
 		expect(yield* profile(page)).toBe("alice's profile");
 
-		yield* timePasses("1 minute");
+		yield* timePasses("1 day");
 		yield* announceChange();
 		yield* outcomes([
 			["request", () => profile(page), UNAUTHORIZED],

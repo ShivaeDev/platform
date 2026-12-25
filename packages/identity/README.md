@@ -294,6 +294,8 @@ Somebody who comes back sees the app at once, because React's [`authSession`](ht
 
 The browser keeps the person's id, name, email address, whether they confirmed it, their permissions and when the session ends, never the login itself. A screen that shows another field of theirs reads it with a query. After a sign-out on another device, this one still opens the app until the check has answered; the server refuses every request meanwhile.
 
+A person stays signed in until they have not opened the app for 90 days. Their sessions end sooner when they sign out, choose a new password or delete their account, and when somebody who manages people ends them. Somebody who loses a phone chooses a new password on another device, which signs the phone out.
+
 ## Sign in on the phone
 
 An app that is installed on a phone does not come from your website, so its origins go into `defineAuth` as `nativeOrigins`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#connect-the-host) knows them and does the rest. For a website on another address, or a phone shell that you built yourself, read [Other origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md).

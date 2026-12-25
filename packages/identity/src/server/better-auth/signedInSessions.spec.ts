@@ -14,12 +14,12 @@ app.it(
 	function* ({ isUsed, listsSessions }) {
 		yield* isUsed("owner", "1 minute");
 		const bob = { email: "bob@example.test", id: "bob", name: "bob" };
-		const started = { expiresAt: "2026-11-04T13:00:00.000Z", startedAt: "2026-11-04T12:00:00.000Z" };
+		const started = { expiresAt: "2027-02-02T12:00:00.000Z", startedAt: "2026-11-04T12:00:00.000Z" };
 
 		expect(yield* listsSessions(owner)).toStrictEqual([
 			{ ...started, id: "owner", lastActivityAt: "2026-11-04T12:02:00.000Z", user: { email: "owner@example.test", id: "owner", name: "owner" } },
 			{
-				expiresAt: "2026-11-04T13:01:00.000Z",
+				expiresAt: "2027-02-02T12:01:00.000Z",
 				id: "bob's phone",
 				lastActivityAt: "2026-11-04T12:01:00.000Z",
 				startedAt: "2026-11-04T12:01:00.000Z",

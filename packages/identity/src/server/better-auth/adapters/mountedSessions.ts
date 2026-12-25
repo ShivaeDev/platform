@@ -20,7 +20,7 @@ const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ creat
 const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
 const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");
 // Better Auth renews a session once a day and sends the browser its new cookie with that answer. These reads answer no browser, so a
-// renewal here would lose the cookie, and she would be signed out a week after her sign-in. The auth route renews instead. A bearer has no
+// renewal here would lose the cookie, and she would be signed out 90 days after her sign-in. The auth route renews instead. A bearer has no
 // cookie to lose, and a phone's widgets never ask the auth route, so it is renewed here.
 function renewal(headers: Headers) {
 	return { disableRefresh: headers.has("cookie") };

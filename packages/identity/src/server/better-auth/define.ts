@@ -11,7 +11,7 @@ interface MountManaged {
 	readonly emailAndPassword?: { readonly revokeSessionsOnPasswordReset?: never } | undefined;
 	readonly secondaryStorage?: never;
 	readonly secret?: never;
-	readonly session?: { readonly cookieCache?: never };
+	readonly session?: { readonly cookieCache?: never; readonly expiresIn?: never };
 	readonly trustedOrigins?: never;
 }
 
@@ -26,7 +26,7 @@ export type AuthDeclaration<TOptions extends BetterAuthOptions = DeclaredOptions
 
 export type DeclaredOptions = Omit<BetterAuthOptions, keyof MountManaged> & {
 	readonly emailAndPassword?: Omit<NonNullable<BetterAuthOptions["emailAndPassword"]>, "revokeSessionsOnPasswordReset"> | undefined;
-	readonly session?: Omit<NonNullable<BetterAuthOptions["session"]>, "cookieCache">;
+	readonly session?: Omit<NonNullable<BetterAuthOptions["session"]>, "cookieCache" | "expiresIn">;
 };
 
 // defineAuth returns the options exactly as declared, without the refused keys its parameter adds: Better Auth infers `Auth<never>` from options that carry them, so a spread of the declared options would type the mounted instance as never.

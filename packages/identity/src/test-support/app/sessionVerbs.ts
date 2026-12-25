@@ -12,6 +12,12 @@ import { type State, started } from "#test/app/state.ts";
 
 const Seen = Schema.fromJsonString(Schema.NullOr(Schema.Struct({ user: Schema.Struct({ email: Schema.String }) })));
 
+interface Visits {
+	readonly every: Duration.Input;
+	readonly through: "a browser" | "the installed app" | "the phone's widgets";
+	readonly times: number;
+}
+
 export function sessionVerbs(state: State, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
 	const host = started(state);
 	function device(id: string) {
@@ -21,9 +27,9 @@ export function sessionVerbs(state: State, { account, headersOf, named, words }:
 		return yield* (yield* client(host, headersOf(caller)))("identity.sessions.list", input);
 	});
 	return {
-		comesEveryDay: Effect.fnUntraced(function* (name: string, days: number, through: "a browser" | "the installed app" | "the phone's widgets") {
+		comesBack: Effect.fnUntraced(function* (name: string, { every, through, times }: Visits) {
 			const checks = through === "the phone's widgets" ? "and the session is never checked" : "before the session is checked";
-			tell(`${name} comes back every day for ${days} days in ${through}, where open data is read ${checks}`);
+			tell(`${name} comes back every ${String(every)}, ${times} times, in ${through}, where open data is read ${checks}`);
 			const minted = yield* mintUser(host.declaration, { origin: host.baseUrl }, name);
 			const phone = { authorization: `Bearer ${accountOf(minted).credential}`, origin: NATIVE_ORIGIN };
 			const visitor = yield* httpVisitor(host.baseUrl, through === "a browser" ? {} : { headers: phone });
@@ -32,12 +38,12 @@ export function sessionVerbs(state: State, { account, headersOf, named, words }:
 				const response = yield* visitor.request("/api/auth/get-session");
 				return Schema.decodeUnknownSync(Seen)(yield* Effect.promise(() => response.text())) === null ? "signed out" : "signed in";
 			});
-			const day = Effect.gen(function* () {
-				yield* TestClock.adjust("1 day");
+			const visit = Effect.gen(function* () {
+				yield* TestClock.adjust(every);
 				const read = yield* answered(Effect.scoped(Effect.flatMap(visitor.rpc(Api), (rpc) => Effect.as(rpc["linked.accounts"](), "signed in"))));
 				return through === "the phone's widgets" ? read : yield* checked;
 			});
-			return yield* Effect.replicateEffect(day, days);
+			return yield* Effect.replicateEffect(visit, times);
 		}),
 		isUsed: Effect.fnUntraced(function* (label: string, after: Duration.Input) {
 			tell(`${String(after)} later ${label} is used`);
