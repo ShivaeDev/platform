@@ -1,13 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@shivaedev/react/client/resultState.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { Figure, Figures } from "#client/Figures.tsx";
+import { failedJobs } from "#client/failedJobs.ts";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
-import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import type { JobListKind } from "#client/JobTable.tsx";
 import { queueTitle } from "#client/queueTitle.ts";
 import { RunningList } from "#client/RunningList.tsx";
-import { JobsPage } from "#jobs/Page.ts";
 import type { QueueHealth } from "#jobs/schemas.ts";
 
 function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind | "running" }) {
@@ -17,26 +14,30 @@ function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind 
 	return <JobList {...jobs} key={kind} kind={kind} />;
 }
 
-type Failures = Pick<typeof QueueHealth.Type, "deadLetteredCount" | "failedCount">;
+type Health = typeof QueueHealth.Type | undefined;
 
-export function JobsQueueView({ failures, ...jobs }: QueueJobs & { readonly failures: Failures }) {
+function QueueFigures({ health }: { readonly health: Health }) {
+	if (health === undefined) {
+		return null;
+	}
+	return (
+		<Figures>
+			<Figure label="Active" value={health.activeCount} />
+			<Figure label="Failed" value={failedJobs(health)} />
+			<Figure label="Queued" value={health.queuedCount} />
+		</Figures>
+	);
+}
+
+export function JobsQueueView({ health, ...jobs }: QueueJobs & { readonly health: Health }) {
 	const { queue } = jobs;
-	const onlyCopies = failures.failedCount === 0 && failures.deadLetteredCount > 0;
+	const onlyCopies = health?.failedCount === 0 && health.deadLetteredCount > 0;
 	const [kind, setKind] = useState<JobListKind | "running">(onlyCopies ? "deadLettered" : "failed");
-	const counts = useQuery(useClient(JobsPage.contract).counts.query({ queue }));
 	return (
 		<>
-			<section aria-label="Queue counts">
-				<JobsQueryPanel state={counts} title={queueTitle(queue)}>
-					{(value) => (
-						<Figures>
-							<Figure label="Active" value={value.activeCount} />
-							<Figure label="Failed" value={value.failedCount + failures.deadLetteredCount} />
-							<Figure label="Queued" value={value.queuedCount} />
-							<Figure label="Total" value={value.totalCount} />
-						</Figures>
-					)}
-				</JobsQueryPanel>
+			<section aria-label="Queue counts" className="min-w-0 space-y-4">
+				<h2 className="text-lg font-semibold wrap-anywhere">{queueTitle(queue)}</h2>
+				<QueueFigures health={health} />
 			</section>
 			<div aria-label="Job lists" className="flex gap-5 overflow-x-auto border-b" role="tablist">
 				{(
