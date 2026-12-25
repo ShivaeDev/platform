@@ -15,13 +15,6 @@ const HOIST_KEY = "publicHoistPattern";
 
 const HOIST_LINE = `${HOIST_KEY}: ["${HOISTED}"]`;
 
-const PROBE = "@shivaedev/probe";
-
-function hoists(pattern: string): boolean {
-	const source = pattern.split("*").map(RegExp.escape).join(".*");
-	return new RegExp(`^${source}$`, "u").test(PROBE);
-}
-
 function ancestors(root: string, directory: string): readonly string[] {
 	const start = resolve(root, directory);
 	const parent = dirname(start);
@@ -54,10 +47,7 @@ const hoistFindings = Effect.fn("Manifests.hoistFindings")(function* (
 	if (Result.isFailure(parsed)) {
 		return [{ file: workspace.path, message: `${parsed.failure.message}. Write ${HOIST_LINE}.`, subject: HOIST_KEY }];
 	}
-	const patterns = parsed.success;
-	const included = patterns.some((pattern) => !pattern.startsWith("!") && hoists(pattern));
-	const excluded = patterns.some((pattern) => pattern.startsWith("!") && hoists(pattern.slice(1)));
-	if (included && !excluded) {
+	if (parsed.success.includes(HOISTED)) {
 		return [];
 	}
 	return [

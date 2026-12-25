@@ -29,7 +29,6 @@ import { manifestsDependencyPins } from "#rules/manifestsDependencyPins.ts";
 import { manifestsExportsShape } from "#rules/manifestsExportsShape.ts";
 import { manifestsNoTestKits } from "#rules/manifestsNoTestKits.ts";
 import { manifestsSorted } from "#rules/manifestsSorted.ts";
-import { manifestsSourceFirst } from "#rules/manifestsSourceFirst.ts";
 import { manifestsValid } from "#rules/manifestsValid.ts";
 import { maxDepth } from "#rules/maxDepth.ts";
 import { maxLines } from "#rules/maxLines.ts";
@@ -89,7 +88,6 @@ export const builtInRules = [
 	noTestCode,
 	manifestsValid,
 	manifestsSorted,
-	manifestsSourceFirst,
 	manifestsExportsShape,
 	manifestsNoTestKits,
 	manifestsApplication,
