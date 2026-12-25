@@ -1,6 +1,5 @@
-import { Context, Effect, Schema, SchemaGetter, Stream } from "effect";
+import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { GitHub } from "#github/service.ts";
 
 class DecoderPrefix extends Context.Service<DecoderPrefix, string>()("@shivaedev/github/types/DecoderPrefix") {}
@@ -31,32 +30,3 @@ expectTypeOf<Effect.Services<typeof writeWithService>>().toEqualTypeOf<Context.S
 const bounded = Effect.flatMap(GitHub, (github) => github.listBounded("/items", ListItem, 2, { onDecodeError: "skip" }));
 expectTypeOf<Effect.Services<typeof bounded>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
 expectTypeOf<Effect.Success<typeof bounded>>().toEqualTypeOf<{ items: (typeof ListItem.Type)[]; skipped: number; truncated: boolean }>();
-
-const refusal = { _tag: "PacingRefusal", retryAt: 120_000 } as const;
-const pacing = { beforeRequest: () => Effect.fail(refusal) };
-const pacedBounded = Effect.flatMap(GitHub, (github) => github.listBounded("/items", Schema.String, 2, { beforeRequest: pacing.beforeRequest }));
-const rawPages = Effect.flatMap(GitHub, (github) => github.list("/items", pacing.beforeRequest)).pipe(Effect.flatMap(Stream.runCollect));
-const decodedServicePages = Effect.flatMap(GitHub, (github) =>
-	Effect.flatMap(github.list("/items"), (pages) =>
-		Stream.runCollect(
-			Stream.mapEffect(pages, (page) => {
-				const decoded = page.decode(ListItem);
-				expectTypeOf<Effect.Success<typeof decoded>>().toEqualTypeOf<typeof ListItem.Type>();
-				expectTypeOf<Effect.Services<typeof decoded>>().toEqualTypeOf<DecoderPrefix>();
-				return decoded;
-			}),
-		),
-	),
-);
-const repositoryPages = Effect.flatMap(GitHub, (github) => github.listCommits("acme", "widgets", pacing)).pipe(Effect.flatMap(Stream.runCollect));
-expectTypeOf<Extract<Effect.Error<typeof pacedBounded>, typeof refusal>>().toEqualTypeOf<typeof refusal>();
-expectTypeOf<Extract<Effect.Error<typeof rawPages>, typeof refusal>>().toEqualTypeOf<typeof refusal>();
-expectTypeOf<Effect.Services<typeof decodedServicePages>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
-expectTypeOf<Extract<Effect.Error<typeof repositoryPages>, typeof refusal>>().toEqualTypeOf<typeof refusal>();
-
-const explicitSchema = Effect.flatMap(GitHub, (github) =>
-	github.listBounded<typeof Schema.String>("/items", Schema.String, 2, {
-		beforeRequest: () => Effect.fail(new ServiceUnavailable({ message: "budget spent" })),
-	}),
-);
-expectTypeOf<Extract<Effect.Error<typeof explicitSchema>, ServiceUnavailable>>().toEqualTypeOf<ServiceUnavailable>();

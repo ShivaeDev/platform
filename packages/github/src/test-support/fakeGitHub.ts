@@ -4,13 +4,13 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { githubAppCredentials } from "@shivaedev/test-kits/github/adapters/credentials.ts";
 import { fakeGitHubApp, type GitHubAppAccess } from "@shivaedev/test-kits/github/fake.ts";
 import type { FakeHttpReply, FakeHttpRequest, FakeHttpRoute } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import type { PullRequestComment } from "#stickyCommentSchemas.ts";
+import type { PullRequestComment } from "#PullRequestComment.ts";
 import { budgets, type Resource } from "#test/budgets.ts";
 import { repositoryRecords } from "#test/repositoryRecords.ts";
 import { zipArchive } from "#test/zipArchive.ts";
 
 export const REPOSITORY = "/repos/acme/widgets";
-export const PERSONAL_TOKENS = { "GH_TOKEN": "gh-token-secret", "GITHUB_TOKEN": "github-token-secret", "gh login": "gh-login-secret" } as const;
+export const PERSONAL_TOKENS = { "GH_TOKEN": "gh-token-secret", "GITHUB_TOKEN": "github-token-secret" } as const;
 const generated = githubAppCredentials();
 // GitHub hands out App keys as PKCS#1.
 export const credentials = {
@@ -53,7 +53,7 @@ function anyReader({ installationToken }: GitHubAppAccess) {
 		request.headers.authorization === undefined || personalToken(request) !== undefined || installationToken(request);
 }
 
-export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
+export const fakeGitHub = Effect.fnUntraced(function* () {
 	const clock = yield* Clock.Clock;
 	const state: RepositoryState = {
 		archive: { chunks: [zipArchive([{ content: "Artifact report\n", path: "report.txt" }])] },
@@ -66,14 +66,14 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 		pullRequests: 5,
 	};
 	function root(path: string) {
-		return `${prefix}${REPOSITORY}${path}`;
+		return `${REPOSITORY}${path}`;
 	}
 	function page<T>({ query }: FakeHttpRequest, items: readonly T[], path: string) {
 		const number = Number(query.get("page") ?? 1);
 		const next = state.pageAfter.get(number) ?? (number * PAGE_SIZE < items.length ? number + 1 : undefined);
 		return {
 			items: items.slice((number - 1) * PAGE_SIZE, number * PAGE_SIZE),
-			link: next === undefined ? undefined : `<${prefix}${path}?page=${next}>; rel="next"`,
+			link: next === undefined ? undefined : `<${path}?page=${next}>; rel="next"`,
 			number,
 		};
 	}
@@ -167,7 +167,6 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 	}
 	const app = yield* fakeGitHubApp({
 		credentials,
-		prefix,
 		routes: (access) => {
 			const reader = anyReader(access);
 			const core: Record<string, FakeHttpRoute> = {
@@ -188,7 +187,7 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 					},
 				},
 				installedRepositories: {
-					path: `${prefix}/installation/repositories`,
+					path: "/installation/repositories",
 					reply: (request) => {
 						const owner = PEOPLE.get(access.installationOf(request) ?? 0);
 						const etag = `"${owner}"`;
@@ -209,11 +208,11 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 			};
 			return {
 				...Object.fromEntries(Object.entries(core).map(([name, route]) => [name, metered("core", { ...route, guard: reader })])),
-				app: { guard: access.appRequest, path: `${prefix}/app`, reply: () => ({ body: { id: credentials.appId, slug: "widgets-app" } }) },
+				app: { guard: access.appRequest, path: "/app", reply: () => ({ body: { id: credentials.appId, slug: "widgets-app" } }) },
 				graphql: metered("graphql", {
 					guard: reader,
 					method: "POST",
-					path: `${prefix === "/api/v3" ? "/api" : prefix}/graphql`,
+					path: "/graphql",
 					reply: ({ body }) => {
 						const { variables } = Schema.decodeUnknownSync(UsersQuery)(body.toString());
 						return { body: { data: { nodes: variables.ids.map((login) => ({ login })) } } };
@@ -221,7 +220,7 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 				}),
 				installations: {
 					guard: access.appRequest,
-					path: `${prefix}/app/installations`,
+					path: "/app/installations",
 					reply: (request) => {
 						const { items, link } = page(
 							request,
@@ -231,7 +230,7 @@ export const fakeGitHub = Effect.fnUntraced(function* (prefix: string) {
 						return { body: items, headers: linked(link) };
 					},
 				},
-				search: metered("search", { path: `${prefix}/search/issues`, reply: () => ({ body: { "total_count": 3 } }) }),
+				search: metered("search", { path: "/search/issues", reply: () => ({ body: { "total_count": 3 } }) }),
 				storage: { path: "/storage/archive.zip", reply: () => state.archive },
 			};
 		},

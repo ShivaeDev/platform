@@ -30,19 +30,6 @@ export class GitHubTransportError extends Schema.TaggedError<GitHubTransportErro
 	}
 }
 
-export class GitHubTokenError extends Schema.TaggedError<GitHubTokenError>()("GitHubTokenError", {
-	reason: Schema.Literals(["config", "command", "refused"]),
-}) {
-	constructor(fields: { readonly reason: "config" | "command" | "refused" }, options?: ErrorOptions) {
-		super(fields);
-		Object.defineProperty(this, "cause", { value: options?.cause });
-	}
-
-	override get message() {
-		return "GitHub authentication unavailable; set GH_TOKEN or GITHUB_TOKEN, or sign in with gh";
-	}
-}
-
 export class PaginationLinkError extends Schema.TaggedError<PaginationLinkError>()("PaginationLinkError", {
 	reason: Schema.Literals(["cross-origin", "invalid"]),
 	url: Schema.String,

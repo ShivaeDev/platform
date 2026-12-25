@@ -43,13 +43,12 @@ github.it("a limit that names no time waits one minute, then two, and one again 
 });
 
 github.it(
-	"a spent GraphQL budget and a spent REST budget each stop only their own calls, and an application can read both",
+	"a spent GraphQL budget and a spent REST budget each stop only their own calls",
 	[spent("graphql", 120)],
-	function* ({ budgets, call, read, spend, timePasses }) {
+	function* ({ call, read, spend, timePasses }) {
 		yield* outcomes([
 			["GraphQL", () => call("graphql"), "rate limited on graphql until 00:02:00"],
 			["REST", () => read(), ONE],
-			["budgets", () => budgets(), { core: "4999 of 5000", graphql: "0 of 5000" }],
 		]);
 
 		yield* spend("core", 240);
@@ -58,7 +57,6 @@ github.it(
 		yield* outcomes([
 			["REST", () => read(), "rate limited on core until 00:04:00"],
 			["GraphQL", () => call("graphql"), { data: { nodes: [{ login: "alice" }, { login: "bob" }] }, errors: [] }],
-			["budgets", () => budgets(), { core: "0 of 5000", graphql: "4999 of 5000" }],
 		]);
 	},
 );

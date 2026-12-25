@@ -1,5 +1,4 @@
-import { Effect, Schema, Stream } from "effect";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { Effect, Schema } from "effect";
 import { type Client, PullRequest } from "#test/calls.ts";
 import type { Acting, Engine } from "#test/engine.ts";
 import { credentials, REPOSITORY } from "#test/fakeGitHub.ts";
@@ -20,18 +19,6 @@ function download(client: Client, limits: Limits) {
 }
 
 export function repositoryVerbs({ state }: Engine, { withClient }: Acting, tell: (line: string) => void) {
-	const paced: string[] = [];
-	function numbers(client: Client, ...pacing: [pace?: (resource: string) => Effect.Effect<void, ServiceUnavailable>]) {
-		return client.list(`${REPOSITORY}/pulls`, ...pacing).pipe(
-			Effect.map((pages) =>
-				pages.pipe(
-					Stream.mapEffect((page) => page.decode(Schema.Array(PullRequest))),
-					Stream.flattenIterable,
-					Stream.map(({ number }) => number),
-				),
-			),
-		);
-	}
 	return {
 		comments: () => Effect.sync(() => state.comments.map(({ body, user }) => `${user?.login}: ${body}`)),
 		downloadArtifact: (limits: Limits = {}) => withClient("the client downloads artifact 7", (client) => download(client, limits)),
@@ -49,19 +36,8 @@ export function repositoryVerbs({ state }: Engine, { withClient }: Acting, tell:
 			withClient(`the client lists at most ${pageCap} pages of check runs`, (client) =>
 				client.listBounded(`${REPOSITORY}/commits/head/check-runs`, Check, pageCap, { arrayKey: "check_runs", ...options }),
 			),
-		listFirst: () =>
-			withClient("the client takes the first pull request of the list", (client) =>
-				numbers(client).pipe(Effect.flatMap((items) => items.pipe(Stream.take(1), Stream.runCollect))),
-			),
-		listPaced: (refusedCheck?: number) =>
-			withClient("the client lists pull requests at the pace its caller allows", (client) =>
-				numbers(client, (resource) =>
-					Effect.suspend(() => {
-						paced.push(resource);
-						return paced.length === refusedCheck ? Effect.fail(new ServiceUnavailable({ message: "enough for this hour" })) : Effect.void;
-					}),
-				).pipe(Effect.flatMap(Stream.runCollect)),
-			),
+		listFirstPage: () =>
+			withClient("the client lists one page of pull requests", (client) => client.listBounded(`${REPOSITORY}/pulls`, PullRequest, 1)),
 		movePage: (page: number, next: number) =>
 			Effect.sync(() => {
 				tell(`GitHub now links page ${page} to page ${next}`);
@@ -71,7 +47,6 @@ export function repositoryVerbs({ state }: Engine, { withClient }: Acting, tell:
 			withClient(`the client opens an issue titled "${title}"`, (client) =>
 				client.write("POST", `${REPOSITORY}/issues`, { title }).pipe(Effect.flatMap((response) => response.decode(PullRequest))),
 			),
-		pacingChecks: () => Effect.sync(() => [...paced]),
 		removeLabels: () =>
 			withClient("the client removes the labels of issue 6", (client) =>
 				client.write("DELETE", `${REPOSITORY}/issues/6/labels`).pipe(Effect.flatMap((response) => response.decode(Schema.Undefined))),
