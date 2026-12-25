@@ -40,7 +40,7 @@ describe("evaluate", () => {
 	});
 
 	it("judges a halved rule's baseline entries only by the findings its fast half can report", () => {
-		const halved = knownRules(["local/split"], { skippedHalves: ["local/split"], split: ["local/split"] });
+		const halved = knownRules(["local/split"], { skippedHalves: ["local/split"] });
 		function found(file: string, count: number) {
 			return Array.from({ length: count }, () => violation({ file, rule: "local/split" }));
 		}

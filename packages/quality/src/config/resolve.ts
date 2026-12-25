@@ -64,6 +64,5 @@ export const resolveRules = Effect.fn("Config.resolveRules")(function* (config: 
 	}
 	const active = activated.flatMap((result) => (result._tag === "Valid" ? [result.value] : []));
 	const unregistrable = new Set(rules.filter((rule) => rule.registrable === false).map((rule) => rule.id));
-	const split = new Set(active.filter((rule) => rule.deepHalf !== undefined).map((rule) => rule.id));
-	return { _tag: "Valid", value: { active, families, known, skipped: new Set(), skippedHalves: new Set(), split, unregistrable } };
+	return { _tag: "Valid", value: { active, families, known, skipped: new Set(), skippedHalves: new Set(), unregistrable } };
 });

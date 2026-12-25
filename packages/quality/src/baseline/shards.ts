@@ -1,6 +1,5 @@
 import { Effect, FileSystem, Path } from "effect";
-import type { BaselineEntry } from "#baseline/format.ts";
-import { rewriteBaseline } from "#baseline/rewrite.ts";
+import { type BaselineEntry, encodeBaseline } from "#baseline/format.ts";
 import type { ResolvedConfig } from "#config/load.ts";
 import { setupFailure } from "#failure.ts";
 import { orWhenAbsent, writeText } from "#inventory/filesystem.ts";
@@ -55,7 +54,7 @@ export const saveShards = Effect.fn("Baseline.saveShards")(function* (
 				yield* fs.remove(join(config.root, path));
 			}
 		} else {
-			const text = rewriteBaseline(old?.raw, old?.entries ?? [], next);
+			const text = encodeBaseline(next);
 			if (text !== old?.raw) {
 				yield* writeText(join(config.root, path), text);
 			}

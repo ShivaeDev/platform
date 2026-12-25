@@ -7,7 +7,6 @@ export const USAGE = `Usage:
   quality baseline install-driver
   quality baseline write [--config <file>] [--rule <id>]...
   quality baseline prune [--config <file>]
-  quality baseline tighten [--config <file>] [--staged]
   quality hooks install [--config <file>] [--force]
   quality hooks uninstall
   quality hooks status
@@ -27,7 +26,6 @@ baseline install-driver Configure only the repository-local merge.quality-baseli
 baseline write    Record every current finding, or only the named --rule ids, including findings in unchanged files.
                   Fix what you can first; review each case of new rules and report misreads to Platform.
 baseline prune    Drop fixed debt, lower entries to what is left and carry entries to files git saw move. Never adds or raises an entry.
-baseline tighten  Prune only the entries of files changed since HEAD, or with --staged, in the index.
 hooks install     Install the git pre-commit hook, shared by every worktree, that runs hooks pre-commit. Keeps a hook that is not quality's
                   unless --force replaces it.
 hooks uninstall   Remove quality's pre-commit hook. Keeps a hook that is not quality's.

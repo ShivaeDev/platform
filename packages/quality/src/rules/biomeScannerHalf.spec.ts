@@ -22,7 +22,7 @@ const FLOATING_EXCEPTION = {
 };
 
 repositoryStory.it(
-	"the Biome rules that need its project scanner report only in a full lint, count as an entry's deep share and stale exceptions of theirs wait for a full lint",
+	"the Biome rules that need its project scanner report only in a full lint, and stale exceptions of theirs wait for a full lint",
 	[qualityInstalled(), repositoryHas(FLOATING_PROMISE)],
 	function* ({ reads, runs, writes }) {
 		const fast = yield* runs("lint");
@@ -41,11 +41,7 @@ repositoryStory.it(
 				["fast report", fast.stdout, expect.not.stringContaining("noFloatingPromises")],
 				["fast closing line", fast.stdout, expect.stringContaining("biome scanner half")],
 				["full report", full.stdout, expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6")],
-				[
-					"baseline",
-					baseline,
-					expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1,"deep":1}\n'),
-				],
+				["baseline", baseline, expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1}\n')],
 				["fast lint of a baselined finding", baselined.outcome, "passed"],
 				["fast lint of a stale exception", stale.outcome, "passed"],
 				["full lint of a stale exception", fullStale.outcome, "rejected"],

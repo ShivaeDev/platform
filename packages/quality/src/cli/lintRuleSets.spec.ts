@@ -34,7 +34,7 @@ repositoryStory.it(
 				[
 					"recorded debt of a deep check",
 					() => reads("packages/alpha/quality-baseline.jsonl"),
-					expect.stringContaining('{"path":"packages/alpha/src/stop.ts","rule":"effect/boundary","count":1,"deep":1}'),
+					expect.stringContaining('{"path":"packages/alpha/src/stop.ts","rule":"effect/boundary","count":1}'),
 				],
 				["lint beside the debt", () => outcome(), "passed"],
 				["stale or loose entries", () => stdout(), expect.not.stringContaining("quality-baseline.jsonl")],
