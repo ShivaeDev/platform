@@ -1,8 +1,8 @@
 import { type DateTime, type Effect, Schema } from "effect";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
-import type { ScheduleOptions } from "#server/enqueueOptions.ts";
 import type { WorkerJob } from "#server/job.ts";
 import type { QueueOptions, QueuePolicy } from "#server/queueOptions.ts";
+import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export class RetryAt extends Schema.TaggedError<RetryAt>()("RetryAt", {
@@ -94,10 +94,7 @@ export function defineQueue<
 	const TName extends string,
 	const TPayload extends JobPayloadSchema,
 	const TId extends readonly string[] | undefined = undefined,
-	const TKey extends readonly string[] | undefined = undefined,
->(
-	options: DefineQueueOptions<TName, TPayload> & { readonly id?: TId; readonly key?: TKey },
-): QueueDefinition<TName, TPayload> & { readonly id?: TId; readonly key?: TKey };
+>(options: DefineQueueOptions<TName, TPayload> & { readonly id?: TId }): QueueDefinition<TName, TPayload> & { readonly id?: TId };
 export function defineQueue<const TName extends string, const TPayload extends JobPayloadSchema>(
 	options: DefineQueueOptions<TName, TPayload>,
 ): QueueDefinition<TName, TPayload> {

@@ -26,7 +26,7 @@ import { Names, nameHandlers, takeName } from "#test/app-host/takenNames.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const Jobs = makePgBoss("test/JobsRedaction");
-const Mail = defineQueue({ name: "mail", schema: Schema.Struct({ recipient: Schema.String }) });
+const Mail = defineQueue({ name: "mail", queue: { retryLimit: 0 }, schema: Schema.Struct({ recipient: Schema.String }) });
 const JobDetails = RpcGroup.make(Rpc.make("jobFailure", { error: JobsRow, success: Schema.Void }));
 const registration = adminPages(JobsModule);
 
@@ -61,7 +61,7 @@ export const registeredJobs = jobsRedaction.trait(
 		);
 		const context = yield* Layer.build(services);
 		const jobs = Context.get(context, Jobs);
-		const id = Option.getOrThrow(yield* jobs.enqueue(Mail, { recipient: "private-recipient@example.test" }, { retryLimit: 0 }));
+		const id = Option.getOrThrow(yield* jobs.enqueue(Mail, { recipient: "private-recipient@example.test" }));
 		yield* Effect.flip(testing.runUntilIdle());
 		const handlers = Layer.mergeAll(
 			registration.handlers,

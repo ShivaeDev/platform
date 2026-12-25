@@ -5,6 +5,7 @@ import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 
 export const Mail = defineQueue({
 	name: "mail",
+	queue: { retryLimit: 0 },
 	schema: Schema.Struct({
 		href: Schema.optionalKey(Schema.Redacted(Schema.String)),
 		id: Schema.NumberFromString,
@@ -16,7 +17,7 @@ export const Mail = defineQueue({
 		{ field: "token", label: "Token" },
 	],
 });
-export const Sync = defineQueue({ name: "sync", schema: Schema.Struct({ key: Schema.String }) });
+export const Sync = defineQueue({ name: "sync", queue: { retryLimit: 0 }, schema: Schema.Struct({ key: Schema.String }) });
 export const Private = defineQueue({ name: "private", schema: Schema.Struct({ id: Schema.Number }) });
 export const Weekly = defineSchedule({ cron: "0 0 * * 1", name: "weekly" });
 export const queues = [Mail, Sync, ScheduledWorker] as const;

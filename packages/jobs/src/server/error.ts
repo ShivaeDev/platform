@@ -20,10 +20,9 @@ export type PgBossOperation =
 
 export class PgBossNotFoundError extends Data.TaggedError("PgBossNotFoundError")<{
 	readonly queue: string;
-	readonly key: string;
 }> {
 	override get message(): string {
-		return `Schedule ${this.queue} with key ${JSON.stringify(this.key)} does not exist`;
+		return `Schedule ${this.queue} does not exist`;
 	}
 }
 

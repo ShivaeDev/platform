@@ -106,7 +106,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			yield* Effect.promise(() => time.tick(0));
 			yield* noneCrashed([...before, ...(yield* failuresOf([...queues], worked()))]);
 		}),
-		trigger: (schedule: Pick<ScheduleDefinition, "name" | "scheduleOptions">) =>
+		trigger: (schedule: Pick<ScheduleDefinition, "name">) =>
 			Effect.flatMap(running, ({ boss }) => Effect.provideService(runScheduleNow(schedule), PgBoss, boss)),
 	};
 }

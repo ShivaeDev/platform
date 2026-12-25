@@ -8,6 +8,7 @@ import { claimTimedOut, deferred, deferredDaily, enqueued, running, stoppedAfter
 import { scheduled, worker, workerBy } from "#test/workers.ts";
 
 const Sync = defineQueue({
+	key: ["account"],
 	name: "sync",
 	queue: { policy: "stately", retryLimit: 0 },
 	schema: Schema.Struct({ account: Schema.String }),
@@ -39,11 +40,11 @@ database.it(
 		untilJob,
 		untilWakeScheduled,
 	}) {
-		yield* enqueue("app", Sync, { account: "ada" }, { as: "ada's sync", singletonKey: "ada" });
+		yield* enqueue("app", Sync, { account: "ada" }, { as: "ada's sync" });
 		yield* adminSends("yearly", { retained: true }, { as: "yearly run", singletonKey: "schedule-key" });
 		yield* untilDeferred("app", Sync, 1);
 		yield* untilDeferred("app", Yearly, 1);
-		yield* enqueue("app", Sync, { account: "bob" }, { as: "bob's sync", singletonKey: "bob" });
+		yield* enqueue("app", Sync, { account: "bob" }, { as: "bob's sync" });
 		yield* untilJob("bob's sync", "completed");
 
 		yield* outcomes([
@@ -59,7 +60,7 @@ database.it(
 
 		yield* outcomes([
 			["deferrals", () => deferralsKept("ada's sync"), ["ran again at or after the deferral time"]],
-			["ada's sync", () => job("ada's sync"), expect.objectContaining({ retryCount: 0, singletonKey: "ada" })],
+			["ada's sync", () => job("ada's sync"), expect.objectContaining({ retryCount: 0, singletonKey: '[["account","string","ada"]]' })],
 			[
 				"yearly run",
 				() => storedJobs("yearly"),
@@ -100,9 +101,10 @@ database.it(
 );
 
 const Stately = defineQueue({
+	key: ["account"],
 	name: "stately",
 	queue: { policy: "stately", retryLimit: 0 },
-	schema: Schema.Struct({}),
+	schema: Schema.Struct({ account: Schema.String }),
 	worker: { localConcurrency: 2 },
 });
 
@@ -110,11 +112,11 @@ database.it(
 	"two stately jobs for one account both wait until tomorrow, then run one at a time and both complete without spending a retry",
 	[
 		running("app", [worker(Stately, { defers: "Quota", until: "tomorrow" }, { waitsFor: "resumed" })]),
-		enqueued(Stately, {}, { as: "first", singletonKey: "account" }),
+		enqueued(Stately, { account: "ada" }, { as: "first" }),
 		deferred(Stately, 1),
 	],
 	function* ({ attemptCounts, deadLettered, enqueue, open, storedJobs, storedStateCounts, timePasses, untilDeferred, untilSettled, untilWaiting }) {
-		yield* enqueue("app", Stately, {}, { as: "second", singletonKey: "account" });
+		yield* enqueue("app", Stately, { account: "ada" }, { as: "second" });
 		yield* untilDeferred("app", Stately, 2);
 
 		yield* timePasses("1 day");

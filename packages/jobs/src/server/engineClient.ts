@@ -1,6 +1,6 @@
 import type { JobReadOptions, PgBossClient } from "#server/adapters/client.ts";
-import type { ScheduleOptions } from "#server/enqueueOptions.ts";
 import type { Job } from "#server/job.ts";
+import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
 
 export interface EngineSchedule {
 	cron: string;
