@@ -6,20 +6,16 @@ import type { RunSet } from "#engine/session.ts";
 
 export type Command =
 	| { readonly _tag: "Ci"; readonly coverage: boolean }
-	| { readonly _tag: "Setup"; readonly config: string | undefined }
+	| { readonly _tag: "Setup" }
 	| { readonly _tag: "Lint"; readonly config: string | undefined; readonly rules: readonly string[]; readonly set: RunSet | undefined }
 	| { readonly _tag: "Fix"; readonly config: string | undefined; readonly paths: readonly string[] }
 	| { readonly _tag: "BaselineMerge"; readonly base: string; readonly ours: string; readonly theirs: string }
-	| { readonly _tag: "BaselineInstallDriver" }
 	| {
 			readonly _tag: "BaselineWrite";
 			readonly config: string | undefined;
 			readonly rules: readonly string[];
 	  }
 	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined }
-	| { readonly _tag: "HooksInstall"; readonly config: string | undefined; readonly force: boolean }
-	| { readonly _tag: "HooksUninstall" }
-	| { readonly _tag: "HooksStatus" }
 	| { readonly _tag: "HooksPreCommit"; readonly config: string | undefined }
 	| { readonly _tag: "Help" };
 
@@ -46,7 +42,7 @@ function commandFor(name: string, values: Values, rest: readonly string[]): Pars
 		case "ci":
 			return parsed({ _tag: "Ci", coverage: values.coverage === true });
 		case "setup":
-			return parsed({ _tag: "Setup", config });
+			return parsed({ _tag: "Setup" });
 		case "lint":
 			if (values.fast === true && runSetOf({ ...values, fast: false }) === "full") {
 				return usage("--fast excludes --full and --rule.");
@@ -54,8 +50,6 @@ function commandFor(name: string, values: Values, rest: readonly string[]): Pars
 			return parsed({ _tag: "Lint", config, rules: values.rule ?? [], set: runSetOf(values) });
 		case "fix":
 			return parsed({ _tag: "Fix", config, paths: rest });
-		case "baseline install-driver":
-			return parsed({ _tag: "BaselineInstallDriver" });
 		case "baseline write":
 			return parsed({
 				_tag: "BaselineWrite",
@@ -64,12 +58,6 @@ function commandFor(name: string, values: Values, rest: readonly string[]): Pars
 			});
 		case "baseline prune":
 			return parsed({ _tag: "BaselinePrune", config });
-		case "hooks install":
-			return parsed({ _tag: "HooksInstall", config, force: values.force === true });
-		case "hooks uninstall":
-			return parsed({ _tag: "HooksUninstall" });
-		case "hooks status":
-			return parsed({ _tag: "HooksStatus" });
 		default:
 			return parsed({ _tag: "HooksPreCommit", config });
 	}

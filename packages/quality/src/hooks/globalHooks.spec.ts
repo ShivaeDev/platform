@@ -7,7 +7,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 checkoutStory.it(
-	"an author's own global hooks run beside Quality's check once it is installed again, each can stop Git, and they stay when Quality is uninstalled",
+	"an author's own global hooks run beside Quality's check once quality setup ran again, and each can stop Git",
 	[
 		pushDestination(),
 		hookInstalled(),
@@ -16,31 +16,10 @@ checkoutStory.it(
 			{ exit: 7, name: "pre-push", reads: "stdin" },
 		]),
 	],
-	function* ({ commitOutcome, commits, folder, globalHookLog, outcome, pushes, qualityChecks, runs, stderr, stdout }) {
-		const root = yield* folder();
-		const home = join(root, ".home of the author");
+	function* ({ commitOutcome, commits, folder, globalHookLog, pushes, qualityChecks, runs }) {
+		const home = join(yield* folder(), ".home of the author");
 
-		yield* runs("hooks", "status");
-		yield* outcomes([
-			["status before", () => outcome(), "rejected"],
-			[
-				"explanation",
-				() => stderr(),
-				"quality: the repository-local core.hooksPath hides global hooks other than pre-commit.\nhelp: run `quality hooks install` to keep all global hooks running.\n",
-			],
-		]);
-
-		yield* runs("hooks", "install");
-		yield* runs("hooks", "status");
-		yield* outcomes([
-			["status after", () => outcome(), "passed"],
-			[
-				"report",
-				() => stdout(),
-				`quality: git runs Quality's pre-commit hook at ${root}/.git/hooks/quality/pre-commit.\nquality: chaining global pre-commit hook at ${home}/hooks/pre-commit.\n`,
-			],
-		]);
-
+		yield* runs("setup");
 		yield* commits("Guarded");
 		yield* withMatchers((expect) =>
 			outcomes([
@@ -55,15 +34,6 @@ checkoutStory.it(
 				],
 			]),
 		);
-
-		yield* runs("hooks", "uninstall");
-		yield* commits("Guarded without Quality");
-		const log = yield* globalHookLog();
-		yield* outcomes([
-			["commit without Quality", () => commitOutcome(), "rejected"],
-			["Quality's checks", () => qualityChecks(), []],
-			["global hooks", log.slice(5), ["pre-commit"]],
-		]);
 	},
 	CLI_TIMEOUT,
 );

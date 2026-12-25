@@ -1,30 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { hookCommand } from "#hooks/command.ts";
+import { expect, it } from "vitest";
+import { qualityCommand } from "#hooks/command.ts";
 
-const PRE_COMMIT = ["hooks", "pre-commit"];
-
-describe("the hook's command", () => {
-	it.for([
-		{
-			ran: "a file in the repository, with its Node options",
-			runs: { launcher: "tools/quality.ts", runner: ["node", "--conditions=@shivaedev/source"] },
-			script: "/repo/tools/quality.ts",
-		},
-		{
-			ran: "an installed package",
-			runs: { launcher: "node_modules/.bin/quality", runner: [] },
-			script: "/repo/node_modules/@shivaedev/quality/dist/cli.js",
-		},
-		{ ran: "a file outside the repository", runs: { launcher: "node_modules/.bin/quality", runner: [] }, script: "/cache/dlx/quality/dist/cli.js" },
-	])("runs quality the way it ran from $ran", ({ runs, script }) => {
-		expect(hookCommand("/repo", { options: ["--conditions=@shivaedev/source"], script }, undefined)).toStrictEqual({ ...runs, args: PRE_COMMIT });
-	});
-
-	it("passes a config file that is not quality.config.ts", () => {
-		expect(hookCommand("/repo", { options: [], script: "/elsewhere/cli.js" }, "checks.config.ts").args).toStrictEqual([
-			...PRE_COMMIT,
-			"--config",
-			"checks.config.ts",
-		]);
-	});
+it.for([
+	{
+		command: ["node", "--conditions=@shivaedev/source", "tools/quality.ts"],
+		ran: "a file in the repository, with its Node options",
+		script: "/repo/tools/quality.ts",
+	},
+	{ command: ["node_modules/.bin/quality"], ran: "an installed package", script: "/repo/node_modules/@shivaedev/quality/dist/cli.js" },
+	{ command: ["node_modules/.bin/quality"], ran: "a file outside the repository", script: "/cache/dlx/quality/dist/cli.js" },
+])("Git runs quality the way it ran from $ran", ({ command, script }) => {
+	expect(qualityCommand("/repo", { options: ["--conditions=@shivaedev/source"], script })).toStrictEqual(command);
 });

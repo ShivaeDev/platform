@@ -59,7 +59,6 @@ repositoryStory.it(
 					() => runs("lint", "--rule", "local/typo"),
 					refusal(/local\/typo: no built-in or local rule has this id/u),
 				],
-				["a hook outside Git", () => runs("hooks", "install"), refusal(/is not in a git work tree.*\nhelp: .*run `git init` first\./u)],
 			]);
 		});
 	},

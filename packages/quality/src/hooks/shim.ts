@@ -1,18 +1,17 @@
-import type { HookCommand } from "#hooks/command.ts";
 import { shellWords } from "#hooks/shellWords.ts";
 
-export const OWNER = "# Installed by @shivaedev/quality: `quality hooks install` writes it, `quality hooks uninstall` removes it.";
+const MARK = "# Installed by @shivaedev/quality:";
+
+export const OWNER = `${MARK} \`quality setup\` writes it.`;
 
 export function isHookShim(text: string): boolean {
-	return text.split("\n").includes(OWNER);
+	return text.split("\n").some((line) => line.startsWith(MARK));
 }
 
 // The hook moves to the checked-out worktree first, so each worktree commits under its own config and its own quality.
 // Git sets GIT_DIR for a hook in a linked worktree, which makes git take the current folder as the worktree root unless GIT_WORK_TREE names it.
 // Quality resolves that itself, but the global hook the shim runs first may not.
-export function hookShim(directory: string, command: HookCommand): string {
-	const folder = directory === "" ? "" : `/${shellWords([directory])}`;
-	const exec = [shellWords(command.runner), '"$quality"', shellWords(command.args)].filter((part) => part !== "");
+export function hookShim(command: readonly string[]): string {
 	return [
 		"#!/bin/sh",
 		OWNER,
@@ -29,13 +28,12 @@ export function hookShim(directory: string, command: HookCommand): string {
 		'\t\t"$global_hook" "$@" || status=$?',
 		"\tfi",
 		"fi",
-		`cd "$top"${folder} || exit 2`,
-		`quality=${shellWords([command.launcher])}`,
+		`quality=${shellWords(command.slice(-1))}`,
 		'if [ ! -e "$quality" ]; then',
 		'\tprintf \'quality: cannot check this commit: %s/%s does not exist.\\nhelp: install the dependencies of this worktree, then commit again.\\n\' "$PWD" "$quality" >&2',
 		"\texit 2",
 		"fi",
-		`${exec.join(" ")} || status=$?`,
+		`${shellWords([...command, "hooks", "pre-commit"])} || status=$?`,
 		'exit "$status"',
 		"",
 	].join("\n");

@@ -88,7 +88,7 @@ Then the scripts in `package.json`:
 
 `quality ci` checks the peer dependencies and runs `lint`, `typecheck`, `build` and `test`. It runs all of them even when one fails, so one run shows everything. With `--coverage` it also writes `coverage/lcov.info` and `coverage/junit.xml`; keep `coverage/` out of Git.
 
-`quality setup` installs a pre-commit hook. The hook checks only the staged files, with Biome and the comment rules, so a commit takes about a second. It does not replace `quality ci`.
+`quality setup` installs a pre-commit hook and the [merge driver](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/debt-and-hooks.md#merge-two-branches) for old debt. The hook checks only the staged files, with Biome and the comment rules, so a commit takes about a second. It does not replace `quality ci`.
 
 An app on Platform sets up Vitest through [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme). Any other repository uses [`testProjects`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md).
 
