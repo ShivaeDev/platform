@@ -3,7 +3,6 @@ import { Effect, FileSystem } from "effect";
 import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile } from "typescript/ast";
 import { harmlessPlaces } from "#biome/harmlessPlaces.ts";
 import type { Diagnostic } from "#biome/report.ts";
-import { toolContractDefaults } from "#biome/toolContractDefaults.ts";
 import { Compiler } from "#compiler/service.ts";
 
 // Effect names these root modules after the globals they extend, and its own docs import them unaliased.
@@ -50,15 +49,8 @@ const acceptedPlaces = Effect.fn("Biome.acceptedPlaces")(function* (root: string
 });
 
 export const withoutAccepted = Effect.fn("Biome.withoutAccepted")(function* (root: string, diagnostics: readonly Diagnostic[]) {
-	const toolDefaults = yield* toolContractDefaults(root, diagnostics);
 	const accepted = yield* acceptedPlaces(root, diagnostics);
-	return diagnostics.filter(({ category = "", location: { path, start } }) => {
-		if (path === undefined) {
-			return true;
-		}
-		if (category === "lint/style/noDefaultExport") {
-			return !toolDefaults.has(resolve(root, path));
-		}
-		return start === undefined || !accepted.has(placed(category, path, start));
-	});
+	return diagnostics.filter(
+		({ category = "", location: { path, start } }) => path === undefined || start === undefined || !accepted.has(placed(category, path, start)),
+	);
 });

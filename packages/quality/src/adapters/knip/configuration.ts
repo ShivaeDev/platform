@@ -12,8 +12,6 @@ import { readPackageManifest } from "#manifestInventory.ts";
 import { companionDependencies } from "#manifests/companionDependencies.ts";
 import { deliveredDependencies } from "#manifests/deliveredDependencies.ts";
 import { lockedCommands } from "#manifests/lockedCommands.ts";
-import type { PackageManifest } from "#PackageManifest.ts";
-import type { ReachableBuilds } from "#reachableBuilds.ts";
 import type { RuleInputs } from "#rule.ts";
 import { programs } from "#rules/effect/entryModule.ts";
 import { scriptPaths } from "#scriptPaths.ts";
@@ -30,17 +28,9 @@ export function declaredEntries(inputs: RuleInputs): readonly string[] {
 	});
 }
 
-function externalDependencies(manifest: PackageManifest, externals: ReadonlySet<string>): readonly string[] {
-	const dependencies = [manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies, manifest.peerDependencies].flatMap((names) =>
-		Object.keys(names ?? {}),
-	);
-	return dependencies.filter((name) => externals.has(name));
-}
-
 export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 	inputs: RuleInputs,
 	unchecked: readonly string[] = [],
-	builds: ReachableBuilds = { entries: new Set(), externals: new Map() },
 	declared: readonly string[] = declaredEntries(inputs),
 ) {
 	const packages = yield* workspacePackages(inputs);
@@ -55,7 +45,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 	);
 	const listed = new Set(inputs.files);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
-	const reached = new Set([...builds.entries, ...(yield* mockEntries(inputs)), ...(yield* programs(inputs.sources))]);
+	const reached = new Set([...(yield* mockEntries(inputs)), ...(yield* programs(inputs.sources))]);
 	const directories = new Map(packages.map(({ directory, name }) => [name, directory]));
 	const members = yield* Effect.forEach(
 		manifests,
@@ -104,13 +94,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 					...styles,
 					...workspaceEntries,
 				],
-				// A bundle leaves its externals as runtime imports, which the bundling package's own dependencies satisfy.
-				ignoreDependencies: [
-					...externalDependencies(manifest, builds.externals.get(directory === "." ? "" : directory) ?? new Set()),
-					...deliveredDependencies(manifest, sources),
-					...needed,
-					...locked,
-				],
+				ignoreDependencies: [...deliveredDependencies(manifest, sources), ...needed, ...locked],
 				paths: importPaths(manifest.imports ?? {}),
 				project: [...sources, ...followed, ...styles, ...workspaceEntries],
 				vitest: { config: ["vitest*.config.{ts,mts,cts,js,mjs,cjs}", "vitest.{workspace,projects}.{ts,mts,cts,js,mjs,cjs,json}"] },
