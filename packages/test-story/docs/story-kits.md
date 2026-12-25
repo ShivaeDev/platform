@@ -144,7 +144,7 @@ Every body also receives `story`. `yield* story.apply(traits)` gives the running
 
 ## Answers in your own words
 
-`answered(effect)` from `@shivaedev/test-story/server/answers.ts` names a failure by its tag or its message. A kit whose domain has better words gives `captureOutcome(effect, renderers)` from `@shivaedev/test-story/server/captureOutcome.ts` its own `onSuccess`, `onFailure`, `onDefect` and `onInterrupt`. `answerOf` and `renderOutcome` do the same for an `Exit` that the kit already holds.
+`answered(effect)` from `@shivaedev/test-story/server/answers.ts` names a failure by its tag or its message. A kit whose domain has better words gives `captureOutcome(effect, renderers)` from `@shivaedev/test-story/server/captureOutcome.ts` its own `onSuccess`, `onFailure`, `onDefect` and `onInterrupt`. `answerOf` and `renderOutcome` do the same for an `Exit` that the kit already holds. A failed `expect` inside the effect never becomes an answer; it fails the story.
 
 ## Git in a temporary folder
 

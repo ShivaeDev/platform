@@ -70,10 +70,6 @@ function renderers<A, TSuccess>(success: (value: A) => TSuccess) {
 	return {
 		onDefect: (_defect: unknown, cause: Cause.Cause<unknown>) => {
 			const defect = Cause.findDefect(cause);
-			// A failed expectation inside a transaction's body fails the story; as an ending nobody would read it.
-			if (Result.isSuccess(defect) && defect.success instanceof Error && defect.success.name === "AssertionError") {
-				throw defect.success;
-			}
 			return Result.isSuccess(defect) ? `died with ${failureOf(defect.success)}` : "ended without a reason";
 		},
 		onFailure: (error: unknown) => `failed with ${failureOf(error)}`,
