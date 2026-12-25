@@ -37,10 +37,6 @@ const HOOKS = [
 	"post-index-change",
 ];
 
-export function forwardingPath(file: string): string {
-	return join(dirname(file), "quality");
-}
-
 export const globalHooksPath = Effect.fn("Hooks.globalHooksPath")(function* (cwd: string) {
 	const global = yield* run(cwd, ["config", "--global", "--includes", "--type=path", "--get", "core.hooksPath"]);
 	if (global.exitCode !== 0 && global.exitCode !== 1) {
@@ -69,7 +65,7 @@ function forwarder(file: string, name: string): string {
 
 export const installForwarding = Effect.fn("Hooks.installForwarding")(function* (file: string) {
 	const fs = yield* FileSystem.FileSystem;
-	const path = forwardingPath(file);
+	const path = join(dirname(file), "quality");
 	yield* fs.makeDirectory(path, { recursive: true });
 	for (const name of HOOKS) {
 		const target = join(path, name);
@@ -81,19 +77,4 @@ export const installForwarding = Effect.fn("Hooks.installForwarding")(function* 
 		yield* fs.chmod(target, 0o755);
 	}
 	return path;
-});
-
-export const removeForwarding = Effect.fn("Hooks.removeForwarding")(function* (file: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = forwardingPath(file);
-	for (const name of HOOKS) {
-		const target = join(path, name);
-		const existing = yield* readOptionalText(target);
-		if (existing !== undefined && isHookShim(existing)) {
-			yield* fs.remove(target);
-		}
-	}
-	if ((yield* fs.exists(path)) && (yield* fs.readDirectory(path)).length === 0) {
-		yield* fs.remove(path, { recursive: true });
-	}
 });

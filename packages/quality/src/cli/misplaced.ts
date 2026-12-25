@@ -4,7 +4,6 @@ export const OPTIONS = {
 	config: { type: "string" },
 	coverage: { type: "boolean" },
 	fast: { type: "boolean" },
-	force: { type: "boolean" },
 	full: { type: "boolean" },
 	help: { short: "h", type: "boolean" },
 	rule: { multiple: true, type: "string" },
@@ -14,18 +13,14 @@ export type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allo
 
 type Option = Exclude<keyof Values, "config" | "help">;
 
-const COMMAND_OPTIONS: readonly Option[] = ["coverage", "fast", "force", "full", "rule"];
+const COMMAND_OPTIONS: readonly Option[] = ["coverage", "fast", "full", "rule"];
 
 export const ACCEPTS: Readonly<Record<string, readonly Option[]>> = {
-	"baseline install-driver": [],
 	"baseline prune": [],
 	"baseline write": ["rule"],
 	ci: ["coverage"],
 	fix: [],
-	"hooks install": ["force"],
 	"hooks pre-commit": [],
-	"hooks status": [],
-	"hooks uninstall": [],
 	lint: ["fast", "full", "rule"],
 	setup: [],
 };

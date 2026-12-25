@@ -25,7 +25,7 @@ repositoryStory.it(
 		committed(),
 	],
 	function* ({ commits, git, merges, reads, runs, writes }) {
-		yield* runs("baseline", "install-driver");
+		yield* runs("setup");
 		yield* git("switch", "--quiet", "--create", "left");
 		yield* writes(
 			{

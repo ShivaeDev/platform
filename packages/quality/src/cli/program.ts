@@ -1,5 +1,4 @@
 import { Console, Effect } from "effect";
-import { installDriver } from "#baseline/installDriver.ts";
 import { mergeBaseline } from "#baseline/merge.ts";
 import { parseCommand } from "#cli/args.ts";
 import { ci } from "#cli/ci.ts";
@@ -8,20 +7,18 @@ import { USAGE } from "#cli/usage.ts";
 import { SetupFailure } from "#failure.ts";
 import { GitEnvironment } from "#git/command.ts";
 import { launchEnvironment } from "#git/launchEnvironment.ts";
-import { hookStatus } from "#hooks/status.ts";
-import { uninstallHook } from "#hooks/uninstall.ts";
+import { setup } from "#hooks/setup.ts";
 
-const dispatch = Effect.fn("Cli.dispatch")(function* (args: readonly string[], invocation: Invocation) {
+const dispatch = Effect.fn("Cli.dispatch")(function* (args: readonly string[], { cwd, launch }: Invocation) {
 	const parsed = parseCommand(args);
 	if (parsed._tag === "Usage") {
 		return yield* new SetupFailure({ message: `${parsed.problem}\n\n${USAGE}` });
 	}
-	const { cwd, launch } = invocation;
 	const { command } = parsed;
 	if ("config" in command) {
 		// Reading the configuration loads every rule and compiler, which takes far longer than the commands below.
 		const { configured } = yield* Effect.promise(() => import("#cli/configured.ts"));
-		return yield* configured(command, invocation);
+		return yield* configured(command, cwd);
 	}
 	switch (command._tag) {
 		case "Help":
@@ -30,12 +27,8 @@ const dispatch = Effect.fn("Cli.dispatch")(function* (args: readonly string[], i
 			return yield* ci(cwd, command.coverage);
 		case "BaselineMerge":
 			return yield* mergeBaseline(command.base, command.ours, command.theirs);
-		case "BaselineInstallDriver":
-			return yield* installDriver(cwd, launch);
-		case "HooksUninstall":
-			return yield* uninstallHook(cwd);
-		case "HooksStatus":
-			return yield* hookStatus(cwd);
+		case "Setup":
+			return yield* setup(cwd, launch);
 	}
 });
 

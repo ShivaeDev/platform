@@ -5,7 +5,7 @@ repositoryStory.it(
 	"quality piped into a command that has already exited, such as head, passes without an error",
 	[qualityInstalled(), repositoryHas({ content: "# App\n", path: "README.md" }), committed()],
 	function* ({ outcome, pipesToClosedReader, stderr }) {
-		yield* pipesToClosedReader("hooks", "install");
+		yield* pipesToClosedReader("setup");
 
 		yield* outcomes([
 			["error output", () => stderr(), ""],

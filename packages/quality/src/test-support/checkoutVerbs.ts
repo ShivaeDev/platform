@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync
 import { join } from "node:path";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
+import { isHookShim } from "#hooks/shim.ts";
 import { answerOf, type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { globalHookVerbs } from "#test/globalHookVerbs.ts";
 import { heldCheck } from "#test/heldCheck.ts";
@@ -40,8 +41,6 @@ export function builtRepository(engine: CheckoutEngine): HookRepository {
 	}
 	return engine.repository;
 }
-
-const OWNER = "# Installed by @shivaedev/quality: `quality hooks install` writes it, `quality hooks uninstall` removes it.";
 
 function linesOf(text: string): readonly string[] {
 	return text.split("\n").filter((line) => line !== "");
@@ -131,7 +130,7 @@ export function checkoutVerbs(engine: CheckoutEngine, tell: (line: string) => vo
 				if (text === undefined) {
 					return "none";
 				}
-				return text.split("\n").includes(OWNER) ? "quality's" : "another";
+				return isHookShim(text) ? "quality's" : "another";
 			}),
 		hookFile: () => Effect.sync(() => hookPath(builtRepository(engine).root)),
 		hookScript: () => Effect.sync(() => hookText(builtRepository(engine))),

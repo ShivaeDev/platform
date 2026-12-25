@@ -79,10 +79,10 @@ export function linkedWorktree(name: string, { dependencies = true, files = [], 
 }
 
 export function hookInstalled() {
-	return checkoutStory.trait("hook", "quality hooks install has installed quality's pre-commit hook", function* (engine) {
-		const run = yield* runQuality(engine.root, "hooks", "install");
+	return checkoutStory.trait("hook", "quality setup has installed quality's pre-commit hook", function* (engine) {
+		const run = yield* runQuality(engine.root, "setup");
 		if (run.exitCode !== 0) {
-			return yield* Effect.die(new Error(`quality hooks install failed: ${run.stderr}`));
+			return yield* Effect.die(new Error(`quality setup failed: ${run.stderr}`));
 		}
 	});
 }

@@ -29,20 +29,15 @@ Two branches that lower neighbouring lines conflict in Git. The merge driver sol
 /packages/*/quality-baseline.jsonl merge=quality-baseline
 ```
 
-Every checkout then runs this once, best in its setup script, because Git does not copy such settings when it clones:
-
-```sh
-quality baseline install-driver
-```
+`quality setup` tells Git how to run the driver. Every checkout runs it once, best in its setup script, because Git does not copy such settings when it clones.
 
 ## The pre-commit hook
 
-`quality setup` and `quality hooks install` install the same hook. `setup` does nothing in a folder that has no `.git` of its own, so an app inside another repository can call it too.
+`quality setup` installs the hook. It does nothing in a folder that has no `.git` of its own, so an app inside another repository can call it too.
 
 The hook checks what you staged, not what is on disk. If you edited a file after staging it, the hook puts the staged content in its place for the check and then puts your version back. Before that it prints the command that restores your version, in case the hook is killed.
 
-- **Your repository has a hook already.** Quality keeps it, and says how to call Quality from it. `quality hooks install --force` replaces it.
+- **Your repository has a hook already.** Quality keeps it, and says how to call Quality from it.
 - **You have global hooks.** They keep running. Quality sets `core.hooksPath` for this repository only and passes every hook on to yours.
-- **You are not sure that it runs.** `quality hooks status` says so, and exits with 1 when Git does not run it.
 
-`quality hooks uninstall` removes only what Quality installed.
+To remove the hook, delete `.git/hooks/pre-commit` and run `git config --local --unset core.hooksPath`.
