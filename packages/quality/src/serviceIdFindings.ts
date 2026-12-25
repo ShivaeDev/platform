@@ -7,13 +7,13 @@ import {
 	type StringLiteralLikeNode,
 } from "typescript/ast";
 import type { Checker } from "typescript/sync";
-import { buildOption } from "#buildEntryValue.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { readModules } from "#compiler/readModules.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import type { Finding, RuleInputs } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
+import { serviceProperty } from "#serviceAssemblySyntax.ts";
 
 function literalId(checker: Checker, call: CallExpression, ownPackage: boolean): StringLiteralLikeNode | undefined {
 	const callee = isCallExpression(call.expression) && call.expression.arguments.length === 0 ? call.expression.expression : call.expression;
@@ -23,7 +23,7 @@ function literalId(checker: Checker, call: CallExpression, ownPackage: boolean):
 		(ownPackage && reference === "#defineService.ts.defineService")
 		|| /^@shivaedev\/service\/defineService(?:\.ts)?\.defineService$/u.test(reference)
 	) {
-		id = id !== undefined && isObjectLiteralExpression(id) ? buildOption(id, "id") : undefined;
+		id = id !== undefined && isObjectLiteralExpression(id) ? serviceProperty(id, "id") : undefined;
 	} else if (
 		!(
 			/^effect(?:\.Context|\/Context)\.(?:Service|Reference)$/u.test(reference)

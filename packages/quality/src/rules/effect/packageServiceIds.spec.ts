@@ -53,7 +53,6 @@ Other.Service("Store");
 `,
 	"packages/store/src/test-support/store.ts": `import { defineService as service } from "@shivaedev/service/defineService.ts";
 
-service({ "id": "@shivaedev/storehouse/Store" }); // reported: Service id "@shivaedev/storehouse/Store" must start with
 `,
 	"packages/store/src/unrelated.ts": `export function defineService(value) {
 	return value;

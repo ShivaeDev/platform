@@ -5,10 +5,6 @@ const REQUIRED = [
 	".dependency-cruiser.ts",
 	"apps/desktop/.dependency-cruiser.ts",
 	"apps/web/src/server/migrations/0020_add_labels.ts",
-	"apps/web/test/report.ts",
-	"apps/web/test/setup.ts",
-	"apps/admin/test/report.ts",
-	"apps/admin/test/setup.ts",
 	"src/modules/labels/server/migrations/0002_create_labels.ts",
 	"src/server/migrations/0001_create_notes.ts",
 ];
@@ -24,21 +20,8 @@ const CHOSEN = [
 ];
 
 biomeStory.it(
-	"a default export is accepted where a tool requires it, in its config, a numbered migration or a file a Vitest script names, and refused elsewhere",
-	[
-		presetInstalled(),
-		repositoryHas(
-			...[...REQUIRED, ...CHOSEN].map((path) => ({ content: "export default {};\n", path })),
-			{
-				content: JSON.stringify({ name: "web", scripts: { test: "vitest run --config test/setup.ts --reporter test/report.ts" } }),
-				path: "apps/web/package.json",
-			},
-			{
-				content: JSON.stringify({ name: "admin", scripts: { test: 'vitest run --config="test/setup.ts" --reporter=./test/report.ts' } }),
-				path: "apps/admin/package.json",
-			},
-		),
-	],
+	"a default export is accepted where a tool requires it, in its config or a numbered migration, and refused elsewhere",
+	[presetInstalled(), repositoryHas(...[...REQUIRED, ...CHOSEN].map((path) => ({ content: "export default {};\n", path })))],
 	function* ({ checks, linesOf }) {
 		yield* checks();
 

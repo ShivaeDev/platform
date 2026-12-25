@@ -171,7 +171,7 @@ export default defineConfig({
 });
 ```
 
-- `entries`: files that are started by their path. No import reaches them, so they would count as unused.
+- `entries`: files that are started by their path, such as a script that another one spawns or the input of a bundler call. No import reaches them, so they would count as unused.
 - `nonEffectFolders`: code that is deliberately not Effect, such as a game engine. The `effect/*` rules are off there, all others stay on.
 - `files/ascii`: files that may hold only ASCII characters. No file is checked until you name some. Give a `forbidden` character a `message` to say what to write instead.
 - `content`: files whose names follow their own format, in snake_case.
