@@ -5,7 +5,8 @@ import { repository } from "#repositoryPaths.ts";
 import { Issue } from "#repositorySchemas.ts";
 
 export function getIssue(state: GitHubState) {
-	return Effect.fn("GitHub.getIssue")(function* (owner: string, repo: string, number: number, byteLimit?: number) {
-		return yield* Effect.flatMap(read(state)(`${repository(owner, repo)}/issues/${number}`, byteLimit), (page) => page.decode(Issue));
+	return Effect.fn("GitHub.getIssue")(function* (owner: string, repo: string, number: number) {
+		const response = yield* read(state)(`${repository(owner, repo)}/issues/${number}`);
+		return yield* response.decode(Issue);
 	});
 }

@@ -1,5 +1,4 @@
 import { Config, DateTime, Effect, Schema } from "effect";
-import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import {
 	RemoteForbidden,
 	RemoteGone,
@@ -26,7 +25,6 @@ import {
 	GitHubGraphqlError,
 	GitHubPermissionDenied,
 	GitHubRateLimited,
-	GitHubTokenError,
 	GitHubTransportError,
 	GitHubWebhookSignatureError,
 	PaginationLinkError,
@@ -59,11 +57,10 @@ const phrases = [
 	on(GitHubArtifactCompressionRatio, ({ limit, path }) => `archive entry ${path} exceeds ${limit}:1 compression`),
 	on(GitHubArtifactExtractedTooLarge, ({ limit }) => `extracted archive over ${size(limit)}`),
 	on(GitHubArtifactTooManyEntries, ({ limit }) => `archive over ${limit} entries`),
-	on(GitHubArtifactExtractionError, ({ reason }) => `archive extraction failed: ${reason}`),
+	on(GitHubArtifactExtractionError, () => "unreadable archive"),
 	on(GitHubRateLimited, ({ resource, retryAt }) => `rate limited on ${resource} until ${clockTime(retryAt)}`),
 	on(GitHubPermissionDenied, ({ path }) => `permission denied at ${path}`),
 	on(GitHubConversationLocked, ({ path }) => `conversation locked at ${path}`),
-	on(GitHubTokenError, ({ reason }) => `authentication ${reason} failed`),
 	on(GitHubTransportError, ({ cause, path }) => `transport failure at ${path}: ${messages(cause)}`),
 	on(GitHubAppError, ({ cause, detail, reason, status }) => {
 		if (reason === "transport") {
@@ -86,7 +83,6 @@ const phrases = [
 	on(RemoteRateLimited, ({ status }) => `HTTP ${status}`),
 	on(RemoteHttpError, ({ status }) => `HTTP ${status}`),
 	on(Schema.SchemaError, () => "Schema mismatch"),
-	on(ServiceUnavailable, ({ message }) => `unavailable: ${message}`),
 ];
 
 function failureOf(error: unknown) {

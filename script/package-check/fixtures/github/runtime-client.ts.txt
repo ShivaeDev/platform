@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { Config, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Config, Effect, Layer, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { GitHubConfig } from "@shivaedev/github/GitHubConfig.ts";
@@ -35,10 +35,8 @@ try {
     const github = yield* GitHub;
     const item: { readonly name: string } = yield* github.read("/item").pipe(Effect.flatMap((response) => response.decode(Item)));
     assert.equal(item.name, "packed");
-    const pages = yield* github.list("/items");
-    assert.deepEqual(yield* pages.pipe(Stream.mapEffect((page) => page.decode(Schema.Array(Item))), Stream.runCollect), [[item]]);
+    assert.deepEqual(yield* github.listBounded("/items", Item, 1), { items: [item], skipped: 0, truncated: false });
     assert.deepEqual(yield* github.write("PATCH", "/item", { name: "packed" }).pipe(Effect.flatMap((response) => response.decode(Item))), item);
-    assert.deepEqual(yield* github.observations(), []);
     const files = yield* github.downloadArtifactArchive({ artifactId: 7, byteLimit: 1024, owner: "acme", repo: "widgets" });
     assert.deepEqual(files, [{ path: "report.txt", bytes: new TextEncoder().encode("Artifact report\n") }]);
   });

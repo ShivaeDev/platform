@@ -61,11 +61,7 @@ github.it("an artifact that a stranger built to do harm is refused with the thre
 			"duplicate archive entry: report",
 		],
 		["a bomb", () => downloadArtifactWith([{ compressed: true, content: zeros, path: "zeros" }]), "archive entry zeros exceeds 100:1 compression"],
-		[
-			"a size that lies",
-			() => downloadArtifactWith([{ compressed: true, content: zeros, declaredSize: 8, path: "zeros" }]),
-			"archive extraction failed: invalid-archive",
-		],
+		["a size that lies", () => downloadArtifactWith([{ compressed: true, content: zeros, declaredSize: 8, path: "zeros" }]), "unreadable archive"],
 		[
 			"too many files",
 			() => downloadArtifactWith(Array.from({ length: 10_001 }, (_, index) => ({ content: "", path: String(index) }))),
@@ -89,7 +85,7 @@ github.it("an artifact too large to unpack is refused before its first file is u
 	const damaged = { content: "damaged", declaredSize: 1, path: "damaged.txt" };
 	const large = { content: "x".repeat(64), path: "large.txt" };
 	yield* outcomes([
-		["the damaged file alone", () => downloadArtifactWith([damaged], { totalSizeLimit: 32 }), "archive extraction failed: invalid-archive"],
+		["the damaged file alone", () => downloadArtifactWith([damaged], { totalSizeLimit: 32 }), "unreadable archive"],
 		["with the large file behind it", () => downloadArtifactWith([damaged, large], { totalSizeLimit: 32 }), "extracted archive over 32 bytes"],
 	]);
 });
@@ -112,7 +108,7 @@ github.it(
 			["expired", () => downloadArtifact(), "artifact redirect answered HTTP 410"],
 			["refused by storage", () => downloadArtifact(), "artifact download answered HTTP 403"],
 			["redirected again", () => downloadArtifact(), "artifact download answered HTTP 302"],
-			["not an archive", () => downloadArtifact(), "archive extraction failed: invalid-archive"],
+			["not an archive", () => downloadArtifact(), "unreadable archive"],
 		]);
 	},
 );

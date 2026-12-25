@@ -5,10 +5,8 @@ import type { GitHubState } from "#initializeGitHub.ts";
 import { repository } from "#repositoryPaths.ts";
 
 export function compareCommits(state: GitHubState) {
-	return Effect.fn("GitHub.compareCommits")(function* (owner: string, repo: string, base: string, head: string, byteLimit?: number) {
-		return yield* Effect.flatMap(
-			read(state)(`${repository(owner, repo)}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`, byteLimit),
-			(page) => page.decode(Comparison),
-		);
+	return Effect.fn("GitHub.compareCommits")(function* (owner: string, repo: string, base: string, head: string) {
+		const response = yield* read(state)(`${repository(owner, repo)}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+		return yield* response.decode(Comparison);
 	});
 }

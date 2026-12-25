@@ -23,12 +23,11 @@ export interface GitHubTokenRequest extends GitHubTokenScope {
 export const fakeGitHubApp = Effect.fnUntraced(function* (
 	options: {
 		readonly credentials?: ReturnType<typeof githubAppCredentials>;
-		readonly prefix?: string;
 		readonly routes?: (access: GitHubAppAccess) => Readonly<Record<string, FakeHttpRoute>>;
 	} = {},
 ) {
 	const credentials = options.credentials ?? githubAppCredentials();
-	const { access, revoke, setTokenLifetime, state, suspend, token } = yield* appProvider(credentials, options.prefix ?? "");
+	const { access, revoke, setTokenLifetime, state, suspend, token } = yield* appProvider(credentials);
 	const server = yield* fakeHttpService({
 		routes: {
 			token,

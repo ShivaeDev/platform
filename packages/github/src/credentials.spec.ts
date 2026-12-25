@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_VARIABLES, appClient, developer, INSTALLED_VARIABLES, script } from "#test/callers.ts";
+import { APP_VARIABLES, appClient, INSTALLED_VARIABLES, script } from "#test/callers.ts";
 import { credentials, PERSONAL_TOKENS } from "#test/fakeGitHub.ts";
 import { github } from "#test/github.ts";
 import { UNUSABLE_KEY } from "#test/secrets.ts";
@@ -174,20 +174,6 @@ github.it(
 					`GET ${PULL} 401 with an unknown token`,
 				],
 			],
-		]);
-	},
-);
-
-github.it(
-	"a developer reads with GH_TOKEN, else with their gh login, and a signed-out or missing gh is told apart",
-	[],
-	function* ({ readAs, requests }) {
-		yield* outcomes([
-			["token and login", () => readAs("a developer with GH_TOKEN and a login", developer("signed in", { GH_TOKEN })), ONE],
-			["login", () => readAs("a developer signed in to gh", developer("signed in")), ONE],
-			["signed out", () => readAs("a developer signed out of gh", developer("signed out")), "authentication refused failed"],
-			["no gh", () => readAs("a developer without gh", developer("missing")), "authentication command failed"],
-			["requests", () => requests(), [`GET ${PULL} 200 with GH_TOKEN`, `GET ${PULL} 200 with gh login`]],
 		]);
 	},
 );
