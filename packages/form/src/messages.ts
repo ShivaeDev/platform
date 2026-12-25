@@ -1,30 +1,11 @@
-import { Result, type SchemaAST, SchemaIssue, type StandardSchema } from "effect";
+import { Result, type SchemaIssue, type StandardSchema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { formatIssue } from "#formatIssue.ts";
 
 export type FieldMessages = Readonly<Record<string, string>>;
 
 export const noMessages: FieldMessages = {};
-
-const REQUIRED = "Required";
-
-const MINIMUM_LENGTH = "effect/schema/isMinLength";
-
-function refusesEmpty(check: SchemaAST.Filter<unknown>): boolean {
-	const representation = check.annotations?.representation;
-	if (representation === undefined || representation.id !== MINIMUM_LENGTH) {
-		return false;
-	}
-	const payload = representation.payload;
-	if (typeof payload !== "object" || payload === null || !("minLength" in payload)) {
-		return false;
-	}
-	return payload.minLength === 1;
-}
-
-const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({
-	checkHook: (issue) => SchemaIssue.defaultCheckHook(issue) ?? (refusesEmpty(issue.filter) ? REQUIRED : undefined),
-});
 
 function segmentKey(segment: PropertyKey | StandardSchema.StandardSchemaV1.PathSegment): string {
 	return typeof segment === "object" ? String(segment.key) : String(segment);
