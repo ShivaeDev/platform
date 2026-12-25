@@ -16,7 +16,6 @@ import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
-import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
@@ -113,7 +112,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		const storage = yield* fromStorage(() => auth.$context);
 		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
-	const revoke = revokeUnadmitted(gate, () => auth.$context);
 	const sessions = {
 		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
 		accountDeletion: mountedAccountDeletion(declaration),
@@ -125,7 +123,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	return {
 		admitsUser,
 		auth,
-		revokeUnadmitted: revoke,
 		routes: Layer.merge(authRoutes, copyRoute(declaration, sql)),
 		sessions,
 	};

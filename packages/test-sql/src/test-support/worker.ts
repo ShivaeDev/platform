@@ -35,18 +35,27 @@ export interface WorkerEngine {
 
 const ownedScope = Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
 
+// No later run starts on the story's host, so the templates that its workers keep are dropped here.
+const dropDatabases = Effect.fnUntraced(function* (admin: SqlClient.SqlClient, host: string) {
+	const left = yield* admin<{ datname: string }>`select datname from pg_database where starts_with(datname, ${`effect_test_${host}_`})`;
+	yield* Effect.forEach(left, ({ datname }) => admin`drop database if exists ${admin(datname)} with (force)`);
+});
+
 const create = Effect.gen(function* () {
 	const clock = yield* TestClock.make();
 	const cleanupClock = yield* watchedClock.pipe(Effect.provideService(Clock.Clock, clock));
+	const admin = yield* SqlClient.SqlClient;
+	const { host } = yield* processOwner;
 	const roleScope = yield* ownedScope;
+	yield* Effect.addFinalizer(() => Effect.orDie(dropDatabases(admin, host)));
 	const workerScope = yield* ownedScope;
 	const engine: WorkerEngine = {
-		admin: yield* SqlClient.SqlClient,
+		admin,
 		cleanupClock,
 		clone: "",
 		cloneScope: yield* ownedScope,
 		exitedWorkersDatabase: "",
-		host: (yield* processOwner).host,
+		host,
 		options: itemsDatabase,
 		otherHostsDatabase: "",
 		roleScope,

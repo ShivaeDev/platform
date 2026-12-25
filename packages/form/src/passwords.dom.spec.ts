@@ -29,7 +29,7 @@ orders.it(
 		yield* saves();
 
 		yield* outcomes([
-			["messages", () => messages(), ["Password: Expected a valid value"]],
+			["messages", () => messages(), ["Password: This does not look right"]],
 			["stored orders", () => storedOrders(), []],
 		]);
 	},

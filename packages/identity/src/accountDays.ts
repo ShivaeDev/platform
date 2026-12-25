@@ -52,6 +52,32 @@ export function zoneOfMoment({ pastZones, timezone }: AccountZones, moment: Date
 	return pastZones.find(({ until }) => DateTime.isLessThan(moment, until))?.zone ?? timezone;
 }
 
+export interface ClockText {
+	readonly date: string;
+	readonly time: string;
+}
+
+export function clockOfMoment(account: AccountZones, moment: DateTime.Utc): ClockText {
+	const text = DateTime.formatIsoOffset(inZone(moment, zoneOfMoment(account, moment)));
+	return { date: text.slice(0, 10), time: text.slice(11, 16) };
+}
+
+// An input shows no seconds, so a moment that is left as it was `shown` stays the same moment.
+export function momentOfClock(account: AccountZones, { date, time }: ClockText, shown?: DateTime.Utc): Option.Option<DateTime.Utc> {
+	const before = shown && clockOfMoment(account, shown);
+	if (before?.date === date && before.time === time) {
+		return Option.fromUndefinedOr(shown);
+	}
+	function read(timeZone: string, disambiguation: DateTime.Disambiguation) {
+		return DateTime.makeZoned(`${date}T${time}`, { adjustForTimeZone: true, disambiguation, timeZone }).pipe(Option.map(DateTime.toUtc));
+	}
+	const zone = account.pastZones.reduceRight(
+		(newer, { until, zone: older }) => (Option.exists(read(newer, "compatible"), DateTime.isLessThan(until)) ? older : newer),
+		account.timezone,
+	);
+	return read(zone, "reject");
+}
+
 export function accountDays({ pastZones, timezone }: AccountZones, dayStart: number) {
 	const past = zonesWithDays(pastZones, dayStart);
 	function zoneOfDay(day: string) {

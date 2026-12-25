@@ -74,5 +74,4 @@ export const applyPlan = Effect.fn("Native.applyPlan")(function* ({ folder, remo
 		yield* fs.remove(path.join(folder, file));
 		yield* removeEmptyFolders(folder, file);
 	}
-	return removed.length + written.size;
 });

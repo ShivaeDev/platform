@@ -7,15 +7,14 @@ For an app that is not open to everybody. The first two parts are about people w
 ```ts
 import { allowedAccounts } from "@shivaedev/identity/server/better-auth/allowedAccounts.ts";
 
-const { revokeUnadmitted, routes, sessions } = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAccounts } });
-yield* revokeUnadmitted;
+const { routes, sessions } = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAccounts } });
 ```
 
 `AUTH_ALLOWED_ACCOUNTS` lists `provider:number`, separated by commas: `github:1001,github:1002`. GitHub shows the number of an account at `https://api.github.com/users/<name>`. A name in its place stops the server, because names can change hands.
 
 - **Somebody who is not on the list** comes back to your sign-in page with `error=sign_in_refused` in the address. No account is created.
 - **Nobody can sign up with a password,** because such an account is on no list.
-- **Somebody you take off the list** is signed out at their next request after the server has restarted. `revokeUnadmitted` ends the sessions of all such people at the start.
+- **Somebody you take off the list** is signed out at their next request after the server has restarted.
 
 For a variable with another name, pass `Config.schema(AllowedAccounts, "NAME")` from the same module.
 

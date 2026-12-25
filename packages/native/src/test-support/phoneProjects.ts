@@ -9,7 +9,7 @@ import { writeRecord } from "#projects/record.ts";
 import { changedTemplate, type TemplateChange } from "#test/changedTemplate.ts";
 import { PAGE, putVite, writeFiles } from "#test/notesApp.ts";
 import { type Picture, png } from "#test/png.ts";
-import { choose, contentsOf, filesOf, firstSync, newApp, redeclare, runSync, withParts } from "#test/projectApp.ts";
+import { choose, contentsOf, firstSync, newApp, redeclare, runSync, withParts } from "#test/projectApp.ts";
 import { projectReadings } from "#test/projectReadings.ts";
 import { type Decoder, decoderOf } from "#test/push/decoders.ts";
 import { type GoogleServices, placeGoogleServices } from "#test/push/googleServices.ts";
@@ -47,7 +47,7 @@ export const phoneProjects = storyKit({
 			return redeclare(engine, app);
 		},
 		differences: Effect.fn("NativeStory.differences")(function* () {
-			const now = contentsOf(yield* filesOf(engine.root));
+			const now = yield* contentsOf(engine.root);
 			return [...new Set([...engine.remembered.keys(), ...now.keys()])].filter((file) => engine.remembered.get(file) !== now.get(file));
 		}),
 		draws: (file: "native/icon.png" | "native/mark.png", what: string, drawn: Picture) => {
@@ -97,7 +97,7 @@ export const phoneProjects = storyKit({
 			return yield* fs.readFileString(path.join(engine.root, file));
 		}),
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
-			engine.remembered = contentsOf(yield* filesOf(engine.root));
+			engine.remembered = yield* contentsOf(engine.root);
 		}),
 		removes: Effect.fn("NativeStory.removes")(function* (file: string) {
 			story.tell(`someone deletes ${file}`);
@@ -123,7 +123,6 @@ export const phoneProjects = storyKit({
 			story.tell("the app's author runs shivaedev-native sync in a shell");
 			return runCommandLine(engine.root, ["sync"]);
 		},
-		writtenAt: () => Effect.map(filesOf(engine.root), (files) => [...files].map(([file, { written }]) => `${file} at ${written}`)),
 	}),
 });
 
@@ -150,9 +149,7 @@ export function holds(file: string, text: Uint8Array | string) {
 }
 
 export function generatedBefore(platform: Platform) {
-	return phoneProjects.trait("application", `an earlier sync generated ${platform}/`, ({ root }) =>
-		writeRecord(root, platform, { files: [], linked: "" }),
-	);
+	return phoneProjects.trait("application", `an earlier sync generated ${platform}/`, ({ root }) => writeRecord(root, platform, { files: [] }));
 }
 
 export function pageWithoutSafeAreas() {

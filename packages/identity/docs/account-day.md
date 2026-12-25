@@ -64,6 +64,28 @@ const time = clock.format(DateTime.toDateUtc(note.createdAt));
 
 The second argument is the minutes after midnight at which a day starts, the same as `AccountDayStart` below. Take `zoneOfMoment` for the time that you write beside an entry: lunch at 13:00 in Berlin still says 13:00 after the flight. To show somebody the days of another person, such as a coach the days of a client, send that person's `timezone` and `pastZones`. `PastZone` in the same file is the schema of one entry.
 
+## Let them type a date and a time
+
+`clockOfMoment` gives the text for a date and a time input, and `momentOfClock` reads it back. Both use the zone that the person had at that moment, so a form shows the same time as the list beside it, also on a laptop that is set to another zone:
+
+```ts
+import { type DateTime, Effect } from "effect";
+import { FieldFailure } from "@shivaedev/form/shape.ts";
+import { type AccountZones, clockOfMoment, momentOfClock } from "@shivaedev/identity/accountDays.ts";
+
+const initialValues = clockOfMoment(preferences, reminder.at);
+
+function reminderAt(preferences: AccountZones, typed: { readonly date: string; readonly time: string }, shown?: DateTime.Utc) {
+	return Effect.fromOption(momentOfClock(preferences, typed, shown)).pipe(
+		Effect.mapError(() => new FieldFailure({ message: "Choose a time that the clock shows once on that day.", path: "time" })),
+	);
+}
+```
+
+Read the text in the form's `run`, before the command: the command gets the moment, because the text alone does not say whose clock it means. A single `datetime-local` input holds both parts with a `T` between them.
+
+`momentOfClock` has no answer for an empty input, for the hour that is left out when the clocks go forward, and for the one that comes twice when they go back. When somebody edits a moment, pass it as `shown`. It then stays exactly as it was if they leave the inputs alone, with its seconds.
+
 ## Ask which day it is for them
 
 ```ts
