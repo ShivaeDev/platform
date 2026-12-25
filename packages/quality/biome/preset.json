@@ -635,7 +635,7 @@
 					"level": "error",
 					"options": {
 						"conventions": [
-							{ "formats": ["PascalCase"], "match": "(T|A|E|R)|T([A-Z][A-Za-z0-9]*)", "selector": { "kind": "typeParameter" } },
+							{ "formats": ["PascalCase"], "match": "[A-Z][A-Za-z0-9]*", "selector": { "kind": "typeParameter" } },
 							{ "formats": ["PascalCase"], "match": "([A-HJ-Z][A-Za-z0-9]*|I[a-z0-9][A-Za-z0-9]*|I)", "selector": { "kind": "typeLike" } },
 							{ "formats": ["camelCase", "PascalCase"], "selector": { "kind": "function" } },
 							{ "match": ".*", "selector": { "kind": "objectLiteralProperty" } },

@@ -8,7 +8,7 @@ const PLUGINS: ReadonlyArray<readonly [prefix: string, plugin: string]> = [
 	["A test body that is only Effect.gen", "effect-test-bodies"],
 	["Effect.fn takes a literal span name", "effect-fn-spans"],
 	["The operation in an Effect.fn span", "effect-fn-spans"],
-	["A function passed to an onX prop", "handler-names"],
+	["A function that the component writes for an onX prop", "handler-names"],
 	["An object key or type property", "key-names"],
 	["A schema is PascalCase", "schema-names"],
 	["A Schema.Struct field", "schema-struct-keys"],
