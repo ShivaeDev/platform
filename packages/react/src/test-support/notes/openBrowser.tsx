@@ -7,6 +7,7 @@ import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { clientApp } from "#client/app.ts";
@@ -34,7 +35,6 @@ import { startsPage } from "#test/notes/startsPage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
 import { submitsForms } from "#test/notes/submitsForms.ts";
 import { tabStorage } from "#test/notes/tabStorage.ts";
-import { storyRuntime } from "#test/storyRuntime.ts";
 
 interface Setting {
 	readonly clock: ScreenClock;

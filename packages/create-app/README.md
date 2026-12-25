@@ -40,6 +40,8 @@ pnpm format
 
 It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, a link in the menu, and stories. `pnpm dev` finds it by its folder and applies its migration, and no file outside the folder changes. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) makes it into something of yours.
 
+Stop `pnpm dev` before you run it if the table needs other columns. `pnpm dev` applies a migration as soon as it sees it, and one that has run never changes.
+
 Use lowercase letters, digits and hyphens in the name. `reading-lists` makes the table `reading_lists` and the module `ReadingLists`. A file that exists is named and stays as it is.
 
 When you change the fields, change `itemOf` and `titleOf` in `test-support/application.ts` too. They tell the stories what an item looks like.
@@ -54,13 +56,14 @@ Commit your work, then run in the app:
 pnpm dlx @shivaedev/create-app@latest update
 ```
 
-It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Then it installs, runs the typecheck and lists what is left for you. Look at the changes and commit them yourself.
+It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it. Then it installs, copies the new skills, runs the typecheck and lists what is left for you. Look at the changes and commit them yourself.
 
-| It says                                        | What to do                                                                                                     |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| A file has conflict markers                    | Resolve them, then run `pnpm install` and `pnpm typecheck`.                                                    |
-| The starter deleted a file that you had edited | Keep yours with `git add -- <path>`, or delete it with `git rm -- <path>`.                                     |
-| pnpm reports a trust downgrade                 | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first. |
+| It says                                                                                 | What to do                                                                                                                           |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A file has conflict markers                                                             | Resolve them, then run `pnpm install` and `pnpm typecheck`.                                                                          |
+| The typecheck finds errors in the `test-support` of a module from `create-app resource` | Run `create-app resource sample` and carry over what differs in `src/modules/sample/test-support`. Then delete `src/modules/sample`. |
+| The starter deleted a file that you had edited                                          | Keep yours with `git add -- <path>`, or delete it with `git rm -- <path>`.                                                           |
+| pnpm reports a trust downgrade                                                          | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first.                       |
 
 In a repository with several apps, only the folder of this app must be clean, and only it changes.
 

@@ -2,6 +2,7 @@ import { layerWebSocketConstructor } from "@effect/platform-node/NodeSocket";
 import { Clock, Effect, Layer } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { makeClient } from "#makeClient.ts";
@@ -9,7 +10,6 @@ import { nameHost } from "#namedHost.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { Journal } from "#test/journal/Journal.ts";
 import type { NotesApp } from "#test/notes/story.ts";
-import { storyRuntime } from "#test/storyRuntime.ts";
 
 export interface BundledPage {
 	readonly bearerToken?: string;

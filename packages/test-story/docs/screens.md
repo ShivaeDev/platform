@@ -188,6 +188,8 @@ const screen = screenDriver({
 
 `render` attaches a React root with its own atom registry and unmounts it when the story ends. `view.render(node)` renders again into the same root, and `view.unmount` removes it in the middle of a story.
 
+Make the client with `runtime: yield* storyRuntime` from `@shivaedev/test-story/client/storyRuntime.ts`, so its retries and timers follow the story's clock.
+
 Then add the domain's own verbs beside the driver's, such as `addsNote`.
 
 ## Requests from the page

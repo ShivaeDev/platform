@@ -15,7 +15,7 @@ export const consumerPatterns: readonly SeedFile[] = [
 	},
 	{
 		content:
-			'import { Effect } from "effect";\nimport { columns } from "#client/adapters/columns.ts";\nimport { route } from "#client/adapters/route.ts";\n\nEffect.runSync(Effect.succeed({ columns: columns(), route }));',
+			'import { Effect } from "effect";\nimport { columns } from "#client/adapters/columns.ts";\nimport { route } from "#client/adapters/route.ts";\n\nEffect.runSync(Effect.succeed([columns(), route]).pipe(Effect.flatMap(Effect.forEach((part) => Effect.log(part), { discard: true }))));',
 		path: "src/client/entry.tsx",
 	},
 	{
