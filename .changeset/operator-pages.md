@@ -17,6 +17,7 @@
 ### Changed
 
 - `@shivaedev/admin`: Errors shows the innermost cause first, then the app's own stack frames, and folds the rest away under "Everything". The Jobs page says "Kept copies", "Contents" and "Tries" instead of "Dead-lettered", "Payload" and "Retry count / limit".
+- `@shivaedev/admin`: The lists of what people use name the area first, as in "Notes, create".
 - `@shivaedev/jobs`: `deadLetteredCount` counts only the jobs whose original is gone and of which a copy is left, so a failed job counts once, in `failedCount`.
 - `@shivaedev/server`: The stored reason of an error starts with the innermost cause, followed by the errors that wrap it.
 
