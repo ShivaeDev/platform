@@ -19,7 +19,6 @@ const initialize = Effect.gen(function* () {
 		collection: pushChoices,
 		conflictColumns: ["owner", "kind"],
 		idColumn: ["owner", "kind"],
-		spanPrefix: "PushChoices",
 	});
 	const choose = Effect.fn("PushChoices.choose")(function* (choiceOwner: string, kind: string, wanted: boolean) {
 		yield* rows.upsert({ kind, owner: choiceOwner, wanted }, { updateColumns: ["wanted"] });

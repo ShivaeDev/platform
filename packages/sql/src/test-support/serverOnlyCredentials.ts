@@ -37,7 +37,7 @@ const credentialEngine = Effect.fnUntraced(function* () {
 	const table = uniqueTable("server_only_credentials");
 	yield* ownTable(sql, table, sql`id integer generated always as identity primary key, owner text not null, digest text not null unique`);
 	return {
-		credentials: yield* makeRepository(Credential, { conflictColumns: ["digest"], idColumn: "id", spanPrefix: "Credential", tableName: table }),
+		credentials: yield* makeRepository(Credential, { conflictColumns: ["digest"], idColumn: "id", tableName: table }),
 		ids: new Map<string, number>(),
 		sql,
 		table,
@@ -66,7 +66,7 @@ const refusals: Record<ServerOnlyRole, () => Effect.Effect<unknown, never, SqlCl
 		makeRepository(BucketedCredential, {
 			collection: collection("refused_credentials", Schema.Number, { digest: Schema.String }),
 		}),
-	"the ID column": () => makeRepository(Credential, { idColumn: "digest", spanPrefix: "Refused", tableName: "refused_credentials" }),
+	"the ID column": () => makeRepository(Credential, { idColumn: "digest", tableName: "refused_credentials" }),
 } as const;
 
 export type ServerOnlyRole = "a bucket" | "the ID column";

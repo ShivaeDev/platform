@@ -32,7 +32,7 @@ export const oldestKept = Effect.map(DateTime.now, (now) => DateTime.formatIso(D
 
 export const makeDeletedRows = Effect.fnUntraced(function* (
 	model: Model.Any,
-	{ recordRead, spanPrefix, tableName }: { readonly recordRead: RecordRead; readonly spanPrefix: string; readonly tableName: string },
+	{ recordRead, tableName }: { readonly recordRead: RecordRead; readonly tableName: string },
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
@@ -49,7 +49,7 @@ export const makeDeletedRows = Effect.fnUntraced(function* (
 				return yield* deletedRows(
 					yield* sql`select *, deleted_at as ${sql("deletedAt")} from ${every} where deleted_at > ${yield* oldestKept} and ${clause} order by deleted_at desc`,
 				);
-			}).pipe(Effect.withSpan(`${spanPrefix}.recentlyDeleted`)),
+			}).pipe(Effect.withSpan(`${tableName}.recentlyDeleted`)),
 		restore: (input: unknown) =>
 			Effect.gen(function* () {
 				const clause = yield* where(yield* Effect.flatMap(filterRecord(input), restrictingFilter));
@@ -57,6 +57,6 @@ export const makeDeletedRows = Effect.fnUntraced(function* (
 					yield* sql`update ${every} set deleted_at = null where deleted_at > ${yield* oldestKept} and ${clause} returning ${changes.returning()}`;
 				yield* changes.record(restored);
 				return yield* rows(restored);
-			}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.restore`)),
+			}).pipe(changes.write, Effect.withSpan(`${tableName}.restore`)),
 	};
 });

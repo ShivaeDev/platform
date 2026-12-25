@@ -19,7 +19,7 @@ class Member extends Model.Class<Member>("Member")({
 
 const MembersRepository = defineRepository({
 	id: "@shivaedev/server/test/MembersRepository",
-	initialize: makeRepository(Member, { idColumn: "id", spanPrefix: "Members", tableName: "members" }),
+	initialize: makeRepository(Member, { idColumn: "id", tableName: "members" }),
 });
 
 function toMember({ address, id, name }: Member) {

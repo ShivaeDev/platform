@@ -33,7 +33,7 @@ class Stamped extends Model.Class<Stamped>("Stamped")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { idColumn: "id", spanPrefix: "Document", tableName: "documents" } as const;
+	const options = { idColumn: "id", tableName: "documents" } as const;
 	const documents = yield* makeRepository(Document, { ...options, versionColumn: "lockVersion" });
 	const input = { id: 1, lockVersion: 0, name: "draft" };
 	expectTypeOf<Effect.Error<ReturnType<typeof documents.update>>>().toEqualTypeOf<SqlError | Schema.SchemaError | OptimisticConcurrencyError>();
@@ -43,7 +43,7 @@ const program = Effect.gen(function* () {
 	expectTypeOf<Effect.Services<ReturnType<typeof documents.insert>>>().toEqualTypeOf<Prefix>();
 	expectTypeOf<Effect.Services<ReturnType<typeof documents.insertVoid>>>().toEqualTypeOf<Prefix>();
 	documents.update(input);
-	const stamped = yield* makeRepository(Stamped, { idColumn: "id", spanPrefix: "Stamped", tableName: "stamped" });
+	const stamped = yield* makeRepository(Stamped, { idColumn: "id", tableName: "stamped" });
 	stamped.insert({ title: "draft" });
 	stamped.insertMany([{ title: "draft" }]);
 	stamped.update({ id: 1, title: "draft" });
@@ -85,7 +85,6 @@ const program = Effect.gen(function* () {
 	const owned = yield* makeRepository(OwnedDocument, {
 		conflictColumns: ["id"],
 		idColumn: ["id", "ownerId"],
-		spanPrefix: "Owned",
 		tableName: "owned",
 		versionColumn: "lockVersion",
 	});
@@ -105,7 +104,7 @@ const program = Effect.gen(function* () {
 	// @ts-expect-error Composite versioned repositories cannot upsert without a version comparison.
 	owned.upsert({ id: 1, name: "draft", ownerId: "owner" }, { updateColumns: ["name"] });
 	// @ts-expect-error The version column cannot be any component of the primary key.
-	makeRepository(OwnedDocument, { idColumn: ["id", "lockVersion"], spanPrefix: "Owned", tableName: "owned", versionColumn: "lockVersion" });
+	makeRepository(OwnedDocument, { idColumn: ["id", "lockVersion"], tableName: "owned", versionColumn: "lockVersion" });
 	const kept = yield* makeRepository(Document, { ...options, keepsDeleted: true });
 	expectTypeOf<Effect.Success<ReturnType<typeof kept.restore>>[number]["name"]>().toEqualTypeOf<string>();
 	expectTypeOf<Effect.Services<ReturnType<typeof kept.recentlyDeleted>>>().toEqualTypeOf<Prefix>();
@@ -124,7 +123,7 @@ const program = Effect.gen(function* () {
 	expectTypeOf<Effect.Error<typeof missingResult>>().toEqualTypeOf<SqlError | Schema.SchemaError | Cause.NoSuchElementError>();
 	expectTypeOf<Effect.Success<typeof missingResult>>().toEqualTypeOf<Document>();
 	expectTypeOf<Effect.Services<typeof missingResult>>().toEqualTypeOf<Prefix>();
-	const composite = yield* makeRepository(OwnedDocument, { idColumn: ["id", "ownerId"], spanPrefix: "Owned", tableName: "owned" });
+	const composite = yield* makeRepository(OwnedDocument, { idColumn: ["id", "ownerId"], tableName: "owned" });
 	const compositeResult = composite.update({ ...input, ownerId: "owner" }, { onMissing: "fail" });
 	expectTypeOf<Effect.Error<typeof compositeResult>>().toEqualTypeOf<SqlError | Schema.SchemaError | Cause.NoSuchElementError>();
 	expectTypeOf<Effect.Success<typeof compositeResult>>().toEqualTypeOf<OwnedDocument>();

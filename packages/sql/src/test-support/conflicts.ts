@@ -30,11 +30,10 @@ const conflictEngine = Effect.fnUntraced(function* () {
 		sql`source text not null, sequence text not null, amount text not null, label text not null, primary key (source, sequence)`,
 	);
 	return {
-		accounts: yield* makeRepository(Account, { conflictColumns: ["externalKey"], idColumn: "id", spanPrefix: "Account", tableName: tables.accounts }),
+		accounts: yield* makeRepository(Account, { conflictColumns: ["externalKey"], idColumn: "id", tableName: tables.accounts }),
 		readings: yield* makeRepository(Reading, {
 			conflictColumns: ["source", "sequence"],
 			idColumn: ["source", "sequence"],
-			spanPrefix: "Reading",
 			tableName: tables.readings,
 		}),
 		sql,

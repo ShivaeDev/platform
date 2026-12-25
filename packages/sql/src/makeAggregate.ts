@@ -11,11 +11,11 @@ import { type FindManyFilter, makeFilter } from "#repositoryFilter.ts";
 
 export function makeAggregate<TModel extends Model.Any>(
 	model: TModel,
-	options: { readonly recordRead: RecordRead; readonly tableName: string; readonly spanPrefix: string },
+	options: { readonly recordRead: RecordRead; readonly tableName: string },
 ): Effect.Effect<Aggregate<TModel>, never, SqlClient.SqlClient>;
 export function makeAggregate(
 	model: Model.Any,
-	options: { readonly recordRead: RecordRead; readonly tableName: string; readonly spanPrefix: string },
+	options: { readonly recordRead: RecordRead; readonly tableName: string },
 ): Effect.Effect<unknown, never, SqlClient.SqlClient> {
 	return Effect.fnUntraced(function* () {
 		const sql = yield* SqlClient.SqlClient;
@@ -59,6 +59,6 @@ export function makeAggregate(
 				const rows =
 					yield* sql`select ${sql.csv(columns)} from ${sql(options.tableName)} where ${predicate} group by ${partitions} ${order} ${limit}`;
 				return yield* Schema.decodeUnknownEffect(Schema.Array(Result))(rows);
-			}).pipe(Effect.withSpan(`${options.spanPrefix}.aggregate`));
+			}).pipe(Effect.withSpan(`${options.tableName}.aggregate`));
 	})();
 }

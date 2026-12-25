@@ -18,7 +18,7 @@ export interface BatchWrites<TModel extends Model.Any> {
 
 export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 	model: Model.Any,
-	options: { readonly tableName: string; readonly spanPrefix: string; readonly changes: RepositoryChanges },
+	options: { readonly tableName: string; readonly changes: RepositoryChanges },
 	operation: string,
 	prepare?: (row: Readonly<Record<string, unknown>>) => Effect.Effect<Fragment, SqlError | Schema.SchemaError, TServices>,
 	upsert = false,
@@ -72,5 +72,5 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 			yield* flush;
 			yield* options.changes.record(changedRows);
 			return results;
-		}).pipe(options.changes.write, Effect.withSpan(`${options.spanPrefix}.${operation}`));
+		}).pipe(options.changes.write, Effect.withSpan(`${options.tableName}.${operation}`));
 });

@@ -38,7 +38,7 @@ const constraintEngine = Effect.fnUntraced(function* () {
 			constraint ${sql(names.length)} check (length(name) <= 40)`,
 	);
 	return {
-		items: yield* makeRepository(Item, { idColumn: "id", spanPrefix: "ConstrainedItem", tableName: table }),
+		items: yield* makeRepository(Item, { idColumn: "id", tableName: table }),
 		onSqlError: mapSqlError({
 			constraints: {
 				[names.check]: () => new InvalidQuantity(),

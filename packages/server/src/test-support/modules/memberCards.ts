@@ -19,7 +19,7 @@ class Member extends Model.Class<Member>("Member")({
 
 const MemberCardsRepository = defineRepository({
 	id: "@shivaedev/server/test/MemberCardsRepository",
-	initialize: makeRepository(Member, { idColumn: "id", spanPrefix: "MemberCards", tableName: "card_members" }),
+	initialize: makeRepository(Member, { idColumn: "id", tableName: "card_members" }),
 });
 
 const MemberJob = Schema.Struct({ id: Schema.Number });

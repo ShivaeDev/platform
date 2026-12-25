@@ -18,7 +18,6 @@ export const compositeLedger = Effect.gen(function* () {
       )`;
 	const entries = yield* makeRepository(LedgerEntry, {
 		idColumn: ["account", "sequence"],
-		spanPrefix: "LedgerEntry",
 		tableName,
 	});
 	return { entries, tableName };

@@ -24,7 +24,6 @@ const initialize = makeRepository(StoredPastZone, {
 	collection: pastZones,
 	conflictColumns: ["account", "until"],
 	idColumn: ["account", "until"],
-	spanPrefix: "AccountPastZones",
 });
 
 export const PastZoneRows = defineRepository({

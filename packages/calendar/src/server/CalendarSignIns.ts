@@ -20,7 +20,7 @@ class CalendarSignIn extends Model.Class<CalendarSignIn>("CalendarSignIn")({
 const initialize = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const random = yield* SecureRandom.SecureRandom;
-	const rows = yield* makeRepository(CalendarSignIn, { idColumn: "state", spanPrefix: "CalendarSignIns", tableName: "calendar_sign_ins" });
+	const rows = yield* makeRepository(CalendarSignIn, { idColumn: "state", tableName: "calendar_sign_ins" });
 	const begin = Effect.fn("CalendarSignIns.begin")(function* (person: string, returnTo: string) {
 		const now = yield* Clock.currentTimeMillis;
 		const state = Base64Url.encode(yield* random.randomBytes(STATE_BYTES));

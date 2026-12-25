@@ -73,7 +73,7 @@ interface ConnectionEngine {
 }
 
 function connectionRepository(table: string) {
-	return makeRepository(Connection, { idColumn: "id", spanPrefix: "Connection", tableName: table });
+	return makeRepository(Connection, { idColumn: "id", tableName: table });
 }
 
 const configureKey = Effect.fnUntraced(function* (engine: ConnectionEngine, configured: ConfiguredKey) {

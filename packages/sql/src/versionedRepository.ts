@@ -62,10 +62,10 @@ export interface VersionedWrites<
 
 export const makeVersionedWrites = Effect.fnUntraced(function* (
 	model: Model.Any,
-	options: VersionedOptions & { readonly changes: RepositoryChanges; readonly spanPrefix: string },
+	options: VersionedOptions & { readonly changes: RepositoryChanges },
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const { spanPrefix, changes } = options;
+	const { changes, tableName } = options;
 	const statements = yield* versionedStatements(model, options);
 	const decodeRow = Schema.decodeUnknownEffect(model);
 	const inserted = Effect.fnUntraced(function* (input: unknown) {
@@ -75,10 +75,10 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 		return rows[0];
 	});
 	function insert(input: unknown) {
-		return inserted(input).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${spanPrefix}.insert`));
+		return inserted(input).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${tableName}.insert`));
 	}
 	function insertVoid(input: unknown) {
-		return inserted(input).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${spanPrefix}.insertVoid`));
+		return inserted(input).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${tableName}.insertVoid`));
 	}
 	function insertOrIgnore(input: unknown) {
 		return Effect.gen(function* () {
@@ -86,7 +86,7 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 			const rows = yield* sql`${statement} returning ${changes.returning()}`;
 			yield* changes.record(rows);
 			return rows.length === 0 ? Option.none() : Option.some(yield* decodeRow(rows[0]));
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.insertOrIgnore`));
+		}).pipe(changes.write, Effect.withSpan(`${tableName}.insertOrIgnore`));
 	}
 	const updated = Effect.fnUntraced(function* (input: Readonly<Record<string, unknown>>, settings?: { readonly columns: readonly string[] }) {
 		const { statement, classify } = yield* statements.update(input, settings?.columns);
@@ -98,10 +98,10 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 		return rows[0];
 	});
 	function update(...args: Parameters<typeof updated>) {
-		return updated(...args).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${spanPrefix}.update`));
+		return updated(...args).pipe(Effect.flatMap(decodeRow), changes.write, Effect.withSpan(`${tableName}.update`));
 	}
 	function updateVoid(...args: Parameters<typeof updated>) {
-		return updated(...args).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${spanPrefix}.updateVoid`));
+		return updated(...args).pipe(Effect.asVoid, changes.write, Effect.withSpan(`${tableName}.updateVoid`));
 	}
 	function deleteRow(id: unknown, expected: number) {
 		return Effect.gen(function* () {
@@ -111,7 +111,7 @@ export const makeVersionedWrites = Effect.fnUntraced(function* (
 				return yield* classify();
 			}
 			yield* changes.record(rows);
-		}).pipe(changes.write, Effect.withSpan(`${spanPrefix}.delete`));
+		}).pipe(changes.write, Effect.withSpan(`${tableName}.delete`));
 	}
 	return { delete: deleteRow, insert, insertVoid, update, updateVoid, ...(options.conflictColumns === undefined ? {} : { insertOrIgnore }) };
 });

@@ -32,15 +32,14 @@ const versionEngine = Effect.fnUntraced(function* () {
 	const owned = { idColumn: ["id", "ownerId"], tableName: tables.owned, versionColumn: "lockVersion" } as const;
 	const race: Race = { endings: [] };
 	return {
-		coded: yield* makeRepository(CodedRow, { ...owned, spanPrefix: "CodedRow" }),
+		coded: yield* makeRepository(CodedRow, owned),
 		documents: yield* makeRepository(Document, {
 			conflictColumns: ["name"],
 			idColumn: "id",
-			spanPrefix: "Document",
 			tableName: tables.documents,
 			versionColumn: "lockVersion",
 		}),
-		owned: yield* makeRepository(OwnedRow, { ...owned, conflictColumns: ["id"], spanPrefix: "OwnedRow" }),
+		owned: yield* makeRepository(OwnedRow, { ...owned, conflictColumns: ["id"] }),
 		race,
 		sql,
 		tables,

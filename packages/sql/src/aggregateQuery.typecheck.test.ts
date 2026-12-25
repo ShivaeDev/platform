@@ -19,7 +19,7 @@ class Row extends Model.Class<Row>("AggregateRow")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const rows = yield* makeRepository(Row, { idColumn: "id", spanPrefix: "Row", tableName: "rows" });
+	const rows = yield* makeRepository(Row, { idColumn: "id", tableName: "rows" });
 	const result = rows.aggregate({
 		aggregates: {
 			first: { min: "name" },

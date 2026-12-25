@@ -14,7 +14,7 @@ const Name = Schema.String.pipe(
 class Row extends Model.Class<Row>("WindowRow")({ id: Schema.Number, name: Name, value: Schema.NumberFromString }) {}
 
 const program = Effect.gen(function* () {
-	const rows = yield* makeRepository(Row, { idColumn: "id", spanPrefix: "Row", tableName: "rows" });
+	const rows = yield* makeRepository(Row, { idColumn: "id", tableName: "rows" });
 	const found = rows.findOne({ select: ["value"], where: { name: "A", value: { gt: 1 } } });
 	expectTypeOf<Effect.Success<typeof found>>().toEqualTypeOf<Option.Option<{ readonly value: number }>>();
 	expectTypeOf<Effect.Error<typeof found>>().toEqualTypeOf<SqlError | Schema.SchemaError>();

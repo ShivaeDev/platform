@@ -13,7 +13,6 @@ class StoredPreferences extends Model.Class<StoredPreferences>("AccountPreferenc
 const initialize = makeRepository(StoredPreferences, {
 	conflictColumns: ["id"],
 	idColumn: "id",
-	spanPrefix: "AccountPreferences",
 	tableName: "identity_account_preferences",
 });
 

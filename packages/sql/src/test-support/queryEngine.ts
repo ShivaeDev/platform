@@ -30,18 +30,18 @@ export const queryEngine = Effect.fnUntraced(function* () {
 	return {
 		announced,
 		dashboard,
-		ledger: yield* makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], spanPrefix: "LedgerEntry", tableName: tables.ledger }),
-		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", spanPrefix: "InvoiceLine", tableName: tables.lines }),
-		partialRows: yield* makeRepository(PartialRow, { idColumn: "id", spanPrefix: "PartialRow", tableName: tables.partialRows }),
-		payments: yield* makeRepository(Payment, { idColumn: "id", spanPrefix: "Payment", tableName: tables.payments }),
+		ledger: yield* makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], tableName: tables.ledger }),
+		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", tableName: tables.lines }),
+		partialRows: yield* makeRepository(PartialRow, { idColumn: "id", tableName: tables.partialRows }),
+		payments: yield* makeRepository(Payment, { idColumn: "id", tableName: tables.payments }),
 		reactivity: yield* Reactivity.Reactivity,
-		results: yield* makeRepository(TestResult, { idColumn: "id", spanPrefix: "TestResult", tableName: tables.results }),
-		runs: yield* makeRepository(LatestRun, { idColumn: "id", spanPrefix: "LatestRun", tableName: tables.runs }),
-		samples: yield* makeRepository(Sample, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "Sample", tableName: tables.samples }),
+		results: yield* makeRepository(TestResult, { idColumn: "id", tableName: tables.results }),
+		runs: yield* makeRepository(LatestRun, { idColumn: "id", tableName: tables.runs }),
+		samples: yield* makeRepository(Sample, { conflictColumns: ["id"], idColumn: "id", tableName: tables.samples }),
 		sql,
 		statements,
 		tables,
-		utcPayments: yield* makeRepository(UtcPayment, { idColumn: "id", spanPrefix: "UtcPayment", tableName: tables.payments }),
+		utcPayments: yield* makeRepository(UtcPayment, { idColumn: "id", tableName: tables.payments }),
 	};
 });
 

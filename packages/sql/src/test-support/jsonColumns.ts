@@ -22,7 +22,7 @@ const jsonColumnEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const tableName = uniqueTable("json_columns");
 	yield* ownTable(sql, tableName, sql`id integer primary key, message json, indexed jsonb, reply json`);
-	const turns = yield* makeRepository(Turn, { idColumn: "id", spanPrefix: "Turn", tableName });
+	const turns = yield* makeRepository(Turn, { idColumn: "id", tableName });
 	return { sql, tableName, turns };
 });
 

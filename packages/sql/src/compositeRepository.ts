@@ -63,12 +63,11 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 		readonly keepsDeleted: boolean;
 		readonly recordRead: RecordRead;
 		readonly tableName: string;
-		readonly spanPrefix: string;
 	},
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const { columns, recordRead, tableName, spanPrefix } = options;
+	const { columns, recordRead, tableName } = options;
 	const entries: [string, Schema.Constraint][] = [];
 	for (const column of columns) {
 		const field = model.fields[column];
@@ -93,7 +92,7 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 			record(columns.length === 1 ? { [columns[0] ?? ""]: id } : id).pipe(
 				Effect.tap(recordRead),
 				Effect.flatMap(find),
-				Effect.withSpan(`${spanPrefix}.findById`),
+				Effect.withSpan(`${tableName}.findById`),
 			),
 	};
 });
