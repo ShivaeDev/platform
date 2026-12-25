@@ -28,7 +28,7 @@ discord.it(
 			[
 				"sockets opened",
 				() => socketDestinations(),
-				["wss://gateway.discord.test/?v=10&encoding=json", "wss://resume.discord.test/?v=10&encoding=json"],
+				["wss://gateway.discord.gg/?v=10&encoding=json", "wss://resume.discord.test/?v=10&encoding=json"],
 			],
 			["reads of the session start limit", () => requests(), [{ path: "/gateway/bot" }]],
 		]);
@@ -102,7 +102,7 @@ discord.it(
 		yield* outcomes([
 			["after a session timeout", () => reconnectIntervalPasses(), { type: "READY" }],
 			["frames sent", () => outboundFrames(), [{ op: 2 }, { op: 2 }, { op: 2 }, { op: 2 }]],
-			["sockets opened", () => socketDestinations(), Array.from({ length: 4 }, () => "wss://gateway.discord.test/?v=10&encoding=json")],
+			["sockets opened", () => socketDestinations(), Array.from({ length: 4 }, () => "wss://gateway.discord.gg/?v=10&encoding=json")],
 			["close codes sent", () => closeCodesSent(), [FRESH_CLOSE]],
 		]);
 	},

@@ -1,13 +1,13 @@
 import { Duration, Effect, Pull, Queue, Schedule, Schema } from "effect";
 import { Socket } from "effect/socket";
 import { backoff } from "@shivaedev/errors/backoff.ts";
-import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordGatewayClosed } from "#errors.ts";
 import { GatewayTransport } from "#GatewayTransport.ts";
 import { gatewayConnection } from "#gatewayConnection.ts";
 import type { GatewayDispatch, GatewaySession } from "#gatewayProtocol.ts";
 import { DiscordRest } from "#rest/service.ts";
 
+const GATEWAY_URL = "wss://gateway.discord.gg";
 const BACKOFF = backoff("1 second", "1 minute");
 const GatewayBot = Schema.Struct({
 	sessionStartLimit: Schema.Struct({ remaining: Schema.Number, resetAfter: Schema.Number }).pipe(Schema.encodeKeys({ resetAfter: "reset_after" })),
@@ -29,8 +29,7 @@ const awaitSessionStart = Effect.gen(function* () {
 	),
 );
 
-export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: GatewayDispatch) => Effect.Effect<void>) {
-	const config = yield* DiscordConfig;
+export const run = Effect.fn("DiscordGateway.run")(function* (intents: number, dispatch: (event: GatewayDispatch) => Effect.Effect<void>) {
 	const transport = yield* GatewayTransport;
 	const session: GatewaySession = { established: false, resumeUrl: undefined, sequence: null, sessionId: undefined };
 	// Work that outlasts a heartbeat must not keep the connection from reading, and it goes on when the connection is replaced.
@@ -40,8 +39,8 @@ export const run = Effect.fn("DiscordGateway.run")(function* (dispatch: (event: 
 		if (session.sessionId === undefined) {
 			yield* awaitSessionStart;
 		}
-		const socket = yield* transport.open(`${session.resumeUrl ?? config.gatewayUrl}/?v=10&encoding=json`);
-		return yield* gatewayConnection(session, events).pipe(Effect.provideService(Socket.Socket, socket));
+		const socket = yield* transport.open(`${session.resumeUrl ?? GATEWAY_URL}/?v=10&encoding=json`);
+		return yield* gatewayConnection(intents, session, events).pipe(Effect.provideService(Socket.Socket, socket));
 	}).pipe(
 		Effect.catchTag("SocketError", (error) => {
 			const code = error.reason._tag === "SocketCloseError" ? error.reason.code : undefined;
