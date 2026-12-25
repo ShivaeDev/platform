@@ -1,0 +1,10 @@
+name: Trial of the app workflow
+on:
+  push:
+    branches: [ claude/r2-p-ci ]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  ci:
+    uses: ./.github/workflows/app-ci.yml
