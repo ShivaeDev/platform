@@ -8,7 +8,7 @@ import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
-import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
+import { forgetCrash } from "#client/crashReports.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { useFailureLayout } from "#client/useFailureLayout.ts";
@@ -32,9 +32,8 @@ function refreshRouteQuery(router: AnyRouter, match: AnyRouteMatch): void {
 
 const rerunLoads = new WeakSet<object>();
 
-function useTransientRecovery(error: unknown, loadFailed: boolean): void {
+function useTransientRecovery(error: unknown, match: AnyRouteMatch, loadFailed: boolean): void {
 	const router = useRouter<AnyRouter>();
-	const match = useMatch({ strict: false });
 	const held = loadFailed ? routeQuery(router, match) : undefined;
 	const failure = held !== undefined && isTransientFailure(error) ? error : undefined;
 	const atom = held?.atom;
@@ -56,13 +55,13 @@ function useTransientRecovery(error: unknown, loadFailed: boolean): void {
 	}, [atom, failure, match.id, registry, router]);
 }
 
-function routeFailures(router: AnyRouter, routeId: string | undefined): FailureChoices["failures"] {
-	const options = routeId === undefined ? undefined : routeOptions(router, routeId);
+function routeFailures(router: AnyRouter, routeId: string): FailureChoices["failures"] {
+	const options = routeOptions(router, routeId);
 	return Predicate.hasProperty(options, "queryFailures") && Predicate.isObject(options.queryFailures) ? options.queryFailures : undefined;
 }
 
-function screenAbove(router: AnyRouter, routeId: string | undefined): boolean {
-	let route: AnyRoute | undefined = routeId === undefined ? undefined : router.routesById[routeId]?.parentRoute;
+function screenAbove(router: AnyRouter, routeId: string): boolean {
+	let route: AnyRoute | undefined = router.routesById[routeId]?.parentRoute;
 	while (route !== undefined && !route.options.errorComponent) {
 		route = route.parentRoute;
 	}
@@ -74,28 +73,33 @@ function screenAbove(router: AnyRouter, routeId: string | undefined): boolean {
 // while rendering goes to the nearest route above that has an error screen of its own.
 export function RouteLoadFailure({ error }: { readonly error: unknown }): ReactNode {
 	const router = useRouter<AnyRouter>();
-	const loadFailed = useMatch({ select: (match) => match.status === "error" && match.error === error, strict: false });
-	const routeId = useMatch({ select: (match) => match.routeId, strict: false });
-	const retrying = useMatch({ select: (match) => match.isFetching !== false, strict: false });
-	const heading = useMatch({ select: (match) => match.staticData.title, strict: false });
+	const match = useMatch({ strict: false });
+	const loadFailed = match.status === "error" && match.error === error;
 	const registry = useContext(RegistryContext);
 	const [rereading, setRereading] = useState(false);
-	const retry = useQueryRetry(async (match) => {
+	const layoutOf = useFailureLayout();
+	useTransientRecovery(error, match, loadFailed);
+	if (isNotFound(error) || (!loadFailed && screenAbove(router, match.routeId))) {
+		throw error;
+	}
+	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, match.routeId) }) : undefined;
+	async function retry() {
 		if (loadFailed || !(await rereadFailedQuery(registry, error))) {
 			refreshRouteQuery(router, match);
 		}
-	});
-	const layoutOf = useFailureLayout();
-	useTransientRecovery(error, loadFailed);
-	if (isNotFound(error) || (!loadFailed && screenAbove(router, routeId))) {
-		throw error;
+		forgetCrash(router);
+		await router.invalidate({ filter: (candidate) => candidate.id === match.id });
 	}
-	const decision = failureKind(error) === "app" ? decide<never>(error, undefined, { failures: routeFailures(router, routeId) }) : undefined;
 	function readAgain() {
 		setRereading(!loadFailed);
 		void retry();
 	}
 	const offered = loadFailed ? defaultRetry(error, readAgain) : readAgain;
-	const layout = layoutOf({ cause: Cause.fail(error), heading, retry: offered, retrying: retrying || rereading });
+	const layout = layoutOf({
+		cause: Cause.fail(error),
+		heading: match.staticData.title,
+		retry: offered,
+		retrying: match.isFetching !== false || rereading,
+	});
 	return createElement(AppFailure, decision?._tag === "notice" ? { ...layout, message: decision.descriptor.message } : layout);
 }
