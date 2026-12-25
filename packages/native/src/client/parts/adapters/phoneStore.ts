@@ -5,6 +5,7 @@ import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { StorePlugins } from "#client/parts/StorePlugins.ts";
 import { type DownloadNews, newsOf, offerOf } from "#client/parts/storeAnswers.ts";
+import { storeCountry } from "#client/parts/storeCountry.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
 const decodeLookup = Schema.decodeUnknownEffect(Schema.Struct({ results: Schema.NonEmptyArray(Schema.Struct({ trackId: Schema.Int })) }));
@@ -14,11 +15,12 @@ const decodeLookup = Schema.decodeUnknownEffect(Schema.Struct({ results: Schema.
 export const phoneStore = Effect.fnUntraced(function* ({ id }: NativeApp) {
 	const { platform } = yield* PhonePlugins;
 	const { http, updates } = yield* StorePlugins;
-	const info = answer("The store did not say whether it has an update", () => updates.getAppUpdateInfo());
+	const country = yield* storeCountry;
+	const info = answer("The store did not say whether it has an update", () => updates.getAppUpdateInfo({ country }));
 	const appStorePage = Effect.gen(function* () {
 		const message = "The App Store did not say the number of the app's page";
 		const { data } = yield* answer(message, () =>
-			http.get({ connectTimeout: 10_000, responseType: "json", url: `https://itunes.apple.com/lookup?bundleId=${id}` }),
+			http.get({ connectTimeout: 10_000, responseType: "json", url: `https://itunes.apple.com/lookup?bundleId=${id}&country=${country}` }),
 		);
 		const { results } = yield* Effect.mapError(decodeLookup(data), (cause) => new NativeFailed({ cause, message }));
 		return { appId: String(results[0].trackId) };

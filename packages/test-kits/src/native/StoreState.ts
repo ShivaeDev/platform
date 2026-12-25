@@ -4,6 +4,7 @@ import type { StorePlugins } from "@shivaedev/native/client/parts/StorePlugins.t
 // What a fake store knows. The plugin hears of a download only from the app run that started it, which is when it listens.
 export interface StoreState {
 	asked: boolean;
+	readonly country: string;
 	dialog: ((code: AppUpdateResultCode) => void) | undefined;
 	full: boolean;
 	holdsNext: boolean;

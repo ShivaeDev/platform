@@ -91,18 +91,23 @@ interface StoreGiven extends Omit<FakeStoreOptions, "app"> {
 
 export function installed(
 	system: PhoneSystem,
-	{ broken, hasShareSheet = true, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {},
+	{ broken, country = "US", hasShareSheet = true, inApp, installedFrom = "store", newerVersion = false }: StoreGiven = {},
 ) {
 	const version = newerVersion ? "which has a newer version" : "which has no newer version";
 	const origin = installedFrom === "store" ? `from its store, ${version}` : `without its store, ${version}`;
+	const sold = country === "US" ? "" : `, sold and used only in ${country}`;
 	const limits = inApp === false ? " that Play does not download inside the app" : "";
 	const plugin = { refuses: ", whose store plugin refuses every call", silent: ", whose store plugin never answers" };
 	const fault = broken === undefined ? "" : plugin[broken];
 	return phoneParts.trait(
 		"screen",
-		`${system} runs the notes app with both of its optional parts, installed ${origin}${limits}${fault}${hasShareSheet ? "" : ", from before the share sheet"}`,
+		`${system} runs the notes app with both of its optional parts, installed ${origin}${sold}${limits}${fault}${hasShareSheet ? "" : ", from before the share sheet"}`,
 		function* (engine) {
-			engine.store = fakeStore({ app: notes.app, broken, installedFrom, newerVersion, ...(inApp === undefined ? {} : { inApp }) });
+			engine.store = fakeStore({ app: notes.app, broken, country, installedFrom, newerVersion, ...(inApp === undefined ? {} : { inApp }) });
+			yield* Effect.acquireRelease(
+				Effect.sync(() => Object.defineProperty(navigator, "language", { configurable: true, value: `en-${country}` })),
+				() => Effect.sync(() => Reflect.deleteProperty(navigator, "language")),
+			);
 			engine.phone = yield* installedPhone({
 				app: notes.app,
 				hasShareSheet,
