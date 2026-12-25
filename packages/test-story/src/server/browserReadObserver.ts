@@ -1,38 +1,13 @@
 import * as Effect from "effect/Effect";
-import * as PubSub from "effect/PubSub";
 import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcMessage from "effect/rpc/RpcMessage";
-import * as Schema from "effect/Schema";
-import { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
-import type { BrowserRead, BrowserReadsOptions } from "#server/browserReads.ts";
+import type { BrowserReadsOptions } from "#server/browserReads.ts";
 import { browserSubscriptions } from "#server/browserSubscriptions.ts";
 
 export const browserReadObserver = Effect.fnUntraced(function* (contracts: BrowserReadsOptions["contracts"]) {
-	const queries = new Set(contracts.flatMap(({ declaration }) => declaration.queries.map(({ name }) => `${declaration.name}.${name}`)));
 	const subscriptionTags = new Set(contracts.map(({ declaration }) => `${declaration.name}.$changes`));
-	const reads: BrowserRead[] = [];
-	const hints: QueryUpdate[] = [];
-	const deliveries = yield* PubSub.unbounded<QueryUpdate>();
-	yield* Effect.addFinalizer(() => PubSub.shutdown(deliveries));
 	const tracked = yield* browserSubscriptions;
-	const receive = Effect.fnUntraced(function* (index: number | undefined, message: RpcMessage.FromServerEncoded) {
-		if (index === undefined) {
-			return;
-		}
-		yield* tracked.receive(index, message);
-		if (message._tag !== "Chunk") {
-			return;
-		}
-		for (const value of message.values) {
-			if (!Schema.is(QueryUpdate)(value)) {
-				continue;
-			}
-			hints.push(value);
-			yield* PubSub.publish(deliveries, value);
-		}
-	});
 	return {
-		hints: () => [...hints],
 		observeProtocol: Effect.gen(function* () {
 			const underlying = yield* RpcClient.Protocol;
 			const listening = new Map<string, number>();
@@ -48,9 +23,6 @@ export const browserReadObserver = Effect.fnUntraced(function* (contracts: Brows
 			function record(clientId: number, request: RpcMessage.RequestEncoded) {
 				if (subscriptionTags.has(request.tag)) {
 					listening.set(`${clientId}:${request.id}`, tracked.open(request.payload, request.tag));
-					reads.push({ kind: "subscription", payload: request.payload, tag: request.tag });
-				} else if (queries.has(request.tag)) {
-					reads.push({ kind: "query", payload: request.payload, tag: request.tag });
 				}
 			}
 			const observeMessage = Effect.fnUntraced(function* (clientId: number, message: RpcMessage.FromServerEncoded) {
@@ -58,8 +30,10 @@ export const browserReadObserver = Effect.fnUntraced(function* (contracts: Brows
 					yield* closeClient(clientId);
 					return;
 				}
-				const key = "requestId" in message ? `${clientId}:${message.requestId}` : undefined;
-				yield* receive(key === undefined ? undefined : listening.get(key), message);
+				const index = "requestId" in message ? listening.get(`${clientId}:${message.requestId}`) : undefined;
+				if (index !== undefined) {
+					yield* tracked.receive(index, message);
+				}
 				if (message._tag === "Exit") {
 					listening.delete(`${clientId}:${message.requestId}`);
 				}
@@ -80,10 +54,7 @@ export const browserReadObserver = Effect.fnUntraced(function* (contracts: Brows
 			};
 			return protocol;
 		}),
-		readCount: (tag?: string) => reads.filter((read) => tag === undefined || read.tag === tag).length,
-		reads: () => [...reads],
 		subscriptions: tracked.subscriptions,
 		waitForSubscriptions: tracked.waitForSubscriptions,
-		watchHints: () => Effect.map(PubSub.subscribe(deliveries), (queue) => ({ next: PubSub.take(queue) })),
 	};
 });
