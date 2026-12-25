@@ -21,7 +21,18 @@ export const Notes = contract("notes", {
 
 export const repository = makeRepository(Note, { collection: notes });
 
-export const Push = definePush({ placeholder: { body: "You have a new reminder", title: "Notes" } });
+interface Told {
+	readonly body: string;
+	readonly title: string;
+}
+
+export const Push = definePush({
+	news: {
+		comments: { detail: "Also on your lock screen.", label: "Somebody writes on your note", message: (comment: Told) => comment, startsOff: true },
+		reminders: { label: "Reminders", message: (reminder: Told) => reminder },
+	},
+	placeholder: { body: "You have a new reminder", title: "Notes" },
+});
 
 export const migrations = {
 	loader: Migrator.fromRecord({

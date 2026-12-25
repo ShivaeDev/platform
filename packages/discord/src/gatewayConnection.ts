@@ -1,6 +1,5 @@
 import { Effect, FiberSet, Queue, Redacted, Ref, Schema } from "effect";
 import { Socket } from "effect/socket";
-import { DiscordConfig } from "#DiscordConfig.ts";
 import { DiscordToken } from "#DiscordToken.ts";
 import {
 	decodeData,
@@ -15,10 +14,13 @@ import {
 	reconnect,
 } from "#gatewayProtocol.ts";
 
-export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function* (session: GatewaySession, events: Queue.Enqueue<GatewayDispatch>) {
+export const gatewayConnection = Effect.fn("Discord.gatewayConnection")(function* (
+	intents: number,
+	session: GatewaySession,
+	events: Queue.Enqueue<GatewayDispatch>,
+) {
 	const socket = yield* Socket.Socket;
 	const token = yield* DiscordToken;
-	const { intents } = yield* DiscordConfig;
 	const reader = yield* socket.reader;
 	const writer = yield* socket.writer;
 	const heartbeats = yield* FiberSet.make<never, Socket.SocketError>();

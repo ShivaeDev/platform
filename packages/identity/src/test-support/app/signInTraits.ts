@@ -1,7 +1,6 @@
 import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { allowedAccounts } from "#server/better-auth/allowedAccounts.ts";
-import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { gitHub } from "#test/app/gitHub.ts";
 import { startHost } from "#test/app/host.ts";
 import { type HookBehaviour, membersOnly } from "#test/app/membership.ts";
@@ -117,11 +116,4 @@ export function bodyLimit(bytes: number) {
 	return configured(`the host accepts bodies of ${bytes} bytes`, (settings) => {
 		settings.maxBodySize = bytes;
 	});
-}
-
-// More people than the revocation reads in one page.
-export function strangersWithSessions(count: number) {
-	return app.trait("accounts", `${count} people whom no list names hold a session`, () =>
-		Effect.flatMap(authTestDatabase, (storage) => storage.strangersWithSessions(count)),
-	);
 }

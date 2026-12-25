@@ -8,7 +8,7 @@ import { fakeDiscord } from "@shivaedev/test-kits/discord/fake.ts";
 const discord = yield* fakeDiscord();
 ```
 
-Give the client the token `story-discord-token` and `discord.server.url` as its API address, and provide `discord.gateway.transport` as its `GatewayTransport`. The bot is `discord.bot`. Any other token gets 401, unless `acceptToken(token)` lets it in.
+Give the client the token `story-discord-token`, provide `DiscordConfig` with `{ apiUrl: discord.server.url }`, and `discord.gateway.transport` as its `GatewayTransport`. The bot is `discord.bot`. Any other token gets 401, unless `acceptToken(token)` lets it in.
 
 ## Set the scene
 

@@ -1,14 +1,7 @@
 import { Duration } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	allowedList,
-	gitHubAnswers,
-	githubEntries,
-	nativeHookHandsSessionsTo,
-	signUpsStayOut,
-	strangersWithSessions,
-} from "#test/app/signInTraits.ts";
+import { allowedList, gitHubAnswers, githubEntries, nativeHookHandsSessionsTo, signUpsStayOut } from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
 const REFUSED = "sign_in_refused";
@@ -58,33 +51,21 @@ app.it(
 );
 
 app.it(
-	"when the app starts it ends the sessions of everyone the list leaves out, however many they are, and a second run ends none",
-	[allowedList(githubEntries("alice")), strangersWithSessions(120), signedIn("alice", "bob")],
-	function* ({ revokesUnlisted, sessionHolders }) {
-		yield* outcomes([
-			["the first run", () => revokesUnlisted(), { sessions: 121, users: 121 }],
-			["who is still signed in", () => sessionHolders(), ["alice"]],
-			["the second run", () => revokesUnlisted(), { sessions: 0, users: 0 }],
-		]);
-	},
-);
+	"bob's open notes end at the next change after he is taken off the list",
+	[allowedList(githubEntries("alice", "bob")), signedIn("bob")],
+	function* ({ allowedAccountsBecome, announceChange, followsNotes, streamEndings }) {
+		yield* followsNotes({ cookie: "bob" });
+		yield* allowedAccountsBecome(githubEntries("alice"));
+		yield* announceChange();
 
-app.it(
-	"an app without a list ends nobody's session when it starts",
-	[signedIn("alice", "bob")],
-	function* ({ agentActsFor, revokesUnlisted, sessionHolders }) {
-		yield* outcomes([
-			["the run", () => revokesUnlisted(), { sessions: 0, users: 0 }],
-			["who is still signed in", () => sessionHolders(), ["alice", "bob"]],
-			["an agent of bob's", () => agentActsFor("bob"), true],
-		]);
+		expect(yield* streamEndings()).toStrictEqual({ notes: UNAUTHORIZED });
 	},
 );
 
 app.it(
 	"while the list cannot be read, everyone is told that sign-in is unavailable, and nobody loses a session or is let in",
 	[allowedList(githubEntries("alice")), gitHubAnswers, passwordMember("alice")],
-	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, passwordSignIn, revokesUnlisted, sees, sessionHolders, storedUsers }) {
+	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, passwordSignIn, sees, sessionHolders, storedUsers }) {
 		yield* allowedAccountsBecome("github");
 
 		yield* outcomes([
@@ -92,7 +73,6 @@ app.it(
 			["an agent of alice's", () => agentActsFor("alice"), AUTH_UNAVAILABLE],
 			["alice's sign-in", () => passwordSignIn("alice"), "sign_in_unavailable"],
 			["bob's first sign-in", () => gitHubSignIn("bob"), "sign_in_unavailable"],
-			["the run at the next start", () => revokesUnlisted(), "failed with config error"],
 			["who is still signed in", () => sessionHolders(), ["alice"]],
 			["users", () => storedUsers(), ["alice"]],
 		]);

@@ -27,6 +27,7 @@ import { keepsOpeningNotes, openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
+import { notificationVerbs } from "#test/shell/notificationVerbs.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
@@ -74,6 +75,7 @@ export const nativeShell = storyKit({
 		}
 		return {
 			...steps,
+			...notificationVerbs(shell, story.tell),
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
 			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
 			canStart: () => {
@@ -134,7 +136,6 @@ export const nativeShell = storyKit({
 			locksStorage: (locked: boolean) => phoneOf(shell).locksStorage(locked),
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
 			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
-			notifiedPhones: (name: string) => hostOf(shell).notifiedPhones(name),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
 				yield* hostOf(shell).writeNote(title);
@@ -277,13 +278,14 @@ export function installed(
 			if (account !== undefined) {
 				yield* host.register(account);
 			}
+			shell.push = fakePush({ permission: notifications });
 			shell.phone = yield* installedPhone({
 				app: DECLARED,
 				client: () => connectionActivity(notesClient),
 				host: host.url,
 				link,
 				login: login === undefined ? undefined : yield* host.credentialFor(login),
-				parts: [fakePush({ permission: notifications })],
+				parts: [shell.push],
 				start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
 				system,
 			});

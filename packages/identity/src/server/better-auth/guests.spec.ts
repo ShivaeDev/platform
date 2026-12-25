@@ -6,7 +6,7 @@ import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
 import { signedInAs } from "#test/app/memberTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
 import { emailOf } from "#test/app/people.ts";
-import { guestApp, passwordMemberAs } from "#test/app/story.ts";
+import { capturesPreferences, deviceIn, guestApp, passwordMemberAs } from "#test/app/story.ts";
 
 const LIMITED = "TooManyRequests RATE_LIMITED";
 const SIGNED_OUT = "failed with unauthorized";
@@ -26,6 +26,19 @@ guestApp.it(
 			["the account page", () => accountPageOf("robin"), expect.objectContaining({ hasPassword: false, isGuest: true })],
 			["pressed again", () => triesTheApp("robin again", { cookie: "robin" }), "in the app"],
 			["the notes", () => ownersIn("notes"), { notes: EVERYONE }],
+		]);
+	},
+);
+
+guestApp.it(
+	"a visitor from Berlin finds an example that was made in Berlin's time, and the app keeps that time for them",
+	[capturesPreferences, deviceIn("Europe/Berlin"), guestsMayTry, notesAndProjects],
+	function* ({ notesOf, preferencesOf, triesTheApp }) {
+		yield* triesTheApp("robin");
+
+		yield* outcomes([
+			["the example", () => notesOf("robin"), ["Robin's note, made in Europe/Berlin"]],
+			["what the app keeps", () => preferencesOf({ cookie: "robin" }), expect.objectContaining({ timezone: "Europe/Berlin" })],
 		]);
 	},
 );

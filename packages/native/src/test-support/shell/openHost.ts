@@ -92,6 +92,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 					Effect.flatMap(SqlClient.SqlClient, (sql) =>
 						sql`delete from notes`.pipe(
 							Effect.andThen(sql`delete from push_devices`),
+							Effect.andThen(sql`delete from push_choices`),
 							Effect.andThen(sql`insert into notes (title) values ('Buy milk')`),
 						),
 					),

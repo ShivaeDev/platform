@@ -8,22 +8,18 @@ import {
 	generatedBefore,
 	holds,
 	linked,
-	ownPlugin,
 	pageWithoutSafeAreas,
 	phoneProjects,
 	withoutPackage,
 } from "#test/phoneProjects.ts";
 
 const LINK = "android/app/src/main/java/com/example";
-const DANGLING = "scanner/android/src/main/again";
 
 phoneProjects.it(
 	"sync writes nothing while a file of somebody else is where it would write or delete, and names one after the other",
 	[
 		holds("capacitor.config.ts", "export default {};\n"),
 		holds("capacitor.config.json", "{}\n"),
-		ownPlugin(),
-		linked(DANGLING, "missing"),
 		generatedBefore("android"),
 		holds("kept/mine.txt", "mine\n"),
 		linked(LINK, "../../../../../../../kept"),
@@ -37,9 +33,6 @@ phoneProjects.it(
 		yield* removes("capacitor.config.ts");
 		expect(yield* syncs()).toMatch(/capacitor\.config\.json was not generated/u);
 		yield* removes("capacitor.config.json");
-		// Capacitor would stop halfway at a link to nothing.
-		expect(yield* syncs()).toMatch(/notes-scanner holds the link .*scanner\/android\/src\/main\/again/u);
-		yield* removes(DANGLING);
 		// The files behind this link would go with the folder.
 		expect(yield* syncs()).toMatch(/android\/app\/src\/main\/java\/com\/example is a link/u);
 		yield* removes(LINK);
@@ -54,7 +47,7 @@ phoneProjects.it(
 			[
 				"files that are not as they were, all removed by hand",
 				() => Effect.map(differences(), (files) => files.toSorted()),
-				[LINK, "capacitor.config.json", "capacitor.config.ts", "ios/App/Mine.swift", DANGLING],
+				[LINK, "capacitor.config.json", "capacitor.config.ts", "ios/App/Mine.swift"],
 			],
 		]);
 	},

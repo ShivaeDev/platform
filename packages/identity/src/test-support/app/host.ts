@@ -129,7 +129,8 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 				),
 		},
 	};
-	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer))));
+	const reactivity = yield* Reactivity.make;
+	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer), Effect.provideService(Reactivity.Reactivity, reactivity));
 	const hostScope = yield* Scope.make();
 	const stop = Scope.close(hostScope, Exit.void);
 	yield* Effect.addFinalizer(() => stop);
@@ -153,6 +154,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 				Layer.effect(HostModels)(RepositoryModels),
 				Layer.succeed(ChangeObserver, recordPublished(announced)),
 				Layer.succeed(LiveServer, live),
+				Layer.succeed(Reactivity.Reactivity, reactivity),
 				Layer.succeed(BoundaryWording, { unavailable: OUTAGE_WORDS }),
 			),
 			sessions: Layer.succeed(SessionPolicy, sessions),
@@ -179,7 +181,6 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		models: Context.get(context, HostModels),
 		preferences: Context.get(context, AccountPreferencesStore),
 		receiver,
-		revokeUnadmitted: mounted.revokeUnadmitted.pipe(Effect.provide(environment)),
 		stop,
 	};
 });

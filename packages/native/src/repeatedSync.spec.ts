@@ -9,18 +9,17 @@ const HOST = "http://localhost:3000";
 const PAGE = { hostname: "app.notes.example.com", logs: "none" };
 
 phoneProjects.it(
-	"a second sync writes no file, brings back what somebody edited or deleted, links the app's own plugin again after a change, and git sees none of it",
+	"a second sync changes no file, brings back what somebody edited or deleted, links the app's own plugin again after a change, and git sees none of it",
 	[partWithPlugin("updates"), ownPlugin(), holds(".gitignore", Buffer.from("\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret", "latin1")), synced()],
-	function* ({ android, differences, edits, generatedFilesGitSees, gitignore, ios, losesExecution, removes, runs, syncs, writtenAt }) {
-		const before = yield* writtenAt();
+	function* ({ android, differences, edits, generatedFilesGitSees, gitignore, ios, losesExecution, removes, runs, syncs }) {
 		yield* outcomes([
 			["Android", () => android(), { pluginClasses: expect.arrayContaining(["com.example.scanner.ScannerPlugin"]) }],
 			["iOS", () => ios(), { plugins: expect.arrayContaining(["NotesScanner"]) }],
 			// What the application's own file held stays as it was to the byte.
 			[".gitignore", () => gitignore(), "\u00ef\u00bb\u00bf# caf\u00e9\r\n/secret\n/android/\n/ios/\n/dist-native/\n/capacitor.config.json\n"],
 			["generated files that git sees", () => generatedFilesGitSees(), []],
-			["second sync", () => syncs(), ["android/: current", "ios/: current"]],
-			["every file and when it was written", () => writtenAt(), before],
+			["second sync", () => syncs(), ["android/: written", "ios/: written"]],
+			["changed files", () => differences(), []],
 		]);
 
 		yield* edits("android/app/src/main/AndroidManifest.xml", "<manifest />");
@@ -34,7 +33,7 @@ phoneProjects.it(
 		]);
 
 		yield* edits(SCANNER, scannerClass("CodeScannerPlugin"));
-		yield* syncs();
+		yield* syncs("android");
 		expect((yield* android()).pluginClasses).toContain("com.example.scanner.CodeScannerPlugin");
 	},
 );

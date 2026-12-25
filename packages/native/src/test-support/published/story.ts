@@ -1,17 +1,16 @@
 import process from "node:process";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Redacted, Schema, Stream } from "effect";
+import { Effect, FileSystem, Path, Stream } from "effect";
 import { Zip } from "effect/encoding";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { withLive } from "@shivaedev/test/withLive.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
-import { archivePath, FEED_PATH, PageRelease } from "#feed/PageRelease.ts";
+import { archivePath, FEED_PATH, type PageRelease } from "#feed/PageRelease.ts";
 import { pageVersion } from "#feed/PageVersion.ts";
 import { verifyRelease } from "#feed/verifyRelease.ts";
 import { filesUnder } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
-import { signRelease } from "#server/feed/signRelease.ts";
 import { notes } from "#test/notes.ts";
 import { declarationOf, putStandInVite, putVite, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { nativeCheck } from "#test/published/nativeCheck.ts";
@@ -95,7 +94,7 @@ export const publishedUpdates = storyKit({
 	inspect: ({ folder, release }) => ({ folder, release }),
 	layer: NodeServices.layer,
 	name: "published updates of the notes app",
-	stages: ["declared", "built"],
+	stages: ["declared"],
 	verbs: (engine, story) => ({
 		archive: Effect.fn("NativeStory.archive")(function* () {
 			story.tell("a phone downloads the archive that the release names");
@@ -125,10 +124,6 @@ export const publishedUpdates = storyKit({
 			});
 		},
 		builtSiteFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist"))),
-		changesPage: (text: string) => {
-			story.tell("the app's author changes the page");
-			return writeFiles(rootOf(engine), { "src/main.ts": `document.documentElement.title = ${JSON.stringify(text)};\n` });
-		},
 		embeddedPage: Effect.fn("NativeStory.embeddedPage")(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const { plugins }: { readonly plugins: { readonly CapacitorUpdater: { readonly version: string } } } = JSON.parse(
@@ -162,19 +157,6 @@ export const publishedUpdates = storyKit({
 			engine.counted = counted;
 			engine.host = url;
 			return errors;
-		}),
-		lastReleaseMovesAhead: Effect.fn("NativeStory.lastReleaseMovesAhead")(function* (seconds: number) {
-			story.tell(`the last release says it was built ${seconds} seconds after this computer's time`);
-			const fs = yield* FileSystem.FileSystem;
-			const file = `${rootOf(engine)}/dist-updates/release.json`;
-			const { release }: { readonly release: string } = JSON.parse(yield* fs.readFileString(file));
-			const claims = yield* Schema.decodeUnknownEffect(PageRelease)(JSON.parse(Buffer.from(release.split(".")[1] ?? "", "base64url").toString()));
-			const app = engine.app;
-			const publicKey = app.parts?.updates?.publicKey ?? "";
-			const iat = claims.iat + seconds;
-			const token = yield* withLive(signRelease(app, publicKey, { ...claims, iat }, Redacted.make(engine.key ?? "")));
-			yield* fs.writeFileString(file, JSON.stringify({ release: token }));
-			return iat;
 		}),
 		makesKeys: (file: string) => {
 			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);

@@ -15,6 +15,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
 import type { PushMessage } from "#server/definePush.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
+import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
@@ -82,7 +83,7 @@ export const push = storyKit({
 	layer: postgres,
 	name: "sealed push over PostgreSQL, APNs and FCM",
 	runIf: testDatabase,
-	stages: ["transport", "phones"],
+	stages: ["transport"],
 	verbs: (engine, story) => {
 		function transport(environment: PushEngine["environment"]) {
 			return engine.transport === "phones"
@@ -147,7 +148,10 @@ export const push = storyKit({
 					return owned.map(({ owner, table }) => `${table}.${owner.column}${owner.device ? " of a device" : ""}`);
 				}).pipe(
 					Effect.provide(
-						Layer.mergeAll(PushDevices.layer, PushAnswers.layer).pipe(Layer.provide(pushCrypto), Layer.provideMerge(collectRepositoryModels)),
+						Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushAnswers.layer).pipe(
+							Layer.provide(pushCrypto),
+							Layer.provideMerge(collectRepositoryModels),
+						),
 					),
 					Effect.provideContext(engine.sql),
 				),
@@ -159,7 +163,7 @@ export const push = storyKit({
 				),
 			send: (owner: string, message: PushMessage<{ readonly noteId: string }>) => {
 				story.tell(`the app sends ${owner} "${message.title}"`);
-				return Notes.send(owner, message).pipe(
+				return Notes.send(owner, "notes", message).pipe(
 					Effect.provideContext(engine.producer),
 					Effect.map(({ devices }) => ({ devices })),
 				);
@@ -181,10 +185,18 @@ export const push = storyKit({
 					const tokens = new Set((yield* (yield* PushDevices).ofOwner(owner)).map(({ token }) => token));
 					return yield* Effect.filter(engine.phoneNames, (phone) => Effect.map(engine.phones.registration(phone), ({ token }) => tokens.has(token)));
 				}).pipe(Effect.provideContext(engine.producer)),
+			tellsOfComment: (owner: string, comment: { readonly author: string; readonly noteId: string }) => {
+				story.tell(`the app tells ${owner} that ${comment.author} wrote on the note ${comment.noteId}`);
+				return Notes.send(owner, "comments", comment).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 			timePasses: (duration: Duration.Input) => {
 				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
 				return engine.worker === undefined ? TestClock.adjust(duration) : engine.testing.timePasses(duration);
+			},
+			turns: (owner: string, kind: "comments" | "notes", wanted: boolean) => {
+				story.tell(`${owner} turns ${kind} ${wanted ? "on" : "off"}`);
+				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, wanted)).pipe(Effect.provideContext(engine.producer));
 			},
 		};
 	},

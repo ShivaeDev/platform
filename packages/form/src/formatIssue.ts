@@ -1,0 +1,57 @@
+import { Predicate, type Schema, SchemaIssue } from "effect";
+
+const REQUIRED = "Required";
+const WRONG = "This does not look right";
+
+type Words = (limits: Readonly<Record<string, unknown>>, unit: string) => string;
+
+function shown(limit: unknown): string {
+	return typeof limit === "number" ? limit.toLocaleString("en-US") : String(limit);
+}
+
+const between: Words = ({ exclusiveMaximum, exclusiveMinimum, maximum, minimum }, unit) =>
+	exclusiveMaximum || exclusiveMinimum
+		? `Enter a number between ${shown(minimum)} and ${shown(maximum)}${unit}`
+		: `Enter ${shown(minimum)} to ${shown(maximum)}${unit}`;
+
+const WORDS: ReadonlyMap<string, Words> = new Map<string, Words>([
+	["isBetween", between],
+	[
+		"isBetweenLength",
+		({ maximum, minimum }) => `Enter ${minimum === maximum ? shown(minimum) : `${shown(minimum)} to ${shown(maximum)}`} characters`,
+	],
+	["isFinite", () => "Enter a number"],
+	["isGreaterThan", ({ exclusiveMinimum }, unit) => `Enter more than ${shown(exclusiveMinimum)}${unit}`],
+	["isGreaterThanOrEqualTo", ({ minimum }, unit) => `Enter at least ${shown(minimum)}${unit}`],
+	["isInt", () => "Enter a whole number"],
+	["isLessThan", ({ exclusiveMaximum }, unit) => `Enter less than ${shown(exclusiveMaximum)}${unit}`],
+	["isLessThanOrEqualTo", ({ maximum }, unit) => `Enter at most ${shown(maximum)}${unit}`],
+	["isMaxLength", ({ maxLength }) => `Enter at most ${shown(maxLength)} characters`],
+	["isMinLength", ({ minLength }) => (minLength === 1 ? REQUIRED : `Enter at least ${shown(minLength)} characters`)],
+	["isTrimmed", () => "Leave out the space at the start or end"],
+]);
+
+// Effect's own words are for developers, such as "Expected a value between 500 and 10000". A message of the schema's own wins.
+export const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({
+	checkHook: (issue) => {
+		const own = SchemaIssue.defaultCheckHook(issue);
+		if (own !== undefined || issue.issue._tag !== "InvalidValue") {
+			return own;
+		}
+		const { representation, unit } = issue.filter.annotations ?? {};
+		const words = WORDS.get(representation?.id.replace("effect/schema/", "") ?? "");
+		const limits = representation?.payload;
+		return words?.(Predicate.isObject(limits) ? limits : {}, typeof unit === "string" ? ` ${unit}` : "") ?? WRONG;
+	},
+	leafHook: (issue) => {
+		// The form's types keep a wrong value out, so what is left is a choice nobody made, or text that gave no valid Date.
+		if (issue._tag === "InvalidType") {
+			return messageOf(issue.ast.annotations) ?? (issue.ast._tag === "Declaration" ? WRONG : REQUIRED);
+		}
+		return issue._tag === "InvalidValue" ? (messageOf(issue.annotations) ?? WRONG) : SchemaIssue.defaultLeafHook(issue);
+	},
+});
+
+function messageOf(annotations: Schema.Annotations.Annotations | undefined): string | undefined {
+	return typeof annotations?.message === "string" ? annotations.message : undefined;
+}

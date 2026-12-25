@@ -25,10 +25,16 @@ export const pushTables = {
 			used_at timestamptz
 		)`;
 		yield* sql`create index if not exists push_answers_owner_expiry on push_answers (owner, expires_at)`;
+		yield* sql`create table if not exists push_choices (
+			owner text not null,
+			kind text not null,
+			wanted boolean not null,
+			primary key (owner, kind)
+		)`;
 	}).pipe((create) => Effect.flatMap(SqlClient.SqlClient, (sql) => sql.withTransaction(create))),
 	name: "push",
 	pending: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
-		return (yield* tableExists(sql`push_answers`)) ? undefined : "the table push_answers is missing";
+		return (yield* tableExists(sql`push_choices`)) ? undefined : "the table push_choices is missing";
 	}),
 };

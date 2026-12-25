@@ -3,6 +3,7 @@ import { Digest } from "effect/crypto";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { filesUnder } from "#files.ts";
 import type { Installed } from "#installed.ts";
+import packageInfo from "#package.json" with { type: "json" };
 import type { Platform } from "#projects/platform.ts";
 import { templateDigests } from "#projects/templateDigests.ts";
 import { SyncFailed } from "#SyncFailed.ts";
@@ -75,7 +76,7 @@ export const readTemplate = Effect.fn("Native.readTemplate")(function* (platform
 	const changes = yield* changesOf(platform, new Map(contents));
 	if (changes.length > 0) {
 		return yield* new SyncFailed({
-			message: `The ${platform} project template of Capacitor ${capacitor.version} has changed: ${changes.join(", ")}, so this version of @shivaedev/native cannot generate projects from it`,
+			message: `The ${platform} project template of Capacitor ${capacitor.version} has changed: ${changes.join(", ")}, so this version of @shivaedev/native cannot generate projects from it. It is made for Capacitor ${packageInfo.peerDependencies["@capacitor/cli"]}`,
 		});
 	}
 	return new Map<string, Uint8Array>(contents.filter(([file]) => file === edited || kept.includes(file)));

@@ -1,10 +1,12 @@
 import { Option, Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
-import { command } from "@shivaedev/contract/operation.ts";
+import { command, query } from "@shivaedev/contract/operation.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { phonesWire } from "#generated/Phones.ts";
+import { PushChoices, pushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
+import { PushNews } from "#server/PushNews.ts";
 import { PushRegistration } from "#wire.ts";
 
 const Register = command("register", {
@@ -26,4 +28,29 @@ const Forget = command("forget", {
 	},
 });
 
-export const Phones = defineModule({ middleware: AuthenticatedUser, name: "phones", operations: [Register, Forget], wire: phonesWire });
+const News = query("news", {
+	reads: (_payload, viewer) => Option.match(viewer, { onNone: () => [], onSome: ({ id }) => [pushChoices.bucket.owner(id)] }),
+	*run() {
+		const { id } = yield* Identity;
+		const chosen = yield* (yield* PushChoices).ofOwner(id);
+		return (yield* PushNews).map(({ detail, kind, label, startsOff }) => ({
+			chosen: chosen.has(kind),
+			detail: detail ?? null,
+			kind,
+			label,
+			wanted: chosen.get(kind) ?? !startsOff,
+		}));
+	},
+});
+
+const Choose = command("choose", {
+	payload: { kind: Schema.String, wanted: Schema.Boolean },
+	*run({ kind, wanted }) {
+		const { id } = yield* Identity;
+		if ((yield* PushNews).some((news) => news.kind === kind)) {
+			yield* (yield* PushChoices).choose(id, kind, wanted);
+		}
+	},
+});
+
+export const Phones = defineModule({ middleware: AuthenticatedUser, name: "phones", operations: [Register, Forget, News, Choose], wire: phonesWire });

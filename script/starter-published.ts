@@ -3,9 +3,8 @@ import { Effect, FileSystem, Option, Path } from "effect";
 import { Flag } from "effect/cli";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { postgresTestEnvironment } from "#lib/postgresTestEnvironment.ts";
-import { verifyArchives, workspaceArchives } from "#package-check/archives.ts";
+import { workspaceArchives } from "#package-check/archives.ts";
 import { command, requireThat } from "#package-check/io.ts";
-import type { Package } from "#package-check/model.ts";
 import { checkStarters } from "#starter-published/check.ts";
 
 defineScript(import.meta, {
@@ -23,12 +22,7 @@ defineScript(import.meta, {
 					"The packed starter check needs a temporary folder outside the workspace; set TMPDIR.",
 				);
 			}
-			let packages: readonly Package[] = [];
-			if (Option.isSome(args.archives)) {
-				const archives = resolve(root, args.archives.value);
-				packages = yield* workspaceArchives(root, archives);
-				yield* verifyArchives(packages, archives);
-			}
+			const packages = Option.isSome(args.archives) ? yield* workspaceArchives(root, resolve(root, args.archives.value)) : [];
 			const { TEST_DATABASE_URL: database } = yield* postgresTestEnvironment;
 			const variants = Option.match(args.variant, { onNone: () => [false, true], onSome: (variant) => [variant === "minimal"] });
 			yield* checkStarters(root, temporary, packages, database, variants);

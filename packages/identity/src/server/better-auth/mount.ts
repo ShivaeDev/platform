@@ -16,7 +16,6 @@ import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
 import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
-import { revokeUnadmitted } from "#server/better-auth/adapters/revokeUnadmitted.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
@@ -33,6 +32,7 @@ import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeleti
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
 import { providerKeys } from "#server/better-auth/providerKeys.ts";
+import { rememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
@@ -68,8 +68,8 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	}
 	const gate = mount.signIn === undefined ? undefined : signInGate(mount.signIn);
 	const runtime = yield* hookRuntime<R>();
-	const preferences =
-		mount.accountPreferences === true ? yield* accountPreferenceOptions(options).pipe(Effect.provide(accountPreferencesStore)) : options;
+	const remember = mount.accountPreferences === true ? yield* rememberVisitor.pipe(Effect.provide(accountPreferencesStore)) : undefined;
+	const preferences = remember === undefined ? options : yield* accountPreferenceOptions(options, remember);
 	const sql = yield* SqlClient.SqlClient;
 	const authTables = tables(declaration.options);
 	const reset = endAccessOnNewPassword(preferences, {
@@ -82,7 +82,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		storage: (): Promise<GrantStorage> => auth.$context,
 	});
 	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
-	const welcoming = effectHookOptions(announced, guestHooks(declaration, mount.prepareGuest), runtime);
+	const welcoming = effectHookOptions(announced, guestHooks(declaration, { prepare: mount.prepareGuest, remember }), runtime);
 	const hooked = effectHookOptions(welcoming, mount.databaseHooks, runtime);
 	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
 	const gated = signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context, runtime);
@@ -112,7 +112,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		const storage = yield* fromStorage(() => auth.$context);
 		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
 	});
-	const revoke = revokeUnadmitted(gate, () => auth.$context);
 	const sessions = {
 		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
 		accountDeletion: mountedAccountDeletion(declaration),
@@ -124,7 +123,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	return {
 		admitsUser,
 		auth,
-		revokeUnadmitted: revoke,
 		routes: Layer.merge(authRoutes, copyRoute(declaration, sql)),
 		sessions,
 	};

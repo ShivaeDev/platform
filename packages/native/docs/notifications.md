@@ -44,35 +44,54 @@ Hand `push` from `@shivaedev/native/client/parts/push.ts` to `startNative` [like
 
 ## Ask the person
 
-The app never asks by itself. Your screen does, when a notification makes sense to the person:
+The app never asks by itself. The two pieces below ask for you. For a screen of your own, `pushPermission` from `@shivaedev/native/client/pushPermission.ts` is an atom with this phone's status, and `useAction(askForPush)` lets the phone ask:
+
+| Status        | What it means                                                     |
+| ------------- | ----------------------------------------------------------------- |
+| `off`         | Nobody has asked the person yet                                   |
+| `on`          | The phone shows your notifications                                |
+| `denied`      | The person said no and can only change it in the phone's settings |
+| `unavailable` | The web, or an app without the part                               |
+
+## Let people choose
+
+`NotificationSection` draws a switch for each kind of news that [your host's `definePush`](https://github.com/ShivaeDev/platform/tree/main/packages/push#name-each-kind-of-news) names. Put it on the page with the account's settings, where it looks like `AccountSection`:
 
 ```tsx
-import { useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
-import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { NotificationSection } from "@shivaedev/native/client/NotificationSection.ts";
 
-export function Reminders() {
-	const permission = useAtomValue(pushPermission);
-	const ask = useAction(askForPush);
-	if (permission.status === "denied") {
-		return <p>Turn on notifications for Notes in your phone's settings.</p>;
-	}
-	if (permission.status !== "off") {
+export function Settings() {
+	return <NotificationSection />;
+}
+```
+
+Before the person allowed notifications it shows one row that asks them, and after a no it says to allow them in the phone's settings. On the web it shows nothing. It needs `phonesModule`, which the next part adds.
+
+To ask beside the thing itself, such as below the first note, draw your own question with `useNotificationOffer` and the key of the kind:
+
+```tsx
+import { useNotificationOffer } from "@shivaedev/native/client/useNotificationOffer.ts";
+
+export function ReminderOffer() {
+	const offer = useNotificationOffer("reminders");
+	if (offer === undefined) {
 		return null;
 	}
 	return (
-		<>
-			<button onClick={() => ask.dispatch()} type="button">
-				Remind me
+		<section aria-label="Notifications">
+			<p>Want a reminder when a plant needs water?</p>
+			<button disabled={offer.pending} onClick={offer.accept} type="button">
+				Yes
 			</button>
-			<p role="status">{Option.isSome(ask.cause) ? "That did not work. Try again later." : ""}</p>
-		</>
+			<button disabled={offer.pending} onClick={offer.decline} type="button">
+				No thanks
+			</button>
+		</section>
 	);
 }
 ```
 
-The status is `unavailable` on the web and in an app without the part.
+`accept` lets the phone ask and turns the kind on. A person who declined is never offered this kind again and keeps the switch.
 
 ## Tell your host which phone it is
 
