@@ -7,7 +7,9 @@ import { Phones } from "#Phones.ts";
 import { deliver } from "#server/deliver.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
+import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
+import { PushNews } from "#server/PushNews.ts";
 import { type Placeholder, payloadBytes } from "#server/payloads.ts";
 import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
@@ -20,8 +22,9 @@ import { type AnswerReply, PAYLOAD_LIMIT, type SealedMessage } from "#wire.ts";
 
 type AnswerSchema = Schema.ConstraintCodec<unknown, unknown, never, never>;
 
-export interface PushOptions<TAnswer extends AnswerSchema> {
+export interface PushOptions<TAnswer extends AnswerSchema, TNews> {
 	readonly answers?: { readonly schema: TAnswer };
+	readonly news: { readonly [TKind in keyof TNews]: NewsKind<TNews[TKind], TAnswer["Type"]> };
 	readonly placeholder: Placeholder;
 }
 
@@ -32,6 +35,14 @@ export interface PushMessage<TData> {
 	readonly lifetime?: Duration.Input;
 	readonly route?: `/${string}`;
 	readonly title: string;
+}
+
+export interface NewsKind<TAbout, TData> {
+	readonly detail?: string;
+	readonly label: string;
+	readonly message: (about: TAbout) => PushMessage<TData>;
+	// The person hears nothing of this kind until they turn it on.
+	readonly startsOff?: true;
 }
 
 const ANSWER_TOKEN_BYTES = 32;
@@ -47,13 +58,17 @@ function sealedMessageOf<TData>(id: string, message: PushMessage<TData>, answerT
 	};
 }
 
-export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(options: PushOptions<TAnswer>) {
-	const { placeholder } = options;
+export function definePush<TNews extends Readonly<Record<string, unknown>>, TAnswer extends AnswerSchema = typeof Schema.Never>(
+	options: PushOptions<TAnswer, TNews>,
+) {
+	const { news, placeholder } = options;
 	const answerSchema = options.answers?.schema;
 	const answerJson = answerSchema === undefined ? undefined : Schema.fromJsonString(answerSchema);
 	const worker = pushDeliveries.handle((delivery) => deliver(placeholder, delivery));
 
-	const send = Effect.fn("Push.send")(function* (owner: string, message: PushMessage<TAnswer["Type"]>) {
+	const send = Effect.fn("Push.send")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
+		const { message: messageOf, startsOff = false } = news[kind];
+		const message = messageOf(about);
 		const random = yield* SecureRandom.SecureRandom;
 		const id = yield* random.uuidV4();
 		const answerToken = message.actions === undefined ? undefined : Base64Url.encode(yield* random.randomBytes(ANSWER_TOKEN_BYTES));
@@ -71,7 +86,8 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 			);
 		}
 		const plaintext = plaintextOf({ body, title });
-		const devices = yield* (yield* PushDevices).ofOwner(owner);
+		const wanted = (yield* (yield* PushChoices).ofOwner(owner)).get(kind) ?? !startsOff;
+		const devices = wanted ? yield* (yield* PushDevices).ofOwner(owner) : [];
 		const answers = yield* PushAnswers;
 		const jobs = yield* PushJobs;
 		const now = yield* DateTime.now;
@@ -105,7 +121,18 @@ export function definePush<TAnswer extends AnswerSchema = typeof Schema.Never>(o
 		return pushAnswerRoute(answerJson, handle);
 	}
 
-	const storage = Layer.mergeAll(PushDevices.layer, PushAnswers.layer.pipe(Layer.provide(pushCrypto)));
+	const listed = Object.entries<NewsKind<never, TAnswer["Type"]>>(news).map(([kind, { detail, label, startsOff = false }]) => ({
+		detail,
+		kind,
+		label,
+		startsOff,
+	}));
+	const storage = Layer.mergeAll(
+		PushDevices.layer,
+		PushChoices.layer,
+		Layer.succeed(PushNews, listed),
+		PushAnswers.layer.pipe(Layer.provide(pushCrypto)),
+	);
 	return {
 		answerRoute,
 		registration: {

@@ -135,6 +135,7 @@ export const nativeShell = storyKit({
 			loginLeavesPhone: () => Effect.sync(() => phoneOf(shell).loginLeavesPhone()),
 			notes: () => Effect.sync(() => [...document.querySelectorAll("li")].map((note) => note.textContent)),
 			notifiedPhones: (name: string) => hostOf(shell).notifiedPhones(name),
+			offered: () => Effect.sync(() => document.querySelector("aside") !== null),
 			otherDeviceAdds: Effect.fnUntraced(function* (title: string) {
 				story.tell(`another device adds the note ${title}`);
 				yield* hostOf(shell).writeNote(title);
@@ -158,6 +159,8 @@ export const nativeShell = storyKit({
 				);
 			},
 			path: () => Effect.sync(() => `${window.location.pathname}${window.location.search}${window.location.hash}`),
+			personAnswers: (answer: "allows" | "refuses") =>
+				phoneActs(`the person ${answer} notifications`, shell.push?.personAnswers(answer) ?? Effect.die(new Error("No phone is installed"))),
 			phoneTurns: (theme: "dark" | "light") => phoneActs(`the phone turns ${theme}`, phoneTheme(theme)),
 			reinstalls: () => {
 				story.tell("the person deletes the app, installs it again and opens it");
@@ -209,6 +212,12 @@ export const nativeShell = storyKit({
 			}),
 			slowAnswerArrives: () => phoneActs("the slow answer arrives", shell.slowAnswer ?? Effect.die(new Error("No answer is on its way"))),
 			spoilsLogin: () => phoneOf(shell).spoilsLogin(),
+			switches: () =>
+				Effect.sync(() =>
+					Object.fromEntries(
+						[...document.querySelectorAll("[role=switch]")].map((shown) => [shown.getAttribute("aria-label"), shown.getAttribute("aria-checked")]),
+					),
+				),
 			switchesTheme: (theme: "dark" | "light") =>
 				phoneActs(
 					`the page turns ${theme}`,
@@ -222,6 +231,7 @@ export const nativeShell = storyKit({
 						Effect.sync(() => void document.body.dispatchEvent(new Event("transitionend", { bubbles: true }))),
 					),
 				),
+			turns: (kind: string) => screen().click({ name: kind, role: "switch" }).pipe(Effect.andThen(settles)),
 			webStorage: () => Effect.sync(() => JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])),
 		};
 	},
@@ -277,13 +287,14 @@ export function installed(
 			if (account !== undefined) {
 				yield* host.register(account);
 			}
+			shell.push = fakePush({ permission: notifications });
 			shell.phone = yield* installedPhone({
 				app: DECLARED,
 				client: () => connectionActivity(notesClient),
 				host: host.url,
 				link,
 				login: login === undefined ? undefined : yield* host.credentialFor(login),
-				parts: [fakePush({ permission: notifications })],
+				parts: [shell.push],
 				start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
 				system,
 			});

@@ -56,7 +56,7 @@ export function Row({ busy = false, detail, label, onPress, value }: RowProps) {
 	);
 }
 
-function Beside({ children, className }: { readonly children: string | undefined; readonly className: string }) {
+export function Beside({ children, className }: { readonly children: string | undefined; readonly className: string }) {
 	if (children === undefined) {
 		return null;
 	}

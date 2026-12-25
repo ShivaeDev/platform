@@ -37,8 +37,13 @@ const updates = files(
 // How a page finds its open dialog and closes it, which uses the document alone.
 const dialogs = files("packages/contract/src/closeDialog.ts", "packages/contract/src/openDialog.ts");
 const pushWire = files("packages/push/src/wire.ts");
-// The one file for the application's list of client modules, which a page without Platform's React client leaves out.
-const phonesModule = files("packages/native/src/client/phonesModule.ts");
+// What talks to push over Platform's React client, which a page without that client leaves out.
+const pushScreens = files(
+	"packages/native/src/client/NotificationSection.ts",
+	"packages/native/src/client/news/NotificationPanel.tsx",
+	"packages/native/src/client/phonesModule.ts",
+	"packages/native/src/client/useNotificationOffer.ts",
+);
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
 const partPlugins = modules(
 	"@capacitor/haptics",
@@ -59,7 +64,7 @@ export default [
 		}),
 	fence("native-client-never-imports-the-projects")
 		.because("The phone's page ships what the client reaches, so it reaches no code that generates the projects and nothing of the host.")
-		.from(folders("packages/native/src/client").except(phonesModule))
+		.from(folders("packages/native/src/client").except(pushScreens))
 		.mayNotReach(
 			anything.except(
 				folders("packages/native/src/client"),
@@ -77,9 +82,9 @@ export default [
 			illegal: ["packages/native/src/client/startNative.ts", "packages/native/src/sync.ts"],
 			legal: ["packages/native/src/client/startNative.ts", "packages/contract/src/namedHost.ts"],
 		}),
-	fence("native-phones-module-never-imports-a-server")
-		.because("The phones module ships to browsers, so it reaches push only through its generated contract.")
-		.from(phonesModule)
+	fence("native-push-screens-never-import-a-server")
+		.because("The phones module and the screens for notifications ship to browsers, so they reach push only through its generated contract.")
+		.from(pushScreens)
 		.mayNotReach(folders("packages/push/src/server"), folders("packages/native/src").except(folders("packages/native/src/client"), declaration))
 		.demonstratedBy({
 			illegal: ["packages/native/src/client/phonesModule.ts", "packages/push/src/server/PushDevices.ts"],

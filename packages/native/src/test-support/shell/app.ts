@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { vi } from "vitest";
+import type { fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import type { InstalledPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import type { ShellApp } from "#test/shell/nativeApp.ts";
 import type { NotesServer } from "#test/shell/openHost.ts";
@@ -8,6 +9,7 @@ export interface Shell {
 	app: ShellApp;
 	host?: NotesServer;
 	phone?: InstalledPhone;
+	push?: ReturnType<typeof fakePush>;
 	silence?: Effect.Success<ReturnType<InstalledPhone["silences"]>>;
 	slowAnswer?: Effect.Effect<void>;
 }
