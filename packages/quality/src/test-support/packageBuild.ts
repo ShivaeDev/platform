@@ -6,7 +6,7 @@ import process from "node:process";
 import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
+import { services } from "#services.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface BuildEngine {
@@ -50,7 +50,7 @@ export const packageBuild = storyKit({
 		declarations: engine.built === undefined ? undefined : [...engine.built.declarations.keys()],
 		diagnostics: engine.built?.diagnostics,
 	}),
-	layer: sharedServices,
+	layer: services,
 	name: "Quality package build",
 	stages: ["package"],
 	verbs: (engine, story) => ({

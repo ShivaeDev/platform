@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { configureRegistered } from "#adapters/rule.ts";
 import type { Findings, Rule } from "#rule.ts";
+import { services } from "#services.ts";
 import { inputsOf } from "#test/inputs.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { locationOf } from "#testing/ruleStory.ts";
 
 interface ListedEngine {
@@ -23,7 +23,7 @@ function checked(engine: ListedEngine): Findings {
 export const listedCheckout = storyKit({
 	create: (): ListedEngine => ({ findings: undefined, paths: [] }),
 	inspect: ({ findings, paths }) => ({ findings, paths }),
-	layer: sharedServices,
+	layer: services,
 	name: "Quality case-sensitive checkout",
 	stages: ["checkout"],
 	verbs: (engine, story) => ({

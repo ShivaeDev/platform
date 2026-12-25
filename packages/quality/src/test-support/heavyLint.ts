@@ -6,8 +6,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import { exitCode } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
+import { services } from "#services.ts";
 import { capturing } from "#testing/adapters/cli.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface Run {
@@ -39,7 +39,7 @@ export const heavyLint = storyKit({
 		const root = realpathSync(defaultTree(config('{ sources: ["src"] }')));
 		return { lock: join(root, "heavy.lock"), root, runs: new Map<string, Run>() };
 	},
-	layer: sharedServices,
+	layer: services,
 	name: "Lint's heavy-process lock",
 	stages: ["repository"],
 	verbs: (engine, story) => {

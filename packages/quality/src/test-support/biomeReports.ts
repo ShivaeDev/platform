@@ -2,8 +2,8 @@ import { ConfigProvider, Console, Effect } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { program } from "#cli/program.ts";
+import { services } from "#services.ts";
 import { capturing } from "#testing/adapters/cli.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
 
 interface ReportEngine {
@@ -17,7 +17,7 @@ export const biomeReports = storyKit({
 		const engine: ReportEngine = { commands: [], root: defaultTree() };
 		return engine;
 	},
-	layer: sharedServices,
+	layer: services,
 	name: "Biome reports",
 	stages: [],
 	verbs: (engine, story) => ({

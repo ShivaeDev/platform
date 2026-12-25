@@ -6,10 +6,10 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadConfig } from "#config/load.ts";
 import { scan } from "#engine/session.ts";
 import type { Findings } from "#rule.ts";
+import { services } from "#services.ts";
 import { pluginOf } from "#test/namingFindings.ts";
 import { presetBelowError, recommendedRules } from "#test/recommendedRules.ts";
 import { scannerRuleList } from "#test/scannerRuleList.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 import { locationOf } from "#testing/ruleStory.ts";
 
@@ -44,7 +44,7 @@ export const biomeStory = storyKit({
 	create: () =>
 		Effect.acquireRelease(Effect.sync(temporaryRoot), (engine) => Effect.sync(() => rmSync(engine.root, { force: true, recursive: true }))),
 	inspect: ({ findings }) => ({ findings }),
-	layer: sharedServices,
+	layer: services,
 	name: "Biome",
 	stages: ["repository"],
 	verbs: (engine, story) => ({

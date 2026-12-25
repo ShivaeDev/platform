@@ -4,7 +4,7 @@ import { collectInventory } from "#inventory/collect.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { setManifestFiles } from "#manifestInventory.ts";
 import type { RuleInputs } from "#rule.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
+import { services } from "#services.ts";
 
 export const scanned = Effect.fn("QualityTesting.scanned")(function* (root: string) {
 	const inventory = yield* collectInventory(root, ["."]).pipe(Effect.orDie);
@@ -12,4 +12,4 @@ export const scanned = Effect.fn("QualityTesting.scanned")(function* (root: stri
 	const readText: RuleInputs["readText"] = (path) => readOptionalText(join(root, path)).pipe(Effect.provideService(FileSystem.FileSystem, fs));
 	setManifestFiles(readText, inventory.manifestFiles);
 	return { files: inventory.files, owned: inventory.owned, readText, root, sources: inventory.sources } satisfies RuleInputs;
-}, Effect.provide(sharedServices));
+}, Effect.provide(services));

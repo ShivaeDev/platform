@@ -2,9 +2,9 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { services } from "#services.ts";
 import { type CheckoutEngine, checkoutVerbs } from "#test/checkoutVerbs.ts";
 import { hookRepository } from "#test/hookRepository.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 
 function emptyCheckout(): CheckoutEngine {
 	return {
@@ -35,7 +35,7 @@ export const checkoutStory = storyKit({
 			}),
 		),
 	inspect: ({ answer, commit }) => ({ answer, commit }),
-	layer: sharedServices,
+	layer: services,
 	name: "Quality checkout",
 	stages: ["repository", "checkout", "hook"],
 	verbs: (engine, story) => checkoutVerbs(engine, story.tell),

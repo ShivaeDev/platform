@@ -2,8 +2,8 @@ import { Effect, FileSystem, Path } from "effect";
 import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Finding } from "#rule.ts";
+import { services } from "#services.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
-import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 import { type AnnotatedFiles, withMarks, withoutMarks } from "#testing/annotatedFiles.ts";
 import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
@@ -70,7 +70,7 @@ export function makeRuleStory() {
 				return engine;
 			}),
 		inspect: ({ findings }) => ({ findings }),
-		layer: sharedServices,
+		layer: services,
 		name: "Quality rule",
 		stages: ["repository"],
 		verbs: (engine, story) => ({
