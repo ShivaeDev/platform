@@ -3,7 +3,7 @@ import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { definePush } from "#server/definePush.ts";
+import { definePush, type PushMessage } from "#server/definePush.ts";
 import { pushTables } from "#server/pushTables.ts";
 
 export const PLACEHOLDER = { body: "Neue Erinnerung für später", title: "Notizen" };
@@ -13,6 +13,19 @@ export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");
 
 export const Notes = definePush({
 	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
+	news: {
+		comments: {
+			detail: "The first words are on your lock screen too.",
+			label: "Somebody writes on your note",
+			message: ({ author, noteId }: { readonly author: string; readonly noteId: string }) => ({
+				body: "Open it to read more.",
+				route: `/notes/${noteId}`,
+				title: `${author} wrote on your note`,
+			}),
+			startsOff: true,
+		},
+		notes: { label: "Reminders", message: (reminder: PushMessage<{ readonly noteId: string }>) => reminder },
+	},
 	placeholder: PLACEHOLDER,
 });
 

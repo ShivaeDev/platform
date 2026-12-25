@@ -27,6 +27,11 @@
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		},
+		"#*.tsx": {
+			"@shivaedev/source": "./src/*.tsx",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
 		"#package.json": "./package.json"
 	},
 	"exports": {
@@ -121,6 +126,7 @@
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
+		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/react": "workspace:*",
@@ -159,6 +165,9 @@
 			"optional": true
 		},
 		"@capgo/capacitor-updater": {
+			"optional": true
+		},
+		"@effect/atom-react": {
 			"optional": true
 		},
 		"@effect/platform-node": {

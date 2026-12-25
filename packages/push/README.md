@@ -9,23 +9,42 @@ import { definePush } from "@shivaedev/push/server/definePush.ts";
 export const Push = definePush({
 	placeholder: { title: "Notes", body: "You have a new reminder" },
 	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
+	news: {
+		reminders: {
+			label: "Reminders",
+			message: (note: { readonly id: string; readonly title: string }) => ({
+				title: "Water the plants",
+				body: `${note.title} needs water`,
+				route: `/notes/${note.id}`,
+				actions: { set: "usual", data: { noteId: note.id } },
+			}),
+		},
+	},
 });
 
-export const remind = Push.send("ada", {
-	title: "Water the plants",
-	body: "The fern needs water",
-	route: "/notes/fern",
-	actions: { set: "usual", data: { noteId: "fern" } },
-});
+export const remind = Push.send("ada", "reminders", { id: "fern", title: "The fern" });
 ```
 
-This reaches every phone on which Ada, a user id of yours, turned notifications on. The `placeholder` is what a phone shows when it cannot open a message.
+This reaches every phone on which Ada, a user id of yours, turned notifications on, unless she turned reminders off. The `placeholder` is what a phone shows when it cannot open a message.
 
 This package is the server's half. The phone's half, with the buttons and the question whether notifications are welcome, is the [`push` part of `@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme).
 
+## Name each kind of news
+
+`news` holds everything the app may tell its people, each kind once. A person gets one switch for each, in this order. **The key is what their choice is stored under**, so a renamed key forgets it.
+
+| Field       | What it is                                                                   |
+| ----------- | ---------------------------------------------------------------------------- |
+| `label`     | The words beside the switch                                                  |
+| `detail`    | Optional. A line below them, for what the label does not say                 |
+| `message`   | Turns what you send about into the message, with the screen that a tap opens |
+| `startsOff` | Optional. `true` when nobody gets this kind until they turn it on            |
+
+Platform stores the choices in the table `push_choices`. [`NotificationSection`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#let-people-choose) draws the switches.
+
 ## Send a message
 
-`Push.send(owner, message)` queues the message for each phone of that person. Inside a `transact` it belongs to your transaction, so a rollback sends nothing.
+`Push.send(owner, kind, about)` queues the kind's message for each phone of that person, and for none when they turned the kind off. Inside a `transact` it belongs to your transaction, so a rollback sends nothing. `message` returns a `title`, a `body` and these:
 
 | Field      | Leave it out when                                                        |
 | ---------- | ------------------------------------------------------------------------ |

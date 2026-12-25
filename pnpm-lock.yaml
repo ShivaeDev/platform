@@ -1956,6 +1956,9 @@ importers:
 
   packages/push:
     dependencies:
+      '@shivaedev/changes':
+        specifier: workspace:*
+        version: link:../changes
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
