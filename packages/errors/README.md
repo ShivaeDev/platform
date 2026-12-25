@@ -24,10 +24,10 @@ Install `@shivaedev/errors` beside `effect`. There is no root import: name the m
 
 ## Choose a failure
 
-| The caller                                  | Fail with                                                                                                                                             | What the person sees                                         |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| asked for something that cannot be done     | `NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge`, `UnsupportedMediaType` | your `message`, so write it for them                         |
-| did nothing wrong, the server cannot answer | `ServiceUnavailable`, `AuthUnavailable`, `InternalServerError`                                                                                        | the application's one text for an outage, not your `message` |
+| The caller                                  | Fail with                                                                                                                                             | What the person sees                                  |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| asked for something that cannot be done     | `NotFound`, `Unauthorized`, `Forbidden`, `BadRequest`, `Conflict`, `PreconditionFailed`, `TooManyRequests`, `PayloadTooLarge`, `UnsupportedMediaType` | your `message`, so write it for them                  |
+| did nothing wrong, the server cannot answer | `ServiceUnavailable`, `AuthUnavailable`, `InternalServerError`                                                                                        | your `message` too, so say what they can do meanwhile |
 
 `BadRequest` and `Conflict` take the `field` that is wrong.
 
@@ -45,7 +45,7 @@ export const Rename = Rpc.make("Rename", {
 });
 ```
 
-A failure that the operation does not declare never reaches the browser. The web server answers it with `InternalServerError` and "Something went wrong. Try again.", and reports the real cause. A lost database connection, a deadlock or a timeout is answered with `ServiceUnavailable` and logged as a warning instead, when the operation declares `ServiceUnavailable`. [The server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) shows how to put both texts in your application's own words with `wording`.
+A failure that the operation does not declare never reaches the browser. The web server answers it with `InternalServerError` and "Something went wrong. Try again.", and reports the real cause. A lost database connection, a deadlock, a timeout or an [outside service](https://github.com/ShivaeDev/platform/tree/main/packages/http#failures) that is away is answered with `ServiceUnavailable` and logged as a warning instead, when the operation declares `ServiceUnavailable`. [The server guide](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) shows how to put both texts in your application's own words with `wording`. The text for an outage comes only when nobody wrote one: a `ServiceUnavailable` that you raise yourself keeps your `message`.
 
 A name that the database refuses because it exists is not turned into `Conflict` for you. Use [`mapSqlError`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#readme) in the operation.
 

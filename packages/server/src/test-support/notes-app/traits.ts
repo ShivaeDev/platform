@@ -1,7 +1,9 @@
 import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
+import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { databaseOf } from "#test/app-host/state.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
+import { forecastModule } from "#test/notes-app/forecast.ts";
 import { PUBLIC_URL } from "#test/notes-app/host.ts";
 import { coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
@@ -43,6 +45,13 @@ export const ruleForgotten = notesApp.trait("configured", "the app registers its
 	app.modules.coaching = coachingWithoutRule;
 	app.first.expectBootFailure = true;
 });
+
+export function forecastAnswers(status: number, body: unknown) {
+	return notesApp.trait("configured", `the outside weather service answers ${status}`, function* ({ modules }) {
+		const { url } = yield* fakeHttpService({ routes: { today: { path: "/today", reply: () => ({ body, status }) } } });
+		modules.forecast = forecastModule(url);
+	});
+}
 
 export const publishedServedByHand = notesApp.trait(
 	"configured",

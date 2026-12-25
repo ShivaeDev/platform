@@ -15,22 +15,39 @@ function describe(answered: { readonly bodyExcerpt?: string; readonly method: st
 	return answered.bodyExcerpt === undefined ? call : `${call}: ${answered.bodyExcerpt}`;
 }
 
+// The host answers a retryable failure as an outage and any other as an unexpected error, so what the API said stays on the server.
+export function isOutageStatus(status: number): boolean {
+	return status === 429 || status >= 500;
+}
+
 export class RemoteUnauthorized extends Schema.TaggedError<RemoteUnauthorized>()("RemoteUnauthorized", answer) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}
 }
 export class RemoteForbidden extends Schema.TaggedError<RemoteForbidden>()("RemoteForbidden", answer) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}
 }
 export class RemoteNotFound extends Schema.TaggedError<RemoteNotFound>()("RemoteNotFound", answer) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}
 }
 export class RemoteGone extends Schema.TaggedError<RemoteGone>()("RemoteGone", answer) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}
@@ -39,11 +56,17 @@ export class RemoteRateLimited extends Schema.TaggedError<RemoteRateLimited>()("
 	...answer,
 	retryAfter: Schema.optionalKey(Schema.DateTimeUtc),
 }) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}
 }
 export class RemoteHttpError extends Schema.TaggedError<RemoteHttpError>()("RemoteHttpError", answer) {
+	get isRetryable(): boolean {
+		return isOutageStatus(this.status);
+	}
 	override get message(): string {
 		return describe(this);
 	}

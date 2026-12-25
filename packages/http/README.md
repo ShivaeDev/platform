@@ -81,6 +81,11 @@ Every failure is an `ApiClientError` with the `source` and a `reason`:
 | `decode`         | The answer does not fit `schema`.                                                                                                                                            |
 | `circuit-open`   | The circuit breaker let nothing through.                                                                                                                                     |
 
+An operation of `@shivaedev/contract` lets it fail. For `timeout`, `transport`, `circuit-open` and the statuses 429 and 5xx the person reads your app's text for an outage, and a query asks again by itself. Any other failure is an unexpected error, which your [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) lists. Nothing that the API answered reaches the browser. Catch `ApiClientError` only in two cases:
+
+- Your app does something else then, such as showing an older value.
+- The person can do something else meanwhile. Fail with a [`ServiceUnavailable`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#choose-a-failure) in your words, such as "The forecast is away. Plan your trip without it and add it later."
+
 To act on the explanation, such as a revoked grant, give the client an `errorSchema`. `errorBody` then has the decoded explanation, or is missing when it does not fit:
 
 ```ts
@@ -134,7 +139,7 @@ A timeout, a lost connection and the statuses 408, 500, 502, 503 and 504 count a
 
 When an API needs its own request stack, such as GitHub's or Discord's, use the parts on native responses:
 
-- **`filterStatus(client, options?)`** from `filterStatus.ts` lets 2xx through and turns every other status into an error of `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 with `Retry-After`) or `RemoteHttpError`. The message reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`. `checkStatus(response, options?)` does the same for one response, and `isRemoteStatusError(error)` recognizes them all.
+- **`filterStatus(client, options?)`** from `filterStatus.ts` lets 2xx through and turns every other status into an error of `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 with `Retry-After`) or `RemoteHttpError`. The message reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`. `checkStatus(response, options?)` does the same for one response, and `isRemoteStatusError(error)` recognizes them all. An operation lets them fail [as an `ApiClientError`](#failures).
 - **Their options** are `errorSchema`, `excerptBytes` for an API that explains itself at length, and `url`, a label for the failure when the address itself holds a token.
 - **`readBoundedJson(response, limit, schema)`**, `readBoundedText` and `readBoundedBody` from `body.ts` read an answer up to a limit and fail with `ResponseBodyTooLarge` beyond it. An answer without a body reads as empty.
 - **`parseRetryAfter(header, now)`** gives the instant that a `Retry-After` header names, or `undefined`.

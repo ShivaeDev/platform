@@ -5,7 +5,7 @@ import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
-import { isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
+import { isOutageStatus, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { logRequest } from "#logRequest.ts";
@@ -18,7 +18,17 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 	retryAfter: Schema.optionalKey(Schema.DateTimeUtc),
 	source: Schema.String,
 	status: Schema.optionalKey(Schema.Number),
-}) {}
+}) {
+	get isRetryable(): boolean {
+		const { reason, status = 0 } = this;
+		return ["timeout", "transport", "circuit-open"].includes(reason) || isOutageStatus(status);
+	}
+	override get message(): string {
+		const { bodyExcerpt, reason, source, status } = this;
+		const failed = `${source} failed with ${status === undefined ? reason : `HTTP ${status}`}`;
+		return bodyExcerpt === undefined ? failed : `${failed}: ${bodyExcerpt}`;
+	}
+}
 
 export type ApiClientFailure<TError> = ApiClientError & { readonly errorBody?: TError };
 

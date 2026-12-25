@@ -8,6 +8,7 @@ import { cleanUp, close, start } from "#test/app-host/lifecycle.ts";
 import { emptyHost, type HostState } from "#test/app-host/state.ts";
 import { traceVerbs } from "#test/app-host/traceVerbs.ts";
 import { doorVerbs } from "#test/notes-app/doorVerbs.ts";
+import { forecastModule } from "#test/notes-app/forecast.ts";
 import {
 	hostWithoutCalls,
 	hostWithoutDatabase,
@@ -49,6 +50,9 @@ export interface NotesApp {
 	without: "nothing" | "sessions" | "a database" | "calls";
 }
 
+// Nothing listens on this port, so the forecast is away until a story gives the app one.
+const NOWHERE = "http://127.0.0.1:1";
+
 // PostgreSQL announces at most 8,000 bytes at once, so a theme with this name is saved but cannot be announced.
 const LONG_THEME = "dark ".repeat(1600);
 
@@ -80,7 +84,7 @@ export const notesApp = storyKit({
 			first: { ...(yield* emptyHost), database, env: settingsFor(database) },
 			ledger: [],
 			members: { devices: new Map(), lookups: [], roles: new Map() },
-			modules: { coaching: coachingModule, published: publishedModule, statistics: statisticsModule },
+			modules: { coaching: coachingModule, forecast: forecastModule(NOWHERE), published: publishedModule, statistics: statisticsModule },
 			onSecondHost: new Set(),
 			pages: new Map(),
 			second: { ...(yield* emptyHost), database, env: settingsFor(database) },
