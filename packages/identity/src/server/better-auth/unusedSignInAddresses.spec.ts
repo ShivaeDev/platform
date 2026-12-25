@@ -3,18 +3,7 @@ import { expect } from "vitest";
 import { betterAuthOauthProvider } from "#server/better-auth/adapters/oauthProvider.ts";
 import { declares, servedAddresses } from "#test/better-auth/servedAddresses.ts";
 
-const EVERY_APP = [
-	"/error",
-	"/get-session",
-	"/list-sessions",
-	"/offered-sign-ins",
-	"/revoke-other-sessions",
-	"/revoke-session",
-	"/revoke-sessions",
-	"/sign-out",
-	"/update-session",
-	"/update-user",
-];
+const EVERY_APP = ["/error", "/get-session", "/offered-sign-ins", "/sign-out", "/update-user"];
 const PASSWORDS = [
 	"/change-email",
 	"/change-password",

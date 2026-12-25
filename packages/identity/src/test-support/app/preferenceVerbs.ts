@@ -17,13 +17,6 @@ export function preferenceVerbs(host: Host, { headersOf, words }: Callers, tell:
 		},
 		preferencesOf: (caller: Caller) =>
 			answered(Effect.flatMap(client(host, headersOf(caller)), (rpc) => rpc("identity.accountPreferences.get", undefined))),
-		// What a page reports of its browser, which must never replace what the person chose.
-		reportsBrowser: (caller: Caller, values: Values) => {
-			tell(`the page of ${words(caller)} reports the browser's ${JSON.stringify(values)}`);
-			return answered(
-				Effect.flatMap(client(host, headersOf(caller)), (rpc) => Effect.as(rpc("identity.accountPreferences.capture", values), "taken")),
-			);
-		},
 		savesPreferences: (caller: Caller, values: Values) => {
 			tell(`${words(caller)} saves ${JSON.stringify(values)}`);
 			return answered(Effect.flatMap(client(host, headersOf(caller)), (rpc) => Effect.as(rpc("identity.accountPreferences.set", values), "saved")));
