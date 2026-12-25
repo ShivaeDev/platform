@@ -6,8 +6,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { answers, projectFiles } from "#test/vitestReports.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { packageRoot, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface TestRun {
 	readonly output: string;

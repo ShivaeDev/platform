@@ -3,8 +3,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { configureRegistered } from "#adapters/rule.ts";
 import type { Findings, Rule } from "#rule.ts";
 import { inputsOf } from "#test/inputs.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { locationOf } from "#testing/ruleStory.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface ListedEngine {
 	findings: Findings | undefined;

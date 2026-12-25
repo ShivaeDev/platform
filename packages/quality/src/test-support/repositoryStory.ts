@@ -9,8 +9,8 @@ import { linkBin } from "#test/hookRepository.ts";
 import { formatTree } from "#test/qualityTree.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;

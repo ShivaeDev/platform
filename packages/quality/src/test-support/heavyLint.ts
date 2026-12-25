@@ -7,8 +7,8 @@ import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts
 import { exitCode } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
 import { capturing } from "#testing/adapters/cli.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface Run {
 	biomeStarted: boolean;

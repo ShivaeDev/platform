@@ -10,8 +10,8 @@ import { ciApplication } from "#test/ciApplication.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { type Output, qualityArgs } from "#testing/adapters/cli.ts";
 import { isolatedEnvironment } from "#testing/adapters/git.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { config, defaultTree, removeSeededTrees } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 const PACKAGE_JSON = `{
 	"name": "app",

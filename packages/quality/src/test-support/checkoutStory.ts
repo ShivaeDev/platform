@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CheckoutEngine, checkoutVerbs } from "#test/checkoutVerbs.ts";
 import { hookRepository } from "#test/hookRepository.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 
 function emptyCheckout(): CheckoutEngine {
 	return {

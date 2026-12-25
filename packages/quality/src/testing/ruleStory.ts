@@ -3,10 +3,10 @@ import type { CommandResult } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Finding } from "#rule.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 import { type AnnotatedFiles, withMarks, withoutMarks } from "#testing/annotatedFiles.ts";
 import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 const writeAll = Effect.fn("RuleStory.writeAll")(function* (root: string, files: readonly SeedFile[]) {
 	const fs = yield* FileSystem.FileSystem;

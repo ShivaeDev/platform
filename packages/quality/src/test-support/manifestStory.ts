@@ -3,8 +3,8 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface ManifestEngine {
 	answer: CliAnswer | undefined;

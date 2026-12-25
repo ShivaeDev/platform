@@ -5,8 +5,8 @@ import { systemError } from "effect/PlatformError";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadConfig } from "#config/load.ts";
 import { scan } from "#engine/session.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { seedTree } from "#testing/adapters/tree.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 const RULES = new Set(["manifests/valid", "suppressions/biome-overrides"]);
 

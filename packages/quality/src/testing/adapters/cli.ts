@@ -6,7 +6,7 @@ import { type CommandResult, runCommand } from "@shivaedev/command/runCommand.ts
 import { exitCode, explained } from "#adapters/runMain.ts";
 import { program } from "#cli/program.ts";
 import { isolatedEnvironment, qualityGitEnvironment } from "#testing/adapters/git.ts";
-import { sharedContext } from "#testing/sharedServices.ts";
+import { sharedContext } from "#testing/adapters/sharedServices.ts";
 
 const SOURCE = import.meta.url.endsWith(".ts");
 const CLI = fileURLToPath(new URL(SOURCE ? "../../cli.ts" : "../../cli.js", import.meta.url));

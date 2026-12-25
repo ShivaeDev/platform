@@ -9,9 +9,9 @@ import type { Findings } from "#rule.ts";
 import { pluginOf } from "#test/namingFindings.ts";
 import { presetBelowError, recommendedRules } from "#test/recommendedRules.ts";
 import { scannerRuleList } from "#test/scannerRuleList.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 import { locationOf } from "#testing/ruleStory.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
 
 interface BiomeEngine {
 	findings: Findings | undefined;

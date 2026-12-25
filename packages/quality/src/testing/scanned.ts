@@ -4,7 +4,7 @@ import { collectInventory } from "#inventory/collect.ts";
 import { readOptionalText } from "#inventory/filesystem.ts";
 import { setManifestFiles } from "#manifestInventory.ts";
 import type { RuleInputs } from "#rule.ts";
-import { sharedServices } from "#testing/sharedServices.ts";
+import { sharedServices } from "#testing/adapters/sharedServices.ts";
 
 export const scanned = Effect.fn("QualityTesting.scanned")(function* (root: string) {
 	const inventory = yield* collectInventory(root, ["."]).pipe(Effect.orDie);
