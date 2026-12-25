@@ -63,10 +63,8 @@ database.it(
 				() => logged("app"),
 				[
 					{ level: "Info", message: "Worker ready to take jobs" },
-					...["first", "second"].map((queue) => ({
-						level: "Warn",
-						message: `pg-boss worker drain timed out for queue ${queue} after 65000ms; interrupting in-flight work`,
-					})),
+					{ level: "Warn", message: "pg-boss worker drain timed out for queue second after 65000ms; interrupting in-flight work" },
+					{ level: "Warn", message: "pg-boss worker drain timed out for queue first after 65000ms; interrupting in-flight work" },
 				],
 			],
 		]);
