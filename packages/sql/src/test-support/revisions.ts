@@ -25,7 +25,7 @@ const revisionEngine = Effect.fnUntraced(function* () {
 	const announced: string[] = [];
 	return {
 		announced,
-		pulls: yield* makeRepository(PullRequest, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "PullRequest", tableName: table }),
+		pulls: yield* makeRepository(PullRequest, { conflictColumns: ["id"], idColumn: "id", tableName: table }),
 		table,
 	};
 });

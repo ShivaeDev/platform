@@ -27,7 +27,7 @@ class Row extends Model.Class<Row>("FilteredRow")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { conflictColumns: ["id"], idColumn: "id", spanPrefix: "Row", tableName: "rows" } as const;
+	const options = { conflictColumns: ["id"], idColumn: "id", tableName: "rows" } as const;
 	const plain = yield* makeRepository(Row, options);
 	const count = plain.count({ where: { id: { in: [1, 2] }, kind: "x", value: { gt: 1, lte: 3 } } });
 	expectTypeOf<Effect.Success<typeof count>>().toEqualTypeOf<number>();
@@ -139,7 +139,7 @@ class Credential extends Model.Class<Credential>("FilteredCredential")({
 // A server-only value is matched only by equality or an in list of Redacted values; a range or pattern would order or
 // probe the stored secret.
 const serverOnlyFilters = Effect.gen(function* () {
-	const credentials = yield* makeRepository(Credential, { idColumn: "id", spanPrefix: "Credential", tableName: "credentials" });
+	const credentials = yield* makeRepository(Credential, { idColumn: "id", tableName: "credentials" });
 	const digest = Redacted.make("digest-a");
 	credentials.findMany({ where: { digest } });
 	credentials.count({ where: { digest } });

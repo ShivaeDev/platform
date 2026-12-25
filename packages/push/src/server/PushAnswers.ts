@@ -23,7 +23,7 @@ const initialize = Effect.gen(function* () {
 	function answerId(token: string) {
 		return digest.digestHex(Digest.sha256, new TextEncoder().encode(token));
 	}
-	const rows = yield* makeRepository(PushAnswer, { spanPrefix: "PushAnswers", tableName: "push_answers" });
+	const rows = yield* makeRepository(PushAnswer, { tableName: "push_answers" });
 	const create = Effect.fn("PushAnswers.create")(function* (token: string, answerOwner: string, data: string, expiresAt: DateTime.Utc) {
 		yield* rows.insertVoid({ data, expiresAt: new Date(expiresAt.epochMilliseconds), id: yield* answerId(token), owner: answerOwner, usedAt: null });
 	});

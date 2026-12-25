@@ -37,7 +37,7 @@ function datedEngine(column: string) {
 		const tableName = uniqueTable("client_names");
 		yield* ownTable(sql, tableName, sql`id integer primary key, ${sql.literal(`"${column}"`)} timestamptz not null`);
 		return {
-			rows: yield* makeRepository(DatedRow, { conflictColumns: ["id"], idColumn: "id", spanPrefix: "DatedRow", tableName }),
+			rows: yield* makeRepository(DatedRow, { conflictColumns: ["id"], idColumn: "id", tableName }),
 			sql,
 			tableName,
 		};
@@ -105,7 +105,7 @@ const countedEngine = Effect.fnUntraced(function* () {
 	const pg = yield* PgClient.PgClient;
 	const tableName = uniqueTable("client_json_names");
 	yield* ownTable(pg, tableName, pg`id integer primary key, item_counts jsonb not null`);
-	return { pg, rows: yield* makeRepository(CountedRow, { idColumn: "id", spanPrefix: "CountedRow", tableName }), tableName };
+	return { pg, rows: yield* makeRepository(CountedRow, { idColumn: "id", tableName }), tableName };
 });
 
 type CountedEngine = Effect.Success<ReturnType<typeof countedEngine>>;

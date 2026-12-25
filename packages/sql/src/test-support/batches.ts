@@ -18,7 +18,7 @@ const readingEngine = Effect.fnUntraced(function* () {
 		sql`id integer generated always as identity primary key, source text unique not null,
 			amount text not null check (amount::numeric >= 0), label text not null, note text default 'default note'`,
 	);
-	return yield* makeRepository(BatchReading, { conflictColumns: ["source"], idColumn: "id", spanPrefix: "BatchReading", tableName: table });
+	return yield* makeRepository(BatchReading, { conflictColumns: ["source"], idColumn: "id", tableName: table });
 });
 
 type Readings = Effect.Success<ReturnType<typeof readingEngine>>;
@@ -69,7 +69,7 @@ const wideEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const table = uniqueTable("batch_wide");
 	yield* ownTable(sql, table, sql`id integer primary key, ${sql.csv(WIDE_COLUMNS.map((column) => sql`${sql(column)} integer not null`))}`);
-	return yield* makeRepository(Wide, { idColumn: "id", spanPrefix: "BatchWide", tableName: table });
+	return yield* makeRepository(Wide, { idColumn: "id", tableName: table });
 });
 
 export function wideRow(id: number) {

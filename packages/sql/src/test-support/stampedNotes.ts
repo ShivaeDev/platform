@@ -24,7 +24,7 @@ const stampedEngine = Effect.fnUntraced(function* () {
 		table,
 		sql`id integer generated always as identity primary key, title text not null unique, body text not null default '', status text not null, "createdAt" timestamptz not null, "updatedAt" timestamptz not null`,
 	);
-	return { notes: yield* makeRepository(StampedNote, { conflictColumns: ["title"], idColumn: "id", spanPrefix: "StampedNote", tableName: table }) };
+	return { notes: yield* makeRepository(StampedNote, { conflictColumns: ["title"], idColumn: "id", tableName: table }) };
 });
 
 type StampedEngine = Effect.Success<ReturnType<typeof stampedEngine>>;

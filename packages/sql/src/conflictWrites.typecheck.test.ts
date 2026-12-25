@@ -21,7 +21,7 @@ class Reading extends Model.Class<Reading>("Reading")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { idColumn: ["source", "sequence"], spanPrefix: "Reading", tableName: "readings" } as const;
+	const options = { idColumn: ["source", "sequence"], tableName: "readings" } as const;
 	const readings = yield* makeRepository(Reading, { ...options, conflictColumns: ["source", "sequence"] });
 	const input = { amount: 52, origin: "import", sequence: 1, source: "meter" };
 	readings.findById({ sequence: 1, source: "meter" });

@@ -21,8 +21,8 @@ const invoiceEngine = Effect.fnUntraced(function* () {
 	yield* ownTable(sql, tables.labels, sql`id integer primary key, name text not null`);
 	return {
 		ids: new Map<string, number>(),
-		labels: yield* makeRepository(Label, { idColumn: "id", spanPrefix: "Label", tableName: tables.labels }),
-		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", spanPrefix: "InvoiceLine", tableName: tables.lines }),
+		labels: yield* makeRepository(Label, { idColumn: "id", tableName: tables.labels }),
+		lines: yield* makeRepository(InvoiceLine, { idColumn: "id", tableName: tables.lines }),
 		sql,
 		tables,
 	};

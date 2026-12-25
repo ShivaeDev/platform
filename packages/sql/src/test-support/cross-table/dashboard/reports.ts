@@ -9,5 +9,5 @@ export class Report extends Model.Class<Report>("DashboardReport")({
 }) {}
 
 export function makeReports(tableName: string) {
-	return makeRepository(Report, { idColumn: "id", spanPrefix: "Reports", tableName });
+	return makeRepository(Report, { idColumn: "id", tableName });
 }

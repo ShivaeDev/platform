@@ -9,5 +9,5 @@ export class PullRequest extends Model.Class<PullRequest>("DashboardPullRequest"
 }) {}
 
 export function makePullRequests(tableName: string) {
-	return makeRepository(PullRequest, { idColumn: "id", spanPrefix: "PullRequests", tableName });
+	return makeRepository(PullRequest, { idColumn: "id", tableName });
 }

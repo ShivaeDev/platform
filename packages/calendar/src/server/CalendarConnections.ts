@@ -17,7 +17,6 @@ const initialize = Effect.gen(function* () {
 	const rows = yield* makeRepository(CalendarConnection, {
 		conflictColumns: ["owner"],
 		idColumn: "owner",
-		spanPrefix: "CalendarConnections",
 		tableName: "calendar_connections",
 	});
 	const find = Effect.fn("CalendarConnections.find")(function* (connected: string) {

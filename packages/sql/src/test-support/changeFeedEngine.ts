@@ -38,7 +38,7 @@ export const changeFeedEngine = Effect.fnUntraced(function* () {
 		other: Context.get(yield* Layer.build(Layer.fresh(postgresLayer)), SqlClient.SqlClient),
 		payloads,
 		reactivity: yield* Reactivity.Reactivity,
-		rows: yield* makeRepository(FeedRow, { collection: keys, spanPrefix: "FeedRows" }),
+		rows: yield* makeRepository(FeedRow, { collection: keys }),
 		tableName,
 	};
 });

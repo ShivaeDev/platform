@@ -17,7 +17,7 @@ class EncodedPull extends Model.Class<EncodedPull>("EncodedPull")({
 	title: Model.Field({ insert: Schema.String, select: Title, update: Schema.String }),
 }) {}
 const program = Effect.gen(function* () {
-	const options = { conflictColumns: ["id"], idColumn: "id", spanPrefix: "Pull", tableName: "pulls" } as const;
+	const options = { conflictColumns: ["id"], idColumn: "id", tableName: "pulls" } as const;
 	const rows = yield* makeRepository(PullRequest, options);
 	const saved = rows.upsert(pull(12), syncOptions);
 	const many = rows.upsertMany([pull(12)], syncOptions);

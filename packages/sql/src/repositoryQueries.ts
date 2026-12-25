@@ -48,7 +48,6 @@ export function makeQueries<TModel extends Model.Any>(
 	options: {
 		readonly recordRead: RecordRead;
 		readonly tableName: string;
-		readonly spanPrefix: string;
 	},
 ): Effect.Effect<Queries<TModel>, never, SqlClient.SqlClient> {
 	return Effect.fnUntraced(function* () {
@@ -65,7 +64,7 @@ export function makeQueries<TModel extends Model.Any>(
 				const rows = yield* sql`select cast(count(*) as text) as count from ${sql(options.tableName)} where ${predicate}`;
 				const [result] = yield* Schema.decodeUnknownEffect(CountResult)(rows);
 				return result.count;
-			}).pipe(Effect.withSpan(`${options.spanPrefix}.count`));
+			}).pipe(Effect.withSpan(`${options.tableName}.count`));
 		}
 		function findMany<TKey extends Key<TModel> = Key<TModel>>(
 			query?: FindMany<TModel, TKey>,
@@ -87,7 +86,7 @@ export function makeQueries<TModel extends Model.Any>(
 					yield* sql`select ${sql.csv(keys.map((column) => sql`${sql(column)}`))} from ${sql(options.tableName)} where ${predicate} ${order} ${limit}`;
 				const fields = Object.fromEntries(keys.map((key) => [key, model.fields[key]]));
 				return yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(fields)))(rows);
-			}).pipe(Effect.withSpan(`${options.spanPrefix}.findMany`));
+			}).pipe(Effect.withSpan(`${options.tableName}.findMany`));
 		}
 		function latestPerGroup(query: LatestPerGroup<TModel>): ReturnType<Queries<TModel>["latestPerGroup"]>;
 		function latestPerGroup(query: LatestPerGroup<TModel>): Effect.Effect<unknown, SqlError | Schema.SchemaError, unknown> {
@@ -96,10 +95,10 @@ export function makeQueries<TModel extends Model.Any>(
 				const rowLimit = yield* decodeLimit(query.limit);
 				yield* options.recordRead(query.where);
 				return yield* readLatest(query, order, rowLimit);
-			}).pipe(Effect.withSpan(`${options.spanPrefix}.latestPerGroup`));
+			}).pipe(Effect.withSpan(`${options.tableName}.latestPerGroup`));
 		}
 		const findOne: Queries<TModel>["findOne"] = (query = {}) =>
-			findMany({ ...query, limit: 1 }).pipe(Effect.map(Array.head), Effect.withSpan(`${options.spanPrefix}.findOne`));
+			findMany({ ...query, limit: 1 }).pipe(Effect.map(Array.head), Effect.withSpan(`${options.tableName}.findOne`));
 		return { aggregate, count, findMany, findOne, latestPerGroup };
 	})();
 }

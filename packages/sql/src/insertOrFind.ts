@@ -27,9 +27,9 @@ export function makeInsertOrFind<R>(options: {
 	readonly findById: (id: unknown) => Effect.Effect<unknown, unknown, R>;
 	readonly idColumns: readonly string[];
 	readonly insertOrIgnore: (input: unknown) => Effect.Effect<Option.Option<unknown>, unknown, R>;
-	readonly spanPrefix: string;
+	readonly tableName: string;
 }) {
-	const { findById, idColumns, insertOrIgnore, spanPrefix } = options;
+	const { findById, idColumns, insertOrIgnore, tableName } = options;
 	function keyOf(input: Readonly<Record<string, unknown>>) {
 		return idColumns.length === 1 ? input[idColumns[0] ?? ""] : Object.fromEntries(idColumns.map((column) => [column, input[column]]));
 	}
@@ -37,5 +37,5 @@ export function makeInsertOrFind<R>(options: {
 		Effect.gen(function* () {
 			const inserted = yield* insertOrIgnore(input);
 			return Option.isSome(inserted) ? { inserted: true, row: inserted.value } : { inserted: false, row: yield* findById(keyOf(input)) };
-		}).pipe(Effect.withSpan(`${spanPrefix}.insertOrFind`));
+		}).pipe(Effect.withSpan(`${tableName}.insertOrFind`));
 }

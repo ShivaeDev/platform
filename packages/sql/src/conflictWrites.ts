@@ -57,7 +57,6 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 	options: {
 		readonly changes: RepositoryChanges;
 		readonly tableName: string;
-		readonly spanPrefix: string;
 		readonly conflictColumns: readonly string[];
 		readonly idColumns: readonly string[];
 	},

@@ -15,7 +15,7 @@ const RunId = Schema.String.pipe(
 class Run extends Model.Class<Run>("TupleRun")({ attempt: Schema.NumberFromString, id: Schema.Int, runId: RunId }) {}
 
 const program = Effect.gen(function* () {
-	const runs = yield* makeRepository(Run, { idColumn: "id", spanPrefix: "Run", tableName: "runs" });
+	const runs = yield* makeRepository(Run, { idColumn: "id", tableName: "runs" });
 	const where = { ...tupleIn(Run, ["runId", "attempt"], [["one", 1]], { "attempt": "text", "runId": "text" }), id: { in: [1, 2] } };
 	const found = runs.findMany({ select: ["id"], where });
 	expectTypeOf<Effect.Success<typeof found>>().toEqualTypeOf<Array<{ readonly id: number }>>();

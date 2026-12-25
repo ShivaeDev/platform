@@ -9,7 +9,7 @@ export const initializePots = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const { tableName, initialized } = yield* PotStorage;
 	yield* ownTable(sql, tableName, sql`id integer primary key, amount integer not null, pending integer not null`);
-	const rows = yield* makeRepository(Pot, { idColumn: "id", spanPrefix: "Pots", tableName });
+	const rows = yield* makeRepository(Pot, { idColumn: "id", tableName });
 	const load = Effect.fn("Pots.load")((id: number) => rows.findById(id));
 	const settle = Effect.fn("Pots.settle")(function* (id: number) {
 		const pot = yield* load(id);

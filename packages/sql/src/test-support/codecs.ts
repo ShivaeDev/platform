@@ -21,8 +21,8 @@ const codecEngine = Effect.fnUntraced(function* () {
 	);
 	yield* ownTable(sql, tables.samples, sql`id integer primary key, values int4[] not null`);
 	return {
-		payments: yield* makeRepository(Payment, { idColumn: "id", spanPrefix: "Payment", tableName: tables.payments }),
-		samples: yield* makeRepository(Sample, { idColumn: "id", spanPrefix: "Sample", tableName: tables.samples }),
+		payments: yield* makeRepository(Payment, { idColumn: "id", tableName: tables.payments }),
+		samples: yield* makeRepository(Sample, { idColumn: "id", tableName: tables.samples }),
 		sql,
 		tables,
 	};

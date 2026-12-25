@@ -14,16 +14,13 @@ export type RepositoryTable =
 // A model without an id field has no default ID column to fall back on, so it must name one.
 export type RepositoryKey<TModel extends Model.Any, TId> = {
 	readonly idColumn?: TId;
-	readonly spanPrefix?: string;
 } & ("id" extends IdColumn<TModel> ? unknown : { readonly idColumn: TId });
 
 export type RepositoryOptions<TModel extends Model.Any, TId> = RepositoryTable & RepositoryKey<TModel, TId>;
 
-export function resolveRepositoryOptions<TOptions extends RepositoryTable & { readonly idColumn?: unknown; readonly spanPrefix?: string }>(
-	options: TOptions,
-) {
+export function resolveRepositoryOptions<TOptions extends RepositoryTable & { readonly idColumn?: unknown }>(options: TOptions) {
 	const tableName = options.collection === undefined ? options.tableName : options.collection.name;
-	return { ...options, idColumn: options.idColumn ?? "id", spanPrefix: options.spanPrefix ?? tableName, tableName };
+	return { ...options, idColumn: options.idColumn ?? "id", tableName };
 }
 
 // A model and options that disagree are the application's bug, which no caller can act on, so building a repository dies with

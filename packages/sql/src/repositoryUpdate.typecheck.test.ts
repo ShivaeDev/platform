@@ -24,7 +24,7 @@ class Row extends Model.Class<Row>("Row")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { idColumn: "id", spanPrefix: "Row", tableName: "rows" } as const;
+	const options = { idColumn: "id", tableName: "rows" } as const;
 	const rows = yield* makeRepository(Row, options);
 	const row = yield* rows.findById(1);
 	rows.update(row);

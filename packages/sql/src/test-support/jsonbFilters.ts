@@ -26,7 +26,7 @@ const jsonbFilterEngine = Effect.fnUntraced(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	const tableName = uniqueTable("jsonb_filters");
 	yield* ownTable(sql, tableName, sql`id integer primary key, name text not null, details jsonb`);
-	const profiles = yield* makeRepository(Profile, { idColumn: "id", spanPrefix: "Profile", tableName });
+	const profiles = yield* makeRepository(Profile, { idColumn: "id", tableName });
 	return { profiles, sql, tableName };
 });
 

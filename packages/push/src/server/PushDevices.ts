@@ -20,7 +20,6 @@ const initialize = Effect.gen(function* () {
 	const rows = yield* makeRepository(PushDevice, {
 		conflictColumns: ["token"],
 		idColumn: "token",
-		spanPrefix: "PushDevices",
 		tableName: "push_devices",
 	});
 	// A token names one installed app, so registering it again, for this owner or another, replaces what was stored for it. A device key
