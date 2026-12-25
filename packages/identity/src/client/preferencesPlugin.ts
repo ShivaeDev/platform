@@ -16,6 +16,11 @@ export interface PreferencesPlugin {
 	readonly id: "identity-account-preferences";
 }
 
+export function preferenceHeaders() {
+	const { locale, timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+	return { [accountPreferenceHeaders.locale]: locale, [accountPreferenceHeaders.timezone]: timeZone };
+}
+
 export function preferencesPlugin(): PreferencesPlugin {
 	return {
 		fetchPlugins: [
@@ -26,9 +31,9 @@ export function preferencesPlugin(): PreferencesPlugin {
 						if (!("window" in globalThis)) {
 							return;
 						}
-						const { locale, timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-						context.headers.set(accountPreferenceHeaders.timezone, timeZone);
-						context.headers.set(accountPreferenceHeaders.locale, locale);
+						for (const [name, value] of Object.entries(preferenceHeaders())) {
+							context.headers.set(name, value);
+						}
 					},
 				},
 				id: "identity-account-preferences",

@@ -301,6 +301,10 @@ Write `data-theme="system"` on the `<html>` of your `index.html`, or `"light"` o
 
 Without the attribute there is no script. If your app sends a `script-src` content security policy, allow this one, because it is inline.
 
+## The first screen of somebody new
+
+An app that signs people in with [`makeAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) gets a second small script in the head of its built pages. When the browser does not remember a session, the script asks the server who is there and connects a signed-in person while the app's own scripts still load. The app then takes over the answer and the connection. An installed app has no such script. A `script-src` content security policy must allow this one too.
+
 ## When something is wrong
 
 | You see                                         | Why, and what to do                                                                                   |
