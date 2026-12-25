@@ -16,7 +16,6 @@ const Manifest = Schema.Struct({
 const ImageConfig = Schema.Struct({
 	config: Schema.Struct({ Cmd: Schema.optionalKey(Schema.Unknown), Entrypoint: Schema.optionalKey(Schema.Unknown) }),
 });
-const registry = { bodyLimit: 1024 * 1024, source: "ghcr" } as const;
 
 function registryFailure({ reason, status }: Pick<ApiClientError, "reason" | "status">) {
 	return status === undefined ? `Registry request failed: ${reason}` : `Registry request failed: HTTP ${status}`;
@@ -27,9 +26,7 @@ export const checkPostgresImage = Effect.fn("Railway.checkPostgresImage")(functi
 	function refuse(reason: string) {
 		return Effect.fail(new PostgresImageRefused({ image, reason }));
 	}
-	const tokens = yield* makeApiClient({ ...registry, schema: PullToken });
-	const manifests = yield* makeApiClient({ ...registry, schema: Manifest });
-	const configs = yield* makeApiClient({ ...registry, schema: ImageConfig });
+	const registry = yield* makeApiClient({ bodyLimit: 1024 * 1024, source: "ghcr" });
 	const base = `https://ghcr.io/v2/${repository}`;
 	function failed(error: Pick<ApiClientError, "reason" | "status">) {
 		return refuse(registryFailure(error));
@@ -41,16 +38,18 @@ export const checkPostgresImage = Effect.fn("Railway.checkPostgresImage")(functi
 			Effect.flatMap(Option.match({ onNone: () => failed({ reason: "status", status: 404 }), onSome: Effect.succeed })),
 		);
 	}
-	const { token } = yield* found(tokens.read(`https://ghcr.io/token?service=ghcr.io&scope=repository:${repository}:pull`));
+	const { token } = yield* found(registry.read(`https://ghcr.io/token?service=ghcr.io&scope=repository:${repository}:pull`, PullToken));
 	function authorized(url: string) {
 		return HttpClientRequest.get(url).pipe(HttpClientRequest.bearerToken(token), HttpClientRequest.accept(MANIFEST_TYPES));
 	}
-	const manifest = yield* found(manifests.read(authorized(`${base}/manifests/${tag}`)));
+	const manifest = yield* found(registry.read(authorized(`${base}/manifests/${tag}`), Manifest));
 	const linux = manifest.manifests?.filter(({ platform }) => platform?.os === "linux");
 	const entries =
 		linux === undefined
 			? [manifest]
-			: yield* Effect.forEach(linux, ({ digest }) => found(manifests.read(authorized(`${base}/manifests/${digest}`))), { concurrency: "unbounded" });
+			: yield* Effect.forEach(linux, ({ digest }) => found(registry.read(authorized(`${base}/manifests/${digest}`), Manifest)), {
+					concurrency: "unbounded",
+				});
 	if (entries.length === 0) {
 		return yield* refuse("No Linux image manifests found");
 	}
@@ -58,7 +57,7 @@ export const checkPostgresImage = Effect.fn("Railway.checkPostgresImage")(functi
 		if (entry.config === undefined) {
 			return yield* refuse("Image manifest has no config digest");
 		}
-		const { config } = yield* found(configs.read(authorized(`${base}/blobs/${entry.config.digest}`)));
+		const { config } = yield* found(registry.read(authorized(`${base}/blobs/${entry.config.digest}`), ImageConfig));
 		const entrypoint = JSON.stringify(config.Entrypoint);
 		const cmd = JSON.stringify(config.Cmd);
 		if (entrypoint !== JSON.stringify(postgresEntrypoint) || cmd !== JSON.stringify(postgresCmd)) {

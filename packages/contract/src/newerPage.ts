@@ -5,7 +5,8 @@ import * as AtomRef from "effect/reactivity/AtomRef";
 import { runningCommands } from "#runningCommands.ts";
 
 export interface NewerPage {
-	readonly by: "reload" | "restart" | "store" | "testFlight";
+	readonly by: "download" | "install" | "reload" | "restart" | "store" | "testFlight";
+	readonly hostIsAhead: boolean;
 	readonly take: Effect.Effect<void, unknown>;
 	readonly version: string;
 }

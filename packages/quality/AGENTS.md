@@ -2,8 +2,6 @@
 
 You are changing the package that lets a repository adopt a sensible quality policy without designing one. Choosing rules, debating warning levels and maintaining copied tool configs is work repositories should not have to repeat. Quality owns those choices and supplies one opinionated gate, shared tooling and guidance an agent can act on. A consuming repository adopts the whole policy; it describes its files and architecture, not which standards it wants to follow.
 
-Read the [README](./README.md) for use.
-
 ## Which way to lean
 
 1. **Own the policy here; keep adoption simple.** Quality decides which checks run and their sensible defaults. An enabled check requires a repair for uncovered findings. Do not introduce consumer warning levels, rule switches or competing opt-in policies. Internal rule and fix exceptions need a reason. Prefer a better shared default to another repository knob. Add a new input only when a check needs a fact about the repository, never because somebody prefers another rule or threshold.

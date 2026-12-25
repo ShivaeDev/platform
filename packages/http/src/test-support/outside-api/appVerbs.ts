@@ -1,9 +1,11 @@
 import { inspect } from "node:util";
-import { DateTime, type Duration, Effect, Fiber, Option } from "effect";
+import { DateTime, type Duration, Effect, Fiber, Option, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { ApiClientError } from "#apiClient.ts";
-import type { Engine } from "#test/outside-api/engine.ts";
+import { type Engine, Food } from "#test/outside-api/engine.ts";
+
+const Energy = Schema.Struct({ energy: Schema.Number });
 
 function printed(value: unknown) {
 	return inspect(value, { depth: Number.POSITIVE_INFINITY, getters: true, maxArrayLength: null, maxStringLength: null, showHidden: true });
@@ -29,8 +31,10 @@ export function appVerbs(
 			),
 		);
 	}
-	function read(source: string, request: HttpClientRequest.HttpClientRequest | string) {
-		return clientOf(source).pipe(Effect.flatMap((client) => settled(client.read(request).pipe(Effect.map(Option.getOrElse(() => "no such food"))))));
+	function read(source: string, request: HttpClientRequest.HttpClientRequest | string, schema: Schema.ConstraintDecoder<unknown> = Food) {
+		return clientOf(source).pipe(
+			Effect.flatMap((client) => settled(client.read(request, schema).pipe(Effect.map(Option.getOrElse(() => "no such food"))))),
+		);
 	}
 	function looksUp(food: string, source = "foods") {
 		story.tell(`the app looks up ${food} at ${source}`);
@@ -40,7 +44,7 @@ export function appVerbs(
 		changes: (path: string, fields: Readonly<Record<string, string>>) => {
 			story.tell(`the app changes ${path}`);
 			const request = HttpClientRequest.post(`${service.url}${path}`).pipe(HttpClientRequest.bodyUrlParams(fields));
-			return Effect.flatMap(clientOf("foods"), (client) => settled(client.write(request)));
+			return Effect.flatMap(clientOf("foods"), (client) => settled(client.write(request, Food)));
 		},
 		commands: (path: string) => {
 			story.tell(`the app sends the command ${path}`);
@@ -56,6 +60,10 @@ export function appVerbs(
 			}),
 		logLines: () => Effect.sync(() => logs.logs.map(({ annotations }) => annotations)),
 		looksUp,
+		looksUpEnergy: (food: string) => {
+			story.tell(`the app looks up only the energy of ${food}`);
+			return read("foods", `${service.url}/foods/${food}`, Energy);
+		},
 		looksUpFor: (time: Duration.Input, food: string, source = "foods") =>
 			Effect.gen(function* () {
 				const pending = yield* Effect.forkScoped(looksUp(food, source));

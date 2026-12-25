@@ -12,7 +12,7 @@ import { foodServer } from "#test/outside-api/foodServer.ts";
 
 export const BODY_LIMIT = 1000;
 
-const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
+export const Food = Schema.Struct({ energy: optionalField(Schema.Number), name: Schema.String });
 export const Refusal = Schema.Struct({ error: Schema.String });
 
 interface Settings {
@@ -29,7 +29,7 @@ export const createEngine = Effect.fnUntraced(function* () {
 	const tracing = yield* spanRecorder;
 	const recording = Layer.mergeAll(logs.layer, Layer.succeed(References.MinimumLogLevel, "All"), tracing.layer);
 	const settings: Settings = { ownKeys: new Map(), timeout: "5 seconds" };
-	const clients = new Map<string, ApiClient<typeof Food.Type, never, typeof Refusal.Type>>();
+	const clients = new Map<string, ApiClient<typeof Refusal.Type>>();
 	const failures: (ApiClientError | RemoteStatusError)[] = [];
 	const silences = new Map<string, FakeHttpHold>();
 	const clientOf = Effect.fnUntraced(function* (source: string) {
@@ -39,7 +39,7 @@ export const createEngine = Effect.fnUntraced(function* () {
 		}
 		const { breaker, cacheFor, ownKeys, timeout } = settings;
 		const ownKey = ownKeys.get(source);
-		const build = makeApiClient({ bodyLimit: BODY_LIMIT, cacheFor, errorSchema: Refusal, schema: Food, source, timeout }).pipe(
+		const build = makeApiClient({ bodyLimit: BODY_LIMIT, cacheFor, errorSchema: Refusal, source, timeout }).pipe(
 			Effect.provideService(HttpClient.HttpClient, ownKey === undefined ? http : reportRefusedKey(http, ownKey)),
 			Effect.provide(recording),
 		);

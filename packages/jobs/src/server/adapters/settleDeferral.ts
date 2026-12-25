@@ -59,7 +59,7 @@ export const settleDeferral = Effect.fnUntraced(function* (job: JobAttempt, at: 
 		try: () => settle(client.getDb(), schema, job, at, reason),
 	});
 	if (!settled.claimed || settled.deferred) {
-		// Native batch settlement must not match a sibling's new claim at the unchanged retry count.
+		// pg-boss completes the job once this handler returns, and must not match another worker's new claim at the unchanged retry count.
 		job.retryCount = Number.MAX_SAFE_INTEGER;
 	}
 	return settled;

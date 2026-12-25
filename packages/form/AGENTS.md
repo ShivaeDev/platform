@@ -1,6 +1,6 @@
 # @shivaedev/form
 
-You are changing the package that keeps a form's input values, decoded submission and server baseline together. Inputs hold strings and optional values; services need domain values; refreshes and saves arrive while someone is still typing. One Schema and one form session should be enough to handle that without a second validation model or lost edits. How to use it is in [README.md](./README.md).
+You are changing the package that keeps a form's input values, decoded submission and server baseline together. Inputs hold strings and optional values; services need domain values; refreshes and saves arrive while someone is still typing. One Schema and one form session should be enough to handle that without a second validation model or lost edits.
 
 ## Which way to lean
 

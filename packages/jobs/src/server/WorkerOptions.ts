@@ -1,4 +1,3 @@
 export interface WorkerOptions {
-	batchSize?: number;
-	localConcurrency?: number;
+	readonly localConcurrency?: number;
 }

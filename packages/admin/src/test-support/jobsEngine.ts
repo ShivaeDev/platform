@@ -91,7 +91,7 @@ export const jobsEngine = Effect.gen(function* () {
 		deliveries,
 		failsInOlderApp: Effect.fnUntraced(function* (data: object, output: object) {
 			const id = yield* olderAppSends(Sync.name, data);
-			yield* Effect.promise(async () => boss.client?.fail?.(Sync.name, id, output));
+			yield* Effect.promise(async () => boss.client?.fail(Sync.name, id, output));
 			return id;
 		}),
 		freshBrowser,

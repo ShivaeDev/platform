@@ -21,7 +21,6 @@ import { createRoot } from "react-dom/client";
 import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
 import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
-import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
 import { TabBar } from "@shivaedev/native/client/TabBar.ts";
 
 const TABS = [
@@ -40,10 +39,6 @@ export function showNotes(title) {
 	const save = document.createElement("button");
 	save.textContent = "Save note";
 	save.onclick = lightTap;
-	const update = document.createElement("button");
-	update.onclick = () => registry.set(updateFromStore, undefined);
-	registry.mount(updateFromStore);
-	registry.subscribe(storeUpdate, ({ status }) => { update.textContent = status; }, { immediate: true });
 	const page = document.createElement("button");
 	page.onclick = () => registry.set(takeNewerPage, undefined);
 	registry.mount(takeNewerPage);
@@ -54,7 +49,7 @@ export function showNotes(title) {
 	registry.subscribe(pushPermission, ({ status }) => { reminders.textContent = status; }, { immediate: true });
 	const tabs = document.createElement("div");
 	createRoot(tabs).render(createElement(Tabs));
-	document.body.append(title, save, update, page, reminders, tabs);
+	document.body.append(title, save, page, reminders, tabs);
 }
 `;
 

@@ -71,7 +71,7 @@ const Orders = defineQueue({
 	name: "orders",
 	queue: { retryBackoff: false, retryDelay: 3600, retryLimit: 1 },
 	schema: Numbered,
-	worker: { batchSize: 1, localConcurrency: 2 },
+	worker: { localConcurrency: 2 },
 });
 const orders: Readonly<Record<number, Attempt>> = { 3: { waitsFor: "warehouse" }, 4: "succeeds" };
 

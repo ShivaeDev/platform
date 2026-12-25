@@ -106,7 +106,7 @@ engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, p
 
 - `publishes()` puts a newer version into the store. The app learns of it when the person returns.
 - `personAccepts()` and `personDeclines()` answer Play's dialog, and fail the story when none is open.
-- `downloads(share)`, `finishesDownload()`, `failsDownload()` and `fillsStorage()` decide how the download goes. A full phone cannot install what it downloaded.
+- `finishesDownload()`, `failsDownload()` and `fillsStorage()` decide how the download goes. A full phone cannot install what it downloaded.
 - `goesOffline(offline)` cuts the store off. After `holdsNextAnswer()`, the next question waits for `answersLate()`, which tells what the store knew when it was asked.
 - `page()` is the store page that the app opened, and `runningVersion()` turns from `"old"` to `"new"` when the app restarts into the update.
 

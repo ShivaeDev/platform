@@ -16,7 +16,7 @@ export function pullRequestQueue(queue?: Omit<Queue, "name" | "deadLetter" | "po
 		name: "pull-request",
 		queue: { ...queue, policy: "singleton" },
 		schema: PullRequestJob,
-		worker: { batchSize: 1, localConcurrency: 3 },
+		worker: { localConcurrency: 3 },
 	});
 }
 
