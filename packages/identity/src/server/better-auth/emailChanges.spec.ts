@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
+import { newAddressesConfirmedFirst, sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
@@ -54,6 +54,19 @@ app.it(
 			["the address", () => storedEmails(), ["bob@example.test"]],
 			["bob confirms", () => opensLink("ConfirmNewAddress"), goesOn],
 			["the address", () => storedEmails(), ["bob-new@example.test"]],
+		]);
+	},
+);
+
+app.it(
+	"alice, who mistyped her address at sign-up, corrects it through the link sent to the right one, and that confirms it",
+	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
+	function* ({ clientChangesEmail, opensLink, sees }) {
+		yield* outcomes([
+			["alice asks", () => clientChangesEmail("alice"), "accepted"],
+			["before", () => sees({ cookie: "alice" }), { user: { email: "alice@example.test", emailVerified: false } }],
+			["the link", () => opensLink("ConfirmNewAddress"), { body: "", location: "/settings", status: 302 }],
+			["after", () => sees({ cookie: "alice" }), { user: { email: "alice-new@example.test", emailVerified: true } }],
 		]);
 	},
 );
