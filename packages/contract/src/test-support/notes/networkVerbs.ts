@@ -7,6 +7,10 @@ import type { NotesApp, Person } from "#test/notes/story.ts";
 
 export function networkVerbs(app: NotesApp, person: Person, page: Effect.Effect<Page, unknown, Scope.Scope>, tell: (line: string) => void) {
 	return {
+		acknowledgesNothing: () => {
+			tell(`the server never hears that ${person}'s page has received something`);
+			return Effect.map(page, ({ device }) => device.acknowledgesNothing());
+		},
 		comesBack: (way: WayBack) => {
 			tell(`${person} comes back: ${way}`);
 			return Effect.map(page, ({ device }) => device.comesBack(way));

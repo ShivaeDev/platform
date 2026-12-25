@@ -90,12 +90,12 @@ export interface ActionState<TInput, A, E> extends ResultState<A, E> {
 	readonly dispatch: (input: TInput) => void;
 }
 export function useAction<TInput, A, E>(atom: Atom.AtomResultFn<TInput, A, E>): ActionState<TInput, A, E>;
-export function useAction<TInput, A, E, R, TRuntimeError, TSilent extends boolean = false>(
+export function useAction<TInput = void, A = never, E = never, R = never, TRuntimeError = never, TSilent extends boolean = false>(
 	operation: BoundOperation<TInput, A, E, R, TRuntimeError>,
 	options: OperationActionOptions<TInput, A, E, R, TSilent>,
 ): ActionState<TInput, A, E | TRuntimeError>;
 // Declared last so that a call without options reports this overload's error, which names each rejection that needs `failures`.
-export function useAction<TInput, A, E, R, TRuntimeError>(
+export function useAction<TInput = void, A = never, E = never, R = never, TRuntimeError = never>(
 	operation: BoundOperation<TInput, A, E, R, TRuntimeError> & FailuresChecked<E>,
 ): ActionState<TInput, A, E | TRuntimeError>;
 export function useAction<TInput, A, E, R, TRuntimeError>(

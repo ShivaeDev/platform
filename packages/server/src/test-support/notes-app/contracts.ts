@@ -1,11 +1,9 @@
 import { Effect, Option, Schema } from "effect";
-import { hasPermission } from "@shivaedev/access/permission.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query, stream } from "@shivaedev/contract/operation.ts";
-import { permissionReadPolicy } from "@shivaedev/contract/permissionReadPolicy.ts";
 import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser, RequestTracing } from "@shivaedev/identity/middleware.ts";
+import { permissionReadPolicy } from "@shivaedev/identity/server/permissionReadPolicy.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
 import { OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
 import { lists, notes, settings } from "#test/notes-app/tables.ts";
@@ -37,9 +35,8 @@ export const Notes = contract("notes", {
 			success: Schema.String,
 		}),
 		query("all", {
-			readPolicy: permissionReadPolicy(ReadNotes.any, (needed) => Effect.map(SessionUser, (user) => hasPermission(user.permissions, needed))),
-			reads: () => [],
-			readsCollections: [notes],
+			readPolicy: permissionReadPolicy(ReadNotes.any),
+			reads: () => [notes.list],
 			success: Schema.String,
 		}),
 	],

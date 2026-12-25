@@ -2,7 +2,6 @@ import { Cause, Effect, Queue } from "effect";
 import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { LIVE_SYNC } from "#liveSyncRpc.ts";
-import type { signedIn } from "#readPolicy.ts";
 import { board } from "#test/notes/Board.ts";
 import { startWithoutPolicies } from "#test/notes/host.ts";
 import { sentence } from "#test/notes/page.ts";
@@ -24,18 +23,6 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 		changesByHand: (id: number, text: string) => {
 			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
 			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
-		},
-		// The host is already up, so its check at the start has passed.
-		changesPolicyOfBoard: (policy: typeof signedIn | undefined) => {
-			tell(`the running app ${policy === undefined ? "loses" : "changes"} the read policy of the notice board`);
-			return Effect.acquireRelease(
-				Effect.sync(() => {
-					const declared = board.readPolicy;
-					Reflect.set(board, "readPolicy", policy);
-					return declared;
-				}),
-				(declared) => Effect.sync(() => Reflect.set(board, "readPolicy", declared)),
-			);
 		},
 		hasReported: (word: string) =>
 			Effect.sync(() =>
@@ -91,6 +78,18 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			return SqlClient.SqlClient.use(
 				(sql) => sql`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and query ilike 'listen%'`,
 			).pipe(Effect.andThen(app.logs.untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" })));
+		},
+		// The host is already up, so its check at the start has passed.
+		losesPolicyOfBoard: () => {
+			tell("the running app loses the read policy of the notice board");
+			return Effect.acquireRelease(
+				Effect.sync(() => {
+					const declared = board.readPolicy;
+					Reflect.set(board, "readPolicy", undefined);
+					return declared;
+				}),
+				(declared) => Effect.sync(() => Reflect.set(board, "readPolicy", declared)),
+			);
 		},
 		operationSpans: () => Effect.map(app.spans.names(), (names) => names.filter((name) => /^(?:Notes|Trips|Cabin)\.[a-z]+$/u.test(name))),
 		readsListsAgain: () => {

@@ -20,7 +20,6 @@ const MISTAKES = {
 	moduleWithoutWire: "Property 'wire' is missing",
 	readsPayload: "Property 'slug' does not exist on type '{ readonly id: number; }'",
 	rejectionTag: "must have that _tag",
-	runCollectionsPolicy: "Property 'readPolicy' is missing",
 	runReturnsAny: 'operationProblem: RunReturnsAny<"parsesDraft", "decode the value with a schema, or give run\'s return a type">',
 	undeclaredRejection:
 		"Type 'Effect<never, Other, never>' is not assignable to type 'WrapperOr<Effect<Deferred<Note, InternalServerError | NoteMissing | QueryReadDenied | ServiceUnavailable> | Note, Denied | InternalServerError | MissingReadPolicy | NoteMissing | QueryReadDenied | ServiceUnavailable | WebSocketRequired, any>>'",

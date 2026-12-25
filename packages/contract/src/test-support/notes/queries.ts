@@ -2,7 +2,6 @@ import { Effect, Option, Schema } from "effect";
 import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
-import { permissionReadPolicy } from "#permissionReadPolicy.ts";
 import { caller } from "#test/notes/caller.ts";
 import { listsReachable, reading } from "#test/notes/Readings.ts";
 import { Roster } from "#test/notes/Roster.ts";
@@ -33,9 +32,8 @@ const Of = query("of", {
 });
 
 const All = query("all", {
-	readPolicy: permissionReadPolicy({ name: "notes.read" }, (_permission, viewer) => Roster.use((roster) => roster.isAdmin(viewer))),
-	reads: () => [],
-	readsCollections: [notes],
+	readPolicy: (_payload, viewer) => Roster.use((roster) => roster.isAdmin(viewer)),
+	reads: () => [notes.list],
 	*run() {
 		return yield* everyNote;
 	},

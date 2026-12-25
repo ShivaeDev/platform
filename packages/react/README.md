@@ -288,7 +288,7 @@ You write nothing for most failures. What she sees follows from what failed:
 | A command or save, with a shared rejection such as `Conflict`, `NotFound`, `Forbidden` | a notice with the error's message                        |
 | A command, because the connection is lost or the server is down                        | a notice in your app's own words, with Retry             |
 | A save of a form for the same reason, or either because a bug occurred                 | a notice in your app's own words                         |
-| The first read of a query                                                              | the message in place of the content, with Retry          |
+| The first read of a query                                                              | the message in its place, with Retry if that can help    |
 | A later read of a query                                                                | the old answer stays, and one notice says it, with Retry |
 | Anything, because she is no longer signed in                                           | the app checks her session and goes to sign-in           |
 | Anything unexpected, on a page [from before a deployment](#after-a-deployment)         | that the page is out of date, with Reload                |
