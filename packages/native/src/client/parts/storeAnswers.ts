@@ -1,26 +1,30 @@
 import { AppUpdateAvailability, type AppUpdateInfo, FlexibleUpdateInstallStatus, type FlexibleUpdateState } from "@capawesome/capacitor-app-update";
-import type { StoreUpdate } from "#client/storeUpdate.ts";
+
+export type StoreOffer = "downloading" | { readonly by: "download" | "install" | "store"; readonly version: string } | undefined;
+
+// Play installs only the one build that it has downloaded, so that offer needs no version of its own.
+export const DOWNLOADED = { by: "install", version: "downloaded" } as const;
 
 // A download outlives the page and the app that started it, so what the store already holds comes before what it offers.
-export function offerOf({ flexibleUpdateAllowed, installStatus, updateAvailability }: AppUpdateInfo): StoreUpdate {
-	if (installStatus === FlexibleUpdateInstallStatus.DOWNLOADED) {
-		return { status: "ready" };
+export function offerOf(info: AppUpdateInfo): StoreOffer {
+	if (info.installStatus === FlexibleUpdateInstallStatus.DOWNLOADED) {
+		return DOWNLOADED;
 	}
-	if (installStatus === FlexibleUpdateInstallStatus.PENDING || installStatus === FlexibleUpdateInstallStatus.DOWNLOADING) {
-		return { status: "downloading" };
+	if (info.installStatus === FlexibleUpdateInstallStatus.PENDING || info.installStatus === FlexibleUpdateInstallStatus.DOWNLOADING) {
+		return "downloading";
 	}
-	return updateAvailability === AppUpdateAvailability.UPDATE_AVAILABLE
-		? { inApp: flexibleUpdateAllowed === true, status: "available" }
-		: { status: "none" };
+	return info.updateAvailability === AppUpdateAvailability.UPDATE_AVAILABLE
+		? { by: info.flexibleUpdateAllowed === true ? "download" : "store", version: info.availableVersionCode ?? info.availableVersionName ?? "" }
+		: undefined;
 }
 
-export type DownloadNews = "failed" | "ready" | { readonly progress?: number };
+export type DownloadNews = "downloading" | "failed" | "ready";
 
-export function newsOf({ bytesDownloaded = 0, installStatus, totalBytesToDownload = 0 }: FlexibleUpdateState): DownloadNews | undefined {
+export function newsOf({ installStatus }: FlexibleUpdateState): DownloadNews | undefined {
 	switch (installStatus) {
 		case FlexibleUpdateInstallStatus.PENDING:
 		case FlexibleUpdateInstallStatus.DOWNLOADING:
-			return totalBytesToDownload > 0 ? { progress: bytesDownloaded / totalBytesToDownload } : {};
+			return "downloading";
 		case FlexibleUpdateInstallStatus.DOWNLOADED:
 			return "ready";
 		case FlexibleUpdateInstallStatus.FAILED:

@@ -23,7 +23,7 @@ const reload = Effect.sync(() => window.location.reload());
 function compare(script: string) {
 	return Effect.sync(() => {
 		const served = new URL(script, window.location.origin);
-		findNewerPage(runsAnotherScript(served) ? { by: "reload", take: reload, version: served.href } : undefined);
+		findNewerPage(runsAnotherScript(served) ? { by: "reload", hostIsAhead: true, take: reload, version: served.href } : undefined);
 	});
 }
 

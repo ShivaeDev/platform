@@ -46,7 +46,7 @@ A new page starts by itself at the next start of the app. Before that, [the noti
 
 Restart waits while a command has no answer yet.
 
-When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store. On an iPhone, as long as the App Store does not have the app, it says "A new version is in TestFlight." and opens TestFlight.
+When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store, or with the [`storeUpdates` part](../README.md#offer-the-stores-update) on Android downloads that build. On an iPhone, as long as the App Store does not have the app, it says "A new version is in TestFlight." and opens TestFlight.
 
 ## When to raise `minimumBuild`
 

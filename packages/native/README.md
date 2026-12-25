@@ -198,32 +198,9 @@ A person who closes the sheet has done nothing wrong, so `share` succeeds. An An
 
 ### Offer the store's update
 
-```tsx
-import { useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
-import { storeUpdate, updateFromStore } from "@shivaedev/native/client/storeUpdate.ts";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
+The [notice for a new version](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#after-a-deployment) offers it, and you write nothing for it. On Android, Update downloads the new version while the app stays open, and then the notice offers Restart. When Google Play does not download it inside the app, and on an iPhone, the button opens the store.
 
-const LABELS = { available: "Get the new version", downloading: "Downloading…", none: "", ready: "Restart into the new version" };
-
-export function StoreUpdateBar() {
-	const { status } = useAtomValue(storeUpdate);
-	const update = useAction(updateFromStore);
-	if (status === "none") {
-		return null;
-	}
-	return (
-		<aside>
-			<button disabled={status === "downloading"} onClick={() => update.dispatch()} type="button">
-				{LABELS[status]}
-			</button>
-			<p role="status">{Option.isSome(update.cause) ? "That did not work. Try again later." : ""}</p>
-		</aside>
-	);
-}
-```
-
-`updateFromStore` takes the next step. Android downloads the update while the app stays open and then restarts into it. An iPhone only opens the App Store. Android offers nothing to an app that Google Play did not install, such as a debug build, and an iPhone nothing to an app that is not sold in the United States.
+Android offers nothing to an app that Google Play did not install, such as a debug build, and an iPhone nothing to an app that is not sold in the United States.
 
 ### Send notifications
 

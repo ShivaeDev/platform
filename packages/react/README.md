@@ -476,7 +476,7 @@ A page that she has open when you deploy keeps running the old version. `NoticeH
 
 If something fails that the new server may no longer know, she reads "This page is out of date. Reload it to go on." instead of an offer to try again.
 
-The page compares its own script with the one the server serves now, so your server has to [serve the pages](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A visitor who is signed out learns of the new version once she signs in. A page that a service worker controls compares nothing. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), the same notice offers the page that the phone has downloaded.
+The page compares its own script with the one the server serves now, so your server has to [serve the pages](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A visitor who is signed out learns of the new version once she signs in. A page that a service worker controls compares nothing. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md), the same notice offers the page that the phone has downloaded, and the newer version in the store.
 
 ## Light and dark
 

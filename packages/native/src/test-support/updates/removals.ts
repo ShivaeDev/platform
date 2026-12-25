@@ -10,12 +10,17 @@ const Notes = contract("notes", {
 	queries: [],
 });
 
-// The app's client and the host that removes its notes, whose answers a story can hold back.
+// The app's client and the host that removes its notes, whose answers a story can hold back or break.
 export const removals = Effect.gen(function* () {
-	const host = layerLiveMemoryProtocol(Notes, Notes.application.toLayer({ "notes.remove": () => Effect.void }));
+	let broken = false;
+	const remove = Effect.suspend(() => (broken ? Effect.die(new Error("The notes are gone")) : Effect.void));
+	const host = layerLiveMemoryProtocol(Notes, Notes.application.toLayer({ "notes.remove": () => remove }));
 	const network = yield* heldReplies(Layer.succeedContext(yield* Layer.build(host)));
 	const client = makeClient({ notes: Notes }, { protocol: network.protocol, url: "memory://notes" });
-	return { holdsAnswer: network.holds("notes.remove"), watched: { activity: network.activity(client), app: client, sync: Effect.void } };
+	const breaks = Effect.sync(() => {
+		broken = true;
+	});
+	return { breaks, holdsAnswer: network.holds("notes.remove"), watched: { activity: network.activity(client), app: client, sync: Effect.void } };
 });
 
 export type Removals = Effect.Success<typeof removals>;

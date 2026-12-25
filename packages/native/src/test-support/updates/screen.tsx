@@ -2,10 +2,12 @@ import { Effect, Fiber, type Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { flushSync } from "react-dom";
 import { startClient } from "@shivaedev/react/client/start.ts";
+import { fakeStore } from "@shivaedev/test-kits/native/adapters/fakeStore.ts";
 import { type FakeUpdatesOptions, fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { type InstalledPhone, installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { storeUpdates } from "#client/parts/storeUpdates.ts";
 import { updates } from "#client/parts/updates.ts";
 import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
@@ -21,13 +23,17 @@ export const LOGIN = "alice-signed-credential";
 const notesApp = defineNativeApp({
 	...notes.app,
 	appScheme: true,
-	parts: { updates: { ...notes.parts.updates, minimumBuild: { android: 3, ios: 3 } } },
+	parts: { storeUpdates: true, updates: { ...notes.parts.updates, minimumBuild: { android: 3, ios: 3 } } },
 });
 
 type Updates = Effect.Success<ReturnType<typeof newUpdates>>;
 
 export function newUpdates(options: Pick<FakeUpdatesOptions<"updates">, "broken" | "build" | "public">) {
 	return fakeUpdates({ app: notesApp, ...options });
+}
+
+export function newStore() {
+	return fakeStore({ app: notesApp });
 }
 
 export type Host = Effect.Success<ReturnType<typeof reportReceiver>>;
@@ -41,6 +47,7 @@ export interface UpdatesStory {
 	phone?: InstalledPhone;
 	readonly removals: Removals;
 	silent: boolean;
+	readonly store: ReturnType<typeof fakeStore>;
 	takesReports: boolean;
 	updates?: Updates;
 }
@@ -62,7 +69,10 @@ export const settles = Effect.fnUntraced(function* (story: UpdatesStory) {
 
 // A blank page draws nothing, and a flickering one takes back what it drew before a second has passed.
 const starts = Effect.fnUntraced(function* (story: UpdatesStory, { app, running }: Updates, client: NotesClient) {
-	const root = yield* startNative(app, () => startClient(<StartedPage blank={story.blankPages.has(running())} client={client} />), { updates });
+	const root = yield* startNative(app, () => startClient(<StartedPage blank={story.blankPages.has(running())} client={client} />), {
+		storeUpdates,
+		updates,
+	});
 	if (story.flickeringPages.has(running())) {
 		yield* Effect.forkScoped(
 			Effect.delay(
@@ -80,6 +90,7 @@ export const install = Effect.fnUntraced(function* (story: UpdatesStory, given: 
 		client: () => Effect.succeed(story.removals.watched),
 		host: host.url,
 		login: LOGIN,
+		parts: [story.store],
 		start: (client) => starts(story, given, client),
 		system,
 		updates: given,
