@@ -50,6 +50,11 @@
 	},
 	{
 		"includes": ["**"],
+		"reason": "Deleting an entry by its key is how a mutable record, such as an Immer draft, loses one. TypeScript already refuses it on a readonly record.",
+		"rule": "lint/nursery/noDynamicDelete"
+	},
+	{
+		"includes": ["**"],
 		"reason": "The rule cannot resolve a stylesheet imported through an alias, and Tailwind utilities are not declared in any CSS file, so it misses real findings and reports valid classes.",
 		"rule": "lint/nursery/noUndeclaredClasses"
 	},

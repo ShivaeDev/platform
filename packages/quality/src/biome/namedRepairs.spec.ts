@@ -3,6 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 
 const FILES = {
+	"src/count.ts": ["export const count = (value: unknown) => value as number;", "let TypeScript check it: const item: Item = value"],
 	"src/cwd.ts": [
 		"export const cwd = process.cwd();",
 		"use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config",
@@ -16,6 +17,7 @@ const FILES = {
 const SUBJECTS = new Set([
 	"lint/correctness/noProcessGlobal",
 	"lint/nursery/noNewArray",
+	"lint/nursery/noUnsafeTypeAssertion",
 	"lint/style/noExportedImports",
 	"lint/style/useNamingConvention",
 	"lint/suspicious/noSkippedTests",

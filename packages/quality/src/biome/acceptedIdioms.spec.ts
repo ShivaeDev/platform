@@ -5,6 +5,10 @@ import { helperNamed, invalidTestTitle } from "#test/titleInputs.ts";
 
 const SHADOWED = "lint/suspicious/noShadowRestrictedNames";
 const TITLE = "lint/nursery/useValidTestTitle";
+const ID = "lint/correctness/useUniqueElementIds";
+const ASSERTION = "lint/nursery/noUnsafeTypeAssertion";
+const EMPTY = "lint/suspicious/noEmptyBlockStatements";
+const DELETE = "lint/nursery/noDynamicDelete";
 const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
 const INCREMENT = "lint/style/noIncrementDecrement";
 const LABEL = "lint/a11y/noLabelWithoutControl";
@@ -35,6 +39,39 @@ const RETITLE = {
 		"",
 	].join("\n"),
 	path: "src/Retitle.tsx",
+};
+
+const MEASURED = {
+	content: [
+		'import { Profiler } from "react";',
+		'import { Switch } from "./switch.tsx";',
+		"export const Measured = ({ wide }: { wide: number }) => (",
+		'\t<Profiler id="App" onRender={() => {}}>',
+		'\t\t<input id="plain" />',
+		'\t\t<Switch id="labelled" />',
+		'\t\t<label htmlFor="labelled">On</label>',
+		'\t\t<div style={{ ["--wide" as string]: wide }} />',
+		"\t</Profiler>",
+		");",
+		"",
+	].join("\n"),
+	path: "src/Measured.tsx",
+};
+
+const RECORDS = {
+	content: [
+		"export function forget(names: Record<string, string>, name: string) {",
+		"\ttry {",
+		"\t\tdelete names[name];",
+		"\t} catch {}",
+		"\tif (name) {}",
+		"\treturn names as Readonly<Record<string, 'known'>>;",
+		"}",
+		"export function ignore() {}",
+		"export const settle = (saved: Promise<void>) => saved.catch(() => {});",
+		"",
+	].join("\n"),
+	path: "src/records.ts",
 };
 
 const COUNTING = {
@@ -95,6 +132,8 @@ biomeStory.it(
 			effectRootImports("src/effect.ts"),
 			...SHADOWING,
 			RETITLE,
+			MEASURED,
+			RECORDS,
 			COUNTING,
 			LABELS,
 			AMBIENT,
@@ -124,6 +163,12 @@ biomeStory.it(
 			["i++ in the head of a loop, as a statement and inside an expression", () => linesOf(INCREMENT, COUNTING.path), [6, 7]],
 			...HELPERS.map(({ path }) => [`a function of the application in ${path}`, () => linesOf(TITLE, path), []] as const),
 			...WRONG_TITLES.map(({ path }) => [`a number as the title of a test in ${path}`, () => linesOf(TITLE, path), [3]] as const),
+			["a name that a component takes as id, and the id of an element and of a labelled component", () => linesOf(ID, MEASURED.path), [5, 6]],
+			["a literal widened to its own type", () => linesOf(ASSERTION, MEASURED.path), []],
+			["a value narrowed by hand", () => linesOf(ASSERTION, RECORDS.path), [6]],
+			["a callback that does nothing", () => linesOf(EMPTY, MEASURED.path), []],
+			["a swallowed failure or rejection, a forgotten branch and a function that does nothing", () => linesOf(EMPTY, RECORDS.path), [4, 5, 9]],
+			["an entry deleted by its key", () => linesOf(DELETE, RECORDS.path), []],
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
 			["a label around a checkbox component, and one around nothing", () => linesOf(LABEL, LABELS.path), [8]],
 			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
