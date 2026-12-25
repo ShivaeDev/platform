@@ -72,7 +72,7 @@ const served = RpcServer.layer(Notes.middleware(RequestTracing)).pipe(
 ```
 
 - **`RequestTracing` comes last,** because the middleware that is added last runs first. Then it also hides secrets in what the sign-in check logs. What fails outside it is logged as it is; put `redactingErrorReporter` from `@shivaedev/errors/redactCause.ts` around a reporter of your own.
-- **`authenticatedUserLayer`** answers for `AuthenticatedUser`, and the other declarations have their own beside it.
+- **`authenticatedUserLayer`** answers for `AuthenticatedUser`, and the other declarations have their own beside it. `permissionMiddleware(PublishNotes)` needs `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, and `PublishNotes.any` one more.
 - **A server on one computer** goes behind `localRpcGuard(effect)` from `@shivaedev/identity/server/adapters/local.ts`. It refuses other computers and foreign websites.
 
 **Never decide by a header that your middleware is given.** A call can carry headers of its own in its body, and they win over the real ones. Any website could write `cookie` or `authorization` there. Ask for the headers of the request itself:

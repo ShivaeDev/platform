@@ -17,6 +17,7 @@ import type { HostSessions } from "#hostOptions.ts";
 import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
 import type { hostTransport } from "#hostTransport.ts";
 import { pageScript } from "#pageScript.ts";
+import { permissionChecks } from "#permissionChecks.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
 import { rpcRequestTracing } from "#rpcRequestTracing.ts";
 import { servedHandlers } from "#servedHandlers.ts";
@@ -62,7 +63,7 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 		subjectResolverLayer(),
 		options.policy === "loopback"
 			? rpcRequestTracing(sensitive)
-			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), rpcRequestTracing(sensitive)),
+			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(options.group), rpcRequestTracing(sensitive)),
 	);
 	const script = options.assets === undefined ? Effect.succeed(undefined) : pageScript(options.assets);
 	return HttpRouter.use((router) =>
