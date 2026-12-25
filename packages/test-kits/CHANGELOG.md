@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.59.2 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.1 to 0.53.2.
+- Update `@shivaedev/changes` from 0.19.0 to 0.20.0.
+- Update `@shivaedev/contract` from 0.81.0 to 0.81.1.
+- Update `@shivaedev/email` from 0.19.1 to 0.19.2.
+- Update `@shivaedev/identity` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/jobs` from 0.66.1 to 0.66.2.
+- Update `@shivaedev/mcp` from 0.23.6 to 0.24.0.
+- Update `@shivaedev/native` from 0.20.0 to 0.20.1.
+- Update `@shivaedev/photos` from 0.1.11 to 0.2.0.
+- Update `@shivaedev/server` from 0.79.0 to 0.80.0.
+- Update `@shivaedev/sql` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/test-sql` from 0.36.13 to 0.36.14.
+- Update `@shivaedev/test-story` from 0.79.2 to 0.79.3.
+- Update `@shivaedev/webhooks` from 0.18.1 to 0.18.2.
+
 ## 0.59.1 - 2026-12-25
 
 ### Changed

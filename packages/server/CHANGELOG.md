@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.0 - 2026-12-25
+
+### Added
+
+- `linkPreview` takes a `picture`, the address of a picture in your app, so the link to a thing shows its own photo in a chat and not the app's picture.
+
 ## 0.79.0 - 2026-12-25
 
 ### Added

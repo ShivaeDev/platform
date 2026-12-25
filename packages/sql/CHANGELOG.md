@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.76.0 - 2026-12-25
+
+### Breaking
+
+- `ChangeObserver` runs as part of the delivery, so an observer that throws now stops that delivery, and the error is logged.
+- `makeRepository` takes no `spanPrefix`. Delete it. The spans of a repository carry its table's name, such as `notes.findMany`.
+
 ## 0.75.0 - 2026-12-25
 
 ### Added

@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.102.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.1 to 0.53.2.
+- Update `@shivaedev/calendar` from 0.2.7 to 0.2.8.
+- Update `@shivaedev/changes` from 0.19.0 to 0.20.0.
+- Update `@shivaedev/contract` from 0.81.0 to 0.81.1.
+- Update `@shivaedev/email` from 0.19.1 to 0.19.2.
+- Update `@shivaedev/feedback` from 0.3.3 to 0.3.4.
+- Update `@shivaedev/identity` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/jobs` from 0.66.1 to 0.66.2.
+- Update `@shivaedev/mcp` from 0.23.6 to 0.24.0.
+- Update `@shivaedev/native` from 0.20.0 to 0.20.1.
+- Update `@shivaedev/photos` from 0.1.11 to 0.2.0.
+- Update `@shivaedev/push` from 0.5.0 to 0.5.1.
+- Update `@shivaedev/react` from 0.101.0 to 0.102.0.
+- Update `@shivaedev/server` from 0.79.0 to 0.80.0.
+- Update `@shivaedev/sql` from 0.75.0 to 0.76.0.
+- Update `@shivaedev/webhooks` from 0.18.1 to 0.18.2.
+
+### Breaking
+
+- `@shivaedev/changes`: a channel from `makeChannel` no longer has `Observer` and `CommittedSink`, and `@shivaedev/changes/observe.ts` is gone. Watch the changes inside `publish`, and pass what should run after a commit as the option `publishCommitted`.
+- `@shivaedev/sql`: `ChangeObserver` runs as part of the delivery, so an observer that throws now stops that delivery, and the error is logged.
+- `@shivaedev/mcp`: An app with an endpoint for AI clients declares its auth once. `mcpProvider()` and `betterAuthMcp` take no `resource`: the endpoint is `/mcp` under `PUBLIC_URL`.
+
+  ```ts
+  // Before
+  export const AppAuth = defineAuth({ defaultRole: "member", options: {}, roles: AppAccess });
+  export const mcpAuth = (resource: string) => ({ ...AppAuth, options: { ...AppAuth.options, plugins: [jwt(), mcpProvider({ resource })] } });
+  export const DeclaredAuth = mcpAuth("https://app.example.com/mcp");
+
+  const mounted = yield* betterAuthMount(mcpAuth(resource), { emails });
+  const mcp = yield* betterAuthMcp({ audiences, mounted, name: "Notes", resource, version: "1" });
+
+  // After
+  export const AppAuth = defineAuth({ defaultRole: "member", options: { plugins: [jwt(), mcpProvider()] }, roles: AppAccess });
+
+  const mounted = yield* betterAuthMount(AppAuth, { emails });
+  const mcp = yield* betterAuthMcp({ audiences, mounted, name: "Notes", version: "1" });
+  ```
+
+  Write `AppAuth` wherever `DeclaredAuth` stood. If your endpoint had another path, people connect their client again at `/mcp`. If an old migration of yours calls `migrateBetterAuth(AppAuth)`, give it a copy of the declaration without the new plugins, or a new database gets their tables twice.
+- `@shivaedev/identity`: `betterAuthOauthProvider` takes `resourcePath`, such as `"/mcp"`, instead of `resource`. `betterAuthMount` puts your address in front of it.
+- `@shivaedev/identity`: `session.expiresIn` is no longer an option of `defineAuth`, because every app keeps people signed in for the same time. Delete it.
+- `@shivaedev/react`: `useNow` takes a question about the time in place of an interval and answers it: `useNow((now) => logicalDay(new Date(now), timeZone))`. It asks every minute and renders only when the answer has changed, so a page that needs the day renders at midnight and no longer every minute. Move what you compute from `now` into the function. An answer that is an array or an object counts as changed when its content differs. A running clock passes `"1 second"` as the second argument: `useNow((now) => Math.floor((now - startedAt) / 1000), "1 second")`.
+- `@shivaedev/react`: `signIn` and `signUp` of `makeAuth` read the new session themselves before they answer. Remove the `useSessionRecheck()` that your sign-in and sign-up pages call afterwards. `run` of the two now needs `AtomRegistry`, which every hook of this package gives. An app that calls `accountClient` itself keeps the recheck.
+- `@shivaedev/react`: `AuthSession` has an `end` next to `refresh`: it makes the app signed out without asking the server. `authSession` and `makeAuth` give it. A test that builds the `session` of `SessionApp` by hand adds `end: Effect.succeed(null)`.
+- `@shivaedev/sql`: `makeRepository` takes no `spanPrefix`. Delete it. The spans of a repository carry its table's name, such as `notes.findMany`.
+
 ## 0.101.0 - 2026-12-25
 
 ### Changed

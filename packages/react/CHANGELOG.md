@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.102.0 - 2026-12-25
+
+### Fixed
+
+- A screen reader now says which page opened when the link that led there stays on screen, as in a menu. Before, it said nothing. An app that announces its pages itself can remove that.
+- After the right password the sign-in form stays busy until the person's own page is there. Before, its button was back for a round trip, as if nothing had happened.
+- After a sign-out the signed-out page is there at once. Before, the app asked the server again who is signed in, and the screen was empty for that round trip, or for as long as the server did not answer.
+
+### Breaking
+
+- `useNow` takes a question about the time in place of an interval and answers it: `useNow((now) => logicalDay(new Date(now), timeZone))`. It asks every minute and renders only when the answer has changed, so a page that needs the day renders at midnight and no longer every minute. Move what you compute from `now` into the function. An answer that is an array or an object counts as changed when its content differs. A running clock passes `"1 second"` as the second argument: `useNow((now) => Math.floor((now - startedAt) / 1000), "1 second")`.
+- `signIn` and `signUp` of `makeAuth` read the new session themselves before they answer. Remove the `useSessionRecheck()` that your sign-in and sign-up pages call afterwards. `run` of the two now needs `AtomRegistry`, which every hook of this package gives. An app that calls `accountClient` itself keeps the recheck.
+- `AuthSession` has an `end` next to `refresh`: it makes the app signed out without asking the server. `authSession` and `makeAuth` give it. A test that builds the `session` of `SessionApp` by hand adds `end: Effect.succeed(null)`.
+
 ## 0.101.0 - 2026-12-25
 
 ### Added

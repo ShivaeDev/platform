@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.117.0 - 2026-12-25
+
+### Changed
+
+- `effect/service-parameters` accepts every parameter typed as `RpcMiddleware.AnyService` or `Context.Key<any, any>`, because such a tag names no service. It now reports a service that a method of an object or a class takes because a library's interface says so; a function passed directly to a call is still accepted.
+- `effect/context-capture` accepts a runtime built from `Layer.build(…)` or `Context.merge(…)` written as direct calls. Write a piped or curried form that way.
+- When Biome does not settle after five rounds, `quality fix` says which Biome command names the files instead of listing the changed ranges.
+- `files/named-after-export` no longer reads a name out of `export default …`, which `biome` reports anyway.
+- `manifests/no-test-kits` leaves explicit subpaths to `manifests/exports-shape`, which refuses them.
+- `manifests/application` asks for the exact `"@shivaedev/*"` entry in `publicHoistPattern`.
+- `tests/story-engine` reports a spec that reads `SqlClient` only to call `withTransaction`. Give the kit a verb for it.
+
+### Fixed
+
+- `suppressions/biome-overrides` reports a nested `biome.json` without `extends`. Biome dropped every shared check for the files under it, and nothing said so.
+
+### Breaking
+
+- `code/unused` no longer reads the calls of esbuild, Rolldown, Bun and `child_process` to find the files they start. Name such a file in `entries` of `quality.config.ts` if no import, package script or test reaches it. A dependency that only a bundler's `external` list names needs an exception for `code/unused`.
+- `files/named-after-export` accepts any name for a file in `entries`, and no longer for the files it found in those calls.
+- Biome's `noDefaultExport` no longer accepts a file that a `vitest --config` or `--reporter` option names, unless it is called `*.config.ts`.
+- Every `biome.json` extends `@shivaedev/quality/biome/preset.json` and nothing else; a nested one may say `"extends": "//"` instead. Quality no longer reads other presets, so `suppressions/biome-overrides` reports them. Move what a second preset set into `biome.json` itself. The finding `biome/preset` is now part of this rule.
+- `quality setup` is the only command that prepares a checkout: it installs the pre-commit hook and the merge driver for `quality-baseline.jsonl`, for a repository whose config is in its root. Replace `quality hooks install` and `quality baseline install-driver` with one `quality setup`. `quality hooks status`, `quality hooks uninstall` and `--force` are gone: delete a hook that `quality setup` keeps, and run it again to replace it.
+- `manifests/exports-shape` now also checks that a source condition comes first in `exports` and `imports`, and `manifests/source-first` is gone. Nothing changes unless a script runs that rule by its id.
+
 ## 0.116.0 - 2026-12-25
 
 ### Changed

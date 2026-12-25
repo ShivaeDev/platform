@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.76.0 - 2026-12-25
+
+### Changed
+
+- A person stays signed in until they have not opened the app for 90 days, instead of 7, so somebody who comes once a month signs in once. Sessions that are open now get the longer time with their next visit. Signing out, a new password, the end of a session by an admin and a deleted account end a session at once, as before.
+
+### Fixed
+
+- A person who changes their password stays signed in on that device and reads "Password changed. Your other devices are signed out." Now and then the page showed sign-in instead.
+
+### Breaking
+
+- `betterAuthOauthProvider` takes `resourcePath`, such as `"/mcp"`, instead of `resource`. `betterAuthMount` puts your address in front of it.
+- `session.expiresIn` is no longer an option of `defineAuth`, because every app keeps people signed in for the same time. Delete it.
+
 ## 0.75.0 - 2026-12-25
 
 ### Added
