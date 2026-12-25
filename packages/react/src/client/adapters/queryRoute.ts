@@ -3,7 +3,6 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { loadQuery } from "#adapters/loadQuery.ts";
-import { useQueryRetry } from "#client/adapters/useQueryRetry.ts";
 import type { FailureChoices, HandleAppRejections, QueryFailuresOption, Unhandled } from "#client/failures.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
@@ -91,10 +90,5 @@ export function queryRoute<TParams extends object, TSearch extends object, A, E,
 			const { loaded, query: atom } = useLoadedQuery(query);
 			return useLoadedQueryState(atom, loaded, queryFailures);
 		},
-		useRetry: () =>
-			useQueryRetry((match) => {
-				const { atom, registry } = matchQuery(query, match);
-				registry.refresh(atom);
-			}),
 	};
 }
