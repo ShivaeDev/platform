@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.2 - 2026-12-25
+
+### Changed
+
+- The import of the notes example lets a failed outside call through, because the host answers it.
+
 ## 0.61.1 - 2026-12-25
 
 ### Changed

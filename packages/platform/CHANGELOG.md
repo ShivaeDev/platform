@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.98.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.2 to 0.10.3.
+- Update `@shivaedev/admin` from 0.50.8 to 0.51.0.
+- Update `@shivaedev/calendar` from 0.2.3 to 0.2.4.
+- Update `@shivaedev/contract` from 0.79.1 to 0.79.2.
+- Update `@shivaedev/discord` from 0.11.4 to 0.11.5.
+- Update `@shivaedev/email` from 0.17.9 to 0.18.0.
+- Update `@shivaedev/errors` from 0.25.1 to 0.25.2.
+- Update `@shivaedev/feedback` from 0.2.9 to 0.3.0.
+- Update `@shivaedev/form` from 0.29.0 to 0.29.1.
+- Update `@shivaedev/github` from 0.32.4 to 0.32.5.
+- Update `@shivaedev/http` from 0.23.0 to 0.24.0.
+- Update `@shivaedev/identity` from 0.72.3 to 0.72.4.
+- Update `@shivaedev/jobs` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/mcp` from 0.23.2 to 0.23.3.
+- Update `@shivaedev/native` from 0.18.6 to 0.18.7.
+- Update `@shivaedev/photos` from 0.1.7 to 0.1.8.
+- Update `@shivaedev/push` from 0.4.6 to 0.4.7.
+- Update `@shivaedev/rate-limit` from 0.11.2 to 0.11.3.
+- Update `@shivaedev/react` from 0.97.0 to 0.98.0.
+- Update `@shivaedev/server` from 0.76.4 to 0.76.5.
+- Update `@shivaedev/sql` from 0.72.1 to 0.73.0.
+- Update `@shivaedev/webhooks` from 0.17.12 to 0.17.13.
+
+### Breaking
+
+- `@shivaedev/email`: The three confirmation mails of `authEmailQueue` open `/confirm-email` instead of confirming at Better Auth's own address. Add `confirmEmailPage({ frame })` from `@shivaedev/react` to your client modules, where `frame` is a component that takes a `title`, a `description` and `children`. An app that has its own page for these links deletes it, together with its `ApproveEmailChange`, `ConfirmAccount` and `ConfirmNewAddress` entries in `paths`. An app that keeps its own page keeps those entries.
+- `@shivaedev/http`: An operation that fails with `ApiClientError`, or with an error of `filterStatus` such as `RemoteHttpError`, no longer sends it to the browser, with its status and the start of the API's answer. A timeout, a lost connection, an open circuit breaker, 429 and 5xx are `ServiceUnavailable`, and a query asks again by itself. Everything else is an unexpected error on the Errors page. Run `generate`, and delete the `failures` entries for these errors on your screens. You can also delete a `mapError` or `catchTag` in an operation that only turned `ApiClientError` into `ServiceUnavailable`, unless its message tells the person something that the app's one text does not. One that does something else keeps working.
+
 ## 0.97.0 - 2026-12-25
 
 ### Changed

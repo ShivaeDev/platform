@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.13 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.25.1 to 0.25.2.
+- Update `@shivaedev/github` from 0.32.4 to 0.32.5.
+- Update `@shivaedev/http` from 0.23.0 to 0.24.0.
+- Update `@shivaedev/jobs` from 0.63.1 to 0.64.0.
+- Update `@shivaedev/sql` from 0.72.1 to 0.73.0.
+
 ## 0.17.12 - 2026-12-25
 
 ### Changed

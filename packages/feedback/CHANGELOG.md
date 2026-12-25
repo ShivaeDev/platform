@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-25
+
+### Added
+
+- **Done** takes a message off the inbox and keeps it for the person's data export. `pnpm migrate` adds the column `done_at` to the `feedback` table.
+- The address in the inbox opens a mail that quotes what the person wrote.
+
 ## 0.2.9 - 2026-12-25
 
 ### Changed

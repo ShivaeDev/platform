@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.64.0 - 2026-12-25
+
+### Added
+
+- The failure of a job carries `rootCause`, the message of the innermost cause, when an error wraps another. It is masked like `message`.
+
+### Changed
+
+- `deadLetteredCount` counts only the jobs whose original is gone and of which a copy is left, so a failed job counts once, in `failedCount`.
+
+### Fixed
+
+- The health of a queue counts the jobs as they are now, so a new failure and a successful retry show at once.
+
 ## 0.63.1 - 2026-12-25
 
 ### Changed
