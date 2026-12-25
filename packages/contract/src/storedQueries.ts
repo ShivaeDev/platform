@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { memoize } from "effect/Function";
 import * as Atom from "effect/reactivity/Atom";
 import type { QueryShape } from "#operation.ts";
 import type { QueryStorage, StoredQuery } from "#QueryStorage.ts";
@@ -22,13 +23,18 @@ function jsonText<TSchema extends Schema.Top>(schema: TSchema) {
 	return Schema.fromJsonString(Schema.toCodecJson(schema));
 }
 
-export function storedForm(tag: string, query: QueryShape) {
-	const payload = Schema.encodeUnknownEffect(jsonText(query.payload));
-	const decode = Schema.decodeUnknownEffect(jsonText(query.success));
-	const encode = Schema.encodeUnknownEffect(jsonText(query.success));
-	return (value: unknown, subject: string | undefined): StoredForm<unknown> => ({
+// Building the codecs takes milliseconds on a phone, so only the queries a page opens pay for theirs.
+const storedCodecs = memoize((query: QueryShape) => ({
+	decode: Schema.decodeUnknownEffect(jsonText(query.success)),
+	encode: Schema.encodeUnknownEffect(jsonText(query.success)),
+	payload: Schema.encodeUnknownEffect(jsonText(query.payload)),
+}));
+
+export function storedForm(tag: string, query: QueryShape, value: unknown, subject: string | undefined): StoredForm<unknown> {
+	const { decode, encode, payload } = storedCodecs(query);
+	return {
 		decode,
 		encode,
 		key: Effect.map(payload(value), (encoded) => JSON.stringify([tag, encoded, subject ?? null])),
-	});
+	};
 }

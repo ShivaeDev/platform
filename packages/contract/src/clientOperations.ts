@@ -48,7 +48,6 @@ export function clientOperations(
 	});
 
 	function boundQuery(tag: string, query: QueryShape) {
-		const stored = storedForm(tag, query);
 		const atoms = Atom.family(({ payload, subject }: { readonly payload: unknown; readonly subject: string | undefined }) => {
 			const { result, status } = automatic.query(
 				{ payload, query: query.name },
@@ -56,7 +55,7 @@ export function clientOperations(
 				Schema.decodeUnknownSync(Schema.toType(query.success)),
 				withSubject(undefined, subject),
 			);
-			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), stored(payload, subject));
+			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), storedForm(tag, query, payload, subject));
 			rememberRequest(tracked, { name: tag, payload, subject });
 			return tracked;
 		});
