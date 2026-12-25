@@ -15,7 +15,7 @@ export function DiaryPage() {
 	const save = useAction(
 		{
 			...write,
-			run: () => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, shownTo: null, title })),
+			run: () => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, published: false, shownTo: null, title })),
 		},
 		{ onSuccess: photos.clear, silent: true },
 	);

@@ -1,8 +1,8 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
 import { Account } from "@shivaedev/identity/Account.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -24,7 +24,8 @@ const diaryTables = Effect.gen(function* () {
 	yield* sql`create table entries (
 		title text primary key,
 		writer text not null references "user" (id) on delete cascade,
-		shown_to text references "user" (id) on delete set null
+		shown_to text references "user" (id) on delete set null,
+		published boolean not null
 	)`;
 	yield* sql`create table entry_photos (
 		title text not null references entries (title) on delete cascade,
@@ -34,9 +35,9 @@ const diaryTables = Effect.gen(function* () {
 
 const shownPhotos = photoRoutes(
 	Effect.fnUntraced(function* ({ id }) {
-		const reader = yield* SessionUser;
+		const reader = Option.getOrNull(yield* OptionalIdentity);
 		const shown = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from entry_photos join entries using (title)
-			where photo_id = ${id} and shown_to = ${reader.id}`;
+			where photo_id = ${id} and (published or shown_to = ${reader?.id ?? null})`;
 		return shown.length > 0;
 	}),
 );

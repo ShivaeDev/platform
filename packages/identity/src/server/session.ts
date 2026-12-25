@@ -42,6 +42,16 @@ export function asCaller(id: string) {
 			Effect.annotateLogs({ userId: id }),
 		);
 }
+export function withOptionalIdentity(headers: Headers.Headers, operation: string) {
+	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+		Effect.gen(function* () {
+			const caller = Option.map(yield* resolveSession(headers, operation), ({ user: { id } }) => ({ id }));
+			const invocation = Effect.provideService(effect, OptionalIdentity, caller);
+			return yield* Option.isSome(caller)
+				? invocation.pipe(asCaller(caller.value.id))
+				: Effect.provideService(invocation, CurrentViewer, Option.none());
+		});
+}
 export function maybeAuthenticatedLayer() {
 	return Layer.effect(
 		MaybeAuthenticated,
@@ -49,19 +59,13 @@ export function maybeAuthenticatedLayer() {
 			SessionPolicy,
 			(policy) =>
 				(effect, { headers, rpc }) =>
-					Effect.gen(function* () {
-						const session = yield* resolveSession(headers, rpc._tag);
-						if (Option.isNone(session)) {
-							const invocation = effect.pipe(Effect.provideService(CurrentViewer, Option.none()));
-							return yield* Effect.provideService(invocation, OptionalIdentity, Option.none());
-						}
-						const { id } = session.value.user;
-						return yield* effect.pipe(
-							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
-							Effect.provideService(OptionalIdentity, Option.some({ id })),
-							asCaller(id),
-						);
-					}).pipe(Effect.provideService(SessionPolicy, policy)),
+					Effect.flatMap(
+						OptionalIdentity,
+						Option.match({
+							onNone: () => effect,
+							onSome: ({ id }) => effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag))),
+						}),
+					).pipe(withOptionalIdentity(headers, rpc._tag), Effect.provideService(SessionPolicy, policy)),
 		),
 	);
 }

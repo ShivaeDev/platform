@@ -21,10 +21,21 @@ diaryStory.it(
 			["ada", () => sees("ada", id), samplePhoto],
 			["bob", () => sees("bob", id), samplePhoto],
 			["carol, who may delete accounts", () => sees("carol", id), HIDDEN],
-			["a stranger", () => sees("a stranger", id), "refused with 401"],
+			["a stranger", () => sees("a stranger", id), HIDDEN],
 		]);
 	},
 );
+
+diaryStory.it("a stranger sees bob's photo once he shows its entry to everybody", [], function* ({ adds, sees, writes }) {
+	const id = yield* adds("bob", samplePhoto);
+	const early = yield* sees("a stranger", id);
+	yield* writes("bob", "Lake", { photos: [id], shownTo: "everybody" });
+
+	yield* outcomes([
+		["before he saves the entry", early, HIDDEN],
+		["after", () => sees("a stranger", id), samplePhoto],
+	]);
+});
 
 diaryStory.it("ada, who knows the address of bob's photo, cannot put it into an entry of her own", [], function* ({ adds, sees, writes }) {
 	const id = yield* adds("bob", samplePhoto);

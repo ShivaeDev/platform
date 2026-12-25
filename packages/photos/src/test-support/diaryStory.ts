@@ -66,13 +66,18 @@ const sees = Effect.fnUntraced(function* ({ host, people }: Engine, person: Pers
 
 interface Entry {
 	readonly photos: readonly string[];
-	readonly shownTo?: Person;
+	readonly shownTo?: Person | "everybody";
 }
 
 const writes = Effect.fnUntraced(function* ({ people }: Engine, person: Person, title: string, { photos, shownTo }: Entry) {
 	const rpc = yield* people[person].rpc(Diary);
 	return yield* answered(
-		rpc["diary.write"]({ photoIds: photos, shownTo: shownTo === undefined ? null : people[shownTo].user.id, title }).pipe(Effect.as("saved")),
+		rpc["diary.write"]({
+			photoIds: photos,
+			published: shownTo === "everybody",
+			shownTo: shownTo === undefined || shownTo === "everybody" ? null : people[shownTo].user.id,
+			title,
+		}).pipe(Effect.as("saved")),
 	);
 }, Effect.scoped);
 

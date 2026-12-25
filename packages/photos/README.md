@@ -85,8 +85,8 @@ export function WriteEntry() {
 
    ```ts
    // src/server/diaryPhotos.ts
-   import { Effect, Schema } from "effect";
-   import { SessionUser } from "@shivaedev/identity/identity.ts";
+   import { Effect, Option, Schema } from "effect";
+   import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
    import { photoRoutes } from "@shivaedev/photos/server/photoRoutes.ts";
    import { readSql } from "@shivaedev/sql/readSql.ts";
 
@@ -94,13 +94,15 @@ export function WriteEntry() {
 
    export const diaryPhotos = photoRoutes(
    	Effect.fnUntraced(function* ({ id }) {
-   		const reader = yield* SessionUser;
+   		const reader = Option.getOrNull(yield* OptionalIdentity);
    		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id
-   			where photo_id = ${id} and shown_to = ${reader.id}`;
+   			where photo_id = ${id} and (published or shown_to = ${reader?.id ?? null})`;
    		return entries.length > 0;
    	}),
    );
    ```
+
+   The rule is also asked for a visitor, who has no `OptionalIdentity`. Here they see the photos of a published entry, so a public page can show them.
 
    In `src/server/web.ts`, return `routes: Layer.merge(routes, diaryPhotos)` in place of `routes`.
 

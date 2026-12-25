@@ -5,6 +5,7 @@ import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 
 class StoredEntry extends Model.Class<StoredEntry>("StoredEntry")({
+	published: Schema.Boolean,
 	shownTo: Schema.NullOr(Schema.String),
 	title: Schema.String,
 	writer: owner(Schema.String),

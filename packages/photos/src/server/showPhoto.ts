@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
 import { PhotoId } from "#PhotoId.ts";
 import { StoredPhotos } from "#server/StoredPhotos.ts";
 
@@ -24,7 +24,7 @@ export const showPhoto = Effect.fn("Photos.showPhoto")(function* <E, R>(maySee: 
 		return yield* gone;
 	}
 	const { bytes, kept, ownerId } = found.value;
-	const own = ownerId === (yield* SessionUser).id;
+	const own = Option.exists(yield* OptionalIdentity, (caller) => caller.id === ownerId);
 	// What breaks in the app's rule is for the operator, not for the person who asks.
 	if (!(own || (kept && (yield* Effect.orDie(maySee({ id, ownerId })))))) {
 		return yield* gone;
