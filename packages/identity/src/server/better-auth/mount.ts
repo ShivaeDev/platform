@@ -61,7 +61,10 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		yield* declaration.roles.resolve(defaultRole).pipe(Effect.mapError(() => new UndeclaredDefaultRole({ role: defaultRole })));
 	}
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
-	const options = providerOptions({ ...declaration.options, database: yield* betterAuthDatabase() }, yield* providerKeys(declaration.providers));
+	const options = yield* providerOptions(
+		{ ...declaration.options, database: yield* betterAuthDatabase() },
+		yield* providerKeys(declaration.providers),
+	);
 	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	if (mount.signIn !== undefined) {
 		yield* mount.signIn.accounts;

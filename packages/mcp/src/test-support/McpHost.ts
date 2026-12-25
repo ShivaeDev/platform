@@ -48,7 +48,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			},
 		},
 		logger: { disabled: true },
-		plugins: [admin(), tokens, mcpProvider({ resource })],
+		plugins: [admin(), tokens, mcpProvider()],
 	};
 	const declared = defineAuth({
 		defaultRole: "user",
@@ -72,12 +72,17 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 			? sql`alter table jwks rename to jwks_away`
 			: sql`alter table if exists jwks_away rename to jwks`;
 	});
+	const environment = ConfigProvider.layer(
+		ConfigProvider.fromEnv({
+			env: {
+				"BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters",
+				"NODE_ENV": "development",
+				...(address === "public" ? { "PUBLIC_URL": publicUrl } : {}),
+			},
+		}),
+	);
 	const mounted = yield* betterAuthMount(declared, { origin: { allow: [], missing: "allow", sameOrigin: true }, signIn: { accounts } }).pipe(
-		Effect.provide(
-			ConfigProvider.layer(
-				ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": "mcp-story-secret-with-at-least-thirty-two-characters", "NODE_ENV": "development" } }),
-			),
-		),
+		Effect.provide(environment),
 	);
 	const desk = yield* openDesk;
 	const mcp = yield* betterAuthMcp({
@@ -85,9 +90,8 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		instructions: "Call whoami before any other tool.",
 		mounted,
 		name: "Story app",
-		resource,
 		version: "1",
-	});
+	}).pipe(Effect.provide(environment));
 	const recorder = yield* logRecorder;
 	const modules = yield* appModules([{ module: ConnectedClients }], {
 		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },

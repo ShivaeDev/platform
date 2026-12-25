@@ -52,35 +52,29 @@ pnpm add "@better-auth/oauth-provider@$(node -p "require('./node_modules/better-
 
 This takes the version of your `better-auth`. Keep the two versions the same, or TypeScript finds errors all over your sign-in.
 
-1. Add the two sign-in plugins to your auth declaration. `resource` is the address of your endpoint:
+1. Add the two sign-in plugins to your auth declaration:
 
    ```ts
    import { jwt } from "better-auth/plugins";
    import { mcpProvider } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
-   import { AppAuth } from "#server/AppAuth.ts";
 
-   export function mcpAuth(resource: string) {
-   	return { ...AppAuth, options: { ...AppAuth.options, plugins: [jwt(), mcpProvider({ resource })] } };
-   }
-
-   export const DeclaredAuth = mcpAuth("https://app.example.com/mcp");
+   export const AppAuth = defineAuth({ defaultRole: "member", options: { plugins: [jwt(), mcpProvider()] }, roles: AppAccess });
    ```
 
-   A client that you have never heard of can introduce itself, and people sign in on your page at `/sign-in`. If `AppAuth` has plugins already, keep them in the list. `DeclaredAuth` is for step 2, where only the tables matter and any address will do.
+   Keep what the declaration has already, other plugins too. A client that you have never heard of can introduce itself, and people sign in on your page at `/sign-in`.
 
-2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later). For that, write `auth: DeclaredAuth` in your app's description. An app from create-app checks these tables in a story: write `personalData(DeclaredAuth)` in `src/test-support/accountData.ts` too.
+2. Add the tables of the plugins with a [new migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later).
 
-3. In `src/server/web.ts`, mount `mcpAuth` in place of `AppAuth` and build the endpoint:
+3. In `src/server/web.ts`, build the endpoint:
 
    ```ts
-   import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
    import { betterAuthMcp } from "@shivaedev/mcp/server/adapters/betterAuth.ts";
 
-   const { origin } = yield* publicOrigin;
-   const resource = `${origin}/mcp`;
-   const mounted = yield* betterAuthMount(mcpAuth(resource), { emails });
-   const mcp = yield* betterAuthMcp({ audiences: [{ tools: noteTools }], mounted, name: "Notes", resource, version: "1" });
+   const mounted = yield* betterAuthMount(AppAuth, { emails });
+   const mcp = yield* betterAuthMcp({ audiences: [{ tools: noteTools }], mounted, name: "Notes", version: "1" });
    ```
+
+   It answers at `/mcp` under your `PUBLIC_URL`.
 
    Then return `Layer.mergeAll(mounted.routes, mcp.routes)` as the `routes` of the [web server](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `mounted.sessions` as its `sessions`, as before.
 

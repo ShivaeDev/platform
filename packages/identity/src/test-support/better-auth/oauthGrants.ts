@@ -24,12 +24,7 @@ export const oauthGrants = storyKit({
 			"baseURL": "http://localhost:3000",
 			database,
 			logger: { disabled: true },
-			plugins: [
-				admin(),
-				jwt(),
-				testUtils(),
-				betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/login", resource: "http://localhost:3000/mcp" }),
-			],
+			plugins: [admin(), jwt(), testUtils(), betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/login", resourcePath: "/mcp" })],
 			secret: "identity-grant-story-secret-with-at-least-32-characters",
 		};
 		yield* Effect.promise(async () => (await getMigrations(options)).runMigrations());

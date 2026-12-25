@@ -1,6 +1,7 @@
 import { Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
+import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { betterAuthOauthGrants, type OauthGrantAuth } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
@@ -15,8 +16,10 @@ import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
 import { type AnyAudience, type McpOptions, mcpRoutes } from "#server/routes.ts";
 
+const MCP_PATH = "/mcp";
+
 // A program that nobody knows yet introduces itself, its person signs in and answers on `consentPage`, and it stays connected.
-export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "resource" | "schema">): ReturnType<typeof betterAuthOauthProvider> {
+export function mcpProvider({ schema }: Pick<OauthResourceOptions, "schema"> = {}): ReturnType<typeof betterAuthOauthProvider> {
 	return betterAuthOauthProvider({
 		allowDynamicClientRegistration: true,
 		allowPublicClientPrelogin: true,
@@ -25,7 +28,7 @@ export function mcpProvider({ resource, schema }: Pick<OauthResourceOptions, "re
 		consentPage: "/consent",
 		grantTypes: ["authorization_code", "refresh_token"],
 		loginPage: "/sign-in",
-		resource,
+		resourcePath: MCP_PATH,
 		...(schema === undefined ? {} : { schema }),
 		scopes: ["mcp", "offline_access"],
 	});
@@ -38,7 +41,6 @@ export interface BetterAuthMcpOptions<TAudience extends AnyAudience>
 		readonly auth: OauthGrantAuth & SigningAuth & { readonly api: { readonly "getOAuthServerConfig": () => Promise<{ readonly issuer: string }> } };
 		readonly sessions: { readonly origin: OriginPolicy; readonly roles?: RoleSet };
 	};
-	readonly resource: string;
 }
 
 export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience extends AnyAudience>(options: BetterAuthMcpOptions<TAudience>) {
@@ -46,15 +48,14 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 		catch: (cause) => Object.assign(new AuthUnavailable({ message: "OAuth provider configuration failed" }), { cause }),
 		try: () => options.mounted.auth.api.getOAuthServerConfig(),
 	});
-	const { audiences, instructions, mounted, name, resource, version } = options;
+	const { audiences, instructions, mounted, name, version } = options;
 	const grants = betterAuthOauthGrants(mounted);
 	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
 	const { origin, roles } = mounted.sessions;
-	const url = new URL(resource);
-	const path = `/${url.pathname.slice(1)}` as const;
-	const metadataPath = `/.well-known/oauth-protected-resource${path}` as const;
-	const resourceMetadataUrl = new URL(metadataPath, url).href;
+	const { origin: address } = yield* publicOrigin;
+	const resource = `${address}${MCP_PATH}`;
+	const metadataPath = `/.well-known/oauth-protected-resource${MCP_PATH}` as const;
 	const authorizationMetadataPath = `/.well-known/oauth-authorization-server${new URL(config.issuer).pathname.replace(/\/$/u, "")}` as const;
 	const verify = accessTokenVerifier(auth, resource, config.issuer);
 	const authenticate = Effect.fn("Mcp.authenticate")(function* (authorization: string | undefined) {
@@ -96,6 +97,8 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 			);
 		}),
 	);
-	const endpoint = mcpRoutes({ audiences, instructions, name, path, resourceMetadataUrl, version }).pipe(HttpRouter.provideRequest(sessions));
+	const endpoint = mcpRoutes({ audiences, instructions, name, path: MCP_PATH, resourceMetadataUrl: `${address}${metadataPath}`, version }).pipe(
+		HttpRouter.provideRequest(sessions),
+	);
 	return { grants, routes: Layer.mergeAll(metadata, endpoint) };
 });

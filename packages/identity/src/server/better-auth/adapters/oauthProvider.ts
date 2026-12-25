@@ -9,8 +9,11 @@ import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession } from
 import { Effect, Schema } from "effect";
 import { authRefusals } from "#authRefusal.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
+import type { ServedPlugin } from "#server/better-auth/servedPlugin.ts";
 
-export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & { readonly resource: string };
+export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & {
+	readonly resourcePath: string;
+};
 
 async function grantClaims({ ctx, user, client, referenceId }: OAuthClaimExtensionInput) {
 	if (!user) {
@@ -44,7 +47,9 @@ const refuseGuest = {
 	matcher: ({ path }: { readonly path?: string | undefined }) => path === "/oauth2/public-client-prelogin" || path === "/oauth2/consent",
 };
 
-export function betterAuthOauthProvider({ resource, ...options }: OauthResourceOptions): ReturnType<typeof oauthProvider> {
+type Provider = ReturnType<typeof oauthProvider>;
+
+function providerOf(resource: string, options: Omit<OauthResourceOptions, "resourcePath">): Provider {
 	const provider = oauthProvider({
 		...options,
 		clientRegistrationDefaultResources: [resource],
@@ -52,6 +57,10 @@ export function betterAuthOauthProvider({ resource, ...options }: OauthResourceO
 		resources: [resource],
 	});
 	return { ...provider, hooks: { ...provider.hooks, before: [refuseGuest, ...provider.hooks.before] } };
+}
+
+export function betterAuthOauthProvider({ resourcePath, ...options }: OauthResourceOptions): Provider & ServedPlugin<Provider> {
+	return { ...providerOf(`http://localhost${resourcePath}`, options), servedFrom: (origin) => providerOf(`${origin}${resourcePath}`, options) };
 }
 
 export const oauthAuthorizationMetadata = Effect.fn("Identity.oauthAuthorizationMetadata")(function* (
