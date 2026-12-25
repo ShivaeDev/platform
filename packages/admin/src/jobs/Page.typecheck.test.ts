@@ -1,7 +1,6 @@
 import { Context, Effect, type Layer, Schema, SchemaGetter } from "effect";
 import type { RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { Jobs } from "#Jobs.ts";
 import type { JobsEntry } from "#jobs/entry.ts";
@@ -25,7 +24,7 @@ expectTypeOf<{ readonly name: "mail"; readonly schema: typeof Decoded }>().not.t
 expectTypeOf<Layer.Services<typeof RegisteredQueues.layer>>().toEqualTypeOf<AppQueues | PgBoss>();
 
 const registration = adminPages(Jobs);
-expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues | SessionPolicy>();
+expectTypeOf<Layer.Services<typeof registration.handlers>>().toEqualTypeOf<RegisteredQueues>();
 expectTypeOf<Layer.Error<typeof registration.handlers>>().toEqualTypeOf<never>();
 type JobRpc = Extract<RpcGroup.Rpcs<typeof JobsPage.contract>, { readonly _tag: "admin.jobs.job" }>;
 expectTypeOf<JobRpc["successSchema"]["EncodingServices"]>().toEqualTypeOf<never>();

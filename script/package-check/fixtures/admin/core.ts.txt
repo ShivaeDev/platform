@@ -12,6 +12,7 @@ import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+import { permissionLayer } from "@shivaedev/identity/server/permissionLayer.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 
@@ -46,7 +47,7 @@ await Effect.runPromise(Effect.gen(function* () {
     })) },
     roles: roleSet(role("viewer", []), role("operator", [ReadJobs])),
   });
-  const client = yield* RpcTest.makeClient(registration.group).pipe(Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers)).pipe(Layer.provide(Layer.merge(sessions, liveServerLayer.pipe(Layer.provide(Reactivity.layer)))))));
+  const client = yield* RpcTest.makeClient(registration.group).pipe(Effect.provide(hostChanges(registration.group).pipe(Layer.provideMerge(registration.handlers), Layer.provideMerge(permissionLayer(ReadJobs))).pipe(Layer.provide(Layer.merge(sessions, liveServerLayer.pipe(Layer.provide(Reactivity.layer)))))));
   const refused = yield* client["admin.packed.viewer"]().pipe(Effect.flip);
   assert.equal(refused._tag, "Forbidden");
 

@@ -148,7 +148,7 @@ import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.t
 middleware: permissionMiddleware(PublishNotes),
 ```
 
-Its server half, `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, goes into the `services` of the module's registration. A check of `PublishNotes` and one of `PublishNotes.any` each need their own.
+The server refuses everybody else; the module's registration needs nothing for it.
 
 When it depends on the record, ask inside the operation. `PublishNotes` is enough for a person's own note, and somebody else's needs `PublishNotes.any`:
 
@@ -284,7 +284,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so a job can also read the address to mail with `user(userId)`. For a screen, say in the module's [registration](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in) that you use it: `applicationServices: applicationServices<UserDirectory>()`.
+It takes the ids as they come, doubled or not, and answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. The web server and the worker of an app whose description names `auth` with roles provide it, so an operation and a job use it without any line in the module's registration, and a job can read the address to mail with `user(userId)`.
 
 To write to people, `addresses` takes ids in the same way and answers a `Map` from id to email address. Guests and people who left are not in it.
 
