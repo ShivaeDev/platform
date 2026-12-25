@@ -14,7 +14,22 @@ function JobsOfKind({ kind, ...jobs }: QueueJobs & { readonly kind: JobListKind 
 	return <JobList {...jobs} key={kind} kind={kind} />;
 }
 
-export function JobsQueueView({ health, ...jobs }: QueueJobs & { readonly health: typeof QueueHealth.Type | undefined }) {
+type Health = typeof QueueHealth.Type | undefined;
+
+function QueueFigures({ health }: { readonly health: Health }) {
+	if (health === undefined) {
+		return null;
+	}
+	return (
+		<Figures>
+			<Figure label="Active" value={health.activeCount} />
+			<Figure label="Failed" value={failedJobs(health)} />
+			<Figure label="Queued" value={health.queuedCount} />
+		</Figures>
+	);
+}
+
+export function JobsQueueView({ health, ...jobs }: QueueJobs & { readonly health: Health }) {
 	const { queue } = jobs;
 	const onlyCopies = health?.failedCount === 0 && health.deadLetteredCount > 0;
 	const [kind, setKind] = useState<JobListKind | "running">(onlyCopies ? "deadLettered" : "failed");
@@ -22,13 +37,7 @@ export function JobsQueueView({ health, ...jobs }: QueueJobs & { readonly health
 		<>
 			<section aria-label="Queue counts" className="min-w-0 space-y-4">
 				<h2 className="text-lg font-semibold wrap-anywhere">{queueTitle(queue)}</h2>
-				{health !== undefined && (
-					<Figures>
-						<Figure label="Active" value={health.activeCount} />
-						<Figure label="Failed" value={failedJobs(health)} />
-						<Figure label="Queued" value={health.queuedCount} />
-					</Figures>
-				)}
+				<QueueFigures health={health} />
 			</section>
 			<div aria-label="Job lists" className="flex gap-5 overflow-x-auto border-b" role="tablist">
 				{(
