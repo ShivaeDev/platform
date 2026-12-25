@@ -173,7 +173,7 @@ export const ledgerKept = inbox.trait("inbox", "the application keeps a ledger o
 	SqlClient.SqlClient.use((sql) => sql`create table webhook_ledger (issue integer primary key)`),
 );
 
-// Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock decides which are old.
+// Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock, which decides which are old.
 export function monthsOfReceipts(backlog: number) {
 	return inbox.trait(
 		"inbox",
