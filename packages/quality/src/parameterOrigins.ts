@@ -1,5 +1,4 @@
 import {
-	type CallExpression,
 	type Expression,
 	isCallExpression,
 	isExpression,
@@ -13,19 +12,8 @@ import type { Checker } from "typescript/sync";
 import { signatureDeclaration } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askSignatures, signatureAt, symbolAt } from "#compiler/symbols.ts";
+import { nodesWhere } from "#rules/stories/syntax.ts";
 import { resolvedValue } from "#serviceModelSyntax.ts";
-
-function callsIn(source: SourceFile): readonly CallExpression[] {
-	const calls: CallExpression[] = [];
-	function visit(node: Node): void {
-		if (isCallExpression(node)) {
-			calls.push(node);
-		}
-		node.forEachChild(visit);
-	}
-	visit(source);
-	return calls;
-}
 
 export function parameterOrigins(compiled: PackageProgram, sources: readonly SourceFile[]) {
 	const { checker } = compiled;
@@ -35,7 +23,10 @@ export function parameterOrigins(compiled: PackageProgram, sources: readonly Sou
 			return calls;
 		}
 		const arguments_ = new Map<ParameterDeclaration, (Expression | undefined)[]>();
-		askSignatures(compiled, sources.flatMap(callsIn));
+		askSignatures(
+			compiled,
+			sources.flatMap((source) => nodesWhere(source, isCallExpression)),
+		);
 		function visit(node: Node): void {
 			if (isCallExpression(node)) {
 				const declaration = signatureDeclaration(signatureAt(checker, node));

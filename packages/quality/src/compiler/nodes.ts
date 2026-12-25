@@ -1,8 +1,5 @@
 import {
-	type ClassLikeDeclaration,
 	type Declaration,
-	isClassDeclaration,
-	isClassExpression,
 	isFunctionLike as isFunctionLikeOrJsDoc,
 	isJSDocSignature,
 	type Node,
@@ -10,10 +7,6 @@ import {
 	SyntaxKind,
 } from "typescript/ast";
 import type { IntersectionType, Signature, Type, Symbol as TypeScriptSymbol, UnionType } from "typescript/sync";
-
-export function isClassLike(node: Node): node is ClassLikeDeclaration {
-	return isClassDeclaration(node) || isClassExpression(node);
-}
 
 export function isFunctionLike(node: Node): node is SignatureDeclaration {
 	return isFunctionLikeOrJsDoc(node) && !isJSDocSignature(node);

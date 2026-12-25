@@ -1,11 +1,10 @@
 import { isObjectLiteralExpression, isParameterDeclaration, isPropertyAssignment, type Node, type ParameterDeclaration } from "typescript/ast";
-import type { Checker, Type } from "typescript/sync";
+import { type Checker, type Type, TypeFlags } from "typescript/sync";
 import { clientHandle } from "#clientHandle.ts";
 import { declarationsOf } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { propertyOf, typeAt, typeOf } from "#compiler/symbols.ts";
-import { declarationTagParameter } from "#declarationTagParameter.ts";
 import { frameworkCallback } from "#frameworkCallback.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { ownedServiceParameters } from "#ownedServiceParameters.ts";
@@ -13,22 +12,27 @@ import { plainFunction } from "#plainFunction.ts";
 import type { Finding } from "#rule.ts";
 import { optionsOnly } from "#rules/effect/optionsOnly.ts";
 import { serviceShape } from "#rules/effect/serviceShape.ts";
+import { HANDLES } from "#rules/effect/serviceTypes.ts";
 import { writtenServices } from "#rules/effect/writtenServices.ts";
-
-const COMPUTATIONS = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
 
 function serviceKey(type: Type): boolean {
 	return propertyOf(type, "~effect/Context/Service") !== undefined;
 }
 
+// RpcMiddleware.AnyService and Context.Key<any, any> name no service, so a function can only declare them and never use what they stand for.
+function namesService(checker: Checker, key: Type): boolean {
+	const identifier = propertyOf(key, "Identifier");
+	return identifier === undefined || (typeOf(checker, identifier).flags & TypeFlags.Any) === 0;
+}
+
 // A key is itself an Effect that yields its service, so it is decided before the computations.
 function carriesService(checker: Checker, type: Type): boolean {
 	if (serviceKey(type)) {
-		return true;
+		return namesService(checker, type);
 	}
 	const context = propertyOf(type, "~effect/Context");
 	return context === undefined
-		? !(COMPUTATIONS.some((brand) => propertyOf(type, brand) !== undefined) || optionsOnly(checker, type))
+		? !(HANDLES.some((brand) => propertyOf(type, brand) !== undefined) || optionsOnly(checker, type))
 		: nonEmptyContext(checker, typeOf(checker, context));
 }
 
@@ -52,10 +56,8 @@ function buildsLayerOrGuards(checker: Checker, fn: ParameterDeclaration["parent"
 export function serviceFindings(files: readonly ProgramFile[], compiled: PackageProgram): readonly Finding[] {
 	const { checker } = compiled;
 	const sources = files.map(({ tree }) => tree);
-	const local = new Set(sources);
 	const named = writtenServices(compiled, sources);
 	const owned = ownedServiceParameters(compiled, sources);
-	const declarationTag = declarationTagParameter(checker);
 	function carries(parameter: ParameterDeclaration): boolean {
 		const fn = parameter.parent;
 		if (parameter.type === undefined || !("body" in fn) || fn.body === undefined) {
@@ -67,8 +69,7 @@ export function serviceFindings(files: readonly ProgramFile[], compiled: Package
 		return (
 			services.length > 0
 			&& !(services.every(clientHandle) && plainFunction(checker, fn))
-			&& !(services.some(serviceKey) && declarationTag(parameter))
-			&& !(implementsService(checker, fn) || frameworkCallback(checker, fn, local) || owned(parameter) || buildsLayerOrGuards(checker, fn))
+			&& !(implementsService(checker, fn) || frameworkCallback(checker, fn) || owned(parameter) || buildsLayerOrGuards(checker, fn))
 		);
 	}
 	return files.flatMap((file) => {
