@@ -1,33 +1,26 @@
 import { Effect, Layer } from "effect";
-import { type Headers, HttpRouter, HttpServerRequest, HttpServerRespondable, type HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerRequest, HttpServerRespondable } from "effect/http";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
-import type { AuthUnavailable, Forbidden } from "@shivaedev/errors/taxonomy.ts";
-import { withOptionalIdentity, withSessionUser } from "@shivaedev/identity/server/session.ts";
+import { withSessionUser } from "@shivaedev/identity/server/session.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { addPhoto } from "#server/addPhoto.ts";
-import { gone, type MaySee, showPhoto } from "#server/showPhoto.ts";
+import { type MaySee, showPhoto } from "#server/showPhoto.ts";
 
-const SHOW = `GET ${PHOTOS_PATH}`;
-
-// The rule may count on somebody who is signed in, so a visitor never reaches it.
-export function photoRoutes<E, R>(maySee: MaySee<E, R>) {
-	return routes((headers) =>
-		showPhoto(maySee).pipe(
-			withSessionUser(headers, SHOW),
-			Effect.catchTag("Unauthorized", () => gone),
-		),
-	);
+interface PhotoRouteOptions<E, R> {
+	// Which photos a visitor sees too, such as those of a public page. Without it, none.
+	readonly forEverybody?: MaySee<E, R>;
 }
 
-export function photoRoutesForVisitors<E, R>(maySee: MaySee<E, R>) {
-	return routes((headers) => showPhoto(maySee).pipe(withOptionalIdentity(headers, SHOW)));
+function nobody() {
+	return Effect.succeed(false);
 }
 
-type ShowFailure = AuthUnavailable | Effect.Error<ReturnType<typeof showPhoto>> | Forbidden;
-
-function routes<R>(show: (headers: Headers.Headers) => Effect.Effect<HttpServerResponse.HttpServerResponse, ShowFailure, R>) {
-	const adding = HttpRouter.add(
+export function photoRoutes<E, R, EOpen = never, ROpen = never>(
+	maySee: MaySee<E, R>,
+	{ forEverybody = nobody }: PhotoRouteOptions<EOpen, ROpen> = {},
+) {
+	const add = HttpRouter.add(
 		"POST",
 		PHOTOS_PATH,
 		Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => addPhoto().pipe(withSessionUser(headers, `POST ${PHOTOS_PATH}`))).pipe(
@@ -37,12 +30,12 @@ function routes<R>(show: (headers: Headers.Headers) => Effect.Effect<HttpServerR
 			),
 		),
 	);
-	const showing = HttpRouter.add(
+	const show = HttpRouter.add(
 		"GET",
 		`${PHOTOS_PATH}/:id`,
-		Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => show(headers)).pipe(
+		showPhoto(maySee, forEverybody).pipe(
 			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(ProblemDetails.toResponse(problemDetails(refused)))),
 		),
 	);
-	return Layer.merge(adding, showing);
+	return Layer.merge(add, show);
 }

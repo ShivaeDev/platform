@@ -102,22 +102,20 @@ export function WriteEntry() {
    );
    ```
 
-   A visitor sees no photo, whatever the rule says. For a public page with photos, write `photoRoutesForVisitors` from the same file in place of `photoRoutes`. Its rule is asked for visitors too and reads the caller from `OptionalIdentity`, which is `None` for them. Here everybody sees the photos of a published entry:
-
-   ```ts
-   export const diaryPhotos = photoRoutesForVisitors(
-   	Effect.fnUntraced(function* ({ id }) {
-   		const reader = Option.getOrNull(yield* OptionalIdentity);
-   		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id
-   			where photo_id = ${id} and (published or shown_to = ${reader?.id ?? null})`;
-   		return entries.length > 0;
-   	}),
-   );
-   ```
-
    In `src/server/web.ts`, return `routes: Layer.merge(routes, diaryPhotos)` in place of `routes`.
 
    For photos that nobody but their owner sees, write `photoRoutes(() => Effect.succeed(false))`.
+
+   A visitor who is not signed in sees none of them. If your app has public pages, say beside the rule which photos are for everybody:
+
+   ```ts
+   export const diaryPhotos = photoRoutes(maySee, {
+   	forEverybody: Effect.fnUntraced(function* ({ id }) {
+   		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id where photo_id = ${id} and published`;
+   		return entries.length > 0;
+   	}),
+   });
+   ```
 
 3. **Add the module** to your app's description: `modules: appModules([...modules, photos()])`, with `photos` from `@shivaedev/photos/server/photos.ts`. Your worker then removes the photos that no entry has any more.
 

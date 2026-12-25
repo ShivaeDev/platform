@@ -31,7 +31,7 @@ const sessions = {
 
 ## Know the caller in a route of your own
 
-`withSessionUser` gives an HTTP route the same caller as an operation has. The second argument is the name in the log. For a route that visitors may use too, `withOptionalIdentity` gives `OptionalIdentity` instead, which is `None` for them:
+`withSessionUser` gives an HTTP route the same caller as an operation has. The second argument is the name in the log:
 
 ```ts
 import { Effect } from "effect";

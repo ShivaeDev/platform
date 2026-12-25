@@ -1,8 +1,8 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
 import { Account } from "@shivaedev/identity/Account.ts";
-import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
+import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -10,7 +10,7 @@ import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
-import { photoRoutes, photoRoutesForVisitors } from "#server/photoRoutes.ts";
+import { photoRoutes } from "#server/photoRoutes.ts";
 import { photos } from "#server/photos.ts";
 import { photosMigration } from "#server/photosMigration.ts";
 import { appAuth } from "#test/appAuth.ts";
@@ -36,13 +36,21 @@ const diaryTables = Effect.gen(function* () {
 // Everybody who is signed in sees every photo of an entry.
 const membersPhotos = photoRoutes(() => Effect.succeed(true));
 
-const shownPhotos = photoRoutesForVisitors(
+const Shown = Schema.Struct({ title: Schema.String });
+
+const shownPhotos = photoRoutes(
 	Effect.fnUntraced(function* ({ id }) {
-		const reader = Option.getOrNull(yield* OptionalIdentity);
-		const shown = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from entry_photos join entries using (title)
-			where photo_id = ${id} and (published or shown_to = ${reader?.id ?? null})`;
+		const reader = yield* SessionUser;
+		const shown = yield* readSql(Shown)`select title from entry_photos join entries using (title)
+			where photo_id = ${id} and shown_to = ${reader.id}`;
 		return shown.length > 0;
 	}),
+	{
+		forEverybody: Effect.fnUntraced(function* ({ id }) {
+			const published = yield* readSql(Shown)`select title from entry_photos join entries using (title) where photo_id = ${id} and published`;
+			return published.length > 0;
+		}),
+	},
 );
 
 const app = {

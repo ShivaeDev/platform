@@ -38,7 +38,7 @@ diaryStory.it("a stranger sees bob's photo once he shows its entry to everybody"
 });
 
 membersDiary.it(
-	"where the app's rule shows photos to everybody who is signed in, and says nothing of visitors, carol sees bob's and a stranger does not",
+	"where everybody who is signed in may see every photo, and none is for everybody, carol sees bob's and a stranger does not",
 	[],
 	function* ({ adds, sees, writes }) {
 		const id = yield* adds("bob", samplePhoto);
