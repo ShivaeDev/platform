@@ -102,12 +102,21 @@ export function streamVerbs(host: Host, { account, headersOf, named, words }: Ca
 		followsGreeting: (caller: Caller) => follow(caller, ["greeting"]),
 		followsNote: (caller: Caller) => follow(caller, ["note"]),
 		followsNotes: (caller: Caller) => follow(caller, ["notes"]),
+		followsPreferences: (name: string) =>
+			Effect.flatMap(client(host, headersOf({ cookie: name }), "socket"), (rpc) =>
+				opens(
+					`${name}'s preferences`,
+					rpc("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
+						Stream.map((update) => (update._tag === "Result" ? update.value.timezone : update._tag)),
+					),
+				),
+			),
 		followsRepositories: (caller: Caller) => follow(caller, ["repositories"]),
 		followsVaultAs: (name: string) =>
 			Effect.flatMap(client(host, headersOf({ cookie: name }), "socket"), (rpc) =>
 				shown(`${name}'s view of the vault`, rpc("vault.$changes", { queries: [{ payload: undefined, query: "read" }] })),
 			),
-		nextUpdate: (name: keyof typeof STREAMS) => Effect.flatMap(stream(name), delivered),
+		nextUpdate: (name: keyof typeof STREAMS | `${string}'s preferences`) => Effect.flatMap(stream(name), delivered),
 		sessionStorageFails: () =>
 			Effect.sync(() => {
 				tell("the session storage stops answering");
