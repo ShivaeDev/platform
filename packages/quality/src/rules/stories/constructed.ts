@@ -11,6 +11,7 @@ import type { Checker } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { targetAt } from "#compiler/symbols.ts";
 import { isTestSupport } from "#naming/testName.ts";
+import { buildsData } from "#rules/stories/buildsData.ts";
 import { engineOf } from "#rules/stories/engineOf.ts";
 import type { ImportBindings } from "#rules/stories/importBindings.ts";
 import { lastName } from "#rules/stories/lastName.ts";
@@ -24,6 +25,10 @@ function calledValue(node: Expression): Identifier | undefined {
 	}
 	const root = isPropertyAccessExpression(node) ? calledValue(node.expression) : undefined;
 	return root !== undefined && /^[a-z]/u.test(root.text) ? root : undefined;
+}
+
+function isProduction(file: string): boolean {
+	return !(isTestSupport(file) || file.includes("node_modules"));
 }
 
 // Where the constructor that a node calls comes from: the file that declares it, or the engine library.
@@ -44,5 +49,5 @@ export function constructed(node: Node, checker: Checker, bindings: ImportBindin
 		return undefined;
 	}
 	const file = declarationsOf(targetAt(checker, root))[0]?.getSourceFile().fileName ?? "node_modules";
-	return library || module.startsWith("@shivaedev/") || !(isTestSupport(file) || file.includes("node_modules")) ? file : undefined;
+	return library || module.startsWith("@shivaedev/") || (isProduction(file) && !buildsData(node, checker)) ? file : undefined;
 }
