@@ -27,9 +27,17 @@ export class OrderId extends Schema.String.annotate({ title: "Order" }) {}
 export class Sold extends Schema.TaggedError<Sold>()("Sold", {}) {}
 export class Orders extends Context.Service<Orders, { place(): void }>()("Orders") {}
 export const Prices = defineService({ name: "Prices" });
+export const createOrder = (item: string) => ({ item, price: { amount: 3 } });
+export const makeOrderKey = (item: string) => \`order \${item}\` as string & { readonly brand: "OrderKey" };
+export const makePlace = () => () => {};
 export const makeOrders = () => ({ place: () => {} });
 export const priceOf = (item: string) => item.length;
 export const prisma = { order: { create: () => {} } };
+`,
+	"src/Panel.spec.tsx": `import { render } from "@testing-library/react";
+import { orders } from "#test/orders.ts";
+
+orders.it("shows a price", [], () => { render(<p>3</p>); }); // reported: Give the kit a verb that renders the component and a trait for the state it shows; use both in the story. See
 `,
 	"src/placing.spec.ts": `import { Effect, FileSystem, Schema } from "effect";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -39,7 +47,7 @@ import { createId } from "ulid";
 import { capitalize } from "es-toolkit";
 import { makeCard } from "@shivaedev/test-story/cards.ts";
 import { makeCheckout } from "@shivaedev/checkout";
-import { OrderId, Orders, Prices, Sold, makeOrders, priceOf, prisma } from "./Orders.ts";
+import { OrderId, Orders, Prices, Sold, createOrder, makeOrderKey, makeOrders, makePlace, priceOf, prisma } from "./Orders.ts";
 import { buildCart, orders, stocked } from "#test/orders.ts";
 
 orders.it("places an order", [stocked], function* ({ place, serve }) {
@@ -81,6 +89,7 @@ orders.it("places in one transaction", [], function* () {
 orders.it("wires its own engine", [stocked], function* () {
 	const own = makeOrders(); // reported: Calls a production constructor
 });
+orders.it("wires a function", [stocked], () => makePlace()); // reported
 orders.it("wires another package", [stocked], () => makeCheckout()); // reported
 orders.it("writes a row", [stocked], () => prisma.order.create()); // reported
 orders.it("starts a queue", [stocked], () => new PgBoss("postgres://localhost")); // reported
@@ -88,6 +97,7 @@ orders.it("opens a pool", [stocked], () => createPool("mysql://localhost")); // 
 orders.it("tells an action", [], ({ story }) => story.tell("tea is placed"));
 orders.it("adds", [], () => assertThat(1 + 1).toBe(2)); // reported: Declares a story without traits whose body never references its verbs, its story or its test context. Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to placing.unit.spec.ts
 orders.it("prices tea", [stocked], () => assertThat(priceOf("tea")).toBe(3));
+orders.it("compares with an order", [stocked], () => assertThat(createOrder("tea").item).toBe(makeOrderKey("tea")));
 orders.it("names an order", [stocked], ({ van }) => assertThat([createId(), van.engine]).toEqual(["one", "electric"]));
 `,
 	"src/test-support/orders.ts": `import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
