@@ -3,7 +3,7 @@ import * as Base64 from "effect/encoding/Base64";
 import { expect } from "vitest";
 import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { diaryStory } from "#test/diaryStory.ts";
+import { diaryStory, membersDiary } from "#test/diaryStory.ts";
 import { gradientWithExif } from "#test/withExif.ts";
 
 const HIDDEN = "refused with 404";
@@ -36,6 +36,20 @@ diaryStory.it("a stranger sees bob's photo once he shows its entry to everybody"
 		["after", () => sees("a stranger", id), samplePhoto],
 	]);
 });
+
+membersDiary.it(
+	"where the app's rule shows photos to everybody who is signed in, and says nothing of visitors, carol sees bob's and a stranger does not",
+	[],
+	function* ({ adds, sees, writes }) {
+		const id = yield* adds("bob", samplePhoto);
+		yield* writes("bob", "Lake", { photos: [id] });
+
+		yield* outcomes([
+			["carol", () => sees("carol", id), samplePhoto],
+			["a stranger", () => sees("a stranger", id), HIDDEN],
+		]);
+	},
+);
 
 diaryStory.it("ada, who knows the address of bob's photo, cannot put it into an entry of her own", [], function* ({ adds, sees, writes }) {
 	const id = yield* adds("bob", samplePhoto);

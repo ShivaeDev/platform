@@ -85,14 +85,27 @@ export function WriteEntry() {
 
    ```ts
    // src/server/diaryPhotos.ts
-   import { Effect, Option, Schema } from "effect";
-   import { OptionalIdentity } from "@shivaedev/identity/identity.ts";
+   import { Effect, Schema } from "effect";
+   import { SessionUser } from "@shivaedev/identity/identity.ts";
    import { photoRoutes } from "@shivaedev/photos/server/photoRoutes.ts";
    import { readSql } from "@shivaedev/sql/readSql.ts";
 
    const Shown = Schema.Struct({ entryId: Schema.Int });
 
    export const diaryPhotos = photoRoutes(
+   	Effect.fnUntraced(function* ({ id }) {
+   		const reader = yield* SessionUser;
+   		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id
+   			where photo_id = ${id} and shown_to = ${reader.id}`;
+   		return entries.length > 0;
+   	}),
+   );
+   ```
+
+   A visitor sees no photo, whatever the rule says. For a public page with photos, write `photoRoutesForVisitors` from the same file in place of `photoRoutes`. Its rule is asked for visitors too and reads the caller from `OptionalIdentity`, which is `None` for them. Here everybody sees the photos of a published entry:
+
+   ```ts
+   export const diaryPhotos = photoRoutesForVisitors(
    	Effect.fnUntraced(function* ({ id }) {
    		const reader = Option.getOrNull(yield* OptionalIdentity);
    		const entries = yield* readSql(Shown)`select entry_id from diary_photos join diary on diary.id = entry_id
@@ -101,8 +114,6 @@ export function WriteEntry() {
    	}),
    );
    ```
-
-   The rule is also asked for a visitor, who has no `OptionalIdentity`. Here they see the photos of a published entry, so a public page can show them.
 
    In `src/server/web.ts`, return `routes: Layer.merge(routes, diaryPhotos)` in place of `routes`.
 

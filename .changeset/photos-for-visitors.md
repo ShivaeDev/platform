@@ -6,7 +6,8 @@
 ### Added
 
 - `@shivaedev/identity`: `withOptionalIdentity` gives an HTTP route the caller of a `MaybeAuthenticated` operation, which is `None` for a visitor.
+- `@shivaedev/photos`: `photoRoutesForVisitors` asks your rule for visitors too, so a public page can show its photos. `photoRoutes` still shows none to a visitor.
 
-### Breaking
+### Changed
 
-- `@shivaedev/photos`: The rule in `photoRoutes` is asked for visitors too, so a public page can show its photos. Read the caller from `OptionalIdentity` in place of `SessionUser`, and answer `false` when it is `None` and the photo is not for everybody. A visitor who may not see a photo gets 404 instead of 401.
+- `@shivaedev/photos`: A visitor who asks for a photo gets 404 instead of 401, the same answer as for a photo that does not exist.

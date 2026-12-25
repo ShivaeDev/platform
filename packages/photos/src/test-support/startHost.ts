@@ -10,7 +10,7 @@ import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
-import { photoRoutes } from "#server/photoRoutes.ts";
+import { photoRoutes, photoRoutesForVisitors } from "#server/photoRoutes.ts";
 import { photos } from "#server/photos.ts";
 import { photosMigration } from "#server/photosMigration.ts";
 import { appAuth } from "#test/appAuth.ts";
@@ -33,7 +33,10 @@ const diaryTables = Effect.gen(function* () {
 	)`;
 });
 
-const shownPhotos = photoRoutes(
+// Everybody who is signed in sees every photo of an entry.
+const membersPhotos = photoRoutes(() => Effect.succeed(true));
+
+const shownPhotos = photoRoutesForVisitors(
 	Effect.fnUntraced(function* ({ id }) {
 		const reader = Option.getOrNull(yield* OptionalIdentity);
 		const shown = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from entry_photos join entries using (title)
@@ -63,9 +66,9 @@ const app = {
 	]),
 };
 
-export const startHost = Effect.fnUntraced(function* () {
+export const startHost = Effect.fnUntraced(function* (visitors: boolean) {
 	const web = Effect.map(betterAuthMount(appAuth), ({ routes, sessions }) => ({
-		routes: Layer.mergeAll(routes, shownPhotos, documents),
+		routes: Layer.mergeAll(routes, visitors ? shownPhotos : membersPhotos, documents),
 		sessions,
 	}));
 	return yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))), { auth: appAuth });
