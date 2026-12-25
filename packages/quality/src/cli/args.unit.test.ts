@@ -13,8 +13,6 @@ describe("parseCommand", () => {
 		[["baseline", "write"], { _tag: "BaselineWrite", config: undefined, rules: [] }],
 		[["baseline", "write", "--rule", "a/b", "--rule", "c/d"], { _tag: "BaselineWrite", config: undefined, rules: ["a/b", "c/d"] }],
 		[["baseline", "prune"], { _tag: "BaselinePrune", config: undefined }],
-		[["baseline", "tighten", "--staged"], { _tag: "BaselineTighten", config: undefined, staged: true }],
-		[["baseline", "tighten"], { _tag: "BaselineTighten", config: undefined, staged: false }],
 		[["hooks", "install"], { _tag: "HooksInstall", config: undefined, force: false }],
 		[["hooks", "install", "--force", "--config", "app/quality.config.ts"], { _tag: "HooksInstall", config: "app/quality.config.ts", force: true }],
 		[["hooks", "uninstall"], { _tag: "HooksUninstall" }],
@@ -28,8 +26,7 @@ describe("parseCommand", () => {
 	it.for([
 		[["lint", "--bogus"], "Unknown option"],
 		[["ci", "--rule", "a/b"], "--rule applies only to baseline write and lint"],
-		[["baseline"], "baseline takes write, prune, tighten, merge or install-driver"],
-		[["baseline", "write", "--staged"], "--staged applies only to baseline tighten"],
+		[["baseline"], "baseline takes write, prune, merge or install-driver"],
 		[["baseline", "write", "now"], "unknown command"],
 		[["check"], "unknown command"],
 		[["hooks"], "hooks takes install, uninstall, status or pre-commit"],

@@ -13,7 +13,6 @@ export function knownRules(
 		readonly families?: readonly string[];
 		readonly skipped?: readonly string[];
 		readonly skippedHalves?: readonly string[];
-		readonly split?: readonly string[];
 		readonly unregistrable?: readonly string[];
 	} = {},
 ): RuleIndex {
@@ -22,7 +21,6 @@ export function knownRules(
 		known: new Set(ids),
 		skipped: new Set(more.skipped),
 		skippedHalves: new Set(more.skippedHalves),
-		split: new Set(more.split),
 		unregistrable: new Set(more.unregistrable),
 	};
 }

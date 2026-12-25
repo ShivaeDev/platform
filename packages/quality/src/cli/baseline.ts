@@ -1,11 +1,14 @@
 import { Console, Effect, type FileSystem, type Path } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
 import type { BaselineEntry } from "#baseline/format.ts";
 import { SHARD_NAME, saveShards } from "#baseline/shards.ts";
-import { adopt, type Pruned, prune, type Scope } from "#baseline/update.ts";
+import { adopt, type Pruned, prune } from "#baseline/update.ts";
 import { reportBaselineWrite } from "#cli/reportBaselineWrite.ts";
 import { openSession, type Session } from "#engine/session.ts";
 import { applyRegistry } from "#exceptions/registry.ts";
 import type { SetupFailure } from "#failure.ts";
+import { mergeBase } from "#git/mergeBase.ts";
+import { movesSince } from "#git/movesSince.ts";
 import { plural } from "#report/plural.ts";
 import type { RuleServices } from "#rule.ts";
 
@@ -24,7 +27,7 @@ export const writeBaseline = Effect.fn("Cli.writeBaseline")(function* (
 ): Effect.fn.Return<void, SetupFailure, RuleServices> {
 	const session = yield* openSession(cwd, config, "full", rules);
 	const existing = [...session.baseline.files.values()].flatMap((file) => file.entries);
-	const adoption = adopt(existing, rules, unregistered(session), session.config);
+	const adoption = adopt(existing, rules, unregistered(session));
 	if (adoption.added === 0 && adoption.replaced === 0) {
 		yield* Console.log(`quality: no violations to record; ${SHARD_NAME} is unchanged.`);
 	} else {
@@ -40,31 +43,31 @@ function changes(pruned: Pruned): string {
 		`removed ${plural(pruned.removed, "entry", "entries")}`,
 		`lowered ${plural(pruned.lowered, "entry", "entries")}`,
 		...(pruned.moved > 0 ? [`carried ${plural(pruned.moved, "entry", "entries")} to moved files`] : []),
-		...(pruned.split > 0 ? [`recorded the deep half of ${plural(pruned.split, "entry", "entries")}`] : []),
 	];
 	return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
-export const shrinkBaseline = Effect.fn("Cli.shrinkBaseline")(function* <TRequirements>(
+function followedMoves(root: string): Effect.Effect<ReadonlyMap<string, string>, never, ChildProcessSpawner.ChildProcessSpawner> {
+	return mergeBase(root).pipe(
+		Effect.flatMap((base) => movesSince(root, base)),
+		Effect.catch((failure) => Effect.as(Console.error(`quality: moved files are not followed: ${failure.message}`), new Map<string, string>())),
+	);
+}
+
+export const pruneBaseline = Effect.fn("Cli.pruneBaseline")(function* (
 	cwd: string,
 	config: string | undefined,
-	scopeOf: (session: Session) => Effect.Effect<Scope, SetupFailure, TRequirements>,
-): Effect.fn.Return<void, SetupFailure, RuleServices | TRequirements> {
+): Effect.fn.Return<void, SetupFailure, RuleServices> {
 	const session = yield* openSession(cwd, config);
 	if (session.baseline.files.size === 0) {
 		return yield* Console.log(`quality: no baseline at ${SHARD_NAME}; nothing to lower.`);
 	}
-	const pruned = prune(session.baseline.entries, unregistered(session), session.config, yield* scopeOf(session));
+	const pruned = prune(session.baseline.entries, unregistered(session), session.config, yield* followedMoves(session.config.root));
 	const emptyShard = [...session.baseline.files.values()].some((file) => file.entries.length === 0);
-	if (pruned.removed + pruned.lowered + pruned.moved + pruned.split > 0 || emptyShard) {
+	if (pruned.removed + pruned.lowered + pruned.moved > 0 || emptyShard) {
 		yield* save(session, pruned.entries);
 		yield* Console.log(`quality: ${changes(pruned)} in ${SHARD_NAME}.`);
 	} else {
 		yield* Console.log(`quality: ${SHARD_NAME} is current.`);
-	}
-	for (const { by, file, rule } of pruned.grown) {
-		yield* Console.log(
-			`quality: ${rule}'s typed half reports ${plural(by, "finding")} more in ${file} than its entry allows; CI will report ${by === 1 ? "it" : "them"}.`,
-		);
 	}
 });

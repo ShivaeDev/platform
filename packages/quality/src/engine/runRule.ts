@@ -29,7 +29,6 @@ function repositoryPath(root: string, file: string): string {
 function violationOf(rule: ActiveRule, root: string, finding: Finding): Violation {
 	return {
 		...finding,
-		...(rule.half === "deep" ? { deep: true } : {}),
 		file: repositoryPath(root, finding.file),
 		rule: rule.family && finding.subject !== undefined ? `${rule.id}/${finding.subject}` : rule.id,
 	};

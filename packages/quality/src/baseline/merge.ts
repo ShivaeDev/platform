@@ -4,12 +4,6 @@ import { validOrFail } from "#decoded.ts";
 import { keyOf } from "#engine/violation.ts";
 import { setupFailure } from "#failure.ts";
 
-function merged(a: BaselineEntry, b: BaselineEntry): BaselineEntry {
-	const { deep: _recorded, ...entry } = a;
-	const count = Math.min(a.count, b.count);
-	return a.deep === undefined || b.deep === undefined ? { ...entry, count } : { ...entry, count, deep: Math.min(a.deep, b.deep) };
-}
-
 function mergeEntries(base: readonly BaselineEntry[], ours: readonly BaselineEntry[], theirs: readonly BaselineEntry[]): readonly BaselineEntry[] {
 	const original = new Set(base.map((entry) => keyOf(entry.rule, entry.file)));
 	const left = new Map(ours.map((entry) => [keyOf(entry.rule, entry.file), entry]));
@@ -21,7 +15,7 @@ function mergeEntries(base: readonly BaselineEntry[], ours: readonly BaselineEnt
 			return [];
 		}
 		if (a !== undefined && b !== undefined) {
-			return [merged(a, b)];
+			return [{ ...a, count: Math.min(a.count, b.count) }];
 		}
 		const entry = a ?? b;
 		return entry === undefined ? [] : [entry];

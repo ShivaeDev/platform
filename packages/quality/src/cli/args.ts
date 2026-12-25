@@ -17,7 +17,6 @@ export type Command =
 			readonly rules: readonly string[];
 	  }
 	| { readonly _tag: "BaselinePrune"; readonly config: string | undefined }
-	| { readonly _tag: "BaselineTighten"; readonly config: string | undefined; readonly staged: boolean }
 	| { readonly _tag: "HooksInstall"; readonly config: string | undefined; readonly force: boolean }
 	| { readonly _tag: "HooksUninstall" }
 	| { readonly _tag: "HooksStatus" }
@@ -65,8 +64,6 @@ function commandFor(name: string, values: Values, rest: readonly string[]): Pars
 			});
 		case "baseline prune":
 			return parsed({ _tag: "BaselinePrune", config });
-		case "baseline tighten":
-			return parsed({ _tag: "BaselineTighten", config, staged: values.staged === true });
 		case "hooks install":
 			return parsed({ _tag: "HooksInstall", config, force: values.force === true });
 		case "hooks uninstall":
