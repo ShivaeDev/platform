@@ -41,30 +41,22 @@ A call that failed because of the connection or because Discord is down is tried
 
 ```ts
 import { Effect, Layer } from "effect";
-import { DiscordConfig } from "@shivaedev/discord/DiscordConfig.ts";
 import { DiscordToken } from "@shivaedev/discord/DiscordToken.ts";
 import { DiscordGateway } from "@shivaedev/discord/gateway/service.ts";
-import { webSocketLayer } from "@shivaedev/discord/webSocketLayer.ts";
 
 const GUILD_MESSAGES = 1 << 9;
 
 const listen = Effect.gen(function* () {
 	const gateway = yield* DiscordGateway;
-	yield* gateway.run((event) => Effect.log(event.type, event.data));
+	yield* gateway.run(GUILD_MESSAGES, (event) => Effect.log(event.type, event.data));
 });
 
-const config = Layer.succeed(DiscordConfig, {
-	apiUrl: "https://discord.com/api/v10",
-	gatewayUrl: "wss://gateway.discord.gg",
-	intents: GUILD_MESSAGES,
-});
-
-const bot = listen.pipe(Effect.provide(DiscordGateway.layer.pipe(Layer.provide([restLayer, webSocketLayer, DiscordToken.layer(), config]))));
+const bot = listen.pipe(Effect.provide(DiscordGateway.layer.pipe(Layer.provide([restLayer, DiscordToken.layer()]))));
 ```
 
-`intents` says [which events](https://docs.discord.com/developers/events/gateway#gateway-intents) Discord sends; without any, the bot hears almost nothing. `event.data` is unknown data for your Schema.
+The first argument says [which events](https://docs.discord.com/developers/events/gateway#gateway-intents) Discord sends. Clicked buttons and slash commands arrive always. `event.data` is unknown data for your Schema.
 
-Your function gets one event at a time, in order, and may take as long as it needs. It handles its own failures. `run` goes on until you interrupt it. When the connection breaks, it connects again and gets what it missed, as long as Discord still has it. It ends only with `DiscordGatewayClosed`, when Discord refuses the token or the intents, or with `DiscordGatewayProtocolError`, when Discord's greeting makes no sense.
+Your function gets one event at a time, in order, and the next one waits for it. **Discord drops a click that nobody answers within three seconds**, so start work that can take longer in its own fiber. It handles its own failures. `run` goes on until you interrupt it. When the connection breaks, it connects again and gets what it missed, as long as Discord still has it. It ends only with `DiscordGatewayClosed`, when Discord refuses the token or the intents, or with `DiscordGatewayProtocolError`, when Discord's greeting makes no sense.
 
 One process holds one connection. There is no sharding for a bot that is in thousands of servers.
 

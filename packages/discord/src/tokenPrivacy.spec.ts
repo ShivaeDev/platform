@@ -78,8 +78,12 @@ discord.it("a bot without its token variable fails by naming it, before any requ
 	]);
 });
 
-discord.it("an application that names its own token variable sends that token", [], function* ({ createMessageWithTokenFrom, requests }) {
-	yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
+discord.it(
+	"an application that names its own token variable sends that token, also when it was pasted with a line break",
+	[],
+	function* ({ createMessageWithTokenFrom, requests }) {
+		yield* createMessageWithTokenFrom({ "BOT_TOKEN": "story-discord-token\n", "DISCORD_TOKEN": "unused-token" }, "BOT_TOKEN");
 
-	expect(yield* requests()).toMatchObject([{ authorization: "Bot story-discord-token" }]);
-});
+		expect(yield* requests()).toMatchObject([{ authorization: "Bot story-discord-token" }]);
+	},
+);

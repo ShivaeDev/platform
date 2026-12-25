@@ -21,7 +21,7 @@ export const discord = storyKit({
 		const events = yield* Queue.unbounded<GatewayDispatch>();
 		const tokenless = Layer.mergeAll(
 			FetchHttpClient.layer,
-			Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
+			Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url }),
 			Layer.succeed(GatewayTransport)(fake.gateway.transport),
 		);
 		const dependencies = Layer.merge(tokenless, DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))));
