@@ -12,6 +12,8 @@ import { domUsers } from "#rules/test-names/domUsers.ts";
 
 const KIT = "Drive the engine through the package's story kit in a story, or, if the code under test is pure,";
 
+const CONTENT = "If it reads content that ships with the app, import that content as a module, such as with import.meta.glob. ";
+
 function runtimeEdges(graph: ImportGraph, trees: ReadonlyMap<string, Tree>): ReadonlyMap<string, readonly ImportEdge[]> {
 	return outgoing(graph.edges.filter((edge) => !(edge.type || pureImport(edge, trees.get(edge.from)))));
 }
@@ -30,7 +32,7 @@ function reachFinding(file: string, reached: Reached<string>): Finding {
 	return {
 		file,
 		line: reached.line,
-		message: `Is a unit test but reaches ${reached.match} (${labelOf(reached.target)}) through ${reached.path.join(" -> ")}. A unit test reaches no engine, directly or through what it imports. ${KIT} ${repair(reached.path)}`,
+		message: `Is a unit test but reaches ${reached.match} (${labelOf(reached.target)}) through ${reached.path.join(" -> ")}. A unit test reaches no engine, directly or through what it imports. ${reached.match === "the file system" ? CONTENT : ""}${KIT} ${repair(reached.path)}`,
 	};
 }
 
