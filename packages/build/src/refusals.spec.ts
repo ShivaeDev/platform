@@ -139,7 +139,7 @@ const CLIENT_MODULE_MISTAKES = [
 const ADMIN_SCREEN_MISTAKES = [
 	[
 		"src/modules/labels/server/admin/countScreen.tsx",
-		'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nexport const countScreen = adminScreen(CountPage, () => ({ component: Count }));',
+		'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nexport const countScreen = adminScreen(CountPage, { component: Count });',
 		"exports countScreen built by adminScreen in server code, which the list of admin screens never imports; move it to the module's client/admin/",
 	],
 ] as const;

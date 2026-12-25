@@ -14,7 +14,7 @@ import { UsersPage } from "#users/Page.ts";
 
 const Profile = query("profile", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String });
 
-const usersScreen = adminScreen(UsersPage, () => ({ component: () => null, detail: { component: () => null } }));
+const usersScreen = adminScreen(UsersPage, { component: () => null, detail: { component: () => null } });
 
 type Paths<TScreens extends readonly AdminScreen[]> = Extract<AdminAreaRoute<TScreens>["path"], `/admin/${string}`>;
 
@@ -37,7 +37,7 @@ adminApp({ screens: [UsersPage] });
 
 const Unguarded = contract("admin.unguarded", { queries: [Profile] });
 // @ts-expect-error A page whose contract checks no permission would be open to everyone who signed in.
-adminScreen({ contract: Unguarded, path: "/admin/unguarded", title: "Unguarded" }, () => ({ component: () => null }));
+adminScreen({ contract: Unguarded, path: "/admin/unguarded", title: "Unguarded" }, { component: () => null });
 
 const adminModule = adminApp({ screens: [tasksScreen, usersScreen] });
 const profileModule = clientModule({ profile: contract("app.profile", { queries: [Profile] }) }, ({ profile }) => ({

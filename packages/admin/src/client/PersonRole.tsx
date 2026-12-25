@@ -1,6 +1,7 @@
 import { Cause, Option, Predicate } from "effect";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { ActionOutcome } from "#client/ActionOutcome.ts";
 import { AdminSelect } from "#client/AdminSelect.tsx";
 import { useRoleName } from "#client/useRoleName.ts";
 import type { PersonDetail } from "#users/List.ts";
@@ -29,7 +30,7 @@ function RoleChoice({ detail: { roles, user } }: { readonly detail: PersonDetail
 	const roleName = useRoleName();
 	const change = useAction(useClient(UsersPage.contract).changeRole, { silent: true });
 	return (
-		<>
+		<div className="space-y-2">
 			<AdminSelect
 				aria-label={`Role for ${user.email}`}
 				disabled={change.pending}
@@ -42,14 +43,7 @@ function RoleChoice({ detail: { roles, user } }: { readonly detail: PersonDetail
 					</option>
 				))}
 			</AdminSelect>
-			{Option.match(change.cause, {
-				onNone: () => null,
-				onSome: (cause) => (
-					<p className="text-destructive mt-2" role="alert">
-						{failureText(cause)}
-					</p>
-				),
-			})}
-		</>
+			<ActionOutcome action={change} failed={failureText} />
+		</div>
 	);
 }
