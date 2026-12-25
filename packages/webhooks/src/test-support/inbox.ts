@@ -10,7 +10,7 @@ import { inReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
 import { type Delivery, deliver } from "#test/deliver.ts";
 import { auditQueue, issueQueue } from "#test/fixture.ts";
-import { hostStart, type InboxState, inboxState, loggedLines, retention, startHost } from "#test/host.ts";
+import { hostStart, type InboxState, inboxState, loggedLines, startHost } from "#test/host.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { raceVerbs } from "#test/raceVerbs.ts";
 import { collectTelemetry, exportedTelemetry, failedRequests, secretsSeenIn } from "#test/telemetry.ts";
@@ -110,13 +110,6 @@ export const inbox = storyKit({
 			return Effect.flatMap(testingOf(state), (testing) => testing.failNextSend(auditQueue));
 		},
 		resourceLifecycle: () => Effect.sync(() => state.resourceLifecycle.splice(0)),
-		retentionRuns: () =>
-			Effect.gen(function* () {
-				story.tell("the receipt retention schedule comes due");
-				const testing = yield* testingOf(state);
-				yield* testing.trigger(retention.schedule);
-				yield* testing.runUntilIdle();
-			}).pipe(Effect.orDie),
 		secretsSeenIn: () => Effect.map(exportedTelemetry(state), () => secretsSeenIn(state)),
 		stored: Effect.fn("InboxStory.stored")(function* () {
 			yield* workersIdle(state);
@@ -180,7 +173,7 @@ export const ledgerKept = inbox.trait("inbox", "the application keeps a ledger o
 	SqlClient.SqlClient.use((sql) => sql`create table webhook_ledger (issue integer primary key)`),
 );
 
-// Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock the retention cutoff reads.
+// Receipts are stamped with PostgreSQL's now(), so their ages are given against the database clock decides which are old.
 export function monthsOfReceipts(backlog: number) {
 	return inbox.trait(
 		"inbox",

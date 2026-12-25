@@ -33,7 +33,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
 
 ## Add it to the app
 
-1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and add the job to the app's workers, as step 3 shows. The jobs have to be in the same database as the app's `SqlClient`.
+1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and add the job to the app's [workers](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app). The jobs have to be in the same database as the app's `SqlClient`.
 2. Add `webhookReceipts()` to the migrations. It makes the table that remembers the deliveries:
 
    ```ts
@@ -42,17 +42,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
    export const components = [webhookReceipts()];
    ```
 
-3. Let a worker delete old receipts, or the table grows forever:
-
-   ```ts
-   import { webhookReceiptRetention } from "@shivaedev/webhooks/server/receiptRetention.ts";
-
-   export const worker = jobModule(Jobs.layer, {
-   	jobs: [indexIssue, webhookReceiptRetention({ olderThan: "30 days" })],
-   });
-   ```
-
-**A delivery whose receipt is gone counts as new.** So keep receipts longer than the sender may repeat a delivery, by itself or by hand.
+A receipt is kept for 30 days, and later deliveries delete it. The same delivery sent again after that counts as new.
 
 A missing key stops the app at its start. If it should start without one, add the route only when the key is set.
 
@@ -131,7 +121,7 @@ When the sender signs a time as well, refuse a delivery that is more than a few 
 
 A receipt holds the source, the sender's id, the event, the time and the ids of the jobs. The body is not stored and not logged. What you put into a job stays in the database as long as the job does, so pass an id where you can.
 
-To keep the receipts out of your own tables, name a schema in the registration that lists their table, once for the table and once for the route and the retention. Receipts do not move there by themselves, and without them old deliveries count as new.
+To keep the receipts out of your own tables, name a schema in the registration that lists their table, once for the table and once for the route. Receipts do not move there by themselves, and without them old deliveries count as new.
 
 ```ts
 import { WebhookReceiptsSchema } from "@shivaedev/webhooks/server/WebhookReceiptsSchema.ts";
