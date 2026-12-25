@@ -69,7 +69,7 @@ export function inventoriedMethods({ arguments: [config] }: CallExpression): rea
 export function serviceDefinitionProblems(definition: CallExpression, bindings: ImportBindings): readonly ServiceAssemblyProblem[] {
 	const [config] = definition.arguments;
 	if (config === undefined || !isObjectLiteralExpression(config)) {
-		return [{ message: "Inline the service inventory.", node: definition }];
+		return [{ message: "Write the object with id, requires and methods directly inside defineService(...).", node: definition }];
 	}
 	const initialize = serviceProperty(config, "initialize");
 	const methods = serviceProperty(config, "methods");
@@ -78,17 +78,20 @@ export function serviceDefinitionProblems(definition: CallExpression, bindings: 
 		...config.properties
 			.filter((member) => !listsMember(member))
 			.map((node) => ({
-				message: "List id, initialize, methods, and requires directly; computed members and spreads cannot hide the service inventory.",
+				message: "Write id, requires, methods and initialize out by name, without a spread or a computed key.",
 				node,
 			})),
 		...(initialize === undefined || isImported(initialize, bindings)
 			? []
 			: [{ message: "Reference a named initializer export, or leave initialize out when the service owns no state.", node: initialize }]),
-		...(methods === undefined || inventory !== undefined ? [] : [{ message: "Keep methods as a direct operation inventory.", node: methods }]),
+		...(methods === undefined || inventory !== undefined
+			? []
+			: [{ message: "Let methods return an object that lists the operations: methods: () => ({ findNote, saveNote }).", node: methods }]),
 		...(inventory?.properties ?? [])
 			.filter((member) => !isOperationMember(member, bindings))
 			.map((node) => ({
-				message: "Reference a named Effect.fn operation export that yields its dependencies. Use a state factory only for owned lifetime state.",
+				message:
+					"Import this operation from its own file, where it is an exported Effect.fn that yields what it needs. Call a function that makes it only to hand over state from initialize.",
 				node,
 			})),
 	];
