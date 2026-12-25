@@ -36,9 +36,6 @@ export function betterAuthOauthGrants(options: {
 	readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
 }) {
 	const { auth, admitsUser } = options;
-	const revoke = Effect.fn("Identity.revoke")(function* (userId: string, clientId?: string) {
-		yield* fromStorage(async () => deleteGrants(await auth.$context, userId, clientId));
-	});
 	return Layer.succeed(OauthGrants, {
 		list: Effect.fn("OauthGrants.list")(function* (userId: string) {
 			const { adapter } = yield* fromStorage(() => auth.$context);
@@ -100,7 +97,8 @@ export function betterAuthOauthGrants(options: {
 				},
 			});
 		}),
-		revokeAllClients: (userId) => revoke(userId),
-		revokeClient: (userId, clientId) => revoke(userId, clientId),
+		revokeClient: Effect.fn("OauthGrants.revokeClient")(function* (userId: string, clientId: string) {
+			yield* fromStorage(async () => deleteGrants(await auth.$context, userId, clientId));
+		}),
 	});
 }

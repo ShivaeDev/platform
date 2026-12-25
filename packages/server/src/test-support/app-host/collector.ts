@@ -26,18 +26,17 @@ function droppingCollector() {
 export interface CollectorOptions {
 	answer?: string;
 	drops?: boolean;
-	endpoint?: "base" | "traces";
 	env?: Record<string, string>;
 	status?: number | ((attempt: number) => number | undefined);
 }
 
-async function collectorUrl(state: HostState, options: CollectorOptions, path: string) {
+async function collectorUrl(state: HostState, options: CollectorOptions) {
 	if (options.drops) {
 		const dropping = await droppingCollector();
 		state.cleanup.push(dropping.close);
 		return dropping.url;
 	}
-	const receiver = await otlpReceiver(options.status, options.answer, path);
+	const receiver = await otlpReceiver(options.status, options.answer);
 	state.receiver = receiver;
 	state.cleanup.push(receiver.close);
 	return receiver.url;
@@ -45,15 +44,8 @@ async function collectorUrl(state: HostState, options: CollectorOptions, path: s
 
 export function receivesTraces(state: HostState, options: CollectorOptions) {
 	return io(async () => {
-		const path = options.endpoint === undefined ? "/v1/traces" : { base: "/base/v1/traces", traces: "/custom" }[options.endpoint];
-		const url = await collectorUrl(state, options, path);
-		Object.assign(state.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": url }, options.env);
-		if (options.endpoint === "base") {
-			state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/base/`;
-		} else if (options.endpoint === "traces") {
-			state.env.OTEL_EXPORTER_OTLP_ENDPOINT = `${url}/ignored`;
-			state.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = `${url}/custom`;
-		}
+		const url = await collectorUrl(state, options);
+		Object.assign(state.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": `${url}/base/` }, options.env);
 	});
 }
 

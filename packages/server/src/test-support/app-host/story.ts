@@ -48,11 +48,6 @@ export const postgresHost = storyKit({
 	runIf: testDatabase,
 });
 
-export function environment(env: Record<string, string>) {
-	return host.trait("configured", `the host environment is ${JSON.stringify(env)}`, (state) => {
-		Object.assign(state.env, env);
-	});
-}
 export function configuration(config: { port?: number; host?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] }) {
 	return host.trait("configured", `the host configuration is ${JSON.stringify(config)}`, (state) => {
 		Object.assign(state.config, config);

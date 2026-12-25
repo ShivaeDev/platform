@@ -17,13 +17,10 @@ export interface RunUntilOptions {
 	readonly maxSteps?: number | undefined;
 }
 
-export interface Story<TEngine, TRun extends AnyEffect = never, TStage extends string = never, TVerbs = object> {
+export interface Story<TEngine, TRun extends AnyEffect = never, TStage extends string = never> {
 	readonly apply: <R = never>(given: readonly Trait<TEngine, TStage, R>[]) => Effect.Effect<void, unknown, R>;
 	readonly engine: TEngine;
 	readonly lines: readonly string[];
-	readonly restart: <R = never>(
-		given: readonly Trait<TEngine, TStage, R>[],
-	) => Effect.Effect<Told<TEngine, TVerbs, TRun, TStage>, unknown, R | Scope.Scope>;
 	readonly runUntil: <TUntil extends AnyEffect = never>(
 		until: Hook<[engine: TEngine], TUntil, boolean>,
 		options?: RunUntilOptions,
@@ -63,7 +60,7 @@ export interface StoryKitDefinition<
 }
 
 export type Told<TEngine, TVerbs, TRun extends AnyEffect, TStage extends string = never> = TVerbs & {
-	readonly story: Story<TEngine, TRun, TStage, TVerbs>;
+	readonly story: Story<TEngine, TRun, TStage>;
 };
 
 export type StoryBody<TEngine, TVerbs, TRun extends AnyEffect, TEffect extends AnyEffect, TStage extends string = never> = (

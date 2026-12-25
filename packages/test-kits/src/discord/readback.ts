@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { type DiscordDirectory, memberKey } from "#discord/directory.ts";
 import type { DiscordMessage } from "#discord/messages.ts";
 import { snowflakeOrder } from "#discord/replies.ts";
-import { channelBody, threadBody } from "#discord/shapes.ts";
+import { channelBody } from "#discord/shapes.ts";
 
 function unknown(what: string) {
 	return Effect.die(new Error(`The fake Discord has no ${what}`));
@@ -22,11 +22,6 @@ export function discordReadback(directory: DiscordDirectory, messages: ReadonlyM
 			Effect.suspend(() => {
 				const member = directory.members.get(memberKey(guild, user));
 				return member === undefined ? unknown(`member ${user} in guild ${guild}`) : Effect.succeed([...member.roles]);
-			}),
-		thread: (id: string) =>
-			Effect.suspend(() => {
-				const thread = directory.threads.get(id);
-				return thread === undefined ? unknown(`thread ${id}`) : Effect.succeed(threadBody(directory, thread));
 			}),
 	};
 }

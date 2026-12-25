@@ -225,7 +225,7 @@ Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.c
 
 ## Limit what people send
 
-A call may be 1 MiB large. Set `MAX_BODY_SIZE` in bytes to allow more or less. The same limit holds for a body that `fetchRoute` or `readBoundedBody` reads. A call that is too large never reaches your code.
+A call may be 1 MiB large. Give `webHost` a `maxBodySize` in bytes to allow more or less. The same limit holds for a body that `fetchRoute` or `readBoundedBody` reads. A call that is too large never reaches your code.
 
 **On an open page, one message that is too large closes the connection.** Everything that page is waiting for fails with it, so send large files to a route of your own.
 

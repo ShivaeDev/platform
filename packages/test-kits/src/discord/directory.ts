@@ -108,15 +108,6 @@ export function discordDirectory() {
 					username: user.username,
 				});
 			}),
-		archiveThread: (id: string, archivedAt: string) =>
-			Effect.suspend(() => {
-				const thread = state.threads.get(id);
-				if (thread === undefined) {
-					return Effect.die(new Error(`The fake Discord has no thread ${id}`));
-				}
-				state.threads.set(id, { ...thread, archivedAt });
-				return Effect.void;
-			}),
 		refuseDirectMessages: (user: string) =>
 			Effect.sync(() => {
 				state.closedDirectMessages.add(user);

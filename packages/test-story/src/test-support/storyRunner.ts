@@ -24,7 +24,7 @@ export type Fixture =
 	| "plainValueStories"
 	| "quotedStories"
 	| "refusingStories"
-	| "restartedStories"
+	| "refusedTraitStories"
 	| "scopedStories"
 	| "screenWaitStories"
 	| "timerStories"

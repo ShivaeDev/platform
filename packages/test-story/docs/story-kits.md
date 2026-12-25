@@ -138,16 +138,9 @@ verbs: (state, story) => ({
 
 The condition is checked before each step, so a run that is already done takes none. A typed failure of `step` stays a typed failure that the story can expect.
 
-## More than one start in a story
+## More traits in a story
 
-Every body also receives `story`. `yield* story.apply(traits)` gives the running engine more traits. `yield* story.restart(traits)` starts a second engine from the same kit and returns its verbs; the first one stays readable, so a story can compare them.
-
-```ts
-const second = yield* story.restart([ovenIsLit(), hasDough(2)]);
-yield* second.bakesEverything();
-
-expect(second.loaves()).toBe(2);
-```
+Every body also receives `story`. `yield* story.apply(traits)` gives the running engine more traits.
 
 ## Answers in your own words
 

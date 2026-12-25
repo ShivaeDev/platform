@@ -62,7 +62,7 @@ A story starts while the page still loads, so its first line is often `yield* se
 
 - `activity` for a contract client. It covers its commands, first results and retries. A live query that another person's change runs again does not keep `settle()` waiting; that is what `sync()` is for.
 - `transport` for requests outside the contract: the `pending` stream of `domFetch` below.
-- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page.
+- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page. `screenPending({ router })` from `@shivaedev/test-story/client/screenPending.ts` makes such a function from the page's atoms and its router.
 
 `settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
 
@@ -131,18 +131,16 @@ Two cases need a wrapper, or React warns:
 - A step outside the driver that changes what React shows runs in `act(effect)` from `@shivaedev/test-story/client/adapters/react.ts`.
 - A kit that also renders the server's HTML in the same process wraps that in `inServerRender(effect)` from `@shivaedev/test-story/server/domDocument.ts`.
 
-## Count what a page asks for
+## Wait for a page's live queries
 
-`browserReads` from `@shivaedev/test-story/server/browserReads.ts` sits between a page's client and its server, for a story such as "opening the list asks once":
+`browserReads` from `@shivaedev/test-story/server/browserReads.ts` sits between a page's client and its server:
 
 ```ts
 const observed = yield* browserReads({ contracts: [Notes], protocol: visitor.protocol });
 const client = makeClient({ notes: Notes }, { protocol: observed.protocol });
 ```
 
-- `readCount("notes.list")` counts the requests for one query, and `reads()` lists them all.
-- `subscriptions()` lists each live query and whether it was answered or refused. `yield* waitForSubscriptions` waits until all have an answer.
-- `yield* watchHints()` before a change, then `yield* hints.next`, waits until the server has told the page about it. The page may still have to render it.
+`observed.subscriptions()` lists each live query and whether it was answered or refused. `yield* observed.waitForSubscriptions` waits until all have an answer.
 
 ## Set up a page kit
 

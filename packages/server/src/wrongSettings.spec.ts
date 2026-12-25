@@ -24,7 +24,6 @@ deployedApp.it(
 deployedApp.it("the line says what a setting of the host or of the app needs", [], function* ({ refusalWith }) {
 	yield* outcomes([
 		["a password in place of the database URL", () => refusalWith({ "DATABASE_URL": "hidden-password" }), "WrongSetting: DATABASE_URL needs a URL"],
-		["a size with its unit", () => refusalWith({ DATABASE_URL, "MAX_BODY_SIZE": "10MB" }), "WrongSetting: MAX_BODY_SIZE needs a finite number"],
 		["a port that no computer has", () => refusalWith({ DATABASE_URL, "PORT": "99999" }), "WrongSetting: PORT needs a value between 0 and 65535"],
 		[
 			"a collector without http://",

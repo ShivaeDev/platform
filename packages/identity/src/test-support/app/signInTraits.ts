@@ -90,19 +90,6 @@ export const signUpsStayOut = configured("a sign-up by email signs nobody in", (
 	settings.options = { ...settings.options, emailAndPassword: { autoSignIn: false, enabled: true } };
 });
 
-export const passwordResets = app.trait("configured", "the app sends a link to set a new password", ({ resetTokens, settings }) => {
-	settings.options = {
-		...settings.options,
-		emailAndPassword: {
-			enabled: true,
-			sendResetPassword: ({ token, user }) => {
-				resetTokens.set(user.name, token);
-				return Promise.resolve();
-			},
-		},
-	};
-});
-
 export const twoSignInsPerMinute = configured(
 	"a visitor may try to sign in twice a minute, although the app's own options switch limits off",
 	(settings) => {

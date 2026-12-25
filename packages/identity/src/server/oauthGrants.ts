@@ -14,7 +14,6 @@ export class OauthGrants extends Context.Service<
 	{
 		readonly list: (userId: string) => Effect.Effect<readonly OauthGrant[], AuthUnavailable>;
 		readonly revokeClient: (userId: string, clientId: string) => Effect.Effect<void, AuthUnavailable>;
-		readonly revokeAllClients: (userId: string) => Effect.Effect<void, AuthUnavailable>;
 		readonly resolveGrant: (
 			grantId: string,
 			userId: string,

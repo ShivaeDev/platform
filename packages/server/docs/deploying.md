@@ -67,7 +67,7 @@ database: {
 },
 ```
 
-Only what differs is written. The log names each setting that waits for the next restart of PostgreSQL. A setting that the app may not change is logged, and the app starts anyway. Nothing is written on your own machine or elsewhere.
+Write each value as PostgreSQL shows it with `show`. Only what differs is written. The log names each setting that waits for the next restart of PostgreSQL. A setting that the app may not change is logged, and the app starts anyway. Nothing is written on your own machine or elsewhere.
 
 **They hold for the whole server.** Apps that share one must agree on them.
 

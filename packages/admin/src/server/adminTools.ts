@@ -61,9 +61,10 @@ const errorHandlers = toolHandlers(ErrorTools, {
 const jobHandlers = toolHandlers(JobTools, {
 	"list_failed_jobs": Effect.fnUntraced(function* () {
 		const registered = yield* RegisteredQueues;
-		const queues = yield* Effect.forEach(yield* registered.queues(), ({ name: queue }) =>
+		const health = yield* registered.health();
+		const failing = health.jobs.filter(({ failedCount }) => failedCount > 0);
+		const queues = yield* Effect.forEach(failing, ({ failedCount, name: queue }) =>
 			Effect.gen(function* () {
-				const { failedCount } = yield* registered.counts(queue);
 				const { jobs } = yield* registered.failedJobs(queue, { limit: NEWEST_JOBS });
 				const newest = jobs.map(({ attempt, completedOn, createdOn, id, output }) => ({
 					attempt,
@@ -75,7 +76,7 @@ const jobHandlers = toolHandlers(JobTools, {
 				return { failedCount, newest, queue };
 			}),
 		);
-		return { queues: queues.filter(({ failedCount }) => failedCount > 0) };
+		return { queues };
 	}),
 });
 

@@ -70,10 +70,6 @@ export const oauthGrants = storyKit({
 				Effect.flatMap(service, (grants) => grants.list(id(name))).pipe(
 					Effect.map((grants) => grants.map(({ connectedAt, ...grant }) => ({ ...grant, connectedAt: DateTime.formatIso(connectedAt) }))),
 				),
-			revokeAllClients: (name: Person) => {
-				story.tell(`${name} revokes every client`);
-				return Effect.flatMap(service, (grants) => grants.revokeAllClients(id(name)));
-			},
 			revokeClient: (name: Person, client: string) => {
 				story.tell(`${name} revokes ${client}`);
 				return Effect.flatMap(service, (grants) => grants.revokeClient(id(name), client));

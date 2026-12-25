@@ -2,11 +2,7 @@ import { Effect, Exit, Scope } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { otlpReceiver as makeReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 
-export async function otlpReceiver(
-	status: number | ((attempt: number) => number | undefined) = HttpStatus.fromLiteral("OK"),
-	answer = "{}",
-	path = "/v1/traces",
-) {
+export async function otlpReceiver(status: number | ((attempt: number) => number | undefined) = HttpStatus.fromLiteral("OK"), answer = "{}") {
 	const answers: (number | undefined)[] = [];
 	const waiters: (() => void)[] = [];
 	function received(attempt: number) {
@@ -20,7 +16,7 @@ export async function otlpReceiver(
 		return answered;
 	}
 	const scope = Effect.runSync(Scope.make());
-	const receiver = await Effect.runPromise(makeReceiver({ answer, path, status: received }).pipe(Scope.provide(scope)));
+	const receiver = await Effect.runPromise(makeReceiver({ answer, path: "/base/v1/traces", status: received }).pipe(Scope.provide(scope)));
 	function exports() {
 		return receiver.requests.map(({ body, headers, path: requestPath }) => ({
 			body: body.toString(),

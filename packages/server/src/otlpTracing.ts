@@ -31,16 +31,8 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			}
 			return Context.empty();
 		}
-		const protocol =
-			Option.getOrUndefined(yield* Config.schema(OtlpProtocol, "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL").pipe(Config.option))
-			?? (yield* Config.schema(OtlpProtocol, "OTEL_EXPORTER_OTLP_PROTOCOL").pipe(Config.withDefault("http/protobuf")));
-		const attributes: Record<string, string> = yield* Config.Record(
-			Schema.StringFromUriComponent,
-			Schema.StringFromUriComponent,
-			"OTEL_RESOURCE_ATTRIBUTES",
-		).pipe(Config.withDefault({}));
-		const serviceName = yield* Config.String("OTEL_SERVICE_NAME").pipe(Config.withDefault(attributes["service.name"] ?? "unknown_service"));
-		const serviceVersion = yield* Config.String("OTEL_SERVICE_VERSION").pipe(Config.withDefault(undefined));
+		const protocol = yield* Config.schema(OtlpProtocol, "OTEL_EXPORTER_OTLP_PROTOCOL").pipe(Config.withDefault("http/protobuf"));
+		const serviceName = yield* Config.String("OTEL_SERVICE_NAME").pipe(Config.withDefault("unknown_service"));
 		const headers = yield* otlpHeaders;
 		const requestTimeout = yield* otlpRequestTimeout;
 		const exportInterval = yield* Config.Int("OTEL_BSP_SCHEDULE_DELAY").pipe(Config.withDefault(5000));
@@ -55,7 +47,7 @@ export const otlpTracing: Layer.Layer<never, Config.ConfigError> = Layer.effectC
 			exportInterval,
 			headers,
 			maxBatchSize,
-			resource: { attributes, serviceName, serviceVersion },
+			resource: { serviceName },
 			shutdownTimeout: Math.min(exportTimeout, requestTimeout),
 			url: endpoint.toString(),
 		}).pipe(

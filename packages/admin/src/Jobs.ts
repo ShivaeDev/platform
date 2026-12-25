@@ -6,13 +6,12 @@ import { requirePermission } from "@shivaedev/identity/server/requirePermission.
 import { adminJobsWire } from "#generated/Jobs.ts";
 import { jobsKeys } from "#jobs/keys.ts";
 import { ReadJobs, RetryJobs } from "#permissions.ts";
-import { Counts, DeadLettered, Detail, Failed, Health, Queues, Running } from "#server/jobsReads.ts";
+import { DeadLettered, Detail, Failed, Health, Queues, Running } from "#server/jobsReads.ts";
 import { RegisteredQueues } from "#server/RegisteredQueues.ts";
 
 const Retry = command("retry", {
 	invalidates: ({ queue, id }) => [
 		jobsKeys.health.list,
-		jobsKeys.counts.item(queue),
 		jobsKeys.running.item(queue),
 		jobsKeys.failed.item(queue),
 		jobsKeys.deadLettered.item(queue),
@@ -26,13 +25,7 @@ const Retry = command("retry", {
 });
 
 const RunScheduleNow = command("runScheduleNow", {
-	invalidates: ({ queue }) => [
-		jobsKeys.health.list,
-		jobsKeys.counts.item(queue),
-		jobsKeys.running.item(queue),
-		jobsKeys.failed.item(queue),
-		jobsKeys.deadLettered.item(queue),
-	],
+	invalidates: ({ queue }) => [jobsKeys.health.list, jobsKeys.running.item(queue), jobsKeys.failed.item(queue), jobsKeys.deadLettered.item(queue)],
 	payload: { queue: Schema.String },
 	*run({ queue }) {
 		yield* requirePermission(RetryJobs);
@@ -43,6 +36,6 @@ const RunScheduleNow = command("runScheduleNow", {
 export const Jobs = defineModule({
 	middleware: permissionMiddleware(ReadJobs),
 	name: "admin.jobs",
-	operations: [Queues, Health, Counts, Running, Failed, DeadLettered, Detail, Retry, RunScheduleNow],
+	operations: [Queues, Health, Running, Failed, DeadLettered, Detail, Retry, RunScheduleNow],
 	wire: adminJobsWire,
 });

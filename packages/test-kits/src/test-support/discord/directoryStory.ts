@@ -31,10 +31,6 @@ export const directoryStory = storyKit({
 			},
 			activeThreads: () => call("GET", "/guilds/222/threads/active"),
 			archivedThreads: (query = "") => call("GET", `/channels/111/threads/archived/public${query}`),
-			archiveThread: (id: string, archivedAt: string) => {
-				story.tell(`a moderator archives thread ${id}`);
-				return engine.archiveThread(id, archivedAt);
-			},
 			bot: () => call("GET", "/users/@me"),
 			botGuilds: (query = "") => call("GET", `/users/@me/guilds${query}`),
 			botMessageIn: (channel: string, content: string) => {
@@ -51,10 +47,6 @@ export const directoryStory = storyKit({
 				story.tell(`Discord denies the bot access to channel ${channel}`);
 				return engine.denyChannel(channel);
 			},
-			denyGuild: () => {
-				story.tell("Discord denies the bot access to the Story Guild");
-				return engine.denyGuild("222");
-			},
 			denyMemberList: () => {
 				story.tell("Discord denies the bot the Story Guild's member list");
 				return engine.denyMemberList("222");
@@ -66,10 +58,6 @@ export const directoryStory = storyKit({
 			editMessage: (channel: string, id: string, content: string) => {
 				story.tell(`the bot edits message ${id} in channel ${channel} to ${JSON.stringify(content)}`);
 				return call("PATCH", `/channels/${channel}/messages/${id}`, { content }).pipe(Effect.map(sentOrRefused));
-			},
-			goesDown: () => {
-				story.tell("Discord's REST API goes down");
-				return engine.outage();
 			},
 			grantRole: (user: string, role: string) => {
 				story.tell(`the bot gives user ${user} role ${role}`);
@@ -105,11 +93,6 @@ export const directoryStory = storyKit({
 				Effect.promise(() => fetch(`${engine.server.url}${path}`, { headers: { authorization: `Bot ${token}` } })).pipe(
 					Effect.map(({ status }) => status),
 				),
-			thread: (id: string) => engine.thread(id),
-			threadOpens: (id: string, name: string) => {
-				story.tell(`a member opens thread ${id}, named ${name}, in channel 111`);
-				return engine.addThread({ id, name, parent: "111" });
-			},
 			user: (id: string) => call("GET", `/users/${id}`),
 		};
 	},

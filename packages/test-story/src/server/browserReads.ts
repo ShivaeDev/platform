@@ -7,15 +7,9 @@ export type BrowserSubscription = {
 	readonly tag: string;
 } & ({ readonly state: "open" | "answered" | "closed" } | { readonly state: "refused"; readonly refusalTag: string });
 
-export interface BrowserRead {
-	readonly kind: "query" | "subscription";
-	readonly payload: unknown;
-	readonly tag: string;
-}
-
 export interface BrowserReadsOptions {
 	readonly contracts: readonly {
-		readonly declaration: { readonly name: string; readonly queries: readonly { readonly name: string }[] };
+		readonly declaration: { readonly name: string };
 	}[];
 	readonly protocol: Layer.Layer<RpcClient.Protocol>;
 }

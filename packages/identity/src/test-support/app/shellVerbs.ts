@@ -100,6 +100,5 @@ export function shellVerbs(host: Host, shell: NativeShell, { account, named }: C
 				}
 				return authRequest(host, "get-session", { authorization: `Bearer ${stored}` }).pipe(Effect.map(({ body }) => sessionName(JSON.parse(body))));
 			}),
-		storedPreferences: (name: string) => host.preferences.get(account(name).user.id),
 	};
 }

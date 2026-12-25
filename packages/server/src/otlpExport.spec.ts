@@ -11,19 +11,13 @@ const described = {
 	"OTEL_SERVICE_VERSION": "1.2.3",
 };
 
-for (const { contentType, endpoint, name, path, protocol } of [
-	{ contentType: "application/x-protobuf", endpoint: "base", name: "protobuf under its base endpoint", path: "/base/v1/traces", protocol: {} },
-	{
-		contentType: "application/json",
-		endpoint: "traces",
-		name: "JSON at its traces endpoint",
-		path: "/custom",
-		protocol: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf", "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "http/json" },
-	},
-] as const) {
+for (const { contentType, name, protocol } of [
+	{ contentType: "application/x-protobuf", name: "protobuf", protocol: {} },
+	{ contentType: "application/json", name: "JSON", protocol: { "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" } },
+]) {
 	host.it(
 		`within five seconds the collector receives a running host's spans as ${name}, with its header and the service's name and version`,
-		[collector({ endpoint, env: { ...described, ...protocol } })],
+		[collector({ env: { ...described, ...protocol } })],
 		function* ({ exportArrives, exportedResource, exportIntervalPasses, exports, ping }) {
 			yield* ping();
 
@@ -31,7 +25,7 @@ for (const { contentType, endpoint, name, path, protocol } of [
 			yield* exportArrives("POST /rpc");
 
 			yield* outcomes([
-				["exports", () => exports(), [{ contentType, path, token: "collector secret" }]],
+				["exports", () => exports(), [{ contentType, path: "/base/v1/traces", token: "collector secret" }]],
 				["service", () => exportedResource(), { "deployment.environment": "local", "service.name": "host-test", "service.version": "1.2.3" }],
 			]);
 		},
@@ -104,8 +98,7 @@ const stalledCollector = collector({
 	env: {
 		"OTEL_BSP_EXPORT_TIMEOUT": "2000",
 		"OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1",
-		"OTEL_EXPORTER_OTLP_TIMEOUT": "60000",
-		"OTEL_EXPORTER_OTLP_TRACES_TIMEOUT": "4000",
+		"OTEL_EXPORTER_OTLP_TIMEOUT": "4000",
 	},
 	status: () => undefined,
 });

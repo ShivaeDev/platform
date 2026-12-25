@@ -150,18 +150,6 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				tell("the authentication provider throws an error that carries a token, a password and a cookie");
 				host.lookups.provider = "down";
 			}),
-		requestReset: (name: string) =>
-			Effect.gen(function* () {
-				tell(`${name} asks for a password reset`);
-				yield* authRequest(host, "request-password-reset", { origin: host.baseUrl }, { email: emailOf(name) });
-			}),
-		resetPassword: (name: string) =>
-			Effect.gen(function* () {
-				tell(`${name} sets a new password`);
-				const token = state.resetTokens.get(name) ?? "no token arrived";
-				const { body, status } = yield* authRequest(host, "reset-password", { origin: host.baseUrl }, { newPassword: NEW_PASSWORD, token });
-				return answerWords(status, body, "changed");
-			}),
 		revokesUnlisted: () => {
 			tell("the app ends the sessions of everyone the list leaves out");
 			return answered(host.revokeUnadmitted);
@@ -175,7 +163,7 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 		sessionAddresses: () =>
 			Effect.map(
 				Effect.flatMap(authTestDatabase, (storage) => storage.sessions),
-				(sessions) => sessions.flatMap(({ email, ipAddress }) => (ipAddress ? [`${nameOf(email)} at ${ipAddress}`] : [])),
+				(sessions) => sessions.flatMap(({ email, ipAddress }) => (ipAddress ? [`${nameOf(email)} at ${ipAddress}`] : [])).toSorted(),
 			),
 		sessionEndsDuringAccountRead: () =>
 			Effect.sync(() => {

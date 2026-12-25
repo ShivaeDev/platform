@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect";
-import { HttpServerRequest, HttpServerResponse, HttpTraceContext } from "effect/http";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as ProblemDetails from "effect/http/ProblemDetails";
 import { RpcSerialization } from "effect/rpc";
@@ -103,9 +103,7 @@ export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
 	const serialization = yield* RpcSerialization.RpcSerialization;
 	const contentType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
 	const legacyNdjson = serialization.contentType === RpcSerialization.ndjson.contentType && contentType === "application/ndjson";
-	return contentType === serialization.contentType || legacyNdjson
-		? yield* continueHttpTrace(effect)
-		: yield* refusal(`its content type is ${contentType}`);
+	return contentType === serialization.contentType || legacyNdjson ? yield* effect : yield* refusal(`its content type is ${contentType}`);
 });
 
 // Only OAuth clients use Basic, for credentials of their own; every other scheme may hold somebody's session.
@@ -124,14 +122,4 @@ export const localAuthGuard = Effect.fnUntraced(function* <E, R>(
 	const guarded = origins.includes(request.headers.origin ?? "") || carriesSession(request);
 	const refused = guarded ? yield* refusedTransport(trustedProxy, origins) : Option.none();
 	return Option.isSome(refused) ? refused.value : yield* effect;
-});
-
-const continueHttpTrace = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
-	const request = yield* HttpServerRequest.HttpServerRequest;
-	const incoming = HttpTraceContext.w3c(request.headers);
-	if (Option.isNone(incoming)) {
-		return yield* effect;
-	}
-	const parent = Option.getOrElse(yield* Effect.option(Effect.currentParentSpan), () => incoming.value);
-	return yield* Effect.withParentSpan(effect, parent);
 });
