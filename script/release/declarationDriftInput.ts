@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from "effect";
+import { catalogEntries } from "@shivaedev/quality/catalogEntries.ts";
 import type { ReleasePlan, WorkspacePackage } from "@shivaedev/releases/model.ts";
 import { type Declarations, declarationChanges, declarationDriftChangeset, declarationFields } from "#lib/declarationChanges.ts";
-import { scanCatalog } from "#quality/catalog.ts";
 import { publishedManifest } from "#release/publishedManifest.ts";
 
 const CATALOG = "catalog:";
@@ -15,14 +15,15 @@ export const declarationDriftInput = Effect.fn("Release.declarationDriftInput")(
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const catalogs = new Map(
-		scanCatalog(yield* fs.readFileString(path.join(root, "pnpm-workspace.yaml")))
-			.filter((entry) => entry.section === "catalog")
-			.map((entry) => [`${entry.catalog}\n${entry.name}`, entry.value]),
+		catalogEntries(yield* fs.readFileString(path.join(root, "pnpm-workspace.yaml"))).entries.map(({ catalog, name, version }) => [
+			`${catalog}\n${name}`,
+			version,
+		]),
 	);
 	const versions = new Map(packages.map(({ manifest }) => [manifest.name, manifest.version]));
 	function packed(name: string, specifier: string) {
 		if (specifier.startsWith(CATALOG)) {
-			return catalogs.get(`${specifier.slice(CATALOG.length) || "default"}\n${name}`) ?? specifier;
+			return catalogs.get(`${specifier.slice(CATALOG.length)}\n${name}`) ?? specifier;
 		}
 		const version = versions.get(name);
 		if (!specifier.startsWith(WORKSPACE) || version === undefined) {
