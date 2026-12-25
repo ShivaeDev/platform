@@ -15,7 +15,6 @@ import { Button } from "#client/ui/button.tsx";
 export type LoginMode = "sign-in" | "sign-up";
 
 interface LoginProps {
-	readonly onAuthenticated: () => void;
 	readonly returnTo?: string | undefined;
 }
 
@@ -40,11 +39,10 @@ export function LoginScreen({ initialMode = "sign-in", ...props }: LoginProps & 
 	);
 }
 
-function SignIn({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormProps) {
+function SignIn({ onSwitch, returnTo, typedEmail }: LoginFormProps) {
 	const signIn = useCreate(useAuth().signIn, {
 		failures: { BadRequest: ({ field, message }) => ({ field: field === "email" ? "email" : "password", message }) },
 		initialValues: { email: typedEmail, password: Redacted.make("") },
-		onSuccess: onAuthenticated,
 	});
 	const email = useField(signIn.form, "email");
 	const password = useField(signIn.form, "password");
@@ -67,11 +65,10 @@ function SignIn({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormPr
 	);
 }
 
-function SignUp({ onAuthenticated, onSwitch, returnTo, typedEmail }: LoginFormProps) {
+function SignUp({ onSwitch, returnTo, typedEmail }: LoginFormProps) {
 	const signUp = useCreate(useAuth().signUp, {
 		fixed: { "callbackURL": returnTo ?? "/" },
 		initialValues: { email: typedEmail, name: "", password: Redacted.make("") },
-		onSuccess: onAuthenticated,
 	});
 	const name = useField(signUp.form, "name");
 	const email = useField(signUp.form, "email");

@@ -225,7 +225,7 @@ For the other pages, and for one of your own, each command of `accountClient` go
 | forgot it, and asks for a link       | `requestPasswordReset`                                                                |
 | chooses a new one after the link     | `resetPassword` with its token. It ends all their sessions and notifications          |
 
-`signUp`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. `signIn` takes none: when it succeeds, call `useSessionRecheck()`, and the app goes on to the page the person came for.
+`signUp`, `sendConfirmation` and `changeEmail` take a `callbackURL`, the page that the link in the mail leads to. `signIn` takes none: when it succeeds, the app goes on to the page the person came for. With an auth client of your own instead of React's `makeAuth`, call `useSessionRecheck()` then.
 
 **A refusal** brings its own sentence, at the field that it is about. To say it in your words, choose them by its `code`:
 
