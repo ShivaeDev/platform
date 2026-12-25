@@ -10,7 +10,12 @@ function onlyOnAndroid() {
 export function appStoreAnswers(store: StoreState): StoreAnswers {
 	return {
 		completeFlexibleUpdate: onlyOnAndroid,
-		getAppUpdateInfo: () => reached(store, () => ({ ...versions, updateAvailability: availability(store) })),
+		getAppUpdateInfo: ({ country = "US" } = {}) => {
+			if (country !== store.country) {
+				return Promise.reject(new Error("Required app information could not be fetched"));
+			}
+			return reached(store, () => ({ ...versions, updateAvailability: availability(store) }));
+		},
 		openAppStore: ({ appId } = {}) => {
 			if (appId === undefined) {
 				return Promise.reject(new Error("appId must be provided."));

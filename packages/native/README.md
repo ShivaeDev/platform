@@ -200,7 +200,7 @@ A person who closes the sheet has done nothing wrong, so `share` succeeds. An An
 
 The [notice for a new version](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#after-a-deployment) offers it, and you write nothing for it. On Android, Update downloads the new version while the app stays open, and then the notice offers Restart. When Google Play does not download it inside the app, and on an iPhone, the button opens the store.
 
-Android offers nothing to an app that Google Play did not install, such as a debug build, and an iPhone nothing to an app that is not sold in the United States.
+Android offers nothing to an app that Google Play did not install, such as a debug build. An iPhone asks the App Store of the country in its language setting, so it offers nothing where the app is not sold.
 
 ### Send notifications
 
