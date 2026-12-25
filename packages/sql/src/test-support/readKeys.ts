@@ -5,7 +5,7 @@ import * as Statement from "effect/sql/Statement";
 import { collection, compositeId, type ItemKey, type Key } from "@shivaedev/changes/keys.ts";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type MultiColumnKeyParameter, readSql } from "#readSql.ts";
+import { readSql } from "#readSql.ts";
 import { makeRepository } from "#repository.ts";
 import type { FindManyFilter } from "#repositoryFilter.ts";
 import { announcedKeys } from "#test/announcedKeys.ts";
@@ -53,7 +53,7 @@ function twoPartWrites({ ledger, owned }: Engine) {
 
 type TwoPartWrite = keyof ReturnType<typeof twoPartWrites>;
 
-type Reading = Effect.Effect<void, SqlError | Schema.SchemaError | Cause.NoSuchElementError | MultiColumnKeyParameter>;
+type Reading = Effect.Effect<void, SqlError | Schema.SchemaError | Cause.NoSuchElementError>;
 
 export type Read =
 	| { readonly call: "findById"; readonly id: number }
@@ -104,8 +104,8 @@ function observed(read: Reading) {
 				}),
 			),
 			Effect.catchTag("NoSuchElementError", () => Effect.void),
-			Effect.catchTag("MultiColumnKeyParameter", (refusal) => Effect.sync(() => log.push(`refuses: ${refusal.message}`))),
 			Effect.orDie,
+			Effect.catchDefect((defect) => Effect.sync(() => log.push(`refuses: ${defect instanceof Error ? defect.message : String(defect)}`))),
 			Effect.map(() => keysOrOrder(log)),
 		);
 	});

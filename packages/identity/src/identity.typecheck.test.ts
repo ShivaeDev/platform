@@ -6,7 +6,7 @@ import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/rea
 import { AuthUnavailable, type Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Identity, type ProviderAccountValue, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
-import { Authenticated, AuthenticatedUser, AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
+import { AuthenticatedUser, AuthenticatedUserWithProviderAccounts } from "#middleware.ts";
 import { permissionMiddleware } from "#permissionMiddleware.ts";
 import type { betterAuthMount } from "#server/better-auth/mount.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
@@ -18,13 +18,6 @@ const Profile = RpcGroup.make(Rpc.make("Whoami", { success: Schema.String })).mi
 const handlers: Layer.Layer<never> = Profile.toLayer({
 	Whoami: () => Effect.map(Effect.all([Identity, SessionUser]), ([identity, user]) => `${identity.id} ${user.name} ${user.email}`),
 });
-const IdOnly = RpcGroup.make(Rpc.make("Whoami", { success: Schema.String })).middleware(Authenticated);
-// @ts-expect-error The id-only middleware does not provide a profile.
-const missing: Layer.Layer<never> = IdOnly.toLayer({
-	Whoami: () => Effect.map(SessionUser, (user) => user.email),
-});
-void missing;
-
 const AdminTools = Rpc.make("AdminTools", { success: Schema.String });
 const adminHandlers: Layer.Layer<never> = rpcHandlers(RpcGroup.make(AdminTools.middleware(permissionMiddleware(ReadNotes))), {
 	AdminTools: () => Effect.map(SessionUser, (user) => user.email),

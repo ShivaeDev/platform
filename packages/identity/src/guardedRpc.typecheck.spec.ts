@@ -5,14 +5,14 @@ import type { MissingReadPolicy, QueryReadDenied } from "@shivaedev/contract/rea
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, OptionalIdentity, RequestId } from "#identity.ts";
-import { Authenticated, RequestTracing } from "#middleware.ts";
+import { AuthenticatedUser, RequestTracing } from "#middleware.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { authenticatedLayer, type SessionProvider, type SessionShape } from "#server/session.ts";
+import { authenticatedUserLayer, type SessionProvider, type SessionShape } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { trustedOrigins } from "#server/trustedOrigins.ts";
 
 const Guarded = RpcGroup.make(Rpc.make("Mine", { error: NotFound, success: Schema.String }))
-	.middleware(Authenticated)
+	.middleware(AuthenticatedUser)
 	.middleware(RequestTracing);
 const Open = RpcGroup.make(Rpc.make("Mine", { success: Schema.String }));
 
@@ -21,9 +21,9 @@ const Handlers = Guarded.toLayer({
 });
 
 const handlersWithout: Layer.Layer<never> = Handlers;
-// @ts-expect-error Identity is only provided to RPCs guarded by Authenticated.
+// @ts-expect-error Identity is only provided to RPCs guarded by AuthenticatedUser.
 const unguarded: Layer.Layer<never> = Open.toLayer({ Mine: () => Effect.map(Identity, (identity) => identity.id) });
-// @ts-expect-error Authenticated provides Identity, not OptionalIdentity.
+// @ts-expect-error AuthenticatedUser provides Identity, not OptionalIdentity.
 const optional: Layer.Layer<never> = Guarded.toLayer({ Mine: () => Effect.map(OptionalIdentity, () => "") });
 void [handlersWithout, unguarded, optional];
 
@@ -34,7 +34,7 @@ Effect.gen(function* () {
 }).pipe(
 	Effect.provide(Handlers),
 	Effect.provide(
-		authenticatedLayer().pipe(
+		authenticatedUserLayer().pipe(
 			Layer.provide(
 				Layer.succeed(SessionPolicy, {
 					origin: trustedOrigins({ allow: [], missing: "reject" }),

@@ -48,11 +48,11 @@ app.it(
 app.it(
 	"a public greeting names bob when he is signed in and greets anyone else, who may not ask who they are",
 	[signedIn("bob")],
-	function* ({ greeting, identity }) {
+	function* ({ greeting, sees }) {
 		yield* outcomes([
 			["bob's greeting", () => greeting({ cookie: "bob" }), "hello bob"],
 			["a stranger's greeting", () => greeting({}), "hello anonymous"],
-			["a stranger's identity", () => identity({}), UNAUTHORIZED],
+			["a stranger's own details", () => sees({}), UNAUTHORIZED],
 		]);
 	},
 );
@@ -64,11 +64,11 @@ app.it(
 		announceChange,
 		followsEverything,
 		greeting,
-		identity,
 		messageShown,
 		openedDoors,
 		opensEveryDoor,
 		providerFailures,
+		sees,
 		sessionStorageFails,
 		streamEndings,
 	}) {
@@ -79,13 +79,13 @@ app.it(
 		yield* sessionStorageFails();
 
 		yield* outcomes([
-			["identity", () => identity({ cookie: "alice" }), AUTH_UNAVAILABLE],
+			["her own details", () => sees({ cookie: "alice" }), AUTH_UNAVAILABLE],
 			["greeting", () => greeting({ cookie: "alice" }), AUTH_UNAVAILABLE],
 			[
 				"provider failures",
 				() => providerFailures(),
 				[
-					{ ...failure, method: "ids.whoami" },
+					{ ...failure, method: "members.profile" },
 					{ ...failure, method: "public.greeting" },
 				],
 			],
@@ -105,7 +105,7 @@ app.it(
 app.it(
 	"a provider's user without emailVerified fails the operations that read the user, before any account lookup, and a log names the field without values",
 	[userWithoutEmailVerified, signedIn("alice")],
-	function* ({ accountLookups, accountReads, errors, identity, sees, userId }) {
+	function* ({ accountLookups, accountReads, errors, sees }) {
 		const caller = { bearer: "alice" };
 		yield* outcomes([
 			["the session user", () => sees(caller), AUTH_UNAVAILABLE],
@@ -119,7 +119,6 @@ app.it(
 			["the linked accounts", () => accountReads(caller), AUTH_UNAVAILABLE],
 			["account lookups", () => accountLookups(), 0],
 		]);
-		expect(yield* identity(caller)).toStrictEqual({ id: yield* userId("alice") });
 	},
 );
 

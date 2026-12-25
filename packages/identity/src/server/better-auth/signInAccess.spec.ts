@@ -84,11 +84,11 @@ app.it(
 app.it(
 	"while the list cannot be read, everyone is told that sign-in is unavailable, and nobody loses a session or is let in",
 	[allowedList(githubEntries("alice")), gitHubAnswers, passwordMember("alice")],
-	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, identity, passwordSignIn, revokesUnlisted, sessionHolders, storedUsers }) {
+	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, passwordSignIn, revokesUnlisted, sees, sessionHolders, storedUsers }) {
 		yield* allowedAccountsBecome("github");
 
 		yield* outcomes([
-			["alice", () => identity({ cookie: "alice" }), AUTH_UNAVAILABLE],
+			["alice", () => sees({ cookie: "alice" }), AUTH_UNAVAILABLE],
 			["an agent of alice's", () => agentActsFor("alice"), AUTH_UNAVAILABLE],
 			["alice's sign-in", () => passwordSignIn("alice"), "sign_in_unavailable"],
 			["bob's first sign-in", () => gitHubSignIn("bob"), "sign_in_unavailable"],

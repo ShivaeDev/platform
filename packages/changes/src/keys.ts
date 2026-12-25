@@ -1,6 +1,5 @@
 import { Hash, Schema, SchemaAST } from "effect";
-import type { SingleColumnItemKey } from "#compositeKeys.ts";
-import { Composite, CompositeId, type CompositeItemKey, codecMark, isCompositeId } from "#compositeKeys.ts";
+import { Composite, CompositeId, codecMark, isCompositeId } from "#compositeKeys.ts";
 
 export type Identity = string | number;
 
@@ -71,10 +70,7 @@ export const Key = Schema.Union([
 type BucketFields = Readonly<Record<string, Schema.Top & { readonly Type: Identity }>>;
 export interface Collection<TName extends string, TId extends Identity, TFields extends BucketFields = Record<never, never>> {
 	readonly bucket: { readonly [TField in keyof TFields]: (value: TFields[TField]["Type"]) => BucketKey<TName> };
-	readonly item: {
-		(id: string extends TId ? CompositeId : never): CompositeItemKey<TName>;
-		(id: TId): [TId] extends [number] ? SingleColumnItemKey<TName> : ItemKey<TName>;
-	};
+	readonly item: (id: TId) => ItemKey<TName>;
 	readonly list: ListKey<TName>;
 	readonly name: TName;
 }
@@ -92,7 +88,7 @@ export function collection(name: string, id: Schema.Top, fields: BucketFields = 
 				(value: Identity): BucketKey => ({ _tag: "Bucket", collection: name, field, value, ...codecMark(schema) }),
 			]),
 		),
-		item: (value: Identity): ItemKey | CompositeItemKey => ({
+		item: (value: Identity): ItemKey => ({
 			_tag: "Item",
 			collection: name,
 			id: value,

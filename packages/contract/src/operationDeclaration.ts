@@ -4,7 +4,7 @@ import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxon
 import type { Command, OperationShape, PayloadSchema, Query, Streaming } from "#operation.ts";
 import type { CollectionReads } from "#permissionReadPolicy.ts";
 import type { Viewer } from "#readPolicy.ts";
-import { type MatchingTags, type RejectedBy, type RejectionSpecs, rejectionSet } from "#rejection.ts";
+import type { MatchingTags, RejectedBy, RejectionSpecs } from "#rejection.ts";
 import type { WithAutomatic } from "#runProof.ts";
 
 type Fields = Schema.Top | Schema.Struct.Fields;
@@ -80,11 +80,11 @@ export function operation<TKind extends OperationShape["kind"]>(kind: TKind, nam
 	// The host answers every operation's unexpected and infrastructure failures through its boundary, so each declares both answers.
 	const rejections = { ...declaration.rejections, InternalServerError, ServiceUnavailable };
 	return {
+		error: Schema.Union(Object.values(rejections)),
 		kind,
 		name,
 		payload: payloadSchema(payload),
 		rejections,
 		success: success ?? Schema.Void,
-		...rejectionSet(rejections),
 	};
 }

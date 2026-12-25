@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 import { expectTypeOf } from "vitest";
 import { bucket } from "#buckets.ts";
-import type { CompositeItemKey, SingleColumnItemKey } from "#compositeKeys.ts";
 import { type BucketKey, collection, compositeId, type ItemKey } from "#keys.ts";
 
 const notes = collection("notes", Schema.Number, { listId: Schema.Number, userId: Schema.String });
@@ -28,7 +27,5 @@ expectTypeOf(encodedNotes.bucket.listId).parameter(0).toEqualTypeOf<number>();
 
 const ledger = collection("ledger", Schema.String);
 expectTypeOf(notes.bucket.userId("alice")).toEqualTypeOf<BucketKey<"notes">>();
-expectTypeOf(notes.item(1)).toEqualTypeOf<SingleColumnItemKey<"notes">>();
-expectTypeOf(ledger.item(compositeId(["cash", 1]))).toEqualTypeOf<CompositeItemKey<"ledger">>();
-// A string id spelled as compositeId spells several values is marked composite at runtime.
-expectTypeOf(ledger.item("cash")).toEqualTypeOf<ItemKey<"ledger">>();
+expectTypeOf(notes.item(1)).toEqualTypeOf<ItemKey<"notes">>();
+expectTypeOf(ledger.item(compositeId(["cash", 1]))).toEqualTypeOf<ItemKey<"ledger">>();

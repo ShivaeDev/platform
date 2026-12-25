@@ -8,7 +8,7 @@ An Effect application built on this framework uses many packages that are releas
 
 ```ts
 import { webHost } from "@shivaedev/server/webHost.ts";
-import { Authenticated } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 ```
 

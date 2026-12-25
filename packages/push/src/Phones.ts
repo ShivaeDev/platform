@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command } from "@shivaedev/contract/operation.ts";
 import { Identity } from "@shivaedev/identity/identity.ts";
-import { Authenticated } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { phonesWire } from "#generated/Phones.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import { PushRegistration } from "#wire.ts";
@@ -26,4 +26,4 @@ const Forget = command("forget", {
 	},
 });
 
-export const Phones = defineModule({ middleware: Authenticated, name: "phones", operations: [Register, Forget], wire: phonesWire });
+export const Phones = defineModule({ middleware: AuthenticatedUser, name: "phones", operations: [Register, Forget], wire: phonesWire });

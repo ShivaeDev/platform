@@ -12,14 +12,6 @@ export class RequestTracing extends RpcMiddleware.Service<
 		provides: RequestId;
 	}
 >()("@shivaedev/identity/RequestTracing") {}
-export class Authenticated extends RpcMiddleware.Service<
-	Authenticated,
-	{
-		provides: Identity;
-	}
->()("@shivaedev/identity/Authenticated", {
-	error: IdentityFailures,
-}) {}
 export class MaybeAuthenticated extends RpcMiddleware.Service<
 	MaybeAuthenticated,
 	{

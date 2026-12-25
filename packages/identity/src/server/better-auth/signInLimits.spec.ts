@@ -7,7 +7,7 @@ const LIMITED = "HTTP 429";
 const people = passwordMember("alice", "bob");
 
 app.it(
-	"behind the proxy each visitor has their own sign-ins per minute, and no forged address buys more or reaches the session",
+	"behind the proxy each visitor has their own sign-ins per minute, no forged address buys more or reaches the session, and whom the proxy does not name counts as the proxy",
 	[proxyNamesVisitors, twoSignInsPerMinute, people],
 	function* ({ addressSources, diagnosticMentions, hostStops, passwordSignIn, sessionAddresses }) {
 		const alice = { "x-real-ip": "203.0.113.10" };
@@ -16,11 +16,16 @@ app.it(
 			["alice again", () => passwordSignIn("alice", { from: { ...alice, "x-forwarded-for": "198.51.100.2" } }), "signed in"],
 			["alice once more", () => passwordSignIn("alice", { from: { ...alice, "x-forwarded-for": "198.51.100.3" } }), LIMITED],
 			["bob", () => passwordSignIn("bob", { from: { "x-real-ip": "203.0.113.20" } }), "signed in"],
-			["sessions", () => sessionAddresses(), ["alice at 203.0.113.10", "alice at 203.0.113.10", "bob at 203.0.113.20"]],
+			["bob, whom the proxy does not name", () => passwordSignIn("bob", { from: { "x-forwarded-for": "198.51.100.4" } }), "signed in"],
+			["sessions", () => sessionAddresses(), ["alice at 203.0.113.10", "alice at 203.0.113.10", "bob at 127.0.0.1", "bob at 203.0.113.20"]],
 		]);
 		yield* hostStops();
 		yield* outcomes([
-			["what the traces say of the address", () => addressSources(), Array.from({ length: 4 }, () => "auth.rate_limit.address_source: forwarded")],
+			[
+				"what the traces say of the address",
+				() => addressSources(),
+				[...Array.from({ length: 4 }, () => "auth.rate_limit.address_source: forwarded"), "auth.rate_limit.address_source: peer"],
+			],
 			["addresses in logs and traces", () => diagnosticMentions("203.0.113"), []],
 		]);
 	},

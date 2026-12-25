@@ -24,7 +24,6 @@ expectTypeOf(api.subscribe.run).parameter(0).toEqualTypeOf<{ readonly id: number
 expectTypeOf(api.subscribe.run).returns.toEqualTypeOf<
 	Stream.Stream<string, NoteMissing | InternalServerError | ServiceUnavailable | Denied | RpcClientError, ContractsClient>
 >();
-expectTypeOf(Subscribe.reject.NoteMissing({ id: 1 })).toEqualTypeOf<Effect.Effect<never, NoteMissing>>();
 expectTypeOf(Subscribe.reads).parameter(0).toEqualTypeOf<{ readonly id: number }>();
 expectTypeOf<Rpc.SuccessSchema<Rpc.ExtractTag<RpcGroup.Rpcs<typeof Notes>, "notes.subscribe">>>().toEqualTypeOf<
 	RpcSchema.Stream<Schema.String, typeof Subscribe.error>

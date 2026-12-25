@@ -1,13 +1,12 @@
 import { Option } from "effect";
-import type { ReactNode } from "react";
 import { AddWaySheet } from "#client/account/AddWaySheet.tsx";
+import { OpeningRow } from "#client/account/OpeningRow.tsx";
 import { PasswordSheet } from "#client/account/PasswordSheet.tsx";
 import type { Profile } from "#client/account/ProfileRows.tsx";
 import { RemoveWaySheet } from "#client/account/RemoveWaySheet.tsx";
-import { Row, RowGroup, Rows } from "#client/account/Rows.tsx";
+import { RowGroup, Rows } from "#client/account/Rows.tsx";
 import { SetPasswordSheet } from "#client/account/SetPasswordSheet.tsx";
 import { sheetNames } from "#client/account/sheetNames.ts";
-import { useSheet } from "#client/account/useSheet.ts";
 import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -36,30 +35,6 @@ export function WaysPanel({ profile }: { readonly profile: Option.Option<Profile
 			</RowGroup>
 		</Rows>
 	);
-}
-
-interface OpeningRowProps {
-	readonly detail?: string | undefined;
-	readonly label: string;
-	readonly name?: string;
-	readonly sheet: (onClose: () => void) => ReactNode;
-}
-
-function OpeningRow({ detail, label, name = label, sheet }: OpeningRowProps) {
-	const [open, setOpen] = useSheet(name);
-	return (
-		<>
-			<Row detail={detail} label={label} onPress={() => setOpen(true)} />
-			<Shown open={open}>{() => sheet(() => setOpen(false))}</Shown>
-		</>
-	);
-}
-
-function Shown({ children, open }: { readonly children: () => ReactNode; readonly open: boolean }) {
-	if (!open) {
-		return null;
-	}
-	return children();
 }
 
 function PasswordRow({ profile }: WaysProps) {

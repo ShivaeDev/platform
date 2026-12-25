@@ -3,7 +3,7 @@ import type { Key } from "@shivaedev/changes/keys.ts";
 import type { DeclaredCommand, DeclaredQuery, DeclaredStream } from "#operationDeclaration.ts";
 import { type CommandDeclaration, type Loose, operation, type QueryDeclaration, type StreamDeclaration } from "#operationDeclaration.ts";
 import { type QueryReadPolicy, signedIn, type Viewer } from "#readPolicy.ts";
-import type { Reject, RejectedBy, RejectionSpecs, Rejections, RejectionUnion } from "#rejection.ts";
+import type { RejectedBy, RejectionSpecs, RejectionUnion } from "#rejection.ts";
 import type { LooseCommand, LooseQuery, RunCommandDeclaration, RunQueryDeclaration, ServedCommandOf, ServedQueryOf } from "#servedOperation.ts";
 import { invalidatesOf, withAutomatic } from "#servedOperation.ts";
 import { runOf } from "#staleWrite.ts";
@@ -26,8 +26,6 @@ export interface OperationShape {
 	readonly kind: "query" | "command" | "stream";
 	readonly name: string;
 	readonly payload: Schema.Top;
-	readonly Rejection: object;
-	readonly reject: object;
 	readonly rejections: RejectionSpecs;
 	readonly success: Schema.Top;
 }
@@ -57,8 +55,6 @@ export interface Operation<TName extends string, TPayload extends Schema.Top, TS
 	readonly error: RejectionUnion<TSpecs>;
 	readonly name: TName;
 	readonly payload: TPayload;
-	readonly Rejection: Rejections<TSpecs>;
-	readonly reject: Reject<TSpecs>;
 	readonly rejections: TSpecs;
 	readonly success: TSuccess;
 }
