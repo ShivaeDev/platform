@@ -11,7 +11,7 @@ export function PinButton({ note: { id, pinned } }: { readonly note: Note }) {
 		{ failures: { NoteLocked: ({ message }) => ({ message: `${word}: ${message}` }), NoteSyncing: "message" } },
 	);
 	return (
-		<button disabled={change.pending} onClick={() => change.dispatch(undefined)} type="button">
+		<button disabled={change.pending} onClick={() => change.dispatch()} type="button">
 			{word}
 		</button>
 	);

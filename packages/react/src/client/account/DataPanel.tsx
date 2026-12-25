@@ -45,7 +45,7 @@ function Download() {
 			busy={download.pending}
 			detail={download.pending ? "Gathering your data…" : "Everything that is yours, as one file"}
 			label="Download my data"
-			onPress={() => download.dispatch(undefined)}
+			onPress={() => download.dispatch()}
 		/>
 	);
 }

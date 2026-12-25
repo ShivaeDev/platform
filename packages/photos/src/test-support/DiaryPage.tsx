@@ -22,7 +22,7 @@ export function DiaryPage() {
 	);
 	function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
-		save.dispatch(undefined);
+		save.dispatch();
 	}
 	const failure = Option.map(save.cause, (cause) => layoutOf({ cause, retry: undefined, retrying: false }).message);
 	return (

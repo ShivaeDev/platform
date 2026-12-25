@@ -1,5 +1,6 @@
 import { type Cause, Option } from "effect";
 import { createElement, type ReactNode, useContext } from "react";
+import { defaultRetry } from "#client/failureDecision.ts";
 import type { Unhandled } from "#client/failures.ts";
 import { QueryLookContext } from "#client/QueryLookContext.ts";
 import type { QueryState } from "#client/resultState.ts";
@@ -11,7 +12,7 @@ export interface FailureLayout {
 	readonly error: unknown;
 	readonly heading?: string | undefined;
 	readonly message: ReactNode;
-	readonly retry?: () => void;
+	readonly retry?: (() => void) | undefined;
 	readonly retrying: boolean;
 }
 
@@ -29,11 +30,11 @@ export function QueryView<A, E>(props: QueryViewProps<A, E>): ReactNode {
 	const layoutOf = useFailureLayout();
 	const defect = useQueryDefect(query);
 	const look = useContext(QueryLookContext);
-	function failed(cause: Cause.Cause<unknown>, retry: () => void) {
+	function failed(cause: Cause.Cause<unknown>, retry: (() => void) | undefined) {
 		return createElement(look.failure, layoutOf({ cause, retry, retrying: query.pending }));
 	}
 	const refused = Option.map(Option.all([query.refusal, query.cause]), ([refusal, cause]) =>
-		props.failure === undefined ? failed(cause, query.refresh) : props.failure(refusal, query),
+		props.failure === undefined ? failed(cause, defaultRetry(refusal, query.refresh)) : props.failure(refusal, query),
 	);
 	// A defect carries no typed error, so the application's `failure` cannot render it.
 	const failure = Option.isSome(defect) ? Option.some(failed(defect.value.cause, defect.value.retry)) : refused;
