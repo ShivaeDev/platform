@@ -6,9 +6,16 @@ import { boundaryScope } from "#rules/effect/boundaryScope.ts";
 import { packageFindings } from "#rules/packageFindings.ts";
 import { unsafeFindings } from "#rules/unsafeFindings.ts";
 
+// Every finding needs one of these words in the file, and asking the compiler for a file's names costs far more than reading its text.
+const WORDS =
+	/\b(?:async|await|JSON|BigInt|ManagedRuntime|then|throw|try)\b|[Pp]romise\b|Sync\b|URI|\brun(?:Callback|Fork|Main|Promise|Sync)|makeRunMain|Fiber(?:Set|Map|Handle)/u;
+
 const syntaxHalf = Effect.fn("Boundary.syntaxHalf")(function* (inputs: RuleInputs) {
 	const { checks, workspace } = yield* boundaryScope(inputs);
-	return yield* readModules(inputs.sources.filter(checks), (files, { checker }) => boundaryFindings(files, checker, workspace));
+	return yield* readModules(
+		inputs.sources.filter((file) => WORDS.test(file.text) && checks(file)),
+		(files, { checker }) => boundaryFindings(files, checker, workspace),
+	);
 });
 
 export const effectBoundary = defineRule({

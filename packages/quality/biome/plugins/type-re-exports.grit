@@ -2,30 +2,25 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 or {
-	or {
-		`export type { $names } from $source` as $match,
-		`export type * from $source` as $match,
-		`export type * as $namespace from $source` as $match
-	},
-	`export type $alias = $original` as $match where {
+	JsExport(export_clause=or {
+		JsExportNamedFromClause(source=$source),
+		JsExportFromClause(source=$source)
+	}) as $match where { $match <: r"(?s)export\s+type\b.*" },
+	JsExport(export_clause=TsTypeAliasDeclaration(ty=$original)) as $match where {
 		$original <: r"[A-Za-z_$][A-Za-z0-9_$]*",
-		! $original <: r".*V[0-9]+",
-		$match <: within {
+		$program <: or {
 			contains or {
 				`import type { $imports } from $source`,
 				`import { $imports } from $source`
 			} where {
+				! $original <: r".*V[0-9]+",
 				$imports <: contains or {
 					`$original`,
 					`$imported as $original`,
 					`type $original`,
 					`type $imported as $original`
 				}
-			}
-		}
-	},
-	`export type $alias = $original` as $match where {
-		$match <: within {
+			},
 			contains or {
 				`import type $original from $source`,
 				`import $original from $source`

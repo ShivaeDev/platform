@@ -37,8 +37,12 @@ function bindingsOf({ importClause, moduleSpecifier }: ImportDeclaration): Reado
 	];
 }
 
+const known = new WeakMap<SourceFile, ImportBindings>();
+
 export function importBindings(source: SourceFile): ImportBindings {
-	return new Map(source.statements.filter(isImportDeclaration).flatMap(bindingsOf));
+	const bindings = known.get(source) ?? new Map(source.statements.filter(isImportDeclaration).flatMap(bindingsOf));
+	known.set(source, bindings);
+	return bindings;
 }
 
 // What a name, or a member of a namespace, was imported as.
