@@ -1,4 +1,4 @@
-import { Config, Effect, Queue, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Queue, Schema } from "effect";
 import { Email } from "@shivaedev/email/Email.ts";
 import { resendMailerLayer } from "@shivaedev/email/server/adapters/resendMailerLayer.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
@@ -33,7 +33,7 @@ export const inbox = Effect.fnUntraced(function* () {
 	return {
 		emails: () => Effect.sync(() => [...emails]),
 		endpoint,
-		mailerLayer: resendMailerLayer(Config.succeed(Redacted.make("re_story"))),
+		mailerLayer: resendMailerLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "RESEND_API_KEY": "re_story" })))),
 		nextEmail: Queue.take(arrivals).pipe(Effect.timeout("10 seconds")),
 	};
 });
