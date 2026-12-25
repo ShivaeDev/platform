@@ -49,6 +49,8 @@ const newOrder = () =>
 
 `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
 
+For an `<input type="datetime-local">`, take `MomentFromInput` or `OptionalMomentFromInput` from `@shivaedev/form/momentFromInput.ts`. The input shows and takes the time where the person is, and your handler gets a `Date`. To fill the form from a row, write `Schema.encodeSync(MomentFromInput)(row.dueAt)`.
+
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
 ### Show it
