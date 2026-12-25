@@ -64,6 +64,16 @@ function SignIn() {
 
 A wrong password shows as a notice. The identity guide lists [the other account pages and the codes of the refusals](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
 
+She types her address once. A link to another signed-out page takes it along, and `useTypedEmail()` from `@shivaedev/react/client/useTypedEmail.ts` is the start of the field there. It never stands in the address bar:
+
+```tsx
+<Link state={{ typedEmail: email.value }} to="/forgot-password">
+	Forgot your password?
+</Link>;
+
+const request = useCreate(useAuth().requestPasswordReset, { initialValues: { email: useTypedEmail() } });
+```
+
 ## Sign in with Google
 
 `SignInWays` goes below the form. It shows a button for each provider that the server offers, says which way was used last in this browser, and says why a provider's account was turned away:

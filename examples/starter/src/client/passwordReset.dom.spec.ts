@@ -8,9 +8,9 @@ emailedLinks.it(
 	[],
 	function* ({ click, controlTexts, enter, heading, opensEmailedLink, settle, visits }) {
 		yield* settle();
+		yield* enter({ label: "Email" }, "alice@app.test");
 		yield* click({ name: "Forgot your password?", role: "link" });
 		yield* settle();
-		yield* enter({ label: "Email" }, "alice@app.test");
 		yield* click({ name: "Send reset link", role: "button" });
 		yield* settle();
 		expect(yield* controlTexts("[role=status]")).toStrictEqual([LINK_SENT]);

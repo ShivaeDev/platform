@@ -1,5 +1,5 @@
 import { Cause, Option, Predicate } from "effect";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type ActionState, useAction } from "#client/resultState.ts";
 import { useAuth } from "#client/useAuth.ts";
 import { TextField } from "#test/notes/TextField.tsx";
@@ -9,8 +9,14 @@ function refusal({ cause, pending }: ActionState<string, unknown, unknown>) {
 	return Predicate.isError(error) ? error.message : "";
 }
 
-export function SignInPage({ heading }: { readonly heading: string }) {
-	const [name, setName] = useState("");
+interface SignInPageProps {
+	readonly heading: string;
+	readonly other?: (typed: string) => ReactNode;
+	readonly typed?: string;
+}
+
+export function SignInPage({ heading, other, typed = "" }: SignInPageProps) {
+	const [name, setName] = useState(typed);
 	const action = useAction(useAuth().signIn);
 	return (
 		<main>
@@ -25,6 +31,7 @@ export function SignInPage({ heading }: { readonly heading: string }) {
 				<button type="submit">Sign in</button>
 			</form>
 			<output aria-label="Sign-in">{refusal(action)}</output>
+			{other?.(name)}
 		</main>
 	);
 }

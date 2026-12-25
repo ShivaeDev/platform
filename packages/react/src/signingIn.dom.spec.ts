@@ -59,3 +59,17 @@ notesApp.it(
 		]);
 	},
 );
+
+notesApp.it(
+	"alice types who she is on the sign-up page, remembers that she has an account, and the sign-in page knows it already",
+	[hasMilk, visits("alice", "/sign-up")],
+	function* ({ alice }) {
+		yield* alice.types("Name", "alice");
+		yield* alice.follows("Already have an account");
+		expect(yield* alice.addressInFull()).toBe("/sign-in?returnTo=");
+
+		yield* alice.presses("Sign in");
+
+		expect(yield* alice.page()).toBe("Your notes");
+	},
+);
