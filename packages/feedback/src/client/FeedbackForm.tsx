@@ -1,6 +1,6 @@
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { type Cause, Option } from "effect";
-import { type ChangeEvent, useState } from "react";
+import type { ChangeEvent } from "react";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
@@ -11,12 +11,10 @@ import { Feedback } from "#generated/Feedback.ts";
 
 export function FeedbackForm({ crash, label }: { readonly crash?: string; readonly label: string }) {
 	const router = useRouter<AnyRouter>();
-	// Taken once, so the person sends what they have read here.
-	const [along] = useState(() => whatGoesAlong(router));
 	const send = useCreate(useClient(Feedback).send, {
 		fields: FeedbackText,
 		initialValues: { text: "" },
-		input: ({ text }) => ({ ...along, text, ...(crash === undefined ? {} : { crash }) }),
+		input: ({ text }) => ({ ...whatGoesAlong(router), text, ...(crash === undefined ? {} : { crash }) }),
 		silent: true,
 	});
 	const field = useField(send.form, "text");
@@ -38,7 +36,7 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 					value={field.value}
 				/>
 			</label>
-			<GoesAlong {...along} />
+			<GoesAlong />
 			<SendFailure cause={send.cause} />
 			<button
 				className="bg-primary text-primary-foreground min-h-11 justify-self-end rounded-md px-4 font-medium disabled:opacity-50"
@@ -51,29 +49,18 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 	);
 }
 
-function GoesAlong({ path, steps }: ReturnType<typeof whatGoesAlong>) {
+function GoesAlong() {
 	return (
 		<dl aria-label="Sent along" className="text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
 			<dt>From</dt>
 			<dd>Your name and email address</dd>
 			<dt>Page</dt>
-			<dd>{path}</dd>
-			<Before steps={steps} />
+			<dd>The one you are on</dd>
+			<dt>Before</dt>
+			<dd>Your last steps in the app, without what you typed</dd>
 			<dt>App</dt>
 			<dd>The version that runs now</dd>
 		</dl>
-	);
-}
-
-function Before({ steps }: { readonly steps: readonly string[] }) {
-	if (steps.length === 0) {
-		return null;
-	}
-	return (
-		<>
-			<dt>Before</dt>
-			<dd>{steps.join(", ")}</dd>
-		</>
 	);
 }
 

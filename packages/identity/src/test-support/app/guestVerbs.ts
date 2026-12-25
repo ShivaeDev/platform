@@ -1,6 +1,8 @@
 import { createAuthClient } from "better-auth/client";
 import { anonymousClient } from "better-auth/client/plugins";
 import { Effect, Schema } from "effect";
+import { readSql } from "@shivaedev/sql/readSql.ts";
+import { preferencesPlugin } from "#client/preferencesPlugin.ts";
 import { startGuest } from "#client/startGuest.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { eraseOldGuests } from "#server/better-auth/eraseOldGuests.ts";
@@ -25,6 +27,10 @@ export function guestVerbs(state: State, { account, headersOf, named, words }: C
 			const { email } = yield* emailOfGuest(name);
 			return (yield* authRequest(host, "request-password-reset", headersOf({ from: "the app" }), { email })).status;
 		}),
+		notesOf: Effect.fnUntraced(function* (name: string) {
+			const rows = yield* readSql(Schema.Struct({ title: Schema.String }))`select title from notes where user_id = ${account(name).user.id}`;
+			return rows.map(({ title }) => title);
+		}),
 		oldGuestsGo: () => {
 			tell("the hourly cleaning erases the guests who are a day old");
 			return inHost(host, Effect.provideService(eraseOldGuests(host.declaration), AccountDeletion, host.deletion));
@@ -39,7 +45,7 @@ export function guestVerbs(state: State, { account, headersOf, named, words }: C
 					cookie = response.headers.get("set-cookie")?.split(";")[0];
 				},
 			};
-			const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions, plugins: [anonymousClient()] });
+			const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions, plugins: [anonymousClient(), preferencesPlugin()] });
 			const answer = yield* startGuest(client)
 				.run({})
 				.pipe(Effect.match({ onFailure: ({ _tag, code }) => `${_tag} ${code}`, onSuccess: () => "in the app" }));

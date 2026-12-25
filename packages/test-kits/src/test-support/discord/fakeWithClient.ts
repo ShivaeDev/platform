@@ -14,7 +14,7 @@ export const fakeWithClient = Effect.fnUntraced(function* () {
 		DiscordRest.layer.pipe(
 			Layer.provide([
 				FetchHttpClient.layer,
-				Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url, gatewayUrl: "wss://gateway.discord.test", intents: 513 }),
+				Layer.succeed(DiscordConfig)({ apiUrl: fake.server.url }),
 				DiscordToken.layer(Config.succeed(Redacted.make("story-discord-token"))),
 			]),
 		),

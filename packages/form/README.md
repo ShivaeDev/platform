@@ -22,7 +22,7 @@ const newOrder = () =>
 
 The Schema says how an input's text becomes a value: she types `300`, and `saveOrder`, an Effect of your own, gets the number. `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
 
-The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. An empty `Schema.NonEmptyString` says `Required`. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
+The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. A check without a message says what to do in plain words: a blank `Schema.NonEmptyString` says `Required`, `Schema.isBetween({ maximum: 10_000, minimum: 500 })` says `Enter 500 to 10,000`, and with the annotations `{ unit: "mL" }` as its second argument `Enter 500 to 10,000 mL`. What has no better words, such as a pattern, says `This does not look right`, so give a pattern a message. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
 
 ## Show it
 

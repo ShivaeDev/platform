@@ -60,6 +60,22 @@ app.it(
 	},
 );
 
+app.it(
+	"alice's open page follows the timezone she saves, and bob's page is not read again for it",
+	[signedIn("alice", "bob")],
+	function* ({ followsPreferences, movesTo, nextUpdate }) {
+		yield* followsPreferences("alice");
+		yield* followsPreferences("bob");
+
+		yield* movesTo("alice", "Asia/Tokyo");
+		yield* outcomes([["alice's page, after her first save", () => nextUpdate("alice's preferences"), "Asia/Tokyo"]]);
+		yield* movesTo("alice", "Europe/Berlin");
+		yield* outcomes([["alice's page, after her second", () => nextUpdate("alice's preferences"), "Europe/Berlin"]]);
+		yield* movesTo("bob", "America/New_York");
+		yield* outcomes([["the first news on bob's page", () => nextUpdate("bob's preferences"), "America/New_York"]]);
+	},
+);
+
 app.it("a stranger can neither read nor save account preferences", [signedIn("alice")], function* ({ preferencesOf, savesPreferences }) {
 	yield* outcomes([
 		["read", () => preferencesOf({}), REFUSED],
