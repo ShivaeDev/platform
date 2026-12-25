@@ -107,12 +107,30 @@ updates.it(
 			[
 				"answer",
 				() => answer(),
-				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm run typecheck...\nApplied create-app 0.2.0. Install and typecheck passed. Review the changes and commit when ready.",
+				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm run --if-present skills:sync...\nRunning pnpm run typecheck...\nApplied create-app 0.2.0. Install and typecheck passed. Review the changes and commit when ready.",
 			],
 			["changed files", () => changedFiles(), { "foundation.txt": "added: starter file\n", "rewritten.txt": "changed: starter text\n" }],
 			["notes example", () => exists("src/modules/notes"), false],
 			["commits", () => commits(), ["App <app@example.com>: records Quality debt", "Create App <create-app@localhost>: Initialize a generated app"]],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app", version: "0.2.0" }],
+		]);
+	},
+);
+
+updates.it(
+	"an update keeps a migration that the starter has dropped",
+	[
+		starterAt010("ships one more migration", { "src/server/migrations/0006_dropped.ts": "export default 6;\n" }),
+		createdWith010(),
+		published010,
+		starterAt020("drops it and adds one file", { "added.txt": "starter file\n", "src/server/migrations/0006_dropped.ts": null }),
+	],
+	function* ({ answer, changedFiles, update }) {
+		yield* update();
+
+		yield* outcomes([
+			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
+			["changed files", () => changedFiles(), { "added.txt": "added: starter file\n" }],
 		]);
 	},
 );

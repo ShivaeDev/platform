@@ -1,11 +1,11 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
 import { Clock, Effect, Latch, Layer } from "effect";
 import * as Socket from "effect/socket/Socket";
+import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { randomDraw } from "@shivaedev/test-story/server/randomDraw.ts";
 import { appResume, ResumeSource } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { syntheticNative, syntheticWindow } from "#test/resumeSources.ts";
-import { storyRuntime } from "#test/storyRuntime.ts";
 
 export const waysBack = ["visibilitychange", "online", "pageshow", "the phone's app"] as const;
 export type WayBack = (typeof waysBack)[number] | "still hidden";

@@ -24,6 +24,6 @@ An app made with `pnpm create @shivaedev/app` has all of this. You can copy the 
    export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens })]);
    ```
 
-   The ready pages come with it. `pnpm generate` writes `adminScreens`, the list of every `adminScreen(...)` that your app exports. The menu starts with Users, goes on with your own pages in the order of their addresses, and ends with Errors, Jobs and Sessions.
+   The ready pages come with it. `pnpm generate` writes `adminScreens`, the list of every `adminScreen(...)` that your app exports.
 
 3. Give an owner role the [permissions](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what), and [make the first owner](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles).

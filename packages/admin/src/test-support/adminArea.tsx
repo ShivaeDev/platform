@@ -19,13 +19,13 @@ import { tasksScreen } from "#test/tasksScreen.tsx";
 import { type Person, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
-const errorsScreen = adminScreen(ErrorsPage, () => ({ component: () => <h2>Every error</h2> }));
-const jobsScreen = adminScreen(JobsPage, () => ({ component: () => <h2>Every job</h2> }));
-const usersScreen = adminScreen(UsersPage, () => ({
+const errorsScreen = adminScreen(ErrorsPage, { component: () => <h2>Every error</h2> });
+const jobsScreen = adminScreen(JobsPage, { component: () => <h2>Every job</h2> });
+const usersScreen = adminScreen(UsersPage, {
 	component: () => <h2>Every user</h2>,
 	detail: { component: () => <h2>One user</h2> },
-}));
-const overviewScreen = adminScreen(OverviewPage, () => ({ component: () => <h2>Every number</h2> }));
+});
+const overviewScreen = adminScreen(OverviewPage, { component: () => <h2>Every number</h2> });
 const adminModule = adminApp({ screens: [usersScreen, overviewScreen, tasksScreen, jobsScreen, errorsScreen] });
 
 interface Visit {

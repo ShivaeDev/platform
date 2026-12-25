@@ -24,7 +24,6 @@ export interface LooseDefinition {
 	readonly inspect?: (engine: unknown) => unknown;
 	readonly layer?: AnyTestLayer;
 	readonly name: string;
-	readonly outbound?: Readonly<Record<string, string>>;
 	readonly run?: LooseRunHooks<unknown>;
 	readonly runIf?: RunRequirement;
 	readonly stages: readonly string[];

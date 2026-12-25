@@ -50,7 +50,6 @@ A story runs its hooks in this order: `around` opens, `create` runs, then each s
 | `clock`                | Where the story's clock starts: 0 ms unless you pass a UTC `DateTime`. A story's own `clock` option wins.                                                                                                  |
 | `run`                  | For an engine that moves in steps; see [below](#an-engine-that-moves-in-steps).                                                                                                                            |
 | `runIf`                | A requirement `{ configured, requirement }` for all stories of the kit. When it is not met, the stories are skipped before anything starts, and one line says what to set.                                 |
-| `outbound`             | Sends requests for outside hosts to a fake; see [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake).                                |
 
 `create`, `after`, `inspect` and the functions in `run` can each be a plain function, a generator, or a function that returns an Effect.
 

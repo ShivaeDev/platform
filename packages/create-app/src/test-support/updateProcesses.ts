@@ -12,7 +12,7 @@ export function updateTypecheck(starter: string) {
 	return Result.getOrThrow(CommandLine.join(["node", compiler, "--project", "tsconfig.update.json"]));
 }
 
-// Installation is external; the app's typecheck script runs with the real compiler.
+// Installation and the skills it brings are external; the app's typecheck script runs with the real compiler.
 export const updateProcesses = Effect.fn("CreateAppStory.updateProcesses")(function* (root: string, installationError: string) {
 	const pnpm = yield* workspacePnpm();
 	writeFileSync(
@@ -24,6 +24,7 @@ if (args[0] === "install") {
   console.error(${JSON.stringify(installationError)});
   process.exit(${installationError === "" ? 0 : 1});
 }
+if (args.at(-1) === "skills:sync") process.exit(0);
 const result = spawnSync(${JSON.stringify(pnpm)}, args, { stdio: "inherit" });
 if (result.error) throw result.error;
 process.exit(result.status ?? 1);
