@@ -26,9 +26,10 @@ export const syncCommand = Command.make(
 	Effect.fnUntraced(function* (options) {
 		const path = yield* Path.Path;
 		const address = Option.getOrUndefined(options.host);
-		const projects = yield* sync(path.resolve(), Option.match(options.platform, { onNone: () => PLATFORMS, onSome: (one) => [one] }), address);
-		for (const { changed, platform: name } of projects) {
-			yield* Console.log(`${name}/: ${changed ? "written" : "current"}`);
+		const platforms = Option.match(options.platform, { onNone: () => PLATFORMS, onSome: (one) => [one] });
+		yield* sync(path.resolve(), platforms, address);
+		for (const name of platforms) {
+			yield* Console.log(`${name}/: written`);
 		}
 		for (const line of address === undefined ? [] : developmentNotice(address)) {
 			yield* Console.log(line);

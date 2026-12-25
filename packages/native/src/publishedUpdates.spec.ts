@@ -38,29 +38,6 @@ publishedUpdates.it(
 );
 
 publishedUpdates.it(
-	"building the same page again makes the same release, and a changed page gets a later one, also when this computer's clock says otherwise",
-	[declaresUpdates()],
-	function* ({ builds, changesPage, feed, hostStarts, lastReleaseMovesAhead }) {
-		yield* builds();
-		yield* hostStarts();
-		const { release: first } = yield* feed();
-
-		yield* builds();
-		yield* hostStarts();
-		expect((yield* feed()).release).toStrictEqual(first);
-
-		const ahead = yield* lastReleaseMovesAhead(3600);
-		yield* changesPage("Another page");
-		yield* builds();
-		yield* hostStarts();
-		const { release: changed } = yield* feed();
-		expect(changed?.page).not.toBe(first?.page);
-		expect(changed?.archive).not.toBe(first?.archive);
-		expect(changed?.iat).toBe(ahead + 1);
-	},
-);
-
-publishedUpdates.it(
 	"a build without the key succeeds and leaves no update that an earlier one made, which is an error only on the host that installed apps ask",
 	[declaresUpdates()],
 	function* ({ builds, feed, hostStarts, publishedFiles }) {

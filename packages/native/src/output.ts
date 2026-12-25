@@ -19,6 +19,6 @@ export const writeOutput = Effect.fn("Native.writeOutput")(function* (
 	root: string,
 	{ files, folder, plan, record }: Effect.Success<ReturnType<typeof planOutput>>,
 ) {
-	yield* writeRecord(root, folder, { files: [...new Set([...files.keys(), ...record.files])], linked: record.linked });
-	return yield* applyPlan(plan);
+	yield* writeRecord(root, folder, { files: [...new Set([...files.keys(), ...record.files])] });
+	yield* applyPlan(plan);
 });
