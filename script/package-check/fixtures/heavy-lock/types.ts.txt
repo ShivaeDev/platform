@@ -21,4 +21,4 @@ export const failure = (error: HeavyLockError): string => error.message
 // @ts-expect-error The lock path comes from HEAVY_PROCESS_LOCK, not an option.
 export const explicitPath = withHeavyLock(build, { command: "pnpm build", lockPath: "/tmp/heavy.lock" })
 // @ts-expect-error The lock needs Node services until they are provided.
-export const unprovided: Effect.Effect<number, unknown> = withHeavyLock(build)
+export const unprovided: Effect.Effect<number, unknown> = withHeavyLock(build, { command: "pnpm build" })

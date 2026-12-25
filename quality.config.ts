@@ -3,7 +3,6 @@ import { catalogOverrides } from "#quality/catalogOverrides.ts";
 import { libraryTiers } from "#quality/libraryTiers.ts";
 import { migrationConvention } from "#quality/migrationConvention.ts";
 import { platformShell } from "#quality/platformShell.ts";
-import { serverKitImports } from "#quality/serverKitImports.ts";
 
 export default defineConfig({
 	exceptions: [
@@ -70,6 +69,6 @@ export default defineConfig({
 			"rules": ["biome/lint/nursery/useConsistentIndexedObjectStyle"],
 		},
 	],
-	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell, serverKitImports],
+	local: [catalogOverrides, libraryTiers, migrationConvention, platformShell],
 	sources: [".agents", "AGENTS.md", "README.md", "docs", "examples", "packages", "script"],
 });
