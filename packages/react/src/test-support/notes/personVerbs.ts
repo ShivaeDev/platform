@@ -44,6 +44,7 @@ export function personVerbs(world: World, person: Person) {
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
+		announced: () => sees(() => document.querySelector("[data-opened-page]")?.textContent),
 		changesThePassword: () =>
 			Effect.flatMap(browser, (open) =>
 				Effect.andThen(
@@ -89,6 +90,13 @@ export function personVerbs(world: World, person: Person) {
 				return activeElement instanceof HTMLInputElement ? activeElement.labels?.[0]?.textContent : activeElement?.textContent;
 			}),
 		follows: (name: string) => acts((driver) => driver.click({ name, role: "link" })),
+		followsByKeyboard: (name: string) =>
+			acts((driver) =>
+				Effect.andThen(
+					Effect.map(driver.find({ name, role: "link" }), (link) => link instanceof HTMLElement && link.focus()),
+					driver.click({ name, role: "link" }),
+				),
+			),
 		// The sync goes out after whatever the client cancelled for the pages it forgot, so the server has heard of that too.
 		getsBackOnline: () => Effect.flatMap(browser, (open) => open.comesOnline),
 		goesBack: () => moves(-1),
