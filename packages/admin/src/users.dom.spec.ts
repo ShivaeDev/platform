@@ -233,12 +233,12 @@ renamedStory.it(
 );
 
 peopleStory.it(
-	"Nora signs up while Ada has the users page open and appears on it, and the sessions page follows her signing out and in again",
+	"Nora signs up while Ada has the users page open and appears at its top, and the sessions page follows her signing out and in again",
 	[pageOpen("Ada", "users")],
 	function* ({ names, opens, signsIn, signsOut, signsUp, untilUpToDate }) {
 		yield* signsUp("Nora");
 		yield* untilUpToDate("Ada");
-		expect(yield* names("Ada")).toContain("Nora");
+		expect((yield* names("Ada"))[0]).toBe("Nora");
 
 		yield* opens("Ada", "sessions");
 		yield* signsOut("Nora");

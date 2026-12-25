@@ -6,7 +6,7 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { tables } from "#server/better-auth/tables.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
-import { DirectoryUser, UserListInput } from "#users.ts";
+import { DirectoryUser, type UserListInput } from "#users.ts";
 
 const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
 const Joined = Schema.Struct({ createdAt: Schema.DateTimeUtcFromDate, id: Schema.String });
@@ -43,17 +43,16 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				Effect.mapError(unavailable),
 			),
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
-			const request = yield* Schema.decodeUnknownEffect(UserListInput)(input).pipe(Effect.mapError(unavailable));
 			const page = yield* keysetPage({
-				after: request.cursor,
-				cursorFor: (row: typeof User.Type) => row.id,
-				limit: request.limit,
-				orderBy: [],
+				after: input.cursor,
+				cursorFor: ({ createdAt, id }: typeof User.Type) => ({ createdAt, id }),
+				limit: input.limit,
+				orderBy: [{ column: user.createdAt, direction: "desc", value: (cursor) => DateTime.formatIso(cursor.createdAt) }],
 				read: ({ limit, orderBy, seek }) =>
 					readSql(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`.pipe(
 						Effect.provideService(SqlClient.SqlClient, sql),
 					),
-				tieBreaker: { column: "id", direction: "asc", value: (cursor: string) => cursor },
+				tieBreaker: { column: "id", direction: "asc", value: (cursor) => cursor.id },
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
