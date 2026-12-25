@@ -35,18 +35,16 @@ A command that changes her account, such as a new name, ends with `Effect.andThe
 
 ## Sign in
 
-The page is at `/sign-in`, in one of your modules. When the sign-in has worked, call `useSessionRecheck()`. The app finds the session and takes her to the page that she wanted:
+The page is at `/sign-in`, in one of your modules. When the sign-in has worked, the app finds the session and takes her to the page that she wanted. `saving` stays true until then:
 
 ```tsx
 import { Redacted } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
-import { useSessionRecheck } from "@shivaedev/react/client/sessionBoundary.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 
 function SignIn() {
-	const recheck = useSessionRecheck();
-	const signIn = useCreate(useAuth().signIn, { initialValues: { email: "", password: Redacted.make("") }, onSuccess: recheck });
+	const signIn = useCreate(useAuth().signIn, { initialValues: { email: "", password: Redacted.make("") } });
 	const email = useField(signIn.form, "email");
 	const password = useField(signIn.form, "password");
 	return (
@@ -151,4 +149,4 @@ const remove = useCreate(
 );
 ```
 
-Call `recheck` when it has worked, as after a sign-in.
+Call `recheck` when it has worked: the app then asks who is signed in.
