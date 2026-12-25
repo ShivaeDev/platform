@@ -37,11 +37,8 @@ export const emailedLinks = storyKit({
 				story.tell("the link in the email is opened");
 				yield* engine.worker.finishesJobs();
 				const { pathname, search } = new URL(yield* emailLink(yield* engine.mail.nextEmail));
-				const link = `${pathname}${search}`;
-				const answer = pathname.startsWith("/api/") ? yield* engine.visitor.request(link) : undefined;
-				const next = answer?.headers.get("location") ?? link;
-				yield* visits(next);
-				return next;
+				yield* visits(`${pathname}${search}`);
+				return pathname;
 			}),
 			visits,
 		};

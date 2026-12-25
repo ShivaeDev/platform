@@ -12,6 +12,7 @@ import { NoticeCorner } from "#client/NoticeCorner.ts";
 import { newerPageWords } from "#client/newerPageWords.ts";
 import { noticeNewerPage } from "#client/noticeNewerPage.ts";
 import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
+import { useOwnerRegistry } from "#client/useOwnerRegistry.ts";
 import type { NoticeClock, NoticeKind } from "#noticeEntry.ts";
 import { noticeStore, publishNotice } from "#noticeStore.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
@@ -93,11 +94,12 @@ export function NoticeHost({
 		}),
 		[store, wording],
 	);
+	const owner = useOwnerRegistry();
 	useLayoutEffect(() => {
 		store.open();
-		const landing = registry.get(landingNotice);
+		const landing = owner.get(landingNotice);
 		if (landing !== undefined) {
-			registry.set(landingNotice, undefined);
+			owner.set(landingNotice, undefined);
 			store.publish(landing, "success");
 		}
 		const stop = noticeNewerPage(store, registry);
@@ -105,7 +107,7 @@ export function NoticeHost({
 			stop();
 			closeInactiveNotice(store);
 		};
-	}, [registry, store]);
+	}, [owner, registry, store]);
 	return createElement(
 		NoticeContext.Provider,
 		{ value: store },

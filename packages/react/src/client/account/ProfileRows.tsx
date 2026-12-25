@@ -4,6 +4,7 @@ import { ConfirmEmail } from "#client/account/ConfirmEmail.tsx";
 import { EmailSheet } from "#client/account/EmailSheet.tsx";
 import { NameSheet } from "#client/account/NameSheet.tsx";
 import { Note, Row, RowGroup } from "#client/account/Rows.tsx";
+import { usePagePath } from "#client/account/usePagePath.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useAuth } from "#client/useAuth.ts";
 
@@ -72,12 +73,13 @@ function TopicRow({ command, ...row }: TopicRowProps) {
 }
 
 function Unconfirmed({ auth, profile }: PartProps) {
+	const path = usePagePath();
 	if (profile.emailVerified || !profile.hasPassword || auth.sendConfirmation === undefined) {
 		return null;
 	}
 	return (
 		<Note>
-			<ConfirmEmail email={profile.email} send={auth.sendConfirmation} />
+			<ConfirmEmail email={profile.email} next={path} send={auth.sendConfirmation} />
 		</Note>
 	);
 }

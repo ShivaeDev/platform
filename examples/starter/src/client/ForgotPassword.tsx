@@ -3,18 +3,18 @@ import { Option } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
+import { AuthPage } from "#client/AuthPage.tsx";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
 export function ForgotPassword() {
 	return (
-		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
-			<h1 className="text-3xl font-semibold">Forgot your password?</h1>
+		<AuthPage title="Forgot your password?">
 			<ResetLinkRequest />
 			<Link className="inline-block text-sm underline" to="/sign-in">
 				Back to sign in
 			</Link>
-		</main>
+		</AuthPage>
 	);
 }
 

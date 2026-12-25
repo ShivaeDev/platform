@@ -3,6 +3,7 @@ import { Option, Redacted } from "effect";
 import { useField } from "@shivaedev/form/react.ts";
 import { useCreate } from "@shivaedev/react/client/create.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
+import { AuthPage } from "#client/AuthPage.tsx";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
@@ -12,10 +13,9 @@ interface ResetPasswordProps {
 
 export function ResetPassword({ token }: ResetPasswordProps) {
 	return (
-		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
-			<h1 className="text-3xl font-semibold">Reset password</h1>
+		<AuthPage title="Reset password">
 			<NewPassword token={token} />
-		</main>
+		</AuthPage>
 	);
 }
 

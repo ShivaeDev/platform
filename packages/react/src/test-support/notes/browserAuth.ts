@@ -1,6 +1,8 @@
 import { Effect, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { Permission } from "@shivaedev/access/permission.ts";
+import { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
+import { accountCommand } from "@shivaedev/identity/client/accountCommand.ts";
 import { authAction } from "#client/authAction.ts";
 import { authSession, type SessionRuntime } from "#client/authSession.ts";
 
@@ -31,7 +33,18 @@ export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRunt
 	const read = Effect.flatMap(ask("/session"), Schema.decodeEffect(Answer));
 	const session = authSession(read, { runtime });
 	return {
+		confirmEmail: accountCommand("confirmEmail", { token: Schema.String }, ({ token }) =>
+			Effect.mapError(
+				ask("/confirm-email", { body: JSON.stringify({ token }), headers: { "content-type": "application/json" }, method: "POST" }),
+				(cause) => new AuthFailure({ cause, code: cause.message === "INVALID_TOKEN" ? "INVALID_TOKEN" : "UNKNOWN" }),
+			),
+		),
 		deleteAccount: ask("/delete-account", { method: "POST" }),
+		sendConfirmation: accountCommand(
+			"sendConfirmation",
+			{ "callbackURL": Schema.optionalKey(Schema.String), email: Schema.String },
+			() => Effect.void,
+		),
 		session,
 		signIn: Atom.fn<string>()((name) =>
 			ask("/sign-in", { body: JSON.stringify({ name }), headers: { "content-type": "application/json" }, method: "POST" }).pipe(

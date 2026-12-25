@@ -13,6 +13,12 @@ export const INSTALLED_APP = "https://localhost";
 const SESSION = "session";
 const HOUR = 3_600_000;
 const SignIn = Schema.Struct({ name: Schema.String });
+const Confirmation = Schema.Struct({ token: Schema.String });
+
+interface MailedLink {
+	readonly person: Person;
+	readonly signsIn: boolean;
+}
 
 interface Session {
 	readonly expiresAt: Date;
@@ -32,8 +38,10 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 	const clock = yield* Clock.Clock;
 	const admins = new Set<Person>();
 	const clients = new Map<string, readonly string[]>();
+	const links = new Map<string, MailedLink>();
 	const names = new Map<Person, string>();
 	const sessions = new Map<string, Session>();
+	const unconfirmed = new Set<Person>();
 	let doubted: Person | undefined;
 	let signIns = 0;
 	function signsIn(person: Person) {
@@ -51,7 +59,7 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 			session: { expiresAt, id: id.replace("-", " session ") },
 			user: {
 				email: `${person}@notes.example`,
-				emailVerified: true,
+				emailVerified: !unconfirmed.has(person),
 				id: person,
 				name: names.get(person) ?? person,
 				permissions: admins.has(person) ? [ReadEverything.any] : [],
@@ -64,6 +72,15 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 				sessions.delete(id);
 			}
 		}
+	}
+	function confirms(token: string) {
+		const link = links.get(token);
+		links.delete(token);
+		if (link === undefined) {
+			return HttpServerResponse.text("INVALID_TOKEN", { status: 401 });
+		}
+		unconfirmed.delete(link.person);
+		return link.signsIn ? keeps(signsIn(link.person).value) : HttpServerResponse.empty();
 	}
 	function answers(call: AccountCall, answer: (headers: Headers.Headers) => HttpServerResponse.HttpServerResponse) {
 		return Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
@@ -82,6 +99,11 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 			"GET",
 			"/session",
 			answers("session", (headers) => HttpServerResponse.jsonUnsafe(Option.getOrNull(current(headers)))),
+		),
+		HttpRouter.add(
+			"POST",
+			"/confirm-email",
+			Effect.flatMap(Effect.orDie(HttpServerRequest.schemaBodyJson(Confirmation)), ({ token }) => answers("confirm-email", () => confirms(token))),
 		),
 		HttpRouter.add(
 			"POST",
@@ -122,6 +144,10 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 			doubted = person;
 		},
 		endsSessions,
+		mailsLink: (token: string, link: MailedLink) => {
+			links.set(token, link);
+			unconfirmed.add(link.person);
+		},
 		makesAdmin: (person: Person, admin: boolean) => (admin ? admins.add(person) : admins.delete(person)),
 		policy: Layer.succeed(SessionPolicy, {
 			nativeOrigins,

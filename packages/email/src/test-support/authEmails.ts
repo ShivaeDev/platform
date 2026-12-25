@@ -104,12 +104,9 @@ export const authEmails = storyKit({
 				const url = new URL(link);
 				return { address: `${url.origin}${url.pathname}`, from, html, link, subject, text, to, token: url.searchParams.get("token") };
 			}),
-		openLink: ({ link, subject }: { readonly link: string; readonly subject: string }) => {
-			story.tell(`alice opens the link in "${subject}"`);
-			const { pathname, search } = new URL(link);
-			return Effect.promise(() => fetch(`${started(engine).baseUrl}${pathname}${search}`, { redirect: "manual" })).pipe(
-				Effect.map(({ headers }) => headers.get("location")),
-			);
+		opensLink: ({ subject, token }: { readonly subject: string; readonly token: string | null }) => {
+			story.tell(`the page that alice opens from "${subject}" confirms its token`);
+			return Effect.promise(() => fetch(`${started(engine).baseUrl}/api/auth/verify-email?token=${token}`)).pipe(Effect.flatMap(answer));
 		},
 		request: (kind: Requested) => {
 			story.tell(`alice requests ${kind}`);

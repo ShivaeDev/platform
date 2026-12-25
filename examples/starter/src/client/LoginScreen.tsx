@@ -7,6 +7,7 @@ import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 import type { SaveState } from "@shivaedev/react/client/saveState.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 import { useInvited } from "@shivaedev/react/client/useInvited.ts";
+import { AuthPage } from "#client/AuthPage.tsx";
 import { TextField } from "#client/TextField.tsx";
 import { Button } from "#client/ui/button.tsx";
 
@@ -105,8 +106,7 @@ interface LoginLayoutProps {
 function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLabel, switchLabel, title }: LoginLayoutProps) {
 	const buttonLabel = saving ? "Please wait…" : submitLabel;
 	return (
-		<main className="mx-auto w-full max-w-md space-y-6 px-4 py-12">
-			<h1 className="text-3xl font-semibold">{title}</h1>
+		<AuthPage title={title}>
 			<Invited />
 			<form className="space-y-4" onSubmit={onSubmit}>
 				{children}
@@ -118,7 +118,7 @@ function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLab
 			<Button disabled={saving} onClick={onSwitch} variant="outline">
 				{switchLabel}
 			</Button>
-		</main>
+		</AuthPage>
 	);
 }
 

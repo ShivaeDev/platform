@@ -11,13 +11,13 @@ import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQu
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { deviceStorage } from "#client/deviceStorage.ts";
 import type { RegisteredSession } from "#client/module.ts";
-import { RecheckContext } from "#client/RecheckContext.ts";
+import { RecheckContext, type SharedRecheck } from "#client/RecheckContext.ts";
 import { SessionHandoff } from "#client/SessionHandoff.ts";
 import { SessionSignOut } from "#client/SessionSignOut.ts";
 import { SignOutRegistryContext } from "#client/SignOutRegistryContext.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
-type Recheck = Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>;
+type Recheck = Effect.Effect<RegisteredSession | null, unknown, AtomRegistry.AtomRegistry>;
 interface SessionBoundaryProps extends ClientApp {
 	readonly children: (client: AppConnection) => ReactNode;
 	readonly keepSignedOut: boolean;
@@ -28,10 +28,6 @@ interface SessionBoundaryProps extends ClientApp {
 	readonly session: RegisteredSession | undefined;
 	readonly signedOut: ReactNode;
 	readonly signOut: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
-}
-interface SharedRecheck {
-	readonly answer: Effect.Effect<unknown, unknown>;
-	readonly ask: () => void;
 }
 // Every caller shares a check already in flight, so a burst of refused queries asks the auth owner once.
 function useSharedRecheck(recheck: Recheck): SharedRecheck {
@@ -49,7 +45,7 @@ function useSharedRecheck(recheck: Recheck): SharedRecheck {
 	}, [registry, task]);
 }
 export function useSessionRecheck(): () => void {
-	return useContext(RecheckContext);
+	return useContext(RecheckContext).ask;
 }
 export function SessionBoundary({
 	session,
@@ -68,7 +64,7 @@ export function SessionBoundary({
 	const id = session?.user.id;
 	const device = useAtomValue(deviceStorage);
 	const drafts = useDraftOwner(device, id, pending);
-	const { answer, ask } = useSharedRecheck(recheck);
+	const shared = useSharedRecheck(recheck);
 	useStoredQueryWipes(device, id, pending);
 	const wipeDevice = useDeviceWipe(device);
 	const { drop } = drafts;
@@ -79,14 +75,14 @@ export function SessionBoundary({
 	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
 	const shownSignedOut = session === undefined || keepSignedOut ? signedOut : null;
 	if (session === undefined) {
-		return createElement(RecheckContext.Provider, { value: ask }, null, shownSignedOut);
+		return createElement(RecheckContext.Provider, { value: shared }, null, shownSignedOut);
 	}
 	const generation = createElement(SessionGeneration, {
 		children,
 		connect,
 		device,
 		identity: id,
-		recheck: answer,
+		recheck: shared.answer,
 		session,
 		warm,
 	});
@@ -99,9 +95,9 @@ export function SessionBoundary({
 			createElement(
 				SessionHandoff,
 				{ key: id, navigate, redirectTo },
-				createElement(SessionSignOut, { action: signOut, recheck: ask, wipe }, generation),
+				createElement(SessionSignOut, { action: signOut, recheck: shared.ask, wipe }, generation),
 			),
 		),
 	);
-	return createElement(RecheckContext.Provider, { value: ask }, signedIn, shownSignedOut);
+	return createElement(RecheckContext.Provider, { value: shared }, signedIn, shownSignedOut);
 }
