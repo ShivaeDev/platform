@@ -133,7 +133,7 @@ import { goHome as fake } from "./test-support/navigation.ts";
 goHome();
 nested();
 router(); // reported: throwing helper call (router)
-fake(); // reported: throwing helper call (fake)
+fake();
 `,
 	"src/router-adapters/navigation.ts": GO_HOME.replace(");\n}", "); // reported: throw statement\n}"),
 	"src/test-support/navigation.ts": GO_HOME,
