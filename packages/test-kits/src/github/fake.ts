@@ -1,4 +1,4 @@
-import { Config, type Duration, Effect, Redacted } from "effect";
+import { Config, Effect, Redacted } from "effect";
 import { type FakeHttpRequest, type FakeHttpRoute, fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { appProvider } from "#github/adapters/appProvider.ts";
 import { githubAppCredentials } from "#github/adapters/credentials.ts";
@@ -26,14 +26,12 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 		readonly installations?: readonly number[];
 		readonly prefix?: string;
 		readonly routes?: (access: GitHubAppAccess) => Readonly<Record<string, FakeHttpRoute>>;
-		readonly tokenLifetime?: Duration.Input;
 	} = {},
 ) {
 	const credentials = options.credentials ?? githubAppCredentials();
-	const { access, revoke, setTokenLifetime, state, suspend, token, unsuspend } = yield* appProvider(credentials, {
+	const { access, revoke, setTokenLifetime, state, suspend, token } = yield* appProvider(credentials, {
 		installations: options.installations,
 		prefix: options.prefix ?? "",
-		tokenLifetime: options.tokenLifetime,
 	});
 	const server = yield* fakeHttpService({
 		routes: {
@@ -48,7 +46,6 @@ export const fakeGitHubApp = Effect.fnUntraced(function* (
 		setTokenLifetime,
 		state,
 		suspend,
-		unsuspend,
 		webhookSource: { key: Config.succeed(Redacted.make(credentials.webhookSecret)) },
 	};
 });
