@@ -26,13 +26,10 @@ export function OperationBars({ empty, operations }: OperationBarsProps) {
 }
 
 function OperationLabel({ amount, name }: OperationBarsProps["operations"][number]) {
-	const { action, feature } = operationName(name);
 	const uses = amount === 0 ? "never" : amountText(amount);
 	return (
 		<p className="flex items-baseline justify-between gap-4 text-sm">
-			<span className="min-w-0 wrap-anywhere">
-				{action} <span className="text-muted-foreground">{feature}</span>
-			</span>
+			<span className="min-w-0 wrap-anywhere">{operationName(name)}</span>
 			<span className="tabular-nums">{uses}</span>
 		</p>
 	);

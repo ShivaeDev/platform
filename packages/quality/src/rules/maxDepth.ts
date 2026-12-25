@@ -10,7 +10,7 @@ function findingsOf(file: SourceFile): readonly Finding[] {
 					{
 						file: file.path,
 						line: index + 1,
-						message: "Indentation is 8+ tabs deep. Extract a named function or component.",
+						message: "Indentation is 8+ tabs deep. Extract a named function, component or constant.",
 					},
 				]
 			: [],
@@ -19,6 +19,6 @@ function findingsOf(file: SourceFile): readonly Finding[] {
 
 export const maxDepth = defineRule({
 	check: ({ sources }) => sources.filter((file) => !DECLARATION.test(file.path)).flatMap(findingsOf),
-	description: "Extract a named function or component before indentation reaches eight tabs.",
+	description: "Extract a named function, component or, for data, a constant before indentation reaches eight tabs.",
 	id: "nesting/max-depth",
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import type { QueryState } from "@shivaedev/react/client/resultState.ts";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 
 export function JobsQueryPanel<A>({
 	children,

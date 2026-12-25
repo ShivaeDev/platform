@@ -1,9 +1,43 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import * as Statement from "effect/sql/Statement";
+import { toPgBossError } from "#server/error.ts";
 import type { JobsHealth } from "#server/health.ts";
-import { queueHealth } from "#server/inspection/adapters/queueHealth.ts";
+import { queryRows } from "#server/inspection/adapters/queryRows.ts";
 
+const Rows = Schema.Array(
+	Schema.Struct({
+		activeCount: Schema.Number,
+		deadLetteredCount: Schema.Number,
+		failedCount: Schema.Number,
+		name: Schema.String,
+		queuedCount: Schema.Number,
+		readyCount: Schema.Number,
+	}),
+);
+
+// A copy in the dead-letter queue outlives its failed job, and only then does it stand for a job that nothing else counts.
 export const health = Effect.fn("PgBossInspection.health")(function* (queues: readonly { readonly name: string }[]) {
-	const jobs = yield* Effect.forEach(queues, queueHealth, { concurrency: "unbounded" });
+	const rows = yield* queryRows("health", (schema) =>
+		Statement.fragment([
+			Statement.literal(`SELECT queue.name,
+				count(*) FILTER (WHERE job.name = queue.name AND job.state = 'active')::int AS "activeCount",
+				count(DISTINCT coalesce(job.source_id, job.id)) FILTER (WHERE job.name <> queue.name AND job.state < 'active' AND NOT EXISTS (
+					SELECT 1 FROM ${schema}.job AS source
+					WHERE source.name = queue.name AND source.id = job.source_id AND source.created_on = job.source_created_on
+				))::int AS "deadLetteredCount",
+				count(*) FILTER (WHERE job.name = queue.name AND job.state = 'failed')::int AS "failedCount",
+				count(*) FILTER (WHERE job.name = queue.name AND job.state < 'active')::int AS "queuedCount",
+				count(*) FILTER (
+					WHERE job.name = queue.name AND job.state < 'active' AND NOT job.blocked AND job.start_after <= ${schema}.job_now()
+				)::int AS "readyCount"
+			FROM unnest(`),
+			Statement.parameter(queues.map(({ name }) => name)),
+			Statement.literal(`::text[]) WITH ORDINALITY AS queue(name, position)
+			LEFT JOIN ${schema}.job ON job.name IN (queue.name, queue.name || '-dlq') AND job.state NOT IN ('completed', 'cancelled')
+			GROUP BY queue.position, queue.name ORDER BY queue.position`),
+		]),
+	);
+	const jobs = yield* Schema.decodeUnknownEffect(Rows)(rows).pipe(Effect.mapError((error) => toPgBossError("health", error)));
 	const report: JobsHealth = {
 		activeTotal: jobs.reduce((sum, job) => sum + job.activeCount, 0),
 		deadLetteredTotal: jobs.reduce((sum, job) => sum + job.deadLetteredCount, 0),

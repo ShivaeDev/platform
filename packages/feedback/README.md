@@ -48,11 +48,11 @@ The person reads this list under the field before they send:
 
 Steps are pages and commands by their name. What somebody typed elsewhere, which note it was, and a picture of the screen never go along.
 
-A person can send five messages an hour. A message stays until their account is deleted, and it is part of what they get when they export their data.
+A person can send five messages an hour. A message is kept until their account is deleted, and it is part of what they get when they export their data. **Done** takes it off your lists and does not delete it.
 
 ## Hear of it
 
-Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) can open the inbox and gets the mails. Reply to such a mail and your answer goes to the person who wrote. The mails need the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description. Without it, the inbox is all there is. After 20 mails in an hour the rest is only in the inbox, and so is what a [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) writes.
+Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) can open the inbox and gets the mails. Reply to such a mail and your answer goes to the person who wrote. The address in the inbox opens a mail that quotes their words. The mails need the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description. Without it, the inbox is all there is. After 20 mails in an hour the rest is only in the inbox, and so is what a [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) writes.
 
 ## When something breaks
 

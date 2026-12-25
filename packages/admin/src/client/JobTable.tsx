@@ -3,6 +3,8 @@ import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
 import { EmptyState } from "#client/EmptyState.ts";
+import { failureOf, reasonOf } from "#client/jobFailure.ts";
+import { Timestamp } from "#client/Timestamp.ts";
 
 export type JobListKind = "failed" | "deadLettered";
 
@@ -18,13 +20,15 @@ const noSubjectColumns: NonNullable<QueueDisplay["subject"]> = [];
 export function JobTable({ jobs, kind, select, subject = noSubjectColumns }: JobTableProps) {
 	if (jobs.length === 0) {
 		return (
-			<EmptyState title={kind === "failed" ? "No failed jobs." : "No dead-lettered jobs."}>
-				{kind === "failed" ? "A job that fails waits here for another try." : "A job that used up its tries ends here."}
+			<EmptyState title={kind === "failed" ? "No failed jobs." : "No kept copies."}>
+				{kind === "failed"
+					? "A job that fails waits here for another try."
+					: "When a job has used up its tries, a copy of it stays here until the job succeeds."}
 			</EmptyState>
 		);
 	}
 	return (
-		<AdminTable caption="Jobs and failures" headings={["Job", "State", "Attempt", "Failure", ...subject.map(({ label }) => label)]}>
+		<AdminTable caption="Jobs and failures" headings={["Failed", "Reason", ...subject.map(({ label }) => label), "Job"]}>
 			{jobs.map((job) => (
 				<JobRow job={job} key={job.id} select={select} subject={subject} />
 			))}
@@ -41,18 +45,18 @@ function JobRow({
 	readonly select: (job: AdminJob) => void;
 	readonly subject: NonNullable<QueueDisplay["subject"]>;
 }) {
-	const failure = ("sourceOutput" in job ? job.sourceOutput : job.output)?.message ?? "No failure recorded.";
 	return (
 		<AdminRow>
-			<AdminCell label="Job">
-				<button className="text-left font-mono text-xs wrap-anywhere underline underline-offset-4" onClick={() => select(job)} type="button">
-					{job.id}
+			<AdminCell label="Failed">
+				<button className="min-h-9 text-left whitespace-nowrap underline underline-offset-4" onClick={() => select(job)} type="button">
+					<Timestamp time={Option.getOrElse(job.completedOn, () => job.createdOn)} />
 				</button>
 			</AdminCell>
-			<AdminCell label="State">{job.state}</AdminCell>
-			<AdminCell label="Attempt">{job.attempt}</AdminCell>
-			<AdminCell label="Failure">{failure}</AdminCell>
+			<AdminCell label="Reason">{reasonOf(failureOf(job))}</AdminCell>
 			<SubjectCells data={job.data} subject={subject} />
+			<AdminCell label="Job">
+				<span className="text-muted-foreground font-mono text-xs">{job.id}</span>
+			</AdminCell>
 		</AdminRow>
 	);
 }
@@ -69,8 +73,8 @@ function SubjectCells({ data, subject }: { readonly data: Option.Option<unknown>
 		return null;
 	}
 	return (
-		<AdminCell label="Payload" span={subject.length}>
-			<UnfitPayload />
+		<AdminCell label="Contents" span={subject.length}>
+			<UnfitContents />
 		</AdminCell>
 	);
 }
@@ -83,6 +87,6 @@ function subjectValue(data: unknown, field: string): string {
 	return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-export function UnfitPayload() {
-	return "The payload no longer fits its queue.";
+export function UnfitContents() {
+	return "Its contents no longer fit its queue.";
 }

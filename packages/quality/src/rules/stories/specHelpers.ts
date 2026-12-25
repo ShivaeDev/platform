@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { isVariableDeclaration, type Node, type SourceFile as Tree } from "typescript/ast";
+import { isFunctionDeclaration, isVariableDeclaration, type Node, type SourceFile as Tree } from "typescript/ast";
 import { testName } from "#naming/testName.ts";
 import { pureReader } from "#pureReader.ts";
 import { defineRule } from "#rule.ts";
@@ -9,13 +9,21 @@ import { syntaxFindings } from "#rules/stories/syntax.ts";
 import { topLevelHelpers } from "#rules/stories/topLevelHelpers.ts";
 
 const HELPER =
-	"Declares a setup or action helper in a spec. Move the action into the story kit's verbs or the setup into its traits in test-support/.";
+	"Declares a setup or action helper in a spec. Move the action into the story kit's verbs or the setup into its traits in test-support/. A helper that only reads what is there, such as store.getState().orders, may stay.";
 const WRITE = "Writes a fixture file in a test. Name what the file stands for as a trait of the story kit in test-support/, and write it there.";
 
 function actingHelpers(tree: Tree): readonly Node[] {
-	return topLevelHelpers(tree)
-		.filter((helper) => !pureReader(helper))
-		.map((helper) => (isVariableDeclaration(helper.parent) ? helper.parent : helper));
+	const readers = new Set<string>();
+	return topLevelHelpers(tree).flatMap((helper): readonly Node[] => {
+		const declared = isVariableDeclaration(helper.parent) ? helper.parent : helper;
+		if (!pureReader(helper, readers)) {
+			return [declared];
+		}
+		if (isVariableDeclaration(declared) || isFunctionDeclaration(declared)) {
+			readers.add(declared.name?.getText() ?? "");
+		}
+		return [];
+	});
 }
 
 export const specHelpers = defineRule({

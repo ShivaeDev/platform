@@ -1,7 +1,7 @@
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { ActionOutcome } from "#client/ActionOutcome.tsx";
+import { ActionOutcome } from "#client/ActionOutcome.ts";
 import { EmptyState } from "#client/EmptyState.ts";
 import { ErrorCard } from "#client/ErrorCard.tsx";
 import { ErrorsPage } from "#errors/Page.ts";

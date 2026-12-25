@@ -10,10 +10,10 @@ import { storyWaitSources } from "#rules/stories/sources.ts";
 import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	"Waits on time in a story or reachable test-support: a sleep, a real timer, a wall-clock read such as Date.now() or Effect.runSync(DateTime.now), polling with repeated reads or waitFor, fake timers or a clock adjustment in the spec. Settle on the engine's own signal through a kit verb, such as a Deferred the engine completes, story.runUntil, screenDriver's settle() or navigatedAway() for a page departure. A deadline bounds a failure but does not prove completion; reaching it must fail the story. When time passing is the behaviour, name it in a kit verb that advances TestClock. A story that starts at the time of the run, as with clock: Effect.runSync(DateTime.now), passes or fails by the hour and the date: give the clock a fixed DateTime, and wrap work of a library that reads Date in withControlledDate from @shivaedev/test-story/server/adapters/withControlledDate.ts.";
+	"Waits on time in a story or reachable test-support: a sleep, a real timer, a wall-clock read such as Date.now() or Effect.runSync(DateTime.now), polling with repeated reads or waitFor, or fake timers and clock adjustments in the spec. Settle on the engine's own signal through a kit verb, such as a Deferred the engine completes, story.runUntil, screenDriver's settle() or navigatedAway() for a page departure. A deadline bounds a failure but does not prove completion; reaching it must fail the story. When time passing is the behaviour, name it in a kit verb that advances TestClock, or Vitest's fake timers for an engine that reads the timers of JavaScript. A story that starts at the time of the run, as with clock: Effect.runSync(DateTime.now), passes or fails by the hour and the date: give the clock a fixed DateTime, and wrap work of a library that reads Date in withControlledDate from @shivaedev/test-story/server/adapters/withControlledDate.ts.";
 
-const TIMED = /^(?:Effect\.sleep|vi\.(?:useFakeTimers|advanceTimers\w*|run\w+Timers\w*|setSystemTime|waitFor|waitUntil))$/u;
-const CLOCK_CHANGE = /^TestClock\.(?:adjust|setTime)$/u;
+const TIMED = /^(?:Effect\.sleep|vi\.(?:waitFor|waitUntil))$/u;
+const CLOCK_CHANGE = /^(?:TestClock\.(?:adjust|setTime)|vi\.(?:useFakeTimers|advanceTimers\w*|run\w+Timers\w*|setSystemTime))$/u;
 
 function timed(node: Node, bindings: ImportBindings, support: boolean): boolean {
 	if (!isCallExpression(node)) {

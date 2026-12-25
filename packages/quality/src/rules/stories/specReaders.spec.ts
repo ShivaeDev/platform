@@ -41,6 +41,9 @@ const repack = // reported
 	(lid: Lid): void =>
 		order.close(lid);
 const settled = async (order: Order) => order.settled; // reported
+const refreshed = () => store.getState().refresh(); // reported
+const forTea = () => store.getOrders("tea"); // reported
+const sent = () => start(); // reported
 async function arrived(order: Order) { // reported
 	return order.arrived;
 }
@@ -55,6 +58,10 @@ const urgent = (placed: readonly Order[]) => placed.some((order) => order.urgent
 const last = (placed: readonly Order[]) => placed.at(-1) ?? placed.find((order) => order.urgent);
 const labels = (placed: readonly Order[]) => placed.flatMap((order) => order.labels);
 const belongsTo = (customer: Customer) => expect.objectContaining({ note: expect.stringContaining(customer.name) });
+const state = () => store.getState();
+function placedNames() {
+	return state().placed.map((order) => order.name);
+}
 const both = (left: number, right: number) => left + right;
 
 orders.it("ships", [], function* () {

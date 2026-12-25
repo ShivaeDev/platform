@@ -12,7 +12,7 @@ import { asksClaude } from "#test/asksClaude.ts";
 import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private } from "#test/jobsPages.ts";
-import { idOf, nameOf, pageOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
+import { idOf, nameOf, pageOf, rowOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
@@ -33,7 +33,6 @@ function named({ ids, names }: JobsEngine, id: string, name: string) {
 }
 
 const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Member) {
-	yield* engine.onClient((client) => client.supervise());
 	engine.open.page = yield* openTeamPage(engine, person, "/admin/jobs");
 });
 
@@ -86,6 +85,7 @@ export const jobsStory = storyKit({
 			deliveries: () => Effect.sync(() => engine.deliveries.map((id) => nameOf(engine, id))),
 			detail: () => Effect.sync(() => shownDetail(engine)),
 			figures: (section: "Jobs health" | "Queue counts") => Effect.sync(() => shownFigures(pageOf(engine), section)),
+			follows: (link: string) => clicks(link, "link"),
 			heldMailIsDelivered: () => {
 				story.tell("the held mail is delivered");
 				return Effect.andThen(Deferred.succeed(engine.heldMail.released, undefined), engine.testing.runUntilIdle());
@@ -107,8 +107,12 @@ export const jobsStory = storyKit({
 				story.tell(`${name} opens ${path}`);
 				return opensAddress(engine, name, path);
 			},
-			opensJob: (name: string) => clicks(idOf(engine, name)),
-			opensList: (name: "Dead-lettered" | "Failed" | "Running") => clicks(name, "tab"),
+			opensJob: (name: string) => {
+				const { driver } = pageOf(engine);
+				const { opener, row } = rowOf(engine, name);
+				return Effect.andThen(driver.within(row).click({ name: opener, role: "button" }), driver.settle());
+			},
+			opensList: (name: "Failed" | "Kept copies" | "Running") => clicks(name, "tab"),
 			page: () =>
 				Effect.sync(() => {
 					const { address, container } = pageOf(engine);

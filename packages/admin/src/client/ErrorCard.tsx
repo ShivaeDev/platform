@@ -1,6 +1,7 @@
 import { createElement, Fragment, useContext } from "react";
-import { AdminButton } from "#client/AdminButton.tsx";
+import { AdminButton } from "#client/AdminButton.ts";
 import { BesideErrorsContext } from "#client/BesideErrorsContext.ts";
+import { readReason } from "#client/readReason.ts";
 import { Timestamp } from "#client/Timestamp.ts";
 import type { ErrorsRow } from "#errors/Row.ts";
 
@@ -18,10 +19,46 @@ export function ErrorCard({ error, onRepaired, pending }: { readonly error: Erro
 				</AdminButton>
 			</div>
 			<ErrorTimes error={error} />
-			<pre className="bg-background max-h-64 max-w-full overflow-auto rounded-md border p-3 text-xs whitespace-pre-wrap">{error.reason}</pre>
+			<Reason reason={error.reason} />
 			<Request id={error.requestId} />
 			<Beside errorId={error.id} />
 		</li>
+	);
+}
+
+function Reason({ reason }: { readonly reason: string }) {
+	const { cause, frames } = readReason(reason);
+	return (
+		<div className="bg-background space-y-3 rounded-md border p-3 text-xs">
+			<pre className="text-sm whitespace-pre-wrap">{cause}</pre>
+			<Frames frames={frames} />
+			<Everything cause={cause} reason={reason} />
+		</div>
+	);
+}
+
+function Frames({ frames }: { readonly frames: readonly string[] }) {
+	if (frames.length === 0) {
+		return null;
+	}
+	return (
+		<ul aria-label="Where in the app" className="space-y-1 font-mono">
+			{frames.map((frame) => (
+				<li key={frame}>{frame}</li>
+			))}
+		</ul>
+	);
+}
+
+function Everything({ cause, reason }: { readonly cause: string; readonly reason: string }) {
+	if (cause === reason) {
+		return null;
+	}
+	return (
+		<details>
+			<summary className="text-muted-foreground min-h-9 cursor-pointer content-center">Everything</summary>
+			<pre className="whitespace-pre-wrap">{reason}</pre>
+		</details>
 	);
 }
 

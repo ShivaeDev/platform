@@ -105,6 +105,7 @@ function errorsKit(name: string, sendsMail: boolean) {
 			},
 			cards: () => Effect.sync(() => cards(pageOf(engine))),
 			clicks: (button: string) => Effect.andThen(pageOf(engine).driver.click({ name: button, role: "button" }), pageOf(engine).driver.settle()),
+			frames: () => Effect.sync(() => [...pageOf(engine).container.querySelectorAll("li > div li")].map(({ textContent }) => textContent)),
 			mails: () => Effect.map(engine.mail.emails(), (mails) => mails.map(({ html, subject, text, to }) => ({ html, subject, text, to }))),
 			opens: Effect.fnUntraced(function* (person: Member) {
 				story.tell(`${person} opens the errors page`);
