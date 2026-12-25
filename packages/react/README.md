@@ -163,6 +163,14 @@ function EditNote({ id }: { readonly id: number }) {
 
 `fixed` says what the form is for, such as the id of the record. Together with the form's fields it has to give every key that the payload requires; otherwise the call does not compile, and the error names the missing field.
 
+**The record is already on the screen**, such as one row of a list that opens in a sheet. Pass it as `row` instead of a `query`:
+
+```ts
+const editor = useEditor(client.editItem, { fixed: { itemId: item.id }, keepText: true, row: item });
+```
+
+`editor.form` is there at once and there is no `editor.query`. Each new `row` reaches the form as a new answer of a query does. `fixed` is required, because it names the record: when it changes, the form does too.
+
 What happens to her input:
 
 - **Somebody else changes the record.** Fields she has not touched take the new value. Her edits stay.
@@ -230,7 +238,7 @@ const create = useCreate(client.addLine, {
 
 `onSuccess` gets the result and the values that were saved. It means the same as in [`useAction`](#change-data).
 
-**A form stands for one record.** Put the id of that record into `fixed`, also when `input` makes the payload: a line that she began for one order must not wait in the form of another. `useEditor` takes the record from its query. When the query is an atom of your own, `fixed` names the record, and without it nothing is kept. Values that change under her hands, such as a version, belong in `input`. Creating a record and changing one are two forms, so choose between them outside.
+**A form stands for one record.** Put the id of that record into `fixed`, also when `input` makes the payload: a line that she began for one order must not wait in the form of another. `useEditor` also goes by its query. With a `row`, or a query that is an atom of your own, `fixed` alone names the record, and without it nothing is kept. Values that change under her hands, such as a version, belong in `input`. Creating a record and changing one are two forms, so choose between them outside.
 
 **The save is not one command.** Pass an operation of your own with a `name`, a `run` and the `runtime` of a command, such as `{ ...client.update, name: "notes.publish", run }`. What she typed is kept under that name.
 
