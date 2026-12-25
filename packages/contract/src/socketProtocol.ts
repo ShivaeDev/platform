@@ -7,7 +7,6 @@ import { resumeSocket } from "#adapters/resumeSocket.ts";
 import type { ClientOptions } from "#ClientOptions.ts";
 import { connectionProtocol } from "#connectionProtocol.ts";
 import { ConnectionReadiness } from "#connectionReadiness.ts";
-import { pageWebSockets } from "#pageWebSockets.ts";
 import { ResumeSource, type ResumeSource as Source } from "#resume.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { authenticateSocket } from "#socketAuthentication.ts";
@@ -44,7 +43,7 @@ export const socketProtocol = Atom.family((options: SocketOptions) => {
 		options.bearerToken === undefined
 			? Socket.layerWebSocket(options.url, { headers: options.headers })
 			: Layer.effect(Socket.Socket, authenticateSocket(options.url, options.bearerToken, options.headers));
-	const authenticated = opened.pipe(Layer.provide(options.webSocketConstructor ?? pageWebSockets));
+	const authenticated = opened.pipe(Layer.provide(options.webSocketConstructor ?? Socket.layerWebSocketConstructorGlobal));
 	const socket = Layer.effect(Socket.Socket, resumeSocket).pipe(Layer.provide(authenticated), Layer.provide(RpcSerialization.layerNdjson));
 	const managed = connectionProtocol(
 		Layer.unwrap(

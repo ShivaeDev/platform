@@ -8,7 +8,7 @@ const buildTimeCode = files(
 	"packages/react/src/client/adapters/staticMarkup.ts",
 );
 // The browser code may not reach the build-time renderer, so no client bundle carries react-dom/static.
-const signIn = files("packages/react/src/client/adapters/earlySession.ts", "packages/react/src/client/adapters/makeAuth.ts");
+const signIn = files("packages/react/src/client/adapters/makeAuth.ts");
 const browserCode = folders("packages/react/src").except(buildTimeCode, signIn);
 
 export default [
@@ -23,7 +23,6 @@ export default [
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
-					"packages/identity/src/client/sessionKey.ts",
 					"packages/identity/src/identity.ts",
 					"packages/identity/src/middleware.ts",
 					"packages/identity/src/PermissionSession.ts",
@@ -47,12 +46,7 @@ export default [
 				signIn,
 				browserCode,
 				folders("packages/identity/src/client"),
-				files(
-					"packages/identity/src/accountPreferenceHeaders.ts",
-					"packages/identity/src/PermissionSession.ts",
-					"packages/identity/src/authRefusal.ts",
-					"packages/identity/src/signInOffers.ts",
-				),
+				files("packages/identity/src/PermissionSession.ts", "packages/identity/src/authRefusal.ts", "packages/identity/src/signInOffers.ts"),
 				packages("access", "changes", "contract", "errors", "form"),
 				modules("better-auth", "effect"),
 			),
@@ -82,7 +76,6 @@ export default [
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
-					"packages/identity/src/client/sessionKey.ts",
 					"packages/identity/src/identity.ts",
 					"packages/identity/src/middleware.ts",
 					"packages/identity/src/PermissionSession.ts",

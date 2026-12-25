@@ -7,7 +7,6 @@ import { type AccountClient, accountClient } from "@shivaedev/identity/client/ac
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/sessionCredentialPlugin.ts";
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
-import { sessionFetch } from "#client/adapters/earlySession.ts";
 import { authSession } from "#client/authSession.ts";
 import { hostOrigin } from "#client/hostOrigin.ts";
 
@@ -41,7 +40,7 @@ export function makeAuth({ credential, fetch, plugins = [] }: AuthOptions = {}) 
 	const client = createAuthClient({
 		"baseURL": hostOrigin(),
 		fetchOptions: {
-			customFetchImpl: fetch ?? sessionFetch,
+			...(fetch === undefined ? {} : { customFetchImpl: fetch }),
 			plugins: requestPlugins.flatMap(({ fetchPlugins }) => fetchPlugins),
 		},
 	});

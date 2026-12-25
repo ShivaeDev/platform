@@ -59,7 +59,6 @@ export default [
 					"packages/jobs/src/display.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
-					"packages/identity/src/client/sessionKey.ts",
 					"packages/identity/src/signInOffers.ts",
 				),
 				client,
