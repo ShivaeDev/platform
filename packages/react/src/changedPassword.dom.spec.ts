@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes/story.ts";
-import { has, note, opens } from "#test/notes/traits.ts";
+import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
 const milkIsOpen = notesApp.traits(hasMilk, opens("alice", "/notes/1"));
@@ -41,5 +41,25 @@ notesApp.it(
 		yield* alice.waits("2 seconds");
 
 		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "2 litres", title: "Buy milk" });
+	},
+);
+
+notesApp.it(
+	"a page that is told its session ended while the new password is on its way stays open and says that it changed",
+	[appHas("note count in the menu"), hasMilk, opens("alice", "/account")],
+	function* ({ alice, alicesPhone, theServer }) {
+		yield* theServer.holdsNext("change-password", "after it is stored");
+		yield* alice.presses("Change password");
+		yield* alicesPhone.adds("Buy bread");
+
+		yield* theServer.letsGo("change-password");
+		yield* alice.reconnects();
+		yield* alice.waits("2 seconds");
+
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/account"],
+			["notices", () => alice.notices(), ["Password changed."]],
+			["count", () => alice.region("Written"), "You wrote 2 notes"],
+		]);
 	},
 );

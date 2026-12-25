@@ -6,6 +6,7 @@ import { useLeaveSession } from "#client/adapters/useSignOut.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
 import { useAuth } from "#client/useAuth.ts";
 import { KeepForever } from "#test/notes/KeepForever.tsx";
+import { OwnPassword } from "#test/notes/OwnPassword.tsx";
 
 export function AccountPage({ children }: { readonly children: ReactNode }) {
 	const { deleteAccount } = useAuth();
@@ -21,6 +22,7 @@ export function AccountPage({ children }: { readonly children: ReactNode }) {
 			<h1>Your account</h1>
 			{children}
 			<KeepForever />
+			<OwnPassword />
 			<button aria-busy={result.waiting} onClick={() => handleDelete()} type="button">
 				Delete account
 			</button>

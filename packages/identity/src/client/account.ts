@@ -3,6 +3,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { accountCommand } from "#client/accountCommand.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
+import { replacesSession } from "#client/adapters/sessionReplacement.ts";
 import { SIGN_IN_OFFERS_PATH, SignInOffers } from "#signInOffers.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
@@ -71,8 +72,10 @@ export function accountClient(client: AccountRoutes) {
 		changePassword: accountCommand(
 			"changePassword",
 			{ currentPassword: Password, newPassword: Password },
-			authCall(({ currentPassword, newPassword }, signal) =>
-				client.changePassword({ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword) }, { signal }),
+			replacesSession(
+				authCall(({ currentPassword, newPassword }, signal) =>
+					client.changePassword({ currentPassword: Redacted.value(currentPassword), newPassword: Redacted.value(newPassword) }, { signal }),
+				),
 			),
 			{ newPassword: "newPassword", password: "currentPassword" },
 		),
