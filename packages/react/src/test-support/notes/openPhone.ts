@@ -8,7 +8,7 @@ import type { Note } from "#test/notes/Store.ts";
 
 // A second device of the same person. What its screen shows is another story's concern, so it speaks to the server directly.
 export const openPhone = Effect.fnUntraced(function* (host: Host, person: Person) {
-	const visitor = yield* httpVisitor(host.phoneUrl);
+	const visitor = yield* httpVisitor(host.url);
 	yield* visitor.seedCookies([host.people.signsIn(person)]);
 	const notes = yield* makeClient({ notes: Notes }, { protocol: visitor.protocol }).client;
 	return {

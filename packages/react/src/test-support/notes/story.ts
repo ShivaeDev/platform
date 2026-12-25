@@ -4,7 +4,6 @@ import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppParts, appParts } from "#test/notes/appParts.ts";
 import { appVerbs } from "#test/notes/appVerbs.ts";
 import { browserDevice, installedDevice } from "#test/notes/devices.ts";
-import { notesInMemory } from "#test/notes/inMemory.ts";
 import { type Browser, openBrowser } from "#test/notes/openBrowser.tsx";
 import { type Host, openHost } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
@@ -22,7 +21,8 @@ export interface World {
 	tell: (line: string) => void;
 }
 
-export const openWorld = Effect.fnUntraced(function* (host: Host) {
+const openWorld = Effect.gen(function* () {
+	const host = yield* openHost;
 	const clock = yield* watchedClock;
 	const stored = yield* storageWork;
 	const parts = appParts();
@@ -49,37 +49,26 @@ export const openWorld = Effect.fnUntraced(function* (host: Host) {
 	return world;
 });
 
-export function screensIn({ browsers }: World) {
-	return Object.fromEntries(
-		[...browsers].map(([person, browser]) => [
-			person,
-			browser.tabs.map(({ noticesIn, view }) => `${view.container.textContent}${noticesIn()?.textContent ?? ""}`),
-		]),
-	);
-}
-
-export function appStoryVerbs(world: World) {
-	return {
-		alice: personVerbs(world, "alice"),
-		alicesPhone: phoneVerbs(world, "alice"),
-		bob: personVerbs(world, "bob"),
-		theApp: appVerbs(world),
-		theServer: serverVerbs(world),
-	};
-}
-
-export const STAGES = ["server", "browser", "screen"] as const;
-
 export const notesApp = storyKit({
 	clock: "test",
-	*create() {
-		return yield* openWorld(yield* openHost(notesInMemory));
-	},
-	inspect: screensIn,
+	create: () => openWorld,
+	inspect: ({ browsers }) =>
+		Object.fromEntries(
+			[...browsers].map(([person, browser]) => [
+				person,
+				browser.tabs.map(({ noticesIn, view }) => `${view.container.textContent}${noticesIn()?.textContent ?? ""}`),
+			]),
+		),
 	name: "a notes app",
-	stages: STAGES,
+	stages: ["server", "browser", "screen"],
 	verbs: (world, story) => {
 		world.tell = story.tell;
-		return appStoryVerbs(world);
+		return {
+			alice: personVerbs(world, "alice"),
+			alicesPhone: phoneVerbs(world, "alice"),
+			bob: personVerbs(world, "bob"),
+			theApp: appVerbs(world),
+			theServer: serverVerbs(world),
+		};
 	},
 });

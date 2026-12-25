@@ -25,7 +25,6 @@ export type Fixture =
 	| "plainValueStories"
 	| "quotedStories"
 	| "refusingStories"
-	| "requiredStories"
 	| "restartedStories"
 	| "scopedStories"
 	| "screenWaitStories"
@@ -135,14 +134,6 @@ export const storyRunner = storyKit({
 						.split("\n")
 						.find((line) => / when the test failed/u.test(line)),
 				),
-			stderrLines: () =>
-				Effect.sync(() =>
-					(runner.last?.warnings ?? [])
-						.join("")
-						.split("\n")
-						.filter((line) => line !== ""),
-				),
-			storyStates: () => Effect.sync(() => (runner.last?.stories ?? []).map(({ name, state }) => `${name}: ${state}`)),
 		};
 	},
 });
