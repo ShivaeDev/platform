@@ -42,5 +42,7 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 		yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
 		yield* fs.writeFileString(path.join(root, file), content, { flag: "wx", mode: 0o644 });
 	}
-	yield* Console.log(`Added ${name}.\n\nNext steps:\n  pnpm format\n  pnpm dev`);
+	yield* Console.log(
+		`Added ${name}.\n\nNext steps:\n  Shape the table in src/modules/${name}/server/${MIGRATIONS_FOLDER} first, because pnpm dev applies it at once.\n  pnpm format\n  pnpm dev`,
+	);
 });

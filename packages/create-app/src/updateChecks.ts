@@ -18,6 +18,7 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 	const failures: string[] = [];
 	for (const args of [
 		["install", "--no-frozen-lockfile"],
+		["run", "--if-present", "skills:sync"],
 		["run", "typecheck"],
 	]) {
 		yield* Console.log(`Running pnpm ${args.join(" ")}...`);
