@@ -4,7 +4,7 @@ import { askSymbols } from "#compiler/symbols.ts";
 import { importGraph } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";
-import { testName } from "#naming/testName.ts";
+import { type TestName, testName } from "#naming/testName.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { engineEscapes } from "#rules/stories/engineEscapes.ts";
 import { importBindings } from "#rules/stories/importBindings.ts";
@@ -23,6 +23,13 @@ function ignoresKit({ arguments: [, traits, body] }: CallExpression): boolean {
 		&& isFunctionLike(body)
 		&& body.parameters.length === 0
 	);
+}
+
+// A component needs the DOM, which a unit test refuses.
+function repair({ extension, kind, modifiers, stem }: TestName): string {
+	return extension.endsWith("x") || modifiers.includes("dom")
+		? "Give the kit a verb that renders the component and a trait for the state it shows; use both in the story."
+		: `Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to ${stem}.unit.${kind}${extension}, which reaches no engine and mocks nothing.`;
 }
 
 export const storyEngine = defineRule({
@@ -62,7 +69,7 @@ export const storyEngine = defineRule({
 					{
 						file: file.path,
 						line: lineOf(tree, story),
-						message: `Declares a story without traits whose body never references its verbs, its story or its test context. Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to ${name.stem}.unit.${name.kind}${name.extension}, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`,
+						message: `Declares a story without traits whose body never references its verbs, its story or its test context. ${repair(name)} See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`,
 					},
 				];
 			}),
