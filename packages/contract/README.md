@@ -180,7 +180,7 @@ export const Published = query("published", {
 });
 ```
 
-Such a query goes into a module without `AuthenticatedUser`, which would refuse her before the policy is asked.
+Such a query goes into a module without `AuthenticatedUser`, which would refuse her before the policy is asked. Give the public pages of your notes a module of their own in the same folder, such as `src/modules/notes/PublicNotes.ts`, and a second export in `server/registration.ts`: `export const publicNotesRegistration = { module: PublicNotes } satisfies AppModule;`.
 
 A page for people with a permission, such as an admin's list of all notes:
 

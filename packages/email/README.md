@@ -43,6 +43,41 @@ The function may read your services, for example to look up a name. It returns:
 
 Keep a one-time link in `Schema.Redacted`, so that no log shows it. The database still holds it in plain text until the job is deleted.
 
+## Remind somebody before a date
+
+A schedule looks once a day for what is due tomorrow and puts a mail for each into the queue. Whoever brought the drill back in the meantime gets none, and a changed date needs no work:
+
+```ts
+import { DateTime, Effect, Schema } from "effect";
+import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
+import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
+import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
+import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
+import { transact } from "@shivaedev/sql/transact.ts";
+import { DueTomorrow } from "#modules/loans/server/DueTomorrow.ts";
+
+const tz = "Europe/Berlin";
+const Due = Schema.Struct({ tool: Schema.String, userId: Schema.String });
+
+const remind = Effect.gen(function* () {
+	const today = DateTime.setZone(yield* DateTime.now, yield* DateTime.zoneMakeNamedEffect(tz));
+	const tomorrow = DateTime.formatIsoDate(DateTime.add(today, { days: 1 }));
+	const due = yield* readSql(Due)`select tool, user_id from loans where returned_at is null and due_on = ${tomorrow}::date`;
+	const addresses = yield* (yield* UserDirectory).addresses(due.map(({ userId }) => userId));
+	yield* Effect.forEach(due, ({ tool, userId }) => {
+		const to = addresses.get(userId);
+		return to === undefined ? Effect.void : DueTomorrow.enqueue({ to, tool });
+	});
+}).pipe(transact());
+
+const RemindBorrowers = defineSchedule({ cron: "0 9 * * *", name: "remind-borrowers", schedule: { tz } });
+
+export const reminderJobs = jobModule(makePgBoss("app/ReminderJobs").layer, { jobs: [RemindBorrowers.run(remind)] });
+```
+
+`DueTomorrow` is a mail like the invitation above. [Connect the jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) to the registration of your module, and press **Run now** on the Jobs page of `/admin` to try it. All mails of a morning go into the queue together or not at all.
+
 ## Give your mails your app's look
 
 Every mail is the same card with your icon and name, the words, one button and the small print. Say once what is yours, and the account, error and feedback mails show it too:

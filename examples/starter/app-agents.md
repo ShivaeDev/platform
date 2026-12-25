@@ -14,6 +14,7 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `cre
 
 - **An operation is one file** under `<module>/server/`: a `query` or `command` whose `*run` yields what it needs and returns what the browser may see. Its result and its failures are derived from `run`, so write them nowhere else.
 - **Client code imports the contract from `src/generated`,** never the module file. `pnpm dev` and `pnpm generate` write that folder; it is not edited and not committed.
+- **A file is named after its main export, without the name of its folder:** `NoteCreate` is in `notes/client/Create.tsx`.
 - **A repository announces what it wrote.** Only a write that no repository sees needs `invalidates`, or `commandResult` inside `run`.
 - **Map a constraint violation only where the operation knows what it means.** Everything else becomes an `InternalServerError` by itself.
 - **A module reads its own tables.** For another module's data, use the operations it offers.
