@@ -45,7 +45,7 @@ export const stagedCheck = Effect.fn("Hooks.stagedCheck")(function* (config: Res
 	const violations = [...findings.map((finding): Violation => ({ ...finding, rule: `biome/${finding.subject ?? "internal"}` })), ...comments];
 	const baseline = yield* readBaseline(config);
 	const evaluated = evaluate(violations, registryEntries(config.exceptions), baseline.entries, config);
-	const outcome: Outcome = { ...evaluated, looseBaseline: [], staleBaseline: [], staleRegistry: [], unsplitBaseline: [] };
+	const outcome: Outcome = { ...evaluated, looseBaseline: [], staleBaseline: [], staleRegistry: [] };
 	yield* Console.log(renderFindings(outcome, yield* reportContext(config, staged.length)));
 	return passes(outcome);
 });

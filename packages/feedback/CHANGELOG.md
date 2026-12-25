@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 - 2026-12-25
+
+### Changed
+
+- The feedback dialog says in plain words what goes along: the page they are on and their last steps in the app, without what they typed. It no longer shows route patterns and command names such as `/notes/$noteId` and `notes.rename`. You still get those in the inbox.
+
 ## 0.3.2 - 2026-12-25
 
 ### Changed

@@ -105,10 +105,10 @@ This writes `quality-baseline.jsonl`: how many findings each file may have for e
 When you repair some of it, lower the count in the same commit. A count that stays too high lets the next finding in:
 
 ```sh
-quality baseline tighten
+quality baseline prune
 ```
 
-`tighten` lowers the files you changed. `quality baseline prune` lowers every file, and it takes the entries of moved files along. Neither ever raises a count, so in a review a count that goes up means that somebody wrote it by hand or with `write`. Ask why.
+`prune` removes what is repaired, and it takes the entries of moved files along. It never raises a count, so in a review a count that goes up means that somebody wrote it by hand or with `write`. Ask why.
 
 Parallel branches change the same baseline. The [debt guide](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/debt-and-hooks.md) shows the merge driver that keeps them free of conflicts.
 

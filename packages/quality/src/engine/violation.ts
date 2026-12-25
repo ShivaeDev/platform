@@ -1,7 +1,6 @@
 import type { Finding } from "#rule.ts";
 
 export interface Violation extends Finding {
-	readonly deep?: true;
 	readonly rule: string;
 }
 
@@ -31,7 +30,6 @@ export interface RuleIndex {
 	readonly known: ReadonlySet<string>;
 	readonly skipped: ReadonlySet<string>;
 	readonly skippedHalves: ReadonlySet<string>;
-	readonly split: ReadonlySet<string>;
 	readonly unregistrable: ReadonlySet<string>;
 }
 
@@ -57,10 +55,6 @@ export function skipped(index: RuleIndex, rule: string): boolean {
 
 export function halfSkipped(index: RuleIndex, rule: string): boolean {
 	return index.skippedHalves.has(ownerOf(index, rule));
-}
-
-export function isSplit(index: RuleIndex, rule: string): boolean {
-	return index.split.has(ownerOf(index, rule));
 }
 
 export function isFamily(index: RuleIndex, rule: string): boolean {

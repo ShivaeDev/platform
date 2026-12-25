@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import { Effect, Option } from "effect";
-import { decodeHolder, type Holder } from "#holder.ts";
+import type { Holder } from "#holder.ts";
 import { tryAcquire } from "#lockFile.ts";
-import { type Lock, type LockPath, readLock, writeLock } from "#test/lock.ts";
+import { type Lock, writeLock } from "#test/lock.ts";
 import { startTime } from "#test/startTime.ts";
 
 const reference = readFileSync(new URL("./fixtures/reference-holder.lock", import.meta.url), "utf8");
@@ -33,11 +33,6 @@ export function protocolVerbs(engine: Lock, tell: (line: string) => void) {
 				if (Option.isSome(blocker)) {
 					return yield* Effect.die(new Error("The reference holder found the lock already held."));
 				}
-			}),
-		recordedHolder: (path: LockPath) =>
-			Effect.sync(() => {
-				const content = readLock(engine.paths[path]);
-				return content === undefined ? "nothing" : Option.getOrElse(decodeHolder(content), () => "an unreadable holder");
 			}),
 		reference,
 	};

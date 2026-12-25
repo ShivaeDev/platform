@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.101.0 - 2026-12-25
+
+### Added
+
+- `settingsRows.ts` has the rows of `AccountSection` and a row with a switch for the settings of other packages.
+- `useTypedEmail()` starts the email field of a signed-out page with the address that the page before it passed along in `state={{ typedEmail }}` of its link. The address never stands in the address bar.
+
 ## 0.100.0 - 2026-12-25
 
 ### Added

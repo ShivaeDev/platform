@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.13 - 2026-12-25
+
+### Changed
+
+- Server stories run up to a tenth faster: a test worker migrates its database once and copies it for every spec file, instead of migrating again in each file. One database per worker stays on the test server after a run, and the next run drops it.
+
 ## 0.36.12 - 2026-12-25
 
 ### Changed

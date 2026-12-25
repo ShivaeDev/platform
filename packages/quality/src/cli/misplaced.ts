@@ -8,19 +8,17 @@ export const OPTIONS = {
 	full: { type: "boolean" },
 	help: { short: "h", type: "boolean" },
 	rule: { multiple: true, type: "string" },
-	staged: { type: "boolean" },
 } as const;
 
 export type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>["values"];
 
 type Option = Exclude<keyof Values, "config" | "help">;
 
-const COMMAND_OPTIONS: readonly Option[] = ["coverage", "fast", "force", "full", "rule", "staged"];
+const COMMAND_OPTIONS: readonly Option[] = ["coverage", "fast", "force", "full", "rule"];
 
 export const ACCEPTS: Readonly<Record<string, readonly Option[]>> = {
 	"baseline install-driver": [],
 	"baseline prune": [],
-	"baseline tighten": ["staged"],
 	"baseline write": ["rule"],
 	ci: ["coverage"],
 	fix: [],

@@ -1,10 +1,9 @@
 import { Effect } from "effect";
 import type { Command } from "#cli/args.ts";
-import { writeBaseline } from "#cli/baseline.ts";
+import { pruneBaseline, writeBaseline } from "#cli/baseline.ts";
 import { fix } from "#cli/fix.ts";
 import type { Invocation } from "#cli/Invocation.ts";
 import { lint } from "#cli/lint.ts";
-import { pruneBaseline, tightenBaseline } from "#cli/shrink.ts";
 import { Compiler } from "#compiler/service.ts";
 import { installHook } from "#hooks/install.ts";
 import { preCommitHook } from "#hooks/preCommit.ts";
@@ -24,8 +23,6 @@ const runConfigured = Effect.fn("Cli.runConfigured")(function* (command: Configu
 			return yield* writeBaseline(cwd, command.config, command.rules);
 		case "BaselinePrune":
 			return yield* pruneBaseline(cwd, command.config);
-		case "BaselineTighten":
-			return yield* tightenBaseline(cwd, command.config, command.staged);
 		case "HooksInstall":
 			return yield* installHook({ config: command.config, cwd, force: command.force, launch });
 		case "HooksPreCommit":

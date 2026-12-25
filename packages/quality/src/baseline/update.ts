@@ -1,6 +1,6 @@
 import { countOf } from "#baseline/compare.ts";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy, isKnown, isSplit, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { covers, groupBy, isKnown, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 
 export interface Adoption {
 	readonly added: number;
@@ -8,60 +8,32 @@ export interface Adoption {
 	readonly replaced: number;
 }
 
-export interface Growth {
-	readonly by: number;
-	readonly file: string;
-	readonly rule: string;
-}
-
 export interface Pruned {
 	readonly entries: readonly BaselineEntry[];
-	readonly grown: readonly Growth[];
 	readonly lowered: number;
 	readonly moved: number;
 	readonly removed: number;
-	readonly split: number;
 }
 
-function record(violations: readonly Violation[], index: RuleIndex): readonly BaselineEntry[] {
+function record(violations: readonly Violation[]): readonly BaselineEntry[] {
 	return [...groupBy(violations, (violation) => keyOf(violation.rule, violation.file)).values()].flatMap((group) => {
 		const first = group[0];
 		if (first === undefined) {
 			return [];
 		}
 		const count = countOf(group);
-		const deep = isSplit(index, first.rule) ? { deep: countOf(group.filter((violation) => violation.deep === true)) } : {};
-		return count > 0 ? [{ count, ...deep, file: first.file, rule: first.rule }] : [];
+		return count > 0 ? [{ count, file: first.file, rule: first.rule }] : [];
 	});
 }
 
-// Only the total counts, as in CI: a finding that a new Quality reports from its other half is the same debt.
-function lowered(before: BaselineEntry, now: BaselineEntry): BaselineEntry {
-	const { deep: _recorded, ...kept } = before;
-	return now.count > before.count ? { ...before, file: now.file } : { ...kept, ...now };
-}
-
-function deepGrowth(before: BaselineEntry, now: BaselineEntry): number {
-	return before.deep === undefined || now.deep === undefined ? 0 : Math.min(now.deep - before.deep, now.count - before.count);
-}
-
-export function adopt(existing: readonly BaselineEntry[], rules: readonly string[], violations: readonly Violation[], index: RuleIndex): Adoption {
+export function adopt(existing: readonly BaselineEntry[], rules: readonly string[], violations: readonly Violation[]): Adoption {
 	function named(rule: string): boolean {
 		return rules.length === 0 || rules.some((name) => covers(name, rule));
 	}
 	const kept = existing.filter((entry) => !named(entry.rule));
 	const adopted = violations.filter((violation) => named(violation.rule));
-	const added = record(adopted, index);
+	const added = record(adopted);
 	return { added: added.length, entries: [...kept, ...added], replaced: existing.length - kept.length };
-}
-
-export interface Scope {
-	readonly files?: ReadonlySet<string> | undefined;
-	readonly moves: ReadonlyMap<string, string>;
-}
-
-function inScope(entry: BaselineEntry, scope: Scope): boolean {
-	return scope.files === undefined || scope.files.has(entry.file) || scope.moves.has(entry.file);
 }
 
 function destination(
@@ -79,34 +51,18 @@ export function prune(
 	existing: readonly BaselineEntry[],
 	violations: readonly Violation[],
 	index: RuleIndex,
-	scope: Scope = { moves: new Map() },
+	moves: ReadonlyMap<string, string> = new Map(),
 ): Pruned {
-	const current = new Map(record(violations, index).map((entry) => [keyOf(entry.rule, entry.file), entry]));
+	const current = new Map(record(violations).map((entry) => [keyOf(entry.rule, entry.file), entry]));
 	const taken = new Set(existing.map((entry) => keyOf(entry.rule, entry.file)));
-	let moved = 0;
-	const grown: Growth[] = [];
 	const kept = existing.flatMap((before) => {
-		if (!inScope(before, scope)) {
-			return [{ after: before, before }];
-		}
-		const now = current.get(keyOf(before.rule, before.file)) ?? destination(before, current, scope.moves, taken);
-		if (now === undefined || !isKnown(index, before.rule)) {
-			return [];
-		}
-		const by = deepGrowth(before, now);
-		if (by > 0) {
-			grown.push({ by, file: now.file, rule: before.rule });
-		}
-		const after = lowered(before, now);
-		moved += Number(after.file !== before.file);
-		return [{ after, before }];
+		const now = current.get(keyOf(before.rule, before.file)) ?? destination(before, current, moves, taken);
+		return now === undefined || !isKnown(index, before.rule) ? [] : [{ after: { ...now, count: Math.min(before.count, now.count) }, before }];
 	});
 	return {
 		entries: kept.map(({ after }) => after),
-		grown,
-		lowered: kept.filter(({ after, before }) => after.count !== before.count).length,
-		moved,
+		lowered: kept.filter(({ after, before }) => after.count < before.count).length,
+		moved: kept.filter(({ after, before }) => after.file !== before.file).length,
 		removed: existing.length - kept.length,
-		split: kept.filter(({ after, before }) => after.count === before.count && after.deep !== before.deep).length,
 	};
 }

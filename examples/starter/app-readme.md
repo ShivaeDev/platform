@@ -29,6 +29,7 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 [Your first app](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) changes the notes and says where things are. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) builds a module of your own.
 
 - **The name, colours and icon of your mails** are in [`src/server/mailLook.ts`](src/server/mailLook.ts) and `public/app-icon.png`.
+- **The icon of a phone app**, if you make one with [Native](https://github.com/ShivaeDev/platform/tree/main/packages/native), is `native/icon.png` and `native/mark.png`.
 - **The public pages** are in [`src/client/marketing/module.tsx`](src/client/marketing/module.tsx), and their words are placeholders. Each route there has `staticData: { marketing: true }`, which makes it public.
 - **The title and the first outline of the page** are in `index.html`.
 - **Who may do what** is in `src/roles`, one file for each role.

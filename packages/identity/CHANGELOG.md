@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.75.0 - 2026-12-25
+
+### Added
+
+- `clockOfMoment` and `momentOfClock` in `accountDays` fill a date and a time input from a moment and read them back, in the zones of the account. A form then shows the same time as a list, whatever zone the computer is set to.
+
+### Fixed
+
+- With `accountPreferences` on the mount, a guest's time zone and language are stored before `prepareGuest` runs. `AccountPreferencesStore` answers with them there instead of with `UTC`, so an app can make its example data in the visitor's own time. The client that starts the guest needs `preferencesPlugin()`.
+- When somebody saves a new time zone, only that person's open pages are read again. Before, every open query that asks for the account's zone or its days ran again for everybody.
+
+### Breaking
+
+- `betterAuthMount` no longer returns `revokeUnadmitted`. Delete the line that runs it: whoever you took off `signIn.accounts` still loses their sessions at their next request, and their open live connections end at the next change.
+
 ## 0.74.0 - 2026-12-25
 
 ### Fixed

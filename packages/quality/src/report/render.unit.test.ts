@@ -63,8 +63,8 @@ describe("render", () => {
 		);
 		expect(render(outcome, context())).toBe(
 			[
-				"error quality-baseline.jsonl: 1 stale entry\n  Drop unknown rules with `quality baseline prune`. Lower staged counts with `quality baseline tighten --staged`, then stage the baseline.\n  local/typo src/a.ts names no known rule.",
-				"note quality-baseline.jsonl: 1 stale entry\n  These pass, and `quality baseline tighten` lowers them when their files change. `quality baseline prune` lowers them all.\n  structure/max-lines src/gone.ts has no violations left.",
+				"error quality-baseline.jsonl: 1 stale entry\n  Drop unknown rules with `quality baseline prune`.\n  local/typo src/a.ts names no known rule.",
+				"note quality-baseline.jsonl: 1 stale entry\n  These pass. Lower them with `quality baseline prune`.\n  structure/max-lines src/gone.ts has no violations left.",
 				"error quality.config.ts exceptions: 1 stale entry\n  Every registered exception must still apply. Remove the entries whose exception is gone.\n  local/todo src/a.ts (legacy) matches no violation.",
 				"quality: failed with 2 stale entries. 12 source files checked.",
 				"Check a rule alone with `quality lint --rule <id>`.",

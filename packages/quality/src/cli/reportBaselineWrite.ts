@@ -10,7 +10,7 @@ export const reportBaselineWrite = Effect.fn("Cli.reportBaselineWrite")(function
 ) {
 	const recorded = after.filter((entry) => rules.length === 0 || rules.some((rule) => covers(rule, entry.rule)));
 	const previousRules = new Set(before.map((entry) => entry.rule));
-	yield* Console.log("First, fix every finding you can fix instead of recording it. Run `quality baseline tighten` after repairs.");
+	yield* Console.log("First, fix every finding you can fix instead of recording it. Run `quality baseline prune` after repairs.");
 	yield* Console.log(
 		"Then, for rules new since the previous baseline, review each recorded case and judge whether the rule reads the code correctly. Report any misread to Platform with the file, lines and what Quality would need instead of leaving it as debt.",
 	);

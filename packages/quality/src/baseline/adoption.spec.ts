@@ -5,7 +5,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const WRITTEN = `quality: recorded 4 entries in quality-baseline.jsonl, replacing 1 entry.
-First, fix every finding you can fix instead of recording it. Run \`quality baseline tighten\` after repairs.
+First, fix every finding you can fix instead of recording it. Run \`quality baseline prune\` after repairs.
 Then, for rules new since the previous baseline, review each recorded case and judge whether the rule reads the code correctly. Report any misread to Platform with the file, lines and what Quality would need instead of leaving it as debt.
 Recorded findings by rule:
   comments/no-todo: 1 finding (new since previous baseline)
@@ -87,7 +87,7 @@ repositoryStory.it(
 			[
 				"debt",
 				() => reads("quality-baseline.jsonl"),
-				`{"path":"src/work.ts","rule":"biome/format","count":1,"deep":0}\n${EARLIER}{"path":"src/work.ts","rule":"nesting/max-depth","count":1}\n`,
+				`{"path":"src/work.ts","rule":"biome/format","count":1}\n${EARLIER}{"path":"src/work.ts","rule":"nesting/max-depth","count":1}\n`,
 			],
 		]);
 	},

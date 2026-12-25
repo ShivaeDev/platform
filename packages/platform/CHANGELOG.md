@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.101.0 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.0 to 0.53.1.
+- Update `@shivaedev/calendar` from 0.2.6 to 0.2.7.
+- Update `@shivaedev/discord` from 0.11.6 to 0.12.0.
+- Update `@shivaedev/email` from 0.19.0 to 0.19.1.
+- Update `@shivaedev/feedback` from 0.3.2 to 0.3.3.
+- Update `@shivaedev/form` from 0.29.1 to 0.30.0.
+- Update `@shivaedev/identity` from 0.74.0 to 0.75.0.
+- Update `@shivaedev/jobs` from 0.66.0 to 0.66.1.
+- Update `@shivaedev/mcp` from 0.23.5 to 0.23.6.
+- Update `@shivaedev/native` from 0.19.0 to 0.20.0.
+- Update `@shivaedev/photos` from 0.1.10 to 0.1.11.
+- Update `@shivaedev/push` from 0.4.9 to 0.5.0.
+- Update `@shivaedev/react` from 0.100.0 to 0.101.0.
+- Update `@shivaedev/server` from 0.78.0 to 0.79.0.
+- Update `@shivaedev/sql` from 0.74.0 to 0.75.0.
+- Update `@shivaedev/webhooks` from 0.18.0 to 0.18.1.
+
+### Breaking
+
+- `@shivaedev/discord`: `gateway.run` takes the intents as its first argument: `gateway.run(intents, handler)`. `DiscordConfig` holds only `apiUrl`, so a Layer that set the intents goes, and a test gives `{ apiUrl: discord.server.url }`.
+- `@shivaedev/discord`: The gateway opens its own socket. Remove `webSocketLayer`, which is gone. A test still provides `GatewayTransport`, now a `Context.Reference`.
+- `@shivaedev/push`: `definePush` needs `news`, which names each kind of notification once with its label and its message, and `Push.send(owner, message)` is now `Push.send(owner, kind, about)`. Move the texts of your messages into `news`. An app that already stores such choices copies them in a migration that first runs `pushTables.apply` from `@shivaedev/push/server/pushTables.ts` and then inserts a row with `owner`, `kind` and `wanted` into `push_choices` for each choice that differs from the kind's start or that the person was asked about.
+- `@shivaedev/identity`: `betterAuthMount` no longer returns `revokeUnadmitted`. Delete the line that runs it: whoever you took off `signIn.accounts` still loses their sessions at their next request, and their open live connections end at the next change.
+
 ## 0.100.0 - 2026-12-25
 
 ### Changed

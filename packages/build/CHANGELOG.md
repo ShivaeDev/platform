@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.9 - 2026-12-25
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.115.13 to 0.116.0.
+
 ## 0.32.8 - 2026-12-25
 
 ### Changed

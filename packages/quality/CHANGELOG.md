@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.116.0 - 2026-12-25
+
+### Changed
+
+- A baseline entry holds a path, a rule and a count. The `deep` share that some entries carry is ignored, and the next `quality baseline prune` that changes the file drops it. A lint on your machine takes such an entry as an upper bound; the full run in CI judges it exactly, as before.
+
+### Breaking
+
+- `quality baseline tighten` is gone, and so is its `--staged`. Run `quality baseline prune`, which lowers the entries of every file.
+
 ## 0.115.13 - 2026-12-25
 
 ### Changed
