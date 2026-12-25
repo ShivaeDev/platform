@@ -1,22 +1,17 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { Effect, Option, Schema } from "effect";
-import { accountPreferenceHeaders } from "#accountPreferenceHeaders.ts";
-import { AccountPreferenceValues } from "#accountPreferenceValues.ts";
-import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
+import { Effect } from "effect";
+import type { RememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 
-export const accountPreferenceOptions = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(options: TOptions) {
-	const store = yield* AccountPreferencesStore;
+export const accountPreferenceOptions = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
+	options: TOptions,
+	remember: RememberVisitor,
+) {
 	const services = yield* Effect.context<never>();
 	const capture = createAuthMiddleware(async (context) => {
 		const session = context.context.newSession ?? context.context.session;
-		const values = Schema.decodeUnknownOption(AccountPreferenceValues)({
-			locale: context.headers?.get(accountPreferenceHeaders.locale),
-			timezone: context.headers?.get(accountPreferenceHeaders.timezone),
-			units: "metric",
-		});
-		if (session !== null && session !== undefined && Option.isSome(values)) {
-			await Effect.runPromiseWith(services)(store.capture(session.user.id, values.value), { signal: context.request?.signal });
+		if (session !== null && session !== undefined) {
+			await Effect.runPromiseWith(services)(remember(session.user.id, context.headers), { signal: context.request?.signal });
 		}
 	});
 	const plugin = {
