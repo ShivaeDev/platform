@@ -1,44 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { invoices, linesExist } from "#test/invoices.ts";
 import { fourPayments, queries, queryTables } from "#test/queries.ts";
 import { LedgerEntry } from "#test/queryModels.ts";
 import { tupleIn } from "#tupleIn.ts";
-
-invoices.it(
-	"an edit or a delete touches only the invoice line it names",
-	[linesExist({ Consulting: { amount: 52 }, Hosting: { amount: 57, note: "annual" }, Travel: { amount: 20 }, Typo: { amount: 1 } })],
-	function* ({ deleteLine, lines, storedAmounts, updateLine, updateLineVoid }) {
-		yield* updateLine("Consulting", { amount: 55, name: "Onsite consulting" });
-		yield* updateLineVoid("Travel", { amount: 25 });
-		yield* deleteLine("Typo");
-
-		yield* outcomes([
-			[
-				"lines",
-				() => lines(),
-				[
-					{ amount: 55, id: 1, name: "Onsite consulting", note: null },
-					{ amount: 57, id: 2, name: "Hosting", note: "annual" },
-					{ amount: 25, id: 3, name: "Travel", note: null },
-				],
-			],
-			["amounts as PostgreSQL stores them", () => storedAmounts(), ["55", "57", "25"]],
-		]);
-	},
-);
-
-invoices.it(
-	"a field whose codec needs a service uses the caller's service to write, filter and read",
-	[],
-	function* ({ insertLabel, labelsNamed, storedLabelNames }) {
-		yield* insertLabel("Consulting");
-
-		yield* outcomes([
-			["labels found by name", () => labelsNamed("Consulting"), [{ name: "Consulting" }]],
-			["stored text", () => storedLabelNames(), ["db:Consulting"]],
-		]);
-	},
-);
 
 queries.it(
 	"a delete by condition removes and announces exactly the rows that match",

@@ -1,7 +1,6 @@
 import { BigDecimal, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { createQueryTables, type Table } from "#test/createQueryTables.ts";
-import { crossTableReads } from "#test/cross-table/reads.ts";
 import { onPostgres } from "#test/engines.ts";
 import { type QueryEngine, queryEngine } from "#test/queryEngine.ts";
 import { payment } from "#test/queryModels.ts";
@@ -34,23 +33,6 @@ export function testResults() {
 		"five test results: a.test.ts has two web and one api result, b.test.ts one web result, c.test.ts one api result with no outcome or weight",
 		({ results }) => Effect.asVoid(results.insertMany(resultRows)),
 	);
-}
-
-export function dashboardRows() {
-	return queries.trait(
-		"rows",
-		"pull requests First (10:00), Unreported (11:00) and Latest (12:00 UTC) live in one table, and reports 10 (score 7) for First and 30 (score 9) for Latest in another",
-		function* (engine) {
-			engine.dashboard.reads = yield* crossTableReads;
-		},
-	);
-}
-
-export function reportScoreIsInvalid() {
-	return queries.trait("rows", "report 30's stored score is the text 'invalid'", function* ({ dashboard, sql }) {
-		const reports = dashboard.reads?.tables.reports ?? "";
-		yield* sql`update ${sql(reports)} set score = 'invalid' where id = 30`;
-	});
 }
 
 export function indexedRuns() {

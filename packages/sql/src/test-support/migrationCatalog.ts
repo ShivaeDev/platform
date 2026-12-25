@@ -8,7 +8,6 @@ export type MigrationName =
 	| "add_order_three"
 	| "add_order_two"
 	| "add_printer_paper"
-	| "append_four"
 	| "append_three"
 	| "create_audit_and_add_printer_paper"
 	| "create_orders"
@@ -33,7 +32,6 @@ function bodies(engine: MigrationEngine): ReadonlyMap<string, Effect.Effect<unkn
 		["add_order_three", add("three")],
 		["add_order_two", add("two")],
 		["add_printer_paper", add("Printer paper")],
-		["append_four", append("-four")],
 		["append_three", append("-three")],
 		["create_audit_and_add_printer_paper", Effect.andThen(sql`create table ${sql(tables.audit)} (name text)`, add("Printer paper"))],
 		["create_orders", sql`create table ${orders} (name text primary key)`],

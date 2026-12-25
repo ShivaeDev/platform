@@ -130,16 +130,6 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 					],
 				}),
 			),
-		listPullRequests: (since: string) =>
-			read(
-				`the dashboard lists pull requests updated since ${since}`,
-				Effect.flatMap(dashboardReads(), (reads) => reads.listPullRequests({ since: DateTime.makeUnsafe(since) })),
-			),
-		listReports: (since: string) =>
-			read(
-				`the dashboard lists reported pull requests updated since ${since}`,
-				Effect.flatMap(dashboardReads(), (reads) => reads.listReports({ since: DateTime.makeUnsafe(since) })),
-			),
 		notesOfPayments: (where: FindManyFilter<typeof Payment>) =>
 			read(`the payments ${described(where)} are read`, Effect.map(engine.payments.findMany({ orderBy: byId, select: ["note"], where }), notes)),
 		notesOfUtcPayments: (where: FindManyFilter<typeof UtcPayment>) =>
@@ -184,10 +174,4 @@ export function queryVerbs(engine: Engine, tell: (line: string) => void) {
 				}
 			}),
 	};
-	function dashboardReads() {
-		const dashboard = engine.dashboard.reads;
-		return dashboard === undefined ? Effect.die(new Error("Give the story dashboard rows first")) : Effect.succeed(dashboard.reads);
-	}
 }
-
-export type QueryVerbs = ReturnType<typeof queryVerbs>;

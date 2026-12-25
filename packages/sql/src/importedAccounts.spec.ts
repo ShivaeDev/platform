@@ -8,13 +8,14 @@ const two = { amount: 10, email: "two@example.test", origin: "import" };
 conflicts.it(
 	"a repeated import adds what is new, keeps what is stored, and replaces only the column it lists",
 	[accountExists("one", one)],
-	function* ({ insertAccountOrIgnore, storedAccounts, upsertAccount }) {
+	function* ({ amountsUnderKey, insertAccountOrIgnore, storedAccounts, upsertAccount }) {
 		yield* outcomes([
 			["insertOrIgnore of a new account", () => insertAccountOrIgnore("two", two), { ...two, externalKey: "two", id: 2 }],
 			["insertOrIgnore of a stored account", () => insertAccountOrIgnore("one", retry), "ignored"],
 			["account one", () => storedAccounts("one"), [{ amount: "52", email: one.email, origin: "import" }]],
 			["upsert of the amount", () => upsertAccount("one", retry), { inserted: false, row: { ...one, amount: 99, externalKey: "one", id: 1 } }],
 			["account one", () => storedAccounts("one"), [{ amount: "99", email: one.email, origin: "import" }]],
+			["amounts found by the key", () => amountsUnderKey("one"), [99]],
 		]);
 	},
 );
