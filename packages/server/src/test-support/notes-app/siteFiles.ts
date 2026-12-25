@@ -5,7 +5,10 @@ import { Effect } from "effect";
 
 // The page as Vite writes it, with a script of its own before the one that starts the app.
 const INDEX = `the app<script>theme()</script><script type="module" crossorigin src="/assets/app-a1b2c3d4.js"></script>`;
-export const APP_PAGE = `${INDEX}picture at https://www.notes.example/share.png`;
+function appPage(origin: string) {
+	return `<head>${INDEX}<meta content="Notes" property="og:title"/><meta content="${origin}/share.png" property="og:image"/></head>`;
+}
+export const APP_PAGE = appPage("https://www.notes.example");
 
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
@@ -17,7 +20,7 @@ const FILES = {
 	// The `prerendered` files are what `vite build` adds for an app with a marketing home, an about page and an invitation.
 	"prerendered.json": JSON.stringify({ paths: ["/", "/about"] }),
 	"prerendered/about.html": "about the notes at %PUBLIC_ORIGIN%/about",
-	"prerendered/app.html": `${INDEX}picture at %PUBLIC_ORIGIN%/share.png`,
+	"prerendered/app.html": appPage("%PUBLIC_ORIGIN%"),
 	"prerendered/assets/share-a1b2c3d4e5f6.png": "the picture of the about page",
 	"prerendered/index.html": "welcome to the notes",
 	"prerendered/join/$code.html": "sign up, you are invited",
