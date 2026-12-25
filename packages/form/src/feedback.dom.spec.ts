@@ -37,7 +37,7 @@ orders.it(
 	function* ({ messages, types }) {
 		yield* types("At least", "a few");
 
-		expect(yield* messages()).toStrictEqual(["At least: Expected a finite number"]);
+		expect(yield* messages()).toStrictEqual(["At least: Enter a number"]);
 	},
 );
 
@@ -103,7 +103,7 @@ orders.it(
 		yield* checks();
 
 		yield* outcomes([
-			["messages", () => messages(), ["Name: Required", "At least: Required", "At most: Expected a finite number"]],
+			["messages", () => messages(), ["Name: Required", "At least: Required", "At most: Enter a number"]],
 			["answer", () => checkAnswer(), { messages: { boxes: "Required", name: "Required" } }],
 		]);
 	},
