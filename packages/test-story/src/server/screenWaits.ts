@@ -66,12 +66,19 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			),
 		);
 	}
+	// The error of a lookup names everything on the screen, which is too slow for each look of a wait.
+	function present(target: ScreenTarget) {
+		if (elements.matches(target).length !== 1) {
+			throw new Error("not on the screen yet");
+		}
+		return elements.element(target);
+	}
 	return {
 		find: (target: ScreenTarget, settings: { readonly timeout?: number } = {}) => {
 			const limit = settings.timeout ?? timeoutMs;
 			return wait(
 				`find ${targetName(target)}`,
-				() => elements.element(target),
+				() => present(target),
 				settings.timeout,
 				(stillBusy) => {
 					const lookup = Effect.sync(() => elements.element(target));
