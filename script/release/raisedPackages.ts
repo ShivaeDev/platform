@@ -1,13 +1,12 @@
-import { Config, Console, Effect, FileSystem, Path, Schema, SemVer } from "effect";
+import { Effect, Path, Schema, SemVer } from "effect";
 import { PackageManifest } from "@shivaedev/releases/model.ts";
 import { packageFolders } from "@shivaedev/releases/workspace.ts";
-import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { git } from "#release/git.ts";
 import type { PublishedPackage } from "#release/PublishedPackage.ts";
 
 const Manifest = Schema.fromJsonString(PackageManifest);
 
-export const preparePublish = Effect.fn("Release.preparePublish")(function* (root: string, head: string, before: string) {
+export const raisedPackages = Effect.fn("Release.raisedPackages")(function* (root: string, head: string, before: string) {
 	const path = yield* Path.Path;
 	const changed = (yield* git(root, "diff", "--no-renames", "--name-only", "--diff-filter=AM", before, head)).split("\n");
 	const previousPaths = new Set((yield* git(root, "ls-tree", "-r", "--name-only", before)).split("\n"));
@@ -29,22 +28,5 @@ export const preparePublish = Effect.fn("Release.preparePublish")(function* (roo
 			packages.push({ name: current.name, version: current.version });
 		}
 	}
-	return { base: before, head, packages };
-});
-
-defineScript(import.meta, {
-	run: () =>
-		Effect.gen(function* () {
-			const path = yield* Path.Path;
-			const release = yield* preparePublish(path.resolve("."), yield* Config.String("GITHUB_SHA"), yield* Config.String("CHANGELOG_BASE_REF"));
-			const fs = yield* FileSystem.FileSystem;
-			yield* fs.writeFileString(
-				yield* Config.String("GITHUB_OUTPUT"),
-				`publish=${release.packages.length > 0}\nhead=${release.head}\nbase=${release.base}\n`,
-				{ flag: "a" },
-			);
-			yield* Console.log(
-				`Push ${release.base}..${release.head}: ${release.packages.map(({ name, version }) => `${name}@${version}`).join(", ") || "no version bumps"}.`,
-			);
-		}),
+	return packages;
 });

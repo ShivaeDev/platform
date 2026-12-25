@@ -7,7 +7,7 @@ import { readWorkspace } from "@shivaedev/releases/workspace.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { githubLayer } from "#lib/githubLayer.ts";
 import type { PublishedPackage } from "#release/PublishedPackage.ts";
-import { preparePublish } from "#release/preparePublish.ts";
+import { raisedPackages } from "#release/raisedPackages.ts";
 
 // GitHub's releases API refuses a longer body with "body is too long (maximum is 125000 characters)". Its REST
 // documentation states no limit; the number is taken from that refusal, which other release tools also truncate for.
@@ -106,8 +106,8 @@ defineScript(import.meta, {
 		Effect.gen(function* () {
 			const path = yield* Path.Path;
 			const root = path.resolve(".");
-			const head = yield* Config.String("RELEASE_HEAD_SHA");
-			const { packages } = yield* preparePublish(root, head, yield* Config.String("CHANGELOG_BASE_REF"));
+			const head = yield* Config.String("GITHUB_SHA");
+			const packages = yield* raisedPackages(root, head, yield* Config.String("CHANGELOG_BASE_REF"));
 			yield* publishNotes(root, yield* Config.String("GITHUB_REPOSITORY"), packages, head);
 		}).pipe(Effect.provide(githubLayer)),
 });
