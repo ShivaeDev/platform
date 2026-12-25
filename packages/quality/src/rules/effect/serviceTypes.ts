@@ -10,7 +10,7 @@ import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
 const CONTEXT = "~effect/Context";
-const HANDLES = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
+export const HANDLES = ["~effect/Effect", "~effect/Stream", "~effect/Fiber", "~effect/Scope/Closeable"];
 const SCOPE = "~effect/Scope";
 
 export function serviceTypes(compiled: PackageProgram) {
