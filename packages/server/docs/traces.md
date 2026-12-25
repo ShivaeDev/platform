@@ -53,7 +53,7 @@ On Railway, set no `OTEL_EXPORTER_OTLP_ENDPOINT` of your own, or it no longer pa
 | `OTEL_SERVICE_NAME`           | The name you want to see, one for each process                          |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json`, if it does not read `http/protobuf`                        |
 
-The other [standard variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) for the endpoint, headers, protocol and timeout of traces work too. gRPC does not.
+`OTEL_EXPORTER_OTLP_TIMEOUT` and the [standard variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) that name the service's version and attributes work too. The variables that are for traces alone do not, and neither does gRPC.
 
 A collector that is down costs no request its answer. The app logs it once, and again only after it has worked in between.
 

@@ -78,6 +78,7 @@ export function notesModule(ledger: string[]) {
 export interface Site {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
+	readonly maxBodySize?: number;
 	readonly routes?: ReturnType<typeof siteRoutes>;
 }
 

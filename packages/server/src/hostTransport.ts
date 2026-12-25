@@ -17,16 +17,8 @@ const BodySize = Schema.Int.check(Schema.isBetween({ maximum: 0x7f_ff_ff_ff, min
 const PortNumber = Schema.Int.check(Schema.isBetween({ maximum: 65_535, minimum: 0 }));
 const DEFAULT_BODY_SIZE = 1024 * 1024;
 
-// An explicit option is held to the schema of its environment variable and fails with the same config error.
-function configured<T>(schema: Schema.ConstraintCodec<T, unknown>, value: unknown) {
-	return Config.schema(schema).parse(ConfigProvider.fromUnknown(value, { preserveEmptyStrings: true }));
-}
-
 export const hostTransport = Effect.fn("Server.hostTransport")(function* (options: Options) {
-	const bodySize =
-		options.config?.maxBodySize === undefined
-			? yield* Config.schema(BodySize, "MAX_BODY_SIZE").pipe(Config.withDefault(DEFAULT_BODY_SIZE))
-			: yield* configured(BodySize, options.config.maxBodySize);
+	const bodySize = yield* Config.schema(BodySize).parse(ConfigProvider.fromUnknown(options.config?.maxBodySize ?? DEFAULT_BODY_SIZE));
 	const trustedProxy =
 		options.policy === "loopback" ? undefined : Option.getOrUndefined(yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(Config.option));
 	const host = options.config?.host ?? (yield* Config.String("HOST").pipe(Config.withDefault("127.0.0.1")));
