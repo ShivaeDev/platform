@@ -1,116 +1,92 @@
-import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { directoryStory, storyGuild } from "#test/discord/directoryStory.ts";
+import { botStory, storyGuild } from "#test/discord/botStory.ts";
 
-const MISSING_ACCESS = { code: 50_001, message: "Missing Access", refused: 403 };
+const INVALID_FORM = { code: 50_035, message: "Invalid Form Body", refused: 400 };
 
-directoryStory.it(
-	"a channel denied to the bot answers 403 Missing Access to reading it, its history and archived threads, a post, an edit and a delete, and answers again once the denial is lifted",
+botStory.it("Discord refuses an empty message, conflicting allowed mentions and a reply to an unknown message", [storyGuild], function* ({ send }) {
+	yield* outcomes([
+		["empty message", () => send({ embeds: [] }), { code: 50_006, message: "Cannot send an empty message", refused: 400 }],
+		["users parsed and listed", () => send({ "allowed_mentions": { parse: ["users"], users: ["201"] }, content: "<@201>" }), INVALID_FORM],
+		["reply to an unknown message", () => send({ content: "hi", "message_reference": { "message_id": "1" } }), INVALID_FORM],
+		["reply allowed to miss", () => send({ content: "hi", "message_reference": { "fail_if_not_exists": false, "message_id": "1" } }), "hi"],
+	]);
+});
+
+botStory.it(
+	"the bot edits its own message but not another author's, and editing or deleting a missing message fails",
 	[storyGuild],
-	function* ({ archivedThreads, botMessageIn, channel, deleteMessage, denyChannel, editMessage, messages, post }) {
-		const earlier = yield* botMessageIn("111", "earlier");
-		const denial = yield* denyChannel("111");
+	function* ({ aliceWrote, deleteMessage, editMessage, wrote }) {
+		const own = yield* wrote("111", "draft");
+		const hers = yield* aliceWrote("111", "hello");
+		const unknown = { code: 10_008, message: "Unknown Message", refused: 404 };
 
 		yield* outcomes([
-			["the channel", () => channel("111"), MISSING_ACCESS],
-			["its history", () => messages("111"), MISSING_ACCESS],
-			["its archived threads", () => archivedThreads(), MISSING_ACCESS],
-			["a post", () => post("111", "hello"), MISSING_ACCESS],
-			["an edit", () => editMessage("111", earlier, "changed"), MISSING_ACCESS],
-			["a delete", () => deleteMessage("111", earlier), MISSING_ACCESS],
-			["another channel", () => post("112", "hello"), "hello"],
+			["own message", () => editMessage("111", own, { content: "final" }), "final"],
+			[
+				"alice's message",
+				() => editMessage("111", hers, { content: "hijacked" }),
+				{ code: 50_005, message: "Cannot edit a message authored by another user", refused: 403 },
+			],
+			["editing a missing message", () => editMessage("111", "1", { content: "x" }), unknown],
+			["deleting a missing message", () => deleteMessage("111", "1"), unknown],
 		]);
-
-		yield* denial.lift;
-
-		expect(yield* post("111", "hello again")).toBe("hello again");
 	},
 );
 
-directoryStory.it(
-	"a member list denied to the bot answers 403 Missing Access while one member still reads, and lists again once the denial is lifted",
+botStory.it(
+	"the bot answers an interaction once with a type Discord knows, and follows up only after that",
 	[storyGuild],
-	function* ({ denyMemberList, member, members }) {
-		const denial = yield* denyMemberList();
+	function* ({ answer, followUp, interact }) {
+		yield* interact();
 
 		yield* outcomes([
-			["member list", () => members("?limit=2"), MISSING_ACCESS],
-			["bob", () => member("202"), expect.objectContaining({ nick: "Bobby" })],
+			["follow-up before the answer", () => followUp("too early"), { code: 10_015, message: "Unknown Webhook", refused: 404 }],
+			["unknown answer type", () => answer(2, "Releasing"), INVALID_FORM],
+			["answer", () => answer(4, "Releasing"), undefined],
+			["second answer", () => answer(4, "again"), { code: 40_060, message: "Interaction has already been acknowledged.", refused: 400 }],
+			["follow-up", () => followUp("Notes posted"), "Notes posted"],
 		]);
-
-		yield* denial.lift;
-
-		yield* outcomes([["member list after the lift", () => members("?limit=2"), [expect.objectContaining({}), expect.objectContaining({})]]]);
 	},
 );
 
-directoryStory.it(
-	"a direct message to a user who refuses them answers 403 code 50007 until lifted, and another user still receives theirs",
+botStory.it("an edit in an archived thread is refused until a new message unarchives it", [storyGuild], function* ({ editMessage, post, wrote }) {
+	const first = yield* wrote("402", "first");
+
+	yield* outcomes([
+		["an edit", () => editMessage("402", first, { content: "changed" }), { code: 50_083, message: "Thread is archived", refused: 400 }],
+		["a new message", () => post("402", "back again"), "back again"],
+		["an edit now", () => editMessage("402", first, { content: "changed" }), "changed"],
+	]);
+});
+
+botStory.it(
+	"Discord refuses a role or member it does not know, a recipient that is no user id and a token it never accepted",
 	[storyGuild],
-	function* ({ directMessage, openDirectMessage, refuseDirectMessages }) {
-		const refusal = yield* refuseDirectMessages("202");
-
-		yield* openDirectMessage("201");
-		yield* openDirectMessage("202");
-
-		yield* outcomes([
-			["to bob", () => directMessage("502", "hi bob"), { code: 50_007, message: "Cannot send messages to this user", refused: 403 }],
-			["to alice", () => directMessage("501", "hi alice"), "hi alice"],
-		]);
-
-		yield* refusal.lift;
-
-		expect(yield* directMessage("502", "hi again")).toBe("hi again");
-	},
-);
-
-directoryStory.it(
-	"opening a direct message with a recipient that is not a snowflake answers 400 code 50035",
-	[storyGuild],
-	function* ({ openDirectMessage }) {
-		expect(yield* openDirectMessage("alice")).toStrictEqual({ code: 50_035, message: "Invalid Form Body", refused: 400 });
-	},
-);
-
-directoryStory.it(
-	"a second accepted bot token reaches Discord, and a token Discord never accepted answers 401",
-	[storyGuild],
-	function* ({ acceptToken, statusWith }) {
-		yield* outcomes([["second token before Discord accepts it", () => statusWith("second-bot-token", "/users/@me"), 401]]);
-
+	function* ({ acceptToken, grantRole, openDirectMessage, statusWith }) {
 		yield* acceptToken("second-bot-token");
 
 		yield* outcomes([
-			["second token", () => statusWith("second-bot-token", "/users/@me"), 200],
-			["first token", () => statusWith("story-discord-token", "/users/@me"), 200],
-			["unknown token", () => statusWith("unknown-token", "/users/@me"), 401],
+			["an unknown role", () => grantRole("201", "999"), { code: 10_011, message: "Unknown Role", refused: 404 }],
+			["a user outside the guild", () => grantRole("999", "333"), { code: 10_007, message: "Unknown Member", refused: 404 }],
+			["a recipient named alice", () => openDirectMessage("alice"), INVALID_FORM],
+			["an accepted token", () => statusWith("second-bot-token"), 200],
+			["an unknown token", () => statusWith("unknown-token"), 401],
 		]);
 	},
 );
 
-directoryStory.it(
-	"in an archived thread an edit answers 400 code 50083 and a delete still works, and a new message unarchives the thread",
-	[storyGuild],
-	function* ({ activeThreads, botMessageIn, channel, deleteMessage, editMessage, post }) {
-		const first = yield* botMessageIn("402", "first");
-		const second = yield* botMessageIn("402", "second");
-
-		yield* outcomes([
-			["the thread before", () => channel("402"), expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: true }) })],
-			["an edit", () => editMessage("402", first, "changed"), { code: 50_083, message: "Thread is archived", refused: 400 }],
-			["a delete", () => deleteMessage("402", second), "deleted"],
-		]);
-
-		yield* post("402", "back again");
-
-		yield* outcomes([
-			[
-				"active threads",
-				() => activeThreads(),
-				expect.objectContaining({ threads: expect.arrayContaining([expect.objectContaining({ id: "402" })]) }),
-			],
-			["the thread", () => channel("402"), expect.objectContaining({ "thread_metadata": expect.objectContaining({ archived: false }) })],
-			["an edit now", () => editMessage("402", first, "changed"), "changed"],
-		]);
-	},
-);
+botStory.it("a seed or a reading that names what Discord cannot have fails the story", [storyGuild], function* ({ misreads, misseeds }) {
+	yield* outcomes([
+		["an id that is a name", () => misseeds({ id: "deploy" }), 'Message id "deploy" is not a snowflake.'],
+		["an id used once", () => misseeds({ id: "175928847299117063" }), "accepted"],
+		["the same id again", () => misseeds({ id: "175928847299117063" }), "The fake Discord already has a message 175928847299117063"],
+		["no date", () => misseeds({ sentAt: "yesterday" }), 'Message time "yesterday" is not a date.'],
+		[
+			"a time before Discord",
+			() => misseeds({ sentAt: "2014-01-01T00:00:00Z" }),
+			'Message time "2014-01-01T00:00:00Z" is before 2015, where Discord\'s ids begin.',
+		],
+		["an unknown channel", () => misreads({ channel: "999" }), "The fake Discord has no channel 999"],
+		["an unknown member", () => misreads({ member: "999" }), "The fake Discord has no member 999 in guild 222"],
+	]);
+});
