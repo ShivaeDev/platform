@@ -224,7 +224,7 @@ Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.c
 
 ### What a link to a page shows
 
-Somebody pastes the link to an event into a chat. The chat shows your app's name, because it does not run your app and so never reads the event. `linkPreview` gives such a page a name and a description of its own, beside your app's picture:
+Somebody pastes the link to an event into a chat. The chat shows your app's name, because it does not run your app and so never reads the event. `linkPreview` gives such a page a name and a description of its own:
 
 ```ts
 import { Effect, Schema } from "effect";
@@ -241,7 +241,9 @@ export const eventPreview = linkPreview(
 );
 ```
 
-`publishedEvent` is your function. Return `eventPreview` among the `routes`. People still get the app at this address, and what is not there or fails shows the app's own preview. Give the address a first part of its own, such as `/events/`, because `/:club` would also answer for `/about`, the icons and `/service-worker.js`.
+`publishedEvent` is your function. The chat shows your app's picture beside the words. For an event with a photo, return `picture` too, the address of a picture in your app, such as `` `${PHOTOS_PATH}/${event.photoId}` `` for one of [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme). The chat opens it as a visitor.
+
+Return `eventPreview` among the `routes`. People still get the app at this address, and what is not there or fails shows the app's own preview. Give the address a first part of its own, such as `/events/`, because `/:club` would also answer for `/about`, the icons and `/service-worker.js`.
 
 **Everybody with the link sees the preview, signed in or not,** so give one only to a page that everybody may open. If some events at the address are only for members, fail with `NotFound` for those. It stays quiet, while `Forbidden` is logged as an error at each opening. `pnpm dev` does not show it: run `pnpm build`, then `pnpm start`.
 
