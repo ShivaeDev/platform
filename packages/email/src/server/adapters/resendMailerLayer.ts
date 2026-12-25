@@ -7,12 +7,11 @@ import type { Email } from "#Email.ts";
 import { Mailer } from "#server/log-mailer/service.ts";
 import { MailerError } from "#server/MailerError.ts";
 
-export function resendMailerLayer(config: Config.Config<Redacted.Redacted<string>> = Config.Redacted("RESEND_API_KEY")) {
+export function resendMailerLayer() {
 	return Layer.effect(
 		Mailer,
 		Effect.gen(function* () {
-			const apiKey = yield* config;
-			const resend = new Resend(Redacted.value(apiKey));
+			const resend = new Resend(Redacted.value(yield* Config.Redacted("RESEND_API_KEY")));
 			return { send: sendEmail(resend) };
 		}),
 	);
