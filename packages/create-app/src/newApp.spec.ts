@@ -198,7 +198,7 @@ application.it(
 		const files = yield* workspaceFiles();
 		expect(files).toHaveProperty(["my-app/.env.local"], expect.stringContaining("BETTER_AUTH_SECRET="));
 		yield* outcomes([
-			["answer", () => answer(), "create-app: pnpm run setup failed (exit 7). Run pnpm run setup in my-app to retry."],
+			["answer", () => answer(), "create-app: pnpm run setup failed (exit 7). Run pnpm run setup in my-app to retry, then commit the app."],
 			["commits", () => commits(), []],
 		]);
 

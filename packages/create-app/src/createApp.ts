@@ -14,7 +14,7 @@ const retryable = Effect.fn("CreateApp.retryable")(function* (target: string, fo
 	const command = `pnpm ${args.join(" ")}`;
 	const { exitCode } = yield* runCommand("pnpm", args, { cwd: target, inherit: true });
 	if (exitCode !== 0) {
-		return yield* new CreateAppError({ message: `${command} failed (exit ${exitCode}). Run ${command} in ${folder} to retry.` });
+		return yield* new CreateAppError({ message: `${command} failed (exit ${exitCode}). Run ${command} in ${folder} to retry, then commit the app.` });
 	}
 });
 
