@@ -30,7 +30,6 @@ type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = {
 	readonly assets?: AssetOptions;
 	readonly group: RpcGroup.RpcGroup<TRpcs>;
 	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
-	readonly rpcPath?: HttpRouter.PathInput;
 } & HostSessions<never>;
 
 export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
@@ -85,13 +84,9 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 			const handler = yield* hostRpc(group, false).pipe(Effect.provideService(RpcSerialization.RpcSerialization, httpWire));
 			const guarded = localRpcGuard(handler, trustedProxy);
 			const websocket = yield* hostRpc(group, true).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire));
-			yield* router.add(
-				"OPTIONS",
-				options.rpcPath ?? "/rpc",
-				ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" }))),
-			);
-			yield* router.add("GET", options.rpcPath ?? "/rpc", () =>
-				boundedRpcSocket(bodySize, options.rpcPath ?? "/rpc").pipe(
+			yield* router.add("OPTIONS", "/rpc", ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" }))));
+			yield* router.add("GET", "/rpc", () =>
+				boundedRpcSocket(bodySize, "/rpc").pipe(
 					Effect.flatMap((request) =>
 						socketRpc(websocket, options, trustedProxy).pipe(
 							Effect.provideService(HttpServerRequest.HttpServerRequest, request),
@@ -100,7 +95,7 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 					),
 				),
 			);
-			yield* router.add("POST", options.rpcPath ?? "/rpc", () =>
+			yield* router.add("POST", "/rpc", () =>
 				boundedRpcRequest().pipe(
 					Effect.flatMap((request) =>
 						guarded.pipe(

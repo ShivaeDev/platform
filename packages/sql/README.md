@@ -324,6 +324,6 @@ An app has this package through `@shivaedev/platform`. A library or a script tak
 pnpm add @shivaedev/sql effect @effect/sql-pg
 ```
 
-`postgresLayer` from the first example connects. It opens up to 10 connections; `clientOptions({ maxConnections: 4 })` changes that. `clientOptions` also turns `addedAt` into `added_at`; for a database whose columns are named like the fields, pass `{ snakeCase: false }` as its second argument. Tables with [buckets](https://github.com/ShivaeDev/platform/tree/main/packages/changes#let-a-list-refresh-by-itself) need PostgreSQL 18.
+`postgresLayer` from the first example connects. It opens up to 10 connections; `clientOptions({ maxConnections: 4 })` changes that. `clientOptions` also turns `addedAt` into `added_at`; `transformQueryNames` and `transformResultNames` replace that rule with your own. Tables with [buckets](https://github.com/ShivaeDev/platform/tree/main/packages/changes#let-a-list-refresh-by-itself) need PostgreSQL 18.
 
 **A connection is not encrypted unless its URL says so.** Inside a private network that is fine. Over the internet, end `DATABASE_URL` with `?sslmode=verify-full`, for every process that connects.

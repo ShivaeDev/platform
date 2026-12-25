@@ -11,7 +11,7 @@ export const columns = storyKit({
 	around: withIsolatedDatabase,
 	clock: "test",
 	create: () => Effect.void,
-	layer: makePostgresTestLayer(clientOptions({ initialize: () => Effect.void, prepare: false, url: adminUrl }, { snakeCase: true })),
+	layer: makePostgresTestLayer(clientOptions({ initialize: () => Effect.void, prepare: false, url: adminUrl })),
 	name: "table columns",
 	runIf: testDatabase,
 	stages: ["table"],
