@@ -31,6 +31,6 @@ export function useFailureLayout(): (failed: Failed) => FailureLayout {
 		if (own === "" && failure.kind === "outdated" && page !== undefined) {
 			return { ...layout, action: newerPageWords[page.by].action, retry: () => take(), retrying: taken.waiting };
 		}
-		return retry === undefined ? layout : { ...layout, retry };
+		return { ...layout, retry };
 	};
 }
