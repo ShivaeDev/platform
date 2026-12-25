@@ -13,7 +13,7 @@ import { PS_MISSING_LINE } from "#status.ts";
 import { waitForLock } from "#wait.ts";
 
 export interface HeavyLockOptions {
-	readonly command?: string | undefined;
+	readonly command: string;
 }
 
 function heldBy(id: string, lockPath: string): HeldLockShape {
@@ -64,7 +64,7 @@ const acquire = Effect.fn("HeavyLock.acquire")(function* (options: HeavyLockOpti
 	const holderId = yield* random.uuidV4();
 	const holder = yield* waitForLock(settings.lock, {
 		...(branch === undefined ? {} : { branch }),
-		command: options.command ?? self.command,
+		command: options.command,
 		cwd: self.cwd,
 		id: holderId,
 		pid: self.pid,
@@ -78,7 +78,7 @@ export type HeavyLockServices = SecureRandom.SecureRandom | FileSystem.FileSyste
 // Providing HeldLock lets a nested call in the same process join this hold instead of waiting for itself.
 export function withHeavyLock<A, E, R>(
 	effect: Effect.Effect<A, E, R>,
-	options: HeavyLockOptions = {},
+	options: HeavyLockOptions,
 ): Effect.Effect<A, E | HeavyLockError, Exclude<R, HeldLock> | HeavyLockServices> {
 	return Effect.flatMap(Effect.serviceOption(HeldLock), (joined) =>
 		Option.isSome(joined)

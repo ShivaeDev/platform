@@ -1,6 +1,5 @@
 import { chmodSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { isolatedGit } from "@shivaedev/test-story/server/isolatedGit.ts";
@@ -62,27 +61,10 @@ export function inheritsHolderIdOf(name: string) {
 }
 
 export function noSettings() {
-	return lockStory.trait("configuration", "only HOME is set and the program describes no command", (engine) => {
+	return lockStory.trait("configuration", "only HOME is set", (engine) => {
 		Reflect.deleteProperty(engine.env, "HEAVY_PROCESS_LOCK");
 		engine.env.HOME = engine.home;
-		engine.omitsCommand = true;
 	});
-}
-
-export function processArguments(...args: readonly string[]) {
-	return lockStory.trait("configuration", `this process runs with the arguments ${args.join(" ")}`, () =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const original = process.argv;
-				process.argv = [process.execPath, ...args];
-				return original;
-			}),
-			(original) =>
-				Effect.sync(() => {
-					process.argv = original;
-				}),
-		),
-	);
 }
 
 export function referenceLock() {
