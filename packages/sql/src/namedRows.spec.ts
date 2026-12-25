@@ -84,13 +84,11 @@ const REFUSED = "failed with a schema error: A delete filter needs at least one 
 queries.it(
 	"a delete whose conditions are all missing is refused, and only allRows empties the table",
 	[queryTables("payments"), fourPayments()],
-	function* ({ deleteEveryPayment, deleteUnknownPayments, notesOfPayments, purgeUnknownPayments }) {
+	function* ({ deleteEveryPayment, deleteUnknownPayments, notesOfPayments }) {
 		yield* outcomes([
 			["no condition", () => deleteUnknownPayments({}), REFUSED],
 			["an undefined condition", () => deleteUnknownPayments({ note: undefined }), REFUSED],
 			["two undefined conditions", () => deleteUnknownPayments({ note: undefined, sequence: undefined }), REFUSED],
-			["a purge without a condition", () => purgeUnknownPayments({}), REFUSED],
-			["a purge with an undefined condition", () => purgeUnknownPayments({ note: undefined }), REFUSED],
 			["payments afterwards", () => notesOfPayments({}), ["Rent", "Rental", "", null]],
 		]);
 

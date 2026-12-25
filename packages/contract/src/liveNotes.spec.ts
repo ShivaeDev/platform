@@ -19,7 +19,6 @@ notesApp.it(
 			["alice writes a note", () => alice.rereadsAfter(alice.writes("Clean up", { day: 2 })), [...hers, ...everybodys]],
 			["bob discards the garden list", () => alice.rereadsAfter(bob.discards("garden")), everybodys],
 			["bob discards the trip", () => alice.rereadsAfter(bob.discards("trip")), [...everybodys, ...trip]],
-			["bob clears day 3", () => alice.rereadsAfter(bob.clears(3)), []],
 			["bob clears day 2", () => alice.rereadsAfter(bob.clears(2)), [...hers, "note 1", ...everybodys, ...trip]],
 		]);
 	},

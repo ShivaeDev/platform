@@ -2146,15 +2146,9 @@ importers:
       '@shivaedev/server':
         specifier: workspace:*
         version: link:../server
-      '@shivaedev/sql':
-        specifier: workspace:*
-        version: link:../sql
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
-      '@shivaedev/test-sql':
-        specifier: workspace:*
-        version: link:../test-sql
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -2610,9 +2604,6 @@ importers:
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
-      '@shivaedev/github':
-        specifier: workspace:*
-        version: link:../github
       '@shivaedev/mcp':
         specifier: workspace:*
         version: link:../mcp
