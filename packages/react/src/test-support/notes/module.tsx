@@ -14,6 +14,7 @@ import { Notebooks } from "#test/notes/Notebooks.tsx";
 import { Notes } from "#test/notes/Notes.ts";
 import { NotePage } from "#test/notes/Page.tsx";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
+import { Today } from "#test/notes/Today.tsx";
 
 export function notesModule(parts: AppParts) {
 	return clientModule({ notes: Notes }, ({ notes }) => ({
@@ -73,6 +74,12 @@ export function notesModule(parts: AppParts) {
 				path: "/focus",
 				staticData: { signedIn: true },
 			});
+			const today = createRoute({
+				component: (): ReactElement => <Today shown={parts.shown} />,
+				getParentRoute: () => root,
+				path: "/today",
+				staticData: { signedIn: true },
+			});
 			const everythingQuery = queryRoute(() => notes.everything.query());
 			const everything = createRoute({
 				component: (): ReactElement => <Everything query={everythingQuery.useQuery()} />,
@@ -90,7 +97,7 @@ export function notesModule(parts: AppParts) {
 				staticData: { signedIn: true, title: "Find a note" },
 				validateSearch: ({ text = "" }: Record<string, unknown>) => ({ text: String(text) }),
 			});
-			return [list, layout.addChildren([note]), notebooks, help, focus, everything, find];
+			return [list, layout.addChildren([note]), notebooks, help, focus, today, everything, find];
 		},
 		warm: parts.own.has("warm list") ? [notes.list.query()] : [],
 	}));

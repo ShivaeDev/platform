@@ -201,6 +201,7 @@ export function personVerbs(world: World, person: Person) {
 		}),
 		text: () => sees((_, container) => container.textContent),
 		timesConnected: () => Effect.map(browser, (open) => open.timesConnected()),
+		timesTodayWasDrawn: () => Effect.sync(() => world.parts.shown.get("today")?.length ?? 0),
 		titleBar: () =>
 			Effect.sync(() => ({ description: document.querySelector<HTMLMetaElement>("meta[name=description]")?.content, title: document.title })),
 		touches: (name: string) =>

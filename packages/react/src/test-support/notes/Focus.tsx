@@ -14,15 +14,15 @@ import { useDeletion } from "#test/notes/useDeletion.ts";
 const SECOND = 1000;
 
 export function Focus() {
-	const now = useNow(SECOND);
 	const clock = useClock();
 	const [started, start] = useState(clock);
+	const seconds = useNow((now) => Math.floor((now - started) / SECOND), "1 second");
 	const [text, setText] = useState("");
 	const asked = useDebouncedValue(text, "300 millis");
 	return (
 		<main>
 			<h1>Focus</h1>
-			<output aria-label="Focused for">{(now - started) / SECOND} seconds</output>
+			<output aria-label="Focused for">{seconds} seconds</output>
 			<button onClick={() => start(clock())} type="button">
 				Start again
 			</button>

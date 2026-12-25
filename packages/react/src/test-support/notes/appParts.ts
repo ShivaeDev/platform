@@ -18,7 +18,7 @@ export interface AppParts {
 		| "pages in a box"
 		| "warm list"
 	>;
-	// What the diary of each client showed after every commit of React, so a story also sees what was there for one render.
+	// What the diary of each client showed after every commit of React, and one entry for each time the page of today was drawn, so a story also sees what was there for one render.
 	readonly shown: Map<string, string[]>;
 	theme?: Theme;
 }
