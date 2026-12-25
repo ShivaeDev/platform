@@ -21,7 +21,7 @@ import {
 import type { Checker } from "typescript/sync";
 import { declarationsAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
-import { inAdapters } from "#naming/unsafeFolders.ts";
+import { inAdaptersOrTestSupport } from "#naming/unsafeFolders.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { runnerReference } from "#rules/effect/runnerReference.ts";
 
@@ -104,7 +104,7 @@ export function boundaryCalls(checker: Checker) {
 	}
 	function guard(call: CallExpression, follows: boolean): boolean {
 		const body = functionBody(checker, call.expression, follows);
-		return body !== undefined && !inAdapters(body.getSourceFile().fileName) && throws(body);
+		return body !== undefined && !inAdaptersOrTestSupport(body.getSourceFile().fileName) && throws(body);
 	}
 	function unsafeSync(call: CallExpression, follows: boolean): boolean {
 		const callback = call.arguments[0];
