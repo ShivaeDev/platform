@@ -38,11 +38,11 @@ Effect drops debug lines before any logger sees them. A kit that reads them also
 flushes: () => receiver.flushHost.pipe(Effect.provideContext(context)),
 ```
 
-**A smaller engine** gets its tracing from the receiver, and `receiver.flush` sends it:
+**A smaller engine** builds Effect's `OtlpTracer.layer`, and `flushHost` sends its spans too, with the context that the layer was built into:
 
 ```ts
 const receiver = yield* otlpReceiver();
-const tracing = receiver.tracerLayer({ resource: { serviceName: "documents" } }).pipe(
+const tracing = OtlpTracer.layer({ resource: { serviceName: "documents" }, url: `${receiver.url}/v1/traces` }).pipe(
 	Layer.provide(OtlpSerialization.layerJson),
 	Layer.provide(FetchHttpClient.layer),
 );
@@ -52,10 +52,10 @@ const context = yield* Layer.build(tracing);
 Finish the work before the flush, because a span that still runs is not exported.
 
 ```ts
-app.it("exports a leaked credential and omits a redacted credential", [], function* ({ tracesSecret, flush, exportsSecret }) {
+app.it("exports a leaked credential and omits a redacted credential", [], function* ({ tracesSecret, flushes, exportsSecret }) {
 	yield* tracesSecret("redacted credential", true);
 	yield* tracesSecret("leaked credential", false);
-	yield* flush();
+	yield* flushes();
 
 	yield* outcomes([
 		["redacted credential exported", () => exportsSecret("redacted credential"), false],

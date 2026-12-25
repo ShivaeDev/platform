@@ -4,11 +4,6 @@ import type { FakeHttpRequest } from "@shivaedev/test-story/server/fakeHttpServi
 import type { AppJwt, githubAppCredentials } from "#github/adapters/credentials.ts";
 import type { GitHubAppAccess, GitHubTokenRequest, GitHubTokenScope } from "#github/fake.ts";
 
-export interface AppProviderOptions {
-	readonly installations?: readonly number[] | undefined;
-	readonly prefix: string;
-}
-
 const DOCUMENTATION = "https://docs.github.com/rest/apps/apps#create-an-installation-access-token-for-an-app";
 const TokenScope = Schema.fromJsonString(
 	Schema.Struct({
@@ -21,10 +16,9 @@ function refusal(status: number, message: string) {
 	return { body: { "documentation_url": DOCUMENTATION, message, status: String(status) }, status };
 }
 
-export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, options: AppProviderOptions) {
+export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<typeof githubAppCredentials>, prefix: string) {
 	const clock = yield* Clock.Clock;
 	let lifetime = Duration.toMillis("1 hour");
-	const installed = options.installations === undefined ? undefined : new Set(options.installations);
 	const suspended = new Set<number>();
 	const state: { exchanges: number; jwts: (AppJwt | undefined)[]; tokenRequests: GitHubTokenRequest[] } = {
 		exchanges: 0,
@@ -51,10 +45,6 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		const scope = Schema.decodeUnknownOption(TokenScope)(request.body.length === 0 ? "{}" : request.body.toString());
 		if (Option.isNone(scope)) {
 			return refusal(HttpStatus.fromLiteral("BadRequest"), "Problems parsing JSON");
-		}
-		if (installed !== undefined && !installed.has(installationId)) {
-			state.tokenRequests.push({ installationId, outcome: "not found", ...scope.value });
-			return refusal(HttpStatus.fromLiteral("NotFound"), "Not Found");
 		}
 		if (suspended.has(installationId)) {
 			state.tokenRequests.push({ installationId, outcome: "suspended", ...scope.value });
@@ -89,7 +79,7 @@ export const appProvider = Effect.fnUntraced(function* (credentials: ReturnType<
 		token: {
 			guard: access.appRequest,
 			method: "POST",
-			path: `${options.prefix}/app/installations/:installationId/access_tokens`,
+			path: `${prefix}/app/installations/:installationId/access_tokens`,
 			reply: exchange,
 		},
 	};

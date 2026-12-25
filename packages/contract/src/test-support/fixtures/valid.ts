@@ -13,9 +13,9 @@ import type { moduleHandlers } from "#moduleHandlers.ts";
 import { command, query } from "#operation.ts";
 import { permissionReadPolicy } from "#permissionReadPolicy.ts";
 import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
-import * as ModuleNotes from "#test/moduleNotes.ts";
 import { type Denied, InvalidDraft, type InvalidTitle, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
 import * as RunNotes from "#test/runNotes.ts";
+import { WireNotes, type WireNotesStore } from "#test/wireNotes.ts";
 import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 type Automatic = "InternalServerError" | "ServiceUnavailable";
@@ -207,11 +207,13 @@ export const sessionNotesNeedRepository: Exactly<
 	Requirements<ReturnType<typeof moduleHandlers<typeof SessionNotes>>>,
 	RunNotes.NotesRepository
 > = true;
-export const moduleNotesNeedStore: Exactly<Requirements<ReturnType<typeof moduleHandlers<typeof ModuleNotes.Notes>>>, ModuleNotes.NotesStore> = true;
+export const moduleNotesNeedStore: Exactly<Requirements<ReturnType<typeof moduleHandlers<typeof WireNotes>>>, WireNotesStore> = true;
 // Without middleware the handlers require what each run yields and what the read policy yields.
 export const importNotesNeedRunAndPolicyServices: Exactly<
 	Requirements<ReturnType<typeof moduleHandlers<typeof ImportNotes>>>,
 	RunNotes.NoteSource | RunNotes.SessionUser | RunNotes.NotesRepository
 > = true;
-export const moduleApi = makeClient({ notes: ModuleNotes.Notes }, { url: "http://127.0.0.1/rpc" }).api.notes;
-export const moduleList: Atom.Atom<AsyncResult.AsyncResult<readonly (typeof ModuleNotes.Note.Type)[], unknown>> = moduleApi.list.query();
+export const moduleApi = makeClient({ notes: WireNotes }, { url: "http://127.0.0.1/rpc" }).api.notes;
+export const moduleList: Atom.Atom<
+	AsyncResult.AsyncResult<readonly { readonly createdAt: Date; readonly id: number; readonly title: string }[], unknown>
+> = moduleApi.list.query();
