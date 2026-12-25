@@ -23,13 +23,14 @@ function refused(failure: ApiClientFailure<typeof TokenError.Type>) {
 export const googleTokens = Effect.fnUntraced(function* (clientId: string) {
 	const clientSecret = yield* Config.Redacted("GOOGLE_CALENDAR_CLIENT_SECRET");
 	const redirectUri = `${(yield* publicOrigin).origin}${CALLBACK_PATH}`;
-	const client = yield* makeApiClient({ bodyLimit: 16 * 1024, errorSchema: TokenError, schema: Token, source: "google-oauth" });
+	const client = yield* makeApiClient({ bodyLimit: 16 * 1024, errorSchema: TokenError, source: "google-oauth" });
 
 	function ask(grant: Readonly<Record<string, string>>) {
 		return client.write(
 			HttpClientRequest.post("https://oauth2.googleapis.com/token").pipe(
 				HttpClientRequest.bodyUrlParams({ "client_id": clientId, "client_secret": Redacted.value(clientSecret), ...grant }),
 			),
+			Token,
 		);
 	}
 

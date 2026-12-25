@@ -40,14 +40,13 @@ function withBody(request: HttpClientRequest.HttpClientRequest, body: unknown) {
 }
 
 export const googleCalendars = Effect.gen(function* () {
-	const freeBusy = yield* makeApiClient({ bodyLimit: 1024 * 1024, errorSchema: ApiError, schema: FreeBusy, source: "google-calendar" });
-	const calendars = yield* makeApiClient({ bodyLimit: 64 * 1024, errorSchema: ApiError, schema: Made, source: "google-calendar" });
+	const google = yield* makeApiClient({ bodyLimit: 1024 * 1024, errorSchema: ApiError, source: "google-calendar" });
 
 	return {
 		busy: Effect.fnUntraced(function* (accessToken: Redacted.Redacted<string>, { end, start }: TimeRange) {
 			const request = HttpClientRequest.post(`${API}/freeBusy`).pipe(HttpClientRequest.bearerToken(accessToken));
 			const asked = { items: [{ id: "primary" }], timeMax: end.toISOString(), timeMin: start.toISOString() };
-			const answer = yield* freeBusy.write(yield* withBody(request, asked)).pipe(Effect.mapError(refused));
+			const answer = yield* google.write(yield* withBody(request, asked), FreeBusy).pipe(Effect.mapError(refused));
 			const [primary] = Object.values(answer.calendars);
 			const [error] = primary?.errors ?? [];
 			if (primary === undefined || error !== undefined) {
@@ -57,11 +56,11 @@ export const googleCalendars = Effect.gen(function* () {
 		}),
 		find: Effect.fnUntraced(function* (accessToken: Redacted.Redacted<string>, calendarId: string) {
 			const request = HttpClientRequest.get(calendarUrl(calendarId)).pipe(HttpClientRequest.bearerToken(accessToken));
-			return Option.map(yield* calendars.read(request).pipe(Effect.mapError(refused)), ({ id }) => id);
+			return Option.map(yield* google.read(request, Made).pipe(Effect.mapError(refused)), ({ id }) => id);
 		}),
 		make: Effect.fnUntraced(function* (accessToken: Redacted.Redacted<string>, name: string) {
 			const request = HttpClientRequest.post(`${API}/calendars`).pipe(HttpClientRequest.bearerToken(accessToken));
-			const { id } = yield* calendars.write(yield* withBody(request, { summary: name })).pipe(Effect.mapError(refused));
+			const { id } = yield* google.write(yield* withBody(request, { summary: name }), Made).pipe(Effect.mapError(refused));
 			return id;
 		}),
 		// "no calendar" when the person deleted the calendar at Google.
@@ -79,10 +78,10 @@ export const googleCalendars = Effect.gen(function* () {
 			};
 			const insert = HttpClientRequest.post(`${calendarUrl(calendarId)}/events`).pipe(HttpClientRequest.bearerToken(accessToken));
 			const update = HttpClientRequest.put(eventUrl(calendarId, id)).pipe(HttpClientRequest.bearerToken(accessToken));
-			return yield* calendars.send(yield* withBody(insert, { ...event, id: Hex.encode(id) })).pipe(
+			return yield* google.send(yield* withBody(insert, { ...event, id: Hex.encode(id) })).pipe(
 				Effect.catchIf(
 					({ status }) => status === CONFLICT,
-					() => Effect.flatMap(withBody(update, event), calendars.send),
+					() => Effect.flatMap(withBody(update, event), google.send),
 				),
 				Effect.as("put" as const),
 				Effect.catch((failure) => (ABSENT.has(failure.status) ? Effect.succeed("no calendar" as const) : Effect.fail(refused(failure)))),
@@ -90,7 +89,7 @@ export const googleCalendars = Effect.gen(function* () {
 		}),
 		remove: Effect.fnUntraced(function* (accessToken: Redacted.Redacted<string>, calendarId: string, eventId: string) {
 			const request = HttpClientRequest.delete(eventUrl(calendarId, eventId)).pipe(HttpClientRequest.bearerToken(accessToken));
-			yield* calendars.send(request).pipe(Effect.catch((failure) => (ABSENT.has(failure.status) ? Effect.void : Effect.fail(refused(failure)))));
+			yield* google.send(request).pipe(Effect.catch((failure) => (ABSENT.has(failure.status) ? Effect.void : Effect.fail(refused(failure)))));
 		}),
 	};
 });

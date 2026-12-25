@@ -21,10 +21,10 @@ export const playToken = Effect.fn("Native.playToken")(function* ({ email, key }
 	return Redacted.make((yield* askStore(STORE, request, Token)).accessToken);
 });
 
-export const askPlay = Effect.fn("Native.askPlay")(function* <TSchema extends Schema.Constraint>(
+export const askPlay = Effect.fn("Native.askPlay")(function* <A>(
 	token: Redacted.Redacted,
 	request: HttpClientRequest.HttpClientRequest,
-	schema: TSchema,
+	schema: Schema.ConstraintDecoder<A>,
 	timeout?: Duration.Input,
 ) {
 	return yield* askStore(STORE, request.pipe(HttpClientRequest.bearerToken(token)), schema, timeout);

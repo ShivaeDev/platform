@@ -4,13 +4,13 @@ import { type ApiClientError, makeApiClient } from "@shivaedev/http/apiClient.ts
 
 const BODY_LIMIT = 4 * 1024 * 1024;
 
-export const askStore = Effect.fn("Native.askStore")(function* <TSchema extends Schema.Constraint>(
+export const askStore = Effect.fn("Native.askStore")(function* <A>(
 	store: string,
 	request: HttpClientRequest.HttpClientRequest,
-	schema: TSchema,
+	schema: Schema.ConstraintDecoder<A>,
 	timeout?: Duration.Input,
 ) {
-	return yield* (yield* makeApiClient({ bodyLimit: BODY_LIMIT, schema, source: store, timeout })).write(request);
+	return yield* (yield* makeApiClient({ bodyLimit: BODY_LIMIT, source: store, timeout })).write(request, schema);
 });
 
 // Whether the store surely did nothing: it answered, and the answer was a refusal.
