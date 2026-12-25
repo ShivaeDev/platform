@@ -10,6 +10,7 @@ export interface SignIn {
 export const startHost = Effect.gen(function* () {
 	const visits: string[] = [];
 	const signIns: SignIn[] = [];
+	const notes = { heading: "Notes" };
 	const server = createServer(async (request, response) => {
 		if (request.url === "/api/auth/sign-in/email") {
 			await signIn(request, response, signIns);
@@ -27,18 +28,23 @@ export const startHost = Effect.gen(function* () {
 			return;
 		}
 		response.setHeader("content-type", "text/html");
-		response.end(pageContent(request));
+		response.end(pageContent(request, notes.heading));
 	});
 	const url = yield* loopbackServer(server);
-	return { signIns, url, visits };
+	return { notes, signIns, url, visits };
 });
 
-function pageContent(request: IncomingMessage) {
+function pageContent(request: IncomingMessage, heading: string) {
 	if (request.url === "/throws") {
 		return '<html><body><script>console.error("Logged failure");throw new Error("Uncaught failure");</script></body></html>';
 	}
+	if (request.url === "/clock") {
+		return "<html><body><h1></h1><input autofocus><script>document.querySelector('h1').textContent = Date.now();</script></body></html>";
+	}
 	const visitor = request.headers.cookie?.includes("session=alice") ? "Alice" : "Sign in";
-	return `<html><body><nav hidden>${visitor} Settings</nav><h1>${visitor}</h1></body></html>`;
+	const size = request.url === "/notes" ? "height: 2000px" : "";
+	const title = request.url === "/notes" ? `${heading} of ${visitor}` : visitor;
+	return `<html><head><meta name="viewport" content="width=device-width"></head><body style="margin: 0; ${size}"><nav hidden>${visitor} Settings</nav><h1>${title}</h1></body></html>`;
 }
 
 async function signIn(request: IncomingMessage, response: ServerResponse, signIns: SignIn[]) {

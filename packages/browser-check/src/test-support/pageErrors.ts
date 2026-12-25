@@ -10,7 +10,7 @@ export const pageErrors = storyKit({
 	*create() {
 		const host = yield* startHost;
 		const session = yield* (yield* Browser).open;
-		const page = yield* session.newPage;
+		const page = yield* session.newPage();
 		return { host, page };
 	},
 	inspect: ({ host }) => ({ visits: host.visits }),

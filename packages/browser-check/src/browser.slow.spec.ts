@@ -1,44 +1,77 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { aliceCredentialsSet, browser } from "#test/browser.ts";
+import { alicePasswordSet, browser } from "#test/browser.ts";
 
 browser.it(
-	"a check signs in as alice, finds her name on each page behind the hidden menu that also holds it, and saves a screenshot of each page",
-	[aliceCredentialsSet()],
-	function* ({ checks, outcome, pagesVisited, screenshots, signIns, smokeChecks }) {
-		yield* checks("--page", "/", "--page", "/notes", "--text", "Alice");
+	"a check signs in as alice once, finds her name on each page behind the hidden menu that also holds it, and saves each whole page as a phone and as a computer show it, and the end of a long one on the phone",
+	[alicePasswordSet()],
+	function* ({ checks, outcome, pictures, signIns }) {
+		yield* checks("--as", "alice@example.com", "--page", "/", "--page", "/notes", "--text", "Alice");
 
 		yield* outcomes([
 			["outcome", () => outcome(), "passed"],
 			["sign-ins", () => signIns(), ["alice@example.com with password alice-password"]],
-			["pages the app served", () => pagesVisited(), ["/", "/notes"]],
-			["smoke checks", () => smokeChecks(), ["smoke passed (the app/)", "smoke passed (the app/notes)"]],
-			["screenshots", () => screenshots(), ["1.png: a PNG image", "2.png: a PNG image"]],
+			[
+				"pictures",
+				() => pictures(),
+				[
+					"home-alice-computer.png: 2880x1800",
+					"home-alice-phone.png: 780x1688",
+					"notes-alice-computer.png: 2880x4000",
+					"notes-alice-phone-scrolled.png: 780x1688",
+					"notes-alice-phone.png: 780x4000",
+				],
+			],
 		]);
 	},
 );
 
 browser.it(
-	"a second page that answers 404 fails the check, and only screenshots of this run are left after a longer run before it",
+	"after the notes got a new heading, a comparison with the run before names the notes alone, though another page shows the time",
 	[],
-	function* ({ checks, outcome, screenshots }) {
-		yield* checks("--page", "/", "--page", "/notes");
+	function* ({ changesTheHeadingOfNotes, checks, pictures, verdicts }) {
+		yield* checks("--page", "/clock", "--page", "/notes", "--size", "800x600");
+		yield* changesTheHeadingOfNotes("Shared notes");
 
-		yield* checks("--page", "/notes", "--page", "/missing");
+		yield* checks("--page", "/clock", "--page", "/notes", "--size", "800x600", "--against", ".browser-check");
 
 		yield* outcomes([
-			["outcome", () => outcome(), "failed: Error: Page the app/missing returned HTTP 404."],
-			["screenshots", () => screenshots(), ["1.png: a PNG image"]],
+			["verdicts", () => verdicts(), ["clock-800x600 is the same", "notes-800x600 differs", "notes-800x600-scrolled is the same"]],
+			[
+				"pictures",
+				() => pictures(),
+				[
+					"clock-800x600.png: 1600x1200",
+					"notes-800x600-difference.png: 1600x1200",
+					"notes-800x600-scrolled.png: 1600x1200",
+					"notes-800x600.png: 1600x1200",
+				],
+			],
 		]);
 	},
 );
 
-browser.it("text that only the hidden menu holds fails the check, and its page gets no screenshot", [], function* ({ checks, outcome, screenshots }) {
-	yield* checks("--text", "Settings");
+browser.it(
+	"a second page that answers 404 fails the check, and only pictures of this run are left after a longer run before it",
+	[],
+	function* ({ checks, outcome, pictures }) {
+		yield* checks("--page", "/", "--page", "/notes", "--size", "800x600");
+
+		yield* checks("--page", "/", "--page", "/missing", "--size", "800x600");
+
+		yield* outcomes([
+			["outcome", () => outcome(), "failed: Error: Page the app/missing returned HTTP 404."],
+			["pictures", () => pictures(), ["home-800x600.png: 1600x1200"]],
+		]);
+	},
+);
+
+browser.it("text that only the hidden menu holds fails the check, and its page gets no picture", [], function* ({ checks, outcome, pictures }) {
+	yield* checks("--text", "Settings", "--size", "800x600");
 
 	yield* outcomes([
 		["outcome", () => outcome(), "failed: TimeoutError: locator.waitFor: Timeout 5000ms exceeded."],
-		["screenshots", () => screenshots(), []],
+		["pictures", () => pictures(), []],
 	]);
 });
 
