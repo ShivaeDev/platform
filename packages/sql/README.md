@@ -132,7 +132,7 @@ With `columns` the update writes only these columns. Without it you give the who
 | `update(row, { onMissing: "fail" })` | It fails with `NoSuchElementError`, which you can handle |
 | `updateVoid(row)`, `delete(id)`      | Nothing                                                  |
 
-`delete({ ownerId: undefined })` is refused, so a value that turned out missing cannot empty the table. To empty it on purpose, pass [`allRows`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#delete-old-rows-without-stopping-the-app).
+`delete({ ownerId: undefined })` is refused, so a value that turned out missing cannot empty the table. To empty it on purpose, pass `allRows` from `@shivaedev/sql/allRows.ts`.
 
 ## Save several things together
 
@@ -224,7 +224,7 @@ const save = Effect.fn("Pages.save")(function* (id: number, version: number, tex
 
 `version` is the number that Bob's screen loaded with the page. Alice's save has raised it, so his fails with `OptimisticConcurrencyError` and changes nothing; its `reason` says whether the row is `"stale"` or `"missing"`. An [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) that lets it through answers with `Conflict`. `delete(id, version)` checks in the same way. The counting is done for you and starts at 0.
 
-A table with a version has no `insertMany`, `upsert`, `upsertMany` or `delete({ … })` with a filter, because they would write without looking at it. To [clear old rows](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#delete-old-rows), use `deleteBatched`.
+A table with a version has no `insertMany`, `upsert`, `upsertMany` or `delete({ … })` with a filter, because they would write without looking at it. To clear old rows, [write the SQL](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#delete-old-rows).
 
 To let only one caller at a time do something, such as an import, take a lock inside the transaction. The next one waits until it ends:
 
