@@ -12,15 +12,18 @@ function isMap(value: unknown): value is Readonly<Record<string, unknown>> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function standardPattern(key: string, value: unknown, sourceOnly = false): boolean {
-	if (sourceOnly && key === "./*" && value === "./src/*") {
+// Where a private package that ships no build keeps its source: `src/`, or its root when it has no such folder.
+type SourceRoot = "./" | "./src/";
+
+function standardPattern(key: string, value: unknown, sourceRoot?: SourceRoot): boolean {
+	if (sourceRoot !== undefined && key === "./*" && (value === "./src/*" || value === `${sourceRoot}*`)) {
 		return true;
 	}
 	if (!(key.startsWith("./") && key.endsWith(".ts")) || key.split("*").length !== 2) {
 		return false;
 	}
 	const subpath = key.slice("./".length);
-	if (sourceOnly && value === `./src/${subpath}`) {
+	if (sourceRoot !== undefined && value === `./src/${subpath}`) {
 		return true;
 	}
 	if (!isMap(value)) {
@@ -40,10 +43,14 @@ function exactAsset(key: string, value: unknown): boolean {
 	return key.startsWith("./") && !key.includes("*") && value === key && extension !== "" && !SOURCE_EXTENSIONS.includes(extension);
 }
 
-function finding(file: string, subject: string, reason: string, isPrivate: boolean): Finding {
-	const sourceOnly = isPrivate
-		? ' For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.'
-		: "";
+const SOURCE_ONLY: Readonly<Record<SourceRoot, string>> = {
+	"./": ' For a private package without a src/ folder, the single entry "./*": "./*" is also accepted and covers every extension.',
+	"./src/":
+		' For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.',
+};
+
+function finding(file: string, subject: string, reason: string, sourceRoot: SourceRoot | undefined): Finding {
+	const sourceOnly = sourceRoot === undefined ? "" : SOURCE_ONLY[sourceRoot];
 	return {
 		file,
 		message: `${reason} Import the module at its file path through the single "${PATTERN}" wildcard (for example, "./server/better-auth/mount.ts" for "./src/server/better-auth/mount.ts"). Map it to source "./src/*.ts", types "./dist/*.d.ts" and default "./dist/*.js"; remove aliases and per-file module exports. Non-code assets must use their exact file paths.${sourceOnly}`,
@@ -51,12 +58,12 @@ function finding(file: string, subject: string, reason: string, isPrivate: boole
 	};
 }
 
-function findingsIn(file: string, exports: unknown, isPrivate: boolean): readonly Finding[] {
+function findingsIn(file: string, exports: unknown, sourceRoot: SourceRoot | undefined): readonly Finding[] {
 	if (exports === undefined) {
 		return [];
 	}
 	if (!isMap(exports)) {
-		return [finding(file, "exports", "The exports field must be a subpath map.", isPrivate)];
+		return [finding(file, "exports", "The exports field must be a subpath map.", sourceRoot)];
 	}
 	const entries = Object.entries(exports);
 	const patterns = entries.filter(([key, value]) => key.includes("*") && value !== null);
@@ -64,18 +71,18 @@ function findingsIn(file: string, exports: unknown, isPrivate: boolean): readonl
 	const count =
 		patterns.length === 1 || (patterns.length === 0 && !exportsModules)
 			? []
-			: [finding(file, "exports", `The exports field needs exactly one non-null wildcard; found ${patterns.length}.`, isPrivate)];
+			: [finding(file, "exports", `The exports field needs exactly one non-null wildcard; found ${patterns.length}.`, sourceRoot)];
 	return [
 		...count,
 		...entries.flatMap(([key, value]) => {
 			if (value === null) {
 				return [
-					finding(file, key, `Export "${key}" blocks module imports with null. Remove the null entry so callers can import each module.`, isPrivate),
+					finding(file, key, `Export "${key}" blocks module imports with null. Remove the null entry so callers can import each module.`, sourceRoot),
 				];
 			}
-			return key === "." || exactAsset(key, value) || standardPattern(key, value, isPrivate)
+			return key === "." || exactAsset(key, value) || standardPattern(key, value, sourceRoot)
 				? []
-				: [finding(file, key, `Export "${key}" does not preserve the module's file path.`, isPrivate)];
+				: [finding(file, key, `Export "${key}" does not preserve the module's file path.`, sourceRoot)];
 		}),
 	];
 }
@@ -93,8 +100,10 @@ export const manifestsExportsShape = defineRule({
 						if (file === "package.json" && manifest === undefined) {
 							return [];
 						}
+						const source = posix.join(posix.dirname(file), "src/");
+						const sourceRoot = inputs.files.some((path) => path.startsWith(source)) ? "./src/" : "./";
 						return [
-							...findingsIn(file, manifest?.exports, manifest?.private === true),
+							...findingsIn(file, manifest?.exports, manifest?.private === true ? sourceRoot : undefined),
 							...exportImportFindings(file, manifest?.imports, manifest?.private === true),
 						];
 					}),
@@ -103,7 +112,7 @@ export const manifestsExportsShape = defineRule({
 			return findings.flat();
 		}),
 	description:
-		"Packages export modules through one file-preserving wildcard without null blocks; declared #*.ts and #test/* imports preserve the source and test-support roots. Private packages may export ./src/* through ./* and map #test/* into their own test tree.",
+		"Packages export modules through one file-preserving wildcard without null blocks; declared #*.ts and #test/* imports preserve the source and test-support roots. Private packages may export ./src/* through ./*, or ./* when they have no src/ folder, and map #test/* into their own test tree.",
 	id: "manifests/exports-shape",
 	registrable: false,
 });

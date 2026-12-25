@@ -15,6 +15,7 @@ const LABEL = "lint/a11y/noLabelWithoutControl";
 const VAR = "lint/suspicious/noVar";
 const NAMING = "lint/style/useNamingConvention";
 const HTML = "lint/security/noDangerouslySetInnerHtml";
+const BASELINE = "lint/suspicious/useBaseline";
 
 const SHADOWING = [
 	{ content: "const Array = [1];\nexport const items = Array;\n", path: "src/constant.ts" },
@@ -109,6 +110,21 @@ const AMBIENT = {
 	path: "src/measured.ts",
 };
 
+const STYLES = {
+	content: [
+		".note {",
+		"\tfont-family: ui-monospace, monospace;",
+		"\toverscroll-behavior: contain;",
+		"\tresize: vertical;",
+		"\ttext-wrap: pretty;",
+		"\tword-break: break-word;",
+		"\tline-clamp: 3;",
+		"}",
+		"",
+	].join("\n"),
+	path: "src/note.css",
+};
+
 const GENERICS = {
 	content: [
 		"export function entries<K extends string, V>(record: Partial<Record<K, V>>): readonly K[] {",
@@ -137,6 +153,7 @@ biomeStory.it(
 			COUNTING,
 			LABELS,
 			AMBIENT,
+			STYLES,
 			GENERICS,
 			...HELPERS,
 			...WRONG_TITLES,
@@ -172,6 +189,7 @@ biomeStory.it(
 			["a list of file types, and a type that does not exist", () => linesOf(FILE_INPUT, "src/Upload.tsx"), [2]],
 			["a label around a checkbox component, and one around nothing", () => linesOf(LABEL, LABELS.path), [8]],
 			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
+			["CSS that a browser may skip without harm, and CSS that the page needs", () => linesOf(BASELINE, STYLES.path), [6, 7]],
 			["type parameters in one letter or PascalCase, and one in lower case", () => linesOf(NAMING, GENERICS.path), [5]],
 			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],
 			["HTML from anywhere else", () => linesOf(HTML, "src/Undeclared.tsx"), [1]],
