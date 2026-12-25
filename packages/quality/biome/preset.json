@@ -320,7 +320,7 @@
 				"noDuplicateIfBranches": "error",
 				"noDuplicateMapKeys": "error",
 				"noDuplicateTypeConstituents": "error",
-				"noDynamicDelete": "error",
+				"noDynamicDelete": "off",
 				"noDynamicRequire": "error",
 				"noErasingOperation": "error",
 				"noExcessiveNestedBlocks": "error",

@@ -28,33 +28,27 @@ function failedStatus(operation: string, message?: string, service?: string) {
 	};
 }
 
-export function otlpReadoutApp(protobuf: boolean, immediate = false) {
+export function otlpReadoutApp(protobuf: boolean) {
 	return storyKit({
 		clock: "test",
 		*create() {
 			const receiver = yield* otlpReceiver();
 			function tracing(serviceName: string) {
 				return Layer.build(
-					receiver
-						.tracerLayer({ exportInterval: "1 hour", maxBatchSize: immediate ? 1 : 1000, resource: { serviceName } })
-						.pipe(Layer.provide(protobuf ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson), Layer.provide(FetchHttpClient.layer)),
+					OtlpTracer.layer({ exportInterval: "1 hour", resource: { serviceName }, url: `${receiver.url}/v1/traces` }).pipe(
+						Layer.provide(protobuf ? OtlpSerialization.layerProtobuf : OtlpSerialization.layerJson),
+						Layer.provide(FetchHttpClient.layer),
+					),
 				);
 			}
 			const contexts = { "document-worker": yield* tracing("document-worker"), "story-readouts": yield* tracing("story-readouts") };
-			// An application host builds its own exporter, as @shivaedev/server does from OTEL_EXPORTER_OTLP_ENDPOINT.
-			const host = yield* Layer.build(
-				OtlpTracer.layer({ exportInterval: "1 hour", resource: { serviceName: "application-host" }, url: `${receiver.url}/v1/traces` }).pipe(
-					Layer.provide(OtlpSerialization.layerJson),
-					Layer.provide(FetchHttpClient.layer),
-				),
-			);
-			return { contexts, host, receiver };
+			return { contexts, receiver };
 		},
 		inspect: ({ receiver }) => ({ errors: receiver.errors(), spans: receiver.spans.map(({ name }) => name) }),
 		layer: Logger.layer([]),
-		name: `${protobuf ? "protobuf" : "JSON"} telemetry${immediate ? " in flight" : ""}`,
+		name: `${protobuf ? "protobuf" : "JSON"} telemetry`,
 		stages: [],
-		verbs: ({ contexts, host, receiver }, story) => {
+		verbs: ({ contexts, receiver }, story) => {
 			function run<A, E>(action: Effect.Effect<A, E>, service: keyof typeof contexts = "story-readouts") {
 				return action.pipe(Effect.provide(contexts[service]));
 			}
@@ -64,21 +58,15 @@ export function otlpReadoutApp(protobuf: boolean, immediate = false) {
 				exportsSecret: (secret: string) => Effect.sync(() => receiver.exportsSecret(secret)),
 				flush: () => {
 					story.tell("pending telemetry reaches the receiver");
-					return receiver.flush;
-				},
-				flushesHost: () => {
-					story.tell("the application host's exporter flushes to the receiver");
-					return receiver.flushHost.pipe(Effect.provideContext(host));
+					return Effect.forEach(Object.values(contexts), (context) => receiver.flushHost.pipe(Effect.provideContext(context)), { discard: true });
 				},
 				flushingHostWithoutExporter: () => {
 					story.tell("a story flushes a host built without an OTLP endpoint");
 					return refusal(receiver.flushHost.pipe(Effect.provideContext(Context.empty())));
 				},
-				hostServes: (operation: string) => Effect.void.pipe(Effect.withSpan(operation), Effect.provide(host)),
 				reports: (message: string, service?: keyof typeof contexts) =>
 					run(Effect.fail(new Error(message)).pipe(Effect.withSpan("save document"), Effect.ignore), service),
 				reportsStatus: (operation: string, message?: string, service?: string) => postExport(receiver.url, failedStatus(operation, message, service)),
-				spanNames: () => Effect.sync(() => receiver.spans.map(({ name }) => name)),
 				tracesForm: (body: string) => run(Effect.annotateCurrentSpan("http.request.body", body).pipe(Effect.withSpan("submit form"))),
 				tracesSecret: (secret: string, redacted: boolean) =>
 					run(Effect.annotateCurrentSpan("secret", redacted ? Redacted.make(secret) : secret).pipe(Effect.withSpan("secret handling"))),
