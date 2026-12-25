@@ -96,6 +96,10 @@
 				"reason": "shadcn owns this stock base-mira registry component."
 			},
 			{
+				"glob": "src/client/ui/native-select.tsx",
+				"reason": "shadcn owns this base-mira registry component; only its default size and ground differ from stock, to match the input."
+			},
+			{
 				"glob": "src/client/ui/table.tsx",
 				"reason": "shadcn owns this stock base-mira registry component."
 			}

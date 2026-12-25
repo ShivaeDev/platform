@@ -1,7 +1,9 @@
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Children, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { useComputer } from "@shivaedev/react/client/useComputer.ts";
 import { MainMenu } from "#client/MainMenu.tsx";
+import { PhoneMenu } from "#client/PhoneMenu.tsx";
 import { ThemeToggle } from "#client/ThemeToggle.tsx";
 import { useSignedIn } from "#client/useSignedIn.ts";
 
@@ -11,8 +13,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-const AT_THE_LEFT =
-	"computer:fixed computer:inset-y-0 computer:left-0 computer:w-56 computer:flex-col computer:flex-nowrap computer:items-stretch computer:overflow-y-auto computer:border-r computer:px-3 computer:pb-4";
+const AT_THE_LEFT = "fixed inset-y-0 left-0 w-56 flex-col items-stretch overflow-y-auto border-r px-3 pb-4 sm:px-3";
 
 export function Shell({ children }: { readonly children: ReactNode }): ReactElement {
 	const pending = useRouterState({ select: (state) => state.isLoading });
@@ -32,16 +33,16 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	const menu = signedIn && !fullScreen;
 	// The admin area brings a menu of its own.
 	const inAdmin = useRouterState({ select: ({ location }) => `${location.pathname}/`.startsWith("/admin/") });
-	const stands = menu && !inAdmin;
+	const stands = useComputer() && menu && !inAdmin;
 	return (
 		<>
-			<div className={cn("mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4 sm:px-6", stands && AT_THE_LEFT)}>
+			<div className={cn("mx-auto flex w-full max-w-2xl items-center gap-5 px-4 pt-4 sm:px-6", stands && AT_THE_LEFT)}>
 				<Menu links={links} shown={menu} stands={stands} />
-				<div className="computer:mt-auto ml-auto">
+				<div className={cn("ml-auto", stands && "mt-auto")}>
 					<ThemeToggle />
 				</div>
 			</div>
-			<div className={cn(stands && "computer:pl-56")}>
+			<div className={cn(stands && "pl-56")}>
 				<Loading pending={pending} />
 				{children}
 				{overlays}
@@ -51,18 +52,29 @@ export function Shell({ children }: { readonly children: ReactNode }): ReactElem
 	);
 }
 
-function Menu({ shown, ...menu }: ComponentProps<typeof MainMenu> & { readonly shown: boolean }) {
+function Menu({ links, shown, stands }: ComponentProps<typeof MainMenu> & { readonly shown: boolean; readonly stands: boolean }) {
 	if (!shown) {
 		return null;
 	}
-	return <MainMenu {...menu} />;
+	if (stands) {
+		return <MainMenu links={links} />;
+	}
+	return (
+		<PhoneMenu>
+			<MainMenu links={links} />
+		</PhoneMenu>
+	);
 }
 
 function Loading({ pending }: { readonly pending: boolean }) {
 	if (!pending) {
 		return null;
 	}
-	return <p role="status">Loading…</p>;
+	return (
+		<p className="bg-primary fixed inset-x-0 top-(--safe-top) z-20 h-0.5 animate-pulse" role="status">
+			<span className="sr-only">Loading…</span>
+		</p>
+	);
 }
 
 function Footer({ footer, fullScreen }: { readonly footer: readonly ReactNode[]; readonly fullScreen: boolean }) {

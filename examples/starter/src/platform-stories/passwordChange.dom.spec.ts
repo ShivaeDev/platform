@@ -15,6 +15,7 @@ account.it(
 		yield* settle();
 		expect(yield* heading()).toBe("Your account");
 
+		yield* click({ name: "Menu", role: "button" });
 		yield* click({ name: "Sign out", role: "button" });
 		yield* settle();
 		yield* click({ name: "Sign in", role: "link" });
