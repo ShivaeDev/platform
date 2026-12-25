@@ -107,7 +107,7 @@ export const app = {
 } satisfies AppDescription;
 ```
 
-With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). The host connects to [pg-boss](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) in the app's own database, and your migration step makes and upgrades its tables.
+With `"worker"`, the web server only adds jobs, and the worker does them. With `"web"`, the web server does both and you need no worker. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). The host connects to [pg-boss](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) in the app's own database, and your migration step makes and upgrades its tables. Every day at midnight UTC it erases for good what people deleted 30 days ago, in the tables that [keep deleted rows](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/recently-deleted.md).
 
 | In `jobs`        | What it decides                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |

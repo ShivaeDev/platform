@@ -3,6 +3,7 @@ import type { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts"
 import type { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import type { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { appDatabase } from "#appDatabase.ts";
+import type { deletedRows } from "#deletedRows.ts";
 import type { HostModels } from "#HostModels.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
 import type { sessionSweep } from "#sessionSweep.ts";
@@ -33,7 +34,7 @@ export type Served<TApp> = Queued<TApp> | Layer.Success<LayerPart<ModulesOf<TApp
 
 type JobServices<TApp> = LayerPart<Part<TApp, "jobs">, "services">;
 type SessionSweep<TApp> = [Part<TApp, "auth">] extends [never] ? never : ReturnType<typeof sessionSweep>;
-type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers"> | SessionSweep<TApp>;
+type Workers<TApp> = LayerPart<ModulesOf<TApp>, "workers"> | SessionSweep<TApp> | WithJobs<TApp, typeof deletedRows>;
 export type RunningServices<TApp> = Exclude<
 	Layer.Services<JobServices<TApp>> | Exclude<Layer.Services<Workers<TApp>>, Layer.Success<JobServices<TApp>>>,
 	Served<TApp>

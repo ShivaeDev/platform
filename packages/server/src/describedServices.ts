@@ -10,6 +10,7 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 	// Better Auth and pg-boss are optional, so only a process whose description has both loads them.
 	const sweep =
 		app.auth === undefined || app.jobs === undefined ? undefined : (yield* Effect.promise(() => import("#sessionSweep.ts"))).sessionSweep(app.auth);
+	const deleted = app.jobs === undefined ? Layer.empty : (yield* Effect.promise(() => import("#deletedRows.ts"))).deletedRows;
 	const replacements = Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty);
 	const client =
 		app.jobs === undefined
@@ -24,7 +25,7 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 		Layer.merge(replacements),
 	);
 	return app.jobs?.runIn === process
-		? Layer.mergeAll(sweep ?? Layer.empty, errors.mail, modules?.workers ?? Layer.empty).pipe(
+		? Layer.mergeAll(sweep ?? Layer.empty, deleted, errors.mail, modules?.workers ?? Layer.empty).pipe(
 				Layer.provide(Layer.mergeAll(Layer.empty, app.jobs.services ?? Layer.empty, replacements)),
 				Layer.provideMerge(services),
 			)

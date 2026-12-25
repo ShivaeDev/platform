@@ -1,9 +1,12 @@
-import { ConfigProvider, Effect, Layer, Redacted, type Scope } from "effect";
+import { ConfigProvider, DateTime, Effect, Layer, Redacted, Schema, type Scope } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { keepDeleted } from "@shivaedev/sql/keepDeleted.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -16,6 +19,8 @@ import { Roles } from "#test/notes-app/access.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
+
+const List = Schema.Struct({ name: Schema.String });
 
 interface State {
 	guestsMayTry: boolean;
@@ -67,6 +72,17 @@ export const sessionSweep = storyKit({
 			story.tell("a day passes");
 			return testing.timePasses("1 day");
 		},
+		daysPass: (days: number) => {
+			story.tell(`${days} days pass`);
+			return testing.timePasses(`${days} days`);
+		},
+		deletesList: Effect.fnUntraced(function* (name: string) {
+			story.tell(`somebody deletes the list ${name}, in a table that keeps deleted rows`);
+			const sql = yield* SqlClient.SqlClient;
+			yield* sql`create table lists (id integer generated always as identity primary key, name text not null)`;
+			yield* keepDeleted("lists");
+			yield* sql`insert into lists (name, deleted_at) values (${name}, ${DateTime.formatIso(yield* DateTime.now)})`;
+		}),
 		guestAndMember: Effect.fnUntraced(function* () {
 			story.tell("two people come, and the first is a guest");
 			const database = yield* authTestDatabase;
@@ -79,6 +95,10 @@ export const sessionSweep = storyKit({
 			yield* database.strangersWithSessions(2);
 			yield* database.expireSessions("stranger-1");
 		}),
+		storedLists: () =>
+			Effect.flatMap(SqlClient.SqlClient, (sql) => readSql(List)`select name from ${sql("lists_with_deleted")}`).pipe(
+				Effect.map((stored) => stored.map(({ name }) => name)),
+			),
 		storedSessions: () =>
 			Effect.flatMap(authTestDatabase, (database) => database.sessions).pipe(Effect.map((stored) => stored.map(({ userId }) => userId))),
 	}),
