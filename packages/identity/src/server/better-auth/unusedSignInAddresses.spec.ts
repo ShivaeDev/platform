@@ -29,7 +29,7 @@ const AGENTS = [
 	"/oauth2/token",
 ];
 
-const agents = betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/sign-in", resource: "http://localhost/mcp" });
+const agents = betterAuthOauthProvider({ consentPage: "/consent", loginPage: "/sign-in", resourcePath: "/mcp" });
 const emailAndPassword = { enabled: true };
 const socialProviders = { github: { clientId: "story-client", clientSecret: "story-secret" } };
 

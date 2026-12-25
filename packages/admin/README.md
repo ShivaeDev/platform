@@ -186,7 +186,7 @@ Secrets are masked as on the pages, and what a job was about is left out. The te
 An app that has no tools of its own can have an endpoint for its admins only. Follow the [same steps](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), and give it nothing but these tools:
 
 ```ts
-const mcp = yield* betterAuthMcp({ audiences: adminTools, mounted, name: "Notes", resource, version: "1" });
+const mcp = yield* betterAuthMcp({ audiences: adminTools, mounted, name: "Notes", version: "1" });
 ```
 
 Anybody else who connects a program to it gets an empty list of tools.
