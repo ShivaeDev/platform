@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0 - 2026-12-25
+
+### Added
+
+- An app with `jobs` erases the rows of such a table for good 30 days after somebody deleted them. The Jobs page shows this as **Erase deleted rows**.
+
 ## 0.78.0 - 2026-12-25
 
 ### Added

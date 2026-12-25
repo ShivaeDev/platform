@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 - 2026-12-25
+
+### Fixed
+
+- A run that was killed while it took over a dead lock no longer makes every later run wait forever without a word. The next run removes the `<lock>.reclaim` folder that it left behind.
+
+### Breaking
+
+- `withHeavyLock` needs `command`, the text that waiting commands show. Without it they showed the arguments of the running process, whatever stood in them. Write `withHeavyLock(effect, { command: "pnpm build" })`.
+
 ## 0.13.3 - 2026-12-22
 
 ### Changed
