@@ -13,6 +13,7 @@ export interface EngineSchedule {
 
 export interface EngineClient extends PgBossClient {
 	readonly emit: (event: "error", error: Error) => boolean;
+	readonly fail: (name: string, id: string, data?: object | null) => Promise<object>;
 	readonly findJobs: <T = unknown>(name: string, options?: JobReadOptions) => Promise<Job<T>[]>;
 	readonly schemaVersion: () => Promise<number | null>;
 	readonly supervise: (name?: string) => Promise<void>;
