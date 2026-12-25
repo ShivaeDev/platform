@@ -4,7 +4,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { joined, notesApp, wrote } from "#test/notes/story.ts";
 
 const tripIsOpen = notesApp.traits(joined("alice", "trip"), wrote("bob", "Tickets", { list: "trip" }));
-const OUTAGE = "failed with service unavailable: The notes app is resting. Try again in a minute.";
+const OUTAGE = "failed with service unavailable: Your lists are out of reach";
 
 notesApp.it(
 	"while alice's lists are out of reach her page says so, asks again after one, two and four seconds, and shows them by itself once they are back",

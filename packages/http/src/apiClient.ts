@@ -5,7 +5,7 @@ import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
 import { readBoundedJson } from "#body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
-import { isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
+import { isOutageStatus, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { logRequest } from "#logRequest.ts";
@@ -19,10 +19,9 @@ export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiCli
 	source: Schema.String,
 	status: Schema.optionalKey(Schema.Number),
 }) {
-	// The host answers a retryable failure as an outage and any other as an unexpected error, so what the API said stays on the server.
 	get isRetryable(): boolean {
 		const { reason, status = 0 } = this;
-		return ["timeout", "transport", "circuit-open"].includes(reason) || status === 429 || status >= 500;
+		return ["timeout", "transport", "circuit-open"].includes(reason) || isOutageStatus(status);
 	}
 	override get message(): string {
 		const { bodyExcerpt, reason, source, status } = this;

@@ -9,15 +9,19 @@ notesApp.it("when an outside service cannot be reached, alice reads the app's ow
 	expect(yield* reads("alice", "forecast")).toBe("failed with service unavailable: Your notes are out of reach. Try again in a minute.");
 });
 
-for (const status of [429, 503]) {
+for (const [operation, status] of [
+	["forecast.today", 429],
+	["forecast.today", 503],
+	["forecast.radar", 503],
+] as const) {
 	notesApp.it(
-		`when an outside service answers ${status}, alice's browser is sent the app's outage and nothing of that answer`,
+		`when an outside service answers ${status} to ${operation}, alice's browser is sent the app's outage and nothing of that answer`,
 		[signedIn("alice"), forecastAnswers(status, { error: PRIVATE })],
 		function* ({ reportedErrors, sentFor }) {
-			const sent = yield* sentFor("alice", "forecast.today");
+			const sent = yield* sentFor("alice", operation);
 
 			expect(sent).toContain('"error":{"_tag":"ServiceUnavailable","message":"Your notes are out of reach. Try again in a minute."}');
-			expect(sent).not.toMatch(/4711|weather|ApiClientError/u);
+			expect(sent).not.toMatch(/4711|weather|127\.0\.0\.1|ApiClientError|Remote/u);
 			expect(yield* reportedErrors()).toStrictEqual([]);
 		},
 	);
