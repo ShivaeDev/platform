@@ -54,7 +54,7 @@ export function personVerbs(world: World, person: Person) {
 		closesTheTab: () => Effect.flatMap(browser, (open) => open.close),
 		comesBack: () =>
 			acts(() =>
-				Effect.forEach(["visibilitychange", "pageshow", "online"], (event) =>
+				Effect.forEach(["visibilitychange", "online"], (event) =>
 					Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event(event)))),
 				),
 			),
