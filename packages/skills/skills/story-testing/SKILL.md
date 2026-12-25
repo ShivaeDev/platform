@@ -8,7 +8,7 @@ metadata:
 
 # Story testing
 
-A story is a promise to someone outside the code: when it fails, it tells the next person what a user has lost. Everyone who changes the code later waits for it and reads it, so each story has to be worth that. Write few. Few means none without a purpose, not a low number.
+A story is a promise to someone outside the code: when it fails, it tells the next person what a user has lost. Everyone who changes the code later waits for it and reads it, so each story has to be worth that. Make few promises, under as many titles as they need.
 
 ## Name the person first
 
@@ -24,14 +24,14 @@ Then name the plausible mistake in this code that the story would catch. Without
 
 ## Tell each claim once
 
-Most wasted stories are true. They repeat a claim that another story already makes, so look for that story before you write yours, in the other packages too: a story anywhere counts when it runs this code for real. A case earns its own story when it can break while the others still hold. A row in a table is a case as well, and needs a person of its own.
+Most wasted stories repeat a claim that another one already makes, so look for that story before you write yours, in the other packages too: a story anywhere counts when it runs this code for real. A case earns its own story when it can break while the others still hold. A row in a table is a case as well, and needs a person of its own.
 
-- **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once, if possible inside a story you already have.
+- **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once.
 - **Limits.** Set a limit far above what any person needs, or leave it out. Tell one story well past it, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
 - **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run, as in [`namingPreset.spec.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/src/biome/namingPreset.spec.ts).
 - **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller that the place could treat differently; when it refuses before it looks at the caller, one is enough.
 - **Encodings and transports.** Tell the stories on the one production uses. If people rely on a second one, a single story shows that it works too.
-- **One act, many observers.** Act once and check everyone who sees the result.
+- **One act, many observers.** Act once and check everyone who sees the result. A new promise gets a short story of its own; an old one grows only when the person does both in one go.
 - **Pure functions.** A calculation with no engine behind it, such as matching an address to a range, gets a plain unit test in the package that owns it, instead of a story in each package that calls it.
 
 A crash is one claim, not a story per kind of crash and per observer. One story tells it, because the package that owns redaction already tests the shapes it handles:
@@ -54,7 +54,7 @@ redaction.it(
 );
 ```
 
-When you touch a spec that repeats one claim, fold it in the same change. Read its `git log` first: a story that came from a real bug keeps its claim.
+When you touch a spec that repeats a claim, remove the repeat. Read its `git log` first: a story that came from a real bug keeps its claim.
 
 ## In an app, leave Platform's promises to Platform
 

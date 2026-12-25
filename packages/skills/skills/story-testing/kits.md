@@ -8,16 +8,16 @@ Kits, traits, verbs and readouts live in `src/test-support/`. Traits state the g
 
 A verb performs one action. It does not run a scenario and hand back the numbers that the spec checks. It fails when it could not do what its name says, because the button is missing or the worker did not start: a story that goes on without its action can still pass. A story about that failure gets a verb of its own. Deferreds, forks and gates stay in the kit under a name from the domain, such as a `saveInFlight()` trait for a save that the server has not answered.
 
-A readout translates typed results into domain words once, so that no spec reads an Exit, a Cause or a `_tag`. It lets unexpected failures through: one that turns every error into `"rejected"` cannot prove a refusal.
+A readout translates typed results into domain words once, so that no spec reads an Exit, a Cause or a `_tag`. It lets unexpected failures through, or `"rejected"` proves no refusal.
 
 When a story needs several packages' harnesses, put them together in one local facade in `test-support` that owns their wiring, scope and domain names.
 
 ## Which helper does the job
 
-There is one for most jobs, so look before you write your own. The [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#when-a-story-needs-more) says where to find it for pages, time, HTTP, logs, jobs, emails, phones and databases. These choices decide whether a story proves anything:
+Look before you write your own. The [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#when-a-story-needs-more) says where to find it for pages, time, HTTP, logs, jobs, emails, phones and databases. These choices decide whether a story proves anything:
 
 - **An app runs on a database of its own**, not inside one transaction that rolls back. The HTTP and worker pools write on other connections, and `NOTIFY` fires only on a real commit.
-- **A control is found by its label and everything else by role and name**, so that the story fails when the name breaks.
+- **A control is found by its label and everything else by role and name**, so that the story fails when the name breaks. Text is read with `text(target)`, because `textContent` glues blocks into "1 week1 of 2".
 - **`settle()` waits for the person's own action, `sync()` for somebody else's.** Use `sync()` before you claim that nothing changed.
 - **A refusal is read with [`answered`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#check-several-things-after-one-act)**, which names its reason.
 - **An email is read from the inbox**, with a worker that sends instead of logging, as the starter's `startWorker` does.
