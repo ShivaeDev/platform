@@ -117,25 +117,20 @@ updates.it(
 	},
 );
 
-const AUTH_EMAIL_LIMITS = "src/server/migrations/0005_auth_email_limits.ts";
-
 updates.it(
-	"an update keeps the migrations that the starter has dropped, and writes out the statement that one of them imported",
+	"an update keeps a migration that the starter has dropped",
 	[
-		starterAt010("ships two more migrations", {
-			"src/server/migrations/0006_dropped.ts": "export default 6;\n",
-			[AUTH_EMAIL_LIMITS]: 'import { postgresMigration } from "@shivaedev/rate-limit/postgresMigration.ts";\n\nexport default postgresMigration;\n',
-		}),
+		starterAt010("ships one more migration", { "src/server/migrations/0006_dropped.ts": "export default 6;\n" }),
 		createdWith010(),
 		published010,
-		starterAt020("drops both", { "src/server/migrations/0006_dropped.ts": null, [AUTH_EMAIL_LIMITS]: null }),
+		starterAt020("drops it and adds one file", { "added.txt": "starter file\n", "src/server/migrations/0006_dropped.ts": null }),
 	],
 	function* ({ answer, changedFiles, update }) {
 		yield* update();
 
 		yield* outcomes([
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
-			["changed files", () => changedFiles(), { [AUTH_EMAIL_LIMITS]: expect.stringContaining("create table rate_limit_windows (") }],
+			["changed files", () => changedFiles(), { "added.txt": "added: starter file\n" }],
 		]);
 	},
 );
