@@ -117,6 +117,7 @@ export function SessionApp({
 	const boundary = createElement(SessionBoundary, {
 		children,
 		connect: app.connect,
+		end: check.end,
 		keepSignedOut: kept,
 		navigate: history === undefined ? undefined : (href) => history.replace(href),
 		pending,

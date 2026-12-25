@@ -157,17 +157,13 @@ notesApp.it(
 notesApp.it(
 	"signing out also removes what she typed before the last page load, in a form she has not opened since",
 	[hasMilk, opens("alice", "/")],
-	function* ({ alice, theServer }) {
+	function* ({ alice }) {
 		yield* alice.types("New note", "Call the doctor");
 		yield* alice.closesTheTab();
 		yield* alice.opensTab("/notes/1");
 		expect(yield* alice.draftsOnTheDevice()).not.toStrictEqual([]);
 
-		yield* theServer.holdsNext("session");
 		yield* alice.presses("Sign out");
-		expect(yield* alice.draftsOnTheDevice()).toStrictEqual([]);
-
-		yield* theServer.letsGo("session");
 		expect(yield* alice.draftsOnTheDevice()).toStrictEqual([]);
 	},
 );

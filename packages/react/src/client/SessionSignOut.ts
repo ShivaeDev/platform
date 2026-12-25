@@ -6,13 +6,13 @@ import { type ReactNode, useEffect, useState } from "react";
 export function SessionSignOut({
 	action,
 	children,
-	recheck,
-	wipe,
+	drop,
+	end,
 }: {
 	readonly action: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 	readonly children?: ReactNode;
-	readonly recheck: () => void;
-	readonly wipe: () => void;
+	readonly drop: () => void;
+	readonly end: () => void;
 }): ReactNode {
 	const result = useAtomValue(action);
 	// A session remounted after an earlier sign-out still reads that success, so only a sign-out this session saw start can end it.
@@ -24,9 +24,10 @@ export function SessionSignOut({
 	const signedOut = signing && !result.waiting && AsyncResult.isSuccess(result);
 	useEffect(() => {
 		if (signedOut) {
-			wipe();
-			recheck();
+			drop();
+			// The server's answer to a sign-out already says that nobody is signed in.
+			end();
 		}
-	}, [signedOut, recheck, wipe]);
+	}, [signedOut, drop, end]);
 	return signedOut ? null : children;
 }

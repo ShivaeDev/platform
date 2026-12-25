@@ -3,11 +3,11 @@ import { Effect } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createElement, type ReactNode, useContext, useMemo, useState } from "react";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import { SessionGeneration } from "#client/adapters/SessionGeneration.ts";
 import { useDraftOwner } from "#client/adapters/useDraftOwner.ts";
-import { useDeviceWipe, useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
+import { useStoredQueryWipes } from "#client/adapters/useStoredQueries.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { deviceStorage } from "#client/deviceStorage.ts";
 import type { RegisteredSession } from "#client/module.ts";
@@ -20,6 +20,7 @@ import { useLatestCallback } from "#useLatestCallback.ts";
 type Recheck = Effect.Effect<RegisteredSession | null, unknown, AtomRegistry.AtomRegistry>;
 interface SessionBoundaryProps extends ClientApp {
 	readonly children: (client: AppConnection) => ReactNode;
+	readonly end: Recheck;
 	readonly keepSignedOut: boolean;
 	readonly navigate: ((href: string) => void) | undefined;
 	readonly pending: boolean;
@@ -51,6 +52,7 @@ export function SessionBoundary({
 	session,
 	keepSignedOut,
 	connect,
+	end,
 	recheck,
 	signedOut,
 	signOut,
@@ -65,13 +67,8 @@ export function SessionBoundary({
 	const device = useAtomValue(deviceStorage);
 	const drafts = useDraftOwner(device, id, pending);
 	const shared = useSharedRecheck(recheck);
+	const ending = useSharedRecheck(end);
 	useStoredQueryWipes(device, id, pending);
-	const wipeDevice = useDeviceWipe(device);
-	const { drop } = drafts;
-	const wipe = useCallback(() => {
-		drop();
-		wipeDevice();
-	}, [drop, wipeDevice]);
 	// The signed-out subtree keeps its place beside the session's, so a page kept on screen while the session's first screen loads is the same page.
 	const shownSignedOut = session === undefined || keepSignedOut ? signedOut : null;
 	if (session === undefined) {
@@ -95,7 +92,7 @@ export function SessionBoundary({
 			createElement(
 				SessionHandoff,
 				{ key: id, navigate, redirectTo },
-				createElement(SessionSignOut, { action: signOut, recheck: shared.ask, wipe }, generation),
+				createElement(SessionSignOut, { action: signOut, drop: drafts.drop, end: ending.ask }, generation),
 			),
 		),
 	);
