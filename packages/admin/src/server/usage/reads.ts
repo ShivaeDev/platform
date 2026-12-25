@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { AppOperations } from "#server/AppOperations.ts";
+import { whoStayed } from "#server/usage/whoStayed.ts";
 import { type Overview, type PersonActivity, PersonSummary } from "#usage/schemas.ts";
 
 const SHOWN = 8;
@@ -61,6 +62,10 @@ export const readOverview = Effect.fn("Usage.readOverview")(function* () {
 	const phones = yield* readSql(Amount)`select name, sum(amount) as amount from app_usage_days
 		where kind = 'phone' and day >= ${weekAgo} group by name order by amount desc, name limit ${SHOWN}`;
 	const heaviest = yield* heavyUsers(since);
+	const signUps = yield* directory.signUpsSince(DateTime.subtract(now, { days: 90 }));
+	function joinedSince(time: DateTime.Utc) {
+		return [...signUps.values()].filter(DateTime.isGreaterThanOrEqualTo(time)).length;
+	}
 	const overview: Overview = {
 		...(yield* operationsUsed(since)),
 		days: eachDay(days, visitors),
@@ -68,9 +73,10 @@ export const readOverview = Effect.fn("Usage.readOverview")(function* () {
 		people: people ?? { month: 0, today: 0, week: 0 },
 		phones,
 		signUps: {
-			month: yield* directory.signUpsSince(DateTime.subtract(now, { days: 30 })),
-			week: yield* directory.signUpsSince(DateTime.subtract(now, { days: 7 })),
+			month: joinedSince(DateTime.subtract(now, { days: 30 })),
+			week: joinedSince(DateTime.subtract(now, { days: 7 })),
 		},
+		stayed: yield* whoStayed(signUps),
 		users: heaviest(""),
 	};
 	return overview;

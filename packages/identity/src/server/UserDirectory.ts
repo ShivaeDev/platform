@@ -13,7 +13,7 @@ export class UserDirectory extends Context.Service<
 		readonly addresses: (userIds: Iterable<string>) => Effect.Effect<ReadonlyMap<string, string>, AuthUnavailable>;
 		readonly list: (input: typeof UserListInput.Type) => Effect.Effect<typeof UserList.Type, AuthUnavailable>;
 		readonly user: (userId: string) => Effect.Effect<typeof DirectoryUser.Type, AuthUnavailable | NotFound>;
-		readonly signUpsSince: (time: DateTime.Utc) => Effect.Effect<number, AuthUnavailable>;
+		readonly signUpsSince: (time: DateTime.Utc) => Effect.Effect<ReadonlyMap<string, DateTime.Utc>, AuthUnavailable>;
 		readonly role: (userId: string) => Effect.Effect<string, AuthUnavailable | NotFound>;
 		readonly roles: () => Effect.Effect<readonly string[]>;
 		readonly assignRole: (userId: string, role: string) => Effect.Effect<boolean, AuthUnavailable | NotFound | LastRoleAssigner>;
