@@ -4,6 +4,7 @@ import { askSymbols } from "#compiler/symbols.ts";
 import { importGraph } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";
+import { suggestedName } from "#naming/suggestedName.ts";
 import { type TestName, testName } from "#naming/testName.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { engineEscapes } from "#rules/stories/engineEscapes.ts";
@@ -26,10 +27,10 @@ function ignoresKit({ arguments: [, traits, body] }: CallExpression): boolean {
 }
 
 // A component needs the DOM, which a unit test refuses.
-function repair({ extension, kind, modifiers, stem }: TestName): string {
-	return extension.endsWith("x") || modifiers.includes("dom")
+function repair(name: TestName): string {
+	return name.extension.endsWith("x") || name.modifiers.includes("dom")
 		? "Give the kit a verb that renders the component and a trait for the state it shows; use both in the story."
-		: `Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to ${stem}.unit.${kind}${extension}, which reaches no engine and mocks nothing.`;
+		: `Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to ${suggestedName(name, "unit")}, which reaches no engine and mocks nothing.`;
 }
 
 export const storyEngine = defineRule({

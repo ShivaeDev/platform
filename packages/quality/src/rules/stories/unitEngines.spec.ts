@@ -94,7 +94,7 @@ it("stamps", () => expect(Effect.runSync(stamp("tea"))).toBeDefined());
 
 it("labels", () => expect(labelled("tea")).toBe("TEA"));
 `,
-	"src/summing.unit.test.ts": `import { amounts } from "#test/amounts.ts"; // reported: give the .unit file fixtures from a test-support module that reaches no engine instead of src/test-support/amounts.ts
+	"src/summing.unit.test.ts": `import { amounts } from "#test/amounts.ts"; // reported: If it reads content that ships with the app, import that content as a module, such as with import.meta.glob. Drive the engine through the package's story kit in a story, or, if the code under test is pure, give the .unit file fixtures from a test-support module that reaches no engine instead of src/test-support/amounts.ts
 `,
 	"src/test-support/amounts.ts": `import { readFileSync } from "node:fs";
 

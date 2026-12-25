@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { suggestedName } from "#naming/suggestedName.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
@@ -33,13 +34,19 @@ function suffixMessage(file: string, name: TestName): string | undefined {
 		return undefined;
 	}
 	if (name.modifiers.includes("unit") && name.modifiers.includes("dom")) {
-		return `"${file}" is both a unit and a DOM test, but a unit test runs without the DOM. Drive the DOM through the package's story kit in ${name.stem}.dom.${name.kind}${name.extension}, or keep only pure code in ${name.stem}.unit.${name.kind}${name.extension}.`;
+		return `"${file}" is both a unit and a DOM test, but a unit test runs without the DOM. Drive the DOM through the package's story kit in ${suggestedName(name, "dom")}, or keep only pure code in ${suggestedName(name, "unit")}.`;
 	}
 	const fixture = name.modifiers.find((modifier) => FIXTURE_SUFFIXES.has(modifier));
 	if (fixture !== undefined) {
 		return `".${fixture}" is not a test environment. A test that needs a database or a running app takes it from the app's test fixture and is named like any other test. ${GRAMMAR}`;
 	}
-	return `"${file}" has the suffixes ".${name.modifiers.join(".")}". ${GRAMMAR} An aspect of a module gets its own file in the module's folder, or a .spec.`;
+	const aspect = name.modifiers.every((modifier) => ENVIRONMENT_NAMES.has(modifier))
+		? ""
+		: `, such as ${suggestedName(
+				name,
+				ENVIRONMENTS.find((environment) => name.modifiers.includes(environment)),
+			)}`;
+	return `"${file}" has the suffixes ".${name.modifiers.join(".")}". ${GRAMMAR} An aspect of a module gets its own file in the module's folder, or a .spec${aspect}.`;
 }
 
 function placeMessage(file: string, name: TestName, siblings: ReadonlySet<string>): string | undefined {
@@ -63,7 +70,7 @@ function environmentMessage(file: string, name: TestName, usesDom: boolean): str
 		return undefined;
 	}
 	const unit = name.modifiers.includes("unit") ? ", not a unit test, and drives the DOM through the package's story kit" : "";
-	return `"${file}" uses the DOM, so it is ${name.stem}.dom.${name.kind}${name.extension}${unit} and runs in the dom project.`;
+	return `"${file}" uses the DOM, so it is ${suggestedName(name, "dom")}${unit} and runs in the dom project.`;
 }
 
 interface Tests {

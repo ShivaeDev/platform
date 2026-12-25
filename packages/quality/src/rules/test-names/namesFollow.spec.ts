@@ -14,7 +14,9 @@ const SHOP = {
 	"src/cart/Basket.unit.test.tsx": `// reported: so it is Basket.dom.test.tsx, not a unit test, and drives the DOM through the package's story kit\ndocument.title;\n`,
 	"src/cart/cart.dom.slow.test.ts": '// reported: has the suffixes ".dom.slow". A test file is <file>[.<modifier>].test.ts beside its file',
 	"src/cart/cart.heavy.test.ts": "",
-	"src/cart/cart.hydration.test.ts": "// reported: An aspect of a module gets its own file in the module's folder, or a .spec.",
+	"src/cart/cart.hydration.test.ts":
+		"// reported: An aspect of a module gets its own file in the module's folder, or a .spec, such as cartHydration.spec.ts.",
+	"src/cart/cart.lazy-loading.test.tsx": `// reported: or a .spec, such as cartLazyLoading.spec.tsx. // reported: so it is cartLazyLoading.dom.spec.tsx and runs in the dom project.\n${RENDERS}`,
 	"src/cart/cart.postgres.test.ts": '// reported: ".postgres" is not a test environment. A test that needs a database',
 	"src/cart/cart.spec.ts": "// reported: such as checkoutFlow.spec.ts; a test of cart.ts is cart.test.ts.",
 	"src/cart/cart.test.ts": 'import { readInvoice } from "./cart.ts";\n\nconst document = readInvoice();\ndocument.title;\n',

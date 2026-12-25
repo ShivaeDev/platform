@@ -51,6 +51,10 @@ orders.it("labels an order", [paid], function* ({ label }) {
 });
 scenario(\`\${LABEL} is short\`, () => expect(LABEL).toHaveLength(9)); // reported
 `,
+	"src/Order.materials.test.ts": `import { it } from "vitest";
+
+it("needs tea", () => {}); // reported: move the test to orderMaterials.unit.spec.ts, which reaches no engine
+`,
 	"src/placing.spec.ts": `import { describe, expect } from "vitest";
 import { cards, coupons, kits, orders, restocked, sold } from "#test/orders.ts";
 

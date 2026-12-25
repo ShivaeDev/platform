@@ -3,6 +3,7 @@ import { type CallExpression, isCallExpression } from "typescript/ast";
 import { importGraph } from "#imports/graph.ts";
 import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";
+import { suggestedName } from "#naming/suggestedName.ts";
 import { type TestName, testName } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 import { type ImportBindings, importBindings } from "#rules/stories/importBindings.ts";
@@ -22,8 +23,8 @@ function registersWithVitest(call: CallExpression, bindings: ImportBindings): bo
 const WRAPPED =
 	"Wraps a type check in a test, which Vitest never runs: the compiler alone checks a .typecheck file. Write the statements at the top level of the file, without it, test or describe.";
 
-function plainMessage({ extension, kind, stem }: TestName): string {
-	return `Declares tests without a test-story story kit. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. If the code under test is pure, move the test to ${stem}.unit.${kind}${extension}, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`;
+function plainMessage(name: TestName): string {
+	return `Declares tests without a test-story story kit. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. If the code under test is pure, move the test to ${suggestedName(name, "unit")}, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`;
 }
 
 export const storySpecs = defineRule({
@@ -51,6 +52,6 @@ export const storySpecs = defineRule({
 		});
 	}),
 	description:
-		"Every package tests its real engine through its own test-story kit, and a plain test lives only in a .unit file that reaches no engine and mocks nothing. A .typecheck file holds its checks at the top level, without a test around them. The test-story, test and types packages are exempt.",
+		"Every package tests its real engine through its own test-story kit, and a plain test lives only in a .unit file. A .unit test calls code with values and reads the result. It may run an Effect that needs no service, and it may import authored content as a module. It reads no file, moves no clock, mocks and spies nothing, and draws no component. A .typecheck file holds its checks at the top level, without a test around them. The test-story, test and types packages are exempt.",
 	id: "tests/story-specs",
 });
