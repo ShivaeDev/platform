@@ -23,13 +23,6 @@ export class JobsQueueUnregistered extends Schema.TaggedError<JobsQueueUnregiste
 	queue: Schema.String,
 }) {}
 
-export const QueueCounts = Schema.Struct({
-	activeCount: Schema.Number,
-	failedCount: Schema.Number,
-	queuedCount: Schema.Number,
-	totalCount: Schema.Number,
-});
-
 export const QueueHealth = Schema.Struct({
 	activeCount: Schema.Number,
 	deadLetteredCount: Schema.Number,
