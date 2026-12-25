@@ -1,4 +1,4 @@
-import { isInaccessible } from "dom-accessibility-api";
+import { computeAccessibleName, getRole, isInaccessible } from "dom-accessibility-api";
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
 import { screenDialogs } from "#server/screenDialogs.ts";
 import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
@@ -30,17 +30,19 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		}
 		return [...found];
 	}
-	function candidates() {
-		return query("*")
-			.filter((element) => isRendered(element) && !isInaccessible(element))
-			.map((element) => {
-				const { role, name } = accessibility(element);
-				return { element, name: role === "alert" && name === "" ? screenText(element).replace(/\s+/gu, " ").trim() : name, role };
-			})
-			.filter(({ role }) => role !== null);
+	// Styles and names are slow to compute and a role is not, so the role comes first.
+	function candidates(wanted: (role: string) => boolean) {
+		return query("*").flatMap((element) => {
+			const role = getRole(element);
+			if (role === null || !wanted(role) || !isRendered(element) || isInaccessible(element)) {
+				return [];
+			}
+			const name = computeAccessibleName(element);
+			return [{ element, name: role === "alert" && name === "" ? screenText(element).replace(/\s+/gu, " ").trim() : name, role }];
+		});
 	}
 	function roles(target: ScreenRoleTarget) {
-		const matches = candidates().filter(({ role, name }) => role === target.role && matchesText(name, target.name));
+		const matches = candidates((role) => role === target.role).filter(({ name }) => matchesText(name, target.name));
 		const field = matches.find(({ element }) => element.matches(FIELDS));
 		if (field !== undefined) {
 			throw new NativeFieldRoleTarget(
@@ -105,7 +107,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			if (matches.length === 1 && found) {
 				return found.element;
 			}
-			const listing = candidates()
+			const listing = candidates(() => true)
 				.map(({ role, name }) => `  - ${role} named ${JSON.stringify(name)}`)
 				.join("\n");
 			throw new Error(
