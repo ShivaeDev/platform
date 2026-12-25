@@ -1,0 +1,75 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern process_state() { r"(?:argv|cwd|exit|exitCode)" }
+
+predicate in_core() {
+	! $filename <: r"(?:^|.*[/\\])(?:adapters|test-support)[/\\].*|(?:^|.*[/\\])(?:cli|main|entry|.*-cli)\.[cm]?[jt]sx?$|.*\.(?:config|test|spec)\.[cm]?[jt]sx?$",
+	! $program <: contains or {
+		or {
+			`NodeRuntime.runMain`,
+			`runMain($...)`
+		} as $entry where {
+			! $entry <: within or {
+				JsFunctionDeclaration(),
+				JsFunctionExpression(),
+				JsArrowFunctionExpression(),
+				JsMethodObjectMember(),
+				JsMethodClassMember(),
+				JsExport()
+			}
+		},
+		`fileURLToPath(import.meta.url) === process.argv[1]`,
+		`import.meta.main`
+	}
+}
+
+or {
+	JsNewExpression() as $match where {
+		$match <: `new Date()`,
+		register_diagnostic(span=$match, message="Ambient time is banned. Read time through Effect's Clock service.")
+	},
+	JsStaticMemberExpression(object=$object, member=$member) as $match where {
+		$member <: r"(?:env|currentTimeMillisUnsafe|argv|cwd|exit|exitCode)",
+		or {
+			and { $member <: r"env", $object <: `process`, $message = "process.env is banned. Read configuration through Effect's Config service." },
+			and {
+				$member <: r"env",
+				$object <: `globalThis.process`,
+				$message = "Global process.env is banned. Read configuration through Effect's Config service.",
+				in_core()
+			},
+			and {
+				$member <: r"currentTimeMillisUnsafe",
+				$message = "Unsafe clock reads are banned. Yield Clock.currentTimeMillis in the caller's Effect; bridge a synchronous callback in adapters/.",
+				in_core()
+			},
+			and {
+				$member <: process_state(),
+				$object <: or {
+					`process`,
+					`globalThis.process`
+				},
+				! $match <: within JsYieldExpression(argument=JsYieldArgument(expression=`process.exitCode`)),
+				$message = "Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.",
+				in_core()
+			}
+		},
+		register_diagnostic(span=$match, message=$message)
+	},
+	JsComputedMemberExpression(object=$object, member=$member) as $match where {
+		$member <: JsStringLiteralExpression(),
+		$match <: `process["env"]`,
+		register_diagnostic(span=$match, message="process.env is banned. Read configuration through Effect's Config service.")
+	},
+	JsAssignmentExpression(left=$left) as $match where {
+		$left <: r"(?s)(?:globalThis\b.*)?process\b.*",
+		$match <: or {
+			`process.$member = $value`,
+			`globalThis.process.$member = $value`
+		},
+		$member <: process_state(),
+		in_core(),
+		register_diagnostic(span=$match, message="Ambient process state is banned. Read arguments and the working directory at the entry point and use the runtime to exit; bridge process APIs in adapters/.")
+	}
+}

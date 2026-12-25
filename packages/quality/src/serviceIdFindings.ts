@@ -48,7 +48,7 @@ function wrongIds(checker: Checker, file: ProgramFile, prefix: string): readonly
 		);
 }
 
-const NAMES_SERVICE = /Service|Reference/u;
+const NAMES_SERVICE = /\b(?:Context|RpcMiddleware|defineService)\b/u;
 
 export const serviceIdFindings = Effect.fn("ServiceIds.serviceIdFindings")(function* (inputs: RuleInputs) {
 	const packages = yield* workspacePackages(inputs);
