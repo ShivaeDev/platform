@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import type { Job } from "#server/job.ts";
 
 export const deferredAttempt = Symbol("deferredAttempt");
 // A job may defer this often before a further deferral spends an ordinary retry.
@@ -13,6 +12,6 @@ export const Deferral = Schema.Struct({
 
 const Output = Schema.Struct({ jobDeferral: Deferral });
 
-export function deferralOf({ output }: Pick<Job, "output">) {
+export function deferralOf({ output }: { readonly output: unknown }) {
 	return Schema.is(Output)(output) ? output.jobDeferral : undefined;
 }
