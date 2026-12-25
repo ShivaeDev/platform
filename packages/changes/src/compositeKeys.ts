@@ -11,12 +11,7 @@ export function codecMark(schema: Schema.Constraint | undefined): { readonly [Co
 export type CompositeId = Brand.Branded<string, "CompositeId">;
 export const CompositeId = Brand.nominal<CompositeId>();
 
-export type CompositeItemKey<TName extends string = string> = ItemKey<TName> & { readonly [Composite]: true };
-// The mark is never set at runtime; the optional false records that the key cannot carry it.
-// Only numeric ids qualify, because a string id spelled as compositeId spells several values is marked at runtime.
-export type SingleColumnItemKey<TName extends string = string> = ItemKey<TName> & { readonly [Composite]?: false };
-
-export function isComposite(key: Key): key is CompositeItemKey {
+export function isComposite(key: Key): key is ItemKey & { readonly [Composite]: true } {
 	return Composite in key;
 }
 
