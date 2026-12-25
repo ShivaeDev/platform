@@ -24,6 +24,7 @@ export function* createEngine() {
 		"GIT_CONFIG_VALUE_0=false",
 		"GIT_CONFIG_KEY_1=gc.auto",
 		"GIT_CONFIG_VALUE_1=0",
+		"pnpm_config_verify_deps_before_run=false",
 	];
 	const options: NonNullable<Parameters<typeof appFolder>[1]> = {};
 	const answers: string[] = [];
