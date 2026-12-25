@@ -9,7 +9,7 @@ lockStory.it("publishing the reference holder writes the reference file byte for
 });
 
 lockStory.it(
-	"ready waits for a live process that another implementation recorded in the reference format, and leaves its file as it was",
+	"ready waits for a live process that another version of the package recorded, and leaves its file as it was",
 	[referenceLock()],
 	function* ({ lock, printedBy, starts, stateOf }) {
 		const before = yield* lock.contents();
