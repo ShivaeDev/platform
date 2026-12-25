@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE } from "#test/browserPages.ts";
-import { builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
+import { brotliCopies, builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
@@ -34,6 +34,7 @@ export const project = storyKit({
 	stages: ["project", "page", "generated"],
 	verbs: (engine, story) => ({
 		...generateVerbs(engine, story.tell),
+		brotliCopies: () => brotliCopies(engine.root),
 		browserLoads: Effect.fn("BuildStory.browserLoads")(function* (file: string) {
 			story.tell(`the browser loads ${file}`);
 			const { url } = yield* runningDevServer(engine);

@@ -13,6 +13,7 @@ export const APP_PAGE = appPage("https://www.notes.example");
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
+	"assets/app-a1b2c3d4.js.br": "the script, packed",
 	"assets/app-DiwrgTda.css": "main { color: red }",
 	"assets/theme-switcher.js": "console.log('theme')",
 	"icon-maskable-192.png": "the icon on the home screen",

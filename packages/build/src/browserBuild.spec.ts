@@ -39,6 +39,19 @@ project.it(
 );
 
 project.it(
+	"vite build puts a brotli copy beside each script for the host to send, and none into an installed app",
+	[notesApplication(), browserPage()],
+	function* ({ brotliCopies, builds }) {
+		yield* outcomes([
+			["vite build", () => builds(), "built"],
+			["its copies", () => brotliCopies(), ["the same file"]],
+			["the installed app's build", () => builds("native"), "built"],
+			["its copies", () => brotliCopies(), ["none"]],
+		]);
+	},
+);
+
+project.it(
 	"vite build fails when the browser reaches server code, and names each piece of it with the import chain that leads there",
 	[notesApplication(), serverCodePage()],
 	function* ({ builds }) {
