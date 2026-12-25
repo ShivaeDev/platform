@@ -33,6 +33,6 @@ export const specHelpers = defineRule({
 		return [...(yield* syntaxFindings(stories, actingHelpers, HELPER)), ...(yield* syntaxFindings(tests, fixtureWrites, WRITE))];
 	}),
 	description:
-		"Specs state expectations and may keep pure matchers and pure; story-kit traits and verbs in test-support own setup, actions and fixture files.",
+		"Specs state expectations and may keep pure matchers and pure readers; story-kit traits and verbs in test-support own setup, actions and fixture files.",
 	id: "tests/spec-helpers",
 });
