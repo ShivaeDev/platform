@@ -16,10 +16,13 @@ const SETTLES_WITHIN = Duration.minutes(10);
 export const npmVersions = Effect.fn("Packed.npmVersions")(function* () {
 	const registry = yield* Config.String("npm_config_registry").pipe(Config.withDefault("https://registry.npmjs.org"));
 	// Abbreviated packuments list every published version, so a long-lived package's document reaches several megabytes.
-	const packuments = yield* makeApiClient({ bodyLimit: 32 * 1024 * 1024, cacheFor: "10 minutes", schema: RegistryPackage, source: "npm registry" });
+	const packuments = yield* makeApiClient({ bodyLimit: 32 * 1024 * 1024, cacheFor: "10 minutes", source: "npm registry" });
 	return Effect.fn("Packed.publishedVersion")(function* ({ name, version }: { name: string; version: string }) {
 		const packument = yield* packuments
-			.read(HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")))
+			.read(
+				HttpClientRequest.get(`${registry}/${encodeURIComponent(name)}`).pipe(HttpClientRequest.accept("application/vnd.npm.install-v1+json")),
+				RegistryPackage,
+			)
 			.pipe(Effect.mapError((error) => lookupFailure(name, error)));
 		if (Option.isNone(packument)) {
 			return;

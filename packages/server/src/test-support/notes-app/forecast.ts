@@ -9,16 +9,15 @@ import type { AppModule } from "#AppModule.ts";
 
 const Weather = Schema.Struct({ summary: Schema.String });
 
-class WeatherService extends Context.Service<
-	WeatherService,
-	ApiClient<typeof Weather.Type> & { readonly native: HttpClient.HttpClient; readonly url: string }
->()("@shivaedev/server/test/notes-app/WeatherService") {}
+class WeatherService extends Context.Service<WeatherService, ApiClient & { readonly native: HttpClient.HttpClient; readonly url: string }>()(
+	"@shivaedev/server/test/notes-app/WeatherService",
+) {}
 
 // The operation says nothing about the weather service being away, as the contract's guide advises.
 const Today = query("today", {
 	*run() {
 		const { read, url } = yield* WeatherService;
-		return Option.match(yield* read(`${url}/today`), { onNone: () => "no forecast", onSome: ({ summary }) => summary });
+		return Option.match(yield* read(`${url}/today`, Weather), { onNone: () => "no forecast", onSome: ({ summary }) => summary });
 	},
 });
 
@@ -42,7 +41,7 @@ export function forecastModule(url: string) {
 	const services = Layer.effect(
 		WeatherService,
 		Effect.gen(function* () {
-			const client = yield* makeApiClient({ bodyLimit: 1024, schema: Weather, source: "weather" });
+			const client = yield* makeApiClient({ bodyLimit: 1024, source: "weather" });
 			return { ...client, native: yield* HttpClient.HttpClient, url };
 		}),
 	).pipe(Layer.provide(FetchHttpClient.layer));

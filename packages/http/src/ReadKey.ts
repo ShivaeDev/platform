@@ -1,20 +1,23 @@
-import { Bytes, Equal, Hash } from "effect";
+import { Bytes, Equal, Hash, type Schema } from "effect";
 import { Headers, type HttpClientRequest, UrlParams } from "effect/http";
 
-// Two queries share a cached answer only when everything the remote sees matches: method, URL, query, headers and body.
-export class RequestKey implements Equal.Equal {
+// Two reads share a cached answer only when they want it in the same schema and everything the remote sees matches.
+export class ReadKey implements Equal.Equal {
 	readonly request: HttpClientRequest.HttpClientRequest;
-	constructor(request: HttpClientRequest.HttpClientRequest) {
+	readonly schema: Schema.ConstraintDecoder<unknown>;
+	constructor(request: HttpClientRequest.HttpClientRequest, schema: Schema.ConstraintDecoder<unknown>) {
 		this.request = request;
+		this.schema = schema;
 	}
 	[Equal.symbol](that: Equal.Equal): boolean {
-		if (!(that instanceof RequestKey)) {
+		if (!(that instanceof ReadKey)) {
 			return false;
 		}
 		const left = this.request;
 		const right = that.request;
 		return (
-			left.method === right.method
+			this.schema === that.schema
+			&& left.method === right.method
 			&& left.url === right.url
 			&& Equal.equals(left.hash, right.hash)
 			&& UrlParams.Equivalence(left.urlParams, right.urlParams)

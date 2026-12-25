@@ -9,7 +9,7 @@ import { isOutageStatus, isRemoteStatusError, type RemoteStatusError, ResponseBo
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
 import { logRequest } from "#logRequest.ts";
-import { RequestKey } from "#RequestKey.ts";
+import { ReadKey } from "#ReadKey.ts";
 
 export class ApiClientError extends Schema.TaggedError<ApiClientError>()("ApiClientError", {
 	bodyExcerpt: Schema.optionalKey(Schema.String),
@@ -58,38 +58,43 @@ function exchangeFailure(error: unknown, source: string): ApiClientError {
 	return new ApiClientError({ reason, source });
 }
 
-export interface ApiClientOptions<TSchema extends Schema.Constraint, TError = never> {
+export interface ApiClientOptions<TError = never> {
 	readonly bodyLimit: number;
 	readonly cacheFor?: Duration.Input | undefined;
 	readonly errorSchema?: Schema.ConstraintDecoder<TError> | undefined;
-	readonly schema: TSchema;
 	readonly source: string;
 	readonly timeout?: Duration.Input | undefined;
 }
 
-// R holds the services the payload schema needs to decode: none for a plain Struct.
-export interface ApiClient<A, R = never, TError = never> {
-	readonly read: (request: HttpClientRequest.HttpClientRequest | string) => Effect.Effect<Option.Option<A>, ApiClientFailure<TError>, R>;
+export interface ApiClient<TError = never> {
+	readonly read: <A>(
+		request: HttpClientRequest.HttpClientRequest | string,
+		schema: Schema.ConstraintDecoder<A>,
+	) => Effect.Effect<Option.Option<A>, ApiClientFailure<TError>>;
 	readonly send: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void, ApiClientFailure<TError>>;
-	readonly write: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<A, ApiClientFailure<TError>, R>;
+	readonly write: <A>(
+		request: HttpClientRequest.HttpClientRequest,
+		schema: Schema.ConstraintDecoder<A>,
+	) => Effect.Effect<A, ApiClientFailure<TError>>;
 }
 
 const CACHE_CAPACITY = 256;
 
-export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema.Constraint, TError = never>(
-	options: ApiClientOptions<TSchema, TError>,
-): Effect.fn.Return<ApiClient<TSchema["Type"], TSchema["DecodingServices"], TError>, never, HttpClient.HttpClient | TSchema["DecodingServices"]> {
+export const makeApiClient = Effect.fnUntraced(function* <TError = never>(
+	options: ApiClientOptions<TError>,
+): Effect.fn.Return<ApiClient<TError>, never, HttpClient.HttpClient> {
 	const client = filterStatus(yield* HttpClient.HttpClient, { errorSchema: options.errorSchema });
 	const breaker = yield* Effect.serviceOption(CircuitBreaker.CircuitBreaker);
 	function typed(error: ApiClientError): error is ApiClientFailure<TError> {
 		return error.errorBody === undefined || (options.errorSchema !== undefined && Schema.is(options.errorSchema)(error.errorBody));
 	}
-	function decoded(response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) {
-		return Effect.flatMap(response, (answered) => readBoundedJson(answered, options.bodyLimit, options.schema));
+	function decoded<A>(schema: Schema.ConstraintDecoder<A>) {
+		return (response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) =>
+			Effect.flatMap(response, (answered) => readBoundedJson(answered, options.bodyLimit, schema));
 	}
-	function exchange<TAnswer, R>(
+	function exchange<TAnswer>(
 		request: HttpClientRequest.HttpClientRequest,
-		answer: (response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) => Effect.Effect<TAnswer, unknown, R>,
+		answer: (response: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown>) => Effect.Effect<TAnswer, unknown>,
 	) {
 		const exchanged = Effect.gen(function* () {
 			yield* logRequest(request, options.source);
@@ -111,26 +116,26 @@ export const makeApiClient = Effect.fnUntraced(function* <TSchema extends Schema
 				);
 		return guarded.pipe(Effect.catch((error) => (typed(error) ? Effect.fail(error) : Effect.die(error))));
 	}
-	function fetch(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, (response) => absentWhenNotFound(decoded(response)));
-	}
-	function write(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, decoded);
-	}
-	function send(request: HttpClientRequest.HttpClientRequest) {
-		return exchange(request, accepted);
+	function fetch<A>(request: HttpClientRequest.HttpClientRequest, schema: Schema.ConstraintDecoder<A>) {
+		return exchange(request, (response) => absentWhenNotFound(decoded(schema)(response)));
 	}
 	const { cacheFor } = options;
-	if (cacheFor === undefined) {
-		return { read: (request) => fetch(typeof request === "string" ? HttpClientRequest.get(request) : request), send, write };
-	}
-	const cache = yield* Cache.makeWith((key: RequestKey) => fetch(key.request), {
-		capacity: CACHE_CAPACITY,
-		timeToLive: (exit) => (Exit.isSuccess(exit) ? cacheFor : 0),
-	});
-	function read(request: HttpClientRequest.HttpClientRequest | string) {
-		const resolved = typeof request === "string" ? HttpClientRequest.get(request) : request;
-		return ["Empty", "Uint8Array"].includes(resolved.body._tag) ? Cache.get(cache, new RequestKey(resolved)) : fetch(resolved);
-	}
-	return { read, send, write };
+	const cache =
+		cacheFor === undefined
+			? undefined
+			: yield* Cache.makeWith(({ request, schema }: ReadKey) => fetch(request, schema), {
+					capacity: CACHE_CAPACITY,
+					timeToLive: (exit) => (Exit.isSuccess(exit) ? cacheFor : 0),
+				});
+	return {
+		read: (request, schema) => {
+			const resolved = typeof request === "string" ? HttpClientRequest.get(request) : request;
+			return cache !== undefined && ["Empty", "Uint8Array"].includes(resolved.body._tag)
+				? // The key holds this schema, so the filter only gives the kept answer its type back.
+					Effect.map(Cache.get(cache, new ReadKey(resolved, schema)), Option.filter(Schema.is(schema)))
+				: fetch(resolved, schema);
+		},
+		send: (request) => exchange(request, accepted),
+		write: (request, schema) => exchange(request, decoded(schema)),
+	};
 });
