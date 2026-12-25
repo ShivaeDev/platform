@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
@@ -37,6 +37,15 @@ export function leftFromBeforeReboot(contents: "reused pid" | "cut short") {
 	return lockStory.trait("holder", `a lock is left from before a reboot and ${described}`, (engine) =>
 		contents === "reused pid" ? seedHolder(engine, "build", "reused") : Effect.sync(() => writeLock(engine.lock, '{"id":"bui')),
 	);
+}
+
+export function killedWhileReclaiming() {
+	return lockStory.trait("holder", "build's process is dead, and so is the one that was taking over its lock", function* (engine) {
+		yield* seedHolder(engine, "build", "exited");
+		const gate = `${engine.lock}.reclaim`;
+		mkdirSync(gate);
+		utimesSync(gate, 0, 0);
+	});
 }
 
 export function ci() {

@@ -29,8 +29,6 @@ heavy-process lock: acquired after 2m 0s
 
 A command that crashed or was killed blocks nobody: the next one sees that its process is gone. **Never delete the lock's file to hurry,** or two heavy commands run at once.
 
-A process that is killed in the moment in which it clears such a leftover can leave the directory `heavy-process.lock.reclaim` behind, and then everybody waits. Delete that directory when no other command is running.
-
 ## Where the lock is
 
 It is the file `~/.cache/heavy-process.lock`. Set `HEAVY_PROCESS_LOCK` to another path to use one of your own, for all commands that should wait for each other.

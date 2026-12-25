@@ -35,10 +35,10 @@ One JSON object with its keys in this order, without spaces between them and wit
 2. Read the start time of your own process. When there is no `ps`, touch nothing, say so on stderr and run the command without the lock. When `ps` runs but gives no start time, fail before you start the command.
 3. Write the whole file to `<lock>.<id>.draft`, make a hard link from the draft to `<lock>`, and remove the draft. Remove it also after a failure or an interruption. When that fails, fail too. A lock that you had already linked is then cleared by the next one, once your process has ended.
 4. When `<lock>` exists and its holder is alive, wait and try again. Never take the lock from it.
-5. When its holder is not alive, create the directory `<lock>.reclaim`. Creating it is the gate: when it exists already, somebody else is clearing, so wait and try again.
+5. When its holder is not alive, create the directory `<lock>.reclaim`. Creating it is the gate: when it exists already, somebody else is clearing, so wait and try again. Clearing takes milliseconds: a gate older than ten seconds was left by a process that was killed, so remove it and try again.
 6. Behind the gate, read `<lock>` again. Remove it only when it still names the same dead holder or still cannot be read. Then remove the gate and start again at step 3. Let nothing interrupt you between the creation of the gate and its removal.
 
-**Every program that shares the path has to use the gate.** One that moves the file away before it has looked can let two holders in. A process that is killed behind the gate leaves the directory there, and nobody clears it: stop all of them and delete it.
+**Every program that shares the path has to use the gate.** One that moves the file away before it has looked can let two holders in.
 
 ## Give it back
 
