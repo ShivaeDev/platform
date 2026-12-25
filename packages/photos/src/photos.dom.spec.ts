@@ -37,6 +37,20 @@ diaryStory.it("a stranger sees bob's photo once he shows its entry to everybody"
 	]);
 });
 
+diaryStory.it(
+	"the link to an entry shows its photo in a chat when bob shows the entry to everybody, and not when he shows it to ada",
+	[],
+	function* ({ adds, chatShows, writes }) {
+		yield* writes("bob", "Lake", { photos: [yield* adds("bob", samplePhoto)], shownTo: "everybody" });
+		yield* writes("bob", "Hill", { photos: [yield* adds("bob", samplePhoto)], shownTo: "ada" });
+
+		yield* outcomes([
+			["everybody's", () => chatShows("Lake"), samplePhoto],
+			["ada's", () => chatShows("Hill"), HIDDEN],
+		]);
+	},
+);
+
 membersDiary.it(
 	"where everybody who is signed in may see every photo, and none is for everybody, carol sees bob's and a stranger does not",
 	[],

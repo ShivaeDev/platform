@@ -1,15 +1,18 @@
-import { Effect, Layer, Schema } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import { Effect, FileSystem, Layer, Path, Schema } from "effect";
+import { HttpRouter } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
 import { Account } from "@shivaedev/identity/Account.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
+import { linkPreview } from "@shivaedev/server/linkPreview.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
+import { PhotoId } from "#PhotoId.ts";
+import { PHOTOS_PATH } from "#photosPath.ts";
 import { photoRoutes } from "#server/photoRoutes.ts";
 import { photos } from "#server/photos.ts";
 import { photosMigration } from "#server/photosMigration.ts";
@@ -17,7 +20,24 @@ import { appAuth } from "#test/appAuth.ts";
 import { Diary } from "#test/Diary.ts";
 import { StoredEntries } from "#test/StoredEntries.ts";
 
-const documents = HttpRouter.add("GET", "*", Effect.succeed(HttpServerResponse.html("the app")));
+const builtApp = Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	const root = yield* fs.makeTempDirectoryScoped();
+	yield* fs.writeFileString((yield* Path.Path).join(root, "index.html"), "<head></head>the app");
+	return { root };
+});
+
+const Pictured = Schema.Struct({ photoId: PhotoId });
+
+// It names the photo of every entry, so only the photo's own address keeps a chat from one that is not for everybody.
+const entryPreview = linkPreview(
+	"/entries/:title",
+	Effect.gen(function* () {
+		const { title } = yield* HttpRouter.schemaPathParams(Schema.Struct({ title: Schema.String }));
+		const [entry] = yield* readSql(Pictured)`select photo_id from entry_photos where title = ${title}`;
+		return { picture: `${PHOTOS_PATH}/${entry?.photoId}`, title };
+	}),
+);
 
 const diaryTables = Effect.gen(function* () {
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
@@ -75,8 +95,10 @@ const app = {
 };
 
 export const startHost = Effect.fnUntraced(function* (visitors: boolean) {
+	const assets = yield* builtApp;
 	const web = Effect.map(betterAuthMount(appAuth), ({ routes, sessions }) => ({
-		routes: Layer.mergeAll(routes, visitors ? shownPhotos : membersPhotos, documents),
+		assets,
+		routes: Layer.mergeAll(routes, visitors ? shownPhotos : membersPhotos, entryPreview),
 		sessions,
 	}));
 	return yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))), { auth: appAuth });

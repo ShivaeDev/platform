@@ -1,4 +1,5 @@
-import { Context, DateTime, Effect } from "effect";
+import { NodeServices } from "@effect/platform-node";
+import { Context, DateTime, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
@@ -62,6 +63,14 @@ const sees = Effect.fnUntraced(function* ({ host, people }: Engine, person: Pers
 	const { request } = person === "a stranger" ? yield* host.visitor() : people[person];
 	const answer = yield* request(`${PHOTOS_PATH}/${id}`);
 	return answer.ok ? new Uint8Array(yield* Effect.promise(() => answer.arrayBuffer())) : `refused with ${answer.status}`;
+}, Effect.scoped);
+
+// A chat reads the page behind the link, then opens the picture that it names.
+const chatShows = Effect.fnUntraced(function* (engine: Engine, title: string) {
+	const { request } = yield* engine.host.visitor();
+	const page = yield* Effect.flatMap(request(`/entries/${title}`), (answer) => Effect.promise(() => answer.text()));
+	const id = page.match(/(?<id>[^"/]+)" property="og:image"/u)?.groups?.id;
+	return id === undefined ? "no picture" : yield* sees(engine, "a stranger", id);
 }, Effect.scoped);
 
 interface Entry {
@@ -134,7 +143,7 @@ function diary(name: string, visitors: boolean) {
 		clock: DateTime.makeUnsafe("2026-10-14T12:00:00Z"),
 		create: () => diaryEngine(visitors),
 		inspect: () => ({ page: document.body.textContent }),
-		layer: postgresLayer,
+		layer: Layer.merge(postgresLayer, NodeServices.layer),
 		name,
 		runIf: testDatabase,
 		stages: ["host"],
@@ -147,6 +156,7 @@ function diary(name: string, visitors: boolean) {
 				story.tell(`${person} adds ${count} photos`);
 				return addsPhotos(engine, person, photo, count);
 			},
+			chatShows: (title: string) => chatShows(engine, title),
 			chooses: (count: number) => chooses(engine, count),
 			connectionReturns: () =>
 				Effect.sync(() => {

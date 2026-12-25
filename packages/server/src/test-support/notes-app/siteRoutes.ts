@@ -20,12 +20,15 @@ export function siteRoutes(ledger: string[], oldApi: HttpRouter.PathInput) {
 		linkPreview(
 			"/shared/:list",
 			Effect.gen(function* () {
-				const { list } = yield* HttpRouter.schemaPathParams(Schema.Struct({ list: Schema.Literals(["empty", "groceries", "lost"]) }));
+				const { list } = yield* HttpRouter.schemaPathParams(Schema.Struct({ list: Schema.Literals(["empty", "garden", "groceries", "lost"]) }));
 				if (list === "lost") {
 					return yield* Effect.die(new Error("The list is damaged"));
 				}
 				if (list === "empty") {
 					return yield* new NotFound({ message: "No such list" });
+				}
+				if (list === "garden") {
+					return { picture: "/photos/7", title: "Garden" };
 				}
 				return { description: 'Milk < "bread" & more', title: "Groceries" };
 			}),

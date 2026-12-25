@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_PAGE } from "#test/notes-app/siteFiles.ts";
@@ -87,7 +88,7 @@ function tag(name: string, content: string): string {
 }
 
 notesApp.it(
-	"a link to a shared list shows a chat the list's name in the app's own page, and a list that is gone, damaged or misspelled still opens the app",
+	"a link to a shared list shows a chat the list's name and its photo, if it has one, in the app's own page, and a list that is gone, damaged or misspelled still opens the app",
 	[servesSite],
 	function* ({ asksFor }) {
 		const shared = { cached: "no-store", contentType: "text/html; charset=utf-8", frames: UNFRAMED, status: 200 };
@@ -102,6 +103,11 @@ notesApp.it(
 				"the app's picture",
 				() => asksFor("/shared/groceries"),
 				{ ...shared, body: expect.stringContaining(tag("image", "https://www.notes.example/share.png")) },
+			],
+			[
+				"the garden list's photo",
+				() => Effect.map(asksFor("/shared/garden"), ({ body }) => body.match(/[^"]+(?=" property="og:image")/gu)),
+				["https://www.notes.example/photos/7"],
 			],
 			["the app's name instead", () => asksFor("/shared/groceries"), { ...shared, body: expect.not.stringContaining('content="Notes"') }],
 			["a list that is gone", () => asksFor("/shared/empty"), APP],
