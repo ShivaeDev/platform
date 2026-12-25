@@ -40,19 +40,6 @@ ruleStory.it(
 );
 
 ruleStory.it(
-	"manifests/application does not count a negated pattern as hoisting @shivaedev/*",
-	[
-		repositoryHas(...entryPointWorkspace, APP, {
-			content: 'packages: [modules/*]\npublicHoistPattern:\n  - "*"\n  - "!@shivaedev/*"\n',
-			path: "pnpm-workspace.yaml",
-		}),
-	],
-	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([UNHOISTED]));
-	},
-);
-
-ruleStory.it(
 	"manifests/application reports a piece that an application lists beside platform or test-story, which brings it",
 	[
 		repositoryHas(

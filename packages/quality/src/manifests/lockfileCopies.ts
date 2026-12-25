@@ -24,25 +24,6 @@ function failure(path: string, problem: string, cause?: unknown): LockfileFailur
 	return new LockfileFailure({ cause, message: `${path}: ${problem}` });
 }
 
-function versionParts(version: string): readonly (number | string)[] {
-	return version.split(/[.+-]/u).map((part) => (/^\d+$/u.test(part) ? Number(part) : part));
-}
-
-function compareVersions(left: string, right: string): number {
-	const a = versionParts(left);
-	const b = versionParts(right);
-	for (const [index, part] of a.entries()) {
-		const other = b[index];
-		if (other === undefined) {
-			return 1;
-		}
-		if (part !== other) {
-			return typeof part === "number" && typeof other === "number" ? part - other : String(part).localeCompare(String(other));
-		}
-	}
-	return a.length - b.length;
-}
-
 function duplicates(lockfile: Lockfile, importer: string, scope: string): readonly DuplicateCopies[] {
 	const copies = new Map<string, Map<string, Set<string>>>();
 	for (const [name, version] of directDependencies(lockfile, importer, true)) {
@@ -61,7 +42,7 @@ function duplicates(lockfile: Lockfile, importer: string, scope: string): readon
 		.map(([name, versions]) => ({
 			copies: [...versions.entries()]
 				.map(([version, through]) => ({ through: [...through].toSorted((left, right) => left.localeCompare(right)), version }))
-				.toSorted((left, right) => compareVersions(left.version, right.version)),
+				.toSorted((left, right) => left.version.localeCompare(right.version, undefined, { numeric: true })),
 			name,
 		}))
 		.toSorted((left, right) => left.name.localeCompare(right.name));

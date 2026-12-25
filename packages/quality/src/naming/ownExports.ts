@@ -1,22 +1,13 @@
 import {
-	type ExportAssignment,
 	type ExportDeclaration,
-	type Expression,
-	isAsExpression,
-	isCallExpression,
 	isClassDeclaration,
-	isClassExpression,
 	isEnumDeclaration,
-	isExportAssignment,
 	isExportDeclaration,
 	isFunctionDeclaration,
-	isFunctionExpression,
 	isIdentifier,
 	isInterfaceDeclaration,
 	isModuleDeclaration,
 	isNamedExports,
-	isParenthesizedExpression,
-	isSatisfiesExpression,
 	isTypeAliasDeclaration,
 	isVariableStatement,
 	NodeFlags,
@@ -83,44 +74,14 @@ function listed(statement: ExportDeclaration, known: ReadonlyMap<string, OwnExpo
 		if (local === undefined) {
 			return [];
 		}
-		const name = element.name.text === "default" ? local.name : element.name.text;
 		const typeOnly = statement.isTypeOnly || element.isTypeOnly;
-		return [{ constant: local.constant, kind: typeOnly ? ("type" as const) : local.kind, name }];
+		return [{ constant: local.constant, kind: typeOnly ? ("type" as const) : local.kind, name: element.name.text }];
 	});
-}
-
-function wrappedName(expression: Expression): string | undefined {
-	if (isIdentifier(expression)) {
-		return expression.text;
-	}
-	if (isFunctionExpression(expression) || isClassExpression(expression)) {
-		return expression.name?.text;
-	}
-	if (isCallExpression(expression)) {
-		const [wrapped] = expression.arguments;
-		return wrapped === undefined ? undefined : wrappedName(wrapped);
-	}
-	return isParenthesizedExpression(expression) || isAsExpression(expression) || isSatisfiesExpression(expression)
-		? wrappedName(expression.expression)
-		: undefined;
-}
-
-// The default export counts under the name it resolves to, as in memo(ItemPanel); noDefaultExport reports the default export itself.
-function defaulted(statement: ExportAssignment, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
-	const name = statement.isExportEquals ? undefined : wrappedName(statement.expression);
-	if (name === undefined) {
-		return [];
-	}
-	const local = known.get(name);
-	return [{ constant: local?.constant === true && plainData(statement.expression), kind: local?.kind ?? "value", name }];
 }
 
 function exportsOf(statement: Statement, known: ReadonlyMap<string, OwnExport>): readonly OwnExport[] {
 	if (isExportDeclaration(statement)) {
 		return listed(statement, known);
-	}
-	if (isExportAssignment(statement)) {
-		return defaulted(statement, known);
 	}
 	return isExported(statement) ? declared(statement).map((entry) => known.get(entry.name) ?? entry) : [];
 }

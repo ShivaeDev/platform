@@ -5,7 +5,6 @@ import {
 	isBigIntLiteral,
 	isClassDeclaration,
 	isComputedPropertyName,
-	isExportAssignment,
 	isExportDeclaration,
 	isFunctionDeclaration,
 	isIdentifier,
@@ -96,13 +95,8 @@ export function knownDataExports(source: SourceFile, names: readonly string[]): 
 				statement.moduleSpecifier === undefined
 				&& statement.exportClause !== undefined
 				&& isNamedExports(statement.exportClause)
-				&& statement.exportClause.elements.every((entry) =>
-					names.includes(entry.name.text === "default" ? (entry.propertyName ?? entry.name).text : entry.name.text),
-				)
+				&& statement.exportClause.elements.every((entry) => names.includes(entry.name.text))
 			);
-		}
-		if (isExportAssignment(statement)) {
-			return plainData(statement.expression);
 		}
 		if (!isExported(statement)) {
 			return true;

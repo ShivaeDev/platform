@@ -9,8 +9,6 @@ import { domUsers } from "#rules/test-names/domUsers.ts";
 
 const ENVIRONMENT_NAMES: ReadonlySet<string> = new Set(ENVIRONMENTS);
 
-const FIXTURE_SUFFIXES: ReadonlySet<string> = new Set(["integration", "postgres"]);
-
 const CODE = /\.[cm]?[jt]sx?$/u;
 
 const GRAMMAR =
@@ -32,13 +30,6 @@ function suffixOf({ modifiers }: TestName): string | undefined {
 function suffixMessage(file: string, name: TestName): string | undefined {
 	if (name.modifiers.length === 0 || suffixOf(name) !== undefined) {
 		return undefined;
-	}
-	if (name.modifiers.includes("unit") && name.modifiers.includes("dom")) {
-		return `"${file}" is both a unit and a DOM test, but a unit test runs without the DOM. Drive the DOM through the package's story kit in ${suggestedName(name, "dom")}, or keep only pure code in ${suggestedName(name, "unit")}.`;
-	}
-	const fixture = name.modifiers.find((modifier) => FIXTURE_SUFFIXES.has(modifier));
-	if (fixture !== undefined) {
-		return `".${fixture}" is not a test environment. A test that needs a database or a running app takes it from the app's test fixture and is named like any other test. ${GRAMMAR}`;
 	}
 	const aspect = name.modifiers.every((modifier) => ENVIRONMENT_NAMES.has(modifier))
 		? ""
