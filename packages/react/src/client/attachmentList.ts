@@ -11,7 +11,7 @@ export interface Attachment {
 	readonly url: string | undefined;
 }
 
-interface Held extends Attachment {
+export interface HeldFile extends Attachment {
 	readonly file: Effect.Effect<Blob, BadRequest>;
 }
 
@@ -20,7 +20,7 @@ export type Prepare = (file: Blob) => Effect.Effect<Blob, BadRequest>;
 export type AttachmentList = ReturnType<typeof attachmentList>;
 
 export function attachmentList(kept?: KeptFiles) {
-	const held = AtomRef.make<readonly Held[]>([]);
+	const held = AtomRef.make<readonly HeldFile[]>([]);
 	const removed = new Set<number>();
 	let last = 0;
 	function remove(keys: readonly number[]) {
