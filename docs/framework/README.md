@@ -59,6 +59,7 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.    |
 | [feedback](../../packages/feedback/README.md)     | What people say about the app, with an inbox in the admin area.    |
 | [photos](../../packages/photos/README.md)         | Photos in what people write, shown only to those who may see them. |
+| [files](../../packages/files/README.md)           | Files under a name in a bucket, stored and read back.              |
 | [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                    |
 | [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.       |
 

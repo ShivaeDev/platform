@@ -29,6 +29,7 @@ const example = Effect.gen(function* () {
 | Call                     | Use it to                                                                                  | It gives                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `read(request, schema)`  | ask for something. A URL is sent as a GET; a search that posts its criteria is a read too. | An `Option`. A 404 is `Option.none()`: the API says that there is no such thing.                                  |
+| `readBytes(request)`     | ask for something that is not JSON, such as a file                                         | An `Option` of the bytes. A 404 is `Option.none()` here too.                                                      |
 | `write(request, schema)` | change something and use the answer                                                        | The decoded value. A 404 fails.                                                                                   |
 | `send(request)`          | change something when only the status matters                                              | Nothing. The body is not read. A redirect fails, because the login page behind it says nothing about the command. |
 

@@ -64,6 +64,27 @@ volume("postgres-volume", { sizeMB: 50_000 });
 
 **Another name makes a new, empty disk.** The volume grows without a restart, and Railway warns you when it is 80, 95 and 100 percent full. The database runs in the `region` that you give to `databaseService`.
 
+## Give the app a bucket
+
+A [bucket](https://docs.railway.com/storage-buckets) is Railway's own resource, and `ref` hands its variables to a service:
+
+```ts
+import { bucket, ref } from "railway/iac";
+
+const files = bucket("files", { region: "ams" });
+const web = webService("web", {
+	env: {
+		ACCESS_KEY_ID: ref(files, "ACCESS_KEY_ID"),
+		BUCKET: ref(files, "BUCKET"),
+		ENDPOINT: ref(files, "ENDPOINT"),
+		REGION: ref(files, "REGION"),
+		SECRET_ACCESS_KEY: ref(files, "SECRET_ACCESS_KEY"),
+	},
+});
+```
+
+Put `files` into the project's `resources` as well. The app reads these five with [`@shivaedev/files`](https://github.com/ShivaeDev/platform/tree/main/packages/files#readme). A bucket stays in the region in which it was made.
+
 ## Backups
 
 Railway backs the disk up every day, week and month. To choose others, name them on the volume:
