@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-12-26
+
+### Added
+
+- Keep the photos that somebody chose with the text of the form, also after leaving the form or closing the app, until they are sent or removed: pass `attachments: { photos }` and `keepText: true` to `useCreate` or `useEditor`.
+
+### Breaking
+
+- `photoDraft` is gone. Call `usePhotos()` and pass its result to the form as `attachments: { photos }` with `keepText: true`; `onSuccess: photos.clear` is no longer needed.
+
 ## 0.2.1 - 2026-12-25
 
 ### Changed

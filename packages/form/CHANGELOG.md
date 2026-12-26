@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.0 - 2026-12-26
+
+### Added
+
+- Store files beside a draft, under the same owner and with the same end.
+
+### Breaking
+
+- `DraftPersistence` needs `files`, the place where the files of a draft are stored. An app that uses `useCreate` and `useEditor` changes nothing.
+
 ## 0.30.0 - 2026-12-25
 
 ### Added
