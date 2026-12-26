@@ -119,9 +119,11 @@ A form of react's [`useEditor` and `useCreate`](https://github.com/ShivaeDev/pla
 
 After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft, and so does leaving the form, unless it was made with [`keepText`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). What she types while a save runs stays in it. Every other open form for the same record, in this window or another, shows the draft too, except in a field that is edited there.
 
+Files that the form got as [`attachments`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record), such as photos, stay and go with her text. A file without any text beside it waits seven days. A second window that is already open shows them after a reload.
+
 Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days or damaged. A browser that refuses storage leaves the form working without drafts.
 
-A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a file or a text that does not fit into 256 KiB; the other fields come back.
+A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a text that does not fit into 256 KiB; the other fields come back.
 
 ## Secret inputs
 
