@@ -3,6 +3,7 @@ import { Effect, Predicate } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { RpcMessage, RpcSerialization } from "effect/rpc";
 import type * as Socket from "effect/socket/Socket";
+import { arrivals } from "#arrivals.ts";
 import { arrivingMessage } from "#arrivingMessage.ts";
 
 // The listener's WebSocket server holds the limit and closes with 1009 before a message reaches this reader, so all that is left here is to say so.
@@ -20,7 +21,7 @@ export const boundedRpcSocket = Effect.fnUntraced(function* (limit: number, rout
 			...socket,
 			reader: Effect.gen(function* () {
 				const writer = yield* socket.writer;
-				yield* arrivingMessage(() => line.bytesRead, writer.write(stillHere));
+				yield* arrivingMessage(arrivals(line), writer.write(stillHere));
 				const reader = yield* socket.reader;
 				return { ...reader, pull: Effect.tapError(reader.pull, (error) => (payloadRefused(error) ? refused : Effect.void)) };
 			}),
