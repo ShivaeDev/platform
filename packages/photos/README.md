@@ -51,7 +51,7 @@ export function WriteEntry() {
 
 `photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived.
 
-`attachments: { photos }` puts the photos under the rules of the form's text. A save removes the ones it sent. After a reload or after closing the app, the photos that are not sent yet are there again beside the text, and with `keepText: true` also after somebody left the form. They wait on the device for as long as [the text does](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload), and nobody else who signs in there sees them. `useEditor` takes `attachments` too.
+`attachments: { photos }` puts the photos under the rules of the form's text. A save removes the ones it sent. When somebody leaves the form or closes the app, the photos that are not sent yet are there again beside the text. That is why it only goes together with `keepText: true`. They wait on the device for as long as [the text does](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload), and nobody else who signs in there sees them. `useEditor` takes `attachments` too.
 
 ## Set it up
 

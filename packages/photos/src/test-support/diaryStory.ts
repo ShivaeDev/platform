@@ -196,6 +196,7 @@ function diary(name: string, visitors: boolean) {
 			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
 			problem: () => pageOf(engine).text("[role=alert]"),
 			sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
+			startsToSave: () => pageOf(engine).click({ name: "Save", role: "button" }),
 			storedPhotos: () => storedPhotos(engine),
 			tears: (person: Person, title: string) => tears(engine, person, title),
 			titles: (title: string) => pageOf(engine).enter({ label: "Title" }, title),
