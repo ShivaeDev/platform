@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.102.2 - 2026-12-26
+
+### Changed
+
+- Update `@shivaedev/server` from 0.80.1 to 0.80.2.
+
 ## 0.102.1 - 2026-12-25
 
 ### Changed

@@ -1,7 +1,7 @@
 {
 	"skills": {
-		"story-testing": "b541f4bb6245b25771b8e7f37b5cf5e4e751a27cc6721a20af046361c7793038",
+		"story-testing": "594ee7b3ecb9c69e444ee75f160340496f54f75e0937faa443e301efa6ffda03",
 		"worth-it": "b30e4728521622b7161d64da155111b5b48d3fde04eac5ea93b5800f3d74e6e4"
 	},
-	"version": "0.12.2"
+	"version": "0.12.3"
 }
