@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.0 - 2026-12-26
+
+### Added
+
+- Bring `@shivaedev/files`.
+
 ## 0.103.0 - 2026-12-26
 
 ### Changed

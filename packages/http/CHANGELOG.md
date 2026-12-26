@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0 - 2026-12-26
+
+### Added
+
+- Read an answer that is not JSON with `readBytes` of an API client.
+
 ## 0.25.0 - 2026-12-25
 
 ### Breaking
