@@ -66,6 +66,7 @@
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
+		"@shivaedev/files": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
 		"@shivaedev/photos": "workspace:*",
@@ -92,6 +93,7 @@
 		"@shivaedev/discord": "workspace:*",
 		"@shivaedev/email": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/files": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
@@ -130,6 +132,9 @@
 			"optional": true
 		},
 		"@shivaedev/admin": {
+			"optional": true
+		},
+		"@shivaedev/files": {
 			"optional": true
 		},
 		"@shivaedev/mcp": {

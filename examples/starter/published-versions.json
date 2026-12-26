@@ -13,6 +13,7 @@
 	"@shivaedev/environment": "0.4.0",
 	"@shivaedev/errors": "0.25.2",
 	"@shivaedev/feedback": "0.3.6",
+	"@shivaedev/files": "0.0.0",
 	"@shivaedev/form": "0.31.0",
 	"@shivaedev/github": "0.33.0",
 	"@shivaedev/heavy-lock": "0.14.0",

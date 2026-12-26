@@ -21,6 +21,7 @@ Put a kit into the application's own story kit in `test-support/`, behind its tr
 | The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                           |
 | A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)               |
 | Somebody who chooses a photo, or has sent one                                    | [Photos](#photos)                                                                                                     |
+| Files that the app keeps in a bucket                                             | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/files#test-it) in the files guide                  |
 | Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                               |
 | A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)                         |
 | A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)                      |

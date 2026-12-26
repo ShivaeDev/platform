@@ -3,7 +3,7 @@ import { HttpClient, HttpClientRequest, type HttpClientResponse, UrlParams } fro
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
-import { readBoundedJson } from "#body.ts";
+import { readBoundedBody, readBoundedJson } from "#body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
 import { isOutageStatus, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
@@ -71,6 +71,7 @@ export interface ApiClient<TError = never> {
 		request: HttpClientRequest.HttpClientRequest | string,
 		schema: Schema.ConstraintDecoder<A>,
 	) => Effect.Effect<Option.Option<A>, ApiClientFailure<TError>>;
+	readonly readBytes: (request: HttpClientRequest.HttpClientRequest | string) => Effect.Effect<Option.Option<Uint8Array>, ApiClientFailure<TError>>;
 	readonly send: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<void, ApiClientFailure<TError>>;
 	readonly write: <A>(
 		request: HttpClientRequest.HttpClientRequest,
@@ -79,6 +80,10 @@ export interface ApiClient<TError = never> {
 }
 
 const CACHE_CAPACITY = 256;
+
+function asRequest(request: HttpClientRequest.HttpClientRequest | string) {
+	return typeof request === "string" ? HttpClientRequest.get(request) : request;
+}
 
 export const makeApiClient = Effect.fnUntraced(function* <TError = never>(
 	options: ApiClientOptions<TError>,
@@ -129,12 +134,16 @@ export const makeApiClient = Effect.fnUntraced(function* <TError = never>(
 				});
 	return {
 		read: (request, schema) => {
-			const resolved = typeof request === "string" ? HttpClientRequest.get(request) : request;
+			const resolved = asRequest(request);
 			return cache !== undefined && ["Empty", "Uint8Array"].includes(resolved.body._tag)
 				? // The key holds this schema, so the filter only gives the kept answer its type back.
 					Effect.map(Cache.get(cache, new ReadKey(resolved, schema)), Option.filter(Schema.is(schema)))
 				: fetch(resolved, schema);
 		},
+		readBytes: (request) =>
+			exchange(asRequest(request), (response) =>
+				absentWhenNotFound(Effect.flatMap(response, (answered) => readBoundedBody(answered, options.bodyLimit))),
+			),
 		send: (request) => exchange(request, accepted),
 		write: (request, schema) => exchange(request, decoded(schema)),
 	};
