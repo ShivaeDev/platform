@@ -55,7 +55,7 @@ catalog:
   happy-dom: 21.0.4
   fake-indexeddb: 6.2.9
   dom-accessibility-api: 0.7.1
-  knip: 6.56.2
+  knip: 6.57.0
   sort-package-json: 4.1.0
   "@types/node": 24.19.5
   effect: 4.2.1
