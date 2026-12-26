@@ -12,14 +12,11 @@ import type { DecodingServicesOption, FieldsOption, FormFields, NoFixed, Unfixed
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { submission } from "#client/submission.ts";
-import { type Attachments, useKeptAttachments } from "#client/useKeptAttachments.ts";
+import { type KeepOption, useKeptAttachments } from "#client/useKeptAttachments.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
 export interface CreateOptions<TFields extends Fields, TCreated, R> {
-	readonly attachments?: Attachments;
 	readonly initialValues: Encoded<TFields>;
-	// Her unsaved text stays when she leaves the form, and is there again when she comes back.
-	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TCreated, Services<TFields, R>>;
 	readonly onSuccess?: ((created: TCreated, values: Decoded<TFields>) => void) | undefined;
 }
@@ -45,6 +42,7 @@ export type UseCreate = <
 >(
 	operation: NamedOperation<TInput, TCreated, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
 	options: NoInfer<CreateOptions<FormFields<TPayload, TFixed, TFields>, TCreated, R>> &
+		KeepOption &
 		FieldsOption<TPayload, TFields> &
 		InputOption<FormFields<TPayload, TFixed, TFields>, TFixed, TInput, NoInfer<R>, Unfixed<TInput, FormFields<TPayload, TFixed, TFields>, TFixed>> &
 		NoInfer<DecodingServicesOption<FormFields<TPayload, TFixed, TFields>, R>> &
@@ -52,7 +50,7 @@ export type UseCreate = <
 ) => Create<FormFields<TPayload, TFixed, TFields>, TCreated, TSaveError, TRuntimeError>;
 export type LooseCreate = (
 	operation: LooseOperation,
-	options: CreateOptions<Fields, unknown, unknown> & FailureChoices & LooseInput & { readonly fields?: Schema.Struct<Fields> },
+	options: CreateOptions<Fields, unknown, unknown> & KeepOption & FailureChoices & LooseInput & { readonly fields?: Schema.Struct<Fields> },
 ) => Create<Fields, unknown, unknown, unknown>;
 const useLooseCreate: LooseCreate = (operation, options) => {
 	const { fixed, initialValues } = options;

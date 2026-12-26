@@ -195,6 +195,28 @@ diaryStory.it(
 );
 
 diaryStory.it(
+	"the photo that bob chose is there with its text when he leaves the form and comes back, and a save that ends while he is away takes it along",
+	[],
+	function* ({ chooses, draft, entries, opens, presses, startsToSave, titles }) {
+		yield* opens("bob");
+		yield* titles("Lake");
+		yield* chooses(1);
+		yield* presses("Leave the form");
+		yield* presses("Write");
+		const waited = draft();
+		yield* startsToSave();
+		yield* presses("Leave the form");
+		yield* presses("Write");
+
+		yield* outcomes([
+			["when he came back", waited, { photos: 1, title: "Lake" }],
+			["the entry", () => entries(), { pictures: 1, words: "Lake" }],
+			["after it was saved", () => draft(), { photos: 0, title: "" }],
+		]);
+	},
+);
+
+diaryStory.it(
 	"a photo that bob chose and did not save is not there for ada on the same browser, nor for him once she has been there",
 	[],
 	function* ({ chooses, draft, opens }) {

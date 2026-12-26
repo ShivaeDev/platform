@@ -6,6 +6,11 @@ import { useLatestCallback } from "#useLatestCallback.ts";
 
 export type Attachments = Readonly<Record<string, { readonly attached: AtomRef.AtomRef<AttachmentList> }>>;
 
+// With `keepText`, her unsaved text stays when she leaves the form, and is there again when she comes back.
+// Files follow that text, so only a form that keeps its text takes them.
+export type KeepOption =
+	{ readonly attachments?: undefined; readonly keepText?: boolean } | { readonly attachments: Attachments; readonly keepText: true };
+
 // Names the lists by the draft and not by what the screen shows, because a form that is left ends after the next record is on the screen.
 export function useKeptAttachments(
 	attachments: Attachments | undefined,

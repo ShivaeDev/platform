@@ -207,7 +207,7 @@ The form reads `initialValues`, `fields` and `values` once. To start over with o
 const create = useCreate(client.send, { fixed: { conversationId }, initialValues: { body: "" }, keepText: true });
 ```
 
-**She adds files to what she writes**, such as a voice recording. `useAttachments` holds them, and the form that gets it as one of its `attachments` keeps them for as long as her text:
+**She adds files to what she writes**, such as a voice recording. `useAttachments` holds them, and a form with `keepText: true` that gets it as one of its `attachments` keeps them for as long as her text:
 
 ```ts
 const recording = useAttachments();

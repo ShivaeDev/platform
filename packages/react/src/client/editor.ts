@@ -17,7 +17,7 @@ import type { QueryState } from "#client/resultState.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
 import { type Submission, submission } from "#client/submission.ts";
 import { type EditorQuery, type RowOf, type SourceOption, useEditorQuery } from "#client/useEditorQuery.ts";
-import { type Attachments, useKeptAttachments } from "#client/useKeptAttachments.ts";
+import { type KeepOption, useKeptAttachments } from "#client/useKeptAttachments.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
 import { useReceivedRow } from "#client/useReceivedRow.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
@@ -25,8 +25,6 @@ import { useTextFromBefore } from "#client/useTextFromBefore.ts";
 import { loadedQuery } from "#loadedQuery.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
 export interface EditorOptions<TFields extends Fields, TSaved, R> {
-	readonly attachments?: Attachments;
-	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
 	readonly onSuccess?: ((saved: TSaved, values: Decoded<TFields>) => void) | undefined;
 }
@@ -68,6 +66,7 @@ export type UseEditor = <
 >(
 	operation: NamedOperation<TInput, TSaved, TSaveError, R, TRuntimeError> & { readonly payload?: TPayload },
 	options: EditorOptions<NoInfer<FormFields<TPayload, TFixed, TFields>>, NoInfer<TSaved>, NoInfer<R>> &
+		KeepOption &
 		SourceOption<TShown, TLoaded, TRow, TQueryError> &
 		FieldsOption<TPayload, TFields> &
 		InputOption<
@@ -90,6 +89,7 @@ export type UseEditor = <
 export type LooseEditor = (
 	operation: LooseOperation,
 	options: EditorOptions<Fields, unknown, unknown> &
+		KeepOption &
 		FailureChoices &
 		LooseInput & {
 			readonly fields?: Schema.Struct<Fields>;
