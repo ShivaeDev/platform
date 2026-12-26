@@ -58,7 +58,7 @@ Everything else that goes wrong is an [`ApiClientError`](https://github.com/Shiv
 `memoryFiles()` keeps the files in memory. Give it to the app in your stories in place of `bucketFiles`:
 
 ```ts
-import { memoryFiles } from "@shivaedev/test-kits/files/memoryFiles.ts";
+import { memoryFiles } from "@shivaedev/test-kits/files/memory.ts";
 
 const files = memoryFiles();
 ```

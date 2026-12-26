@@ -1,6 +1,6 @@
 import { type Config, ConfigProvider, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { memoryFiles } from "@shivaedev/test-kits/files/memoryFiles.ts";
+import { memoryFiles } from "@shivaedev/test-kits/files/memory.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { bucketFiles } from "#server/bucketFiles.ts";
 import { Files } from "#server/Files.ts";

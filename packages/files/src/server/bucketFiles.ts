@@ -24,15 +24,15 @@ export const bucketFiles = Layer.effect(
 	Files,
 	Effect.gen(function* () {
 		const { bucket, endpoint, key } = yield* settings;
-		const crypto = yield* Effect.context<Digest.Digest | Mac.Mac>();
+		const sign = yield* signature(key);
 		const host = `${bucket}.${endpoint.host}`;
 		// The app stored every file itself, so reading one has no limit that storing it did not have.
 		const client = yield* makeApiClient({ bodyLimit: Number.POSITIVE_INFINITY, source: "bucket" });
 		const signed = Effect.fnUntraced(function* (method: "GET" | "PUT", name: string, body: Uint8Array) {
 			const path = pathOf(name);
-			const headers = yield* signature(key, { body, host, method, path });
+			const headers = yield* sign({ body, host, method, path });
 			return HttpClientRequest.make(method)(`${endpoint.protocol}//${host}${path}`, { headers });
-		}, Effect.provideContext(crypto));
+		});
 		return Files.of({
 			get: Effect.fn("Files.get")(function* (name) {
 				const found = yield* client.readBytes(yield* signed("GET", name, new Uint8Array()));
