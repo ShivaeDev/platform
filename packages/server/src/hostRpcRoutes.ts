@@ -100,11 +100,9 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 			yield* router.add("GET", options.rpcPath ?? "/rpc", () =>
 				boundedRpcSocket(bodySize, options.rpcPath ?? "/rpc").pipe(
 					Effect.flatMap((request) =>
-						socketRpc(websocket, options, trustedProxy).pipe(
-							Effect.provideService(HttpServerRequest.HttpServerRequest, request),
-							Effect.provideService(RpcSerialization.RpcSerialization, wire),
-						),
+						socketRpc(websocket, options, trustedProxy).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request)),
 					),
+					Effect.provideService(RpcSerialization.RpcSerialization, wire),
 				),
 			);
 			yield* router.add("POST", options.rpcPath ?? "/rpc", () =>
@@ -123,6 +121,6 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 	).pipe(
 		Layer.provide(middleware),
 		Layer.provide(Layer.unwrap(Effect.map(script, (served) => servedHandlers(options.group, options.handlers, served)))),
-		Layer.provide(RpcSerialization.layerNdjson),
+		Layer.provide(RpcSerialization.layerNdjsonWith({ maxBufferSize: bodySize })),
 	);
 }
