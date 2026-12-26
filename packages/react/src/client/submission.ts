@@ -4,8 +4,10 @@ import { form } from "@shivaedev/form/form.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Name, Services, Submitter } from "@shivaedev/form/shape.ts";
 import type { AtomServices } from "#AtomServices.ts";
+import type { AttachmentList } from "#client/attachmentList.ts";
 
 export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError> {
+	readonly attachments?: (() => readonly AttachmentList[]) | undefined;
 	readonly fields: Schema.Struct<TFields>;
 	readonly initialValues: Encoded<TFields>;
 	readonly persistedDraft?: PersistedDraftConfig | undefined;
@@ -24,17 +26,33 @@ export interface Submission<TFields extends Fields, A, E, TRuntimeError> {
 export function submission<TFields extends Fields, A, E, R, TRuntimeError>(
 	config: SubmissionConfig<TFields, A, E, R, TRuntimeError>,
 ): Submission<TFields, A, E, TRuntimeError> {
-	const { fields, initialValues, runtime, save } = config;
+	const { attachments = () => [], fields, initialValues, runtime, save } = config;
 	let sent: ReturnType<Submission<TFields, A, E, TRuntimeError>["sent"]>;
 	const currentForm: Form<TFields, A, E | FieldFailure, TRuntimeError> = form(fields, {
 		initialValues,
 		onSubmit: (values, submitter, snapshot) => {
 			sent = { typed: snapshot, values };
-			return Effect.withSpan(save(values, submitter), "ui.submit", { root: true });
+			const removals = attachments().map((list) => list.sending());
+			return save(values, submitter).pipe(
+				Effect.tap(() =>
+					Effect.sync(() => {
+						for (const removeSent of removals) {
+							removeSent();
+						}
+					}),
+				),
+				Effect.withSpan("ui.submit", { root: true }),
+			);
 		},
 		persistedDraft: config.persistedDraft,
 		...(config.savedValues === undefined ? {} : { savedValues: config.savedValues }),
 		runtime,
 	});
-	return { form: currentForm, sent: () => sent };
+	function revert() {
+		currentForm.revert();
+		for (const list of attachments()) {
+			list.clear();
+		}
+	}
+	return { form: { ...currentForm, revert }, sent: () => sent };
 }

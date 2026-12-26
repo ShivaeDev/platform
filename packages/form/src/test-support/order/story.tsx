@@ -8,7 +8,7 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type DraftSession, draftSession } from "#adapters/draftSession.ts";
 import { form } from "#form.ts";
-import { browser } from "#test/order/browser.ts";
+import { browser, noFiles } from "#test/order/browser.ts";
 import { Order, type TypedOrder } from "#test/order/Order.ts";
 import { type OrderForm, Screen } from "#test/order/Screen.tsx";
 import { hold, orderServer, type Refusal } from "#test/order/server.ts";
@@ -49,7 +49,7 @@ function newForm(engine: Engine, session: DraftSession): OrderForm {
 }
 
 function signIn(engine: Pick<Engine, "browser" | "now" | "queue">, person: string) {
-	return draftSession(person, { now: engine.now, queue: engine.queue, storage: engine.browser.storage });
+	return draftSession(person, { files: noFiles, now: engine.now, queue: engine.queue, storage: engine.browser.storage });
 }
 
 function newPage(engine: Engine) {
@@ -205,7 +205,12 @@ const kit = storyKit({
 				return typesElsewhere(
 					newForm(
 						engine,
-						draftSession(engine.session.id, { now: engine.now, queue: Semaphore.makeUnsafe(1), storage: engine.browser.anotherWindow }),
+						draftSession(engine.session.id, {
+							files: noFiles,
+							now: engine.now,
+							queue: Semaphore.makeUnsafe(1),
+							storage: engine.browser.anotherWindow,
+						}),
 					),
 					name,
 				);

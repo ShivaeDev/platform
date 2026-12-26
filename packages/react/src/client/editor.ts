@@ -1,7 +1,7 @@
 import { Equal, Option, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
-import { useContext, useEffect, useState } from "react";
-import { queryRequest } from "@shivaedev/contract/queryRequest.ts";
+import { useContext, useState } from "react";
+import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@shivaedev/form/shape.ts";
 import { formFields } from "#client/adapters/formFields.ts";
@@ -9,20 +9,23 @@ import { typedEditor } from "#client/adapters/operationHooks.ts";
 import { rowValues } from "#client/adapters/rowValues.ts";
 import { useTextUntilLeft } from "#client/adapters/useTextUntilLeft.ts";
 import type { LooseOperation, NamedOperation } from "#client/boundOperation.ts";
-import { draftKey } from "#client/draftKey.ts";
+import { recordDraft } from "#client/draftKey.ts";
 import type { EditorQueryFailuresOption, FailureChoices, FormFailuresOption } from "#client/failures.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, MissingFromRow, NoFixed, Unfixed, ValuesOption } from "#client/operationForm.ts";
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import type { QueryState } from "#client/resultState.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
+import { type Submission, submission } from "#client/submission.ts";
 import { type EditorQuery, type RowOf, type SourceOption, useEditorQuery } from "#client/useEditorQuery.ts";
+import { type Attachments, useKeptAttachments } from "#client/useKeptAttachments.ts";
 import type { LoadedQueryState } from "#client/useLoaderQuery.ts";
+import { useReceivedRow } from "#client/useReceivedRow.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
 import { useTextFromBefore } from "#client/useTextFromBefore.ts";
 import { loadedQuery } from "#loadedQuery.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
-import { type Submission, submission } from "#submission.ts";
 export interface EditorOptions<TFields extends Fields, TSaved, R> {
+	readonly attachments?: Attachments;
 	readonly keepText?: boolean;
 	readonly notices?: NoticeFeedback<Decoded<TFields>, TSaved, Services<TFields, R>>;
 	readonly onSuccess?: ((saved: TSaved, values: Decoded<TFields>) => void) | undefined;
@@ -41,6 +44,7 @@ export interface LoadedEditor<TFields extends Fields, TRow, TQueryError, TSaveEr
 }
 type Derived<TFields> = [TFields] extends [never] ? true : false;
 interface Held {
+	readonly draft: PersistedDraftConfig | undefined;
 	readonly editing: Submission<Fields, unknown, unknown, unknown>;
 	readonly fixed: object | undefined;
 	readonly query: Atom.Atom<unknown> | undefined;
@@ -105,18 +109,19 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), config, runtime, config.notices);
 	const { query, row } = useEditorQuery(config);
 	const [held, hold] = useState<Held | undefined>(undefined);
+	const attachmentsOf = useKeptAttachments(options.attachments, held?.draft);
 	let current = held?.query === config.query && Equal.equals(held?.fixed, fixed) ? held : undefined;
 	if (current === undefined && Option.isSome(row)) {
-		// A query can answer with a whole list, and an application's own query has no request, so `fixed` names the record as well.
-		const request = config.query && queryRequest(config.query);
-		const about = request || fixed ? { fixed, request } : undefined;
 		const values = config.values ?? rowValues(fields);
+		const draft = recordDraft(operation, fields.fields, config, session);
 		current = {
+			draft,
 			editing: submission({
 				...callbacks,
+				attachments: attachmentsOf(draft),
 				fields,
 				initialValues: values(row.value),
-				persistedDraft: about === undefined ? undefined : { key: draftKey(operation, fields.fields, about), session },
+				persistedDraft: draft,
 				runtime,
 				savedValues: values,
 			}),
@@ -127,13 +132,7 @@ const useLooseEditor: LooseEditor = (operation, options) => {
 		hold(current);
 	}
 	const form = current?.editing.form;
-	const values = current?.values;
-	const received = Option.getOrUndefined(row);
-	useEffect(() => {
-		if (form && values && received !== undefined) {
-			form.receive(values(received));
-		}
-	}, [form, values, received]);
+	useReceivedRow(form, current?.values, row);
 	useTextFromBefore(form);
 	useTextUntilLeft({ about: form, form, keepText: options.keepText });
 	const saveState = useSaveState(current?.editing, options.onSuccess);

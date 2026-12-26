@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { clearDrafts, type DraftSession, draftSession } from "@shivaedev/form/adapters/draftSession.ts";
 import { type DraftPersistence, DraftStorageProvider } from "@shivaedev/form/persistence.ts";
+import { browserDraftFiles } from "#client/adapters/browserDraftFiles.ts";
 
 // Only tests give another draft storage; an app keeps drafts in the browser.
 const provider = Effect.flatMap(Effect.serviceOption(DraftStorageProvider), (given) =>
@@ -12,7 +13,12 @@ const provider = Effect.flatMap(Effect.serviceOption(DraftStorageProvider), (giv
 function openDrafts(device: Layer.Layer<never>): DraftPersistence {
 	const opened = Effect.runSync(Effect.cached(Effect.provide(provider, device)));
 	const clock = Effect.runSync(Clock.Clock);
-	return { now: () => clock.currentTimeMillisUnsafe(), queue: Semaphore.makeUnsafe(1), storage: () => Effect.map(opened, (open) => open()) };
+	return {
+		files: browserDraftFiles,
+		now: () => clock.currentTimeMillisUnsafe(),
+		queue: Semaphore.makeUnsafe(1),
+		storage: () => Effect.map(opened, (open) => open()),
+	};
 }
 
 export interface DraftOwner {

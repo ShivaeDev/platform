@@ -171,6 +171,47 @@ diaryStory.it(
 );
 
 diaryStory.it(
+	"what bob wrote and the photo he chose with it wait for him after he closed the app, until they are saved; the photo that he removed does not",
+	[],
+	function* ({ chooses, draft, entries, losesConnectionAfter, connectionReturns, opens, presses, titles }) {
+		yield* opens("bob");
+		yield* titles("Lake");
+		yield* chooses(2);
+		yield* presses("Remove number 1");
+		yield* losesConnectionAfter(0);
+		yield* presses("Save");
+		yield* opens("bob");
+		const waited = draft();
+		yield* connectionReturns();
+		yield* presses("Save");
+		yield* opens("bob");
+
+		yield* outcomes([
+			["after he closed the app", waited, { photos: 1, title: "Lake" }],
+			["the entry", () => entries(), { pictures: 1, words: "Lake" }],
+			["after it was saved", () => draft(), { photos: 0, title: "" }],
+		]);
+	},
+);
+
+diaryStory.it(
+	"a photo that bob chose and did not save is not there for ada on the same browser, nor for him once she has been there",
+	[],
+	function* ({ chooses, draft, opens }) {
+		yield* opens("bob");
+		yield* chooses(1);
+		yield* opens("ada");
+		const hers = draft();
+		yield* opens("bob");
+
+		yield* outcomes([
+			["ada", hers, { photos: 0, title: "" }],
+			["bob", () => draft(), { photos: 0, title: "" }],
+		]);
+	},
+);
+
+diaryStory.it(
 	"a photo that bob put into two entries shows in both, and his page asks for it once",
 	[],
 	function* ({ adds, entries, loads, opens, writes }) {

@@ -1,6 +1,7 @@
-import { Effect, Option } from "effect";
-import { type SubmitEvent, useState } from "react";
-import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
+import { Effect, Option, Schema } from "effect";
+import { useField } from "@shivaedev/form/react.ts";
+import { useCreate } from "@shivaedev/react/client/create.ts";
+import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { useFailureWords } from "@shivaedev/react/client/useFailureWords.ts";
 import { Photo } from "#client/Photo.ts";
@@ -8,39 +9,40 @@ import { PhotoInput } from "#client/PhotoInput.ts";
 import { usePhotos } from "#client/usePhotos.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 
+const Written = Schema.Struct({ title: Schema.String });
+
 export function DiaryPage() {
 	const { write } = useClient(Diary);
 	const photos = usePhotos();
-	const [title, setTitle] = useState("");
-	const save = useAction(
+	const entry = useCreate(
 		{
 			...write,
-			run: () => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, published: false, shownTo: null, title })),
+			run: (written: typeof Written.Type) =>
+				Effect.flatMap(photos.upload, (photoIds) => write.run({ ...written, photoIds, published: false, shownTo: null })),
 		},
-		{ onSuccess: photos.clear, silent: true },
+		{ attachments: { photos }, fields: Written, initialValues: { title: "" }, keepText: true, silent: true },
 	);
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		save.dispatch();
-	}
-	const failure = useFailureWords(save.cause);
+	const title = useField(entry.form, "title");
+	const failure = useFailureWords(entry.cause);
 	return (
 		<main>
-			<form onSubmit={handleSubmit}>
+			<form onSubmit={entry.save}>
 				<label>
 					Title
-					<input onChange={(event) => setTitle(event.target.value)} value={title} />
+					<input onChange={(event) => title.onChange(event.target.value)} value={title.value} />
 				</label>
 				<PhotoInput multiple onPick={photos.add}>
 					Add photos
 				</PhotoInput>
 				<ul aria-label="Chosen">
-					{photos.chosen.map(({ key, preview }) => (
-						<img alt="Chosen" key={key} src={preview} />
+					{photos.chosen.map(({ key, preview }, at) => (
+						<button key={key} onClick={() => photos.remove(key)} type="button">
+							<img alt={`Remove number ${at + 1}`} src={preview} />
+						</button>
 					))}
 				</ul>
 				<p role="alert">{photos.problem ?? failure}</p>
-				<button disabled={save.pending} type="submit">
+				<button disabled={entry.saving} type="submit">
 					Save
 				</button>
 			</form>

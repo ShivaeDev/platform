@@ -16,6 +16,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
+import { deviceFiles } from "#test/adapters/deviceFiles.ts";
 import { installConnection } from "#test/adapters/installConnection.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
 import { openPage, type Page } from "#test/openPage.tsx";
@@ -33,8 +34,9 @@ const diaryEngine = Effect.fnUntraced(function* (visitors: boolean) {
 	const picker = yield* photoPicker;
 	const fetch = yield* domFetch(host.baseUrl);
 	const { connection } = yield* Effect.acquireRelease(Effect.sync(installConnection), ({ restore }) => Effect.sync(restore));
+	const files = yield* deviceFiles;
 	const screen: { page?: Page } = {};
-	return { connection, guest, host, people, picker, screen, transport: fetch.pending };
+	return { connection, files, guest, host, people, picker, screen, transport: fetch.pending };
 });
 type Engine = Effect.Success<ReturnType<typeof diaryEngine>>;
 
@@ -110,7 +112,9 @@ const deletesAccount = Effect.fnUntraced(function* ({ people }: Engine, person: 
 const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell: (line: string) => void) {
 	const { cookies, protocol, user } = engine.people[person];
 	yield* seedCookies((yield* cookies()).map(({ name, value }) => ({ name, value })));
+	yield* engine.screen.page?.closes ?? Effect.void;
 	engine.screen.page = yield* openPage({
+		files: engine.files,
 		protocol,
 		session: { session: { id: person }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
 		tell,
@@ -125,6 +129,11 @@ const chooses = Effect.fnUntraced(function* (engine: Engine, count: number) {
 	);
 	yield* pageOf(engine).settle();
 });
+
+function draft(engine: Engine) {
+	const page = pageOf(engine);
+	return { photos: document.querySelectorAll("[aria-label=Chosen] img").length, title: page.value({ label: "Title" }) };
+}
 
 const storedPhotos = Effect.fnUntraced(function* ({ host }: Engine) {
 	const sql = Context.get(host.context, SqlClient.SqlClient);
@@ -168,6 +177,7 @@ function diary(name: string, visitors: boolean) {
 				story.tell(`carol deletes the account of ${person}`);
 				return deletesAccount(engine, person);
 			},
+			draft: () => draft(engine),
 			entries: () => entries(engine),
 			guestAdds: (photo: Uint8Array<ArrayBuffer>) => {
 				story.tell("a visitor tries the app as a guest and adds a photo");
@@ -179,7 +189,10 @@ function diary(name: string, visitors: boolean) {
 				Effect.sync(() => {
 					engine.connection.lostAfter = photos;
 				}),
-			opens: (person: Person) => opens(engine, person, story.tell),
+			opens: (person: Person) => {
+				story.tell(`${person} opens the diary on this browser, in place of the page that was open`);
+				return opens(engine, person, story.tell);
+			},
 			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
 			problem: () => pageOf(engine).text("[role=alert]"),
 			sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
