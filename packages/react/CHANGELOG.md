@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.103.0 - 2026-12-26
+
+### Added
+
+- Keep any file with a form's text, such as a voice recording, with `useAttachments` and the option `attachments` of `useCreate` and `useEditor`.
+
+### Breaking
+
+- `submission` moved from `@shivaedev/react/submission.ts` to `@shivaedev/react/client/submission.ts`.
+
 ## 0.102.1 - 2026-12-25
 
 ### Fixed

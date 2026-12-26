@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.103.0 - 2026-12-26
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.3 to 0.53.4.
+- Update `@shivaedev/contract` from 0.81.1 to 0.82.0.
+- Update `@shivaedev/email` from 0.19.2 to 0.19.3.
+- Update `@shivaedev/feedback` from 0.3.5 to 0.3.6.
+- Update `@shivaedev/form` from 0.30.0 to 0.31.0.
+- Update `@shivaedev/identity` from 0.76.0 to 0.76.1.
+- Update `@shivaedev/mcp` from 0.24.1 to 0.24.2.
+- Update `@shivaedev/native` from 0.20.2 to 0.20.3.
+- Update `@shivaedev/photos` from 0.2.1 to 0.3.0.
+- Update `@shivaedev/push` from 0.5.1 to 0.5.2.
+- Update `@shivaedev/react` from 0.102.1 to 0.103.0.
+- Update `@shivaedev/server` from 0.80.2 to 0.80.3.
+
+### Breaking
+
+- `@shivaedev/photos`: `photoDraft` is gone. Call `usePhotos()` and pass its result to the form as `attachments: { photos }` with `keepText: true`; `onSuccess: photos.clear` is no longer needed.
+- `@shivaedev/react`: `submission` moved from `@shivaedev/react/submission.ts` to `@shivaedev/react/client/submission.ts`.
+- `@shivaedev/form`: `DraftPersistence` needs `files`, the place where the files of a draft are stored. An app that uses `useCreate` and `useEditor` changes nothing.
+
 ## 0.102.2 - 2026-12-26
 
 ### Changed
