@@ -13,7 +13,20 @@ export interface DraftStorage {
 
 export class DraftStorageProvider extends Context.Service<DraftStorageProvider, () => DraftStorage>()("@shivaedev/form/DraftStorageProvider") {}
 
+export interface StoredFile {
+	readonly bytes: ArrayBuffer;
+	readonly type: string;
+}
+
+export interface DraftFiles {
+	readonly getItem: (key: string) => DraftOperation<StoredFile | undefined>;
+	readonly keys: (start: string) => DraftOperation<readonly string[]>;
+	readonly removeItem: (key: string) => DraftOperation<void>;
+	readonly setItem: (key: string, file: StoredFile) => DraftOperation<void>;
+}
+
 export interface DraftPersistence {
+	readonly files: DraftFiles;
 	readonly now: () => number;
 	// Every session of the page takes its turn here, so a removal comes after each write that was asked for before it.
 	readonly queue: Semaphore.Semaphore;

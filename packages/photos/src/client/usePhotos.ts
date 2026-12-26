@@ -1,22 +1,25 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Option } from "effect";
-import { useState } from "react";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
-import { type ChosenPhoto, photoDraft } from "#client/photoDraft.ts";
+import { Effect, Option } from "effect";
+import { useAttachments } from "@shivaedev/react/client/useAttachments.ts";
+import { shrinkPhoto } from "#client/adapters/shrinkPhoto.ts";
+import { sendPhoto } from "#client/sendPhoto.ts";
 import { unreadablePhoto } from "#unreadablePhoto.ts";
+
+const EMPTY_PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 // `upload` belongs into the command that saves the entry, so its button is also the second try after a lost connection.
 export function usePhotos() {
-	const [draft] = useState(photoDraft);
-	const chosen: readonly ChosenPhoto[] = useAtomValue(draft.photos);
-	const set = useAtomSet(draft.photos);
-	const add = useAction(draft.add);
+	const { add, attached, cause, chosen, clear, files, remove } = useAttachments(shrinkPhoto);
 	return {
-		add: add.dispatch,
-		chosen,
-		clear: () => set([]),
-		problem: Option.isSome(add.cause) ? unreadablePhoto.message : undefined,
-		remove: (key: number) => set((held) => held.filter((photo) => photo.key !== key)),
-		upload: draft.upload,
+		add,
+		attached,
+		chosen: chosen.map(({ key, url }) => ({ key, preview: url ?? EMPTY_PICTURE })),
+		clear,
+		problem: Option.isSome(cause) ? unreadablePhoto.message : undefined,
+		remove,
+		// Each is sent to its end, also when another has failed meanwhile, so the next Save sends only the missing ones.
+		upload: Effect.gen(function* () {
+			const sent = yield* Effect.forEach(yield* files, ({ file }) => Effect.exit(Effect.flatMap(file, sendPhoto)), { concurrency: 3 });
+			return yield* Effect.all(sent);
+		}),
 	};
 }

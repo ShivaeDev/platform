@@ -5,11 +5,11 @@ import * as Atom from "effect/reactivity/Atom";
 import { useCallback, useContext, useEffect } from "react";
 import { type Decoded, FieldFailure, type Fields, Invalid } from "@shivaedev/form/shape.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
+import type { Submission } from "#client/submission.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
 import { useKeptFocus } from "#client/useKeptFocus.ts";
 import { useRecheckOnUnauthorized } from "#client/useRecheckOnUnauthorized.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";
-import type { Submission } from "#submission.ts";
 
 const idle = Atom.make(AsyncResult.initial());
 const clean = Atom.make(false);

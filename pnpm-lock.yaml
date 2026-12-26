@@ -1791,6 +1791,9 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
+      '@shivaedev/form':
+        specifier: workspace:*
+        version: link:../form
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1827,6 +1830,9 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.1
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.9
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4

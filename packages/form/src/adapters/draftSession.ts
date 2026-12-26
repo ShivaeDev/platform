@@ -1,6 +1,7 @@
 import { Data, Effect, type Semaphore } from "effect";
 import { isRecentDraft } from "#draftAge.ts";
-import type { DraftOperation, DraftPersistence, DraftStorage } from "#persistence.ts";
+import { fileStays } from "#keptFileKey.ts";
+import type { DraftFiles, DraftOperation, DraftPersistence, DraftStorage } from "#persistence.ts";
 
 const ROOT = "@shivaedev/form/draft/";
 
@@ -17,6 +18,7 @@ export interface DraftSession {
 	readonly active: boolean;
 	// Ends the session at sign-out: its forms stop storing, and every draft of this person goes, also one of an earlier page load.
 	readonly drop: () => void;
+	readonly files: DraftFiles;
 	readonly id: string;
 	readonly keyOf: (key: string) => string;
 	readonly now: () => number;
@@ -26,18 +28,18 @@ export interface DraftSession {
 	readonly sweep: () => void;
 }
 
+type Keyed = Pick<DraftStorage, "keys" | "removeItem">;
+
 const removeWhere = Effect.fn("DraftSession.removeWhere")(function* (
-	open: DraftPersistence["storage"],
+	storage: Keyed,
 	start: string,
-	gone: (key: string, raw: string) => boolean,
+	gone: (key: string) => Effect.Effect<boolean, DraftStorageUnavailable>,
 ) {
-	const storage = yield* draftOperation(open);
 	const keys = yield* draftOperation(() => storage.keys(start));
 	yield* Effect.forEach(
 		keys,
 		Effect.fnUntraced(function* (key) {
-			const raw = yield* draftOperation(() => storage.getItem(key));
-			if (raw !== null && gone(key, raw)) {
+			if (yield* gone(key)) {
 				yield* draftOperation(() => storage.removeItem(key));
 			}
 		}),
@@ -45,38 +47,65 @@ const removeWhere = Effect.fn("DraftSession.removeWhere")(function* (
 	);
 });
 
+function always() {
+	return Effect.succeed(true);
+}
+
 function runInTurn(queue: Semaphore.Semaphore, effect: Effect.Effect<unknown, DraftStorageUnavailable>) {
 	return Effect.runCallback(Effect.catchTag(queue.withPermit(effect), "DraftStorageUnavailable", () => Effect.void));
 }
 
-export function draftSession(id: string, { now, queue, storage }: DraftPersistence): DraftSession {
+function removeAll({ files, queue, storage }: DraftPersistence, start: string) {
+	runInTurn(
+		queue,
+		Effect.flatMap(draftOperation(storage), (texts) => removeWhere(texts, start, always)),
+	);
+	runInTurn(queue, removeWhere(files, start, always));
+}
+
+export function draftSession(id: string, persistence: DraftPersistence): DraftSession {
+	const { files, now, queue, storage } = persistence;
 	const own = `${ROOT}${encodeURIComponent(id)}/`;
 	let active = true;
 	function run(effect: Effect.Effect<unknown, DraftStorageUnavailable>) {
 		return runInTurn(queue, effect);
 	}
+	const sweepTexts = Effect.gen(function* () {
+		const texts = yield* draftOperation(storage);
+		yield* removeWhere(texts, ROOT, (key) =>
+			key.startsWith(own)
+				? Effect.map(
+						draftOperation(() => texts.getItem(key)),
+						(raw) => raw !== null && !isRecentDraft(raw, now()),
+					)
+				: always(),
+		);
+	});
+	const sweepFiles = Effect.gen(function* () {
+		const texts = yield* Effect.flatMap(draftOperation(storage), (opened) => draftOperation(() => opened.keys(own)));
+		yield* removeWhere(files, ROOT, (key) => Effect.succeed(!(key.startsWith(own) && fileStays(key, texts, now()))));
+	});
 	return {
 		get active() {
 			return active;
 		},
 		drop: () => {
 			active = false;
-			run(removeWhere(storage, own, () => true));
+			removeAll(persistence, own);
 		},
+		files,
 		id,
 		keyOf: (key) => `${own}${key}`,
 		now,
 		run,
 		storage,
 		sweep: () => {
-			run(removeWhere(storage, ROOT, (key, raw) => !(key.startsWith(own) && isRecentDraft(raw, now()))));
+			run(sweepTexts);
+			run(sweepFiles);
 		},
 	};
 }
 
-export function clearDrafts({ queue, storage }: DraftPersistence): void {
-	runInTurn(
-		queue,
-		removeWhere(storage, ROOT, () => true),
-	);
+export function clearDrafts(persistence: DraftPersistence): void {
+	removeAll(persistence, ROOT);
 }

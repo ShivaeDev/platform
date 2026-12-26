@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { expectTypeOf } from "vitest";
 import { useCreate } from "#client/create.ts";
 import { useEditor } from "#client/editor.ts";
-import { type SubmissionConfig, submission } from "#submission.ts";
+import { type SubmissionConfig, submission } from "#client/submission.ts";
 
 class Decode extends Context.Service<Decode, { readonly prefix: string }>()("@shivaedev/react/test/Decode") {}
 const Draft = Schema.Struct({
