@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.0 - 2026-12-26
+
+### Added
+
+- Keep an app's files in memory with `memoryFiles()` in place of a bucket.
+
 ## 0.59.5 - 2026-12-26
 
 ### Changed
