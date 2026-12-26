@@ -1,6 +1,6 @@
 import { Deferred, Effect, Queue } from "effect";
 import { browserDraftStorage } from "#adapters/browserDraftStorage.ts";
-import { type DraftStorage, DraftStorageProvider } from "#persistence.ts";
+import { type DraftFiles, type DraftStorage, DraftStorageProvider } from "#persistence.ts";
 
 function openWindow() {
 	return Effect.runSync(DraftStorageProvider.pipe(Effect.provide(browserDraftStorage)));
@@ -9,6 +9,9 @@ function openWindow() {
 function drafts() {
 	return Object.keys(globalThis.localStorage).map((key) => ({ key, raw: globalThis.localStorage.getItem(key) ?? "" }));
 }
+
+// Files wait beside a form that the photos package draws, and its stories tell of them.
+export const noFiles: DraftFiles = { getItem: () => undefined, keys: () => [], removeItem: () => undefined, setItem: () => undefined };
 
 export function browser() {
 	globalThis.localStorage.clear();

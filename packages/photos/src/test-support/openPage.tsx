@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { Effect, type Layer, type Stream } from "effect";
+import { Effect, type Layer, Stream } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { RpcClient } from "effect/rpc";
@@ -14,15 +14,16 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { diaryModule } from "#test/diaryModule.tsx";
 
 export interface Browser {
+	readonly files: Stream.Stream<number>;
 	readonly protocol: Layer.Layer<RpcClient.Protocol>;
 	readonly session: RegisteredSession;
 	readonly tell: (line: string) => void;
 	readonly transport: Stream.Stream<boolean>;
 }
 
-export const openPage = Effect.fnUntraced(function* ({ protocol, session, tell, transport }: Browser) {
+export const openPage = Effect.fnUntraced(function* ({ files, protocol, session, tell, transport }: Browser) {
 	const tracked = yield* connectionActivity(clientApp([diaryModule], { protocol, url: "http://localhost/rpc" }));
-	yield* render(
+	const view = yield* render(
 		<SessionApp
 			app={tracked.app}
 			auth={{ signOut: Atom.fn<void>()(() => Effect.void) }}
@@ -33,9 +34,17 @@ export const openPage = Effect.fnUntraced(function* ({ protocol, session, tell, 
 			shell={({ children }) => children}
 		/>,
 	);
-	const driver = screenDriver({ act: reactAct, activity: tracked.activity, root: () => document.body, sync: tracked.sync, tell, transport });
+	const driver = screenDriver({
+		act: reactAct,
+		activity: tracked.activity,
+		pending: Stream.map(files, (open) => open > 0),
+		root: () => document.body,
+		sync: tracked.sync,
+		tell,
+		transport,
+	});
 	yield* driver.settle();
-	return driver;
+	return { ...driver, closes: view.unmount };
 });
 
 export type Page = Effect.Success<ReturnType<typeof openPage>>;

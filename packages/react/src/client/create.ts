@@ -11,10 +11,12 @@ import type { FailureChoices, FormFailuresOption } from "#client/failures.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, NoFixed, Unfixed } from "#client/operationForm.ts";
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";
+import { submission } from "#client/submission.ts";
+import { type Attachments, useKeptAttachments } from "#client/useKeptAttachments.ts";
 import { useSubmissionCallbacks } from "#client/useSubmissionCallbacks.ts";
 import type { NoticeFeedback } from "#noticeTypes.ts";
-import { submission } from "#submission.ts";
 export interface CreateOptions<TFields extends Fields, TCreated, R> {
+	readonly attachments?: Attachments;
 	readonly initialValues: Encoded<TFields>;
 	// Her unsaved text stays when she leaves the form, and is there again when she comes back.
 	readonly keepText?: boolean;
@@ -58,10 +60,12 @@ const useLooseCreate: LooseCreate = (operation, options) => {
 	const [fields] = useState(() => formFields(operation.payload, options.fields, fixed));
 	const session = useContext(DraftSessionContext);
 	const callbacks = useSubmissionCallbacks(fields, operationInput(operation, options), options, runtime, options.notices);
+	const [persistedDraft] = useState(() => ({ key: draftKey(operation, fields.fields, fixed), session }));
+	const attachmentsOf = useKeptAttachments(options.attachments, persistedDraft);
 	const [entry, hold] = useState(() => {
-		const persistedDraft = { key: draftKey(operation, fields.fields, fixed), session };
+		const attachments = attachmentsOf(persistedDraft);
 		function start() {
-			return submission({ ...callbacks, fields, initialValues, persistedDraft, runtime });
+			return submission({ ...callbacks, attachments, fields, initialValues, persistedDraft, runtime });
 		}
 		return { created: Option.none<unknown>(), current: start(), empty: initialValues, start };
 	});

@@ -24,7 +24,7 @@ export function WriteEntry() {
 			payload: Written,
 			run: ({ text }: typeof Written.Type) => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, text })),
 		},
-		{ initialValues: { text: "" }, onSuccess: photos.clear },
+		{ attachments: { photos }, initialValues: { text: "" }, keepText: true },
 	);
 	const today = useField(entry.form, "text");
 	return (
@@ -49,7 +49,9 @@ export function WriteEntry() {
 
 `PhotoInput` is a plain `label`. Give it the `className` of your buttons, in an app from `create-app` `buttonVariants({ variant: "outline" })`, so everybody sees that it can be pressed.
 
-`photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived. After a reload the text is still there, and the photos have to be chosen again.
+`photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived.
+
+`attachments: { photos }` puts the photos under the rules of the form's text. A save removes the ones it sent. After a reload or after closing the app, the photos that are not sent yet are there again beside the text, and with `keepText: true` also after somebody left the form. They wait on the device for as long as [the text does](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload), and nobody else who signs in there sees them. `useEditor` takes `attachments` too.
 
 ## Set it up
 
@@ -150,7 +152,7 @@ export const Write = command("write", {
 
 | A photo                           | Who sees it                          | How long it stays                                   |
 | --------------------------------- | ------------------------------------ | --------------------------------------------------- |
-| is chosen, and nothing saved yet  | Nobody else                          | A day                                               |
+| is sent, and no entry has it yet  | Nobody else                          | A day                                               |
 | belongs to an entry               | Its owner, and whom your rule allows | As long as a row of yours points at it              |
 | belonged to an entry that is gone | Its owner                            | At most an hour                                     |
 | of an account that is deleted     | Nobody                               | It goes with the account, also from others' entries |
@@ -169,7 +171,7 @@ const photos = yield* readSql(PhotoRef)`select id, width, height from photos joi
 <Photo alt="The lake in the evening" className="w-full rounded-xl" photo={photo} />;
 ```
 
-`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. Places that show the same photo at the same time share one load. Once none shows it, it is forgotten and asked for anew, and it is never stored on the device. When it cannot be loaded, a button in its place tries again.
+`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. Places that show the same photo at the same time share one load. Once none shows it, it is forgotten and asked for anew, and a photo from the server is never stored on the device. When it cannot be loaded, a button in its place tries again.
 
 Code on the server that needs the picture itself, for example to show it to an assistant, reads `bytes` from `StoredPhotos` in `@shivaedev/photos/server/StoredPhotos.ts`. It is a JPEG of at most 2,576 pixels on its long side.
 
