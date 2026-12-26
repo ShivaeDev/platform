@@ -1,6 +1,7 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
 import { Effect } from "effect";
 import * as Socket from "effect/socket/Socket";
+import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { hostOptions } from "#test/app-host/story.ts";
 
@@ -10,6 +11,7 @@ export const socketBody = storyKit({
 	verbs: (state, story) => {
 		let connection: { raw: NodeWs.WebSocket; reader: Socket.Reader } | undefined;
 		let closed = false;
+		const heard: string[] = [];
 		function warnings() {
 			return state.logs.logs
 				.filter(({ level }) => level === "Warn")
@@ -21,8 +23,13 @@ export const socketBody = storyKit({
 			}
 			return connection;
 		}
+		const hostReadSoFar = Effect.callback<void>((resume) => {
+			connected().raw.once("pong", () => resume(Effect.void));
+			connected().raw.ping();
+		});
 		return {
 			...hostOptions().verbs(state, story),
+			heard: () => Effect.map(hostReadSoFar, () => [...heard]),
 			openSocket: () =>
 				Effect.gen(function* () {
 					story.tell("a client opens a real WebSocket");
@@ -30,6 +37,7 @@ export const socketBody = storyKit({
 						Effect.sync(() => new NodeWs.WebSocket(`${state.url.replace(/^http/u, "ws")}/rpc`)),
 						(websocket) => Effect.sync(() => websocket.terminate()),
 					);
+					raw.on("message", (data) => heard.push(String(data).includes("Pong") ? "still here" : "an answer"));
 					const socket = yield* Socket.fromWebSocket(Effect.succeed(raw));
 					connection = { raw, reader: yield* socket.reader };
 				}),
@@ -38,10 +46,24 @@ export const socketBody = storyKit({
 				(closed ? state.logs.untilLogged(({ level }) => level === "Warn", { name: "the host warns" }) : Effect.void).pipe(
 					Effect.andThen(Effect.sync(warnings)),
 				),
+			secondsPass: (seconds: number) =>
+				Effect.gen(function* () {
+					story.tell(`${seconds} quiet seconds pass`);
+					yield* hostReadSoFar;
+					yield* TestClock.adjust(`${seconds} seconds`);
+				}),
 			sendSocketMessage: (body: string) =>
 				Effect.sync(() => {
 					story.tell(`the client sends an RPC message of ${Buffer.byteLength(body)} bytes`);
 					connected().raw.send(body);
+				}),
+			// Compressed, the repeated words of a story would be a few bytes.
+			sendSocketPart: (part: string, { last }: { readonly last: boolean }) =>
+				Effect.gen(function* () {
+					story.tell(`${last ? "the last" : "another"} ${part.length} bytes of a message arrive within two seconds`);
+					connected().raw.send(part, { compress: false, fin: last });
+					yield* hostReadSoFar;
+					yield* TestClock.adjust("2 seconds");
 				}),
 			socketAnswer: () =>
 				connected().reader.pull.pipe(

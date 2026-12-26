@@ -249,7 +249,7 @@ Return `eventPreview` among the `routes`. People still get the app at this addre
 
 ## Limit what people send
 
-A call may be 1 MiB large. Give `webHost` a `maxBodySize` in bytes to allow more or less. The same limit holds for a body that `fetchRoute` or `readBoundedBody` reads. A call that is too large never reaches your code.
+A call may be 1 MiB large. Give `webHost` a `maxBodySize` in bytes to allow more or less. The same limit holds for a body that `fetchRoute` or `readBoundedBody` reads. A call that is too large never reaches your code. A large call may take its time on a slow phone connection: while it arrives, the host tells the page every two seconds that it is still there, so the page keeps the connection open.
 
 **On an open page, one message that is too large closes the connection.** Everything that page is waiting for fails with it, so send large files to a route of your own.
 

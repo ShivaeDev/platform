@@ -4,7 +4,8 @@ import { echoRpc, largestAcceptedMessage, message, oversizedBatch } from "#test/
 import { socketBody } from "#test/app-host/socketBody.ts";
 import { configuration } from "#test/app-host/story.ts";
 
-const DEFAULT_LIMIT = 1024 * 1024;
+const MEBIBYTE = 1024 * 1024;
+const DEFAULT_LIMIT = MEBIBYTE;
 
 socketBody.it(
 	"under the 1 MiB default, an RPC call that fills the limit is answered and a larger batch is refused before any handler runs",
@@ -20,6 +21,17 @@ socketBody.it(
 			["handled calls", () => handledCalls(), [accepted.text]],
 			["response", () => responseKind(), "client error"],
 		]);
+	},
+);
+
+socketBody.it(
+	"an app that allows 20 MiB answers a message of 17 MiB",
+	[echoRpc, configuration({ maxBodySize: 20 * MEBIBYTE })],
+	function* ({ openSocket, sendSocketMessage, socketAnswer }) {
+		yield* openSocket();
+		yield* sendSocketMessage(message("x".repeat(17 * MEBIBYTE)));
+
+		expect(yield* socketAnswer()).toMatchObject({ connection: "open" });
 	},
 );
 
