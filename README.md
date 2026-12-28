@@ -49,7 +49,7 @@ PLATFORM_SQL_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/pl
 
 ### Cloud sessions
 
-In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs Node and PostgreSQL in the versions that this repository names, starts PostgreSQL and runs `./script/update`. There is no Docker, so the specs that need it skip.
+In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs Node and PostgreSQL in the versions that this repository names, starts PostgreSQL, runs `./script/update` and lets Playwright open the Chromium of the image. There is no Docker, so the specs that need it skip. One `quality` spec, "the commit check puts every working copy back when the staged content cannot be checked out", fails there because Claude Code's own `git` runs no filter programs; CI runs it.
 
 ### CI
 
