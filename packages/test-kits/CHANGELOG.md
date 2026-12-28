@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.60.1 - 2026-12-28
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.5 to 0.53.6.
+- Update `@shivaedev/email` from 0.19.4 to 0.19.5.
+- Update `@shivaedev/identity` from 0.76.2 to 0.77.0.
+- Update `@shivaedev/mcp` from 0.24.3 to 0.25.0.
+- Update `@shivaedev/native` from 0.20.4 to 0.20.5.
+- Update `@shivaedev/photos` from 0.3.1 to 0.3.2.
+- Update `@shivaedev/server` from 0.80.4 to 0.80.5.
+- Update `@shivaedev/webhooks` from 0.18.3 to 0.18.4.
+
 ## 0.60.0 - 2026-12-26
 
 ### Added

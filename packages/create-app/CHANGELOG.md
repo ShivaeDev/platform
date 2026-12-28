@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.65.5 - 2026-12-28
+
+### Changed
+
+- Generated apps use the latest released starter dependencies.
+
 ## 0.65.4 - 2026-12-26
 
 ### Changed

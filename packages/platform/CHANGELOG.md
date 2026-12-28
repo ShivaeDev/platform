@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.105.0 - 2026-12-28
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.53.5 to 0.53.6.
+- Update `@shivaedev/email` from 0.19.4 to 0.19.5.
+- Update `@shivaedev/feedback` from 0.3.7 to 0.3.8.
+- Update `@shivaedev/github` from 0.33.1 to 0.33.2.
+- Update `@shivaedev/identity` from 0.76.2 to 0.77.0.
+- Update `@shivaedev/mcp` from 0.24.3 to 0.25.0.
+- Update `@shivaedev/native` from 0.20.4 to 0.20.5.
+- Update `@shivaedev/photos` from 0.3.1 to 0.3.2.
+- Update `@shivaedev/push` from 0.5.3 to 0.5.4.
+- Update `@shivaedev/react` from 0.103.1 to 0.103.2.
+- Update `@shivaedev/server` from 0.80.4 to 0.80.5.
+- Update `@shivaedev/webhooks` from 0.18.3 to 0.18.4.
+
+### Breaking
+
+- `@shivaedev/mcp`: Rename `CopiedAddress` to `CopiedText`; import `@shivaedev/mcp/client/CopiedText.ts` and pass `text` instead of `address`.
+
 ## 0.104.0 - 2026-12-26
 
 ### Added
