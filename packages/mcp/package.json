@@ -69,10 +69,12 @@
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/command": "workspace:*",
+		"@shivaedev/form": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
+		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
@@ -91,6 +93,7 @@
 	"peerDependencies": {
 		"@better-auth/oauth-provider": "catalog:",
 		"@effect/atom-react": "catalog:",
+		"@shivaedev/form": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
@@ -102,6 +105,9 @@
 			"optional": true
 		},
 		"@effect/atom-react": {
+			"optional": true
+		},
+		"@shivaedev/form": {
 			"optional": true
 		},
 		"@shivaedev/react": {

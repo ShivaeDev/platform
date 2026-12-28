@@ -6,7 +6,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { givePassword } from "#test/accountChanges.ts";
 import { assistantOf } from "#test/assistantOf.ts";
 import { startHost } from "#test/McpHost.ts";
-import { connect, listTools } from "#test/mcpClient.ts";
+import { connect, listTools, whoami } from "#test/mcpClient.ts";
 import { openMcpPage } from "#test/openMcpPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { allowUnasked, type ClientKind, pageFor, registerUnasked, startSignIn } from "#test/signInClient.ts";
@@ -46,6 +46,11 @@ const opensPage = Effect.fnUntraced(function* (
 	return page.text();
 });
 
+// A program runs outside the browser, so it does not send its calls through the page.
+function closesBrowser({ browser }: Effect.Success<ReturnType<typeof start>>["state"]) {
+	return Effect.flatMap(Effect.fromNullishOr(browser), (open) => Scope.close(open, Exit.void));
+}
+
 export const consentStory = storyKit({
 	around: <A, E, R>(effect: Effect.Effect<A, E, R>) => withIsolatedDatabase(withControlledDate(effect)),
 	clock: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
@@ -67,6 +72,10 @@ export const consentStory = storyKit({
 			state.address = yield* pageFor(host, authorization, person);
 			state.finish = finish;
 		}),
+		asksWithToken: Effect.fnUntraced(function* (token: string) {
+			yield* closesBrowser(state);
+			return yield* whoami(`${host.baseUrl}/mcp`, { authorization: `Bearer ${token}` });
+		}),
 		connectsAnAssistant: () => {
 			story.tell("Ada connects the assistant of the test kit");
 			return assistantOf(host, "Ada");
@@ -77,6 +86,15 @@ export const consentStory = storyKit({
 			return yield* signInOnPage(host, authorization, PASSWORD, stays);
 		}),
 		hasPassword: () => givePassword(host, "Ada", PASSWORD),
+		makesToken: Effect.fnUntraced(function* (name: string) {
+			story.tell(`Ada opens her tokens and makes one for ${name}`);
+			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
+			const page = yield* Effect.fromNullishOr(state.page);
+			yield* page.enter({ label: "Name of the program" }, name);
+			yield* page.click({ name: "Create token", role: "button" });
+			yield* page.settle();
+			return page.text();
+		}),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);
@@ -97,10 +115,13 @@ export const consentStory = storyKit({
 			return page.text();
 		}),
 		registersToSkipTheQuestion: () => registerUnasked(host),
+		reopensTokens: () => {
+			story.tell("Ada opens her tokens again");
+			return opensPage({ host, state }, "Ada", "/tokens", story.tell);
+		},
 		toolsOfProgram: Effect.fnUntraced(function* () {
 			const answeredAt = window.location.href;
-			// The program runs outside the browser, so it does not send its calls through the page.
-			yield* Scope.close(yield* Effect.fromNullishOr(state.browser), Exit.void);
+			yield* closesBrowser(state);
 			const refusal = new URL(answeredAt).searchParams.get("error");
 			if (state.finish === undefined || refusal !== null) {
 				return refusal;

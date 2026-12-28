@@ -1,10 +1,12 @@
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createMemoryHistory, createRoute } from "@tanstack/react-router";
 import { createAuthClient } from "better-auth/client";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
+import { PersonalTokens } from "@shivaedev/identity/generated/PersonalTokens.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
+import { clientModule } from "@shivaedev/react/client/module.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -14,10 +16,17 @@ import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { connectedAppsPage } from "#client/connectedAppsPage.ts";
 import { consentPage } from "#client/consentPage.ts";
+import { PersonalTokensPanel } from "#client/PersonalTokensPanel.tsx";
 import type { McpHost } from "#test/McpHost.ts";
 import type { Member } from "#test/team.ts";
 
-// The browser of a signed-in person, in an app that has nothing but the two pages of this package.
+const tokensPage = clientModule({ PersonalTokens }, () => ({
+	routes: (root) => [
+		createRoute({ component: PersonalTokensPanel, getParentRoute: () => root, path: "/tokens", staticData: { signedIn: true, title: "Tokens" } }),
+	],
+}));
+
+// The browser of a signed-in person, in an app that has nothing but the pages of this package.
 export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
 	const visitor = yield* httpVisitor(host.baseUrl, { headers: { cookie: host.team[person].cookie } });
 	const send = Effect.runPromiseWith(yield* Effect.context());
@@ -25,7 +34,7 @@ export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: M
 	const client = createAuthClient({ "baseURL": host.baseUrl });
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 	const tracked = yield* connectionActivity(
-		clientApp([consentPage({ app: "Notes", can: ["read your notes", "add and remove notes"] }), connectedAppsPage({ app: "Notes" })], {
+		clientApp([consentPage({ app: "Notes", can: ["read your notes", "add and remove notes"] }), connectedAppsPage({ app: "Notes" }), tokensPage], {
 			protocol: visitor.protocol,
 			url: "http://localhost/rpc",
 		}),
