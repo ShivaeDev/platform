@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 - 2026-12-28
+
+### Added
+
+- Take a personal token as the bearer at `/mcp`, beside OAuth, in an app that registers `personalTokens`.
+- Show `PersonalTokensPanel`, where a person makes, copies and removes their tokens.
+
+### Breaking
+
+- Rename `CopiedAddress` to `CopiedText`; import `@shivaedev/mcp/client/CopiedText.ts` and pass `text` instead of `address`.
+
 ## 0.24.3 - 2026-12-26
 
 ### Changed

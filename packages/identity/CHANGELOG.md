@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.0 - 2026-12-28
+
+### Added
+
+- Let people make personal tokens for programs that cannot sign in, with the registration `personalTokens({ prefix })`.
+
 ## 0.76.2 - 2026-12-26
 
 ### Changed

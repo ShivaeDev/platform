@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.117.3 - 2026-12-28
+
+### Fixed
+
+- Let `manifests/application` read a `pnpm-lock.yaml` with a key longer than 1024 characters, as a package with many peers gets.
+
 ## 0.117.2 - 2026-12-26
 
 ### Changed
