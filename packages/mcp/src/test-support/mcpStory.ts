@@ -11,6 +11,7 @@ import { alteredToken, BAD_TOKENS, grantOf, signedWith, strangersToken } from "#
 import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import { type Address, type Outage, startHost } from "#test/McpHost.ts";
 import { callTool, connect, listTools, whoami } from "#test/mcpClient.ts";
+import { personalTokenVerbs } from "#test/personalTokenVerbs.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { refreshClient } from "#test/refreshClient.ts";
 import { type ClientKind, type SignedInClient, signInClient } from "#test/signInClient.ts";
@@ -109,6 +110,7 @@ function appStory(address: Address) {
 		runIf: testDatabase,
 		stages: ["outages", "clients"],
 		verbs: (engine, story) => ({
+			...personalTokenVerbs(engine, story.tell),
 			account: (person: Member, change: AccountChange) => {
 				story.tell(`${change}: ${person}`);
 				return changeAccount(engine, person, change);

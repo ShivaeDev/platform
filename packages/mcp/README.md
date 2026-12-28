@@ -100,6 +100,8 @@ Every client that speaks MCP over HTTP can connect, from version `2025-03-26` on
 
 A ready page gives people this address to copy, and [lets them see their clients and disconnect one](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md).
 
+A script or a scheduled job cannot sign in. [A personal token](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/personal-tokens.md) lets it in instead.
+
 ## Write a tool
 
 A tool takes `parameters`, may use any service of your host that it names in `dependencies`, and says in `failure` what can go wrong:
@@ -154,11 +156,11 @@ A tool name may appear only once in an endpoint. Otherwise the app does not star
 
 ## When a client cannot connect
 
-| Status | What it means                                                                                                                                                                                                                            |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`  | The person has to sign in: the token is missing, wrong or expired, they were banned, or the client was disconnected. When one part of the token is wrong, the log names it, as in `MCP access token has a missing or invalid aud claim`. |
-| `403`  | A web page called the endpoint. Only programs may.                                                                                                                                                                                       |
-| `503`  | Your database could not say who this is. The client can try again without a new sign-in. The log has the cause.                                                                                                                          |
+| Status | What it means                                                                                                                                                                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | The person has to sign in: the token is missing, wrong or expired, they were banned, or the client was disconnected or its token removed. When one part of the token is wrong, the log names it, as in `MCP access token has a missing or invalid aud claim`. |
+| `403`  | A web page called the endpoint. Only programs may.                                                                                                                                                                                                            |
+| `503`  | Your database could not say who this is. The client can try again without a new sign-in. The log has the cause.                                                                                                                                               |
 
 `iss` or `aud` in the log nearly always means that `PUBLIC_URL` is not the address that people use.
 

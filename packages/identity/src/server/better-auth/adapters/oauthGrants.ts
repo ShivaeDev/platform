@@ -1,6 +1,6 @@
 import type { AuthContext } from "better-auth";
-import { Clock, Effect, Layer, Option, Schema } from "effect";
-import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { Effect, Layer, Option, Schema } from "effect";
+import { type AdmittingAuth, admittedUser } from "#server/better-auth/adapters/admittedUser.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { OauthGrants } from "#server/oauthGrants.ts";
 import { providerFailure } from "#server/providerFailure.ts";
@@ -31,11 +31,9 @@ export async function deleteGrants({ adapter }: GrantStorage, userId: string, cl
 	});
 }
 
-export function betterAuthOauthGrants(options: {
-	readonly auth: OauthGrantAuth;
-	readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
-}) {
-	const { auth, admitsUser } = options;
+export function betterAuthOauthGrants(options: AdmittingAuth & { readonly auth: OauthGrantAuth }) {
+	const { auth } = options;
+	const userOf = admittedUser(options);
 	return Layer.succeed(OauthGrants, {
 		list: Effect.fn("OauthGrants.list")(function* (userId: string) {
 			const { adapter } = yield* fromStorage(() => auth.$context);
@@ -59,43 +57,25 @@ export function betterAuthOauthGrants(options: {
 			return consents.map(({ clientId, createdAt, scopes }) => ({ clientId, connectedAt: createdAt, name: names.get(clientId) ?? null, scopes }));
 		}),
 		resolveGrant: Effect.fn("OauthGrants.resolveGrant")(function* (grantId: string, userId: string, clientId: string) {
-			const now = yield* Clock.currentTimeMillis;
-			const subject = yield* fromStorage(async () => {
-				const { adapter, internalAdapter } = await auth.$context;
-				const user = await internalAdapter.findUserById(userId);
-				if (user === null) {
-					return null;
-				}
-				const banExpires: unknown = Reflect.get(user, "banExpires");
-				if (Reflect.get(user, "banned") === true && !(banExpires instanceof Date && banExpires.getTime() < now)) {
-					return null;
-				}
-				const consent = await adapter.findOne({
+			const user = yield* userOf(userId);
+			if (Option.isNone(user)) {
+				return Option.none();
+			}
+			const consent = yield* fromStorage(async () =>
+				(await auth.$context).adapter.findOne({
 					model: "oauthConsent",
 					where: [
 						{ field: "id", value: grantId },
 						{ field: "userId", value: userId },
 						{ field: "clientId", value: clientId },
 					],
-				});
-				return consent === null ? null : { consent, user };
-			});
-			if (subject === null || !(yield* admitsUser(subject.user.id))) {
+				}),
+			);
+			if (consent === null) {
 				return Option.none();
 			}
-			const role: unknown = Reflect.get(subject.user, "role");
-			const grant = yield* Schema.decodeUnknownEffect(Granted)(subject.consent).pipe(Effect.catch(providerFailure));
-			return Option.some({
-				scopes: grant.scopes,
-				user: {
-					email: subject.user.email,
-					emailVerified: subject.user.emailVerified,
-					id: subject.user.id,
-					name: subject.user.name,
-					providerAccounts: fromStorage(async () => (await auth.$context).internalAdapter.findAccounts(subject.user.id)),
-					...(typeof role === "string" ? { role } : {}),
-				},
-			});
+			const { scopes } = yield* Schema.decodeUnknownEffect(Granted)(consent).pipe(Effect.catch(providerFailure));
+			return Option.some({ scopes, user: user.value });
 		}),
 		revokeClient: Effect.fn("OauthGrants.revokeClient")(function* (userId: string, clientId: string) {
 			yield* fromStorage(async () => deleteGrants(await auth.$context, userId, clientId));

@@ -59,6 +59,28 @@ consentStory.it(
 	},
 );
 
+consentStory.it(
+	"Ada makes a token for a program that cannot sign in, reads it once, and removes it from her list",
+	[],
+	function* ({ asksWithToken, makesToken, presses, reopensTokens }) {
+		const page = yield* makesToken("Morning briefing");
+		const [token = ""] = page.match(/story_pat_[\w-]{43}/u) ?? [];
+		yield* outcomes([
+			["her page", page, expect.stringContaining("The token for Morning briefing. Copy it now, because it is not shown again.")],
+			["the program", () => asksWithToken(token), "Ada"],
+			["her page later", () => reopensTokens(), expect.stringMatching(/Morning briefing\nCreated Jan 1, 2026 · Last used Jan 1, 2026\nRemove$/u)],
+			["the token there", () => reopensTokens(), expect.not.stringContaining("story_pat_")],
+		]);
+
+		yield* presses("Remove Morning briefing");
+
+		yield* outcomes([
+			["her page", () => reopensTokens(), expect.not.stringContaining("Morning briefing")],
+			["the program", () => asksWithToken(token), expect.stringContaining("unauthorized")],
+		]);
+	},
+);
+
 consentStory.it("Ada answers not now, and the program gets no token", [], function* ({ asks, opens, presses, toolsOfProgram }) {
 	yield* asks({ name: null });
 	yield* outcomes([

@@ -8,6 +8,7 @@ import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { personalTokens } from "@shivaedev/identity/server/personalTokens.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
@@ -85,24 +86,25 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 		Effect.provide(environment),
 	);
 	const desk = yield* openDesk;
+	const modules = yield* appModules([{ module: ConnectedClients }, personalTokens({ prefix: "story_pat_" })], {
+		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },
+	});
+	const services = yield* Layer.build(modules.services);
 	const mcp = yield* betterAuthMcp({
 		audiences: audiences(desk),
 		instructions: "Call whoami before any other tool.",
 		mounted,
 		name: "Story app",
 		version: "1",
-	}).pipe(Effect.provide(environment));
+	}).pipe(Effect.provide(environment), Effect.provideContext(services));
 	const recorder = yield* logRecorder;
-	const modules = yield* appModules([{ module: ConnectedClients }], {
-		wording: { message: "Story app hit a snag.", unavailable: "Story app is busy. Try again soon." },
-	});
 	const serve = Effect.fnUntraced(function* (onPort: number) {
 		const host = appHost({
 			config: { port: onPort },
 			group: BrowserApi.merge(modules.group),
 			handlers: Layer.mergeAll(browserHandlers, modules.handlers),
 			routes: Layer.mergeAll(mounted.routes, mcp.routes),
-			services: Layer.merge(modules.services, mcp.grants),
+			services: Layer.merge(Layer.succeedContext(services), mcp.grants),
 			sessions: Layer.succeed(SessionPolicy, mounted.sessions),
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(Layer.succeed(References.MinimumLogLevel, "All")));
 		const { address: listening } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(yield* Layer.build(host)));

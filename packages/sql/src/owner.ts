@@ -7,7 +7,7 @@ const OWNER = "@shivaedev/sql/owner";
 const DEVICE = "@shivaedev/sql/ownerDevice";
 
 export interface OwnerOptions {
-	// The row stands for one of the person's devices, such as a phone that gets notifications. Identity deletes it when they get a new password.
+	// The row lets one of the person's devices or programs in, such as a phone that gets notifications. Identity deletes it when they get a new password.
 	readonly device?: boolean;
 }
 

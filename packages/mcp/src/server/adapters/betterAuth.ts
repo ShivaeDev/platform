@@ -4,6 +4,7 @@ import type { RoleSet } from "@shivaedev/access/roleSet.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+import { admittedUser } from "@shivaedev/identity/server/better-auth/adapters/admittedUser.ts";
 import { betterAuthOauthGrants, type OauthGrantAuth } from "@shivaedev/identity/server/better-auth/adapters/oauthGrants.ts";
 import {
 	betterAuthOauthProvider,
@@ -12,6 +13,8 @@ import {
 } from "@shivaedev/identity/server/better-auth/adapters/oauthProvider.ts";
 import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
+import { PersonalTokenRows } from "@shivaedev/identity/server/personal-tokens/Rows.ts";
+import { providerFailure } from "@shivaedev/identity/server/providerFailure.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
 import { type AnyAudience, type McpOptions, mcpRoutes } from "#server/routes.ts";
@@ -52,6 +55,8 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 	const grants = betterAuthOauthGrants(mounted);
 	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
+	const userOf = admittedUser(mounted);
+	const personalTokens = yield* Effect.serviceOption(PersonalTokenRows);
 	const { origin, roles } = mounted.sessions;
 	const { origin: address } = yield* publicOrigin;
 	const resource = `${address}${MCP_PATH}`;
@@ -62,6 +67,10 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 		const token = /^Bearer (?<token>.+)$/iu.exec(authorization ?? "")?.groups?.token;
 		if (token === undefined) {
 			return Option.none();
+		}
+		if (Option.isSome(personalTokens) && personalTokens.value.recognizes(token)) {
+			const owner = yield* personalTokens.value.use(token).pipe(Effect.catch(providerFailure));
+			return Option.isNone(owner) ? Option.none() : Option.map(yield* userOf(owner.value), (user) => ({ user }));
 		}
 		const claims = yield* verify(token);
 		if (Option.isNone(claims)) {

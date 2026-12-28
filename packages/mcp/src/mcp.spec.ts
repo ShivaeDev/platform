@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { connected, developmentStory, mcpStory, signedIn } from "#test/mcpStory.ts";
 import { startStory } from "#test/startStory.ts";
@@ -181,17 +182,62 @@ mcpStory.it(
 	},
 );
 
+mcpStory.it(
+	"a program with Alice's personal token acts as her at the MCP endpoint alone, Bob cannot end it, and it is out once she revokes it",
+	[],
+	function* ({ asksAppWithToken, asksWithInventedToken, asksWithToken, makesToken, passes, revokesTokens, tokens }) {
+		const token = { created: "2026-01-01T00:00:00.000Z", name: "Morning briefing" };
+		yield* outcomes([
+			["the token", () => makesToken("Alice"), expect.stringMatching(/^story_pat_[\w-]{43}$/u)],
+			["her list", () => tokens("Alice"), [{ ...token, used: "never" }]],
+		]);
+		yield* passes("2 days");
+		yield* revokesTokens("Bob", "Alice");
+		yield* outcomes([
+			["the program", () => asksWithToken("Alice"), "Alice"],
+			["the program at the app itself", () => asksAppWithToken("Alice"), "unauthorized"],
+			["a program with an invented token", () => asksWithInventedToken(), SIGN_IN],
+			["her list after its use", () => tokens("Alice"), [{ ...token, used: "2026-01-03T00:00:00.000Z" }]],
+			["Bob's list", () => tokens("Bob"), []],
+		]);
+
+		yield* revokesTokens("Alice");
+
+		yield* outcomes([
+			["the program", () => asksWithToken("Alice"), SIGN_IN],
+			["her list", () => tokens("Alice"), []],
+		]);
+	},
+);
+
+mcpStory.it(
+	"Alice's personal token is refused while she is banned, and Gwen, a guest, gets none",
+	[],
+	function* ({ account, asksWithToken, makesToken }) {
+		yield* makesToken("Alice");
+		yield* account("Alice", "Ada bans them for good");
+
+		yield* outcomes([
+			["Alice's program", () => asksWithToken("Alice"), SIGN_IN],
+			["Gwen", () => makesToken("Gwen"), "A token needs an account of your own."],
+		]);
+	},
+);
+
 for (const way of ["resetsPassword", "changesPassword"] as const) {
 	mcpStory.it(
-		`Alice ${way === "resetsPassword" ? "resets" : "changes"} her password: every client she connected is out and cannot renew, and Bob's goes on`,
+		`Alice ${way === "resetsPassword" ? "resets" : "changes"} her password: every client she connected is out and cannot renew, so is her personal token, and Bob's goes on`,
 		[connected("Alice", "Alice", { offline: true }), connected("Alice", "Alice's tablet"), connected("Bob")],
-		function* ({ calls, renews, [way]: setsNewPassword }) {
+		function* ({ asksWithToken, calls, makesToken, renews, [way]: setsNewPassword }) {
+			yield* makesToken("Alice");
+
 			yield* setsNewPassword("Alice");
 
 			yield* outcomes([
 				["Claude asks", () => calls("Alice", "whoami"), SIGN_IN],
 				["Claude renews", () => renews("Alice"), "400 invalid_grant"],
 				["her tablet", () => calls("Alice's tablet", "whoami"), SIGN_IN],
+				["her personal token", () => asksWithToken("Alice"), SIGN_IN],
 				["Bob", () => calls("Bob", "whoami"), "Bob"],
 			]);
 		},
