@@ -51,7 +51,7 @@ function NewToken() {
 				</label>
 				<div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
 					<input
-						aria-describedby={`${id}-error`}
+						aria-describedby={name.error === undefined ? undefined : `${id}-error`}
 						aria-invalid={name.error !== undefined}
 						autoComplete="off"
 						id={id}
@@ -63,12 +63,21 @@ function NewToken() {
 						Create token
 					</button>
 				</div>
-				<p id={`${id}-error`} role="alert" style={{ margin: 0 }}>
-					{name.error}
-				</p>
+				<NameError error={name.error} id={`${id}-error`} />
 			</form>
 			<CreatedToken created={create.created} />
 		</>
+	);
+}
+
+function NameError({ error, id }: { readonly error: string | undefined; readonly id: string }) {
+	if (error === undefined) {
+		return null;
+	}
+	return (
+		<p id={id} role="alert" style={{ margin: 0 }}>
+			{error}
+		</p>
 	);
 }
 
