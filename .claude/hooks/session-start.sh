@@ -60,8 +60,8 @@ fi
 export PATH="$nodeHome/bin:$PATH"
 # Written here, not at the end, so a later failure still leaves the session on the pinned Node.
 exportOnce "export PATH=\"$nodeHome/bin:\$PATH\""
-if ! command -v pnpm >/dev/null; then
-  # Node 25 and newer ship no corepack, so install the pnpm that package.json pins.
+if [ ! -x "$nodeHome/bin/pnpm" ]; then
+  # The image's own pnpm is too old to switch to the version that package.json pins, so install that one beside this Node.
   timeout 300 npm install -g "pnpm@$(sed -n 's/.*"packageManager": "pnpm@\([^+"]*\).*/\1/p' package.json)"
 fi
 
