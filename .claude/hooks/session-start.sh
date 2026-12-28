@@ -3,6 +3,7 @@
 # so the cloud environment stays generic and never needs an update when a version moves:
 #   Node           .node-version
 #   PostgreSQL     the major version of the image and the server URL in packages/local-postgres/src/server/localContainer.ts and localPostgres.ts
+#   Chromium       the image's own build, under the revision that the pinned Playwright looks for
 # Every step skips work that is already done, so a resumed or cached session starts in seconds.
 set -euo pipefail
 
@@ -120,4 +121,16 @@ if [ "$fresh" = true ] || [ ! -f .git/hooks/pre-commit ] || ! sha256sum --check 
   rm -f "$hashes"
   ./script/update
   sha256sum "${inputs[@]}" >"$hashes"
+fi
+
+# --- Chromium: the image brings one, but Playwright only opens the revision that its own version names ---
+browsers="${PLAYWRIGHT_BROWSERS_PATH:-}"
+if [ -d "$browsers" ]; then
+  revision="$(cd packages/browser-check && node -p 'require("playwright").chromium.executablePath()' | sed -n 's#.*/chromium-\([0-9]*\)/.*#\1#p')"
+  for name in chromium chromium_headless_shell; do
+    installed="$(find "$browsers" -maxdepth 1 -type d -name "$name-[0-9]*" | sort -V | tail -1)"
+    if [ -n "$revision" ] && [ -n "$installed" ] && [ ! -e "$browsers/$name-$revision" ]; then
+      ln -sfn "$installed" "$browsers/$name-$revision"
+    fi
+  done
 fi
