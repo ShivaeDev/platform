@@ -61,6 +61,7 @@ export const generatedApplication: readonly SeedFile[] = [
 ];
 
 const EFFECT = "(effect@4.2.0)";
+const LONGEST_PLAIN_KEY = 1024;
 
 function lockfile(importers: string, snapshots: string): string {
 	return `---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    configDependencies: {}\n\npackages: {}\n\nsnapshots: {}\n---\nlockfileVersion: '9.0'\n\nimporters:\n${importers}\npackages: {}\n\nsnapshots:\n${snapshots}`;
@@ -75,21 +76,22 @@ function importer(path: string, dependencies: Readonly<Record<string, string>>):
 
 function snapshot(key: string, dependencies: Readonly<Record<string, string>>): string {
 	const entries = Object.entries(dependencies).map(([name, version]) => `      '${name}': ${version}\n`);
-	return entries.length === 0 ? `  '${key}': {}\n\n` : `  '${key}':\n    dependencies:\n${entries.join("")}\n`;
+	const opening = key.length > LONGEST_PLAIN_KEY ? `  ? '${key}'\n  : ` : `  '${key}':\n    `;
+	return entries.length === 0 ? `${opening}{}\n\n` : `${opening}dependencies:\n${entries.join("")}\n`;
 }
 
-export function staleMcpLockfile(mcp: string, errors: string): SeedFile {
+export function staleMcpLockfile(mcp: string, errors: string, peers = EFFECT): SeedFile {
 	return {
 		content: lockfile(
-			importer(".", { "@shivaedev/mcp": `${mcp}${EFFECT}`, "@shivaedev/platform": `0.46.0${EFFECT}` }),
+			importer(".", { "@shivaedev/mcp": `${mcp}${peers}`, "@shivaedev/platform": `0.46.0${peers}` }),
 			// Once the pin moves to platform's release, its snapshots and platform's coincide, as pnpm writes them once.
 			[
 				...new Map([
-					[`@shivaedev/errors@${errors}${EFFECT}`, {}],
-					[`@shivaedev/errors@0.17.0${EFFECT}`, {}],
-					[`@shivaedev/mcp@${mcp}${EFFECT}`, { "@shivaedev/errors": `${errors}${EFFECT}` }],
-					[`@shivaedev/mcp@0.12.0${EFFECT}`, { "@shivaedev/errors": `0.17.0${EFFECT}` }],
-					[`@shivaedev/platform@0.46.0${EFFECT}`, { "@shivaedev/errors": `0.17.0${EFFECT}`, "@shivaedev/mcp": `0.12.0${EFFECT}` }],
+					[`@shivaedev/errors@${errors}${peers}`, {}],
+					[`@shivaedev/errors@0.17.0${peers}`, {}],
+					[`@shivaedev/mcp@${mcp}${peers}`, { "@shivaedev/errors": `${errors}${peers}` }],
+					[`@shivaedev/mcp@0.12.0${peers}`, { "@shivaedev/errors": `0.17.0${peers}` }],
+					[`@shivaedev/platform@0.46.0${peers}`, { "@shivaedev/errors": `0.17.0${peers}`, "@shivaedev/mcp": `0.12.0${peers}` }],
 				]),
 			]
 				.map(([key, dependencies]) => snapshot(key, dependencies))

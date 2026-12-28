@@ -48,6 +48,11 @@ function duplicates(lockfile: Lockfile, importer: string, scope: string): readon
 		.toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
+// pnpm writes a key longer than 1024 characters, such as a snapshot with many peers, as `? key`, which Effect's Yaml refuses.
+function withPlainKeys(text: string): string {
+	return text.replaceAll(/^(?<indent> *)\? (?<key>.+)\n\k<indent>: /gmu, "$<indent>$<key>:\n$<indent>  ");
+}
+
 // pnpm writes the package manager's own lockfile as a first document and the project's as the last.
 export function duplicateCopies(
 	path: string,
@@ -56,7 +61,7 @@ export function duplicateCopies(
 	scope: string,
 ): Result.Result<readonly DuplicateCopies[], LockfileFailure> {
 	return Result.gen(function* () {
-		const documents = yield* Result.mapError(Yaml.parseAll(text), (error) => failure(path, error.message, error));
+		const documents = yield* Result.mapError(Yaml.parseAll(withPlainKeys(text)), (error) => failure(path, error.message, error));
 		const lockfile = yield* Result.mapError(Schema.decodeUnknownResult(Lockfile, { errors: "all" })(documents.at(-1) ?? null), (error) =>
 			failure(path, `expected pnpm's lockfile layout (${formatIssue(error.issue).issues.map(describeIssue).join("; ")})`, error),
 		);

@@ -1,6 +1,7 @@
 ---
 "@shivaedev/identity": minor
 "@shivaedev/mcp": minor
+"@shivaedev/quality": patch
 ---
 
 ### Added
@@ -12,3 +13,7 @@
 ### Breaking
 
 - `@shivaedev/mcp`: Rename `CopiedAddress` to `CopiedText`; import `@shivaedev/mcp/client/CopiedText.ts` and pass `text` instead of `address`.
+
+### Fixed
+
+- `@shivaedev/quality`: Let `manifests/application` read a `pnpm-lock.yaml` with a key longer than 1024 characters, as a package with many peers gets.

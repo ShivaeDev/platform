@@ -96,6 +96,19 @@ ruleStory.it(
 );
 
 ruleStory.it(
+	"manifests/application finds the second copies in a lockfile whose packages have so many peers that pnpm writes their keys the long way",
+	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, staleMcpLockfile("0.11.1", "0.16.0", "(effect@4.2.0)".repeat(80)))],
+	function* ({ check }) {
+		yield* assertThat(yield* check(manifestsApplication), (actual) =>
+			actual.toEqual([
+				twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
+				twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
+			]),
+		);
+	},
+);
+
+ruleStory.it(
 	"manifests/application follows linked workspace pieces' dependencies but not their development dependencies",
 	[
 		repositoryHas(
