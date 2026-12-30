@@ -51,10 +51,10 @@ const settle = Effect.fnUntraced(function* ({ data, request, response }: Credent
 		return;
 	}
 	const path = new URL(request.url, "http://localhost").pathname;
-	const issued = response.headers.get("set-auth-token");
 	if (path.endsWith("/sign-out") || (path.endsWith("/get-session") && data === null && sent !== null)) {
 		return yield* credential.clear;
 	}
+	const issued = response.headers.get("set-auth-token");
 	if (issued !== null) {
 		yield* credential.write(issued);
 	}

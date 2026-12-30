@@ -99,7 +99,6 @@ export function discordMessages(directory: DiscordDirectory) {
 			path: "/channels/:channel/messages/:message",
 			reply: (request) => {
 				const message = found(request);
-				const fields = messageFields(request.body.toString(), false);
 				if (message === undefined) {
 					return discordError(404, 10_008, "Unknown Message");
 				}
@@ -109,6 +108,7 @@ export function discordMessages(directory: DiscordDirectory) {
 				if (directory.threads.get(message.channel_id)?.archivedAt !== undefined) {
 					return discordError(400, 50_083, "Thread is archived");
 				}
+				const fields = messageFields(request.body.toString(), false);
 				return isReply(fields) ? fields : edit(message, fields);
 			},
 		}),

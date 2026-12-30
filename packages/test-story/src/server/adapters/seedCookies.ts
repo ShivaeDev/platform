@@ -15,10 +15,10 @@ export interface DomCookie {
 export const seedCookies = Effect.fnUntraced(function* (cookies: readonly DomCookie[], target: Window | DomWindow = window) {
 	const { BrowserWindow, CookieSameSiteEnum } = yield* Effect.promise(() => import("happy-dom"));
 	const { default: WindowBrowserContext } = yield* Effect.promise(() => import("happy-dom/lib/window/WindowBrowserContext.js"));
-	const sameSites = { Lax: CookieSameSiteEnum.lax, None: CookieSameSiteEnum.none, Strict: CookieSameSiteEnum.strict };
 	if (!(target instanceof BrowserWindow)) {
 		return yield* Effect.die("Cookie preconditions need a happy-dom window.\nhelp: Use test-story's DOM environment before seeding cookies.");
 	}
+	const sameSites = { Lax: CookieSameSiteEnum.lax, None: CookieSameSiteEnum.none, Strict: CookieSameSiteEnum.strict };
 	const context = new WindowBrowserContext(target).getBrowserContext();
 	if (context === null) {
 		return yield* Effect.die("Cannot seed cookies after the document has closed.");

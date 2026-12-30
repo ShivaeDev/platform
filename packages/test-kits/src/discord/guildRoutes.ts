@@ -11,10 +11,10 @@ export function guildRoutes(directory: DiscordDirectory) {
 	function changeRole(request: FakeHttpRequest, change: (member: DiscordMember, role: string) => void) {
 		return withGuild(request, (guild) => {
 			const member = directory.members.get(memberKey(guild.id, request.params.user ?? ""));
-			const role = directory.roles.get(request.params.role ?? "");
 			if (member === undefined) {
 				return discordError(404, 10_007, "Unknown Member");
 			}
+			const role = directory.roles.get(request.params.role ?? "");
 			if (role?.guild !== guild.id) {
 				return discordError(404, 10_011, "Unknown Role");
 			}

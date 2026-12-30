@@ -39,10 +39,10 @@ export const entryPointFindings = Effect.fn("Knip.entryPointFindings")(function*
 		if (name === undefined) {
 			return true;
 		}
-		const directory = owner(finding.file);
 		if (kind !== "dependencies" && kind !== "devDependencies") {
 			return true;
 		}
+		const directory = owner(finding.file);
 		return !graph.edges.some((edge) => {
 			if (unusedFiles.has(edge.from)) {
 				return false;

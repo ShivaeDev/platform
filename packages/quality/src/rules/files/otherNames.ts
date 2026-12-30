@@ -72,11 +72,11 @@ interface Context {
 
 function messageFor(path: string, context: Context): string | undefined {
 	const name = posix.basename(path);
-	const kind = posix.extname(name).slice(1);
-	const stem = name.slice(0, name.length - kind.length - 1);
 	if (context.native.owns(path)) {
 		return context.native.messageFor(path);
 	}
+	const kind = posix.extname(name).slice(1);
+	const stem = name.slice(0, name.length - kind.length - 1);
 	if (kind === "" || PathFilter.excludes(context.toolOwned, path) || CONVENTIONAL.has(stem)) {
 		return undefined;
 	}
