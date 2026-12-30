@@ -29,8 +29,9 @@ export const Notes = definePush({
 			label: "Something is ripe",
 			message: ({ plant }: { readonly plant: string }) => ({
 				body: "It is ripe today.",
+				chip: "Harvest",
 				lifetime: "14 hours",
-				stays: { chip: "Harvest" },
+				stays: true,
 				title: `Pick the ${plant}`,
 			}),
 		},

@@ -46,7 +46,7 @@ push.it(
 		yield* deliver();
 
 		const until = DateTime.addDuration(STORY_START, "14 hours");
-		const plums = { kind: "harvest", label: "Something is ripe", stays: { chip: "Harvest", until }, title: "Pick the plums" };
+		const plums = { chip: "Harvest", kind: "harvest", label: "Something is ripe", staysUntil: until, title: "Pick the plums" };
 		yield* outcomes([
 			["alice's Android before", before, [plums, REMINDER]],
 			["alice's Android", () => showing("alice's Android"), [REMINDER]],

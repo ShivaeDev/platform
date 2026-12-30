@@ -1,14 +1,14 @@
-import { type DateTime, Effect, Layer, Queue, Schema } from "effect";
+import { DateTime, Effect, Layer, Queue, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
 import * as Hex from "effect/encoding/Hex";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
-import { unseal, unsealText } from "#server/seal.ts";
+import { unseal, unsealWithdrawal } from "#server/seal.ts";
 import { ANSWER_PATH, AnswerReply, type PushRegistration, type SealedMessage } from "#wire.ts";
 
-function shownFrom({ a, b, c, e, h, i, k, n, r, t }: SealedMessage): ReceivedPush {
+function shownFrom({ a, b, c, e, h, i, k, n, r, s, t }: SealedMessage): ReceivedPush {
 	return {
 		body: b,
 		id: i,
@@ -17,7 +17,9 @@ function shownFrom({ a, b, c, e, h, i, k, n, r, t }: SealedMessage): ReceivedPus
 		...(c === undefined ? {} : { actions: c }),
 		...(a === undefined ? {} : { answer: a }),
 		...(k === undefined || n === undefined ? {} : { kind: k, label: n }),
-		...(h === undefined ? {} : { stays: { chip: h, ...(e === undefined ? {} : { until: e }) } }),
+		...(s === undefined ? {} : { sentAt: s }),
+		...(e === undefined ? {} : { staysUntil: e }),
+		...(h === undefined ? {} : { chip: h }),
 	};
 }
 
@@ -25,11 +27,13 @@ export interface ReceivedPush {
 	readonly actions?: string;
 	readonly answer?: string;
 	readonly body: string;
+	readonly chip?: string;
 	readonly id?: string;
 	readonly kind?: string;
 	readonly label?: string;
 	readonly route?: string;
-	readonly stays?: { readonly chip: string; readonly until?: DateTime.Utc };
+	readonly sentAt?: DateTime.Utc;
+	readonly staysUntil?: DateTime.Utc;
 	readonly title: string;
 }
 
@@ -80,8 +84,8 @@ export const pushPhones = Effect.fnUntraced(function* () {
 				return "gone" as const;
 			}
 			if (withdraws) {
-				const kind = yield* unsealText(target.registration.key, sealed).pipe(Effect.provideContext(crypto), Effect.orDie);
-				target.showing = target.showing.filter((notification) => notification.kind !== kind);
+				const { k, s } = yield* unsealWithdrawal(target.registration.key, sealed).pipe(Effect.provideContext(crypto), Effect.orDie);
+				target.showing = target.showing.filter(({ kind, sentAt }) => kind !== k || (sentAt !== undefined && DateTime.isGreaterThan(sentAt, s)));
 				return "delivered" as const;
 			}
 			const shown: ReceivedPush = yield* open(target.registration, sealed).pipe(

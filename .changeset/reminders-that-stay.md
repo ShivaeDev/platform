@@ -9,8 +9,8 @@
 
 ### Added
 
-- `@shivaedev/push`: A message with `stays` remains on an Android phone when the person clears their notifications, until its lifetime ends or `Push.withdraw(owner, kind)` takes it back.
-- `@shivaedev/native`: Android shows a message that stays beside the camera, on phones from Android 16 on whose maker allows it. This needs a store release.
+- `@shivaedev/push`: A message with `stays: true` and a `lifetime` remains on an Android phone when the person clears their notifications, until its lifetime ends or `Push.withdraw(owner, kind)` takes it back.
+- `@shivaedev/native`: Android shows the `chip` of a message that stays beside the camera, on phones from Android 16 on whose maker allows it. This needs a store release.
 
 ### Changed
 

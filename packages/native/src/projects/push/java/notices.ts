@@ -41,7 +41,7 @@ final class PushNotices {
     static void show(Context context, PushMessage message) {
         NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
             .setOnlyAlertOnce(true);
-        if (message.chip != null) {
+        if (message.staysUntil > 0) {
             stay(notice, message);
         }
         switch (message.set == null ? "" : message.set) {
@@ -67,10 +67,11 @@ ${buttonCases(actions)}            default:
         manager(context).cancel(tag, 0);
     }
 
-    // Each kind of news has a channel of its own, so the channel says which notifications are of the kind.
-    static void withdraw(Context context, String kind) {
+    // Each kind of news has a channel of its own, so the channel says which notifications are of the kind. Google keeps no order, so what was
+    // sent after the withdrawal stands.
+    static void withdraw(Context context, String kind, long until) {
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
-            if (kind.equals(shown.getNotification().getChannelId())) {
+            if (kind.equals(shown.getNotification().getChannelId()) && shown.getNotification().when <= until) {
                 remove(context, shown.getTag());
             }
         }
@@ -90,7 +91,7 @@ ${buttonCases(actions)}            default:
         String channel = message.kind == null || message.label == null
             ? channel(context, PLACEHOLDERS, ${quoted(channel)})
             : channel(context, message.kind, message.label);
-        return notice(context, channel, title, body, opens(context, message));
+        return notice(context, channel, title, body, opens(context, message)).setWhen(message.sentAt);
     }
 
     private static NotificationCompat.Builder notice(Context context, String channel, String title, String body, PendingIntent opens) {
@@ -103,11 +104,11 @@ ${buttonCases(actions)}            default:
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body));
     }
 
-    // From Android 16 on, a phone may show a promoted notification beside its camera.
     private static void stay(NotificationCompat.Builder notice, PushMessage message) {
-        notice.setAutoCancel(false).setOngoing(true).setRequestPromotedOngoing(true).setShortCriticalText(message.chip);
-        if (message.endsAt > 0) {
-            notice.setTimeoutAfter(Math.max(message.endsAt - System.currentTimeMillis(), 1));
+        notice.setAutoCancel(false).setOngoing(true).setTimeoutAfter(Math.max(message.staysUntil - System.currentTimeMillis(), 1));
+        // From Android 16 on, a phone may show a promoted notification beside its camera.
+        if (message.chip != null) {
+            notice.setRequestPromotedOngoing(true).setShortCriticalText(message.chip);
         }
     }
 
@@ -123,7 +124,7 @@ ${buttonCases(actions)}            default:
     // The tag tells the app which notification to take away once it is open, so one that stays goes without.
     private static PendingIntent opens(Context context, PushMessage message) {
         Intent intent = opens(message.route);
-        return activity(context, message.id, message.chip == null ? intent.putExtra(TAG, message.id) : intent);
+        return activity(context, message.id, message.staysUntil > 0 ? intent : intent.putExtra(TAG, message.id));
     }
 
     private static Intent opens(String route) {

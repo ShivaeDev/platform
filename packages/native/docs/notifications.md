@@ -36,7 +36,7 @@ parts: {
 },
 ```
 
-Android's settings list each kind of news under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
+Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
 
 The phones know the buttons from the declaration, so a new or changed button needs a store release.
 

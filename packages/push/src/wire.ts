@@ -24,9 +24,13 @@ export const SealedMessage = Schema.Struct({
 	k: Schema.optionalKey(Schema.String),
 	n: Schema.optionalKey(Schema.String),
 	r: Schema.optionalKey(PushRoute),
+	s: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	t: Schema.String,
 });
 export type SealedMessage = typeof SealedMessage.Type;
+
+export const SealedWithdrawal = Schema.Struct({ k: Schema.String, s: Schema.DateTimeUtcFromMillis });
+export type SealedWithdrawal = typeof SealedWithdrawal.Type;
 
 export const ANSWER_PATH = "/push/answer";
 

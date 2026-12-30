@@ -8,13 +8,14 @@ final class PushMessage {
     final String answer;
     final String body;
     final String chip;
-    final long endsAt;
     final String id;
     final String json;
     final String kind;
     final String label;
     final String route;
+    final long sentAt;
     final String set;
+    final long staysUntil;
     final String title;
 
     PushMessage(String json) throws JSONException {
@@ -23,12 +24,13 @@ final class PushMessage {
         answer = message.optString("a", null);
         body = message.getString("b");
         chip = message.optString("h", null);
-        endsAt = message.optLong("e", 0);
         id = message.getString("i");
         kind = message.optString("k", null);
         label = message.optString("n", null);
         route = message.optString("r", null);
+        sentAt = message.optLong("s", System.currentTimeMillis());
         set = message.optString("c", null);
+        staysUntil = message.optLong("e", 0);
         title = message.getString("t");
     }
 }

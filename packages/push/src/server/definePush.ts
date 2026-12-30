@@ -59,7 +59,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		const lifetime = message.lifetime ?? (message.actions === undefined ? undefined : ANSWER_LIFETIME);
 		const expiresAt = lifetime === undefined ? undefined : DateTime.addDuration(now, lifetime);
 		function plaintextOf(text: { readonly body: string; readonly title: string }) {
-			return sealedPlaintext(sealedMessageOf({ ...message, ...text }, { answerToken, expiresAt, id, kind, label }));
+			return sealedPlaintext(sealedMessageOf({ ...message, ...text }, { answerToken, expiresAt, id, kind, label, sentAt: now }));
 		}
 		function fits(text: { readonly body: string; readonly title: string }) {
 			return payloadBytes(sealedLength(plaintextOf(text).length), placeholder) <= PAYLOAD_LIMIT;

@@ -71,7 +71,7 @@ push.it(
 );
 
 push.it(
-	"Google gets a withdrawal without a placeholder, so an app from before withdrawals shows nothing for it",
+	"Google gets a withdrawal at normal priority and without a placeholder, so an app from before withdrawals shows nothing for it",
 	[providers],
 	function* ({ deliver, googleRequests, register, withdrawsHarvest }) {
 		yield* register("alice", "alice's tablet", { platform: "android" });
@@ -80,7 +80,7 @@ push.it(
 
 		const requests = yield* googleRequests("alice's tablet");
 		expect(requests.map(({ message }) => message)).toStrictEqual([
-			{ android: { priority: "high", ttl: "43200s" }, data: { w: expect.any(String) }, token: expect.any(String) },
+			{ android: { priority: "normal" }, data: { w: expect.any(String) }, token: expect.any(String) },
 		]);
 	},
 );

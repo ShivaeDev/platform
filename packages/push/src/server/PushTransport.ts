@@ -12,7 +12,7 @@ export interface PushDelivery {
 	readonly expiresAt?: DateTime.Utc | undefined;
 	readonly placeholder: Placeholder;
 	readonly sealed: string;
-	// The sealed text is then the kind whose notifications the phone removes, and only an Android phone gets it.
+	// The sealed text is then a SealedWithdrawal, and only an Android phone gets it.
 	readonly withdraws: boolean;
 }
 

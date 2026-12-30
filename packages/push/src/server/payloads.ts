@@ -11,14 +11,15 @@ export function fcmData(sealed: string, placeholder: Placeholder) {
 	return { pb: placeholder.body, pt: placeholder.title, s: sealed };
 }
 
-// Under its own key and without a placeholder, so an installed app from before withdrawals shows nothing for it.
-export function fcmWithdrawal(sealed: string) {
-	return { w: sealed };
+export function fcmMessage(token: string, sealed: string, placeholder: Placeholder, ttl?: number) {
+	const android = ttl === undefined ? { priority: "high" } : { priority: "high", ttl: `${ttl}s` };
+	return { message: { android, data: fcmData(sealed, placeholder), token } };
 }
 
-export function fcmMessage(token: string, data: Readonly<Record<string, string>>, secondsLeft?: number) {
-	const android = secondsLeft === undefined ? { priority: "high" } : { priority: "high", ttl: `${secondsLeft}s` };
-	return { message: { android, data, token } };
+// Under its own key and without a placeholder, so an installed app from before withdrawals shows nothing for it. Google slows down an app
+// whose messages of high priority show nothing.
+export function fcmWithdrawal(token: string, sealed: string) {
+	return { message: { android: { priority: "normal" }, data: { w: sealed }, token } };
 }
 
 function bytes(value: unknown) {
