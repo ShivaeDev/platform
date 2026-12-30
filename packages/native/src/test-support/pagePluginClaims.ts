@@ -37,3 +37,11 @@ export function tabBarThemeClaim(text: string, controller: string) {
 		themed: named ? views.filter(([pattern]) => pattern.test(method)).map(([, view]) => view) : [],
 	};
 }
+
+export function tabPlacementClaim(text: string, controller: string) {
+	const [body = ""] = attributes(text, new RegExp(`class ${controller}: CAPBridgeViewController \\{(?<value>[\\s\\S]*?)\\n\\}`, "gu"));
+	const asksBar = /override var childForPreferredVerticalBarBehavior: UIViewController\? \{\s*children\.first \{ \$0 is UITabBarController \}/u.test(
+		body,
+	);
+	return asksBar ? "the tab bar's controller" : "the page's controller";
+}

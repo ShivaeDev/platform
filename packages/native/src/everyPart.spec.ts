@@ -139,6 +139,7 @@ everyPart.it(
 				"iPhone",
 				() => ios(),
 				{
+					placesTabs: "the tab bar's controller",
 					saysSafeArea: { of: "the window", on: plugin },
 					themesTabBars: { on: plugin, page: "the phone's theme", themed: ["the bar's controller", "the page's scroll view"] },
 				},

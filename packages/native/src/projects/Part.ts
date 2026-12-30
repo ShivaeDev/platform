@@ -38,7 +38,8 @@ export interface LinkFilter {
 //
 // Code holds Java classes beside the MainActivity by their names, components what the manifest's application element gets, and gradle what runs
 // after the rest of the app's build file. A signed app has to name the needed classes and must not name the removed ones of a plugin. Page
-// plugins are classes of the part's own code that the page calls, which no package brings and the projects therefore register. Edits change
+// plugins are classes of the part's own code that the page calls, which no package brings and the projects therefore register, and page controller
+// is Swift inside the class of the page's view controller. Edits change
 // files that Capacitor's template brings, and an extension is an app inside the app that iOS runs by itself. Extension
 // info goes into the properties of every extension, whichever part brings it.
 //
@@ -74,6 +75,7 @@ export interface ProjectPart {
 		readonly extensionInfo?: PlistDict;
 		readonly files?: Files;
 		readonly info?: PlistDict;
+		readonly pageController?: string;
 		readonly pagePlugins?: readonly string[];
 	};
 	readonly noRelease?: string;
