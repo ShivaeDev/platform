@@ -1,6 +1,5 @@
 import {
 	type CallExpression,
-	type Declaration,
 	type Expression,
 	findAncestor,
 	type Identifier,
@@ -9,13 +8,8 @@ import {
 	isElementAccessExpression,
 	isExpression,
 	isIdentifier,
-	isImportClause,
-	isImportDeclaration,
-	isImportSpecifier,
-	isNamespaceImport,
 	isObjectLiteralExpression,
 	isPropertyAccessExpression,
-	isStringLiteral,
 	isStringLiteralLikeNode,
 	isTaggedTemplateExpression,
 	type Node,
@@ -25,7 +19,7 @@ import type { Checker } from "typescript/sync";
 import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { packageNameOf } from "#imports/packageName.ts";
-import { boundaryReference } from "#rules/effect/boundaryReference.ts";
+import { boundaryReference, importedModule } from "#rules/effect/boundaryReference.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
 
 function rootIdentifier(expression: Expression): Identifier | undefined {
@@ -42,14 +36,6 @@ function calleeOf(node: Node): Identifier | undefined {
 		return rootIdentifier(node.tag);
 	}
 	return isCallExpression(node) ? rootIdentifier(node.expression) : undefined;
-}
-
-function moduleOf(declaration: Declaration): string | undefined {
-	if (!(isImportSpecifier(declaration) || isNamespaceImport(declaration) || isImportClause(declaration))) {
-		return undefined;
-	}
-	const module = findAncestor(declaration, isImportDeclaration)?.moduleSpecifier;
-	return module !== undefined && isStringLiteral(module) ? module.text : undefined;
 }
 
 function bridgeCall(checker: Checker, node: Node): boolean {
@@ -77,7 +63,7 @@ function ownImport(callback: Node, workspace: ReadonlySet<string>): boolean {
 
 function outsideLibrary(checker: Checker, workspace: ReadonlySet<string>) {
 	return (identifier: Identifier): string | undefined => {
-		const specifier = declarationsOf(symbolAt(checker, identifier)).flatMap((declaration) => moduleOf(declaration) ?? [])[0];
+		const specifier = declarationsOf(symbolAt(checker, identifier)).flatMap((declaration) => importedModule(declaration) ?? [])[0];
 		return specifier === undefined || specifier.startsWith("node:") || ownSpecifier(specifier, workspace) ? undefined : specifier;
 	};
 }

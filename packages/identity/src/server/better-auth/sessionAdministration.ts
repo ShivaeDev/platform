@@ -3,13 +3,14 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import { type SessionList, type SessionListInput, SignedInSession } from "#signedInSessions.ts";
 
 export const listSessions = Effect.fn("Identity.listSessions")(function* (input: typeof SessionListInput.Type) {
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const { session, user } = yield* tableNames;
 	const people = yield* withoutGuests(user, "u.");
 	const now = DateTime.toDateUtc(yield* DateTime.now);
@@ -24,15 +25,15 @@ export const listSessions = Effect.fn("Identity.listSessions")(function* (input:
 					json_build_object('id', u.id, 'name', u.${sql(user.name)}, 'email', u.${sql(user.email)}) as "user"
 					from ${sql(session.table)} s join ${sql(user.table)} u on u.id = s.${sql(session.userId)}
 					where s.${sql(session.expiresAt)} > ${now} and ${people} and ${seek}
-					order by ${orderBy} limit ${limit}`.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+					order by ${orderBy} limit ${limit}`,
 		tieBreaker: { column: sql`s.id`, direction: "desc", value: (cursor) => cursor.id },
 	}).pipe(Effect.catch(providerFailure));
 	const list: SessionList = { next: page.next, sessions: page.rows };
 	return list;
-});
+}, namesAsStored);
 
 export const revokeSession = Effect.fn("Identity.revokeSession")(function* (id: string) {
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const { session } = yield* tableNames;
 	const remove = SqlSchema.findOneOption({
 		execute: (sessionId) => sql`delete from ${sql(session.table)} where id = ${sessionId} returning id`,
@@ -43,4 +44,4 @@ export const revokeSession = Effect.fn("Identity.revokeSession")(function* (id: 
 	if (Option.isNone(removed)) {
 		return yield* new NotFound({ message: "This session has already ended." });
 	}
-});
+}, namesAsStored);

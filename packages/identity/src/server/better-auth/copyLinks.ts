@@ -5,6 +5,7 @@ import * as Hex from "effect/encoding/Hex";
 import { SqlClient } from "effect/sql";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { SessionPolicy } from "#server/SessionPolicy.ts";
@@ -28,7 +29,7 @@ const identifierOf = Effect.fnUntraced(function* (token: string) {
 export const createCopyLink = Effect.fn("Identity.createCopyLink")(function* () {
 	const { id } = yield* SessionUser;
 	const { verification } = yield* tableNames;
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const random = yield* SecureRandom.SecureRandom;
 	return yield* Effect.gen(function* () {
 		const token = Base64Url.encode(yield* random.randomBytes(32));
@@ -41,19 +42,19 @@ export const createCopyLink = Effect.fn("Identity.createCopyLink")(function* () 
 			values (gen_random_uuid(), ${yield* identifierOf(token)}, ${id}, ${DateTime.toDateUtc(DateTime.add(now, LINK_LIFE))}, ${created}, ${created})`;
 		return `${COPY_PATH}/${token}`;
 	}).pipe(Effect.catch(providerFailure));
-});
+}, namesAsStored);
 
 export const redeemCopyLink = Effect.fn("Identity.redeemCopyLink")(function* ({ verification }: AuthTables, token: string) {
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const now = DateTime.toDateUtc(yield* DateTime.now);
 	const [link] = yield* readSql(LinkOwner)`delete from ${sql(verification.table)}
 		where ${sql(verification.identifier)} = ${yield* identifierOf(token)} and ${sql(verification.expiresAt)} > ${now}
-		returning ${sql(verification.value)} as "userId"`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
+		returning ${sql(verification.value)} as "userId"`;
 	return Option.map(Option.fromNullishOr(link), ({ userId }) => userId);
-});
+}, namesAsStored);
 
 export const endCopyLinks = Effect.fn("Identity.endCopyLinks")(function* ({ verification }: AuthTables, userId: string) {
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	yield* sql`delete from ${sql(verification.table)}
 		where ${sql(verification.value)} = ${userId} and starts_with(${sql(verification.identifier)}, ${LINK})`;
-});
+}, namesAsStored);

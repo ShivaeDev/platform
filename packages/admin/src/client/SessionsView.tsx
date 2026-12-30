@@ -12,6 +12,7 @@ import { AdminButton } from "#client/AdminButton.ts";
 import { Confirmation } from "#client/Confirmation.tsx";
 import { Pager, type PagerProps } from "#client/Pager.ts";
 import { SessionListView } from "#client/SessionListView.tsx";
+import { usePages } from "#client/usePages.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 
 type Cursor = NonNullable<typeof SessionListInput.Type.cursor>;
@@ -21,10 +22,9 @@ export function SessionsView() {
 	const { session }: SessionRouteContext = useRouteContext({ strict: false });
 	const currentSessionId = session()?.session?.id;
 	const signOut = useSignOut();
-	const [cursors, setCursors] = useState<readonly Cursor[]>([]);
 	const [selected, select] = useState<typeof SignedInSession.Type>();
-	const cursor = cursors.at(-1);
-	const list = useQuery(client.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }));
+	const { at, paging } = usePages<Cursor>(() => select(undefined));
+	const list = useQuery(client.list.query({ ...at, limit: 20 }));
 	const revoke = useAction(client.revoke, {
 		onSuccess: (_, { id }) => {
 			select(undefined);
@@ -33,10 +33,6 @@ export function SessionsView() {
 			}
 		},
 	});
-	function go(next: readonly Cursor[]) {
-		select(undefined);
-		setCursors(next);
-	}
 	return (
 		<section aria-label="Signed-in sessions" className="min-w-0 space-y-4">
 			<AdminButton disabled={list.pending || revoke.pending} onClick={list.refresh}>
@@ -59,18 +55,18 @@ export function SessionsView() {
 				question={({ id, user }) => `End the session for ${user.email}?${id === currentSessionId ? " This signs you out." : ""}`}
 				selected={selected}
 			/>
-			<SessionPages change={go} cursors={cursors} list={list} pending={list.pending || revoke.pending} />
+			<SessionPages {...paging} list={list} pending={list.pending || revoke.pending} />
 		</section>
 	);
 }
 
-function SessionPages({ list, ...paging }: Omit<PagerProps<Cursor>, "next"> & { readonly list: ResultState<SessionList, unknown> }) {
+function SessionPages({ list, ...pages }: Omit<PagerProps<Cursor>, "next"> & { readonly list: ResultState<SessionList, unknown> }) {
 	if (Option.isNone(list.data)) {
 		return null;
 	}
 	return (
 		<nav aria-label="Session pages" className="mt-4 flex flex-wrap gap-3">
-			<Pager {...paging} next={list.data.value.next} nextLabel="Next sessions" previousLabel="Previous sessions" />
+			<Pager {...pages} next={list.data.value.next} nextLabel="Next sessions" previousLabel="Previous sessions" />
 		</nav>
 	);
 }

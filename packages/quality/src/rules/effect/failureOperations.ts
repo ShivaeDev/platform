@@ -9,6 +9,7 @@ import {
 	type Node,
 } from "typescript/ast";
 import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
+import { initializerOf } from "#compiler/initializerOf.ts";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
@@ -27,13 +28,9 @@ export function failureOperations(checker: Checker, node: Node, seen = new Set<T
 		return failureOperations(checker, node.expression, seen);
 	}
 	if (isIdentifier(node)) {
-		const symbol = symbolAt(checker, node);
-		if (symbol !== undefined && !seen.has(symbol)) {
-			seen.add(symbol);
-			const declaration = symbol.valueDeclaration?.resolve();
-			if (declaration !== undefined && isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
-				return failureOperations(checker, declaration.initializer, seen);
-			}
+		const initializer = initializerOf(checker, node, seen);
+		if (initializer !== undefined) {
+			return failureOperations(checker, initializer, seen);
 		}
 	}
 	if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.name.text === "pipe") {

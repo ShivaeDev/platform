@@ -9,6 +9,7 @@ import type { RepositoryChanges } from "#repositoryChanges.ts";
 import type { FindManyFilter } from "#repositoryFilter.ts";
 import type { Update, UpdateVoid } from "#repositoryUpdate.ts";
 import { repositoryWrites } from "#repositoryWrites.ts";
+import { keyValues, rowWithKey, valuesOf } from "#rowKey.ts";
 import type { IdColumn, NativeRepository } from "#versionedRepository.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
@@ -67,6 +68,7 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
+	const withKey = yield* rowWithKey;
 	const { columns, recordRead, tableName } = options;
 	const entries: [string, Schema.Constraint][] = [];
 	for (const column of columns) {
@@ -76,12 +78,8 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 		}
 		entries.push([column, field]);
 	}
-	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
-	function predicate(input: Readonly<Record<string, unknown>>) {
-		return sql.and(columns.map((column) => sql`${sql(column)} = ${input[column]}`));
-	}
 	const find = SqlSchema.findOne({
-		execute: (key) => sql`select * from ${sql(tableName)} where ${predicate(key)}`,
+		execute: (key) => sql`select * from ${sql(tableName)} where ${withKey(columns, key)}`,
 		Request: Schema.Struct(Object.fromEntries(entries)),
 		Result: model,
 	});
@@ -89,10 +87,6 @@ export const makeCompositeCrud = Effect.fnUntraced(function* (
 	return {
 		...(yield* repositoryWrites(model, { ...options, idColumns: columns }, changes)),
 		findById: (id: unknown) =>
-			record(columns.length === 1 ? { [columns[0] ?? ""]: id } : id).pipe(
-				Effect.tap(recordRead),
-				Effect.flatMap(find),
-				Effect.withSpan(`${tableName}.findById`),
-			),
+			valuesOf(keyValues(columns, id)).pipe(Effect.tap(recordRead), Effect.flatMap(find), Effect.withSpan(`${tableName}.findById`)),
 	};
 });

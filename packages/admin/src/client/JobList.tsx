@@ -8,6 +8,7 @@ import { JobDetail, JobRecord } from "#client/JobDetail.tsx";
 import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { type JobListKind, JobTable } from "#client/JobTable.tsx";
+import { usePages } from "#client/usePages.ts";
 import { JobsPage } from "#jobs/Page.ts";
 
 export interface QueueJobs {
@@ -16,22 +17,17 @@ export interface QueueJobs {
 }
 
 export function JobList({ queue, kind, subject }: QueueJobs & { readonly kind: JobListKind }) {
-	const [cursors, setCursors] = useState<readonly string[]>([]);
 	const [selectedId, select] = useState<string>();
-	const cursor = cursors.at(-1);
-	const state = useQuery(useClient(JobsPage.contract)[kind].query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
+	const { at, paging } = usePages<string>(() => select(undefined));
+	const state = useQuery(useClient(JobsPage.contract)[kind].query({ ...at, limit: 10, queue }));
 	const selected = Option.flatMap(state.data, (page) => Option.fromUndefinedOr(page.jobs.find((job) => job.id === selectedId)));
-	function changePage(next: readonly string[]) {
-		setCursors(next);
-		select(undefined);
-	}
 	return (
 		<div className="space-y-6">
 			<JobsQueryPanel state={state} title={kind === "failed" ? "Failed" : "Kept copies"}>
 				{(page) => (
 					<>
 						<JobTable jobs={page.jobs} kind={kind} select={(job) => select(job.id)} subject={subject} />
-						<JobPagination change={changePage} cursors={cursors} next={page.next} pending={state.pending} />
+						<JobPagination {...paging} next={page.next} pending={state.pending} />
 					</>
 				)}
 			</JobsQueryPanel>

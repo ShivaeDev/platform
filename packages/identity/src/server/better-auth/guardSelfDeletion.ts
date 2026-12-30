@@ -4,6 +4,7 @@ import { AuthUnavailable, PreconditionFailed } from "@shivaedev/errors/taxonomy.
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { AccountDeletionPolicy } from "#server/better-auth/AccountDeletionPolicy.ts";
 import { guardLastAssigner } from "#server/better-auth/guardLastAssigner.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { tables } from "#server/better-auth/tables.ts";
 
 const Departure = Schema.Struct({ others: Schema.Boolean, role: Schema.NullOr(Schema.String) });
@@ -15,12 +16,11 @@ export const guardSelfDeletion = Effect.fn("Identity.guardSelfDeletion")(functio
 	if (assigners.length === 0) {
 		return;
 	}
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const { user } = tables(auth.options);
 	const departure = yield* readSql(Departure)`
 		select ${sql(user.role)} as role, exists (select 1 from ${sql(user.table)} where id <> ${userId}) as others
 		from ${sql(user.table)} where id = ${userId}`.pipe(
-		Effect.provideService(SqlClient.SqlClient, sql),
 		Effect.flatMap(([row]) => Effect.fromNullishOr(row)),
 		Effect.mapError(() => new AuthUnavailable({ message: "Could not delete the account" })),
 	);
@@ -32,4 +32,4 @@ export const guardSelfDeletion = Effect.fn("Identity.guardSelfDeletion")(functio
 			Effect.fail(new PreconditionFailed({ message: "You are the last person who can assign roles. Give that role to someone else first." })),
 		),
 	);
-});
+}, namesAsStored);

@@ -6,6 +6,7 @@ import { encodeGenerated } from "#generatedValues.ts";
 import { makeConflictClause } from "#makeConflictClause.ts";
 import type { OptimisticConcurrencyError } from "#repository.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
+import { keyOf, keyValues, rowWithKey, valuesOf } from "#rowKey.ts";
 
 const Version = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0));
 export interface VersionedOptions {
@@ -18,6 +19,7 @@ export interface VersionedOptions {
 
 export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any, options: VersionedOptions) {
 	const sql = yield* SqlClient.SqlClient;
+	const withKey = yield* rowWithKey;
 	const { tableName, idColumns, versionColumn, conflict } = options;
 	const encodeKey = Schema.encodeEffect(Schema.Struct(Struct.pick(model.fields, idColumns)));
 	const versionSchema = model.fields[versionColumn];
@@ -28,35 +30,25 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 	const encodeInsert = encodeGenerated(model.insert);
 	const wholeRow = wholeRowValues(model);
 	const encodeWholeRow = Schema.encodeEffect<Schema.Constraint>(model.update);
-	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const validateVersion = Schema.decodeUnknownEffect(Version);
 	const clause =
 		options.conflictColumns === undefined ? undefined : yield* makeConflictClause(model, { ...options, conflictColumns: options.conflictColumns });
-	function key(input: unknown) {
-		return idColumns.length === 1 ? { [idColumns[0] ?? ""]: input } : input;
-	}
-	function inputKey(input: Readonly<Record<string, unknown>>) {
-		return idColumns.length === 1 ? input[idColumns[0] ?? ""] : Object.fromEntries(idColumns.map((column) => [column, input[column]]));
-	}
-	function predicate(encoded: Readonly<Record<string, unknown>>) {
-		return sql.and(idColumns.map((column) => sql`${sql(column)} = ${encoded[column]}`));
-	}
 	function classify(id: unknown, encoded: Readonly<Record<string, unknown>>, expected: number) {
 		return Effect.gen(function* () {
-			const rows = yield* sql`select 1 from ${sql(tableName)} where ${predicate(encoded)}`;
+			const rows = yield* sql`select 1 from ${sql(tableName)} where ${withKey(idColumns, encoded)}`;
 			return yield* Effect.fail(conflict(id, expected, rows.length === 0 ? "missing" : "stale"));
 		});
 	}
 	function insert(input: unknown, ignore = false) {
 		return Effect.gen(function* () {
-			const encoded = { ...(yield* record(yield* encodeInsert(input))), [versionColumn]: 0 };
+			const encoded = { ...(yield* valuesOf(yield* encodeInsert(input))), [versionColumn]: 0 };
 			const suffix = ignore && clause !== undefined ? yield* clause(encoded) : sql``;
 			return sql`insert into ${sql(tableName)} ${sql.insert(encoded)} ${suffix}`;
 		});
 	}
 	function update(input: Readonly<Record<string, unknown>>, columns?: readonly string[]) {
 		return Effect.gen(function* () {
-			const encoded = yield* record(
+			const encoded = yield* valuesOf(
 				yield* columns === undefined
 					? Effect.flatMap(wholeRow(input), encodeWholeRow)
 					: Effect.flatMap(selectedUpdate(model, columns, [...idColumns, versionColumn], input), ({ Request, values }) =>
@@ -70,19 +62,19 @@ export const versionedStatements = Effect.fnUntraced(function* (model: Model.Any
 				sql`${sql(versionColumn)} = ${sql(versionColumn)} + 1`,
 			]);
 			return {
-				classify: () => classify(inputKey(input), encoded, expectedVersion),
-				statement: sql`update ${sql(tableName)} set ${set} where ${predicate(encoded)} and ${sql(versionColumn)} = ${expectedVersion}`,
+				classify: () => classify(keyOf(idColumns, input), encoded, expectedVersion),
+				statement: sql`update ${sql(tableName)} set ${set} where ${withKey(idColumns, encoded)} and ${sql(versionColumn)} = ${expectedVersion}`,
 			};
 		});
 	}
 	function remove(id: unknown, expected: number) {
 		return Effect.gen(function* () {
 			const expectedVersion = yield* validateVersion(yield* encodeVersion(expected));
-			const yieldedKey = yield* record(key(id));
-			const encoded = yield* record(yield* encodeKey(yieldedKey));
+			const yieldedKey = yield* valuesOf(keyValues(idColumns, id));
+			const encoded = yield* valuesOf(yield* encodeKey(yieldedKey));
 			return {
-				classify: () => classify(inputKey(yieldedKey), encoded, expectedVersion),
-				statement: sql`delete from ${sql(tableName)} where ${predicate(encoded)} and ${sql(versionColumn)} = ${expectedVersion}`,
+				classify: () => classify(keyOf(idColumns, yieldedKey), encoded, expectedVersion),
+				statement: sql`delete from ${sql(tableName)} where ${withKey(idColumns, encoded)} and ${sql(versionColumn)} = ${expectedVersion}`,
 			};
 		});
 	}
