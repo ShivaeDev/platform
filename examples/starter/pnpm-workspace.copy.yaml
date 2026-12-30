@@ -20,7 +20,7 @@ catalog:
   lucide-react: 1.94.0
   "cn": 0.5.2
   "@base-ui/react": 1.10.0
-  "@tanstack/react-table": 9.3.3
+  "@tanstack/react-table": 9.3.7
   railway: 3.26.0
   "@effect/atom-react": 4.2.1
   "@effect/platform-node": 4.2.1
@@ -40,5 +40,5 @@ catalog:
   react-dom: 19.3.1
   tailwindcss: 4.3.5
   typescript: 7.1.2
-  vite: 8.4.4
+  vite: 8.4.5
   vitest: 5.1.2
