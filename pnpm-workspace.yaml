@@ -36,7 +36,7 @@ catalog:
   satori: 0.67.1
   "@resvg/resvg-js": 2.6.2
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-router": 1.171.0
+  "@tanstack/react-router": 1.172.1
   "@vitejs/plugin-react": 6.4.0
   vite: 8.4.5
   tailwindcss: 4.3.5
