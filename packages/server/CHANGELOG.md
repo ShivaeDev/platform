@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.6 - 2026-12-30
+
+### Changed
+
+- Update `@shivaedev/email` from 0.19.5 to 0.19.6.
+
 ## 0.80.5 - 2026-12-28
 
 ### Changed
