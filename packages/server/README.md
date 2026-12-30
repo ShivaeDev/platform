@@ -197,8 +197,7 @@ Return it from `web` as `routes`, and several with `Layer.mergeAll`.
 ```ts
 import { Effect } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
 
@@ -210,9 +209,7 @@ export const download = HttpRouter.add(
 		return yield* requirePermission(ReadOrders).pipe(
 			Effect.andThen(ordersAsCsv),
 			withSessionUser(headers, "GET /orders.csv"),
-			Effect.catchTag(["AuthUnavailable", "Forbidden", "Unauthorized"], (refused) =>
-				Effect.succeed(ProblemDetails.toResponse(problemDetails(refused))),
-			),
+			Effect.catchTag(["AuthUnavailable", "Forbidden", "Unauthorized"], (refused) => Effect.succeed(problemResponse(refused))),
 		);
 	}),
 );

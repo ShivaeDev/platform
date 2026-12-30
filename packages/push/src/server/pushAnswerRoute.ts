@@ -1,9 +1,8 @@
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
@@ -51,7 +50,7 @@ export function pushAnswerRoute<TData, E, R>(
 					}
 					const request = yield* decodeAnswerRequest(body).pipe(Effect.option);
 					if (Option.isNone(request)) {
-						return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The answer is not { answer, action }" })));
+						return problemResponse(new BadRequest({ message: "The answer is not { answer, action }" }));
 					}
 					// The app's handler runs in the transaction that takes the answer, so a handler that fails leaves the answer to be tried again.
 					return yield* take(request.value).pipe(

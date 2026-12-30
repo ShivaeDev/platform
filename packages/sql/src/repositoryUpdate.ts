@@ -4,6 +4,7 @@ import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import { type GeneratedOnUpdate, generatedOnUpdate } from "#generatedOnUpdate.ts";
 import { generatedValues } from "#generatedValues.ts";
+import { unexpectedKey } from "#unexpectedKey.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
 export type UpdateInput<TModel extends Model.Any> = WriteInput<TModel["update"]>;
@@ -51,7 +52,7 @@ export const selectedUpdate = Effect.fnUntraced(function* (
 	const writable = new Set(fields.map((field) => String(field.name)));
 	const invalid = columns.find((column) => idColumns.includes(column) || !writable.has(column));
 	if (columns.length === 0 || invalid !== undefined) {
-		return yield* Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([invalid ?? ""], new SchemaIssue.UnexpectedKey(ast, invalid ?? ""))));
+		return yield* Effect.fail(unexpectedKey(ast, invalid ?? ""));
 	}
 	const missing = [...idColumns, ...columns].find((column) => !Object.hasOwn(input, column));
 	if (missing !== undefined) {

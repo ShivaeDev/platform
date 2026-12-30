@@ -1,9 +1,8 @@
 import { Effect, Option } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import { RpcSerialization } from "effect/rpc";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { proxyAddresses, proxyMatches } from "@shivaedev/http/server/adapters/trustedProxy.ts";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
@@ -80,7 +79,7 @@ function refusedBecause({ headers, remoteAddress }: TransportRequest, trustedPro
 const refusal = Effect.fnUntraced(function* (reason: string) {
 	const { headers } = yield* HttpServerRequest.HttpServerRequest;
 	yield* Effect.logWarning(`Refused a request ${headers.origin === undefined ? "without an origin" : `from ${headers.origin}`}: ${reason}`);
-	return ProblemDetails.toResponse(problemDetails(new Forbidden({ message: "Local same-origin requests only" })));
+	return problemResponse(new Forbidden({ message: "Local same-origin requests only" }));
 });
 
 export const refusedTransport = Effect.fnUntraced(function* (trustedProxy?: string, nativeOrigins: readonly string[] = []) {

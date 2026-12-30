@@ -1,8 +1,9 @@
-import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
+import { Effect, SchemaAST } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { freshValues } from "#generatedOnUpdate.ts";
 import { makeFilter } from "#repositoryFilter.ts";
+import { unexpectedKey } from "#unexpectedKey.ts";
 
 export const makeConflictClause = Effect.fnUntraced(function* (
 	model: Model.Any,
@@ -18,7 +19,7 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 	const updateFields = SchemaAST.isObjects(model.update.ast) ? model.update.ast.propertySignatures.map((field) => field.name) : [];
 	const immutable = Object.keys(model.fields).filter((column) => !updateFields.includes(column));
 	function invalid(column: string) {
-		return Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([column], new SchemaIssue.UnexpectedKey(model.ast, column))));
+		return Effect.fail(unexpectedKey(model.ast, column));
 	}
 	function validateColumns(encoded: Readonly<Record<string, unknown>>, columns: readonly string[], excluded: readonly string[] = []) {
 		return Effect.gen(function* () {

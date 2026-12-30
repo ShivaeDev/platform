@@ -1,7 +1,6 @@
 import { Effect, Schema } from "effect";
 import { HttpIncomingMessage, HttpServerRequest, HttpServerRespondable } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { PayloadTooLarge } from "@shivaedev/errors/taxonomy.ts";
 
 export class RequestBodyTooLarge
@@ -9,9 +8,7 @@ export class RequestBodyTooLarge
 	implements HttpServerRespondable.Respondable
 {
 	[HttpServerRespondable.symbol]() {
-		return Effect.succeed(
-			ProblemDetails.toResponse(problemDetails(new PayloadTooLarge({ message: `Request bodies are limited to ${this.limit} bytes` }))),
-		);
+		return Effect.succeed(problemResponse(new PayloadTooLarge({ message: `Request bodies are limited to ${this.limit} bytes` })));
 	}
 }
 

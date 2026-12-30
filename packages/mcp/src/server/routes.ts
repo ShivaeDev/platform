@@ -1,9 +1,8 @@
 import { Effect, type Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
 import { withProviderAccountsUser } from "@shivaedev/identity/server/session.ts";
@@ -28,7 +27,7 @@ export interface McpOptions<TAudience extends AnyAudience> {
 
 function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUrl: string) {
 	return HttpServerResponse.setHeaders(
-		ProblemDetails.toResponse(problemDetails(error)),
+		problemResponse(error),
 		error._tag === "Unauthorized" ? { "cache-control": "no-store", "www-authenticate": `Bearer resource_metadata="${metadataUrl}"` } : {},
 	);
 }

@@ -1,5 +1,5 @@
 import * as HttpStatus from "effect/http/HttpStatus";
-import type * as ProblemDetails from "effect/http/ProblemDetails";
+import * as ProblemDetails from "effect/http/ProblemDetails";
 import { isRequestRejection, type RequestRejection, type ServerFailure } from "#taxonomy.ts";
 
 const answers = {
@@ -17,14 +17,13 @@ const answers = {
 	UnsupportedMediaType: ["UnsupportedMediaType", "Unsupported Media Type"],
 } as const satisfies Record<(RequestRejection | ServerFailure)["_tag"], readonly [HttpStatus.Literal, string]>;
 
-// Callers answer with ProblemDetails.toResponse, which keeps this module free of server response code for the browser.
-export function problemDetails(failure: RequestRejection | ServerFailure): ProblemDetails.ProblemDetails {
+export function problemResponse(failure: RequestRejection | ServerFailure) {
 	const [status, title] = answers[failure._tag];
 	const base = { status: HttpStatus.fromLiteral(status), title, type: "about:blank" };
 	// A server failure's message is for operators, so only a request rejection tells the caller its detail and field.
 	if (!isRequestRejection(failure)) {
-		return base;
+		return ProblemDetails.toResponse(base);
 	}
 	const field = "field" in failure && failure.field !== undefined ? { field: failure.field } : {};
-	return { ...base, ...field, detail: failure.message };
+	return ProblemDetails.toResponse({ ...base, ...field, detail: failure.message });
 }
