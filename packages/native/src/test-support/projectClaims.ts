@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Path } from "effect";
 import { isPurposeName } from "#isPurposeName.ts";
-import { safeAreaClaim, tabBarThemeClaim } from "#test/pagePluginClaims.ts";
+import { safeAreaClaim, tabBarThemeClaim, tabPlacementClaim } from "#test/pagePluginClaims.ts";
 import { attributes, plistEntries, textOf } from "#test/projectText.ts";
 
 function excluded(rules: string, section: string): readonly string[] {
@@ -134,6 +134,7 @@ export const iosClaims = Effect.fn("NativeStory.iosClaims")(function* (root: str
 		extensions: yield* iosExtensions(root, project),
 		minimum: [...new Set(attributes(project, /IPHONEOS_DEPLOYMENT_TARGET = (?<value>[^;]+);/gu))],
 		name: attributes(info, /<key>CFBundleDisplayName<\/key>\s*<string>(?<value>[^<]+)<\/string>/gu).join(""),
+		placesTabs: tabPlacementClaim(page, controller),
 		plugins: attributes(swift, /\.package\(name: "(?<value>[^"]+)"/gu).filter((name) => name !== "capacitor-ios"),
 		purposes: Object.entries(plistEntries(info)).filter(([name]) => isPurposeName(name)),
 		saysSafeArea: safeAreaClaim(page, controller),

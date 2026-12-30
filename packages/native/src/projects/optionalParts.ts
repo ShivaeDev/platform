@@ -5,6 +5,7 @@ import type { NativeApp, PartName } from "#NativeApp.ts";
 import packageInfo from "#package.json" with { type: "json" };
 import type { ProjectPart } from "#projects/Part.ts";
 import { pushPart } from "#projects/push/part.ts";
+import { tabBarPlacement } from "#projects/tabBarPlacement.ts";
 
 // Declared is how the declaration names the part, for the message that asks for it, and adds what depends on how it sets the part up.
 interface OptionalPart extends ProjectPart {
@@ -25,7 +26,11 @@ const OPTIONAL: Readonly<Record<PartName, OptionalPart>> = {
 		plugins: companions["./client/parts/push.ts"],
 	},
 	storeUpdates: { declared: "storeUpdates: true", plugins: companions["./client/parts/storeUpdates.ts"] },
-	tabBar: { declared: "tabBar with its dark and light colors", plugins: companions["./client/parts/tabBar.ts"] },
+	tabBar: {
+		declared: "tabBar with its dark and light colors",
+		ios: { pageController: tabBarPlacement },
+		plugins: companions["./client/parts/tabBar.ts"],
+	},
 	updates: {
 		android: {
 			broughtPermissions: [

@@ -18,7 +18,7 @@ class PageViewController: CAPBridgeViewController {
         webView?.scrollView.backgroundColor = nil
 ${plugins.map((name) => `        bridge?.registerPluginInstance(${name}())`).join("\n")}
     }
-}
+${parts.map(({ ios }) => ios?.pageController ?? "").join("")}}
 
 @objc(NativePage)
 class NativePage: CAPPlugin, CAPBridgedPlugin {
