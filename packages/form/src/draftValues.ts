@@ -32,16 +32,18 @@ export function picked(values: Entries, names: readonly string[]): Entries {
 	return Object.fromEntries(names.map((name) => [name, values[name]]));
 }
 
+function combined(first: Entries, second: Entries, fromFirst: (name: string) => boolean): Entries {
+	return Object.fromEntries(
+		Object.keys({ ...second, ...first }).flatMap((name) => {
+			const source = fromFirst(name) ? first : second;
+			return Object.hasOwn(source, name) ? [[name, source[name]]] : [];
+		}),
+	);
+}
+
 export function merged<TValues>(held: Draft<TValues>, incoming: TValues): TValues;
 export function merged(held: Draft<Entries>, incoming: Entries): unknown {
-	const result: Record<string, unknown> = {};
-	for (const name of Object.keys({ ...held.current, ...incoming })) {
-		const source = untouched(held, name) ? incoming : held.current;
-		if (Object.hasOwn(source, name)) {
-			result[name] = source[name];
-		}
-	}
-	return result;
+	return combined(incoming, held.current, (name) => untouched(held, name));
 }
 
 function matching(current: Entries, submitted: Entries): Entries {
@@ -50,14 +52,7 @@ function matching(current: Entries, submitted: Entries): Entries {
 
 export function mergeObserved<TValues>(current: TValues, incoming: TValues, local: ReadonlySet<string>): TValues;
 export function mergeObserved(current: Entries, incoming: Entries, local: ReadonlySet<string>): unknown {
-	const result: Record<string, unknown> = {};
-	for (const name of Object.keys({ ...current, ...incoming })) {
-		const source = local.has(name) ? current : incoming;
-		if (Object.hasOwn(source, name)) {
-			result[name] = source[name];
-		}
-	}
-	return result;
+	return combined(current, incoming, (name) => local.has(name));
 }
 
 export function changedFields(previous: Entries, current: Entries): readonly string[] {
@@ -66,14 +61,7 @@ export function changedFields(previous: Entries, current: Entries): readonly str
 
 // A refresh that overtook the save may predate it; only where it already shows the saved value is it known to be the save's result.
 function adoptedFromRefresh(held: Draft<Entries>, submitted: Entries, incoming: Entries): Entries {
-	const result: Record<string, unknown> = {};
-	for (const name of Object.keys({ ...held.current, ...held.baseline })) {
-		const source = sameField(held.current, submitted, name) && sameField(held.baseline, incoming, name) ? held.baseline : held.current;
-		if (Object.hasOwn(source, name)) {
-			result[name] = source[name];
-		}
-	}
-	return result;
+	return combined(held.baseline, held.current, (name) => sameField(held.current, submitted, name) && sameField(held.baseline, incoming, name));
 }
 
 export function accepted<TValues extends Entries>(held: Draft<TValues>, baseline: TValues, submitted: TValues, incoming?: TValues): Draft<TValues>;

@@ -8,6 +8,7 @@ import { generatedValues } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import { selectedUpdate } from "#repositoryUpdate.ts";
+import { rowWithKey, valuesOf } from "#rowKey.ts";
 
 export const repositoryWrites = Effect.fnUntraced(function* (
 	model: Model.Any,
@@ -15,15 +16,12 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	changes: RepositoryChanges,
 ) {
 	const sql = yield* SqlClient.SqlClient;
+	const withKey = yield* rowWithKey;
 	const { idColumns, keepsDeleted, tableName } = options;
 	const { where } = yield* makeFilter(model);
-	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
-	function predicate(input: Readonly<Record<string, unknown>>) {
-		return sql.and(idColumns.map((column) => sql`${sql(column)} = ${input[column]}`));
-	}
 	function insert(input: unknown) {
-		return Effect.flatMap(record(input), (row) =>
+		return Effect.flatMap(valuesOf(input), (row) =>
 			(Object.keys(row).length === 0
 				? sql`insert into ${sql(tableName)} default values returning ${changes.returning()}`
 				: sql`insert into ${sql(tableName)} ${sql.insert(row)} returning ${changes.returning()}`
@@ -31,8 +29,8 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 		);
 	}
 	function update(input: unknown) {
-		return Effect.flatMap(record(input), (row) =>
-			sql`update ${sql(tableName)} set ${sql.update(row, idColumns)} where ${predicate(row)} returning ${changes.returning()}`.pipe(
+		return Effect.flatMap(valuesOf(input), (row) =>
+			sql`update ${sql(tableName)} set ${sql.update(row, idColumns)} where ${withKey(idColumns, row)} returning ${changes.returning()}`.pipe(
 				Effect.tap(changes.record),
 			),
 		);
@@ -53,7 +51,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 	const updated = wholeRowValues(model);
 	function selected(input: unknown, columns: readonly string[], returning: boolean) {
 		return Effect.gen(function* () {
-			const row = yield* record(input);
+			const row = yield* valuesOf(input);
 			const { Request, values } = yield* selectedUpdate(model, columns, idColumns, row);
 			return yield* returning
 				? SqlSchema.findOne({
@@ -76,7 +74,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (
 		);
 	}
 	const removeByKey = SqlSchema.void({
-		execute: (key) => removeWhere(predicate(key)),
+		execute: (key) => removeWhere(withKey(idColumns, key)),
 		Request: Key,
 	});
 	function remove(input: unknown) {

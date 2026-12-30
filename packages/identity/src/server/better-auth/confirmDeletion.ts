@@ -6,6 +6,7 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { SessionUser } from "#identity.ts";
 import type { DeletionProof } from "#server/AccountDeletion.ts";
 import { passwordMatches } from "#server/better-auth/adapters/passwordMatches.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { authTable } from "#server/better-auth/tables.ts";
 
 // Better Auth's own limit when the options set none; a longer input is refused before it reaches the hash.
@@ -19,10 +20,10 @@ export const confirmDeletion = Effect.fn("Identity.confirmDeletion")(function* (
 ) {
 	const { email: ownEmail, id: userId, recentSignIn } = yield* SessionUser;
 	const account = authTable(options, "account");
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const [stored, providerId, owner] = [sql(account.column("password")), sql(account.column("providerId")), sql(account.column("userId"))];
 	const [credential] = yield* readSql(Credential)`select ${stored} as password from ${sql(account.table)}
-		where ${owner} = ${userId} and ${providerId} = 'credential' and ${stored} is not null`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
+		where ${owner} = ${userId} and ${providerId} = 'credential' and ${stored} is not null`;
 	if (credential === undefined) {
 		// The address shows that the person means it, and the sign-in shows who they are, as a password does.
 		if (recentSignIn !== true) {
@@ -41,4 +42,4 @@ export const confirmDeletion = Effect.fn("Identity.confirmDeletion")(function* (
 	if (!(yield* passwordMatches(options, credential.password, password))) {
 		return yield* new BadRequest({ field: "password", message: "The password is incorrect." });
 	}
-});
+}, namesAsStored);

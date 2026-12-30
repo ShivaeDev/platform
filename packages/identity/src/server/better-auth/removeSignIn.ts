@@ -4,6 +4,7 @@ import { NotFound, PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { SessionUser } from "#identity.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { ownProfile } from "#server/better-auth/ownProfile.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
@@ -14,7 +15,7 @@ const Locked = Schema.Struct({ id: Schema.String });
 export const removeSignIn = Effect.fn("Identity.removeSignIn")(function* (accountId: string) {
 	const { id: userId } = yield* SessionUser;
 	const { account, user } = yield* tableNames;
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	yield* Effect.gen(function* () {
 		// Two devices that each remove another way would otherwise both see the other one still there.
 		yield* readSql(Locked)`select id from ${sql(user.table)} where id = ${userId} for update`;
@@ -27,5 +28,5 @@ export const removeSignIn = Effect.fn("Identity.removeSignIn")(function* (accoun
 		}
 		yield* sql`delete from ${sql(account.table)} where id = ${accountId} and ${sql(account.userId)} = ${userId}`;
 		yield* invalidateOnCommit([userKeys.item(userId)]);
-	}).pipe(transact(), Effect.provideService(SqlClient.SqlClient, sql), Effect.catchTags({ SchemaError: providerFailure, SqlError: providerFailure }));
-});
+	}).pipe(transact(), Effect.catchTags({ SchemaError: providerFailure, SqlError: providerFailure }));
+}, namesAsStored);

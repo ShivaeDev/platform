@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { EmptyState } from "@shivaedev/admin/client/EmptyState.ts";
 import { Pager } from "@shivaedev/admin/client/Pager.ts";
+import { usePages } from "@shivaedev/admin/client/usePages.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
@@ -10,16 +10,15 @@ import type { FeedbackEntry } from "#feedbackEntry.ts";
 
 export function InboxView() {
 	const client = useClient(InboxPage.contract);
-	const [cursors, setCursors] = useState<readonly string[]>([]);
-	const cursor = cursors.at(-1);
-	const page = useQuery(client.entries.query(cursor === undefined ? {} : { cursor }));
+	const { at, paging } = usePages<string>();
+	const page = useQuery(client.entries.query(at));
 	return (
 		<QueryView
 			content={({ entries, next }) => (
 				<section aria-label="Feedback" className="min-w-0 space-y-4">
 					<Entries entries={entries} />
 					<div className="flex flex-wrap items-center gap-3">
-						<Pager change={setCursors} cursors={cursors} next={next} nextLabel="Older" pending={page.pending} previousLabel="Newer" />
+						<Pager {...paging} next={next} nextLabel="Older" pending={page.pending} previousLabel="Newer" />
 					</div>
 				</section>
 			)}

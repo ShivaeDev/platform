@@ -23,15 +23,17 @@ import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 
-function importedReference(declaration: Declaration): string | undefined {
+export function importedModule(declaration: Declaration): string | undefined {
 	if (!(isImportSpecifier(declaration) || isNamespaceImport(declaration) || isImportClause(declaration))) {
 		return undefined;
 	}
 	const module = findAncestor(declaration, isImportDeclaration)?.moduleSpecifier;
-	if (module === undefined || !isStringLiteral(module)) {
-		return undefined;
-	}
-	return isImportSpecifier(declaration) ? `${module.text}.${(declaration.propertyName ?? declaration.name).text}` : module.text;
+	return module !== undefined && isStringLiteral(module) ? module.text : undefined;
+}
+
+function importedReference(declaration: Declaration): string | undefined {
+	const module = importedModule(declaration);
+	return module !== undefined && isImportSpecifier(declaration) ? `${module}.${(declaration.propertyName ?? declaration.name).text}` : module;
 }
 
 function memberName(node: PropertyAccessExpression | ElementAccessExpression): string | undefined {

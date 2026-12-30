@@ -29,18 +29,18 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 	const username = user.username === undefined ? sql`` : sql`, coalesce(${spelling}${sql(user.username)}) as username`;
 	const columns = sql`id, ${sql(user.name)} as name, ${sql(user.email)} as email, ${sql(user.role)} as role, ${sql(user.createdAt)} as "createdAt"${username}`;
 	const people = yield* withoutGuests(user);
+	function read<TRow extends Schema.Constraint>(row: TRow) {
+		return (...query: Parameters<ReturnType<typeof readSql>>) =>
+			readSql(row)(...query).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.mapError(unavailable));
+	}
 	return {
 		accountHolders: (ids: Iterable<string>) =>
-			readSql(Schema.Struct({ id: Schema.String }))`select id from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
+			read(Schema.Struct({ id: Schema.String }))`select id from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
 				Effect.map((rows) => new Set(rows.map(({ id }) => id))),
-				Effect.mapError(unavailable),
 			),
 		addresses: (ids: Iterable<string>) =>
-			readSql(Addressed)`select id, ${sql(user.email)} as email from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
+			read(Addressed)`select id, ${sql(user.email)} as email from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
 				Effect.map((rows) => new Map(rows.map(({ email, id }) => [id, email]))),
-				Effect.mapError(unavailable),
 			),
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {
 			const page = yield* keysetPage({
@@ -49,41 +49,28 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				limit: input.limit,
 				orderBy: [{ column: user.createdAt, direction: "desc", value: (cursor) => DateTime.formatIso(cursor.createdAt) }],
 				read: ({ limit, orderBy, seek }) =>
-					readSql(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`.pipe(
-						Effect.provideService(SqlClient.SqlClient, sql),
-					),
+					read(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`,
 				tieBreaker: { column: "id", direction: "asc", value: (cursor) => cursor.id },
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
 		names: (ids: Iterable<string>) =>
-			readSql(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", [...ids])}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
+			read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", [...ids])}`.pipe(
 				Effect.map((rows) => new Map(rows.map(({ id, name }) => [id, name]))),
-				Effect.mapError(unavailable),
 			),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
-			const [found] = yield* readSql(Schema.Struct({ role: access.Role }))`
-				select ${sql(user.role)} as role from ${sql(user.table)} where id = ${id}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
-				Effect.mapError(unavailable),
-			);
+			const [found] = yield* read(Schema.Struct({ role: access.Role }))`
+				select ${sql(user.role)} as role from ${sql(user.table)} where id = ${id}`;
 			return found?.role ?? (yield* new NotFound({ message: "This user no longer exists." }));
 		}),
 		roles: () => Effect.succeed(access.Role.literals.filter((name) => name !== guests?.role)),
 		signUpsSince: Effect.fn("UserDirectory.signUpsSince")(function* (time: DateTime.Utc) {
-			const rows = yield* readSql(Joined)`
-				select id, ${sql(user.createdAt)} as "createdAt" from ${sql(user.table)} where ${people} and ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
-				Effect.mapError(unavailable),
-			);
+			const rows = yield* read(Joined)`
+				select id, ${sql(user.createdAt)} as "createdAt" from ${sql(user.table)} where ${people} and ${sql(user.createdAt)} >= ${DateTime.toDateUtc(time)}`;
 			return new Map(rows.map(({ createdAt, id }) => [id, createdAt]));
 		}),
 		user: Effect.fn("UserDirectory.user")(function* (id: string) {
-			const [found] = yield* readSql(User)`select ${columns} from ${sql(user.table)} where id = ${id}`.pipe(
-				Effect.provideService(SqlClient.SqlClient, sql),
-				Effect.mapError(unavailable),
-			);
+			const [found] = yield* read(User)`select ${columns} from ${sql(user.table)} where id = ${id}`;
 			return found === undefined ? yield* new NotFound({ message: "This user no longer exists." }) : withoutEmptyUsername(found);
 		}),
 	};

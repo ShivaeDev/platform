@@ -5,6 +5,7 @@ import type { SqlError } from "effect/sql/SqlError";
 import type { Fragment } from "effect/sql/Statement";
 import { encodeGenerated } from "#generatedValues.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
+import { valuesOf } from "#rowKey.ts";
 import { makeUpsertDecoder, upsertReturning } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
@@ -26,7 +27,6 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 	const sql = yield* SqlClient.SqlClient;
 	const prepareRow = prepare ?? (() => Effect.succeed(sql``));
 	const encode = encodeGenerated(model.insert);
-	const record = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown));
 	const decode = Schema.decodeUnknownEffect(Schema.Array(model));
 	const decodeUpsert = makeUpsertDecoder(model);
 	const returning = options.changes.returning(upsert ? yield* upsertReturning() : sql`*`);
@@ -35,7 +35,7 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 			if (inputs.length === 0) {
 				return [];
 			}
-			const rows = yield* Effect.forEach(inputs, (input) => Effect.flatMap(encode(input), record));
+			const rows = yield* Effect.forEach(inputs, (input) => Effect.flatMap(encode(input), valuesOf));
 			const columns = [...new Set(rows.flatMap(Object.keys))];
 			if (columns.length === 0) {
 				columns.push(...Object.keys(model.fields).slice(0, 1));

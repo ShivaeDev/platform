@@ -76,6 +76,10 @@ export function withSessionUser(headers: Headers.Headers, operation: string) {
 			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id));
 		});
 }
+function recheckCaller(headers: Headers.Headers, rpc: Parameters<typeof recheckEachUpdate>[0]) {
+	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+		Effect.flatMap(Identity, ({ id }) => effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag))));
+}
 export function authenticatedUserLayer() {
 	return Layer.effect(
 		AuthenticatedUser,
@@ -83,11 +87,7 @@ export function authenticatedUserLayer() {
 			SessionPolicy,
 			(policy) =>
 				(effect, { headers, rpc }) =>
-					effect.pipe(
-						(invocation) => Effect.flatMap(Identity, ({ id }) => invocation.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)))),
-						withSessionUser(headers, rpc._tag),
-						Effect.provideService(SessionPolicy, policy),
-					),
+					effect.pipe(recheckCaller(headers, rpc), withSessionUser(headers, rpc._tag), Effect.provideService(SessionPolicy, policy)),
 		),
 	);
 }
@@ -114,11 +114,7 @@ export function authenticatedUserWithProviderAccountsLayer() {
 			SessionPolicy,
 			(policy) =>
 				(effect, { headers, rpc }) =>
-					effect.pipe(
-						(invocation) => Effect.flatMap(Identity, ({ id }) => invocation.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)))),
-						withProviderAccountsUser(headers, rpc._tag),
-						Effect.provideService(SessionPolicy, policy),
-					),
+					effect.pipe(recheckCaller(headers, rpc), withProviderAccountsUser(headers, rpc._tag), Effect.provideService(SessionPolicy, policy)),
 		),
 	);
 }

@@ -2,6 +2,7 @@ import { type Cause, Effect, Option, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import type { PrimaryKey } from "#compositeRepository.ts";
+import { keyOf } from "#rowKey.ts";
 import type { UpsertRow } from "#upsertResult.ts";
 import type { KeyColumn } from "#versionedRepository.ts";
 import type { WriteInput } from "#WriteInput.ts";
@@ -30,12 +31,9 @@ export function makeInsertOrFind<R>(options: {
 	readonly tableName: string;
 }) {
 	const { findById, idColumns, insertOrIgnore, tableName } = options;
-	function keyOf(input: Readonly<Record<string, unknown>>) {
-		return idColumns.length === 1 ? input[idColumns[0] ?? ""] : Object.fromEntries(idColumns.map((column) => [column, input[column]]));
-	}
 	return (input: Readonly<Record<string, unknown>>) =>
 		Effect.gen(function* () {
 			const inserted = yield* insertOrIgnore(input);
-			return Option.isSome(inserted) ? { inserted: true, row: inserted.value } : { inserted: false, row: yield* findById(keyOf(input)) };
+			return Option.isSome(inserted) ? { inserted: true, row: inserted.value } : { inserted: false, row: yield* findById(keyOf(idColumns, input)) };
 		}).pipe(Effect.withSpan(`${tableName}.insertOrFind`));
 }

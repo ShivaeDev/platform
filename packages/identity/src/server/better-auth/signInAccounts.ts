@@ -2,6 +2,7 @@ import { Effect, Option, Result, Schema } from "effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import { SqlClient } from "effect/sql";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
@@ -19,12 +20,12 @@ function emailIn(idToken: string | null): string | null {
 export const signInAccounts = Effect.fn("Identity.signInAccounts")(function* (userId: string) {
 	const { account } = yield* tableNames;
 	const { signInProviders = [] } = yield* SessionPolicy;
-	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+	const sql = yield* SqlClient.SqlClient;
 	const stored = yield* readSql(Stored)`select id, ${sql(account.idToken)} as "idToken", ${sql(account.providerId)} as "providerId"
-		from ${sql(account.table)} where ${sql(account.userId)} = ${userId} order by id`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
+		from ${sql(account.table)} where ${sql(account.userId)} = ${userId} order by id`;
 	return stored.flatMap(({ id, idToken, providerId }) =>
 		signInProviders
 			.filter((provider) => provider.id === providerId)
 			.map((provider) => ({ email: emailIn(idToken), id, name: provider.name, provider: provider.id })),
 	);
-});
+}, namesAsStored);

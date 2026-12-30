@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
@@ -7,19 +6,19 @@ import { JobPagination } from "#client/JobPagination.tsx";
 import { JobsQueryPanel } from "#client/JobsQueryPanel.tsx";
 import { Timestamp } from "#client/Timestamp.ts";
 import { timeLeftText } from "#client/timeLeftText.ts";
+import { usePages } from "#client/usePages.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import type { JobsRunning } from "#jobs/Running.ts";
 
 export function RunningList({ queue }: { readonly queue: string }) {
-	const [cursors, setCursors] = useState<readonly string[]>([]);
-	const cursor = cursors.at(-1);
-	const state = useQuery(useClient(JobsPage.contract).running.query({ ...(cursor === undefined ? {} : { cursor }), limit: 10, queue }));
+	const { at, paging } = usePages<string>();
+	const state = useQuery(useClient(JobsPage.contract).running.query({ ...at, limit: 10, queue }));
 	return (
 		<JobsQueryPanel state={state} title="Running">
 			{(page) => (
 				<>
 					<RunningTable jobs={page.jobs} />
-					<JobPagination change={setCursors} cursors={cursors} next={page.next} pending={state.pending} />
+					<JobPagination {...paging} next={page.next} pending={state.pending} />
 				</>
 			)}
 		</JobsQueryPanel>
