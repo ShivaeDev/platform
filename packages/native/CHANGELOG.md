@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0 - 2026-12-30
+
+### Added
+
+- Android shows the `chip` of a message that stays beside the camera, on phones from Android 16 on whose maker allows it. This needs a store release.
+
+### Changed
+
+- Android's settings list each kind of news under its own label, with its own sound and vibration. What a person set for the one channel before does not carry over, and that channel remains for messages that the phone could not open. This needs a store release.
+
+### Fixed
+
+- Keep the tabs at the side of an open folding iPhone. `@capgo/capacitor-native-navigation` 9.2.3 no longer arranges that by itself, to stay within App Store rule 2.5.2, so the generated project now does. Run `sync` after the update.
+
 ## 0.20.5 - 2026-12-28
 
 ### Changed

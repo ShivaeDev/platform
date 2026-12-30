@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-30
+
+### Added
+
+- A message with `stays: true` and a `lifetime` remains on an Android phone when the person clears their notifications, until its lifetime ends or `Push.withdraw(owner, kind)` takes it back.
+
+### Breaking
+
+- The type `PushMessage` moves out of `@shivaedev/push/server/definePush.ts`; import it from `@shivaedev/push/server/PushMessage.ts`.
+
 ## 0.5.4 - 2026-12-28
 
 ### Changed

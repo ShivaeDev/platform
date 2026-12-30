@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.106.0 - 2026-12-30
+
+### Changed
+
+- Update `@shivaedev/email` from 0.19.5 to 0.19.6.
+- Update `@shivaedev/feedback` from 0.3.8 to 0.3.9.
+- Update `@shivaedev/native` from 0.20.5 to 0.21.0.
+- Update `@shivaedev/push` from 0.5.4 to 0.6.0.
+- Update `@shivaedev/server` from 0.80.5 to 0.80.6.
+
+### Breaking
+
+- `@shivaedev/push`: The type `PushMessage` moves out of `@shivaedev/push/server/definePush.ts`; import it from `@shivaedev/push/server/PushMessage.ts`.
+
 ## 0.105.0 - 2026-12-28
 
 ### Changed
