@@ -12,6 +12,8 @@ export interface PushDelivery {
 	readonly expiresAt?: DateTime.Utc | undefined;
 	readonly placeholder: Placeholder;
 	readonly sealed: string;
+	// The sealed text is then the kind whose notifications the phone removes, and only an Android phone gets it.
+	readonly withdraws: boolean;
 }
 
 // "gone" means the provider says the token will never reach the app again, so the device is forgotten.

@@ -1,4 +1,6 @@
+import { DateTime } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
 
 const COMMENT = { body: "Open it to read more.", route: "/notes/fern", title: "bob wrote on your note" };
@@ -23,6 +25,33 @@ push.it(
 			["phones the reminder goes to", toAlice, { devices: 0 }],
 			["alice's iPhone", () => received("alice's iPhone"), [COMMENT]],
 			["carol's iPhone", () => received("carol's iPhone"), [REMINDER]],
+		]);
+	},
+);
+
+push.it(
+	"a reminder that stays leaves alice's Android phones once the app takes it back, although she turned its kind off, and nothing else leaves",
+	[],
+	function* ({ deliver, register, send, showing, tellsOfHarvest, turns, withdrawsHarvest }) {
+		yield* register("alice", "alice's Android", { platform: "android" });
+		yield* register("alice", "alice's iPhone");
+		yield* register("bob", "bob's Android", { platform: "android" });
+		yield* tellsOfHarvest("alice", "plums");
+		yield* tellsOfHarvest("bob", "pears");
+		yield* send("alice", REMINDER);
+		yield* deliver();
+		const before = yield* showing("alice's Android");
+		yield* turns("alice", "harvest", false);
+		yield* withdrawsHarvest("alice");
+		yield* deliver();
+
+		const until = DateTime.addDuration(STORY_START, "14 hours");
+		const plums = { kind: "harvest", label: "Something is ripe", stays: { chip: "Harvest", until }, title: "Pick the plums" };
+		yield* outcomes([
+			["alice's Android before", before, [plums, REMINDER]],
+			["alice's Android", () => showing("alice's Android"), [REMINDER]],
+			["alice's iPhone", () => showing("alice's iPhone"), [plums, REMINDER]],
+			["bob's Android", () => showing("bob's Android"), [{ title: "Pick the pears" }]],
 		]);
 	},
 );

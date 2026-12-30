@@ -45,7 +45,7 @@ export const seal = Effect.fn("Push.seal")(function* (key: string, plaintext: Ui
 	return yield* sealWith(key, yield* random.randomBytes(NONCE_BYTES), plaintext);
 });
 
-export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: string) {
+export const unsealText = Effect.fn("Push.unsealText")(function* (key: string, sealed: string) {
 	const aead = yield* Aead.Aead;
 	const combined = Base64.decode(sealed);
 	if (Result.isFailure(combined) || combined.success.length < NONCE_BYTES + TAG_BYTES) {
@@ -55,5 +55,9 @@ export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: s
 	const opened = yield* aead
 		.decrypt(yield* deviceKey(key), bytes.subarray(NONCE_BYTES), { nonce: bytes.subarray(0, NONCE_BYTES) })
 		.pipe(Effect.mapError(() => new UnreadableSeal()));
-	return yield* decodeMessage(new TextDecoder().decode(opened)).pipe(Effect.mapError(() => new UnreadableSeal()));
+	return new TextDecoder().decode(opened);
+});
+
+export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: string) {
+	return yield* decodeMessage(yield* unsealText(key, sealed)).pipe(Effect.catchTag("SchemaError", () => Effect.fail(new UnreadableSeal())));
 });

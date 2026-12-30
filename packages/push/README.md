@@ -31,7 +31,7 @@ This package is the server's half. The phone's half, with the buttons and the qu
 
 ## Name each kind of news
 
-`news` holds everything the app may tell its people, each kind once. A person gets one switch for each, in this order. **The key is what their choice is stored under**, so a renamed key forgets it.
+`news` holds everything the app may tell its people, each kind once. A person gets one switch for each, in this order, and Android lists each under its `label` in the phone's settings, where they give it its own sound and vibration. **The key is what their choice is stored under**, so a renamed key forgets it.
 
 | Field       | What it is                                                                   |
 | ----------- | ---------------------------------------------------------------------------- |
@@ -51,10 +51,33 @@ Platform stores the choices in the table `push_choices`. [`NotificationSection`]
 | `route`    | a tap should only open the app                                           |
 | `lifetime` | the message is still worth reading tomorrow. `"3 hours"` drops it later. |
 | `actions`  | it has no buttons                                                        |
+| `stays`    | it only tells something and leaves nothing to do                         |
 
 **A message may arrive late, twice or after a newer one.** A phone shows the second copy in place of the first.
 
 A text that is too long for Apple and Google, from about 3 KB, arrives shortened with "…" at its end.
+
+## Remind of something still to do
+
+A message with `stays` is an open task and not news. An Android phone keeps it when the person clears their notifications and when they tap it, until its `lifetime` ends or you take it back:
+
+```ts
+harvest: {
+	label: "Something is ripe",
+	message: ({ plant }: { readonly plant: string }) => ({
+		title: `Pick the ${plant}`,
+		body: "It is ripe today.",
+		lifetime: "14 hours",
+		stays: { chip: "Harvest" },
+	}),
+},
+```
+
+`Push.withdraw("ada", "harvest")` takes all notifications of that kind off Ada's Android phones. Inside a `transact` it belongs to your transaction, like `send`.
+
+`chip` is the word that Android 16 and later may show beside the camera. Keep it under seven characters, because a longer one can be cut. The phone's maker decides whether it shows there, and the person can swipe one such notification away by itself.
+
+**On an iPhone it is a message like any other**: nothing takes it back, and it goes when the person clears it.
 
 ## Add it to the app
 
@@ -142,7 +165,7 @@ const shown = yield* phones.nextPush("Ada's phone");
 const answered = yield* phones.answer(appUrl, shown, "log").pipe(Effect.provide(FetchHttpClient.layer));
 ```
 
-`shown` is the notification as the phone shows it. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
+`shown` is the notification as the phone shows it, and `showing` lists what still stands there after a withdrawal. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
 
 ## Install
 

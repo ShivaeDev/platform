@@ -70,6 +70,21 @@ push.it(
 	},
 );
 
+push.it(
+	"Google gets a withdrawal without a placeholder, so an app from before withdrawals shows nothing for it",
+	[providers],
+	function* ({ deliver, googleRequests, register, withdrawsHarvest }) {
+		yield* register("alice", "alice's tablet", { platform: "android" });
+		yield* withdrawsHarvest("alice");
+		yield* deliver();
+
+		const requests = yield* googleRequests("alice's tablet");
+		expect(requests.map(({ message }) => message)).toStrictEqual([
+			{ android: { priority: "high", ttl: "43200s" }, data: { w: expect.any(String) }, token: expect.any(String) },
+		]);
+	},
+);
+
 const FIVE_PAST = { "retry-after": "Wed, 01 Jan 2098 00:05:00 GMT" };
 const REFUSED = "retry: FCM refused the server's credentials or settings: ";
 const GOOGLE_ANSWERS = [

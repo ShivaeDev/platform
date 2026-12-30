@@ -46,7 +46,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 			components: PUSH_COMPONENTS,
 			gradle: PUSH_GRADLE,
 			pagePlugins: [NATIVE_PUSH],
-			permissions: ["android.permission.POST_NOTIFICATIONS"],
+			permissions: ["android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"],
 			resources: { "drawable/push_mark.xml": PUSH_ICON },
 			supplied: (root) =>
 				Effect.map(googleServices(root, app), ({ appId, content }) => ({

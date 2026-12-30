@@ -19,7 +19,6 @@ function buttonCases(actions: NonNullable<Push["actions"]>): string {
 export function javaNotices(app: NativeApp, { actions = {}, channel }: Push): string {
 	return `package ${app.id};
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -31,7 +30,7 @@ import androidx.core.app.NotificationCompat;
 
 final class PushNotices {
     static final String TAG = "${app.id}.push.tag";
-    private static final String CHANNEL = "push";
+    private static final String PLACEHOLDERS = "push";
 
     private PushNotices() {}
 
@@ -40,8 +39,11 @@ final class PushNotices {
     }
 
     static void show(Context context, PushMessage message) {
-        NotificationCompat.Builder notice = notice(context, message.id, message.title, message.body, message.route)
+        NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
             .setOnlyAlertOnce(true);
+        if (message.chip != null) {
+            stay(notice, message);
+        }
         switch (message.set == null ? "" : message.set) {
 ${buttonCases(actions)}            default:
                 break;
@@ -50,18 +52,28 @@ ${buttonCases(actions)}            default:
     }
 
     static void showPlaceholder(Context context, String tag, String title, String body) {
-        draw(context, tag, notice(context, tag, title, body, null));
+        Intent opens = opens(null).putExtra(TAG, tag);
+        draw(context, tag, notice(context, channel(context, PLACEHOLDERS, ${quoted(channel)}), title, body, activity(context, tag, opens)));
     }
 
     // Shows what the host answered in place of the message, without a sound and without buttons, because the answer is given.
     static void replace(Context context, PushMessage message, String title, String body) {
         if (isShown(context, message)) {
-            draw(context, message.id, notice(context, message.id, title, body, message.route).setSilent(true));
+            draw(context, message.id, notice(context, message, title, body).setSilent(true));
         }
     }
 
     static void remove(Context context, String tag) {
         manager(context).cancel(tag, 0);
+    }
+
+    // Each kind of news has a channel of its own, so the channel says which notifications are of the kind.
+    static void withdraw(Context context, String kind) {
+        for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
+            if (kind.equals(shown.getNotification().getChannelId())) {
+                remove(context, shown.getTag());
+            }
+        }
     }
 
     // A person may have swiped it away.
@@ -74,35 +86,59 @@ ${buttonCases(actions)}            default:
         return false;
     }
 
-    private static NotificationCompat.Builder notice(Context context, String tag, String title, String body, String route) {
-        return new NotificationCompat.Builder(context, CHANNEL)
+    private static NotificationCompat.Builder notice(Context context, PushMessage message, String title, String body) {
+        String channel = message.kind == null || message.label == null
+            ? channel(context, PLACEHOLDERS, ${quoted(channel)})
+            : channel(context, message.kind, message.label);
+        return notice(context, channel, title, body, opens(context, message));
+    }
+
+    private static NotificationCompat.Builder notice(Context context, String channel, String title, String body, PendingIntent opens) {
+        return new NotificationCompat.Builder(context, channel)
             .setAutoCancel(true)
-            .setContentIntent(opens(context, tag, route))
+            .setContentIntent(opens)
             .setContentText(body)
             .setContentTitle(title)
             .setSmallIcon(R.drawable.push_mark)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body));
     }
 
-    private static void draw(Context context, String tag, NotificationCompat.Builder notice) {
-        NotificationChannel channel = new NotificationChannel(CHANNEL, ${quoted(channel)}, NotificationManager.IMPORTANCE_HIGH);
-        manager(context).createNotificationChannel(channel);
-        Notification drawn = notice.build();
-        manager(context).notify(tag, 0, drawn);
+    // From Android 16 on, a phone may show a promoted notification beside its camera.
+    private static void stay(NotificationCompat.Builder notice, PushMessage message) {
+        notice.setAutoCancel(false).setOngoing(true).setRequestPromotedOngoing(true).setShortCriticalText(message.chip);
+        if (message.endsAt > 0) {
+            notice.setTimeoutAfter(Math.max(message.endsAt - System.currentTimeMillis(), 1));
+        }
     }
 
-    private static PendingIntent opens(Context context, String tag, String route) {
-        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(TAG, tag);
-        if (route == null) {
-            intent.setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        } else {
-            intent.setAction(Intent.ACTION_VIEW).setData(Uri.parse(${quoted(pushLink(app, ""))} + route));
-        }
+    private static String channel(Context context, String id, String name) {
+        manager(context).createNotificationChannel(new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH));
+        return id;
+    }
+
+    private static void draw(Context context, String tag, NotificationCompat.Builder notice) {
+        manager(context).notify(tag, 0, notice.build());
+    }
+
+    // The tag tells the app which notification to take away once it is open, so one that stays goes without.
+    private static PendingIntent opens(Context context, PushMessage message) {
+        Intent intent = opens(message.route);
+        return activity(context, message.id, message.chip == null ? intent.putExtra(TAG, message.id) : intent);
+    }
+
+    private static Intent opens(String route) {
+        return route == null
+            ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            : new Intent(Intent.ACTION_VIEW, Uri.parse(${quoted(pushLink(app, ""))} + route));
+    }
+
+    private static PendingIntent activity(Context context, String tag, Intent intent) {
+        intent.setClass(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(context, tag.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, String id, String title, boolean opens) {
-        notice.addAction(0, title, opens ? opens(context, message.id, message.route) : PushAnswer.by(context, message, id));
+        notice.addAction(0, title, opens ? opens(context, message) : PushAnswer.by(context, message, id));
     }
 }
 `;

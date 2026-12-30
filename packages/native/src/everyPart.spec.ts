@@ -16,7 +16,7 @@ everyPart.it(
 				() => android(),
 				{
 					links: [],
-					permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"],
+					permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"],
 					pluginPermissions: ["android.permission.VIBRATE"],
 					plugins: [
 						"@aparajita/capacitor-secure-storage",

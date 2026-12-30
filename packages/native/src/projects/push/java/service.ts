@@ -21,6 +21,10 @@ public class PushService extends FirebaseMessagingService {
         Map<String, String> data = received.getData();
         String key = PushKey.read(this);
         try {
+            if (key != null && data.containsKey("w")) {
+                PushNotices.withdraw(this, PushSeal.open(key, data.get("w")));
+                return;
+            }
             if (key != null && data.containsKey("s")) {
                 PushNotices.show(this, new PushMessage(PushSeal.open(key, data.get("s"))));
                 return;

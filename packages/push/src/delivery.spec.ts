@@ -5,7 +5,7 @@ import { push } from "#test/push.ts";
 import { providers } from "#test/traits.ts";
 
 // With the kit's placeholder and the title "Blumen gießen", this body seals into an APNs payload of exactly 4096 bytes.
-const LONGEST = "x".repeat(2882);
+const LONGEST = "x".repeat(2854);
 const FAMILY = "👨‍👩‍👧";
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
 

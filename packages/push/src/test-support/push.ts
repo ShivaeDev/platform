@@ -13,10 +13,10 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
-import type { PushMessage } from "#server/definePush.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
+import type { PushMessage } from "#server/PushMessage.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushPhones } from "#server/pushPhones.ts";
@@ -189,14 +189,22 @@ export const push = storyKit({
 				story.tell(`the app tells ${owner} that ${comment.author} wrote on the note ${comment.noteId}`);
 				return Notes.send(owner, "comments", comment).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
+			tellsOfHarvest: (owner: string, plant: string) => {
+				story.tell(`the app reminds ${owner} to pick the ${plant}`);
+				return Notes.send(owner, "harvest", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 			timePasses: (duration: Duration.Input) => {
 				story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
 				return engine.worker === undefined ? TestClock.adjust(duration) : engine.testing.timePasses(duration);
 			},
-			turns: (owner: string, kind: "comments" | "notes", wanted: boolean) => {
+			turns: (owner: string, kind: "comments" | "harvest" | "notes", wanted: boolean) => {
 				story.tell(`${owner} turns ${kind} ${wanted ? "on" : "off"}`);
 				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, wanted)).pipe(Effect.provideContext(engine.producer));
+			},
+			withdrawsHarvest: (owner: string) => {
+				story.tell(`${owner} picked it, and the app takes the reminder back`);
+				return Notes.withdraw(owner, "harvest").pipe(Effect.provideContext(engine.producer));
 			},
 		};
 	},
