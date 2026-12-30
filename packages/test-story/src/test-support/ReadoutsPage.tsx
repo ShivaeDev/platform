@@ -52,7 +52,7 @@ export function ReadoutsPage() {
 					</tr>
 				</tbody>
 			</table>
-			<form aria-label="Account">
+			<form aria-label="Account" method="post">
 				<label>
 					Email
 					<input aria-describedby={`${emailId}-hint`} aria-errormessage={`${emailId}-error`} aria-invalid="true" type="email" />

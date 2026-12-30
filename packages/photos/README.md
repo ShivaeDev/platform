@@ -28,7 +28,7 @@ export function WriteEntry() {
 	);
 	const today = useField(entry.form, "text");
 	return (
-		<form onSubmit={entry.save}>
+		<form method="post" onSubmit={entry.save}>
 			<textarea aria-label="Today" onChange={(event) => today.onChange(event.target.value)} value={today.value} />
 			<PhotoInput multiple onPick={photos.add}>
 				Add photos

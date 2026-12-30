@@ -18,7 +18,7 @@ export function EditSheet({ note }: { readonly note: Note }) {
 		row: note,
 	});
 	return (
-		<form aria-label="Edit note" onSubmit={editor.save}>
+		<form aria-label="Edit note" method="post" onSubmit={editor.save}>
 			<TextField label="Title" {...useField(editor.form, "title")} />
 			<TextField label="Text" {...useField(editor.form, "text")} />
 			<button type="submit">Save</button>

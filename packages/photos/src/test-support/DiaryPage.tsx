@@ -46,7 +46,7 @@ function EntryForm() {
 	const title = useField(entry.form, "title");
 	const failure = useFailureWords(entry.cause);
 	return (
-		<form onSubmit={entry.save}>
+		<form method="post" onSubmit={entry.save}>
 			<label>
 				Title
 				<input onChange={(event) => title.onChange(event.target.value)} value={title.value} />

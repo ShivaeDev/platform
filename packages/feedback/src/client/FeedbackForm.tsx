@@ -25,7 +25,7 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 		field.onChange(event.target.value);
 	}
 	return (
-		<form className="grid min-w-0 gap-3 text-left" onSubmit={send.save}>
+		<form className="grid min-w-0 gap-3 text-left" method="post" onSubmit={send.save}>
 			<label className="grid gap-2 font-medium">
 				{label}
 				<textarea

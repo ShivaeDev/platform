@@ -36,6 +36,7 @@ function PreferencesDialog({
 		<section aria-label="Preferences" role="dialog">
 			<form
 				aria-label="Preferences form"
+				method="post"
 				onSubmit={(event) => {
 					event.preventDefault();
 					onSave(`${new FormData(event.currentTarget).get("city")}: ${plan}`);

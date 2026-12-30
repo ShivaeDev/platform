@@ -40,7 +40,7 @@ function ResetLinkRequest({ onSent, typedEmail }: { readonly onSent: (email: str
 	const email = useField(request.form, "email");
 	return (
 		<ForgotPasswordPage email={email.value}>
-			<form className="space-y-4" onSubmit={request.save}>
+			<form className="space-y-4" method="post" onSubmit={request.save}>
 				<TextField autoComplete="email" field={email} label="Email" required type="email" />
 				<Button disabled={request.saving} type="submit">
 					{request.saving ? "Please wait…" : "Send reset link"}

@@ -8,6 +8,7 @@ export function SignIn() {
 		<main>
 			<h1>Sign in</h1>
 			<form
+				method="post"
 				onSubmit={(event) => {
 					event.preventDefault();
 					const fields = new FormData(event.currentTarget);
