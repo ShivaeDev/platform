@@ -18,11 +18,19 @@ export const SealedMessage = Schema.Struct({
 	a: Schema.optionalKey(Schema.String),
 	b: Schema.String,
 	c: Schema.optionalKey(Schema.String),
+	e: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
+	h: Schema.optionalKey(Schema.String),
 	i: Schema.String,
+	k: Schema.optionalKey(Schema.String),
+	n: Schema.optionalKey(Schema.String),
 	r: Schema.optionalKey(PushRoute),
+	s: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	t: Schema.String,
 });
 export type SealedMessage = typeof SealedMessage.Type;
+
+export const SealedWithdrawal = Schema.Struct({ k: Schema.String, s: Schema.DateTimeUtcFromMillis });
+export type SealedWithdrawal = typeof SealedWithdrawal.Type;
 
 export const ANSWER_PATH = "/push/answer";
 

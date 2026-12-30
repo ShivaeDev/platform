@@ -3,7 +3,8 @@ import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { definePush, type PushMessage } from "#server/definePush.ts";
+import { definePush } from "#server/definePush.ts";
+import type { PushMessage } from "#server/PushMessage.ts";
 import { pushTables } from "#server/pushTables.ts";
 
 export const PLACEHOLDER = { body: "Neue Erinnerung für später", title: "Notizen" };
@@ -23,6 +24,16 @@ export const Notes = definePush({
 				title: `${author} wrote on your note`,
 			}),
 			startsOff: true,
+		},
+		harvest: {
+			label: "Something is ripe",
+			message: ({ plant }: { readonly plant: string }) => ({
+				body: "It is ripe today.",
+				chip: "Harvest",
+				lifetime: "14 hours",
+				stays: true,
+				title: `Pick the ${plant}`,
+			}),
 		},
 		notes: { label: "Reminders", message: (reminder: PushMessage<{ readonly noteId: string }>) => reminder },
 	},

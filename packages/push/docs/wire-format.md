@@ -4,7 +4,7 @@ For whoever writes the phone's side without `@shivaedev/native`.
 
 ## The sealed text
 
-The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set and `a` the answer token. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
+The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set, `a` the answer token, `k` the kind of news, `n` its label and `s` the time it was sent. A message that stays also has `e`, the end of its lifetime, and may have `h`, the word beside the camera. Times are milliseconds since 1970. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
 
 A decoder on the phone side can check itself against this fixed example. The device key `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=` (the bytes 0 to 31) and the nonce `oKGio6Slpqeoqaqr` (the bytes 0xA0 to 0xAB) seal the plaintext
 
@@ -24,6 +24,8 @@ oKGio6SlpqeoqaqrnToeD3/pVtcHReG2dRTgsBXJPWOywCMY+XwEql3CVzvwRnfPnxJjDW+xNPg5Sq7N
 | ------- | --------------------- | ----------------------------------------------- |
 | APNs    | `s`, beside `aps`     | `aps.alert`, with `mutable-content` set to 1    |
 | FCM     | `data.s`              | `data.pt` for the title, `data.pb` for the body |
+
+A withdrawal goes through FCM alone, as `data.w` and without a placeholder. Its sealed text is the JSON of `SealedWithdrawal`: the phone removes every notification of the kind `k` that was sent at `s` or before, and leaves a newer one alone, because Google keeps no order.
 
 FCM gets a data message only, so an Android app has to show the notification itself.
 

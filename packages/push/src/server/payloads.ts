@@ -11,10 +11,15 @@ export function fcmData(sealed: string, placeholder: Placeholder) {
 	return { pb: placeholder.body, pt: placeholder.title, s: sealed };
 }
 
-// ttl is the seconds left of the message's lifetime; without one FCM keeps the message as long as it keeps any.
 export function fcmMessage(token: string, sealed: string, placeholder: Placeholder, ttl?: number) {
 	const android = ttl === undefined ? { priority: "high" } : { priority: "high", ttl: `${ttl}s` };
 	return { message: { android, data: fcmData(sealed, placeholder), token } };
+}
+
+// Under its own key and without a placeholder, so an installed app from before withdrawals shows nothing for it. Google slows down an app
+// whose messages of high priority show nothing.
+export function fcmWithdrawal(token: string, sealed: string) {
+	return { message: { android: { priority: "normal" }, data: { w: sealed }, token } };
 }
 
 function bytes(value: unknown) {

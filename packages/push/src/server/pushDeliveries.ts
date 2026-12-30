@@ -10,6 +10,7 @@ const PushDelivery = Schema.Struct({
 	owner: Schema.String,
 	sealed: Schema.String,
 	token: Schema.Redacted(Schema.String),
+	withdraws: Schema.optionalKey(Schema.Literal(true)),
 });
 
 // Retries start after ten seconds and grow to a quarter of an hour, so a provider outage of about an hour still delivers.

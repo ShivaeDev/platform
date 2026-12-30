@@ -30,6 +30,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		expiresAt: delivery.expiresAt,
 		placeholder,
 		sealed: delivery.sealed,
+		withdraws: delivery.withdraws ?? false,
 	});
 	if (outcome === "gone") {
 		yield* Effect.logInfo("The push provider no longer knows this device, so it is forgotten");

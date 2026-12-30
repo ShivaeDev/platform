@@ -9,6 +9,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.security.GeneralSecurityException;
 import java.util.Map;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 public class PushService extends FirebaseMessagingService {
     @Override
@@ -21,6 +22,11 @@ public class PushService extends FirebaseMessagingService {
         Map<String, String> data = received.getData();
         String key = PushKey.read(this);
         try {
+            if (key != null && data.containsKey("w")) {
+                JSONObject withdrawal = new JSONObject(PushSeal.open(key, data.get("w")));
+                PushNotices.withdraw(this, withdrawal.getString("k"), withdrawal.getLong("s"));
+                return;
+            }
             if (key != null && data.containsKey("s")) {
                 PushNotices.show(this, new PushMessage(PushSeal.open(key, data.get("s"))));
                 return;

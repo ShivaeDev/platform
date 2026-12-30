@@ -5,7 +5,7 @@ import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 import { configError } from "#server/configError.ts";
 import { type FcmError, fcmOutcome, grantOutcome } from "#server/fcmOutcome.ts";
 import type { PushDelivery } from "#server/PushTransport.ts";
-import { fcmMessage } from "#server/payloads.ts";
+import { fcmMessage, fcmWithdrawal } from "#server/payloads.ts";
 
 const ServiceAccount = Schema.fromJsonString(
 	Schema.Struct({
@@ -89,14 +89,14 @@ export const fcmTransport = Effect.fnUntraced(function* (serviceAccount: Redacte
 	function expire(refused: Redacted.Redacted<string>) {
 		return Effect.asVoid(Cache.invalidateWhen(accessTokens, undefined, (access) => access.accessToken === refused));
 	}
-	return Effect.fn("PushTransport.fcm")(function* ({ device, expiresAt, placeholder, sealed }: PushDelivery) {
+	return Effect.fn("PushTransport.fcm")(function* ({ device, expiresAt, placeholder, sealed, withdraws }: PushDelivery) {
 		const { accessToken } = yield* Cache.get(accessTokens, undefined);
 		const now = yield* DateTime.now;
 		const ttl =
 			expiresAt === undefined ? undefined : Math.max(Math.ceil((DateTime.toEpochMillis(expiresAt) - DateTime.toEpochMillis(now)) / 1000), 0);
 		const request = yield* HttpClientRequest.post(endpoint).pipe(
 			HttpClientRequest.bearerToken(accessToken),
-			HttpClientRequest.bodyJson(fcmMessage(device.token, sealed, placeholder, ttl)),
+			HttpClientRequest.bodyJson(withdraws ? fcmWithdrawal(device.token, sealed) : fcmMessage(device.token, sealed, placeholder, ttl)),
 			Effect.orDie,
 		);
 		return yield* messages.send(request).pipe(

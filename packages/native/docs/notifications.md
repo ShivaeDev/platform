@@ -36,7 +36,7 @@ parts: {
 },
 ```
 
-`channel` is the name that Android shows in its settings. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
+Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
 
 The phones know the buttons from the declaration, so a new or changed button needs a store release.
 
@@ -110,7 +110,7 @@ Once the person has allowed notifications, it registers the phone for whoever is
 
 ## What a tap does
 
-A tap on the notification opens the message's `route`, as a link would. Another Android app can open such a route too, so a route must never act by itself.
+A tap on the notification opens the message's `route`, as a link would, and takes the notification away unless the message [stays](https://github.com/ShivaeDev/platform/tree/main/packages/push#remind-of-something-still-to-do). Another Android app can open such a route too, so a route must never act by itself.
 
 A button without `opens` sends its answer to `/push/answer` on your host, and what the host says decides what happens to the notification:
 

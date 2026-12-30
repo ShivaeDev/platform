@@ -62,6 +62,7 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 				tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
 				yield* register(owner, yield* engine.phones.registration(phone));
 			}),
+		showing: engine.phones.showing,
 		uninstall: (phone: string) => {
 			tell(`the app is removed from ${phone}`);
 			return engine.phones.uninstall(phone);

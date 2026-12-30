@@ -1,7 +1,7 @@
 import { Effect, Result, Schema } from "effect";
 import { Aead, SecureRandom } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
-import { SealedMessage } from "#wire.ts";
+import { SealedMessage, SealedWithdrawal } from "#wire.ts";
 
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
@@ -13,10 +13,16 @@ export class UnreadableSeal extends Schema.TaggedError<UnreadableSeal>()("Unread
 }
 
 const encodeMessage = Schema.encodeSync(Schema.fromJsonString(SealedMessage));
+const encodeWithdrawal = Schema.encodeSync(Schema.fromJsonString(SealedWithdrawal));
 const decodeMessage = Schema.decodeUnknownEffect(Schema.fromJsonString(SealedMessage));
+const decodeWithdrawal = Schema.decodeUnknownEffect(Schema.fromJsonString(SealedWithdrawal));
 
 export function sealedPlaintext(message: SealedMessage): Uint8Array {
 	return new TextEncoder().encode(encodeMessage(message));
+}
+
+export function withdrawalPlaintext(withdrawal: SealedWithdrawal): Uint8Array {
+	return new TextEncoder().encode(encodeWithdrawal(withdrawal));
 }
 
 // base64(nonce || ciphertext || tag) grows with the plaintext alone, so the sender can measure a payload before it seals anything.
@@ -45,7 +51,7 @@ export const seal = Effect.fn("Push.seal")(function* (key: string, plaintext: Ui
 	return yield* sealWith(key, yield* random.randomBytes(NONCE_BYTES), plaintext);
 });
 
-export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: string) {
+const unsealText = Effect.fn("Push.unsealText")(function* (key: string, sealed: string) {
 	const aead = yield* Aead.Aead;
 	const combined = Base64.decode(sealed);
 	if (Result.isFailure(combined) || combined.success.length < NONCE_BYTES + TAG_BYTES) {
@@ -55,5 +61,13 @@ export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: s
 	const opened = yield* aead
 		.decrypt(yield* deviceKey(key), bytes.subarray(NONCE_BYTES), { nonce: bytes.subarray(0, NONCE_BYTES) })
 		.pipe(Effect.mapError(() => new UnreadableSeal()));
-	return yield* decodeMessage(new TextDecoder().decode(opened)).pipe(Effect.mapError(() => new UnreadableSeal()));
+	return new TextDecoder().decode(opened);
+});
+
+export const unseal = Effect.fn("Push.unseal")(function* (key: string, sealed: string) {
+	return yield* decodeMessage(yield* unsealText(key, sealed)).pipe(Effect.catchTag("SchemaError", () => Effect.fail(new UnreadableSeal())));
+});
+
+export const unsealWithdrawal = Effect.fn("Push.unsealWithdrawal")(function* (key: string, sealed: string) {
+	return yield* decodeWithdrawal(yield* unsealText(key, sealed)).pipe(Effect.catchTag("SchemaError", () => Effect.fail(new UnreadableSeal())));
 });

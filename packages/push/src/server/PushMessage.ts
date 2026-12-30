@@ -1,0 +1,45 @@
+import type { DateTime, Duration } from "effect";
+import type { SealedMessage } from "#wire.ts";
+
+interface Told<TData> {
+	readonly actions?: { readonly data: TData; readonly set: string };
+	readonly body: string;
+	// A message without its own lifetime lives as long as its answers when it has actions, and as the providers decide otherwise.
+	readonly lifetime?: Duration.Input;
+	readonly route?: `/${string}`;
+	readonly title: string;
+}
+
+// Something the person still has to do. An Android phone keeps it when they clear their notifications, until it is withdrawn or its lifetime
+// ends. The lifetime is required, because a phone that a withdrawal does not reach would keep it for ever.
+interface Staying {
+	readonly chip?: string;
+	readonly lifetime: Duration.Input;
+	readonly stays: true;
+}
+
+export type PushMessage<TData> = Told<TData> & (Staying | { readonly chip?: never; readonly stays?: never });
+
+interface Sealing {
+	readonly answerToken: string | undefined;
+	readonly expiresAt: DateTime.Utc | undefined;
+	readonly id: string;
+	readonly kind: string;
+	readonly label: string;
+	readonly sentAt: DateTime.Utc;
+}
+
+export function sealedMessageOf<TData>(message: PushMessage<TData>, { answerToken, expiresAt, id, kind, label, sentAt }: Sealing): SealedMessage {
+	return {
+		b: message.body,
+		i: id,
+		k: kind,
+		n: label,
+		s: sentAt,
+		t: message.title,
+		...(message.route === undefined ? {} : { r: message.route }),
+		...(message.actions === undefined || answerToken === undefined ? {} : { a: answerToken, c: message.actions.set }),
+		...(message.stays === undefined || expiresAt === undefined ? {} : { e: expiresAt }),
+		...(message.chip === undefined ? {} : { h: message.chip }),
+	};
+}
