@@ -1,7 +1,6 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerRespondable } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { addPhoto } from "#server/addPhoto.ts";
@@ -26,7 +25,7 @@ export function photoRoutes<E, R, EOpen = never, ROpen = never>(
 		Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => addPhoto().pipe(withSessionUser(headers, `POST ${PHOTOS_PATH}`))).pipe(
 			Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
 			Effect.catchTag(["AuthUnavailable", "BadRequest", "Forbidden", "TooManyRequests", "Unauthorized"], (refused) =>
-				Effect.succeed(ProblemDetails.toResponse(problemDetails(refused))),
+				Effect.succeed(problemResponse(refused)),
 			),
 		),
 	);
@@ -34,7 +33,7 @@ export function photoRoutes<E, R, EOpen = never, ROpen = never>(
 		"GET",
 		`${PHOTOS_PATH}/:id`,
 		showPhoto(maySee, forEverybody).pipe(
-			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(ProblemDetails.toResponse(problemDetails(refused)))),
+			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(problemResponse(refused))),
 		),
 	);
 	return Layer.merge(add, show);

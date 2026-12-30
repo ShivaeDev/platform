@@ -1,10 +1,9 @@
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import { OtlpProxy } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { BadRequest, UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
@@ -24,7 +23,7 @@ function isJson(contentType: string | undefined) {
 const redactedExport = Effect.gen(function* () {
 	const request = yield* HttpServerRequest.HttpServerRequest;
 	if (!isJson(request.headers["content-type"])) {
-		return ProblemDetails.toResponse(problemDetails(new UnsupportedMediaType({ message: "Browser traces are accepted only as OTLP JSON" })));
+		return problemResponse(new UnsupportedMediaType({ message: "Browser traces are accepted only as OTLP JSON" }));
 	}
 	const body = yield* readBoundedBody().pipe(
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, MAX_BODY),
@@ -35,7 +34,7 @@ const redactedExport = Effect.gen(function* () {
 	}
 	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(Effect.option);
 	if (Option.isNone(decoded)) {
-		return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The body is not an OTLP JSON trace export" })));
+		return problemResponse(new BadRequest({ message: "The body is not an OTLP JSON trace export" }));
 	}
 	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded.value, yield* RedactionPolicy)).pipe(Effect.orDie);
 });

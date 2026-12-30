@@ -5,6 +5,7 @@ import type { Filterable } from "#encryptedKeys.ts";
 import type { Listed, NotNull, Pattern, Without } from "#filterOperators.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
 import { type TupleFilter, tuplePredicate } from "#tupleIn.ts";
+import { unexpectedKey } from "#unexpectedKey.ts";
 
 const Ordered = Schema.Union([Schema.String, Schema.Number, Schema.BigInt, Schema.Date, Schema.BigDecimal, Schema.DateTimeUtc]);
 export type OrderedValue = typeof Ordered.Type;
@@ -35,15 +36,13 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 	// A server-only field's select schema refuses every encode, so its filter values encode with the schema its writes use.
 	function fieldAt(key: string) {
 		const field = Object.hasOwn(model.fields, key) ? model.fields[key] : undefined;
-		return field === undefined
-			? Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([key], new SchemaIssue.UnexpectedKey(model.ast, key))))
-			: Effect.succeed(serverOnlyStored(field) ?? field);
+		return field === undefined ? Effect.fail(unexpectedKey(model.ast, key)) : Effect.succeed(serverOnlyStored(field) ?? field);
 	}
 	function column(key: string) {
 		return references === undefined ? sql`${sql(key)}` : sql`${sql(references.tableName)}.${sql(key)}`;
 	}
 	function unexpected(key: string, operator: string) {
-		return Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([key, operator], new SchemaIssue.UnexpectedKey(model.ast, operator))));
+		return Effect.fail(unexpectedKey(model.ast, operator, [key]));
 	}
 	function at(...path: readonly string[]) {
 		return Effect.mapError(({ issue }: Schema.SchemaError) => new Schema.SchemaError(new SchemaIssue.Pointer(path, issue)));

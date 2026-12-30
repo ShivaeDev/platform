@@ -1,9 +1,8 @@
 import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -29,7 +28,7 @@ const receiveReport = Effect.fnUntraced(function* (userId: string | undefined) {
 		Effect.option,
 	);
 	if (Option.isNone(parsed)) {
-		return ProblemDetails.toResponse(problemDetails(new BadRequest({ message: "The body is not a browser error report" })));
+		return problemResponse(new BadRequest({ message: "The body is not a browser error report" }));
 	}
 	const error = new BrowserError(redactBrowserText(parsed.value.message));
 	if (parsed.value.stack !== undefined) {
@@ -70,7 +69,7 @@ export const browserErrorRoute = HttpRouter.use((router) =>
 			Effect.gen(function* () {
 				const refusal = yield* admission;
 				return Option.isSome(refusal) ? refusal.value : yield* receiveReport(yield* reporter(policy));
-			}).pipe(Effect.catchTag(["AuthUnavailable", "Forbidden"], (error) => Effect.succeed(ProblemDetails.toResponse(problemDetails(error))))),
+			}).pipe(Effect.catchTag(["AuthUnavailable", "Forbidden"], (error) => Effect.succeed(problemResponse(error)))),
 		);
 	}),
 ).pipe(Layer.provide(browserRateLimiter));

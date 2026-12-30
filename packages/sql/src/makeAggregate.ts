@@ -1,4 +1,4 @@
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
@@ -8,6 +8,7 @@ import type { Aggregate } from "#aggregateQuery.ts";
 import { makeQueryClauses } from "#makeQueryClauses.ts";
 import type { RecordRead } from "#recordRepositoryRead.ts";
 import { type FindManyFilter, makeFilter } from "#repositoryFilter.ts";
+import { unexpectedKey } from "#unexpectedKey.ts";
 
 export function makeAggregate<TModel extends Model.Any>(
 	model: TModel,
@@ -45,10 +46,7 @@ export function makeAggregate(
 				}
 				const Result = Schema.Struct(Object.fromEntries(fields));
 				const clauses = yield* makeQueryClauses(
-					(key) =>
-						fields.has(key)
-							? Effect.succeed(fields.get(key))
-							: Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer([key], new SchemaIssue.UnexpectedKey(Result.ast, key)))),
+					(key) => (fields.has(key) ? Effect.succeed(fields.get(key)) : Effect.fail(unexpectedKey(Result.ast, key))),
 					(key) => ordering.get(key) ?? sql`${sql(key)}`,
 				).pipe(Effect.provideService(SqlClient.SqlClient, sql));
 				const predicate = yield* where(query.where);

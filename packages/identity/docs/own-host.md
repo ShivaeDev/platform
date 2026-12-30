@@ -36,10 +36,9 @@ const sessions = {
 ```ts
 import { Effect } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 
 export const greetingRoute = HttpRouter.use((router) =>
 	router.add(
@@ -48,7 +47,7 @@ export const greetingRoute = HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			const { headers } = yield* HttpServerRequest.HttpServerRequest;
 			return yield* Effect.map(SessionUser, ({ name }) => HttpServerResponse.text(`Hello ${name}`)).pipe(withSessionUser(headers, "greeting"));
-		}).pipe(Effect.catch((failure) => Effect.succeed(ProblemDetails.toResponse(problemDetails(failure))))),
+		}).pipe(Effect.catch((failure) => Effect.succeed(problemResponse(failure)))),
 	),
 );
 ```

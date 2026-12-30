@@ -141,11 +141,10 @@ To mask something that you write outside these hosts, such as a script's log, se
 A route without RPC, such as a webhook receiver, answers with the same classes as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem:
 
 ```ts
-import * as ProblemDetails from "effect/http/ProblemDetails";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
 
-const refused = ProblemDetails.toResponse(problemDetails(new UnsupportedMediaType({ message: "JSON only" })));
+const refused = problemResponse(new UnsupportedMediaType({ message: "JSON only" }));
 // 415 { "type": "about:blank", "status": 415, "title": "Unsupported Media Type", "detail": "JSON only" }
 ```
 

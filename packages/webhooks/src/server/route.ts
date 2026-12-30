@@ -1,9 +1,8 @@
 import { Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
 import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
@@ -28,7 +27,7 @@ const webhookBody = readBoundedBody().pipe(
 );
 
 function receiptFailure(error: unknown) {
-	const response = ProblemDetails.toResponse(problemDetails(new ServiceUnavailable({ message: "Webhook receipt failed" })));
+	const response = problemResponse(new ServiceUnavailable({ message: "Webhook receipt failed" }));
 	const diagnostic = diagnosticError(error);
 	const cause = Cause.fail(diagnostic);
 	const responseCause = Cause.map(cause, (failure) =>
@@ -62,7 +61,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 					const source = Object.hasOwn(options.sources, name) ? options.sources[name] : undefined;
 					const key = keys.get(name);
 					if (source === undefined || key === undefined) {
-						return ProblemDetails.toResponse(problemDetails(new NotFound({ message: "Unknown webhook source" })));
+						return problemResponse(new NotFound({ message: "Unknown webhook source" }));
 					}
 					const body = yield* webhookBody;
 					if (HttpServerResponse.isHttpServerResponse(body)) {

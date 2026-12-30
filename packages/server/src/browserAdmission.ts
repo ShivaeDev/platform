@@ -1,8 +1,7 @@
 import { Clock, Effect, Layer, Option } from "effect";
 import { HttpServerRequest } from "effect/http";
-import * as ProblemDetails from "effect/http/ProblemDetails";
 import { RateLimiter } from "effect/persistence";
-import { problemDetails } from "@shivaedev/errors/problemDetails.ts";
+import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { TooManyRequests } from "@shivaedev/errors/taxonomy.ts";
 import { clientAddress } from "@shivaedev/http/server/clientAddress.ts";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
@@ -29,6 +28,6 @@ export const browserAdmission = Effect.fnUntraced(function* (route: string, limi
 		const accepted = yield* limiter.consume({ key: `${route}:${address ?? "unknown"}`, limit, window: "1 minute" }).pipe(Effect.isSuccess);
 		return accepted
 			? Option.none()
-			: Option.some(ProblemDetails.toResponse(problemDetails(new TooManyRequests({ message: "Too many browser reports; try again in a minute" }))));
+			: Option.some(problemResponse(new TooManyRequests({ message: "Too many browser reports; try again in a minute" })));
 	});
 });
