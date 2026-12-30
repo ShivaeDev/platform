@@ -16,10 +16,10 @@ const NO_CONNECTION = { pending: false };
 
 // A call the server holds never ends by itself, so a screen with nothing else on the wire has settled around it. So has one without a connection.
 function working(state: ClientActivityState, calls: ReadonlyMap<HostCall, unknown>) {
-	const held = [...calls.keys()].filter((call) => !isAccountCall(call)).length;
 	if (state.connectionStatus !== "live") {
 		return NO_CONNECTION;
 	}
+	const held = [...calls.keys()].filter((call) => !isAccountCall(call)).length;
 	return { pending: held === 0 ? !(isClientSettled(state) && isClientIdle(state)) : state.rpcCalls > held };
 }
 

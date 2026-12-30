@@ -31,10 +31,10 @@ export function parameterOrigins(compiled: PackageProgram, sources: readonly Sou
 			if (isCallExpression(node)) {
 				const declaration = signatureDeclaration(signatureAt(checker, node));
 				for (const [index, parameter] of (declaration?.parameters ?? []).entries()) {
-					const argument = node.arguments[index];
 					if (!isParameterDeclaration(parameter)) {
 						continue;
 					}
+					const argument = node.arguments[index];
 					const values = arguments_.get(parameter) ?? [];
 					values.push(argument);
 					arguments_.set(parameter, values);

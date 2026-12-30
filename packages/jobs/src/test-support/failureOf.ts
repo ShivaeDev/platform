@@ -27,9 +27,9 @@ function taggedOf(error: unknown): string | undefined {
 		return undefined;
 	}
 	const tag = Reflect.get(error, "_tag");
-	const message = Reflect.get(error, "message");
 	if (typeof tag !== "string") {
 		return undefined;
 	}
+	const message = Reflect.get(error, "message");
 	return typeof message === "string" && message !== "" ? `${tag}: ${message}` : tag;
 }

@@ -92,13 +92,13 @@ export function discordInteractions(directory: DiscordDirectory, store: ReturnTy
 			path: "/webhooks/:app/:token/messages/@original",
 			reply: (request) => {
 				const interaction = byToken(request);
-				const fields = messageFields(request.body.toString(), false);
 				if (interaction === undefined) {
 					return UNKNOWN_WEBHOOK;
 				}
 				if (interaction.original === undefined) {
 					return discordError(404, 10_008, "Unknown Message");
 				}
+				const fields = messageFields(request.body.toString(), false);
 				return isReply(fields) ? fields : store.edit(interaction.original, fields);
 			},
 		},
@@ -107,10 +107,10 @@ export function discordInteractions(directory: DiscordDirectory, store: ReturnTy
 			path: "/webhooks/:app/:token",
 			reply: (request) => {
 				const interaction = byToken(request);
-				const fields = messageFields(request.body.toString(), true);
 				if (interaction?.acknowledged !== true) {
 					return UNKNOWN_WEBHOOK;
 				}
+				const fields = messageFields(request.body.toString(), true);
 				return isReply(fields) ? fields : store.post(interaction.channel, directory.bot.id, fields);
 			},
 		},

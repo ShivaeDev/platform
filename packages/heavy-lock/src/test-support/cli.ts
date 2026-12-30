@@ -8,10 +8,10 @@ import { type Lock, nameOf } from "#test/lock.ts";
 
 function holderIdGiven(engine: Lock, run: CliRun) {
 	const id = /^holder id=(?<id>.*)$/mu.exec(run.stdout())?.groups?.id ?? "";
-	const lock = /^lock=(?<lock>.*)$/mu.exec(run.stdout())?.groups?.lock ?? "";
 	if (id === "") {
 		return "no holder id";
 	}
+	const lock = /^lock=(?<lock>.*)$/mu.exec(run.stdout())?.groups?.lock ?? "";
 	const recorded = Option.filter(decodeHolder(lock), (holder) => holder.id === id);
 	return `${nameOf(engine, id, Option.getOrUndefined(Option.map(recorded, ({ pid }) => pid)))}'s holder id`;
 }

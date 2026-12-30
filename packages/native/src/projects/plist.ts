@@ -11,13 +11,13 @@ function isList(value: PlistValue): value is readonly PlistValue[] {
 }
 
 function rendered(value: PlistValue, indent: string): string {
-	const inner = `${indent}\t`;
 	if (typeof value === "boolean") {
 		return `${indent}${value ? "<true/>" : "<false/>"}`;
 	}
 	if (typeof value === "string") {
 		return `${indent}<string>${escapeXml(value)}</string>`;
 	}
+	const inner = `${indent}\t`;
 	if (isList(value)) {
 		return value.length === 0
 			? `${indent}<array/>`
