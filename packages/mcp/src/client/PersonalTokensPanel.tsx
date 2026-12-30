@@ -45,7 +45,7 @@ function NewToken() {
 	const name = useField(create.form, "name");
 	return (
 		<>
-			<form noValidate onSubmit={create.save} style={{ display: "grid", gap: "0.25rem" }}>
+			<form method="post" noValidate onSubmit={create.save} style={{ display: "grid", gap: "0.25rem" }}>
 				<label htmlFor={id} style={{ fontWeight: 500 }}>
 					Name of the program
 				</label>

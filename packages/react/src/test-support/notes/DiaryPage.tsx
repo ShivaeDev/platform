@@ -28,7 +28,7 @@ function NewEntry() {
 		keepText: true,
 	});
 	return (
-		<form onSubmit={create.save}>
+		<form method="post" onSubmit={create.save}>
 			<TextField label="New entry" {...useField(create.form, "title")} />
 			<button type="submit">Write it down</button>
 		</form>

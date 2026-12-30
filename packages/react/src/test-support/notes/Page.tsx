@@ -34,7 +34,7 @@ export function NotePage({ note, title }: NotePageProps) {
 	return (
 		<main>
 			<h1>{title}</h1>
-			<form onSubmit={editor.save}>
+			<form method="post" onSubmit={editor.save}>
 				<TextField label="Title" {...useField(editor.form, "title")} />
 				<TextField label="Text" {...useField(editor.form, "text")} />
 				<button type="submit">Save</button>

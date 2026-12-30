@@ -37,7 +37,7 @@ export function ${pascal}Create(): ReactElement {
 	const create = useCreate(useClient(${pascal}).create, { initialValues: { title: "" } });
 	const title = useField(create.form, "title");
 	return (
-		<form className="space-y-3" onSubmit={create.save}>
+		<form className="space-y-3" method="post" onSubmit={create.save}>
 			<TextField field={title} label="Title" />
 			<Button disabled={create.saving} type="submit">
 				Add

@@ -27,7 +27,7 @@ function LineForm({ close, note }: AddLineProps & { readonly close: () => void }
 		onSuccess: close,
 	});
 	return (
-		<form aria-label="New line" onSubmit={line.save}>
+		<form aria-label="New line" method="post" onSubmit={line.save}>
 			<TextField label="Line" {...useField(line.form, "text")} />
 			<button type="submit">Add it</button>
 		</form>

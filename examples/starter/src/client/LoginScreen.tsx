@@ -106,7 +106,7 @@ function LoginLayout({ children, onSubmit, onSwitch, returnTo, saving, submitLab
 	return (
 		<AuthPage title={title}>
 			<Invited />
-			<form className="space-y-4" onSubmit={onSubmit}>
+			<form className="space-y-4" method="post" onSubmit={onSubmit}>
 				{children}
 				<Button className="w-full" disabled={saving} type="submit">
 					{buttonLabel}

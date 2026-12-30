@@ -47,7 +47,7 @@ export function NewNote() {
 		onSuccess: () => setAddedTo(notebook),
 	});
 	return (
-		<form aria-label="New note" onSubmit={create.save}>
+		<form aria-label="New note" method="post" onSubmit={create.save}>
 			<TextField label="New note" {...useField(create.form, "title")} />
 			<NotebookPicker notebook={notebook} onPick={setNotebook} />
 			<Checklist form={create.form} />

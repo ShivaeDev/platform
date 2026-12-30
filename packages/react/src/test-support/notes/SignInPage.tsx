@@ -22,6 +22,7 @@ export function SignInPage({ heading, other, typed = "" }: SignInPageProps) {
 		<main>
 			<h1>{heading}</h1>
 			<form
+				method="post"
 				onSubmit={(event) => {
 					event.preventDefault();
 					action.dispatch(name);

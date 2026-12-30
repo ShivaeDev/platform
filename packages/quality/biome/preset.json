@@ -468,6 +468,7 @@
 				},
 				"useFencedCodeLanguage": "error",
 				"useFlatMathMinMax": "error",
+				"useFormMethod": "error",
 				"useGlobalRegexInMatchAll": "error",
 				"useGlobalRegexInReplaceAll": "error",
 				"useIncludes": { "fix": "none", "level": "error" },
