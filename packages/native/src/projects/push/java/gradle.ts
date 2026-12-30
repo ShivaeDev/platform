@@ -1,11 +1,13 @@
 export const PLUGIN_SERVICE = "com.capacitorjs.plugins.pushnotifications.MessagingService";
 const PLUGIN_PROJECT = ":capacitor-push-notifications";
 
-// The plugin keeps Google's library to itself, so the app asks for the same version of it. Android draws only the shape of the icon, and the
+// The plugin keeps Google's library to itself, so the app asks for the same version of it. Without its own line for androidx.core the app
+// compiles against an older one that cannot promote a notification. Android draws only the shape of the icon, and the
 // mark fills the middle 60% of its picture, where an icon has only a narrow margin.
 export const PUSH_GRADLE = `
 def pushPlugin = evaluationDependsOn('${PLUGIN_PROJECT}')
 dependencies {
+    implementation "androidx.core:core:\${rootProject.ext.androidxCoreVersion}"
     implementation "com.google.firebase:firebase-messaging:\${pushPlugin.ext.firebaseMessagingVersion}"
 }
 apply plugin: 'com.google.gms.google-services'
