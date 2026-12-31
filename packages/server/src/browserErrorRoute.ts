@@ -2,7 +2,6 @@ import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Schema } from "e
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
-import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
@@ -24,18 +23,16 @@ class BrowserError extends Error {
 	override readonly [ErrorReporter.severity] = "Error";
 }
 
-const receiveReport = Effect.fnUntraced(function* (userId: string | undefined, assets: AssetOptions | undefined) {
-	const parsed = yield* HttpServerRequest.schemaBodyJson(BrowserErrorReport).pipe(
+const receiveReport = Effect.fnUntraced(function* (policy: Option.Option<SessionPolicy["Service"]>, assets: AssetOptions | undefined) {
+	const userId = yield* reporter(policy);
+	const { id, kind, message, stack, url } = yield* HttpServerRequest.schemaBodyJson(BrowserErrorReport).pipe(
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kibibytes(16)),
-		Effect.option,
+		Effect.mapError(() => new BadRequest({ message: "The body is not a browser error report" })),
 	);
-	if (Option.isNone(parsed)) {
-		return problemResponse(new BadRequest({ message: "The body is not a browser error report" }));
-	}
-	const error = new BrowserError(redactBrowserText(parsed.value.message));
-	if (parsed.value.stack !== undefined) {
-		const stack = redactBrowserText(parsed.value.stack);
-		error.stack = assets === undefined ? stack : yield* sourceLines(assets.root, stack);
+	const error = new BrowserError(redactBrowserText(message));
+	if (stack !== undefined) {
+		const masked = redactBrowserText(stack);
+		error.stack = assets === undefined ? masked : yield* sourceLines(assets.root, masked);
 	}
 	const cause = Cause.die(error);
 	if (userId !== undefined) {
@@ -43,9 +40,9 @@ const receiveReport = Effect.fnUntraced(function* (userId: string | undefined, a
 	}
 	yield* Effect.andThen(ErrorReporter.report(cause), Effect.logError("Browser error", cause)).pipe(
 		Effect.annotateLogs({
-			"browser.kind": parsed.value.kind,
-			"url.full": maskedAddress(parsed.value.url),
-			...(parsed.value.id === undefined ? {} : { requestId: parsed.value.id }),
+			"browser.kind": kind,
+			"url.full": maskedAddress(url),
+			...(id === undefined ? {} : { requestId: id }),
 			...(userId === undefined ? {} : { "user.id": userId }),
 		}),
 	);
@@ -66,15 +63,8 @@ export function browserErrorRoute(assets: AssetOptions | undefined) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			const policy = yield* Effect.serviceOption(SessionPolicy);
-			const admission = yield* browserAdmission("errors", 20);
-			yield* router.add(
-				"POST",
-				"/_platform/errors",
-				Effect.gen(function* () {
-					const refusal = yield* admission;
-					return Option.isSome(refusal) ? refusal.value : yield* receiveReport(yield* reporter(policy), assets);
-				}).pipe(Effect.catchTag(["AuthUnavailable", "Forbidden"], (error) => Effect.succeed(problemResponse(error)))),
-			);
+			const admitted = yield* browserAdmission("errors", 20);
+			yield* router.add("POST", "/_platform/errors", admitted(receiveReport(policy, assets)));
 		}),
 	).pipe(Layer.provide(browserRateLimiter));
 }

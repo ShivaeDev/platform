@@ -20,6 +20,8 @@ notesApp.it(
 		const address = "/notes/:id/edit?token=<redacted>";
 
 		const answer = yield* postsPageError("alice", `Unexpected token 'y', "yes, maybe later" is not valid JSON`, {
+			id: "0b8f6c1e-3d52-4a57-9c1f-6a2e8d4b7f10",
+			kind: "unhandledrejection",
 			stack: `SyntaxError: Unexpected token 'y', "yes, maybe later" is not valid JSON\n    at pageFrame (https://www.notes.example/main.js?password=hidden-stack-password:1:2)`,
 		});
 		yield* stops();
@@ -31,7 +33,17 @@ notesApp.it(
 				() => spans("effect.error"),
 				[{ attributes: { "error.severity": "Error" }, events: [{ attributes: { "exception.message": message, "exception.stacktrace": stack } }] }],
 			],
-			["log", () => logs({ message: ERROR }), [{ level: "Error", reason: expect.stringContaining(message) }]],
+			[
+				"log",
+				() => logs({ message: ERROR }),
+				[
+					{
+						annotations: { "browser.kind": "unhandledrejection", requestId: "0b8f6c1e-3d52-4a57-9c1f-6a2e8d4b7f10" },
+						level: "Error",
+						reason: expect.stringContaining(message),
+					},
+				],
+			],
 			["the page's address", () => saidIn(address), ["log", "trace"]],
 			["leaks", () => leaks(...secrets), []],
 		]);

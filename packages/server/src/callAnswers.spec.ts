@@ -39,7 +39,12 @@ notesApp.it(
 				() => asksFor("/rpc", { body: "{}\n", headers: { "content-type": "application/json" }, method: "POST" }),
 				{ cached: PRIVATE, status: 403 },
 			],
-			["a post over the limit", () => asksFor("/rpc", { body: "x".repeat(513), headers: NDJSON, method: "POST" }), { cached: PRIVATE, status: 400 }],
+			["a post over the limit", () => asksFor("/rpc", { body: "x".repeat(513), headers: NDJSON, method: "POST" }), { cached: PRIVATE, status: 413 }],
+			[
+				"one in chunks",
+				() => asksFor("/rpc", { body: "x".repeat(513), chunked: true, headers: NDJSON, method: "POST" }),
+				{ cached: PRIVATE, status: 413 },
+			],
 		]);
 	},
 );
