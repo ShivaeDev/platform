@@ -120,6 +120,8 @@ export const mailLook: MailLook = {
 
 A worker that misses one stops at its start and names it.
 
+**You can go online before you have a Resend account.** While neither `RESEND_API_KEY` nor `EMAIL_FROM` is set, the worker runs and does everything except mails. Each mail fails on the Jobs page and says what to set. People can sign up and sign in, but nobody can reset a password.
+
 ## Send Better Auth's emails
 
 `authEmailQueue` writes the five mails of the sign-in: confirm an account, reset a password, approve a new address, confirm it, and tell somebody that they already have an account. Give only what you want different:

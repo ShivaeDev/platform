@@ -1,7 +1,8 @@
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { email } from "#test/email.ts";
-import { withoutResendKey } from "#test/traits.ts";
+import { withoutMailAccount, withoutResendKey } from "#test/traits.ts";
 
 const PATH = "/reset?token=secret-link";
 const LINK = `https://app.test${PATH}`;
@@ -59,6 +60,28 @@ email.it(
 			["terminal", () => terminal(), ""],
 			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
 			["sent to Resend", () => delivered(), []],
+		]);
+	},
+);
+
+email.it(
+	"an app that went online without a mail account runs its worker, and its owner reads on the failed email what to set, without the link",
+	[withoutMailAccount],
+	function* ({ enqueue, failedOutputs, logs, startWorker, terminal, untilIdle }) {
+		const id = yield* enqueue("Reset", PATH);
+
+		const startup = yield* startWorker();
+		yield* answered(untilIdle());
+
+		yield* outcomes([
+			["startup", startup, "started"],
+			[
+				"failed email",
+				() => failedOutputs(),
+				{ [id]: expect.objectContaining({ message: expect.stringContaining("Set RESEND_API_KEY and EMAIL_FROM on the worker") }) },
+			],
+			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
+			["terminal", () => terminal(), ""],
 		]);
 	},
 );
