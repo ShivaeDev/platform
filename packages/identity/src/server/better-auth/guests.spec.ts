@@ -3,10 +3,9 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails } from "#test/app/emailTraits.ts";
 import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
-import { signedInAs } from "#test/app/memberTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
 import { emailOf } from "#test/app/people.ts";
-import { capturesPreferences, deviceIn, guestApp, passwordMemberAs } from "#test/app/story.ts";
+import { capturesPreferences, deviceIn, guestApp, passwordMemberAs, signedInAs } from "#test/app/story.ts";
 
 const LIMITED = "TooManyRequests RATE_LIMITED";
 const SIGNED_OUT = "failed with unauthorized";
@@ -62,13 +61,13 @@ guestApp.it(
 guestApp.it(
 	"after a day a guest leaves with everybody made up for them and all they own, and members stay",
 	[guestsMayTry, signedInAs({ alice: "member", bob: "member" }), notesAndProjects],
-	function* ({ oldGuestsGo, ownersIn, profile, triesTheApp, windowsPass }) {
+	function* ({ oldGuestsGo, ownersIn, profile, triesTheApp, timePasses }) {
 		yield* triesTheApp("robin");
-		yield* windowsPass("23 hours");
+		yield* timePasses("23 hours");
 		yield* oldGuestsGo();
 		yield* outcomes([["the notes before the day is over", () => ownersIn("notes"), { notes: EVERYONE }]]);
 
-		yield* windowsPass("1 hour");
+		yield* timePasses("1 hour");
 		yield* oldGuestsGo();
 
 		yield* outcomes([
@@ -89,7 +88,7 @@ guestApp.it(
 	},
 );
 
-guestApp.it("one address starts five guests an hour", [guestsMayTry, notesAndProjects], function* ({ triesTheApp, windowsPass }) {
+guestApp.it("one address starts five guests an hour", [guestsMayTry, notesAndProjects], function* ({ triesTheApp, timePasses }) {
 	yield* outcomes([
 		["1", () => triesTheApp("one"), "in the app"],
 		["2", () => triesTheApp("two"), "in the app"],
@@ -99,7 +98,7 @@ guestApp.it("one address starts five guests an hour", [guestsMayTry, notesAndPro
 		["6", () => triesTheApp("six"), LIMITED],
 	]);
 
-	yield* windowsPass("1 hour");
+	yield* timePasses("1 hour");
 
 	yield* outcomes([["an hour later", () => triesTheApp("seven"), "in the app"]]);
 });

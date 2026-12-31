@@ -1,9 +1,12 @@
 import { createAuthClient } from "better-auth/client";
 import { Effect, Predicate, Redacted } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { runningCommands } from "@shivaedev/contract/runningCommands.ts";
+import { AuthFailure } from "#client/AuthFailure.ts";
 import { accountClient } from "#client/account.ts";
+import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { emailOf } from "#test/app/people.ts";
-import { type State, started } from "#test/app/state.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 interface Refusal {
@@ -20,66 +23,76 @@ function formAnswer<A, R>(command: Effect.Effect<A, Refusal, R>) {
 	});
 }
 
-export function accountClientVerbs(state: State, { account, headersOf, words }: Callers, tell: (line: string) => void) {
-	const host = started(state);
-	function commands(caller: Caller, onSuccess?: (answer: { readonly response: Response }) => void) {
+function refusalOf(failure: { readonly cause: unknown; readonly code: string }) {
+	const wire = Predicate.hasProperty(failure.cause, "code") ? String(failure.cause.code) : "none";
+	return { code: failure.code, known: failure instanceof AuthFailure, wire };
+}
+
+export function clientAnswer<A, R>(call: Effect.Effect<A, { readonly cause: unknown; readonly code: string }, R>) {
+	return Effect.match(call, { onFailure: refusalOf, onSuccess: () => "accepted" });
+}
+
+// An app that wants to load its new version reads this before it does.
+function appUpdateDuring<A, E, R>(call: Effect.Effect<A, E, R>) {
+	return Effect.acquireUseRelease(
+		Effect.sync(() => AtomRegistry.make()),
+		Effect.fnUntraced(function* (registry) {
+			const seen: string[] = [];
+			registry.subscribe(runningCommands, (runs) => seen.push(runs ? "waits" : "may go on"), { immediate: true });
+			yield* call;
+			return seen;
+		}),
+		(registry) => Effect.sync(() => registry.dispose()),
+	);
+}
+
+export function accountClientVerbs({ account, headersOf, host, state }: Callers) {
+	function clientOf(caller: Caller, onSuccess?: (answer: { readonly response: Response }) => void) {
 		const headers = headersOf({ from: "the app", ...caller });
-		return accountClient(createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers, ...(onSuccess === undefined ? {} : { onSuccess }) } }));
+		return createAuthClient({ "baseURL": host.baseUrl, fetchOptions: { headers, ...(onSuccess === undefined ? {} : { onSuccess }) } });
+	}
+	function commands(...caller: Parameters<typeof clientOf>) {
+		return accountClient(clientOf(...caller));
 	}
 	function latestToken(kind: "ConfirmAccount" | "ResetPassword") {
 		const message = state.mail.messages.findLast(({ _tag }) => _tag === kind);
 		return message !== undefined && "token" in message ? Redacted.value(message.token) : "no-such-link";
 	}
+	function call<A, E extends object>(run: (signal: AbortSignal) => Promise<AuthActionResult<A, E>>) {
+		return clientAnswer(authCall((_: undefined, signal) => run(signal))(undefined));
+	}
 	return {
-		changesName: (caller: Caller, name: string) => {
-			tell(`${words(caller)} takes the name ${name}`);
-			return formAnswer(commands(caller).changeName.run({ name }));
-		},
+		appUpdateDuring,
+		changesName: (caller: Caller, name: string) => formAnswer(commands(caller).changeName.run({ name })),
 		changesPassword: (caller: Caller, newPassword: string, currentPassword: string = CURRENT_PASSWORD) => {
-			tell(`${words(caller)} changes the password from ${currentPassword} to one of ${newPassword.length} characters`);
 			function keepsCookie({ response }: { readonly response: Response }) {
 				const [cookie = ""] = response.headers.get("set-cookie")?.split(";") ?? [];
 				state.accounts.set("the browser that changed it", { ...account(caller.cookie ?? ""), cookie });
 			}
-			return formAnswer(
-				commands(caller, keepsCookie).changePassword.run({
-					currentPassword: Redacted.make(currentPassword),
-					newPassword: Redacted.make(newPassword),
-				}),
-			);
+			const passwords = {
+				currentPassword: Redacted.make(currentPassword),
+				newPassword: Redacted.make(newPassword),
+			};
+			return formAnswer(commands(caller, keepsCookie).changePassword.run(passwords));
 		},
 		clientChangesEmail: (name: string, password: string = CURRENT_PASSWORD) => {
-			tell(`${name} asks for a new address through the app's auth client`);
 			const input = { "callbackURL": "/settings", newEmail: emailOf(`${name}-new`), password: Redacted.make(password) };
 			return formAnswer(commands({ cookie: name }).changeEmail.run(input));
 		},
-		confirmsAddress: () => {
-			tell("the token of the latest confirmation email is used");
-			return formAnswer(commands({}).confirmEmail.run({ token: latestToken("ConfirmAccount") }));
-		},
-		forgotPassword: (name: string, email: string = emailOf(name)) => {
-			tell(`${name} forgot the password and enters the address ${email}`);
-			return formAnswer(commands({}).requestPasswordReset.run({ email }));
-		},
-		leavesInTheApp: (caller: Caller) => {
-			tell(`${words(caller)} signs out in the app`);
-			return formAnswer(commands(caller).signOut.run({}));
-		},
-		resetsPassword: (newPassword: string) => {
-			tell(`the link of the latest email is used to set a password of ${newPassword.length} characters`);
-			return formAnswer(commands({}).resetPassword.run({ newPassword: Redacted.make(newPassword), token: latestToken("ResetPassword") }));
-		},
-		signsIn: (name: string, password: string = CURRENT_PASSWORD) => {
-			tell(`${name} signs in through the form`);
-			return formAnswer(commands({}).signIn.run({ email: emailOf(name), password: Redacted.make(password) }));
-		},
-		signsUp: (name: string, { email = emailOf(name), password = CURRENT_PASSWORD }: { readonly email?: string; readonly password?: string } = {}) => {
-			tell(`${name} signs up through the form with ${email}`);
-			return formAnswer(commands({}).signUp.run({ "callbackURL": "/notes", email, name, password: Redacted.make(password) }));
-		},
-		wantsConfirmation: (caller: Caller, name: string) => {
-			tell(`${words(caller)} asks for the confirmation email of ${name} again`);
-			return formAnswer(commands(caller).sendConfirmation.run({ "callbackURL": "/notes", email: emailOf(name) }));
-		},
+		clientSignIn: (name: string, password = CURRENT_PASSWORD) =>
+			call((signal) => clientOf({}).signIn.email({ email: emailOf(name), password }, { signal })),
+		clientSignUp: (name: string) =>
+			call((signal) => clientOf({}).signUp.email({ email: emailOf(name), name, password: CURRENT_PASSWORD }, { signal })),
+		confirmsAddress: () => formAnswer(commands({}).confirmEmail.run({ token: latestToken("ConfirmAccount") })),
+		forgotPassword: (name: string, email: string = emailOf(name)) => formAnswer(commands({}).requestPasswordReset.run({ email })),
+		leavesInTheApp: (caller: Caller) => formAnswer(commands(caller).signOut.run({})),
+		resetsPassword: (newPassword: string) =>
+			formAnswer(commands({}).resetPassword.run({ newPassword: Redacted.make(newPassword), token: latestToken("ResetPassword") })),
+		signsIn: (name: string, password: string = CURRENT_PASSWORD) =>
+			formAnswer(commands({}).signIn.run({ email: emailOf(name), password: Redacted.make(password) })),
+		signsUp: (name: string, { email = emailOf(name), password = CURRENT_PASSWORD }: { readonly email?: string; readonly password?: string } = {}) =>
+			formAnswer(commands({}).signUp.run({ "callbackURL": "/notes", email, name, password: Redacted.make(password) })),
+		wantsConfirmation: (caller: Caller, name: string) =>
+			formAnswer(commands(caller).sendConfirmation.run({ "callbackURL": "/notes", email: emailOf(name) })),
 	};
 }

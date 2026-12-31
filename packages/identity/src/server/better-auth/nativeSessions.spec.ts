@@ -43,8 +43,8 @@ app.it(
 app.it(
 	"signing in again ends Alice's old bearer, and its open subscription at the next change, while the new bearer reads her profile",
 	[passwordMember("alice")],
-	function* ({ announceChange, followsNote, profile, signsInAgain, streamEndings }) {
-		yield* followsNote({ bearer: "alice" });
+	function* ({ announceChange, follows, profile, signsInAgain, streamEndings }) {
+		yield* follows({ bearer: "alice" }, "note");
 
 		yield* signsInAgain("alice");
 		yield* announceChange();

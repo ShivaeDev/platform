@@ -5,9 +5,9 @@ import { app, passwordMember } from "#test/app/story.ts";
 app.it(
 	"while the provider fails a visitor is told that auth is unavailable, and the log keeps the reason without the token, the password or the cookie",
 	[allowedList(githubEntries("alice")), passwordMember("alice")],
-	function* ({ agentActsFor, diagnosticMentions, hostStops, logged, loggedFailures, passwordSignIn, providerFails }) {
+	function* ({ agentActsFor, diagnosticMentions, hostStops, logged, passwordSignIn, providerFails }) {
 		const failure = { cause: "password=<redacted>", cookie: "<redacted>", message: "The provider is down: token=<redacted>" };
-		yield* providerFails();
+		providerFails();
 		yield* outcomes([
 			["alice's sign-in", () => passwordSignIn("alice"), "HTTP 503"],
 			["an agent of alice's, outside the host", () => agentActsFor("alice"), "failed with auth unavailable"],
@@ -15,8 +15,14 @@ app.it(
 		yield* hostStops();
 
 		yield* outcomes([
-			["the request", () => logged("Authentication provider failed"), [{ requestId: "alice-signs-in", traced: true }, { requestId: undefined }]],
-			["the failures", () => loggedFailures(), [failure, failure]],
+			[
+				"the request",
+				() => logged("Authentication provider failed"),
+				[
+					{ failure, requestId: "alice-signs-in", traced: true },
+					{ failure, requestId: undefined },
+				],
+			],
 			["the token", () => diagnosticMentions("provider-token"), []],
 			["the password", () => diagnosticMentions("database-password"), []],
 			["the cookie", () => diagnosticMentions("provider-cookie"), []],

@@ -1,10 +1,10 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { chosenUsername, seedsRole, signedInAs } from "#test/app/memberTraits.ts";
+import { chosenUsername, seedsRole } from "#test/app/memberTraits.ts";
 import { emailOf } from "#test/app/people.ts";
 import { gitHubAnswers, githubEntries } from "#test/app/signInTraits.ts";
-import { mappedApp } from "#test/app/story.ts";
+import { mappedApp, signedInAs } from "#test/app/story.ts";
 
 mappedApp.it(
 	"an app with its own table names, column names, uuids and usernames lists its people, changes their roles and lets nobody sign up as owner",

@@ -1,63 +1,50 @@
 import { Effect, Schema } from "effect";
-import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { SignInOffers } from "#signInOffers.ts";
 import type { Callers } from "#test/app/callers.ts";
-import { authRequest, client } from "#test/app/clients.ts";
-import { type State, started } from "#test/app/state.ts";
+import { authRequest } from "#test/app/clients.ts";
 import { throughProvider } from "#test/app/throughProvider.ts";
 
 const Reached = Schema.fromJsonString(Schema.Struct({ user: Schema.Struct({ id: Schema.String }) }));
 
-export function googleVerbs(state: State, { account, headersOf, named }: Callers, tell: (line: string) => void) {
-	const host = started(state);
-	const profileOf = Effect.fnUntraced(function* (name: string) {
-		return yield* (yield* client(host, headersOf({ cookie: name })))("identity.account.profile", undefined);
-	});
+export function googleVerbs({ account, answerTo, auth, host, named, rpc, state }: Callers) {
+	function profileOf(name: string) {
+		return rpc({ cookie: name }, (ask) => ask("identity.account.profile", undefined));
+	}
+	function throughGoogle(person: string) {
+		return throughProvider(host.baseUrl, { path: "sign-in/social", person, provider: "google" });
+	}
 	return {
-		addsGoogle: Effect.fnUntraced(function* (name: string, person: string, password?: string) {
-			tell(`${name} adds the Google account of ${person} ${password === undefined ? "without a password" : `with the password ${password}`}`);
-			const { cookie } = account(name);
-			const { refusal = "added" } = yield* throughProvider(host.baseUrl, {
-				cookie,
+		addsGoogle: (name: string, person: string, password?: string) =>
+			throughProvider(host.baseUrl, {
+				cookie: account(name).cookie,
 				path: "link-social",
 				person,
 				provider: "google",
 				...(password === undefined ? {} : { password }),
-			});
-			return refusal;
-		}),
+			}).pipe(Effect.map(({ refusal = "added" }) => refusal)),
 		googleSignIn: Effect.fnUntraced(function* (person: string) {
-			tell(`${person} signs in with Google`);
-			const { cookie, refusal } = yield* throughProvider(host.baseUrl, { path: "sign-in/social", person, provider: "google" });
+			const { cookie, refusal } = yield* throughGoogle(person);
 			if (cookie === undefined) {
 				return refusal;
 			}
-			const { body } = yield* authRequest(host, "get-session", { cookie });
-			const { user } = Schema.decodeUnknownSync(Reached)(body);
+			const { user } = Schema.decodeUnknownSync(Reached)((yield* authRequest(host, "get-session", { cookie })).body);
 			const owner = named(user.id);
 			return owner === user.id ? "a new account" : `${owner}'s account`;
 		}),
 		removesSignIn: Effect.fnUntraced(function* (name: string, provider: string) {
-			tell(`${name} removes ${provider} from the ways to sign in`);
 			const { signIns } = yield* profileOf(name);
 			const id = signIns.find((way) => way.name === provider)?.id ?? "no such way";
-			const rpc = yield* client(host, headersOf({ cookie: name }));
-			return yield* answered(Effect.as(rpc("identity.account.removeSignIn", { id }), "removed"), errorWords);
+			return yield* answerTo({ cookie: name }, (ask) => Effect.as(ask("identity.account.removeSignIn", { id }), "removed"));
 		}),
 		returnsWithGoogle: Effect.fnUntraced(function* (name: string) {
-			tell(`${name} signs in with Google again`);
-			const { cookie = "" } = yield* throughProvider(host.baseUrl, { path: "sign-in/social", person: name, provider: "google" });
+			const { cookie = "" } = yield* throughGoogle(name);
 			state.accounts.set(name, { ...account(name), cookie });
 		}),
-		signInOffers: Effect.fnUntraced(function* () {
-			tell("a visitor opens the sign-in page");
-			const { body } = yield* authRequest(host, "offered-sign-ins", {});
-			return Schema.decodeUnknownSync(Schema.fromJsonString(SignInOffers))(body);
-		}),
-		waysToSignIn: Effect.fnUntraced(function* (name: string) {
-			tell(`${name} looks up the ways to sign in`);
-			const { hasPassword, signIns } = yield* profileOf(name);
-			return [...(hasPassword ? ["password"] : []), ...signIns.map(({ email, name: way }) => (email === null ? way : `${way} ${email}`)).toSorted()];
-		}),
+		signInOffers: () => Effect.map(auth("offered-sign-ins", {}), ({ body }) => Schema.decodeUnknownSync(Schema.fromJsonString(SignInOffers))(body)),
+		waysToSignIn: (name: string) =>
+			Effect.map(profileOf(name), ({ hasPassword, signIns }) => [
+				...(hasPassword ? ["password"] : []),
+				...signIns.map(({ email, name: way }) => (email === null ? way : `${way} ${email}`)).toSorted(),
+			]),
 	};
 }

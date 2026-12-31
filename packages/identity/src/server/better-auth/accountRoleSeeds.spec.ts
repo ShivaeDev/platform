@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { seedsRole, signedInAs } from "#test/app/memberTraits.ts";
+import { seedsRole } from "#test/app/memberTraits.ts";
 import { gitHubAnswers, githubEntries } from "#test/app/signInTraits.ts";
-import { app, signedIn } from "#test/app/story.ts";
+import { app, signedIn, signedInAs } from "#test/app/story.ts";
 
 app.it(
 	"a listed account gets its role at the first GitHub sign-in, and an unlisted one gets the default role",

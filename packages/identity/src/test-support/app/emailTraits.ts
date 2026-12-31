@@ -1,8 +1,9 @@
 import { Effect } from "effect";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 import { mintPasswordMember } from "#test/app/people.ts";
-import { type State, started } from "#test/app/state.ts";
-import { app, configured } from "#test/app/story.ts";
+import { changeSettings } from "#test/app/settings.ts";
+import type { State } from "#test/app/state.ts";
+import { accounts, app, configured } from "#test/app/story.ts";
 
 export const APP_PAGE = "https://app.example.test";
 const routes = {
@@ -27,24 +28,22 @@ function mailService({ holds, mail }: State) {
 }
 
 export function sendsEmails(windows: Pick<BetterAuthEmails, "window" | "windows"> = {}) {
-	return app.trait("configured", `the app sends the emails of Better Auth, with its own windows ${JSON.stringify(windows)}`, (state) => {
-		const { settings } = state;
-		settings.siblingOrigins = [APP_PAGE];
-		settings.options = {
-			...settings.options,
-			emailAndPassword: { enabled: true, requireEmailVerification: true },
-			user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
-		};
-		settings.mount = { ...settings.mount, emails: { deliver: mailService(state), routes, ...windows } };
-	});
+	return app.trait("configured", `the app sends the emails of Better Auth, with its own windows ${JSON.stringify(windows)}`, (state) =>
+		changeSettings(state.settings, {
+			mount: { emails: { deliver: mailService(state), routes, ...windows } },
+			options: {
+				emailAndPassword: { enabled: true, requireEmailVerification: true },
+				user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
+			},
+			siblingOrigins: [APP_PAGE],
+		}),
+	);
 }
 
-export const confirmsSignUps = configured("the app confirms new accounts by email", (settings) => {
-	settings.options = { ...settings.options, emailVerification: { sendOnSignUp: true } };
-});
+export const confirmsSignUps = configured("the app confirms new accounts by email", { options: { emailVerification: { sendOnSignUp: true } } });
 
-export const newAddressesConfirmedFirst = configured("an address changes only once the new one is confirmed", (settings) => {
-	settings.options = { ...settings.options, user: { changeEmail: { enabled: true } } };
+export const newAddressesConfirmedFirst = configured("an address changes only once the new one is confirmed", {
+	options: { user: { changeEmail: { enabled: true } } },
 });
 
 export const mailIsDown = app.trait("configured", "the app's mail service is down", ({ mail }) => {
@@ -52,9 +51,7 @@ export const mailIsDown = app.trait("configured", "the app's mail service is dow
 });
 
 export function unconfirmed(...names: string[]) {
-	return app.trait("accounts", `${names.join(" and ")} hold a password and a session, and have not confirmed their address`, function* (state) {
-		for (const name of names) {
-			state.accounts.set(name, yield* mintPasswordMember(started(state), name, { emailVerified: false }));
-		}
-	});
+	return accounts(names, "hold a password and a session, and have not confirmed their address", (host, name) =>
+		mintPasswordMember(host, name, { emailVerified: false }),
+	);
 }

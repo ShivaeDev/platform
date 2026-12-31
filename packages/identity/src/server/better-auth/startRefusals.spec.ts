@@ -8,7 +8,7 @@ const NOT_A_GITHUB_ID = /^config error: .*github:.*numeric GitHub account id.*di
 app.it(
 	"an app that is set up wrong does not start, and says which setting to correct",
 	[allowedList(githubEntries("alice"))],
-	function* ({ imageColumnIsMissing, startsWith }) {
+	function* ({ losesImageColumn, startsWith }) {
 		yield* outcomes([
 			["set up right", () => startsWith({}), "started"],
 			["no secret", () => startsWith({ env: { "BETTER_AUTH_SECRET": undefined } }), expect.stringMatching(/^config error: .*BETTER_AUTH_SECRET/u)],
@@ -43,7 +43,7 @@ app.it(
 			["a file as phone app", () => startsWith({ nativeOrigins: ["file://"] }), expect.stringContaining('nativeOrigins names "file://"')],
 			["an opaque phone app", () => startsWith({ nativeOrigins: ["null"] }), expect.stringContaining('nativeOrigins names "null"')],
 		]);
-		yield* imageColumnIsMissing();
+		yield* losesImageColumn();
 		expect(yield* startsWith({})).toMatch(/^auth unavailable/u);
 	},
 );

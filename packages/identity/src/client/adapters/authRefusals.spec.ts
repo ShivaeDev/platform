@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
 import { allowedList, githubEntries, nativeHookRefuses, onlyMembersSignIn, roleSeedFailsFor } from "#test/app/signInTraits.ts";
@@ -24,12 +23,12 @@ app.it(
 			["dana's wrong password", () => clientSignIn("dana", "wrong"), { code: "INVALID_EMAIL_OR_PASSWORD", known: true }],
 			["dana", () => clientSignIn("dana"), "accepted"],
 		]);
-		yield* allowedAccountsBecome("github");
+		allowedAccountsBecome("github");
 		yield* outcomes([
 			["dana, while the list cannot be read", () => clientSignIn("dana"), { code: "AUTH_UNAVAILABLE", wire: "sign_in_unavailable" }],
 			[
 				"whom the app's Effect was asked about",
-				() => Effect.map(logged("The app's hook asks for membership"), (lines) => lines.map(({ user }) => user)),
+				() => logged("The app's hook asks for membership").map(({ user }) => user),
 				["alice", "bob", "carol", "dana", "dana"],
 			],
 			["alice's sessions", () => storedSessions("alice"), ["valid"]],

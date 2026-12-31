@@ -12,7 +12,6 @@ import type { Callers } from "#test/app/callers.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import { emailOf } from "#test/app/people.ts";
 import { type AppRole, Roles } from "#test/app/roles.ts";
-import type { State } from "#test/app/state.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 export interface Persona {
@@ -26,7 +25,7 @@ function explained(error: unknown) {
 	return error instanceof Error ? error.message : String(error);
 }
 
-export function provisioningVerbs({ accounts, settings }: State, { named }: Callers, tell: (line: string) => void) {
+export function provisioningVerbs({ named, state: { accounts, settings } }: Callers) {
 	const auth = defineAuth({ defaultRole: DEFAULT_ROLE, options: settings.base, roles: Roles });
 	// Both commands run beside the app: they read their own environment and open their own connection.
 	const command = Effect.fnUntraced(function* <A, E, R>(run: Effect.Effect<A, E, R>, env: Readonly<Record<string, string>>) {
@@ -36,13 +35,11 @@ export function provisioningVerbs({ accounts, settings }: State, { named }: Call
 	});
 	return {
 		provisionsAdmin: (name: string, password: string = CURRENT_PASSWORD, process: Readonly<Record<string, string>> = {}) => {
-			tell(`the operator runs the admin step for ${name} with ${JSON.stringify({ password, ...process })}`);
 			const step = Effect.provideService(provisionAdmin(auth, "owner"), ProcessConfigProvider, ConfigProvider.fromEnvRecord(process));
 			return command(Effect.as(step, "provisioned"), { "ADMIN_EMAIL": emailOf(name), "ADMIN_PASSWORD": password, "PUBLIC_URL": "" });
 		},
 		// Each persona's own part of the seed, told as what it sees of its caller and of a row in the database.
 		runsSeed: Effect.fnUntraced(function* (personas: readonly Persona[], env: Readonly<Record<string, string>> = {}) {
-			tell(`the developer runs the demo seed ${JSON.stringify({ env, personas })}`);
 			const ran: Record<string, unknown>[] = [];
 			const run = Effect.gen(function* () {
 				const { id } = yield* Identity;

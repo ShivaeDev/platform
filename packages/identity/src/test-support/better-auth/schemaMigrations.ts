@@ -20,8 +20,7 @@ type UserFields = NonNullable<NonNullable<BetterAuthOptions["user"]>["additional
 
 const NOTES = `import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-export default Effect.gen(function* () {
-	const sql = yield* SqlClient.SqlClient;
+export default Effect.gen(function* () { const sql = yield* SqlClient.SqlClient;
 	yield* sql\`create table notes (id text primary key, user_id text references "user" (id) on delete cascade)\`;
 });`;
 
@@ -62,7 +61,7 @@ export const schemaMigrations = storyKit({
 	name: "auth migrations",
 	runIf: testDatabase,
 	stages: ["schema"],
-	verbs: (engine, story) => {
+	verbs: (engine) => {
 		const migrate = migratePostgres({
 			loader: MigratorFileSystem.fromFileSystem(engine.directory).pipe(Effect.provide(NodeServices.layer)),
 			lockTimeout: "2 seconds",
@@ -75,27 +74,19 @@ export const schemaMigrations = storyKit({
 				),
 			declareUserFields: (fields: UserFields) =>
 				Effect.sync(() => {
-					story.tell(`the options declare the user fields ${JSON.stringify(fields)}`);
 					engine.options = { ...engine.options, user: { additionalFields: fields } };
 				}),
-			loses: (what: 'column "User"."emailVerified"' | 'table "Verification"') => {
-				story.tell(`the database loses ${what}`);
-				return Effect.flatMap(SqlClient.SqlClient, (sql) =>
+			loses: (what: 'column "User"."emailVerified"' | 'table "Verification"') =>
+				Effect.flatMap(SqlClient.SqlClient, (sql) =>
 					what === 'table "Verification"' ? sql`drop table "Verification"` : sql`alter table "User" drop column "emailVerified"`,
-				);
-			},
+				),
 			migrate: () => migrate,
 			migratesFreshDatabase: () => withIsolatedDatabase(Effect.andThen(migrate, storedSchema)),
 			savesAuthMigration: Effect.fnUntraced(function* (name: string, defaultRole?: string) {
-				story.tell(`the app saves the auth migration ${name}`);
 				yield* engine.save(name, yield* generateBetterAuthMigration({ defaultRole, options: engine.options }));
 			}),
-			savesNotesMigration: () => {
-				story.tell("the app saves the migration 0002_notes, whose table references users");
-				return engine.save("0002_notes", NOTES);
-			},
+			savesNotesMigration: () => engine.save("0002_notes", NOTES),
 			signInLogs: Effect.fnUntraced(function* () {
-				story.tell("the sign-in starts on the database");
 				const recorder = yield* logRecorder;
 				yield* betterAuthMount({ options: engine.options }).pipe(
 					Effect.ignore,

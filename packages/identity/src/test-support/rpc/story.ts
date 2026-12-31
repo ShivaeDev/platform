@@ -86,14 +86,13 @@ export const requests = storyKit({
 	inspect: ({ server }) => ({ annotations: server?.logs.map((log) => log.annotations) }),
 	name: "requests of an anonymous caller over RPC",
 	stages: ["configured"],
-	verbs: (state, story) => {
+	verbs: (state) => {
 		const { server } = state;
 		if (server === undefined) {
 			throw new Error("The RPC server has not started");
 		}
 		const { answers, client, layer, logs, middleware, reported, spans } = server;
-		function call<A, E>(line: string, request: Effect.Effect<A, E>) {
-			story.tell(line);
+		function call<A, E>(request: Effect.Effect<A, E>) {
 			return Effect.exit(request).pipe(
 				Effect.tap((exit) => Effect.sync(() => answers.push(exit))),
 				Effect.flatten,
@@ -111,28 +110,22 @@ export const requests = storyKit({
 			return `generated id ${state.generated.indexOf(requestId) + 1}`;
 		}
 		return {
-			asksOutside: () => call("the caller asks for something that an outside service refuses in plain text", client.AskOutside()),
-			cancels: () => {
-				story.tell("the caller cancels a request");
-				return middleware(Effect.interrupt, {
+			asksOutside: () => call(client.AskOutside()),
+			cancels: () =>
+				middleware(Effect.interrupt, {
 					client: new Rpc.ServerClient(1),
 					headers: Headers.empty,
 					payload: undefined,
 					remoteParentSpan: undefined,
 					requestId: RpcMessage.RequestId(1),
 					rpc: Rpc.make("Cancelled"),
-				}).pipe(Effect.provide(layer), answered);
-			},
-			crashes: () => call("the caller sends a registration with secrets to an operation that dies", client.Crash(registration)),
+				}).pipe(Effect.provide(layer), answered),
+			crashes: () => call(client.Crash(registration)),
 			echoes: (requestId?: string) =>
-				call(
-					`the caller sends ${requestId === undefined ? "no request id" : `the request id ${JSON.stringify(requestId.slice(0, 40))}`}`,
-					client.Echo(undefined, { headers: requestId === undefined ? {} : { "x-request-id": requestId } }).pipe(Effect.map(labelled)),
-				),
-			loggedBy: (method: string) => Effect.sync(() => logs.map(logLine).filter((line) => line.method === method)),
-			registers: () => call("the caller registers alice, whose email is taken, with secrets in the payload", client.Register(registration)),
+				call(client.Echo(undefined, { headers: requestId === undefined ? {} : { "x-request-id": requestId } }).pipe(Effect.map(labelled))),
+			loggedBy: (method: string) => logs.map(logLine).filter((line) => line.method === method),
+			registers: () => call(client.Register(registration)),
 			reportOf: (defect: Error) => {
-				story.tell("an error of the app passes through the redacting error reporter");
 				const heard: unknown[] = [];
 				const inner = ErrorReporter.make(({ error }) => heard.push(error));
 				return Effect.withFiber((fiber) =>
@@ -142,26 +135,22 @@ export const requests = storyKit({
 					}),
 				);
 			},
-			reports: () => Effect.sync(() => reported.map(({ error, ...report }) => ({ ...report, error: described(error) }))),
-			requestIds: (method: string) =>
-				Effect.sync(() => ({
-					logs: logs.filter(({ annotations }) => annotations["rpc.method"] === method).map(({ annotations }) => annotations.requestId),
-					spans: serverSpans(method).map(({ attributes }) => attributes.get("request.id")),
-				})),
-			saves: (storage: StorageFault) => call(`the caller saves a profile while storage ${storage}`, client.Save({ storage })),
-			secretsSeen: () =>
-				Effect.sync(() => {
-					function secretsIn(value: unknown) {
-						const text = inspect(value, { depth: 20 });
-						return SECRETS.filter((secret) => text.includes(secret));
-					}
-					return { "caller": secretsIn(answers), "error reporter": secretsIn(reported), logs: secretsIn(logs) };
-				}),
+			reports: () => reported.map(({ error, ...report }) => ({ ...report, error: described(error) })),
+			requestIds: (method: string) => ({
+				logs: logs.filter(({ annotations }) => annotations["rpc.method"] === method).map(({ annotations }) => annotations.requestId),
+				spans: serverSpans(method).map(({ attributes }) => attributes.get("request.id")),
+			}),
+			saves: (storage: StorageFault) => call(client.Save({ storage })),
+			secretsSeen: () => {
+				function secretsIn(value: unknown) {
+					const text = inspect(value, { depth: 20 });
+					return SECRETS.filter((secret) => text.includes(secret));
+				}
+				return { "caller": secretsIn(answers), "error reporter": secretsIn(reported), logs: secretsIn(logs) };
+			},
 			traced: (method: string) =>
-				Effect.sync(() =>
-					serverSpans(method).map(({ status }) =>
-						status._tag === "Ended" && Exit.isFailure(status.exit) ? causeOf(Cause.squash(status.exit.cause)) : "not failed",
-					),
+				serverSpans(method).map(({ status }) =>
+					status._tag === "Ended" && Exit.isFailure(status.exit) ? causeOf(Cause.squash(status.exit.cause)) : "not failed",
 				),
 		};
 	},

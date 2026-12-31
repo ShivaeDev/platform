@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { beforeRoles, signedInAs, withoutRole } from "#test/app/memberTraits.ts";
-import { app, signedIn } from "#test/app/story.ts";
+import { beforeRoles, withoutRole } from "#test/app/memberTraits.ts";
+import { app, signedIn, signedInAs } from "#test/app/story.ts";
 
 const ROLE_COLUMN = [{ default: "'member'::text", nullable: "NO", type: "text" }];
 

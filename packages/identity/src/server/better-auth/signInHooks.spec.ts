@@ -18,7 +18,7 @@ app.it(
 			["bob, outside any request", () => directSignIn("bob"), "MEMBERS_ONLY"],
 		]);
 		yield* hostStops();
-		expect(yield* logged("The app's hook asks for membership")).toMatchObject([
+		expect(logged("The app's hook asks for membership")).toMatchObject([
 			{ requestId: "alice-signs-in", traced: true, user: "alice" },
 			{ requestId: "bob-signs-in", traced: true, user: "bob" },
 			{ requestId: "bob-signs-in", traced: true, user: "bob" },
@@ -32,7 +32,7 @@ app.it(
 	[allowedList(githubEntries("alice", "bob")), roleSeedFailsFor("bob"), people],
 	function* ({ allowedAccountsBecome, hostStops, logged, loggedReasons, passwordSignIn }) {
 		expect(yield* passwordSignIn("bob")).toBe("role_seed_failed");
-		yield* allowedAccountsBecome("github:password=opensesame");
+		allowedAccountsBecome("github:password=opensesame");
 		expect(yield* passwordSignIn("alice")).toBe("sign_in_unavailable");
 
 		yield* hostStops();
@@ -72,7 +72,7 @@ app.it(
 			["bob's sessions", () => storedSessions("bob"), ["valid"]],
 		]);
 		yield* hostStops();
-		expect(yield* failedRequests()).toStrictEqual(["The app's sign-in hook broke"]);
+		expect(failedRequests()).toStrictEqual(["The app's sign-in hook broke"]);
 	},
 );
 

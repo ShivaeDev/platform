@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ownPermissionsField, signedInAs, withoutRole } from "#test/app/memberTraits.ts";
-import { app, signedIn } from "#test/app/story.ts";
+import { ownPermissionsField, withoutRole } from "#test/app/memberTraits.ts";
+import { app, signedIn, signedInAs } from "#test/app/story.ts";
 
 const BROKEN = "failed with internal server error";
 const BROKEN_PAGE = "HTTP 500";
@@ -67,8 +67,8 @@ app.it(
 app.it(
 	"when alice's role is taken away her session stays, but it opens no door any more, her page learns of it and the notes she has open end at the next change",
 	[signedIn("alice")],
-	function* ({ announceChange, becomes, clientSession, followsNotes, opensEveryDoor, streamEndings }) {
-		yield* followsNotes({ cookie: "alice" });
+	function* ({ announceChange, becomes, clientSession, follows, opensEveryDoor, streamEndings }) {
+		yield* follows({ cookie: "alice" }, "notes");
 		expect(yield* clientSession({ cookie: "alice" })).toStrictEqual({
 			cached: "private, no-store",
 			permissions: [{ name: "notes.read", strength: "own" }],
@@ -128,9 +128,9 @@ app.it(
 app.it(
 	"the vault asks for two permissions, and the view of an owner who loses either one ends at the next change",
 	[signedInAs({ alice: "owner", bob: "owner", owner: "owner" })],
-	function* ({ announceChange, becomes, followsVaultAs, streamEndings }) {
-		yield* followsVaultAs("alice");
-		yield* followsVaultAs("bob");
+	function* ({ announceChange, becomes, follows, streamEndings }) {
+		yield* follows({ cookie: "alice" }, "vault", "alice's view of the vault");
+		yield* follows({ cookie: "bob" }, "vault", "bob's view of the vault");
 
 		yield* becomes("alice", "member");
 		yield* becomes("bob", "accountant");

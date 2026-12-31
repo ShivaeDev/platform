@@ -4,7 +4,7 @@ import { app, signedIn } from "#test/app/story.ts";
 
 app.it(
 	"an album that alice deleted a moment ago is in the copy of her data, and goes at once with her account",
-	[signedIn("alice", "bob"), deletedAlbums],
+	[signedIn("alice", "bob"), ...deletedAlbums],
 	function* ({ copyLinkOf, erases, opensCopyLink, ownersIn }) {
 		const copy = (yield* opensCopyLink(yield* copyLinkOf("alice"))).text;
 

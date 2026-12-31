@@ -20,20 +20,8 @@ class Bookmark extends Model.Class<Bookmark>("OwnedDataBookmark")({
 	userId: owner(Schema.NullOr(Schema.String)),
 }) {}
 
-// The host keeps one entry per model, so each owned table here has its own model as an application's would.
-class Project extends Model.Class<Project>("OwnedDataProject")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Task extends Model.Class<Task>("OwnedDataTask")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Comment extends Model.Class<Comment>("OwnedDataComment")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Draft extends Model.Class<Draft>("OwnedDataDraft")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Revision extends Model.Class<Revision>("OwnedDataRevision")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Label extends Model.Class<Label>("OwnedDataLabel")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-
 class Conversation extends Model.Class<Conversation>("OwnedDataConversation")({ coachId: Schema.String, userId: owner(Schema.String) }) {}
-class Message extends Model.Class<Message>("OwnedDataMessage")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-class Plan extends Model.Class<Plan>("OwnedDataPlan")({ id: Schema.Number, userId: owner(Schema.String) }) {}
-
 class Album extends Model.Class<Album>("OwnedDataAlbum")({ id: Schema.Number, title: Schema.String, userId: owner(Schema.String) }) {}
-
 class Memo extends Model.Class<Memo>("OwnedDataMemo")({ id: Schema.Number, text: Schema.String, userId: owner(Schema.String) }) {}
 
 class Entry extends Model.Class<Entry>("OwnedDataEntry")({
@@ -62,11 +50,13 @@ class AccountSettings extends Model.Class<AccountSettings>("OwnedDataAccountSett
 }) {}
 
 class Phone extends Model.Class<Phone>("OwnedDataPhone")({ id: Schema.Number, userId: owner(Schema.String, { device: true }) }) {}
+class Review extends Model.Class<Review>("OwnedDataReview")({ id: Schema.Number, reviewerId: owner(Schema.String) }) {}
 
-class Review extends Model.Class<Review>("OwnedDataReview")({
-	id: Schema.Number,
-	reviewerId: owner(Schema.String),
-}) {}
+// The host keeps one entry per model, so each table gets a model of its own as an application's would.
+function plain(tableName: string) {
+	class Row extends Model.Class<Row>(`OwnedData ${tableName}`)({ id: Schema.Number, userId: owner(Schema.String) }) {}
+	return Effect.asVoid(makeRepository(Row, { tableName }));
+}
 
 // Building a repository is what reports its model to the host, as an application's Layers do at startup.
 export const ownedModels = {
@@ -74,20 +64,20 @@ export const ownedModels = {
 	albums: Effect.asVoid(makeRepository(Album, { keepsDeleted: true, tableName: "albums" })),
 	archivedMemos: Effect.asVoid(makeRepository(Memo, { tableName: "archived_memos" })),
 	bookmarks: Effect.asVoid(makeRepository(Bookmark, { tableName: "bookmarks" })),
-	comments: Effect.asVoid(makeRepository(Comment, { tableName: "comments" })),
+	comments: plain("comments"),
 	conversations: Effect.asVoid(makeRepository(Conversation, { idColumn: "userId", tableName: "conversations" })),
-	drafts: Effect.asVoid(makeRepository(Draft, { tableName: "drafts" })),
+	drafts: plain("drafts"),
 	entries: Effect.asVoid(makeRepository(Entry, { collection: collection("entries", Schema.Number, { listId: Schema.String }) })),
 	forgotten: Effect.asVoid(makeRepository(Forgotten, { tableName: "forgotten" })),
-	labels: Effect.asVoid(makeRepository(Label, { tableName: "labels" })),
+	labels: plain("labels"),
 	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),
-	messages: Effect.asVoid(makeRepository(Message, { tableName: "messages" })),
+	messages: plain("messages"),
 	nights: Effect.asVoid(makeRepository(Night, { tableName: "nights" })),
 	notes: Effect.asVoid(makeRepository(Note, { tableName: "notes" })),
 	phones: Effect.asVoid(makeRepository(Phone, { tableName: "phones" })),
-	plans: Effect.asVoid(makeRepository(Plan, { tableName: "plans" })),
-	projects: Effect.asVoid(makeRepository(Project, { tableName: "projects" })),
+	plans: plain("plans"),
+	projects: plain("projects"),
 	reviews: Effect.asVoid(makeRepository(Review, { tableName: "reviews" })),
-	revisions: Effect.asVoid(makeRepository(Revision, { tableName: "revisions" })),
-	tasks: Effect.asVoid(makeRepository(Task, { tableName: "tasks" })),
+	revisions: plain("revisions"),
+	tasks: plain("tasks"),
 };

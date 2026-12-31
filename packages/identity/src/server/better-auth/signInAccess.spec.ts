@@ -33,7 +33,7 @@ app.it(
 			["an agent of bob's", () => agentActsFor("bob"), true],
 		]);
 
-		yield* allowedAccountsBecome(githubEntries("alice"));
+		allowedAccountsBecome(githubEntries("alice"));
 
 		yield* outcomes([
 			["alice", () => sees({ cookie: "alice" }), { user: { name: "alice" } }],
@@ -44,7 +44,7 @@ app.it(
 			["bob's sign-in", () => gitHubSignIn("bob"), REFUSED],
 		]);
 		yield* hostStops();
-		expect(yield* logged("The sign-in policy revoked a user's sessions")).toStrictEqual([
+		expect(logged("The sign-in policy revoked a user's sessions")).toStrictEqual([
 			{ method: "members.profile", requestId: "bob-comes-back", traced: true, user: "bob" },
 		]);
 	},
@@ -53,9 +53,9 @@ app.it(
 app.it(
 	"bob's open notes end at the next change after he is taken off the list",
 	[allowedList(githubEntries("alice", "bob")), signedIn("bob")],
-	function* ({ allowedAccountsBecome, announceChange, followsNotes, streamEndings }) {
-		yield* followsNotes({ cookie: "bob" });
-		yield* allowedAccountsBecome(githubEntries("alice"));
+	function* ({ allowedAccountsBecome, announceChange, follows, streamEndings }) {
+		yield* follows({ cookie: "bob" }, "notes");
+		allowedAccountsBecome(githubEntries("alice"));
 		yield* announceChange();
 
 		expect(yield* streamEndings()).toStrictEqual({ notes: UNAUTHORIZED });
@@ -66,7 +66,7 @@ app.it(
 	"while the list cannot be read, everyone is told that sign-in is unavailable, and nobody loses a session or is let in",
 	[allowedList(githubEntries("alice")), gitHubAnswers, passwordMember("alice")],
 	function* ({ agentActsFor, allowedAccountsBecome, gitHubSignIn, passwordSignIn, sees, sessionHolders, storedUsers }) {
-		yield* allowedAccountsBecome("github");
+		allowedAccountsBecome("github");
 
 		yield* outcomes([
 			["alice", () => sees({ cookie: "alice" }), AUTH_UNAVAILABLE],
@@ -98,7 +98,7 @@ app.it(
 	"when alice's session ends while the app answers her, her linked accounts stay closed as they do for a stranger",
 	[signedIn("alice")],
 	function* ({ accountReads, sessionEndsDuringAccountRead }) {
-		yield* sessionEndsDuringAccountRead();
+		sessionEndsDuringAccountRead();
 
 		expect(yield* accountReads({ cookie: "alice" })).toStrictEqual(["Unauthorized", "Unauthorized", "Unauthorized"]);
 	},
@@ -112,7 +112,7 @@ app.it(
 			["alice's sign-in", () => passwordSignIn("alice"), REFUSED],
 			["bob's sessions", () => storedSessions("bob"), ["valid"]],
 		]);
-		yield* allowedAccountsBecome(githubEntries("bob"));
+		allowedAccountsBecome(githubEntries("bob"));
 		yield* passwordSignIn("alice");
 		yield* outcomes([
 			["alice's sessions, with bob on the list", () => storedSessions("alice"), ["valid"]],

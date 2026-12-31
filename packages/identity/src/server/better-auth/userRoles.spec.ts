@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { rolesGivenElsewhere, signedInAs } from "#test/app/memberTraits.ts";
-import { app } from "#test/app/story.ts";
+import { rolesGivenElsewhere } from "#test/app/memberTraits.ts";
+import { app, signedInAs } from "#test/app/story.ts";
 
 const LAST = "failed with last role assigner";
 const everyone = signedInAs({ alice: "member", bob: "member", owner: "owner" });

@@ -117,7 +117,7 @@ requests.it(
 	function* ({ loggedBy, registers }) {
 		yield* registers();
 
-		expect(yield* loggedBy("Register")).toMatchObject([{ payload: { ...maskedRegistration, email: HIDDEN } }]);
+		expect(loggedBy("Register")).toMatchObject([{ payload: { ...maskedRegistration, email: HIDDEN } }]);
 	},
 );
 
@@ -127,7 +127,7 @@ requests.it(
 	function* ({ loggedBy, registers }) {
 		yield* registers();
 
-		expect(yield* loggedBy("Register")).toMatchObject([{ failure: HIDDEN, payload: HIDDEN }]);
+		expect(loggedBy("Register")).toMatchObject([{ failure: HIDDEN, payload: HIDDEN }]);
 	},
 );
 

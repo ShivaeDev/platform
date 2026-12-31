@@ -43,7 +43,7 @@ export const oauthGrants = storyKit({
 	name: "identity OAuth grants on PostgreSQL",
 	runIf: testDatabase,
 	stages: ["grants"],
-	verbs: (engine, story) => {
+	verbs: (engine) => {
 		function id(name: Person) {
 			const found = engine.people.get(name);
 			if (found === undefined) {
@@ -58,17 +58,13 @@ export const oauthGrants = storyKit({
 		return {
 			deny: (name: Person) =>
 				Effect.sync(() => {
-					story.tell(`admission denies ${name}`);
 					engine.denied.add(id(name));
 				}),
 			list: (name: Person) =>
 				Effect.flatMap(service, (grants) => grants.list(id(name))).pipe(
 					Effect.map((grants) => grants.map(({ connectedAt, ...grant }) => ({ ...grant, connectedAt: DateTime.formatIso(connectedAt) }))),
 				),
-			revokeClient: (name: Person, client: string) => {
-				story.tell(`${name} revokes ${client}`);
-				return Effect.flatMap(service, (grants) => grants.revokeClient(id(name), client));
-			},
+			revokeClient: (name: Person, client: string) => Effect.flatMap(service, (grants) => grants.revokeClient(id(name), client)),
 			storedTokens: Effect.fnUntraced(function* (name: Person) {
 				const { adapter } = yield* Effect.promise(() => engine.auth.$context);
 				const where = [{ field: "userId", value: id(name) }];
