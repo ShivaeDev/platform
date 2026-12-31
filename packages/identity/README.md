@@ -324,6 +324,7 @@ A story can say what is missing before you deploy. `assertBetterAuthSchema(AppAu
 | `INVALID_ORIGIN`, or `Forbidden` for every request | People open the app at an address that is not `PUBLIC_URL`. The log names it       |
 | `RATE_LIMITED`                                     | Too many attempts from one address                                                 |
 | `RATE_LIMITED` for everybody at once               | The server takes your proxy for the visitor: set `TRUSTED_PROXY`                   |
+| `invalid_code` after Google or another provider    | The provider refused your secret or did not answer. The log has its reason         |
 | `AUTH_UNAVAILABLE`, or 503 from `/api/auth`        | The database did not answer, or a hook of yours failed. The log has the reason     |
 | 404 from `/api/auth`                               | Your options do not turn that part of Better Auth on                               |
 
