@@ -8,9 +8,10 @@ import { appBuildGradle } from "#projects/appBuildGradle.ts";
 import { developmentPart } from "#projects/developmentPart.ts";
 import { extensionFiles } from "#projects/extensionFiles.ts";
 import { infoPlist } from "#projects/infoPlist.ts";
+import { entitlementsOf, extensionsOf } from "#projects/inIosApp.ts";
 import { LAUNCH_IMAGE, launchScreen } from "#projects/launchScreen.ts";
 import { mainActivity } from "#projects/mainActivity.ts";
-import type { AppExtension, ProjectPart } from "#projects/Part.ts";
+import type { ProjectPart } from "#projects/Part.ts";
 import { pageViewController } from "#projects/pageViewController.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
@@ -22,7 +23,8 @@ import { requireWidgets } from "#projects/requireWidgets.ts";
 import { SHRINKER_RULES } from "#projects/shrinkerRules.ts";
 import { supplied } from "#projects/supplied.ts";
 import { APP_SWIFT, SCENE_DELEGATE_SWIFT } from "#projects/swift.ts";
-import { editTemplate, type TemplateEdit, xcodeProjectEdits } from "#projects/templateEdits.ts";
+import { editTemplate, type TemplateEdit } from "#projects/templateEdits.ts";
+import { appEdits } from "#projects/xcode/appEdits.ts";
 import { extensionEdits } from "#projects/xcode/extensionEdits.ts";
 import type { SyncedApp } from "#SyncedApp.ts";
 
@@ -44,14 +46,6 @@ function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectP
 		[`${folder}/MainActivity.java`]: mainActivity(app.id, parts),
 		"app/src/main/res/drawable-nodpi/app_mark.png": artwork.mark,
 	};
-}
-
-function entitlementsOf(parts: readonly ProjectPart[]): PlistDict {
-	return Object.assign({}, ...parts.map(({ ios }) => ios?.entitlements));
-}
-
-function extensionsOf(parts: readonly ProjectPart[]): readonly AppExtension[] {
-	return parts.flatMap(({ ios }) => ios?.extensions ?? []);
 }
 
 function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
@@ -83,7 +77,7 @@ function editsOf(platform: Platform, app: NativeApp, parts: readonly ProjectPart
 	return platform === "android"
 		? []
 		: [
-				["App/App.xcodeproj/project.pbxproj", xcodeProjectEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0)],
+				["App/App.xcodeproj/project.pbxproj", appEdits(app.id, Object.keys(entitlementsOf(parts)).length > 0)],
 				["App/App.xcodeproj/project.pbxproj", extensionEdits(extensionsOf(parts))],
 				...parts.flatMap(({ ios }) => Object.entries(ios?.edits ?? {})),
 			];

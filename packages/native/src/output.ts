@@ -21,4 +21,5 @@ export const writeOutput = Effect.fn("Native.writeOutput")(function* (
 ) {
 	yield* writeRecord(root, folder, { files: [...new Set([...files.keys(), ...record.files])] });
 	yield* applyPlan(plan);
+	yield* writeRecord(root, folder, { files: [...files.keys()] });
 });
