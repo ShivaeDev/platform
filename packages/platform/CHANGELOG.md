@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.109.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/native` from 0.23.0 to 0.24.0.
+- Update `@shivaedev/push` from 0.8.0 to 0.8.1.
+
+### Breaking
+
+- `@shivaedev/native`: On Android, `NotificationSection` leaves the sound to the phone's settings, which it opens. It has a switch only for a kind that starts off or that the person chose in the app. A story of an Android phone that chose in a kind's list turns its switch instead.
+- `@shivaedev/native`: A kind that somebody set to "Silent" on an Android phone rings there again after the next store release. They silence it in the phone's settings.
+
 ## 0.108.0 - 2026-12-31
 
 ### Changed
