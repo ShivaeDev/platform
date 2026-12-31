@@ -31,7 +31,7 @@ function drawn<M>(h: Html.H<M>, { colour, key, points, x, y }: (typeof Pen.Type)
 			h.div
 				.class("marks")
 				.style(placeOf([points]))
-				.children(drawing(h, [points], { id: 0, rubs: [] })),
+				.children(drawing(h, [points], { chalk: h.g.key("chalk"), mask: null })),
 		);
 }
 

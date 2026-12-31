@@ -1,6 +1,7 @@
 import { Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { keepsText } from "#client/keepsText.ts";
+import { nearestSheet } from "#client/nearestSheet.ts";
 
 export interface Touch {
 	readonly phase: "away" | "down" | "leaves" | "lost" | "move" | "up";
@@ -25,16 +26,6 @@ function touchOf(phase: Touch["phase"], { clientX, clientY }: PointerEvent, part
 
 function draws({ button, target }: PointerEvent) {
 	return button === 0 && target instanceof Element && target.closest(ON_A_CONTROL) === null;
-}
-
-function away(part: Element, { clientX, clientY }: PointerEvent) {
-	const { bottom, left, right, top } = part.getBoundingClientRect();
-	return Math.hypot(Math.max(left - clientX, 0, clientX - right), Math.max(top - clientY, 0, clientY - bottom));
-}
-
-function nearest(wall: Element, event: PointerEvent) {
-	const parts = [...wall.querySelectorAll(".part:not(.flipped)")];
-	return parts.toSorted((one, other) => away(one, event) - away(other, event))[0];
 }
 
 // A line that goes on to the next sheet ends there, and the easel of that sheet begins its own where the pointer was before.
@@ -63,7 +54,7 @@ function listens(part: Element, wall: HTMLElement, report: (touch: Touch) => voi
 		}
 		before = event;
 		crossed = false;
-		if (nearest(wall, event) === part) {
+		if (nearestSheet(wall, event) === part) {
 			wall.setPointerCapture(event.pointerId);
 			begins(event);
 		} else {
@@ -71,7 +62,7 @@ function listens(part: Element, wall: HTMLElement, report: (touch: Touch) => voi
 		}
 	}
 	function follows(event: PointerEvent, from: PointerEvent) {
-		const isHere = nearest(wall, event) === part;
+		const isHere = nearestSheet(wall, event) === part;
 		if (last === undefined && isHere) {
 			crossed = true;
 			begins(from);

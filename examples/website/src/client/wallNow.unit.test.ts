@@ -12,12 +12,9 @@ const LINE: typeof Chalk.Type = {
 	id: 5,
 	liveAt: null,
 	part: "forms",
-	rubs: [],
 	stage: "drawing",
 	strokes: null,
 	text: null,
-	wipedAt: null,
-	wiper: null,
 	x: 100,
 	y: 500,
 };
@@ -30,7 +27,7 @@ it("keeps the line that this window draws under the chalk, and shows the saved o
 		],
 	] as const;
 	const growing = { answeredAt: 1, lines: [{ noteId: 5, strokes, updatedAt: DateTime.makeUnsafe(0) }], statements: 0 };
-	const drawn = wallNow({ growing, shown: { answeredAt: 1, notes: [LINE], statements: 0 } }, []);
+	const drawn = wallNow({ growing, shown: { answeredAt: 1, notes: [LINE], statements: 0 } });
 	const finished = drawn.map((note) => ({ ...note, stage: "live" as const }));
 
 	expect(ownLines(drawn, [5])).toStrictEqual({ arrived: [], others: [] });

@@ -5,6 +5,7 @@ import { creature } from "#client/creature.ts";
 import { diagram } from "#client/diagram.ts";
 import { hands } from "#client/hands.ts";
 import { parts } from "#client/parts.ts";
+import type { Rub } from "#client/rubsOn.ts";
 import { type Chalk, type Face, type PARTS, TOLD } from "#modules/chalk/shapes.ts";
 
 type Part = (typeof PARTS)[number];
@@ -15,7 +16,7 @@ interface Sheet<M, R1, R2> extends Showing<M> {
 	readonly code?: ((part: Told) => View.Content<M, R1>) | undefined;
 	readonly flipped: Told | null;
 	readonly flips?: ((part: Told) => M) | undefined;
-	readonly isWiped?: ((note: Note) => boolean) | undefined;
+	readonly newRubs?: readonly Rub[];
 	readonly notes: readonly Note[];
 	readonly over?: ((part: Part) => View.Content<M, R2> | false) | undefined;
 	readonly sleepers: readonly (typeof Face.Type)[];
@@ -54,17 +55,18 @@ function told<M, R1, R2>(h: Html.H<M>, part: Told, options: Sheet<M, R1, R2>) {
 
 // A computer puts the sheets next to each other and a phone below each other. Everything on one is sized by its width.
 export function sheet<M, R1 = never, R2 = never>(h: Html.H<M>, options: Sheet<M, R1, R2>) {
-	const { flipped, isFresh, isWiped = () => false, notes, over, replays = false } = options;
+	const { flipped, isFresh, notes, over, newRubs = [], replays = false } = options;
 	return SHEETS.map((part) => {
 		const isFlipped = flipped === part;
 		const here = notes.filter((note) => note.part === part);
 		return h.section
 			.key(part)
 			.class("part", part, isFlipped && "flipped")
+			.attr("data-part", part)
 			.children(
 				part === "diagram" ? diagram(h) : told(h, part, options),
 				!isFlipped && here.map((note) => chalk(h, note, options)),
-				!isFlipped && hands(h, { isDrawn: replays ? () => false : isFresh, isWiped, notes: here }),
+				!isFlipped && hands(h, { isDrawn: replays ? () => false : isFresh, notes: here, rubs: newRubs.filter((rub) => rub.part === part) }),
 				over?.(part),
 			);
 	});

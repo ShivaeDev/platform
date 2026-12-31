@@ -16,9 +16,8 @@ const pageOf = Effect.fnUntraced(function* ({ protocol }: Pick<Effect.Success<Re
 	return yield* makeClient({ board: Board, visitor: Visitor }, { protocol }).client;
 });
 
-function left({ rubs, strokes, text }: typeof Chalk.Type) {
-	const worn = rubs.map(({ points }) => `, rubbed ${points.length} points long`).join("");
-	return `${strokes === null ? (text ?? "no words") : `a line of ${strokes.flat().length} points`}${worn}`;
+function left({ strokes, text }: typeof Chalk.Type) {
+	return strokes === null ? (text ?? "no words") : `a line of ${strokes.flat().length} points`;
 }
 
 function read(notes: readonly (typeof Chalk.Type)[]) {
@@ -70,19 +69,20 @@ export const wall = storyKit({
 				story.tell(`${name} calls their creature ${JSON.stringify(next)}`);
 				yield* (yield* pageFor(name))["visitor.dress"]({ colour: "pink", hat: "top", name: next });
 			}),
-			replay: () => Effect.map(stranger["board.today"](), read),
-			rubs: Effect.fn("WallStory.rubs")(function* (name: string, words: string, points: (typeof Rub.Type)["points"]) {
-				story.tell(`${name} rubs over ${JSON.stringify(words)} along ${points.length} points`);
-				const { id } = yield* noteWith(words);
-				yield* (yield* pageFor(name))["visitor.wipe"]({ rubs: [{ gone: false, id, key: "first pass", points, size: 100 }] });
+			replay: () => Effect.map(stranger["board.today"](), ({ notes }) => read(notes)),
+			rubs: Effect.fn("WallStory.rubs")(function* (name: string, points: (typeof Rub.Type)["points"]) {
+				story.tell(`${name} rubs over the page along ${points.length} points`);
+				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [{ key: "first pass", part: SPOT.part, points, size: 100 }] });
 			}),
 			strangerSees: () => Effect.map(stranger["board.shown"](), ({ notes }) => read(notes)),
+			strangerSeesRubs: () =>
+				Effect.map(stranger["board.rubs"](), ({ rubs }) => rubs.map(({ part, points }) => `${part}, ${points.length} points long`)),
 			strangerWatches: () =>
 				Effect.map(stranger["board.growing"](), ({ lines }) => lines.map(({ strokes }) => strokes.map((piece) => piece.map(([x]) => x)))),
 			wipes: Effect.fn("WallStory.wipes")(function* (name: string, words: string) {
 				story.tell(`${name} wipes ${JSON.stringify(words)} away`);
 				const { id } = yield* noteWith(words);
-				yield* (yield* pageFor(name))["visitor.wipe"]({ rubs: [{ gone: true, id, key: "all", points: [], size: 100 }] });
+				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [id], rubs: [] });
 			}),
 			writes: Effect.fn("WallStory.writes")(function* (name: string, text: string) {
 				story.tell(`${name} writes ${JSON.stringify(text)}`);

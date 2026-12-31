@@ -56,6 +56,13 @@
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
+.rubs .new {
+	stroke-dasharray: var(--way) 99999px;
+	transition: stroke-dasharray 0.55s linear;
+	@starting-style {
+		stroke-dasharray: 0 99999px;
+	}
+}
 .wiped .marks {
 	opacity: 0;
 	transition: opacity 0.4s;

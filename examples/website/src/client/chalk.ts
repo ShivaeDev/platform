@@ -1,10 +1,11 @@
 import type { Html } from "effect/ui/html";
 import { creature, JANITOR } from "#client/creature.ts";
-import { drawing, FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
+import { areaOf, drawing, FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
 import { INK } from "#client/ink.ts";
 import { letters } from "#client/letters.ts";
 import { linesOf } from "#client/linesOf.ts";
 import { pathsOf } from "#client/pathsOf.ts";
+import { type Wear, worn } from "#client/worn.ts";
 import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
@@ -12,6 +13,7 @@ type Note = typeof Chalk.Type;
 export interface Showing<M> {
 	readonly isFresh: (note: Note) => boolean;
 	readonly replays?: boolean;
+	readonly rubsOf: (note: Note) => readonly Wear[];
 	readonly wipes?: ((note: Note) => M) | undefined;
 }
 
@@ -67,7 +69,7 @@ function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; re
 }
 
 // A saved note says everything that a window needs to show it and to play how it came and went. All of it is CSS.
-export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, wipes }: Showing<M>) {
+export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, rubsOf, wipes }: Showing<M>) {
 	const { by, colour, id, stage, strokes, text, x, y } = note;
 	if (strokes === null && text === null) {
 		return null;
@@ -77,7 +79,11 @@ export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, w
 	const { letters: longest, lines, writingMs: written } = sizeOf(note);
 	const writingMs = goes ? written * 0.6 : written;
 	const timing = { starts: FLIGHT_MS, writingMs };
-	const marks = strokes === null ? letters(h, note, timing) : drawing(h, strokes, note, replays || goes ? timing : undefined);
+	const rubs = rubsOf(note);
+	const marks =
+		strokes === null
+			? letters(h, note, rubs, timing)
+			: drawing(h, strokes, worn(h, note, rubs, areaOf(strokes)), replays || goes ? timing : undefined);
 	return h.div
 		.key(`note-${id}`)
 		.class("note", fresh && "fresh", goes && "goes", stage === "wiped" && "wiped")

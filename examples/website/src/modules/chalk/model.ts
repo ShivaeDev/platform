@@ -3,7 +3,7 @@ import { Model } from "effect/schema";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { jsonb } from "@shivaedev/sql/jsonb.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { Look, Rubs, Spot, Stage, Strokes } from "#modules/chalk/shapes.ts";
+import { Look, Rub, Spot, Stage, Strokes } from "#modules/chalk/shapes.ts";
 
 const Id = Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int });
 
@@ -27,13 +27,10 @@ export class Note extends Model.Class<Note>("Note")({
 	endedAt: Moment,
 	id: Id,
 	liveAt: Moment,
-	rubs: json(Rubs),
 	stage: Stage,
 	strokes: json(Schema.NullOr(Strokes)),
 	text: Schema.NullOr(Schema.String),
 	userId: owner(Schema.String),
-	wipedAt: Moment,
-	wiperId: Schema.NullOr(Schema.Int),
 }) {}
 
 // A line while it is drawn. It has a table of its own, so that each new piece of it is news only for who watches lines grow.
@@ -43,6 +40,16 @@ export class Line extends Model.Class<Line>("Line")({
 	updatedAt: Schema.DateTimeUtcFromDate,
 }) {}
 
+export class RubRow extends Model.Class<RubRow>("RubRow")({
+	...Rub.fields,
+	beganAt: Schema.DateTimeUtcFromDate,
+	creatureId: Schema.Int,
+	id: Id,
+	points: json(Rub.fields.points),
+	rubbedAt: Schema.DateTimeUtcFromDate,
+}) {}
+
 export const creatures = collection("creatures", Schema.Int);
 export const notes = collection("notes", Schema.Int);
 export const lines = collection("lines", Schema.Int);
+export const rubs = collection("rubs", Schema.Int);

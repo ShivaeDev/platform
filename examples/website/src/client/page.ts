@@ -14,15 +14,18 @@ import { PIECE_MS } from "#client/drawing.ts";
 import { easel } from "#client/easel.ts";
 import { INK } from "#client/ink.ts";
 import { Join } from "#client/Join.ts";
+import { marksOn } from "#client/marksOn.ts";
 import { PageMessage as Message } from "#client/PageMessage.ts";
 import { ReadClock } from "#client/ReadClock.ts";
 import { replay } from "#client/replay.ts";
+import { isTheirs, rubsOf } from "#client/rubsOf.ts";
+import { goneUnder, hasUnsent, rubsToSave, sending } from "#client/sending.ts";
 import { sheet } from "#client/sheet.ts";
 import { arrived, START, State } from "#client/state.ts";
 import { tools } from "#client/tools.ts";
 import { heard, ownLines, wallNow } from "#client/wallNow.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
-import { hasUnsent, swiped, unsent } from "#client/wiping.ts";
+import { lifted, swiped } from "#client/wiping.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { CHALKS, type PARTS } from "#modules/chalk/shapes.ts";
@@ -46,6 +49,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 		reads: {
 			growing: { onChange: () => Message.Arrived(), provider: live(board.growing), select: () => undefined },
 			here: { provider: live(board.here), select: () => undefined },
+			rubs: { onChange: () => Message.Arrived(), provider: live(board.rubs), select: () => undefined },
 			session: UiAtom.share(session.atom, { name: "Session" }),
 			shown: { onChange: () => Message.Arrived(), provider: live(board.shown), select: () => undefined },
 		},
@@ -69,25 +73,26 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				PressedJoin: ($) => $.evolve({ joining: true }).run(Join.make().pipe(Command.map(() => Message.Joined()))),
 				PressedPart: ($, { part }) => $.evolve({ flipped: $.model.flipped === part ? null : part }),
 				PressedReplay: ($) => $.evolve({ flipped: null, replaying: true }),
-				PressedWipe: ($, { id }) => $.run(wipe({ rubs: [{ gone: true, id, key: "all", points: [], size: 0 }] })),
+				PressedWipe: ($, { id }) => $.run(wipe({ gone: [id], rubs: [] })),
 				SentRubs: ($) => {
-					const { bucket, passes } = $.model;
+					const { bucket, passes, rubs } = $.model;
 					if (bucket.isEmpty || !hasUnsent(passes)) {
 						return $.model;
 					}
-					const rubs = unsent(passes, wallNow(heard($.reads), passes));
-					return $.evolve({ passes: passes.map((pass) => ({ ...pass, sent: pass.points.length })) }).run(wipe({ rubs }));
+					const next = sending(passes);
+					return $.evolve({ passes: next }).run(wipe({ gone: goneUnder(passes, rubs), rubs: rubsToSave(passes, next) }));
 				},
 				Swiped: ($, { swipe }) => {
 					const { openedAt, passes } = $.model;
-					return $.evolve({ passes: swiped(passes, wallNow(heard($.reads), passes), swipe, `${openedAt}`) });
+					const marks = marksOn(swipe, wallNow(heard($.reads)));
+					return $.evolve({ passes: swipe === undefined ? lifted(passes) : swiped(passes, swipe, marks, `${openedAt}`) });
 				},
 				Took: ($, { tool }) => $.evolve({ tool }),
 				TookToken: ($, { left }) => $.evolve({ bucket: (bucket) => tookToken(bucket, left) }),
 			},
-			view: (h, { bucket, colour, flipped, joining, made, newest, openedAt, passes, replaying, tookMs, tool: chosen }) => {
+			view: (h, { bucket, colour, flipped, joining, made, newest, openedAt, passes, replaying, rubs, tookMs, tool: chosen }) => {
 				const now = heard(h.reads);
-				const notes = wallNow(now, passes);
+				const notes = wallNow(now);
 				const here = AsyncResult.getOrElse(h.reads.here, () => undefined);
 				const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
 				const tool = isGuest ? chosen : "none";
@@ -111,9 +116,10 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					flipped,
 					flips: (part) => Message.PressedPart({ part }),
 					isFresh: (note) => isNew(note) && !made.includes(note.id),
-					isWiped: ({ rubs, wipedAt }) => (wipedAt?.epochMilliseconds ?? 0) > openedAt && rubs.at(-1)?.key.startsWith(`${openedAt}`) === false,
+					newRubs: now.rubs?.rubs.filter(isTheirs({ openedAt })) ?? [],
 					notes: others,
 					over: easelOver,
+					rubsOf: rubsOf({ openedAt, passes, rubs }),
 					sleepers: here?.creatures ?? [],
 					wipes: tool === "wiper" ? ({ id }) => Message.PressedWipe({ id }) : undefined,
 				});
