@@ -13,7 +13,7 @@ const LEAST = 16;
 const MOST = 48;
 const STEP = 2;
 // In letters. A longer text takes a second line before the table gives up its columns, and a drawing has no letters to count.
-const WRAPS = 18;
+const WRAPS = 16;
 const DRAWN = 8;
 const BADGE = 2;
 const CONTROLS: ReadonlyMap<string, number> = new Map([

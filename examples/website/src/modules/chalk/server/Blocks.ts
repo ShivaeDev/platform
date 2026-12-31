@@ -2,8 +2,8 @@ import { DateTime, Effect, Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/janitor.ts";
 import { notes, rubs } from "#modules/chalk/model.ts";
-import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/server/janitor.ts";
 
 const Range = Schema.Struct({ firstNotes: Schema.Int, firstRubs: Schema.Int, lastNotes: Schema.Int, lastRubs: Schema.Int });
 

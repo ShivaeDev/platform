@@ -11,62 +11,6 @@
 	background: #182023;
 	border-block-start: 1px solid #3a4d51;
 }
-.stations,
-.track {
-	position: relative;
-	block-size: 24px;
-}
-.stations span {
-	position: absolute;
-	font-size: 14px;
-	color: var(--muted-foreground);
-}
-.stations b {
-	margin-inline-start: 6px;
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
-	color: var(--foreground);
-}
-/* Where the stations are, for their names and for the crates. */
-.belt {
-	--queue: 17%;
-	--check: 34%;
-	--page: 50%;
-}
-.stations .drawing {
-	inset-inline-start: 0;
-}
-.stations .waiting {
-	inset-inline-start: var(--queue);
-}
-.stations .checking {
-	inset-inline-start: var(--check);
-}
-.stations .live {
-	inset-inline-start: var(--page);
-}
-.stations .swept {
-	inset-inline-end: 0;
-}
-.track {
-	block-size: 46px;
-	padding: 0;
-	margin-block: 2px 0;
-	margin-inline: 0;
-	overflow: hidden;
-	list-style: none;
-	background: repeating-linear-gradient(90deg, #33474a 0 20px, #2a3a3e 20px 40px) 0 0 / 40px 100%;
-	border-radius: 9px;
-	animation: rolls 1.2s linear infinite;
-}
-.track:empty {
-	animation-play-state: paused;
-}
-@keyframes rolls {
-	to {
-		background-position: 40px 0;
-	}
-}
 /* The last seconds, the newest one on the right. */
 .rate {
 	display: flex;
@@ -87,111 +31,6 @@
 	background: var(--primary);
 	border-radius: 50%;
 	animation: drips 0.4s calc(var(--drops) - 0.4s) ease-in backwards;
-}
-.crate {
-	position: absolute;
-	inset-block-start: 5px;
-	inset-inline-start: 0;
-	inline-size: 40px;
-	block-size: 36px;
-	background: #46391f;
-	border: 2px solid var(--ink);
-	border-radius: 7px;
-	transition: inset-inline-start 0.7s ease-in-out;
-}
-.crate .creature {
-	inline-size: 100%;
-	block-size: 29px;
-}
-.crate b {
-	position: absolute;
-	inset-block-start: -5px;
-	inset-inline-end: -5px;
-	padding-inline: 4px;
-	font-size: 11px;
-	line-height: 15px;
-	color: #22180b;
-	background: var(--ink);
-	border-radius: 8px;
-}
-/* What is left of the 15 minutes. */
-.crate:is(.live, .swept) i {
-	position: absolute;
-	inset-block-end: 0;
-	inset-inline: 0;
-	block-size: 3px;
-	background: var(--ink);
-	border-radius: 2px;
-	transform-origin: 0;
-	animation: runs-out 900s var(--age) linear forwards;
-}
-.crate.waiting {
-	inset-inline-start: var(--queue);
-}
-.crate.checking,
-.crate.refused {
-	inset-inline-start: var(--check);
-}
-/* Somebody who lifts the chalk often begins the next line soon, so the crate waits before it leaves. */
-.crate.live {
-	inset-inline-start: calc(var(--page) + var(--slot) * 47px);
-	transition-delay: 1.2s;
-}
-.crate.travels {
-	animation: travels 4.6s ease-in-out;
-}
-.crate.refused {
-	background: #6b2e25;
-	border-color: #e88d7c;
-	animation: drops 0.9s 0.7s ease-in forwards;
-}
-.crate.travels.refused {
-	animation:
-		drops 0.9s 3.2s ease-in forwards,
-		reads 3.2s ease-in-out;
-}
-.crate.wiped,
-.crate.swept {
-	inset-inline-start: calc(100% - 44px);
-	animation: drops 0.8s 0.7s ease-in forwards;
-}
-.track .more {
-	position: absolute;
-	inset-block-start: 11px;
-	inset-inline-end: 8px;
-	font-size: 14px;
-	font-weight: 650;
-}
-@keyframes runs-out {
-	to {
-		transform: scaleX(0);
-	}
-}
-@keyframes travels {
-	0%,
-	35% {
-		inset-inline-start: var(--queue);
-	}
-	48%,
-	82% {
-		inset-inline-start: var(--check);
-	}
-}
-@keyframes reads {
-	0%,
-	40% {
-		inset-inline-start: var(--queue);
-	}
-	60%,
-	100% {
-		inset-inline-start: var(--check);
-	}
-}
-@keyframes drops {
-	to {
-		opacity: 0;
-		transform: translateY(50px) rotate(25deg);
-	}
 }
 .numbers {
 	display: grid;
@@ -301,15 +140,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		padding-block: 6px 8px;
 		padding-inline: 18px;
-	}
-	.stations span {
-		font-size: 12px;
-	}
-	.stations b {
-		display: none;
-	}
-	.stations {
-		block-size: 19px;
 	}
 	.numbers {
 		grid-template-columns: 124px;
