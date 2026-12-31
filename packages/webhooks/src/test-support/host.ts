@@ -32,7 +32,6 @@ export interface Sent {
 
 export interface InboxState {
 	readonly answers: string[];
-	firstReceiptUpdateFails: boolean;
 	readonly handled: HandledJob[];
 	readonly ledger: LedgerWatch;
 	readonly logs: LogRecorder;
@@ -50,7 +49,6 @@ export interface InboxState {
 export const inboxState = Effect.fnUntraced(function* () {
 	const state: InboxState = {
 		answers: [],
-		firstReceiptUpdateFails: false,
 		handled: [],
 		ledger: ledgerWatch(),
 		logs: yield* logRecorder,

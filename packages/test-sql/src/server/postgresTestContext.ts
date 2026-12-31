@@ -1,10 +1,12 @@
-import { Clock, Context, Effect, Exit, Layer, type Redacted, Scope } from "effect";
+import { Clock, Context, Effect, Exit, Layer, type Redacted, Scope, Tracer } from "effect";
+import { Statement } from "effect/sql";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { PostgresTestDatabase, type PostgresTestDatabaseService } from "#server/database.ts";
 import { databaseCleanup } from "#server/databaseCleanup.ts";
 import { database } from "#server/databases.ts";
 import type { PostgresTestOptions } from "#server/postgres.ts";
+import { makeStatementGate } from "#server/statementGate.ts";
 import { stopWaitingForDisk } from "#server/stopWaitingForDisk.ts";
 
 function runLoader<E, R>(
@@ -60,14 +62,22 @@ export const postgresTestContext = Effect.fnUntraced(function* <E = never, R = n
 	const migrated = options.prepare === false ? undefined : yield* prepared(release);
 	const shared = yield* database(options.url, release, migrated, options);
 	const services = yield* Layer.build(postgresLayer(shared.url, options));
+	const isolation = Effect.fnUntraced(function* (url: Redacted.Redacted<string>) {
+		const statements = yield* makeStatementGate;
+		return Context.make(PostgresTestDatabase, { awaitCleanup, clone, isolated, statements, url }).pipe(
+			Context.add(Statement.CurrentTransformer, statements.transformer),
+			// Under its own tracer Effect gives an HTTP request no span on the server, and the gate could not tell whose statements follow. A copy gets one.
+			Context.add(Tracer.Tracer, { ...Tracer.nativeTracer }),
+		);
+	});
 	const clone: PostgresTestDatabaseService["clone"] = (source) =>
 		Effect.gen(function* () {
 			const target = yield* database(options.url, release, source === "empty" ? undefined : migrated, options);
 			const context = yield* Layer.build(
 				postgresLayer(target.url, options).pipe(Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue()))),
 			);
-			return Context.add(context, PostgresTestDatabase, { awaitCleanup, clone, isolated, url: target.url });
+			return Context.merge(context, yield* isolation(target.url));
 		});
 	const isolated = clone("migrated");
-	return Context.add(services, PostgresTestDatabase, { awaitCleanup, clone, isolated, url: shared.url });
+	return Context.merge(services, yield* isolation(shared.url));
 });

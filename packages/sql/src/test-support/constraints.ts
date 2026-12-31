@@ -1,12 +1,13 @@
-import { Effect, Result } from "effect";
+import { Effect, Fiber } from "effect";
 import { SqlClient } from "effect/sql";
-import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
+import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { mapSqlError } from "#mapSqlError.ts";
 import { makeRepository } from "#repository.ts";
 import { InvalidQuantity, Item, NameTaken, NameTooLong, ParentMissing, ShelfTaken, StorageUnavailable } from "#test/constrainedItemModels.ts";
 import { onPostgres } from "#test/engines.ts";
-import { endingOf, failureOf } from "#test/outcome.ts";
+import { endingOf } from "#test/outcome.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 import { transact } from "#transact.ts";
 
@@ -82,15 +83,11 @@ function constraintVerbs({ items, onSqlError, sql, table }: ConstraintEngine, te
 		insertItemsWhileNameLocked: (name: string, inputs: readonly ItemInput[]) =>
 			Effect.gen(function* () {
 				tell(`a transaction inserts ${name} and holds it uncommitted while another transaction inserts ${described(inputs)}, then commits`);
-				const [loser] = yield* raceWithLock({
-					clock: "test",
-					effects: [insertAll(inputs)],
-					lock: items.insert({ name, quantity: 1 }),
-					release: "commit",
-				});
-				return loser === undefined
-					? "never ran"
-					: Result.match(loser, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: () => "succeeded" });
+				const holder = yield* heldLock(items.insert({ name, quantity: 1 }));
+				const waiting = yield* Effect.forkScoped(endingOf(insertAll(inputs)));
+				yield* waitForBlockedSessions(holder.pid);
+				yield* holder.release;
+				return yield* Fiber.join(waiting);
 			}),
 		insertItemWithoutQuantity: () =>
 			Effect.suspend(() => {

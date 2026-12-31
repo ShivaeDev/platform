@@ -70,14 +70,14 @@ function answerOf(status: number, body: string, contentType: string | undefined)
 	return `${line} problem${problem.detail === undefined ? "" : `: ${problem.detail}`}`;
 }
 
-export function deliver(state: InboxState, delivery: Delivery) {
+export function deliver(state: InboxState, delivery: Delivery, id = DELIVERY_ID) {
 	const request: DeliveryRequest = deliveries[delivery];
 	const body = request.body ?? issueBody;
 	return Effect.gen(function* () {
 		const response = yield* deliverWebhook({
 			body,
 			headers: {
-				"x-github-delivery": request.delivery === undefined ? DELIVERY_ID : request.delivery,
+				"x-github-delivery": request.delivery === undefined ? id : request.delivery,
 				"x-github-event": request.event === undefined ? "issues" : request.event,
 				...(request.signature === undefined ? {} : { "x-hub-signature-256": request.signature }),
 			},

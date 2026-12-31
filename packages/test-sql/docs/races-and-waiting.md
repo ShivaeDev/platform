@@ -2,29 +2,43 @@
 
 For someone whose story has several callers at once, or waits for something that PostgreSQL does without telling anyone. Both need [a database of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md#real-commits-an-isolated-database).
 
-## Let calls compete
+## Two people act at once
 
-Starting three calls together proves little, because the first may be done before the second begins. `raceWithLock` holds what they compete for, waits until PostgreSQL shows every call blocked behind it, and lets go:
+`everyOrder` runs calls at the same time, holds each of their statements before it reaches PostgreSQL, and lets one go at a time. It repeats that until it has tried every order in which the statements can meet. A story fails when an order ends in a way that the same calls, one after the other, never do:
 
 ```ts
-import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
+import { everyOrder } from "@shivaedev/test-sql/server/everyOrder.ts";
 
-const results = yield* raceWithLock({
-	lock: sql`lock table items in share mode`,
-	effects: [claimLastPlace(), claimLastPlace(), claimLastPlace()],
+const outcomes = yield* everyOrder({
+	given: resetPlaces,
+	calls: [() => claimLastPlace("ada"), () => claimLastPlace("bea")],
+	ending: () => namesWithPlace,
 });
-expect(results.filter(Result.isSuccess)).toHaveLength(1);
-expect(results.filter(Result.isFailure).map((result) => result.failure)).toStrictEqual(["full", "full"]);
+expect(outcomes).toStrictEqual([
+	{ answers: ["has it", "full"], ending: ["ada"] },
+	{ answers: ["full", "has it"], ending: ["bea"] },
+]);
 ```
 
-`claimLastPlace` is the application's guarded write, which fails with `"full"`. The results come in the order of the calls, each with its typed failure.
+`claimLastPlace` is the application's operation, which fails with `"full"`. Were it to look for a free place first and take it in a second statement, the story would say:
 
-- Use it outside a transaction, with a pool of at least one connection more than there are calls. The default pool has two, so the three calls above need `maxConnections: 4` on `makePostgresTestLayer`. In a smaller pool they end in `NeverSettled`.
-- `release: "commit"` keeps what `lock` wrote, for calls that must see it. Otherwise it rolls back.
-- In a story whose clock is controlled, pass `clock: "test"`.
-- When the calls run elsewhere, such as in an HTTP server, their statements cannot be recognised. Pass `count: "every blocked session"`, which counts whoever waits, and keep others out of that database.
+```text
+Calls that ran at once ended as they never do one after the other.
+at once: {"answers":["has it","has it"],"ending":["ada"]}
+one after the other: {"answers":["has it","full"],"ending":["ada"]}
+one after the other: {"answers":["full","has it"],"ending":["bea"]}
+This order of their statements led there:
+  call 1: select name from places where id = 1
+  call 2: select name from places where id = 1
+  call 2: update places set name = $1 where id = 1
+  call 1: update places set name = $1 where id = 1
+```
 
-`FinishedBeforeBlocking` means that a call never waited for the lock: it does not take it, or `lock` is the wrong one. `NeverSettled` means that a call neither finished nor blocked within five seconds, or within the `timeout` you gave.
+- The calls may go to your app's server in the same story, such as `client["notes.edit"](...)`. Statements of anything else, such as a worker, pass as usual.
+- `given` runs before every order, often 5 to 20 times for two calls, so let it prepare only what the calls need. What it returns goes to the calls and to `ending`.
+- Answers and endings are compared as they are. Leave out ids and times that differ each time. When it does not matter which refusal somebody gets, let the call answer with one word for all of them.
+- A failed call answers with the `_tag` of its error.
+- The story's clock may stand still. A call that waits for it, or for anything but PostgreSQL, ends the story with `CallStuck`.
 
 ## Hold a lock while the story goes on
 
