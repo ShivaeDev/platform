@@ -15,4 +15,4 @@ The looks live in `kit.css`, in Tailwind's `components` layer, so an app's own c
 
 `MenuBehavior` is Effect's menu with what every page would write around it: whether it is open, and Android's back, which Effect's own menu leaves to the page behind it.
 
-The stories draw two pages, `OrderPage.ts` for the controls and `NotesPage.ts` for what opens above a page, and run them as a person does. happy-dom draws nothing: look at a change of `kit.css` in a real browser, at 390 and 1280 pixels, light and dark, with Tailwind and without.
+The stories draw three pages, `OrderPage.ts` for the controls, `NotesPage.ts` for what opens above a page and `ListPage.ts` for what stands there while nothing else does, and run them as a person does. happy-dom draws nothing: look at a change of `kit.css` in a real browser, at 390 and 1280 pixels, light and dark, with Tailwind and without.
