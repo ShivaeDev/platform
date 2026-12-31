@@ -9,6 +9,11 @@ export function callSite(): string | undefined {
 	return site.stack;
 }
 
+// Vitest puts a query behind the path of a file that Node loads.
+export function stackLines(stack: string): string[] {
+	return stack.replace(/\?[^\s:]+(?=:\d+:\d+)/gu, "").split("\n");
+}
+
 export function locate(stack: string | undefined, testFile: string): string | undefined {
-	return stack?.split("\n").find((line) => line.includes(`${testFile}:`));
+	return stackLines(stack ?? "").find((line) => line.includes(`${testFile}:`));
 }

@@ -1,5 +1,6 @@
 import { relative, sep } from "node:path";
 import process from "node:process";
+import { stackLines } from "#server/callSite.ts";
 
 const SHOWN = 2;
 
@@ -17,17 +18,15 @@ function inProject(line: string): boolean {
 
 // The nearest lines of the code under test, without the frames of libraries.
 export function projectFrames(stack: string): string[] {
-	return stack
-		.split("\n")
+	return stackLines(stack)
 		.filter((line) => isFrame(line) && inProject(line))
 		.slice(0, SHOWN);
 }
 
 export function shortened(stack: string): string {
 	const kept = new Set(projectFrames(stack));
-	return stack
-		.split("\n")
+	return stackLines(stack)
 		.filter((line) => !isFrame(line) || kept.has(line))
-		.map((line) => line.replace(`${process.cwd()}${sep}`, ""))
+		.map((line) => line.replace("file://", "").replace(`${process.cwd()}${sep}`, ""))
 		.join("\n");
 }

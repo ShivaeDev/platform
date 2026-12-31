@@ -2,6 +2,7 @@ import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import * as VitestNode from "vitest/node";
+import { loadedByNode } from "@shivaedev/quality/loadedByNode.ts";
 import { importViolations } from "#test/importViolations.ts";
 
 const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -49,7 +50,7 @@ export async function runStories({
 			config: false,
 			env: { ...env },
 			...(environment === undefined ? {} : { environment }),
-			experimental: { importDurations: { limit: guardImports ? 10_000 : 0 } },
+			...(environment === undefined && !guardImports ? loadedByNode : { experimental: { importDurations: { limit: guardImports ? 10_000 : 0 } } }),
 			include: [include],
 			reporters: [],
 			root,
