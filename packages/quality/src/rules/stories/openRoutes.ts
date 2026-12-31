@@ -1,16 +1,17 @@
 import { Effect } from "effect";
-import { isCallExpression, isIdentifier, isPropertyAccessExpression } from "typescript/ast";
+import { isIdentifier, isPropertyAccessExpression } from "typescript/ast";
 import { defineRule, type SourceFile } from "#rule.ts";
 import { applicationSources } from "#rules/stories/applicationSources.ts";
-import { nodesWhere, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
+import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	'Adds a route that says nowhere who may call it, so it is open to everybody. Write httpRoute(method, path, who, handler) from @shivaedev/identity/server/httpRoute.ts, where who is "signedIn", a permission, or "anybody" for a route without a check. It takes the same handler, hides every param from the log without redactedParams and answers the shared errors, so remove what the route did for that itself. For the signed calls of a service such as Stripe or GitHub, take webhookRoute from @shivaedev/webhooks.';
+	'Adds a route without saying who may call it. Write httpRoute(method, path, who, handler) from @shivaedev/identity/server/httpRoute.ts, where who is "signedIn", a permission, or "anybody" for no check. It takes the same handler. Remove what the route did itself: the session lookup, redactedParams and the answers to shared errors. For the signed calls of a service such as Stripe or GitHub, take webhookRoute from @shivaedev/webhooks.';
 
-const ADDS = /^(?:add|addAll|use)$/u;
+// The router itself, an HttpApi and a folder of files open addresses too.
+const OPENS = /^(?:HttpRouter\.(?:HttpRouter|add|addAll|use)|HttpApiBuilder\.layer|HttpStaticServer\.layer)$/u;
 
 function addsRoutes({ text }: SourceFile) {
-	return text.includes("HttpRouter.");
+	return /\bHttp(?:Router|ApiBuilder|StaticServer)\./u.test(text);
 }
 
 export const openRoutes = defineRule({
@@ -19,15 +20,9 @@ export const openRoutes = defineRule({
 			syntaxFindings(
 				sources,
 				(source) =>
-					nodesWhere(source, isCallExpression).filter(({ expression }) => {
-						const callee = unwrapped(expression);
-						return (
-							isPropertyAccessExpression(callee)
-							&& ADDS.test(callee.name.text)
-							&& isIdentifier(callee.expression)
-							&& callee.expression.text === "HttpRouter"
-						);
-					}),
+					nodesWhere(source, isPropertyAccessExpression).filter(
+						({ expression, name }) => isIdentifier(expression) && OPENS.test(`${expression.text}.${name.text}`),
+					),
 				MESSAGE,
 			),
 		),

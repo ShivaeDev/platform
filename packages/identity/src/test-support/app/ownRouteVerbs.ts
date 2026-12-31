@@ -24,6 +24,10 @@ export function ownRouteVerbs({ headersOf, host, named, state }: Callers) {
 				),
 				Object.fromEntries,
 			),
+		linesOf: (line: string) =>
+			host.logs
+				.filter(({ message }) => [message].flat()[0] === line)
+				.map(({ annotations }) => `${annotations["http.route"]} for ${named(String(annotations.userId))}`),
 		routeFailures: () =>
 			host.logs
 				.filter(({ message }) => String([message].flat()[0]).startsWith("Route "))

@@ -12,6 +12,8 @@ const perhaps = Effect.map(OptionalIdentity, (identity) => HttpServerResponse.te
 const silent = httpRoute("GET", "/hello", hello);
 // @ts-expect-error A misspelled word lets nobody guess who gets in.
 const typo = httpRoute("GET", "/hello", "signed-in", hello);
+// @ts-expect-error The word of another library is none here.
+const otherWord = httpRoute("GET", "/hello", "everybody", HttpServerResponse.text("hello"));
 // @ts-expect-error A stranger has no SessionUser.
 const unknownCaller = httpRoute("GET", "/hello", "anybody", hello);
 // @ts-expect-error No route gives OptionalIdentity, whoever may call it.

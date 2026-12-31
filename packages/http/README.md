@@ -173,7 +173,7 @@ const routes = httpRoute("POST", "/api/echo", "signedIn", () =>
 );
 ```
 
-A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. A route without a `MaxBodySize` refuses every body.
+A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. `webHost` sets 1 MiB for every route. On a host without a `MaxBodySize`, every body is refused.
 
 ## Serve a library's Fetch handler
 
@@ -184,7 +184,7 @@ import { Effect } from "effect";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
 import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
 
-const library = httpRoute(
+const libraryRoute = httpRoute(
 	"POST",
 	"/api/library",
 	"signedIn",
