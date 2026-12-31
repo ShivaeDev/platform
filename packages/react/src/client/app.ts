@@ -6,7 +6,6 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { hostPage } from "@shivaedev/client/hostPage.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { type ActiveClient, Activity, clientActivity } from "@shivaedev/contract/clientActivity.ts";
-import { type BindingComposition, composeBindings, liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { type ClientFor, type ContractClients, type Contracts, type ContractsClient, makeClient } from "@shivaedev/contract/makeClient.ts";
 import { refuseSecondShell } from "#client/adapters/refuseSecondShell.ts";
@@ -16,10 +15,11 @@ export type ModuleRoute<TModules extends readonly ClientModule[]> = TModules[num
 
 export type ModuleShell<TModules extends readonly ClientModule[]> = TModules[number] extends ClientModule<AnyRoute, infer TShell> ? TShell : never;
 
-export interface AppConnection<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> extends ActiveClient, BindingComposition {
+export interface AppConnection<TRoute extends AnyRoute = AnyRoute, TShell extends ShellQuery = ShellQuery> extends ActiveClient {
 	readonly clientFor: ClientFor;
 	readonly hostPage: Atom.Atom<unknown>;
 	readonly modules: readonly ModuleParts<TRoute, TShell>[];
+	readonly renew: Effect.Effect<void, RpcClientError, ContractsClient>;
 	readonly routes: (root: RootRoute) => readonly TRoute[];
 	readonly runtime: Atom.AtomRuntime<ContractsClient>;
 	readonly sync: Effect.Effect<void, RpcClientError, ContractsClient>;
@@ -46,18 +46,16 @@ function connectModules(modules: readonly ClientModule[], options: ClientOptions
 	const clientsFor = bindingsOf(made.clientFor);
 	const parts = modules.map((module) => module.connect(clientsFor, { runtime: made.runtime }));
 	refuseSecondShell(modules, parts);
-	return composeBindings(
-		{
-			[Activity]: clientActivity(made),
-			clientFor: made.clientFor,
-			hostPage: hostPage(made.api.hostVersion, made.runtime),
-			modules: parts,
-			routes: (root: RootRoute) => parts.flatMap((part) => part.routes?.(root) ?? []),
-			runtime: made.runtime,
-			sync: made.sync,
-		},
-		liveBindings(made.api),
-	);
+	return {
+		[Activity]: clientActivity(made),
+		clientFor: made.clientFor,
+		hostPage: hostPage(made.api.hostVersion, made.runtime),
+		modules: parts,
+		renew: made.renew,
+		routes: (root: RootRoute) => parts.flatMap((part) => part.routes?.(root) ?? []),
+		runtime: made.runtime,
+		sync: made.sync,
+	};
 }
 
 export function clientApp<const TModules extends readonly ClientModule[]>(

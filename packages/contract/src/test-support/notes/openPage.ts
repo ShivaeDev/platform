@@ -8,22 +8,21 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { type HintViewer, watchHints } from "@shivaedev/test-kits/contract/testing.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
-import { LiveConnection } from "#automaticLive.ts";
-import { clientActivity, isClientIdle, isClientSettled } from "#clientActivity.ts";
+import { type ConnectionStatus, clientActivity, isClientIdle, isClientSettled } from "#clientActivity.ts";
 import { CommandSignal, type CommandState, untilReflected } from "#commandSignal.ts";
 import { forSubject } from "#forSubject.ts";
 import { makeClient } from "#makeClient.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
-import { socketIdentity } from "#rpcClient.ts";
 import { runningCommands } from "#runningCommands.ts";
 import { screenSync } from "#screenSync.ts";
+import { socketIdentity } from "#socketIdentity.ts";
 import { commandSyncHeaders, streamSyncHeaders } from "#syncHeader.ts";
 import { Journal } from "#test/journal/Journal.ts";
 import { Board } from "#test/notes/Board.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import type { Computer } from "#test/notes/openComputer.ts";
 import { news, titles, tripWords, waitsFor } from "#test/notes/pageWords.ts";
-import { passesUntil } from "#test/notes/passes.ts";
+import { passes, passesUntil } from "#test/notes/passes.ts";
 import { openRegistry, screenOf, sentence } from "#test/notes/screen.ts";
 import type { NotesApp } from "#test/notes/story.ts";
 import { Cabin } from "#test/trips/Cabin.ts";
@@ -53,6 +52,8 @@ function posted(url: string, person: string) {
 	}).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson]));
 }
 
+const SAYS_SO_AFTER = "300 millis";
+
 export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Computer, person: string, door: "post" | "socket" = "socket") {
 	const registry = yield* openRegistry;
 	const url = `${computer.url}/rpc`;
@@ -65,7 +66,6 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 		},
 	);
 	const { board, cabin, journal, notes, trips } = made.api;
-	const { status } = notes[LiveConnection];
 	const activity = clientActivity(made);
 	const screen = screenOf(registry, {
 		"alice's journal": journal.entries.query(undefined, { subject: "alice" }),
@@ -90,7 +90,6 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 	// A page connects when it is first used, so the people whom a story never mentions cost it no connection.
 	const connected = Effect.sync(() => {
 		registry.mount(made.runtime);
-		registry.mount(status);
 	});
 	function run<A, E>(effect: Effect.Effect<A, E, Needs>) {
 		return Effect.andThen(
@@ -197,7 +196,6 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 				sentence,
 			);
 		},
-		liveUpdates: () => Effect.sync(() => registry.get(status).connection),
 		moves: (id: number, list: string) => sends(notes.move.run({ id, list })),
 		opens: (...views: readonly View[]) => Effect.andThen(connected, Effect.forEach(views, screen.opens, { discard: true })),
 		plansTrip: (title: string, { first = 1, last = 7 }: Days = {}) => sends(trips.plan.run({ first, last, title }), tripWords),
@@ -225,6 +223,14 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 		},
 		startsOpening: (view: View) => Effect.andThen(connected, screen.startsOpening(view)),
 		tidies: () => sends(notes.tidy.run()),
+		untilConnectionSays: (words: ConnectionStatus) =>
+			passesUntil(
+				app,
+				Effect.andThen(
+					Effect.andThen(Effect.yieldNow, passes(app, SAYS_SO_AFTER)),
+					until(activity, ({ connectionStatus }) => connectionStatus === words, { name: `a page that says ${words}` }),
+				),
+			),
 		untilSaved: () => saved.await,
 		untilWaitsForConnection: () =>
 			until(activity, ({ connectionStatus }) => connectionStatus === "waiting-for-connection", { name: "a command that waits for a connection" }),

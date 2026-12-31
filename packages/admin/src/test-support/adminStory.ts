@@ -3,7 +3,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type RpcClient, RpcGroup } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
-import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -42,7 +41,7 @@ const adminEngine = Effect.gen(function* () {
 	);
 	const ada = yield* visitor("Ada");
 	const { api } = makeClient({ tasks: TasksClient }, { protocol: ada.protocol, runtime: yield* clientRuntime });
-	return { list: api.tasks.open.query(), live: api.tasks[LiveConnection].status, registry, tasks: host.tasks, visitor };
+	return { list: api.tasks.open.query(), registry, tasks: host.tasks, visitor };
 });
 
 type Pages = RpcClient.FromGroup<typeof pages, RpcClientError>;
@@ -129,8 +128,7 @@ export function openTasks(...titles: readonly string[]) {
 	return adminStory.trait("tasks", `the open tasks are ${titles.join(" and ")}`, ({ tasks }) => Ref.set(tasks, titles));
 }
 
-export const adaHasTasksOpen = adminStory.trait("page", "Ada has the tasks page open", function* ({ list, live, registry }) {
+export const adaHasTasksOpen = adminStory.trait("page", "Ada has the tasks page open", function* ({ list, registry }) {
 	registry.mount(list);
-	yield* until(AtomRegistry.toStream(registry, live), (status) => status.connection === "live", { name: "live tasks list" });
 	yield* AtomRegistry.getResult(registry, list);
 });

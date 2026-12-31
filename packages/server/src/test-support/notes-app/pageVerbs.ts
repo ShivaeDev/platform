@@ -144,7 +144,6 @@ export function pageVerbs(app: NotesApp, tell: (line: string) => void) {
 			tell(`${coach} stops being ${client}'s coach`);
 			return SqlClient.SqlClient.use((sql) => sql`delete from coaching_assignments where coach = ${coach} and client = ${client}`);
 		},
-		visitConnection: (device: string) => on(device, ({ connection, sync }) => Effect.map(sync, connection)),
 		visitTogether: (devices: readonly string[], door: Door) => {
 			tell(`${devices.join(" and ")} visit at the same moment by ${door}`);
 			return together(devices, (device) => on(device, ({ call }) => call((client) => client("visits.read", { together: true })), door));

@@ -1,7 +1,8 @@
 import { Effect, Exit, Option, Stream } from "effect";
 import { Headers } from "effect/http";
+import { connectionOf } from "#connectionOf.ts";
 import { retriesLive, shownAsFailed } from "#liveRetry.ts";
-import { type FollowedStream, type Reflection, reflectionScope } from "#reflection.ts";
+import type { FollowedStream, Reflection } from "#reflection.ts";
 import { streamSyncHeaders } from "#syncHeader.ts";
 
 export interface StreamAnchor extends FollowedStream {
@@ -16,7 +17,7 @@ export interface ReflectionFollower {
 
 // A mounted query keeps one place in its connection's waits across attempts; it leaves when it unmounts, or while the page shows its failure.
 export function followReflection(client: object, anchor: StreamAnchor) {
-	return Effect.map(reflectionScope(client), ({ reflection }) => follow(reflection, anchor));
+	return Effect.map(connectionOf(client), ({ reflection }) => follow(reflection, anchor));
 }
 
 function follow(reflection: Reflection, anchor: StreamAnchor) {

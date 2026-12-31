@@ -1,21 +1,22 @@
 import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import type { AutomaticQueryOptions } from "#AutomaticQueryOptions.ts";
 import type { LiveStatus } from "#live.ts";
 import { queryResult } from "#queryResult.ts";
+import type { StreamAnchor } from "#reflectedStream.ts";
 import { statusResult } from "#statusResult.ts";
 
-export function automaticQuery<A, E>({
-	anchor,
-	clientStatuses,
-	equivalent,
-	ready,
-	source,
-	statuses,
-	subscription,
-	subscriptionVersion,
-}: AutomaticQueryOptions<A, E>) {
+interface AutomaticQueryOptions<A, E> {
+	readonly anchor: (registry: object) => StreamAnchor;
+	readonly equivalent: (left: A, right: A) => boolean;
+	readonly source: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
+	readonly statuses: Atom.Writable<ReadonlyMap<object, LiveStatus<unknown>>>;
+	readonly subscription: { readonly connection: Atom.Atom<unknown>; readonly status: Atom.Atom<LiveStatus<unknown>> };
+	readonly subscriptionVersion: Atom.Atom<number>;
+}
+
+export function automaticQuery<A, E>({ anchor, equivalent, source, statuses, subscription, subscriptionVersion }: AutomaticQueryOptions<A, E>) {
+	const ready = Atom.make(false);
 	return Atom.readable(
 		(get) => {
 			const mounted = anchor(get.registry);
@@ -40,9 +41,7 @@ export function automaticQuery<A, E>({
 			function observe(value: LiveStatus<unknown>) {
 				dispatcher.scheduleTask(() => {
 					if (active) {
-						for (const state of [statuses, clientStatuses]) {
-							registry.update(state, (current) => new Map([...current, [token, value]]));
-						}
+						registry.update(statuses, (current) => new Map([...current, [token, value]]));
 					}
 				}, 0);
 				if (value.connection === "live" && get.once(subscriptionVersion) > openingVersion) {
@@ -51,14 +50,8 @@ export function automaticQuery<A, E>({
 			}
 			get.addFinalizer(() => {
 				active = false;
-				for (const state of [statuses, clientStatuses]) {
-					if (registry.getNodes().has(state)) {
-						registry.update(state, (current) => {
-							const next = new Map(current);
-							next.delete(token);
-							return next;
-						});
-					}
+				if (registry.getNodes().has(statuses)) {
+					registry.update(statuses, (current) => new Map([...current].filter(([owner]) => owner !== token)));
 				}
 			});
 			get.addFinalizer(registry.subscribe(subscription.status, observe, { immediate: true }));
