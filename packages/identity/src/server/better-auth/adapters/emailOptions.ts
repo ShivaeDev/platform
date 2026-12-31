@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 import { countAttempt, forgetAttempts } from "@shivaedev/rate-limit/rateLimit.ts";
 import { receivesNoMail } from "#receivesNoMail.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import { newAddressKey } from "#server/better-auth/adapters/newAddressLimit.ts";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
 import { readEmailToken } from "#server/better-auth/emailToken.ts";
 
@@ -15,6 +16,19 @@ function continuation(url: string) {
 	return new URL(url).searchParams.get("callbackURL");
 }
 
+export function waitFor(emails: Pick<BetterAuthEmails, "window" | "windows"> | undefined, kind: AuthEmail["_tag"]) {
+	return emails?.windows?.[kind] ?? emails?.window ?? "1 minute";
+}
+
+// The ask for a new address is counted before it gets here, so its mails only need to be told apart by the address.
+function countedAs(message: Outgoing) {
+	return `identity:email:${JSON.stringify([message.user.id, message._tag, ...("newEmail" in message ? [message.newEmail] : [])])}`;
+}
+
+function forgetAsk(message: Outgoing) {
+	return Effect.andThen(forgetAttempts(countedAs(message)), forgetAttempts(newAddressKey(message.user.id)));
+}
+
 export const emailOptions = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions, R>(
 	options: TOptions,
 	emails: BetterAuthEmails<R> | undefined,
@@ -23,7 +37,7 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 	if (emails === undefined) {
 		return options;
 	}
-	const { routes, deliver, window = "1 minute", windows } = emails;
+	const { routes, deliver } = emails;
 	const sql = yield* SqlClient.SqlClient;
 	function send(message: Outgoing, request?: Request, callback?: string | null) {
 		if (receivesNoMail(message.user.email)) {
@@ -36,20 +50,19 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		if ("token" in message) {
 			url.searchParams.set("token", Redacted.value(message.token));
 		}
-		const key = `identity:email:${JSON.stringify([message.user.id, message._tag])}`;
 		return runtime.runHook(
 			() =>
 				countAttempt({
-					key,
+					key: countedAs(message),
 					per: 1,
-					window: windows?.[message._tag] ?? window,
+					window: waitFor(emails, message._tag),
 				}).pipe(
 					Effect.as(true),
 					Effect.catchTag("TooManyRequests", () => Effect.succeed(false)),
 					Effect.orDie,
 					Effect.flatMap((allowed) =>
 						allowed
-							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(forgetAttempts(key))))
+							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(forgetAsk(message))))
 							: Effect.void,
 					),
 					Effect.provideService(SqlClient.SqlClient, sql),

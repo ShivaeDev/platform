@@ -42,6 +42,10 @@ export function sendsEmails(windows: Pick<BetterAuthEmails, "window" | "windows"
 
 export const confirmsSignUps = configured("the app confirms new accounts by email", { options: { emailVerification: { sendOnSignUp: true } } });
 
+export const linksSignIn = configured("a link that confirms an account signs its owner in", {
+	options: { emailVerification: { autoSignInAfterVerification: true } },
+});
+
 export const newAddressesConfirmedFirst = configured("an address changes only once the new one is confirmed", {
 	options: { user: { changeEmail: { enabled: true } } },
 });

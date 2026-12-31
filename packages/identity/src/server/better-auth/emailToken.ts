@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 export type EmailToken = typeof EmailToken.Type;
 const EmailToken = Schema.Struct({
+	email: Schema.optionalKey(Schema.String),
 	iat: Schema.optionalKey(Schema.Number),
 	updateTo: Schema.optionalKey(Schema.String),
 	userId: Schema.optionalKey(Schema.String),

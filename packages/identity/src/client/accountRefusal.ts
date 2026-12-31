@@ -41,6 +41,8 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 		case "INVALID_TOKEN":
 		case "TOKEN_EXPIRED":
 			return new PreconditionFailed({ message: "This link has expired or was already used. Ask for a new one." });
+		case "INVALID_USER":
+			return new PreconditionFailed({ message: "This link is for another account. Sign out of this one, then open the link again." });
 		case "CREDENTIAL_ACCOUNT_NOT_FOUND":
 			return new PreconditionFailed({ message: "This account has no password to change." });
 		case "SIGN_IN_REFUSED":

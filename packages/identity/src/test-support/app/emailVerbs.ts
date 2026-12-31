@@ -37,11 +37,11 @@ export function emailVerbs({ auth, headersOf, host, state }: Callers) {
 		return message === undefined ? Effect.die(`No ${kind} email arrived`) : Effect.succeed(message);
 	}
 	// What the app's page does with a link: it hands the token and the continuation to Better Auth.
-	const opensLink = Effect.fnUntraced(function* (kind: Kind) {
+	const opensLink = Effect.fnUntraced(function* (kind: Kind, reader: Caller = {}) {
 		const link = new URL(Redacted.value((yield* latest(kind)).url));
 		const token = link.searchParams.get("token") ?? "";
 		const path = kind === "ResetPassword" ? `reset-password/${token}` : "verify-email";
-		const { body, headers, status } = yield* auth(`${path}${link.search}`, {});
+		const { body, headers, status } = yield* auth(`${path}${link.search}`, reader);
 		return { body, location: headers.get("location")?.replace(token, "<the token>"), status };
 	});
 	const asksForEmail = Effect.fnUntraced(function* (name: string, kind: Kind, { newAddress = `${name}-new`, on, returnTo }: EmailRequest = {}) {

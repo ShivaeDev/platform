@@ -1,6 +1,7 @@
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
-import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession, verifyPassword } from "better-auth/api";
+import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } from "better-auth/api";
 import { Clock, Effect, Option, Schema } from "effect";
+import { presentSession } from "#server/better-auth/adapters/presentSession.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 
 const SignedIn = Schema.Struct({
@@ -20,9 +21,10 @@ async function confirmPassword(ctx: GenericEndpointContext) {
 // Whoever adds a provider account can sign in with it for good, so it takes the password, or a recent sign-in where there is none. An unconfirmed address
 // may be somebody else's, who would later share the account with that way in. A guest has no confirmed address and signs up instead.
 async function guardLink(ctx: GenericEndpointContext) {
-	const query = { disableRefresh: true };
-	const session = await dispatchAuthEndpoint(getSession(), { asResponse: false, context: ctx.context, headers: ctx.headers, query });
-	const { session: opened, user } = Option.getOrThrowWith(Schema.decodeUnknownOption(SignedIn)(session), () => new APIError("UNAUTHORIZED"));
+	const { session: opened, user } = Option.getOrThrowWith(
+		Schema.decodeUnknownOption(SignedIn)(await presentSession(ctx)),
+		() => new APIError("UNAUTHORIZED"),
+	);
 	if (!user.emailVerified) {
 		throw new APIError("FORBIDDEN", { message: "Confirm your email address first" });
 	}

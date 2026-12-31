@@ -79,6 +79,7 @@ ConfirmEmail: anybody((h) => h.main(ConfirmEmail(h, {}))),
 | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
 | confirms their address                    | The page where they asked for the mail, with the notice "Email confirmed"                    |
 | approves a change at their old address    | That the next link waits at the new address                                                  |
+| opens a link of somebody else's account   | That the link is for another account. They stay in their own.                                |
 | opens a link that was used or is too old  | That it no longer works. Whoever is signed in and not confirmed can ask for a new one there. |
 | opens it while the server does not answer | That the link still works, and Try again                                                     |
 

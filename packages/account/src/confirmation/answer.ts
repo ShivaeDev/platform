@@ -8,7 +8,7 @@ import type { AccountAuth } from "#AccountAuth.ts";
 
 export const ConfirmationAnswer = Schema.Struct({
 	sendsTo: Schema.NullOr(Schema.String),
-	stage: Schema.Literals(["approved", "confirmed", "spent", "unanswered"]),
+	stage: Schema.Literals(["approved", "confirmed", "foreign", "spent", "unanswered"]),
 });
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
 
@@ -20,6 +20,15 @@ export interface Link {
 // A link works once. One that signs somebody in replaces the page that asked, so that page stays as it is, and the next one finds the
 // answer here instead of asking again.
 const answers = Atom.family((_token: string) => Atom.keepAlive(Atom.make<ConfirmationAnswer | undefined>(undefined)));
+
+const isForAnotherAccount = Schema.is(Schema.Struct({ code: Schema.Literal("INVALID_USER") }));
+
+function failedAs(error: unknown) {
+	if (isForAnotherAccount(error)) {
+		return "foreign";
+	}
+	return isTransientFailure(error) ? "unanswered" : "spent";
+}
 
 export function confirmationAnswer({ actions: { confirmEmail }, session }: AccountAuth) {
 	return Effect.fnUntraced(function* ({ approves, token }: Link) {
@@ -41,7 +50,7 @@ export function confirmationAnswer({ actions: { confirmEmail }, session }: Accou
 			return answered("spent");
 		}
 		const stage = yield* Effect.match(confirmEmail.run({ token }), {
-			onFailure: (error) => (isTransientFailure(error) ? "unanswered" : "spent"),
+			onFailure: failedAs,
 			onSuccess: () => (approves ? "approved" : "confirmed"),
 		});
 		const found = answered(stage);

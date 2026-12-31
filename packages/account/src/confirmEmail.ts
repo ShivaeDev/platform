@@ -17,6 +17,7 @@ const WORDS = {
 	approved: ["Change approved", "Now open the link we sent to your new address."],
 	checking: ["Confirming your email…", "One moment."],
 	confirmed: ["Confirming your email…", "One moment."],
+	foreign: ["This link is for another account", "Sign out of this account first. Then open the link again."],
 	spent: ["This link doesn't work anymore", "This link has expired or was already used."],
 	unanswered: ["We couldn't confirm your email", "The server did not answer. Your link still works."],
 } as const;
@@ -65,7 +66,7 @@ export function confirmEmail(auth: AccountAuth) {
 			const stage = answer?.stage ?? "checking";
 			const [title, words] = WORDS[stage];
 			const resend = stage === "spent" && answer !== null && answer.sendsTo !== null && Unconfirmed?.(h, { props: { email: answer.sendsTo, next } });
-			const goesOn = !resend && (stage === "approved" || stage === "spent");
+			const goesOn = !resend && (stage === "approved" || stage === "foreign" || stage === "spent");
 			return Stack(h)
 				.attr("aria-busy", stage === "checking" || stage === "confirmed" ? "true" : undefined)
 				.children(
