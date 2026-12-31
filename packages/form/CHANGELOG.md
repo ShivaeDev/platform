@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.0 - 2026-12-31
+
+### Added
+
+- On Effect UI, the address that a visitor typed to sign in stands in the form for a forgotten password.
+
+### Fixed
+
+- On Effect UI, a form on a page that the build wrote is taken over when the app starts, a person who signs in within half a second after somebody else saves their own answer, and the words after a refused save no longer end in two periods.
+
 ## 0.32.0 - 2026-12-31
 
 ### Added

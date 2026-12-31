@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.118.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/account` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/admin` from 0.56.0 to 0.56.1.
+- Update `@shivaedev/client` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/email` from 0.20.2 to 0.20.3.
+- Update `@shivaedev/feedback` from 0.3.21 to 0.3.22.
+- Update `@shivaedev/form` from 0.32.0 to 0.33.0.
+- Update `@shivaedev/identity` from 0.84.0 to 0.84.1.
+- Update `@shivaedev/mcp` from 0.27.1 to 0.27.2.
+- Update `@shivaedev/native` from 0.25.0 to 0.25.1.
+- Update `@shivaedev/photos` from 0.3.14 to 0.3.15.
+- Update `@shivaedev/push` from 0.8.11 to 0.8.12.
+- Update `@shivaedev/react` from 0.107.0 to 0.108.0.
+- Update `@shivaedev/server` from 0.84.0 to 0.84.1.
+- Update `@shivaedev/table` from 0.2.0 to 0.3.0.
+
+### Breaking
+
+- `@shivaedev/table`: The columns function gets one argument: write `column("Per test", …)` for `own("Per test", …)`, and `column.name(…)` for `columns.name(…)`.
+- `@shivaedev/table`: On a column, `{ sorted: "down" }` is now `{ sorts: "down" }` and `{ headed: false }` is `{ heading: "hidden" }`. Delete `wraps`, since long texts wrap by themselves, and `sorts: false`: a table whose order says something takes `sorts: false` as a whole.
+- `@shivaedev/table`: For `chosen` and `onChoose` write `ticked: (chosen) => …`, which gets the ticked rows and returns what a person can do with them. The table keeps the ticks, so delete your page's field and message for them. The rows need an `id`.
+- `@shivaedev/table`: Delete `onPhone` and `phone: false`. Where the columns don't fit, the table shows each row as a short list by itself. Write a second line as `(name, run) => [name, h.small(run.branch)]`.
+- `@shivaedev/table`: Delete `id`. Rows without an `id` of their own go by what they show.
+- `@shivaedev/table`: For `highlighted` put `aria-current` on something in the row, such as its link.
+- `@shivaedev/react`: `COMPUTER` moved from `client/useComputer.ts` to `@shivaedev/client/computer.ts`. `useComputer` stays where it is.
+
 ## 0.117.0 - 2026-12-31
 
 ### Changed

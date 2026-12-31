@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - 2026-12-31
+
+### Added
+
+- On Effect UI, `shell` gets the route of the page as its third argument, and `atComputer` tells a component whether it is shown in a wide window with a mouse.
+- On Effect UI, `marketing` pages and the pages for visitors are written as finished HTML by the build with `prerenderApp`, and `visitorsSee` gives one address a page of its own for visitors. `Theme` holds the choice of light or dark.
+
+### Fixed
+
+- On Effect UI, a visitor who opens sign-in sees it at once, not only when the app knows that nobody is signed in.
+- `openApp` compiles for an app whose components move to another page with `Router.push`.
+- On Effect UI, a page no longer stays blank when the window changes at the very moment the page opens.
+
 ## 0.2.0 - 2026-12-31
 
 ### Added

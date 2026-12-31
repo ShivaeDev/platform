@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.1 - 2026-12-31
+
+### Fixed
+
+- The requests of an app that noted the address of its page while its modules loaded reach the host of the story.
+
 ## 0.81.0 - 2026-12-31
 
 ### Added

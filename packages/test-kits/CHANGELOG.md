@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.65.0 - 2026-12-31
+
+### Added
+
+- `openedApp` from `ui/openedApp.ts` opens a whole app on Effect UI in a story, against a running host.
+
+### Fixed
+
+- A story whose session ends while the screen syncs goes on with the page that follows. `sync()` failed there with "All fibers interrupted without error" when the page left before the sync was answered.
+
 ## 0.64.0 - 2026-12-31
 
 ### Added

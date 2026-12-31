@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.6 - 2026-12-31
+
+### Fixed
+
+- the README uses the disk's name on Railway, and [Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) says how to write its region and size into the description, so that the next plan does not want to clear them.
+
 ## 0.20.5 - 2026-12-31
 
 ### Changed

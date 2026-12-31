@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.67.3 - 2026-12-31
+
+### Fixed
+
+- a new app's Railway description names the database's disk `postgres-volume`, as Railway does. With the old name, the first apply left a second, empty disk.
+
 ## 0.67.2 - 2026-12-31
 
 ### Fixed

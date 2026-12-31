@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.84.1 - 2026-12-31
+
+### Fixed
+
+- A form for `signIn` says at the password that the address or the password is wrong, so an app no longer places that sentence itself.
+- Sign-in, sign-up and the forgotten password say beside the field that an address, a name or a password is missing, before anything is sent.
+- A link that confirms an account no longer replaces whoever is signed in with the owner of the link. It is refused with `INVALID_USER`, except for a guest. This matters for an app with `autoSignInAfterVerification`, where anybody could send the link of their own account.
+- Whoever asks for a new email address twice within a minute is refused with `RATE_LIMITED`. Until now the second ask looked accepted and sent nothing, so a person who corrected a typo could approve the mistyped address and lose the account.
+
 ## 0.84.0 - 2026-12-31
 
 ### Added
