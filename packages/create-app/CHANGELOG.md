@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.65.7 - 2026-12-31
+
+### Changed
+
+- The forms of a new app and of a generated resource name `method="post"`.
+
 ## 0.65.6 - 2026-12-30
 
 ### Changed

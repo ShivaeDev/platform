@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.118.0 - 2026-12-31
+
+### Quality rules
+
+- Biome is at 2.6.12, and the preset turns on eight of its new rules: `noDeclarationsBeforeEarlyExit`, `noArrayReverse`, `noDuplicateLogicalOperands`, `noMisleadingLineBreaks`, `noMismatchedAccessorTypes`, `noMismatchedArraySpreadFallback`, `usePlaywrightWebFirstAssertions` and `useSvgViewBox`. The first finds the most: move a value below the early exits that do not read it. `noArrayForEach` is gone from Biome, and `noForEach` reports the same calls.
+- `useFormMethod` is on, so every `<form>` names its `method`. A form without one, submitted before its page's JavaScript has loaded, puts the values of its named fields into the address. Write `<form method="post" onSubmit={…}>`.
+
 ## 0.117.4 - 2026-12-30
 
 ### Changed

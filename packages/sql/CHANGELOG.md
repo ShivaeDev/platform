@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.77.0 - 2026-12-31
+
+### Added
+
+- `packageTables` from `@shivaedev/sql/packageTables.ts` makes the schema component of a package that brings its own tables: it creates them under a lock in one transaction, and says what is missing.
+
 ## 0.76.0 - 2026-12-25
 
 ### Breaking

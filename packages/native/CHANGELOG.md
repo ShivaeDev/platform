@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 - 2026-12-31
+
+### Added
+
+- An iPhone puts the notifications of each kind of news into a stack of its own, after the same store release.
+
+### Breaking
+
+- An app with the `push` part has one more extension on the iPhone. Before the next `release ios`, register an App ID with `.standing` behind your `id`, and turn on **Broadcast Capability** under Push Notifications of the app's own App ID. [Set push up once](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#set-push-up-once) has the steps.
+
 ## 0.21.0 - 2026-12-30
 
 ### Added
