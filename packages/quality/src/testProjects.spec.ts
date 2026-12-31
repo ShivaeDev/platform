@@ -97,6 +97,12 @@ vitestProjectsStory.it(
 				{ content: 'import { App } from "./App.tsx";\nexport const opens = App;\n', path: "src/kit.ts" },
 				{ content: `import "./kit.ts";\n${PASSES}`, path: "src/totals.spec.ts" },
 				{ content: PASSES, path: "src/orders.spec.tsx" },
+				{
+					content:
+						'import { it } from "vitest";\nconst address = import.meta.resolve("./theme.css");\nit("knows where the theme is", () => console.log(address));\n',
+					path: "src/theme.spec.ts",
+				},
+				{ content: "a { color: red }\n", path: "src/theme.css" },
 			],
 			"a kit imports a component, and a test without .dom in its name uses the kit",
 		),
