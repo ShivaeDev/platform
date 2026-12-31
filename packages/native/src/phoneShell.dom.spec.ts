@@ -131,9 +131,9 @@ nativeShell.it(
 );
 
 nativeShell.it(
-	"the host sends notifications to this phone for whoever is signed in on it, and to nobody's phone once she has signed out",
+	"the host sends notifications to this phone for whoever is signed in on it, and to nobody's phone once she has signed out or bob's session was ended from elsewhere",
 	[installed("Android", { account: "bob", login: "alice", notifications: "granted" })],
-	function* ({ click, notifiedPhones, signsIn }) {
+	function* ({ click, notifiedPhones, revokesSessions, signsIn }) {
 		yield* outcomes([["alice's phones", () => notifiedPhones("alice"), ["phone-token-1"]]]);
 
 		yield* click("Sign out");
@@ -144,5 +144,8 @@ nativeShell.it(
 
 		yield* signsIn("bob");
 		yield* outcomes([["bob's phones after he signed in", () => notifiedPhones("bob"), ["phone-token-1"]]]);
+
+		yield* revokesSessions("bob");
+		yield* outcomes([["bob's phones after his session was ended", () => notifiedPhones("bob"), []]]);
 	},
 );

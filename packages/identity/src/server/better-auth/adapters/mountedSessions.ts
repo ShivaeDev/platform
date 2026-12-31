@@ -16,7 +16,9 @@ import type { ProviderAccountsSessionShape, SessionProvider } from "#server/sess
 // Permissions come from the roles alone, and the session says how recent the sign-in is. A person can write fields of those names on their
 // own record, so the record's are left out.
 const StoredUser = SessionUserSchema.mapFields(Struct.omit(["permissions", "recentSignIn"]));
-const AuthSession = Schema.NullOr(Schema.Struct({ session: Schema.Struct({ createdAt: Schema.Date, expiresAt: Schema.Date }), user: StoredUser }));
+const AuthSession = Schema.NullOr(
+	Schema.Struct({ session: Schema.Struct({ createdAt: Schema.Date, expiresAt: Schema.Date, id: Schema.String }), user: StoredUser }),
+);
 const ProviderAccounts = Schema.Array(Schema.Struct({ accountId: Schema.String, providerId: Schema.String }));
 const AuthCall = Schema.declare((value): value is (options: object) => Promise<unknown> => typeof value === "function");
 // Better Auth renews a session once a day and sends the browser its new cookie with that answer. These reads answer no browser, so a
@@ -69,7 +71,10 @@ export function mountedSessions(
 		}
 		const { freshAge } = (yield* fromStorage(storage)).sessionConfig;
 		const recent = recentSignIn(found.session.createdAt, freshAge, now);
-		return Option.some({ user: { ...found.user, providerAccounts: providerAccounts(headers), recentSignIn: recent } });
+		return Option.some({
+			session: { id: found.session.id },
+			user: { ...found.user, providerAccounts: providerAccounts(headers), recentSignIn: recent },
+		});
 	});
 	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
 		const context = gate !== undefined || bearerSessions ? yield* fromStorage(storage) : undefined;
@@ -87,7 +92,7 @@ export function mountedSessions(
 		}
 		yield* fromStorage(() => context.internalAdapter.deleteUserSessions(userId));
 		yield* Effect.logInfo("The sign-in policy revoked a user's sessions").pipe(Effect.annotateLogs({ userId }));
-		return Option.none<{ readonly user: ProviderAccountsSessionShape["user"] }>();
+		return Option.none<ProviderAccountsSessionShape>();
 	});
 	return { ...(roles === undefined ? {} : { roles }), provider: { get: betterAuthSession } };
 }

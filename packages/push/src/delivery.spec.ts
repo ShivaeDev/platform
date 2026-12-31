@@ -32,10 +32,17 @@ push.it(
 );
 
 push.it(
-	"a queued message is dropped once its phone, its key or its time is no longer the one it was meant for",
+	"a queued message is dropped once its phone, its key, its session or its time is no longer the one it was meant for",
 	[],
-	function* ({ deliver, forget, received, register, renewKey, reRegister, send, stillRegistered, timePasses, uninstall }) {
-		for (const phone of ["the shared iPhone", "the phone with a new key", "the forgotten phone", "the phone without the app", "alice's iPhone"]) {
+	function* ({ deliver, endsSessionOn, forget, received, register, renewKey, reRegister, send, stillRegistered, timePasses, uninstall }) {
+		for (const phone of [
+			"the shared iPhone",
+			"the phone with a new key",
+			"the forgotten phone",
+			"the lost phone",
+			"the phone without the app",
+			"alice's iPhone",
+		]) {
 			yield* register("alice", phone);
 		}
 		yield* register("carol", "carol's iPhone");
@@ -45,6 +52,7 @@ push.it(
 		yield* reRegister("bob", "the shared iPhone");
 		yield* renewKey("alice", "the phone with a new key");
 		yield* forget("the forgotten phone");
+		yield* endsSessionOn("the lost phone");
 		yield* uninstall("the phone without the app");
 		yield* timePasses("1 minute");
 		yield* send("bob", { body: "Bring the ladder", title: "Fix the shelf" });
@@ -55,6 +63,7 @@ push.it(
 			["bob signed in", () => received("the shared iPhone"), [{ title: "Fix the shelf" }]],
 			["new device key", () => received("the phone with a new key"), []],
 			["forgotten by the app", () => received("the forgotten phone"), []],
+			["signed out from elsewhere", () => received("the lost phone"), []],
 			["lifetime passed", () => received("carol's iPhone"), []],
 			["app removed", () => received("the phone without the app"), []],
 			["phones that alice's next message goes to", () => stillRegistered("alice"), ["the phone with a new key", "alice's iPhone"]],

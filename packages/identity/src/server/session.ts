@@ -4,6 +4,7 @@ import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import {
+	CurrentSession,
 	Identity,
 	OptionalIdentity,
 	SessionUser,
@@ -18,6 +19,7 @@ import { providerAccountsUser } from "#server/providerAccountsUser.ts";
 import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 export interface SessionShape {
+	readonly session?: { readonly id: string };
 	readonly user: {
 		readonly id: string;
 	};
@@ -34,10 +36,14 @@ export const requireSession = Effect.fnUntraced(function* (headers: Headers.Head
 	return Option.isSome(session) ? session.value : yield* unauthorized();
 });
 // Every guard runs what it lets through as its caller, so an operator who looks for a person finds all their calls.
-export function asCaller(id: string) {
+export function asCaller(id: string, session?: SessionShape["session"]) {
 	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		Effect.andThen(Effect.annotateCurrentSpan("user.id", id), effect).pipe(
 			Effect.provideService(Identity, { id }),
+			Effect.provideService(
+				CurrentSession,
+				Option.map(Option.fromUndefinedOr(session), ({ id: sessionId }) => sessionId),
+			),
 			Effect.provideService(CurrentViewer, Option.some({ id })),
 			Effect.annotateLogs({ userId: id }),
 		);
@@ -59,7 +65,7 @@ export function maybeAuthenticatedLayer() {
 						return yield* effect.pipe(
 							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
 							Effect.provideService(OptionalIdentity, Option.some({ id })),
-							asCaller(id),
+							asCaller(id, session.value.session),
 						);
 					}).pipe(Effect.provideService(SessionPolicy, policy)),
 		),
@@ -73,7 +79,7 @@ export function withSessionUser(headers: Headers.Headers, operation: string) {
 		Effect.gen(function* () {
 			const session = yield* requireSession(headers, operation);
 			const user = yield* decodeSessionUser(session.user);
-			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id));
+			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id, session.session));
 		});
 }
 function recheckCaller(headers: Headers.Headers, rpc: Parameters<typeof recheckEachUpdate>[0]) {
@@ -103,7 +109,7 @@ export function withProviderAccountsUser(headers: Headers.Headers, operation: st
 			return yield* effect.pipe(
 				Effect.provideService(SessionUser, user),
 				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
-				asCaller(user.id),
+				asCaller(user.id, session.session),
 			);
 		});
 }

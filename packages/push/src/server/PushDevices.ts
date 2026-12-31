@@ -12,6 +12,7 @@ export class PushDevice extends Model.Class<PushDevice>("PushDevice")({
 	key: serverOnly(DeviceKey),
 	owner: owner(Schema.String, { device: true }),
 	platform: Schema.Literals(["ios", "android"]),
+	session: Schema.NullOr(Schema.String),
 	starts: Schema.NullOr(Schema.String),
 	token: Schema.String,
 }) {}
@@ -25,7 +26,7 @@ const initialize = Effect.gen(function* () {
 	});
 	// A token names one installed app, so registering it again, for this owner or another, replaces what was stored for it. A device key
 	// names one install too, so a row that holds it under an older token is that install's old token.
-	const register = Effect.fn("PushDevices.register")(function* (deviceOwner: string, registration: PushRegistration) {
+	const register = Effect.fn("PushDevices.register")(function* (deviceOwner: string, registration: PushRegistration, session: string | null) {
 		yield* sql`delete from push_devices where key = ${registration.key} and token <> ${registration.token}`;
 		const starts = registration.platform === "ios" ? registration.starts : null;
 		yield* rows.upsert(
@@ -34,10 +35,11 @@ const initialize = Effect.gen(function* () {
 				key: Redacted.make(registration.key),
 				owner: deviceOwner,
 				platform: registration.platform,
+				session,
 				starts: starts ?? null,
 				token: registration.token,
 			},
-			{ updateColumns: ["apns", "key", "owner", "platform", ...(starts === undefined ? [] : (["starts"] as const))] },
+			{ updateColumns: ["apns", "key", "owner", "platform", "session", ...(starts === undefined ? [] : (["starts"] as const))] },
 		);
 	});
 	const forget = Effect.fn("PushDevices.forget")(function* (token: string) {

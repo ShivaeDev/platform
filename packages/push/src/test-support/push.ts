@@ -4,6 +4,7 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
+import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
@@ -56,6 +57,7 @@ export const push = storyKit({
 		const engine: PushEngine = {
 			answers,
 			apns,
+			endedSessions: new Set(),
 			environment: {
 				"APNS_KEY": keys.apnsPrivateKey,
 				"APNS_KEY_ID": "KEY1234567",
@@ -107,6 +109,7 @@ export const push = storyKit({
 					Layer.provide(transport(environment)),
 					Layer.provide(pgBossLayer({ connectionString: (yield* PostgresTestDatabase).url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, clientFactory)),
+					Layer.provide(Layer.succeed(OpenSessions, { isOpen: (session) => Effect.sync(() => !engine.endedSessions.has(session)) })),
 					Layer.provide(engine.logs.layer),
 					Layer.provide(Layer.succeedContext(engine.sql)),
 				),
@@ -144,6 +147,10 @@ export const push = storyKit({
 					const failure = deliveryFailure(found?.output);
 					return failure === undefined ? found?.state : `${found?.state}: ${failure}`;
 				}),
+			endsSessionOn: (phone: string) => {
+				story.tell(`somebody ends the session on ${phone} from another device`);
+				return Effect.sync(() => engine.endedSessions.add(`the session on ${phone}`));
+			},
 			handledAnswers: () => Effect.sync(() => [...engine.answers.handled]),
 			loggedText: () =>
 				Effect.sync(() =>

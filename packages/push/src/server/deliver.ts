@@ -1,4 +1,5 @@
 import { DateTime, Effect, Option, Redacted, type Schema } from "effect";
+import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
 import { deliverStanding } from "#server/deliverStanding.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushDevices } from "#server/PushDevices.ts";
@@ -29,6 +30,12 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 	const device = found.value;
 	if (device.owner !== delivery.owner || (yield* keyFingerprint(Redacted.value(device.key))) !== delivery.keyFingerprint) {
 		yield* Effect.logInfo("The phone was registered again after the message was queued, so the message is dropped");
+		return;
+	}
+	// A phone that is lost or lent stays silent once its session has ended, wherever somebody ended it.
+	if (device.session !== null && !(yield* (yield* OpenSessions).isOpen(device.session))) {
+		yield* Effect.logInfo("Nobody is signed in on this device any more, so it is forgotten");
+		yield* devices.forget(device.token);
 		return;
 	}
 	const message = { expiresAt: delivery.expiresAt, placeholder, sealed: delivery.sealed };

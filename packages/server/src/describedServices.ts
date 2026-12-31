@@ -33,12 +33,16 @@ export const describedServices = Effect.fnUntraced(function* (app: AppDescriptio
 });
 
 const directoryOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {
-	return auth?.roles === undefined
-		? Layer.empty
-		: (yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/userDirectory.ts"))).betterAuthUserDirectory({
-				...auth,
-				roles: auth.roles,
-			});
+	if (auth === undefined) {
+		return Layer.empty;
+	}
+	const { betterAuthOpenSessions } = yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/openSessions.ts"));
+	const sessions = betterAuthOpenSessions(auth);
+	if (auth.roles === undefined) {
+		return sessions;
+	}
+	const { betterAuthUserDirectory } = yield* Effect.promise(() => import("@shivaedev/identity/server/better-auth/userDirectory.ts"));
+	return Layer.merge(sessions, betterAuthUserDirectory({ ...auth, roles: auth.roles }));
 });
 
 const usageOf = Effect.fnUntraced(function* ({ auth }: AppDescription) {

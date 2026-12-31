@@ -18,13 +18,17 @@ export const registerPhone = Effect.fnUntraced(function* (
 ) {
 	engine.phoneNames.push(phone);
 	const registration = yield* engine.phones.askForPush(phone, platform, apns);
-	yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+	yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration, `the session on ${phone}`)).pipe(
+		Effect.provideContext(engine.producer),
+	);
 	return registration;
 });
 
 export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
-	const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
-		yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+	const register = Effect.fnUntraced(function* (owner: string, phone: string, registration: PushRegistration) {
+		yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration, `the session on ${phone}`)).pipe(
+			Effect.provideContext(engine.producer),
+		);
 	});
 	function answer(notification: ReceivedPush, action: string, text?: string) {
 		return engine.phones.answer(engine.origin, notification, action, text).pipe(Effect.provide(FetchHttpClient.layer));
@@ -33,7 +37,7 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 		allowsNoLiveActivities: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${owner} turns Live Activities off on ${phone}, and the app registers that`);
-				yield* register(owner, yield* engine.phones.allowsNoLiveActivities(phone));
+				yield* register(owner, phone, yield* engine.phones.allowsNoLiveActivities(phone));
 			}),
 		answer: (notification: ReceivedPush, action: string) => {
 			tell(`the phone posts the ${action} button's answer`);
@@ -65,12 +69,12 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 		renewKey: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${phone} makes a new device key, and the app registers it for ${owner}`);
-				yield* register(owner, yield* engine.phones.renewKey(phone));
+				yield* register(owner, phone, yield* engine.phones.renewKey(phone));
 			}),
 		renewToken: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${phone} gets a new token for the same device key, and the app registers it for ${owner}`);
-				yield* register(owner, yield* engine.phones.renewToken(phone));
+				yield* register(owner, phone, yield* engine.phones.renewToken(phone));
 			}),
 		reply: (notification: ReceivedPush, action: string, text: string) => {
 			tell(`the person types "${text}" into the ${action} button's field and sends it`);
@@ -79,14 +83,14 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 		reRegister: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
-				yield* register(owner, yield* engine.phones.registration(phone));
+				yield* register(owner, phone, yield* engine.phones.registration(phone));
 			}),
 		restartsWithoutKnowing: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${phone} starts the app and does not yet say where a Live Activity starts, and the app registers it for ${owner}`);
 				const registration = yield* engine.phones.registration(phone);
 				const { starts: _, ...known } = registration.platform === "ios" ? registration : { ...registration, starts: undefined };
-				yield* register(owner, known);
+				yield* register(owner, phone, known);
 			}),
 		showing: engine.phones.showing,
 		uninstall: (phone: string) => {
