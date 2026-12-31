@@ -4,15 +4,14 @@ import { Html } from "effect/ui/html";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { chalkPointer } from "#client/chalkPointer.ts";
-import { areaOf, drawing, PIECE_MS, placeOf } from "#client/drawing.ts";
-import { INK } from "#client/ink.ts";
+import { PIECE_MS } from "#client/drawing.ts";
+import { ownMarks } from "#client/marks.ts";
 import { answered, dried, nextSave, refused } from "#client/nextSave.ts";
+import { paintsChalk } from "#client/paintsChalk.ts";
 import { Pen, RESTS, touched } from "#client/pen.ts";
-import { rubsOn } from "#client/rubsOn.ts";
 import { slate } from "#client/slate.ts";
 import { Tool } from "#client/tools.ts";
-import { type Pass, Passes } from "#client/wiping.ts";
-import { worn } from "#client/worn.ts";
+import { Passes } from "#client/wiping.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { CHALKS, PARTS } from "#modules/chalk/shapes.ts";
 
@@ -26,22 +25,6 @@ const Message = UiSchema.TaggedEnum({
 	Touched: { touch: Schema.Any },
 	Wrote: { id: Schema.Int, left: Schema.Int },
 });
-
-function drawn<M>(h: Html.H<M>, { beganAt, colour, key, part, points, x, y }: (typeof Pen.Type)["lines"][number], passes: readonly Pass[]) {
-	const strokes = [points];
-	const line = { createdAt: beganAt, id: key, part, strokes, text: null, x, y };
-	const rubs = rubsOn([line], passes).get(key) ?? [];
-	return h.div
-		.key(`${key}`)
-		.class("note")
-		.style({ "--ink": INK[colour], "--x": `${x / 10}%`, "--y": `${y / 10}%` })
-		.children(
-			h.div
-				.class("marks")
-				.style(placeOf(strokes))
-				.children(drawing(h, strokes, worn(h, { ...line, id: `${part}-${key}` }, { box: areaOf(strokes), openedAt: 0, rubs }))),
-		);
-}
 
 // What this window draws next to one part of the page. It shows a line at once and sends the new points of it while the chalk moves.
 export function easel(visitor: ContractClient<typeof Visitor>) {
@@ -99,10 +82,15 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 					.emit(Events.TookToken({ left })),
 		},
 		view: (h, { lines, spot }) => {
-			const { arrived, passes, tool } = h.props;
+			const { arrived, part, passes, tool } = h.props;
+			const ahead = lines.filter(({ id, points }) => points.length > 1 && (id === null || !arrived.includes(id)));
+			const marks = ownMarks(
+				ahead,
+				passes.filter((pass) => pass.part === part),
+			);
 			return h.div.class("easel").children(
 				tool === "chalk" && h.span.key("pointer").onMount(chalkPointer().pipe(Mount.map((touch) => Message.Touched({ touch })))),
-				lines.filter(({ id, points }) => points.length > 1 && (id === null || !arrived.includes(id))).map((line) => drawn(h, line, passes)),
+				h.canvas.key("lines").class("lines").attr("aria-hidden", "true").onMount(paintsChalk({ marks })),
 				spot !== null
 					&& Slate(h, {
 						key: `${spot.x} ${spot.y}`,

@@ -1,22 +1,31 @@
 import type { Html } from "effect/ui/html";
 import { type Bucket, bucket } from "#client/bucket.ts";
+import { QueryRate } from "#client/QueryRate.ts";
+import type { Chalk } from "#modules/chalk/shapes.ts";
 
 export interface Counted {
+	readonly notes: readonly (typeof Chalk.Type)[];
 	readonly own: typeof Bucket.Type | undefined;
+	readonly rubs: number;
 	readonly statements: number;
 	readonly tookMs: number | null;
-	readonly windows: number;
 }
 
-export function numbers<M>(h: Html.H<M>, { own, statements, tookMs, windows }: Counted) {
+export function numbers<M>(h: Html.H<M>, { notes, own, rubs, statements, tookMs }: Counted) {
+	const points = notes.reduce((sum, { strokes }) => sum + (strokes ?? []).flat().length, 0);
 	const all = [
-		{ name: windows === 1 ? "window is open" : "windows are open", value: `${windows}` },
-		{ name: "database queries since the last deploy", value: statements.toLocaleString("en") },
-		{ name: "in the server, for each save", value: tookMs === null ? "–" : `${tookMs} ms` },
+		{ name: "queries since deploy", value: statements.toLocaleString("en") },
+		{ name: "for a save", value: tookMs === null ? "–" : `${tookMs} ms` },
+		{ name: "points of chalk", value: points.toLocaleString("en") },
+		{ name: "rubs of the wiper", value: rubs.toLocaleString("en") },
 	];
 	// A new key for a new value, so that the number lights up when it changes.
 	return h.dl.class("numbers").children(
 		own !== undefined && bucket(h, own),
+		h.div
+			.key("rate")
+			.class("queries")
+			.children(h.dt("queries a second"), QueryRate(h, { props: { statements } })),
 		all.map(({ name, value }, index) => h.div.key(`${index}`).children(h.dt(name), h.dd.key(value).children(value))),
 	);
 }

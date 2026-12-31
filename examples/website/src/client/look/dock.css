@@ -4,15 +4,12 @@
 	inset-inline: 0;
 	z-index: 15;
 	display: grid;
-	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-	gap: 0 40px;
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+	gap: 0 32px;
 	padding-block: 10px 12px;
 	padding-inline: max(40px, calc(50vw - 620px));
 	background: #182023;
 	border-block-start: 1px solid #3a4d51;
-}
-.dock:has(.saves) {
-	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 .stations,
 .track {
@@ -30,20 +27,23 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--foreground);
 }
-.stations .drawing,
-.crate.drawing {
+/* Where the stations are, for their names and for the crates. */
+.belt {
+	--queue: 17%;
+	--check: 34%;
+	--page: 50%;
+}
+.stations .drawing {
 	inset-inline-start: 0;
 }
-.stations .waiting,
-.crate.waiting {
-	inset-inline-start: 20%;
+.stations .waiting {
+	inset-inline-start: var(--queue);
 }
-.stations .checking,
-.crate.checking {
-	inset-inline-start: 35%;
+.stations .checking {
+	inset-inline-start: var(--check);
 }
 .stations .live {
-	inset-inline-start: 50%;
+	inset-inline-start: var(--page);
 }
 .stations .swept {
 	inset-inline-end: 0;
@@ -67,9 +67,31 @@
 		background-position: 40px 0;
 	}
 }
+/* The last seconds, the newest one on the right. */
+.rate {
+	display: flex;
+	gap: 1px;
+	align-items: end;
+	block-size: 24px;
+}
+.rate > i {
+	flex: 1;
+	max-inline-size: 4px;
+	min-block-size: 1px;
+	background: var(--primary);
+	transition: block-size 0.2s;
+}
+.bucket i {
+	inline-size: 6px;
+	block-size: 6px;
+	background: var(--primary);
+	border-radius: 50%;
+	animation: drips 0.4s calc(var(--drops) - 0.4s) ease-in backwards;
+}
 .crate {
 	position: absolute;
 	inset-block-start: 5px;
+	inset-inline-start: 0;
 	inline-size: 40px;
 	block-size: 36px;
 	background: #46391f;
@@ -79,61 +101,90 @@
 }
 .crate .creature {
 	inline-size: 100%;
-	block-size: 32px;
+	block-size: 29px;
 }
+.crate b {
+	position: absolute;
+	inset-block-start: -5px;
+	inset-inline-end: -5px;
+	padding-inline: 4px;
+	font-size: 11px;
+	line-height: 15px;
+	color: #22180b;
+	background: var(--ink);
+	border-radius: 8px;
+}
+/* What is left of the 15 minutes. */
+.crate:is(.live, .swept) i {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 0;
+	block-size: 3px;
+	background: var(--ink);
+	border-radius: 2px;
+	transform-origin: 0;
+	animation: runs-out 900s var(--age) linear forwards;
+}
+.crate.waiting {
+	inset-inline-start: var(--queue);
+}
+.crate.checking,
+.crate.refused {
+	inset-inline-start: var(--check);
+}
+/* Somebody who lifts the chalk often begins the next line soon, so the crate waits before it leaves. */
 .crate.live {
-	animation: rides 900s var(--age) linear forwards;
+	inset-inline-start: calc(var(--page) + var(--slot) * 47px);
+	transition-delay: 1.2s;
 }
 .crate.travels {
-	animation:
-		rides 900s var(--age) linear forwards,
-		travels 3.4s ease-in-out;
+	animation: travels 4.6s ease-in-out;
 }
 .crate.refused {
-	inset-inline-start: 35%;
 	background: #6b2e25;
 	border-color: #e88d7c;
 	animation: drops 0.9s 0.7s ease-in forwards;
 }
 .crate.travels.refused {
 	animation:
-		drops 0.9s 2.4s ease-in forwards,
-		reads 2.4s ease-in-out;
+		drops 0.9s 3.2s ease-in forwards,
+		reads 3.2s ease-in-out;
 }
 .crate.wiped,
 .crate.swept {
 	inset-inline-start: calc(100% - 44px);
-	animation: drops 0.8s ease-in forwards;
+	animation: drops 0.8s 0.7s ease-in forwards;
 }
-@keyframes rides {
-	from {
-		inset-inline-start: 50%;
-	}
+.track .more {
+	position: absolute;
+	inset-block-start: 11px;
+	inset-inline-end: 8px;
+	font-size: 14px;
+	font-weight: 650;
+}
+@keyframes runs-out {
 	to {
-		inset-inline-start: calc(100% - 44px);
+		transform: scaleX(0);
 	}
 }
 @keyframes travels {
 	0%,
-	28% {
-		inset-inline-start: 20%;
+	35% {
+		inset-inline-start: var(--queue);
 	}
-	45%,
-	75% {
-		inset-inline-start: 35%;
-	}
-	100% {
-		inset-inline-start: 50%;
+	48%,
+	82% {
+		inset-inline-start: var(--check);
 	}
 }
 @keyframes reads {
 	0%,
-	35% {
-		inset-inline-start: 20%;
+	40% {
+		inset-inline-start: var(--queue);
 	}
 	60%,
 	100% {
-		inset-inline-start: 35%;
+		inset-inline-start: var(--check);
 	}
 }
 @keyframes drops {
@@ -144,14 +195,12 @@
 }
 .numbers {
 	display: grid;
+	grid-template-rows: 1fr 1fr;
 	grid-auto-columns: minmax(0, 1fr);
 	grid-auto-flow: column;
-	gap: 16px;
+	gap: 4px 14px;
 	align-items: start;
 	margin: 0;
-}
-.numbers:has(.saves) {
-	grid-template-columns: 124px;
 }
 .numbers div {
 	display: flex;
@@ -159,18 +208,25 @@
 	justify-content: end;
 }
 .numbers dt {
-	font-size: 13px;
+	font-size: 12px;
 	line-height: 1.25;
 	color: var(--muted-foreground);
 }
 .numbers dd {
 	margin: 0;
-	font-size: 25px;
+	font-size: 17px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
-	line-height: 1.25;
+	line-height: 1.2;
 	white-space: nowrap;
 	animation: changes 0.9s ease-out;
+}
+.numbers :is(.queries, .saves) {
+	grid-row: span 2;
+}
+.numbers .queries dd {
+	font-size: 25px;
+	animation: none;
 }
 .numbers .saves dd {
 	position: relative;
@@ -196,13 +252,6 @@
 }
 .empty dt {
 	color: var(--destructive);
-}
-.saves i {
-	inline-size: 6px;
-	block-size: 6px;
-	background: var(--primary);
-	border-radius: 50%;
-	animation: drips 0.4s calc(var(--drops) - 0.4s) ease-in backwards;
 }
 .plate {
 	position: absolute;
@@ -248,8 +297,7 @@
 }
 
 @media (width < 820px) {
-	.dock,
-	.dock:has(.saves) {
+	.dock {
 		grid-template-columns: minmax(0, 1fr);
 		padding-block: 6px 8px;
 		padding-inline: 18px;
@@ -264,10 +312,8 @@
 		block-size: 19px;
 	}
 	.numbers {
+		grid-template-columns: 124px;
 		margin-block-start: 6px;
-	}
-	.numbers dd {
-		font-size: 18px;
 	}
 	.numbers dt {
 		font-size: 11px;

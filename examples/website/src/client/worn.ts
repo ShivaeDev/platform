@@ -14,7 +14,7 @@ function line<M>(h: Html.H<M>, { key, points, size }: Rub, isNew: boolean) {
 		.style(isNew ? { "--way": `${Math.ceil(wayOf(points)) + 1}px` } : {});
 }
 
-// The wiper is a line in the negative: each rub takes a fifth of the chalk, and the filter in index.html softens it.
+// What `strokeMark` does for lines, for words: a mask takes the same share of them, and the filter in index.html softens it.
 export function worn<M>(h: Html.H<M>, note: Note, { box, openedAt, rubs }: { box: Box; openedAt: number; rubs: readonly Rub[] }) {
 	const chalk = h.g.key("chalk");
 	if (rubs.length === 0) {
@@ -34,7 +34,7 @@ export function worn<M>(h: Html.H<M>, note: Note, { box, openedAt, rubs }: { box
 				h.rect.attrs({ ...area, fill: "#fff" }),
 				h.g
 					.class("rubs")
-					.attrs({ filter: `url(#${note.strokes === null ? "rubbed-text" : "rubbed-line"})` })
+					.attrs({ filter: "url(#rubbed)" })
 					.children(
 						h.rect.attrs({ ...area, stroke: "none" }),
 						h.g.attrs({ transform: `scale(${1 / scale}) translate(${-x} ${-y})` }).children(lines),
