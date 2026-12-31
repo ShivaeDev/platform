@@ -11,7 +11,7 @@ import { answered } from "#test/answers.ts";
 import { asksClaude } from "#test/asksClaude.ts";
 import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
-import { Mail, Private } from "#test/jobsPages.ts";
+import { Mail, Private, Sync } from "#test/jobsPages.ts";
 import { idOf, nameOf, pageOf, rowOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
@@ -113,6 +113,12 @@ export const jobsStory = storyKit({
 				return Effect.andThen(driver.within(row).click({ name: opener, role: "button" }), driver.settle());
 			},
 			opensList: (name: "Failed" | "Kept copies" | "Running") => clicks(name, "tab"),
+			opensOverview: () => {
+				story.tell("Ada opens the overview");
+				return Effect.map(openTeamPage(engine, "Ada", "/admin"), (page) => {
+					engine.open.page = page;
+				});
+			},
 			page: () =>
 				Effect.sync(() => {
 					const { address, container } = pageOf(engine);
@@ -202,6 +208,11 @@ export const mailHeld = jobsStory.trait("jobs", `mail ${HELD_MAIL} is being deli
 export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that the page was not given", ({ jobs }) =>
 	Effect.asVoid(Effect.orDie(jobs.enqueue(Private, { id: 9 }))),
 );
+
+export const syncUntaken = jobsStory.trait("jobs", "a sync has waited for 16 minutes, and no worker takes that queue", function* (engine) {
+	named(engine, yield* engine.olderAppSends(Sync.name, { key: "sync 1" }), "sync 1");
+	yield* engine.testing.timePasses("16 minutes");
+});
 
 export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {
 	yield* engine.testing.trigger(ScheduledWorker);

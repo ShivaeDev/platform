@@ -12,8 +12,12 @@ const Rows = Schema.Array(
 		name: Schema.String,
 		queuedCount: Schema.Number,
 		readyCount: Schema.Number,
+		stalled: Schema.Boolean,
 	}),
 );
+
+// A worker takes a ready job within seconds. A long line of jobs keeps one waiting too, but then others run or finish meanwhile.
+const UNTAKEN = "interval '15 minutes'";
 
 // A copy in the dead-letter queue outlives its failed job, and only then does it stand for a job that nothing else counts.
 export const health = Effect.fn("PgBossInspection.health")(function* (queues: readonly { readonly name: string }[]) {
@@ -29,7 +33,15 @@ export const health = Effect.fn("PgBossInspection.health")(function* (queues: re
 				count(*) FILTER (WHERE job.name = queue.name AND job.state < 'active')::int AS "queuedCount",
 				count(*) FILTER (
 					WHERE job.name = queue.name AND job.state < 'active' AND NOT job.blocked AND job.start_after <= ${schema}.job_now()
-				)::int AS "readyCount"
+				)::int AS "readyCount",
+				CASE WHEN min(job.start_after) FILTER (WHERE job.name = queue.name AND job.state < 'active' AND NOT job.blocked)
+						< ${schema}.job_now() - ${UNTAKEN}
+					AND count(*) FILTER (
+						WHERE job.name = queue.name AND job.state = 'active' AND job.started_on + job.expire_seconds * interval '1 second' > ${schema}.job_now()
+					) = 0
+				THEN NOT EXISTS (
+					SELECT 1 FROM ${schema}.job AS done WHERE done.name = queue.name AND done.completed_on > ${schema}.job_now() - ${UNTAKEN}
+				) ELSE false END AS "stalled"
 			FROM unnest(`),
 			Statement.parameter(queues.map(({ name }) => name)),
 			Statement.literal(`::text[]) WITH ORDINALITY AS queue(name, position)
