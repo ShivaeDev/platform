@@ -16,7 +16,7 @@ export function pieces<M>(h: Html.H<M>) {
 		column: <const C extends View.Children<M>>(...children: C) => h.div.class("space-y-3").children(children),
 		row: <const C extends View.Children<M>>(...children: C) => h.div.class("flex flex-col gap-3 sm:flex-row").children(children),
 		hint: (text: string) => h.p.attr("aria-live", "polite").class("text-muted-foreground text-sm").children(text),
-		form: <N extends string, const C extends View.Children<M>>(form: FormParts<N>, ...children: C) =>
+		form: <const C extends View.Children<M>>(form: Pick<FormParts<string>, "root">, ...children: C) =>
 			form.root(h.form.class("space-y-3")).children(children),
 		field: <N extends string>(form: FormParts<N>, field: N, label: string, placeholder?: string) => {
 			const error = form.error(field);
@@ -28,7 +28,7 @@ export function pieces<M>(h: Html.H<M>) {
 					error && h.p.attr("role", "alert").class("text-destructive text-sm").children(error),
 				);
 		},
-		save: <N extends string>(form: FormParts<N>, label: string, busy: string) =>
+		save: (form: Pick<FormParts<string>, "saving">, label: string, busy: string) =>
 			h.button
 				.class(buttonClass("default", "sm:mt-7"))
 				.disabled(form.saving)
