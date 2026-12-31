@@ -15,8 +15,11 @@ export function updateTypecheck(starter: string) {
 // Installation and the skills it brings are external; the app's typecheck script runs with the real compiler.
 export const updateProcesses = Effect.fn("CreateAppStory.updateProcesses")(function* (
 	root: string,
-	installationError: string,
-	youngPackages: readonly string[],
+	{
+		installationError,
+		installed,
+		young,
+	}: { readonly installationError: string; readonly installed: Readonly<Record<string, string>>; readonly young: readonly string[] },
 ) {
 	const pnpm = yield* workspacePnpm();
 	writeFileSync(
@@ -25,7 +28,7 @@ export const updateProcesses = Effect.fn("CreateAppStory.updateProcesses")(funct
 const { spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 const older = ${JSON.stringify(join(root, "bin/older-versions"))};
-const refused = ${JSON.stringify(youngPackages)}.find((name) => !args.includes(name));
+const refused = ${JSON.stringify(young)}.find((name) => !args.includes(name));
 if (args[0] === "install" ? refused && !require("node:fs").existsSync(older) : args[0] === "update" && refused) {
   console.error("ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION\\n        " + refused + "@1.9.12 was published at 2026-12-29T07:12:59.000Z, within the\\n      minimumReleaseAge cutoff");
   process.exit(1);
@@ -35,6 +38,11 @@ if (args[0] === "update") {
   process.exit(0);
 }
 if (args[0] === "install") {
+  const { dirname } = require("node:path");
+  for (const [file, content] of Object.entries(${JSON.stringify(installed)})) {
+    require("node:fs").mkdirSync(dirname(file), { recursive: true });
+    require("node:fs").writeFileSync(file, content);
+  }
   console.error(${JSON.stringify(installationError)});
   process.exit(${installationError === "" ? 0 : 1});
 }

@@ -31,21 +31,12 @@
 		"worker": "node --conditions=@shivaedev/source src/server/main.ts worker"
 	},
 	"dependencies": {
-		"@base-ui/react": "catalog:",
-		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/deploy": "workspace:*",
 		"@shivaedev/platform": "workspace:*",
-		"@tanstack/react-router": "catalog:",
-		"@tanstack/react-table": "catalog:",
 		"better-auth": "catalog:",
-		"class-variance-authority": "catalog:",
-		"cn": "catalog:",
-		"effect": "catalog:",
-		"lucide-react": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@effect/vitest": "catalog:",
@@ -59,9 +50,6 @@
 		"@shivaedev/vitest-rerun": "workspace:*",
 		"@tailwindcss/vite": "catalog:",
 		"@types/node": "catalog:",
-		"@types/react": "catalog:",
-		"@types/react-dom": "catalog:",
-		"@vitejs/plugin-react": "catalog:",
 		"happy-dom": "catalog:",
 		"railway": "catalog:",
 		"tailwindcss": "catalog:",
@@ -72,14 +60,6 @@
 	"packageManager": "pnpm@12.30.1",
 	"engines": {
 		"node": ">=24"
-	},
-	"quality": {
-		"toolOwned": [
-			{
-				"glob": "src/client/ui/*.tsx",
-				"reason": "shadcn owns these stock base-mira registry components."
-			}
-		]
 	},
 	"shivaedevSkills": [
 		"story-testing",

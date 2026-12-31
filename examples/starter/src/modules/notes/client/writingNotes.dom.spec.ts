@@ -27,7 +27,7 @@ notesScreen.it(
 
 		yield* enter({ label: "Title" }, "Buy oat milk");
 		yield* savesNote();
-		yield* click({ name: "Back to notes", role: "link" });
+		yield* click({ name: "Back", role: "link" });
 		yield* settle();
 
 		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: Counting words…"]);
@@ -45,7 +45,7 @@ notesScreen.it("alice deletes a note and is back at her list without it", [], fu
 	yield* settle();
 
 	yield* outcomes([
-		["address", route, "/"],
+		["address", route, "/notes"],
 		["saved notes", savedNotes, ["Call the dentist: Counting words…"]],
 	]);
 });

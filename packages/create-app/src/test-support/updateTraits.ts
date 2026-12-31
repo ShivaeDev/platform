@@ -76,7 +76,19 @@ export function starterAt020(described: string, change: Change) {
 
 export function installedChangelog(name: string, changelog: string) {
 	return updates.trait("current", `the install brings the changelog of ${name}`, (engine) =>
-		Effect.sync(() => applyTo(engine.target, { [`node_modules/${name}/CHANGELOG.md`]: changelog })),
+		Effect.sync(() => {
+			engine.processes.installed[`node_modules/${name}/CHANGELOG.md`] = changelog;
+		}),
+	);
+}
+
+export function installedSource(name: string, sources: { readonly before: string; readonly after: string }) {
+	return updates.trait("current", `the install replaces the source of ${name}, ${sources.before}, by ${sources.after}`, (engine) =>
+		Effect.sync(() => {
+			const file = `node_modules/${name}/src/index.ts`;
+			applyTo(engine.target, { [file]: sources.before });
+			engine.processes.installed[file] = sources.after;
+		}),
 	);
 }
 

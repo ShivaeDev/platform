@@ -39,7 +39,8 @@ export const updates = storyKit({
 		// Only the release of create-app comes from here. The app's own scripts need the real registry.
 		const fetched = [`pnpm_config_registry=${registry.origin}`];
 		const young: string[] = [];
-		const processes = { installationError: "", result: { exitCode: 0, stderr: "", stdout: "" }, young };
+		const installed: Record<string, string> = {};
+		const processes = { installationError: "", installed, result: { exitCode: 0, stderr: "", stdout: "" }, young };
 		return {
 			...engine,
 			generator: (version: string) => {
@@ -50,7 +51,7 @@ export const updates = storyKit({
 			run: (args: readonly string[], cwd: string) =>
 				Effect.gen(function* () {
 					if (args[0] !== "my-app") {
-						yield* updateProcesses(engine.root, processes.installationError, processes.young);
+						yield* updateProcesses(engine.root, processes);
 					}
 					const starterPackage: { readonly scripts: { typecheck: string } } = JSON.parse(readFileSync(starterManifest, "utf8"));
 					starterPackage.scripts.typecheck = typecheck;

@@ -7,6 +7,7 @@ import {
 	appCommits,
 	createdWith010,
 	installedChangelog,
+	installedSource,
 	lockfileHoldsYoung,
 	published010,
 	starterAt010,
@@ -18,7 +19,7 @@ updates.it(
 	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
 	[
 		starterAt010("ships a switch that nothing uses and a slider that only its own page uses", {
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.0.0" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "3.0.0" }),
 			"src/client/ui/slider.tsx": "export const Slider = 1;\n",
 			"src/client/ui/switch.tsx": "export const Switch = 1;\n",
 			"src/client/Volume.ts": 'import { Slider } from "#client/ui/slider.tsx";\nexport const volume = Slider;\n',
@@ -33,9 +34,9 @@ updates.it(
 			"pnpm-workspace.yaml": pins({ "fontsource-inter": "5.0.0" }),
 			"src/client/Lamp.ts": 'import { Switch } from "#client/ui/switch.tsx";\nexport const lamp = Switch;\n',
 		}),
-		starterAt020("raises an icon pin beside the font, adds a script beside my-app's, changes start and drops both components", {
+		starterAt020("raises a pin beside the font, adds a script beside my-app's, changes start and drops both components", {
 			"package.json": packageJson({ scripts: { "ship:check": "node check.ts", start: "node starter-start.ts" } }),
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.5.0" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "9.5.0" }),
 			"src/client/ui/slider.tsx": null,
 			"src/client/ui/switch.tsx": null,
 			"src/client/Volume.ts": "export const volume = 1;\n",
@@ -50,7 +51,7 @@ updates.it(
 			["my-app's start", () => file("package.json"), expect.stringContaining('"start": "node my-start.ts"')],
 			["my-app's script", () => file("package.json"), expect.stringContaining('"ship": "node ship.ts"')],
 			["the starter's new script", () => file("package.json"), expect.stringContaining('"ship:check": "node check.ts"')],
-			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?lucide-react"?: 1\.5\.0\n/u)],
+			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?railway"?: 9\.5\.0\n/u)],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
 		]);
@@ -71,6 +72,7 @@ const CHANGELOG = `# Changelog
 
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
 - \`@shivaedev/github\`: \`makeApiClient\` is gone.
+- \`@shivaedev/http\`: \`makeApiClient\` takes no \`retries\`.
 
 ## 1.1.0 - 2026-12-24
 
@@ -86,7 +88,7 @@ const CHANGELOG = `# Changelog
 `;
 
 updates.it(
-	"an update shows the breaking changes since my-app's version that name something my-app imports, with the files",
+	"an update shows the breaking changes since my-app's version that my-app has to change or read, with the files, and leaves out one that takes away a name my-app never used",
 	[
 		starterPins("previous", "1.0.0"),
 		createdWith010("--minimal"),
@@ -96,11 +98,13 @@ updates.it(
 	makeApiClient,
 } from "@shivaedev/http/apiClient.ts";
 import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
+export const weather = makeApiClient({ schema: Forecast });
 `,
 		}),
 		starterPins("current", "1.9.0"),
 		starterAt020("is unchanged", {}),
 		installedChangelog("@shivaedev/platform", CHANGELOG),
+		installedSource("@shivaedev/http", { after: "makeApiClient()", before: "makeApiClient({ retries, schema })" }),
 	],
 	function* ({ answer, update }) {
 		yield* update();
@@ -109,9 +113,11 @@ import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
 			[
 				"answer",
 				() => answer(),
-				expect.stringContaining(`2 of 3 breaking changes name something this app imports. Read them, because a typecheck does not find all:
+				expect.stringContaining(`1 of 4 breaking changes took away a name that this app still has. Start with these:
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
-  Imported in src/server/weather.ts
+  Used in src/server/weather.ts
+
+1 of 4 breaking changes are about something this app imports. Read them, because a typecheck does not find all:
 - \`@shivaedev/errors\`: \`taxonomy.ts\` is now \`failures.ts\`.
   Imported in src/server/weather.ts
 `),
@@ -139,7 +145,7 @@ updates.it(
 
 		yield* outcomes([
 			["platform's pin", () => Effect.map(frameworkPins(), (pinned) => pinned["@shivaedev/platform"]), "1.9.0"],
-			["breaking changes", () => answer(), expect.stringContaining("1 of 3 breaking changes name something this app imports.")],
+			["breaking changes", () => answer(), expect.stringContaining("2 of 4 breaking changes are about something this app imports.")],
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
 			[
 				"CI",
@@ -205,9 +211,9 @@ updates.it(
 			},
 		),
 		starterPins("current", "1.9.0"),
-		starterAt020("uses heavy-lock and has a newer icon library", {
+		starterAt020("uses heavy-lock and has a newer railway", {
 			"package.json": packageJson({ devDependencies: { "@shivaedev/heavy-lock": "workspace:*" } }),
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "9.9.9" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "9.9.9" }),
 		}),
 	],
 	function* ({ answer, file, frameworkPins, unusedPins, update }) {
@@ -232,7 +238,7 @@ updates.it(
 			],
 			["pins nothing refers to", () => unusedPins(), []],
 			["my-app's comment", () => file("pnpm-workspace.yaml"), expect.stringContaining("    # Issues live on GitHub.\n")],
-			["the starter's newer pin", () => file("pnpm-workspace.yaml"), expect.stringMatching(/"?lucide-react"?: 9\.9\.9/u)],
+			["the starter's newer pin", () => file("pnpm-workspace.yaml"), expect.stringMatching(/"?railway"?: 9\.9\.9/u)],
 		]);
 	},
 );
