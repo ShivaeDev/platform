@@ -3,6 +3,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
 import { backoff } from "@shivaedev/errors/backoff.ts";
+import { pageSocketConstructor } from "#adapters/earlySocket.ts";
 import { resumeSocket } from "#adapters/resumeSocket.ts";
 import type { ClientOptions } from "#ClientOptions.ts";
 import { connectionProtocol } from "#connectionProtocol.ts";
@@ -43,7 +44,7 @@ export const socketProtocol = Atom.family((options: SocketOptions) => {
 		options.bearerToken === undefined
 			? Socket.layerWebSocket(options.url, { headers: options.headers })
 			: Layer.effect(Socket.Socket, authenticateSocket(options.url, options.bearerToken, options.headers));
-	const authenticated = opened.pipe(Layer.provide(options.webSocketConstructor ?? Socket.layerWebSocketConstructorGlobal));
+	const authenticated = opened.pipe(Layer.provide(options.webSocketConstructor ?? pageSocketConstructor));
 	const socket = Layer.effect(Socket.Socket, resumeSocket).pipe(Layer.provide(authenticated), Layer.provide(RpcSerialization.layerNdjson));
 	const managed = connectionProtocol(
 		Layer.unwrap(

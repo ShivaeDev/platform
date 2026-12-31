@@ -37,3 +37,15 @@ notesApp.it(
 		]);
 	},
 );
+
+// Node's own WebSocket sends no cookie, so only the early connection can be olivia's.
+notesApp.it(
+	"a client takes over the connection that the page opened before the app's code ran, and opens its own when that one is lost",
+	[],
+	function* ({ aBundledPage }) {
+		yield* outcomes([
+			["a connection still open", () => aBundledPage.journalAfterEarlyConnection("still open"), "olivia: "],
+			["a lost one", () => aBundledPage.journalAfterEarlyConnection("lost"), NO_SESSION],
+		]);
+	},
+);
