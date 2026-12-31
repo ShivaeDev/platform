@@ -2,18 +2,18 @@ import { Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { ON_A_CONTROL } from "#client/chalkPointer.ts";
 import { keepsText } from "#client/keepsText.ts";
+import { nearestSheet } from "#client/nearestSheet.ts";
+import { PARTS } from "#modules/chalk/shapes.ts";
 
 type Spot = readonly [number, number];
 
-// Where the wiper is on each note under it, in the note's own units. `marks` are the middles of a text's letters, which only the browser knows.
+// Where the wiper is on a sheet, in thousandths of its width. `letters` are the middles of the letters under it, which only the browser knows.
 export interface Swipe {
-	readonly touches: readonly {
-		readonly id: number;
-		readonly marks: readonly Spot[];
-		readonly size: number;
-		readonly x: number;
-		readonly y: number;
-	}[];
+	readonly letters: ReadonlyMap<number, readonly Spot[]>;
+	readonly part: (typeof PARTS)[number];
+	readonly size: number;
+	readonly x: number;
+	readonly y: number;
 }
 
 const RADIUS = 24;
@@ -24,49 +24,54 @@ function onTheWay([x, y]: Spot, [toX, toY]: Spot): Spot[] {
 	return Array.from({ length: steps }, (_, step) => [x + ((toX - x) * (step + 1)) / steps, y + ((toY - y) * (step + 1)) / steps]);
 }
 
-function middlesOf(line: SVGTextElement): Spot[] {
-	return Array.from({ length: line.getNumberOfChars() }, (_, index) => line.getExtentOfChar(index)).map(({ height, width, x, y }) => [
-		x + width / 2,
-		y + height / 2,
-	]);
+function isUnder({ bottom, left, right, top }: DOMRect, [x, y]: Spot) {
+	return x > left - RADIUS && x < right + RADIUS && y > top - RADIUS && y < bottom + RADIUS;
 }
 
-function touchesOf(wall: Element, [x, y]: Spot): Swipe["touches"] {
-	return [...wall.querySelectorAll<HTMLElement>(".part:not(.flipped) > [data-note]")].flatMap((note) => {
-		const svg = note.querySelector<SVGSVGElement>(".marks > svg");
-		const box = svg?.getBoundingClientRect();
-		if (!(svg && box) || x < box.left - RADIUS || x > box.right + RADIUS || y < box.top - RADIUS || y > box.bottom + RADIUS) {
-			return [];
-		}
-		const { baseVal } = svg.viewBox;
-		const scale = baseVal.width / box.width;
-		return [
-			{
-				id: Number(note.dataset.note),
-				marks: [...svg.querySelectorAll("text")].flatMap(middlesOf),
-				size: Math.round(2 * RADIUS * scale),
-				x: Math.round(baseVal.x + (x - box.left) * scale),
-				y: Math.round(baseVal.y + (y - box.top) * scale),
-			},
-		];
-	});
+function middlesOf(words: SVGSVGElement, sheet: DOMRect): Spot[] {
+	const box = words.getBoundingClientRect();
+	const scale = box.width / words.viewBox.baseVal.width;
+	return [...words.querySelectorAll("text")].flatMap((line) =>
+		Array.from({ length: line.getNumberOfChars() }, (_, index): Spot => {
+			const { height, width, x, y } = line.getExtentOfChar(index);
+			const [left, top] = [box.left + (x + width / 2) * scale, box.top + (y + height / 2) * scale];
+			return [((left - sheet.left) / sheet.width) * 1000, ((top - sheet.top) / sheet.width) * 1000];
+		}),
+	);
 }
 
-function listens(wall: HTMLElement, report: (swipe: Swipe) => void) {
+function swipeOf(sheet: HTMLElement, spot: Spot): Swipe | undefined {
+	const part = PARTS.find((each) => each === sheet.dataset.part);
+	const box = sheet.getBoundingClientRect();
+	const words = [...sheet.querySelectorAll<SVGSVGElement>(".words")].filter((each) => isUnder(each.getBoundingClientRect(), spot));
+	return part === undefined
+		? undefined
+		: {
+				letters: new Map(words.map((each) => [Number(each.closest<HTMLElement>("[data-note]")?.dataset.note), middlesOf(each, box)])),
+				part,
+				size: Math.round((2 * RADIUS * 1000) / box.width),
+				x: Math.round(((spot[0] - box.left) / box.width) * 1000),
+				y: Math.round(((spot[1] - box.top) / box.width) * 1000),
+			};
+}
+
+function listens(wall: HTMLElement, report: (swipe: Swipe | undefined) => void) {
 	const ended = new AbortController();
 	const { signal } = ended;
 	let last: Spot | undefined;
 	function lifts() {
 		last = undefined;
-		report({ touches: [] });
+		report(undefined);
 	}
-	function moves({ clientX, clientY }: PointerEvent) {
-		if (last !== undefined) {
-			const spots = onTheWay(last, [clientX, clientY]);
-			last = [clientX, clientY];
-			for (const spot of spots) {
-				report({ touches: touchesOf(wall, spot) });
-			}
+	function moves(event: PointerEvent) {
+		const sheet = nearestSheet(wall, event);
+		if (last === undefined || sheet === undefined) {
+			return;
+		}
+		const spots = onTheWay(last, [event.clientX, event.clientY]);
+		last = [event.clientX, event.clientY];
+		for (const spot of spots) {
+			report(swipeOf(sheet, spot));
 		}
 	}
 	function begin(event: PointerEvent) {
@@ -86,7 +91,7 @@ function listens(wall: HTMLElement, report: (swipe: Swipe) => void) {
 }
 
 export const wiperPointer = Mount.makeStream("WiperPointer", {}, (node: Element) =>
-	Stream.callback<Swipe>((queue) =>
+	Stream.callback<Swipe | undefined>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const wall = node.closest<HTMLElement>(".wall");

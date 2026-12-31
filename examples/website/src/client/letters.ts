@@ -1,7 +1,8 @@
 import type { Html } from "effect/ui/html";
 import type { Timing } from "#client/drawing.ts";
 import { linesOf } from "#client/linesOf.ts";
-import { type Box, worn } from "#client/worn.ts";
+import type { Box } from "#client/placeOnSheet.ts";
+import { type Wear, worn } from "#client/worn.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
 
 const LINE = 102;
@@ -13,10 +14,10 @@ function boxOf(lines: readonly string[]): Box {
 }
 
 // Each line takes the same time, because the creature crosses the note once for each.
-export function letters<M>(h: Html.H<M>, note: typeof Chalk.Type, { starts, writingMs }: Timing) {
+export function letters<M>(h: Html.H<M>, note: typeof Chalk.Type, rubs: readonly Wear[], { starts, writingMs }: Timing) {
 	const lines = linesOf(note.text ?? "");
 	const box = boxOf(lines);
-	const { chalk, mask } = worn(h, note, box);
+	const { chalk, mask } = worn(h, note, rubs, box);
 	const written = lines.map((line, row) =>
 		h.svgText
 			.key(`${row}`)

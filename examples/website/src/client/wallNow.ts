@@ -1,25 +1,28 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type { Pass } from "#client/wiping.ts";
+import type { Rub } from "#client/rubsOn.ts";
 import type { Chalk, Growing } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
 export interface Heard {
 	readonly growing: typeof Growing.Type | undefined;
+	readonly rubs: { readonly answeredAt: number; readonly rubs: readonly Rub[]; readonly statements: number } | undefined;
 	readonly shown: { readonly answeredAt: number; readonly notes: readonly Note[]; readonly statements: number } | undefined;
 }
 
-export function heard({ growing, shown }: { readonly [K in keyof Heard]: AsyncResult.AsyncResult<Heard[K], unknown> }): Heard {
-	return { growing: AsyncResult.getOrElse(growing, () => undefined), shown: AsyncResult.getOrElse(shown, () => undefined) };
+export function heard({ growing, rubs, shown }: { readonly [K in keyof Heard]: AsyncResult.AsyncResult<Heard[K], unknown> }): Heard {
+	return {
+		growing: AsyncResult.getOrElse(growing, () => undefined),
+		rubs: AsyncResult.getOrElse(rubs, () => undefined),
+		shown: AsyncResult.getOrElse(shown, () => undefined),
+	};
 }
 
-export function wallNow({ growing, shown }: Heard, passes: readonly Pass[]): readonly Note[] {
+export function wallNow({ growing, shown }: Pick<Heard, "growing" | "shown">): readonly Note[] {
 	const lines = new Map(growing?.lines.map(({ noteId, strokes }) => [noteId, strokes]));
 	return (shown?.notes ?? []).map((note) => {
-		const own = passes.filter(({ id }) => id === note.id);
 		const line = note.stage === "drawing" ? lines.get(note.id) : undefined;
-		const now = line === undefined ? note : { ...note, strokes: line };
-		return own.length === 0 ? now : { ...now, rubs: [...note.rubs.filter(({ key }) => own.every((pass) => pass.key !== key)), ...own] };
+		return line === undefined ? note : { ...note, strokes: line };
 	});
 }
 
@@ -33,10 +36,11 @@ export function ownLines(notes: readonly Note[], made: readonly number[]) {
 }
 
 // When the server took in the newest save of these answers, and how long it was until it sent them out.
-export function newestSave({ growing, shown }: Heard) {
+export function newestSave({ growing, rubs, shown }: Heard) {
 	const lines = growing?.lines.map(({ updatedAt }) => ({ at: updatedAt.epochMilliseconds, sent: growing.answeredAt })) ?? [];
 	const texts = shown?.notes.flatMap(({ createdAt, liveAt, text }) =>
 		text === null || liveAt === null ? [] : [{ at: createdAt.epochMilliseconds, sent: shown.answeredAt }],
 	);
-	return [...lines, ...(texts ?? [])].reduce((one, other) => (other.at > one.at ? other : one), { at: 0, sent: 0 });
+	const wipes = rubs?.rubs.map(({ rubbedAt }) => ({ at: rubbedAt.epochMilliseconds, sent: rubs.answeredAt })) ?? [];
+	return [...lines, ...wipes, ...(texts ?? [])].reduce((one, other) => (other.at > one.at ? other : one), { at: 0, sent: 0 });
 }

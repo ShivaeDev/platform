@@ -150,6 +150,9 @@
 	align-items: start;
 	margin: 0;
 }
+.numbers:has(.saves) {
+	grid-template-columns: 124px;
+}
 .numbers div {
 	display: flex;
 	flex-direction: column-reverse;
@@ -201,11 +204,30 @@
 	border-radius: 50%;
 	animation: drips 0.4s calc(var(--drops) - 0.4s) ease-in backwards;
 }
-.saves .spent {
+.plate {
 	position: absolute;
-	inset-block-start: 31px;
-	inset-inline-start: 35px;
-	animation: spills 0.6s ease-in forwards;
+	inset-block-start: -1px;
+	inset-inline-start: 88px;
+	inline-size: 32px;
+	block-size: 32px;
+	background: #2c3b3d;
+	border-radius: 50%;
+}
+/* A circle whose line is as wide as itself: the dash is the part that is left. */
+.pizza {
+	display: block;
+	rotate: -90deg;
+}
+.pizza circle {
+	fill: none;
+	stroke: var(--primary);
+	stroke-width: 10;
+	stroke-dasharray: 8 8;
+	animation: grows var(--grows) var(--starts) steps(8, jump-start) var(--more) both;
+}
+.pizza path {
+	stroke: var(--background);
+	stroke-width: 0.9;
 }
 @keyframes drips {
 	from {
@@ -213,10 +235,9 @@
 		transform: translateY(-34px);
 	}
 }
-@keyframes spills {
-	to {
-		opacity: 0;
-		transform: translateY(26px);
+@keyframes grows {
+	from {
+		stroke-dasharray: 0 8;
 	}
 }
 @keyframes changes {

@@ -29,11 +29,13 @@ export const Stage = Schema.Literals(["drawing", "waiting", "checking", "live", 
 
 export const Face = Schema.Struct({ ...Look.fields, id: Schema.Int });
 
-export const MOST_RUBS = 300;
-// One pass of the wiper over a note, in the note's own units: thousandths of its part for a drawing, hundredths of an em for a text.
-const Pass = { key: Schema.String.check(Schema.isMaxLength(40)), points: Schema.Array(Schema.Tuple([Offset, Offset])), size: Schema.Int };
-export const Rubs = Schema.Array(Schema.Struct(Pass));
-export const Rub = Schema.Struct({ ...Pass, gone: Schema.Boolean, id: Schema.Int, points: Piece });
+// One pass of the wiper over a sheet, in thousandths of the sheet's width. It takes a fifth of all the chalk that lay there when it began.
+export const Rub = Schema.Struct({
+	key: Schema.String.check(Schema.isMaxLength(40)),
+	part: Schema.Literals(PARTS),
+	points: Piece,
+	size: Schema.Int.check(Schema.isBetween({ maximum: 400, minimum: 1 })),
+});
 
 const Moment = Schema.NullOr(Schema.DateTimeUtcFromString);
 
@@ -45,13 +47,12 @@ export const Chalk = Schema.Struct({
 	endedAt: Moment,
 	id: Schema.Int,
 	liveAt: Moment,
-	rubs: Rubs,
 	stage: Stage,
 	strokes: Schema.NullOr(Strokes),
 	text: Schema.NullOr(Schema.String),
-	wipedAt: Moment,
-	wiper: Schema.NullOr(Face),
 });
+
+export const Rubbed = Schema.Struct({ ...Rub.fields, beganAt: Schema.DateTimeUtcFromString, by: Face, rubbedAt: Schema.DateTimeUtcFromString });
 
 export const Growing = Schema.Struct({
 	answeredAt: Schema.Number,

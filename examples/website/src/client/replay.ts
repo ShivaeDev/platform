@@ -4,6 +4,7 @@ import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { live } from "@shivaedev/client/ui/live.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { rubsOn } from "#client/rubsOn.ts";
 import { sheet } from "#client/sheet.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
@@ -55,11 +56,13 @@ export function replay({ today }: ContractClient<typeof Board>) {
 				if (scenes === undefined) {
 					return $.model;
 				}
-				return $.model.step > scenesOf(scenes).length + 4 ? $.emit(Events.Ended()) : $.evolve({ step: (step) => step + 1 });
+				return $.model.step > scenesOf(scenes.notes).length + 4 ? $.emit(Events.Ended()) : $.evolve({ step: (step) => step + 1 });
 			},
 		},
 		view: (h, { step }) => {
-			const scenes = scenesOf(AsyncResult.getOrElse(h.reads.today, () => []));
+			const { notes, rubs } = AsyncResult.getOrElse(h.reads.today, () => ({ notes: [], rubs: [] }));
+			const scenes = scenesOf(notes);
+			const over = rubsOn(notes, rubs);
 			const now = scenes[Math.min(step, scenes.length) - 1];
 			return h.div.class("replay").children(
 				h.div.class("clock").children(
@@ -70,7 +73,16 @@ export function replay({ today }: ContractClient<typeof Board>) {
 						.children(h.div.style({ inlineSize: `${(100 * Math.min(step, scenes.length)) / Math.max(1, scenes.length)}%` })),
 					h.button.attr("type", "button").on("click", Message.PressedStop()).children("Stop"),
 				),
-				h.div.class("board").children(sheet(h, { flipped: null, isFresh: () => true, notes: shownAfter(scenes, step), replays: true, sleepers: [] })),
+				h.div.class("board").children(
+					sheet(h, {
+						flipped: null,
+						isFresh: () => true,
+						notes: shownAfter(scenes, step),
+						replays: true,
+						rubsOf: ({ id }) => (over.get(id) ?? []).map((rub) => ({ ...rub, isNew: false })),
+						sleepers: [],
+					}),
+				),
 			);
 		},
 	});

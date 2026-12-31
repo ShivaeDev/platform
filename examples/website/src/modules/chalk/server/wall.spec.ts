@@ -117,18 +117,31 @@ wall.it(
 	},
 );
 
-wall.it("everybody sees how far bob rubbed, and the note stays", [guest("alice"), guest("bob")], function* ({ jobsRun, rubs, strangerSees, writes }) {
-	yield* writes("alice", "hello world");
-	yield* jobsRun();
-	yield* rubs("bob", "world", [
-		[0, 50],
-		[100, 50],
-	]);
+wall.it(
+	"everybody sees how far bob rubbed, a save that comes twice counts once, and the note stays",
+	[guest("alice"), guest("bob")],
+	function* ({ jobsRun, rubs, strangerSees, strangerSeesRubs, writes }) {
+		yield* writes("alice", "hello world");
+		yield* jobsRun();
+		yield* rubs("bob", [
+			[500, 500],
+			[600, 500],
+		]);
+		const further = [
+			[500, 500],
+			[600, 500],
+			[700, 500],
+		] as const;
 
-	yield* rubs("bob", "world", [[200, 50]]);
+		yield* rubs("bob", further);
+		yield* rubs("bob", further);
 
-	expect(yield* strangerSees()).toStrictEqual(["hello world, rubbed 3 points long: live"]);
-});
+		yield* outcomes([
+			["the rubs", strangerSeesRubs, ["hero, 3 points long"]],
+			["the wall", strangerSees, ["hello world: live"]],
+		]);
+	},
+);
 
 wall.it("chalk keeps its colour when its creature gets another one", [guest("alice")], function* ({ colours, draws, renamesCreature }) {
 	yield* draws("alice", [0, 10, 20], { done: true });
