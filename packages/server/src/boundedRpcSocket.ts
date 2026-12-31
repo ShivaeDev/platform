@@ -5,6 +5,7 @@ import { RpcMessage, RpcSerialization } from "effect/rpc";
 import type * as Socket from "effect/socket/Socket";
 import { arrivals } from "#arrivals.ts";
 import { arrivingMessage } from "#arrivingMessage.ts";
+import { replacedRequest } from "#replacedRequest.ts";
 
 // The listener's WebSocket server holds the limit and closes with 1009 before a message reaches this reader, so all that is left here is to say so.
 export const boundedRpcSocket = Effect.fnUntraced(function* (limit: number, route: string) {
@@ -27,9 +28,7 @@ export const boundedRpcSocket = Effect.fnUntraced(function* (limit: number, rout
 			}),
 		}),
 	);
-	return new Proxy(request, {
-		get: (target, key, receiver) => (key === "upgrade" ? upgrade : Reflect.get(target, key, receiver)),
-	});
+	return yield* replacedRequest({ upgrade });
 });
 
 function payloadRefused(error: Socket.SocketError) {

@@ -1,8 +1,9 @@
-import { Effect, Option, Schema, type Scope } from "effect";
+import { Array as Arr, Effect, Option, Schema, type Scope } from "effect";
 import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import { SocketAuthentication } from "@shivaedev/contract/socketAuthentication.ts";
 import { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { replacedRequest } from "#replacedRequest.ts";
 
 export const bearerSocketRpc = Effect.fnUntraced(function* (
 	handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, HttpServerRequest.HttpServerRequest | Scope.Scope>,
@@ -25,25 +26,18 @@ export const bearerSocketRpc = Effect.fnUntraced(function* (
 			return yield* new Unauthorized({ message: "Authentication required" });
 		}
 		const authenticated = request.modify({ headers: Headers.set(request.headers, "authorization", `Bearer ${auth.value.token}`) });
-		let buffered = frames.slice(1);
-		const authenticatedSocket: Socket.Socket = {
-			...socket,
-			reader: Effect.succeed({
-				...reader,
-				pull: Effect.suspend(() => {
-					if (buffered.length === 0) {
-						return reader.pull;
-					}
-					const [first, ...rest] = buffered;
-					buffered = [];
-					return first === undefined ? reader.pull : Effect.succeed([first, ...rest] as const);
-				}),
-			}),
-		};
-		const transport = new Proxy(authenticated, {
-			get: (target, key, receiver) => (key === "upgrade" ? Effect.succeed(authenticatedSocket) : Reflect.get(target, key, receiver)),
+		// Whatever arrived together with the first message is the first thing that the handler reads.
+		let arrived = frames.slice(1);
+		const pull = Effect.suspend(() => {
+			const waiting = arrived;
+			arrived = [];
+			return Arr.isReadonlyArrayNonEmpty(waiting) ? Effect.succeed(waiting) : reader.pull;
 		});
-		return yield* Effect.provideService(handler, HttpServerRequest.HttpServerRequest, transport);
+		const upgrade = Effect.succeed({ ...socket, reader: Effect.succeed({ ...reader, pull }) });
+		return yield* handler.pipe(
+			Effect.provideServiceEffect(HttpServerRequest.HttpServerRequest, replacedRequest({ upgrade })),
+			Effect.provideService(HttpServerRequest.HttpServerRequest, authenticated),
+		);
 	}).pipe(
 		Effect.catchTags({ TimeoutError: unauthorized, Unauthorized: unauthorized }),
 		Effect.catchTag("SocketError", () => Effect.succeed(HttpServerResponse.empty())),

@@ -10,7 +10,6 @@ import { maybeAuthenticatedLayer } from "@shivaedev/identity/server/maybeAuthent
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolverLayer.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
-import { boundedRpcRequest } from "#boundedRpcRequest.ts";
 import { boundedRpcSocket } from "#boundedRpcSocket.ts";
 import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
 import type { HostSensitivePolicy } from "#hostSensitiveKeys.ts";
@@ -67,14 +66,13 @@ export function hostRpcRoutes<TGroup extends RpcGroup.Any, THandlers extends Mod
 					Effect.provideService(websocket, HttpServerRequest.HttpServerRequest, request),
 				).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire)),
 			);
-			yield* router.add("POST", "/rpc", () =>
-				Effect.flatMap(boundedRpcRequest(), (request) =>
-					guarded.pipe(
-						Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(bodySize)),
-						Effect.provideService(HttpServerRequest.HttpServerRequest, request),
-						Effect.provideService(RpcSerialization.RpcSerialization, wire),
-						HttpEffect.withPreResponseHandler(rpcCacheControl),
-					),
+			yield* router.add(
+				"POST",
+				"/rpc",
+				guarded.pipe(
+					Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(bodySize)),
+					Effect.provideService(RpcSerialization.RpcSerialization, wire),
+					HttpEffect.withPreResponseHandler(rpcCacheControl),
 				),
 			);
 		}),
