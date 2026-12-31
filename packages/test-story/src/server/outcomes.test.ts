@@ -8,8 +8,6 @@ import { OUTCOME_STORIES } from "#test/failureReport.ts";
 import { outcomeTable } from "#test/outcomeTable.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
-const MISMATCH = /^died: (?:tags|readings|loop|list|order): expected .+, but got /u;
-
 outcomeTable.it(
 	"reads each row once in the order written, against a value, a partial object, a matcher or a bound",
 	[],
@@ -59,7 +57,7 @@ outcomeTable.it(
 			[
 				"Set",
 				() => refusal(outcomes([["tags", () => collections(), expect.objectContaining({ tags: new Set(["other"]) })]])),
-				expect.stringMatching(MISMATCH),
+				'died: tags: expected ObjectContaining {"tags":["other"]}, but got {"readings":[{"count":0}],"tags":["counted"]}',
 			],
 			[
 				"Map",
@@ -67,17 +65,21 @@ outcomeTable.it(
 					refusal(
 						outcomes([["readings", () => Effect.map(collections(), ({ readings }) => readings), expect.arrayContaining([new Map([["count", 1]])])]]),
 					),
-				expect.stringMatching(MISMATCH),
+				'died: readings: expected ArrayContaining [{"count":1}], but got [{"count":0}]',
 			],
-			["loop", () => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])), expect.stringMatching(MISMATCH)],
-			["list", () => refusal(outcomes([["list", list, { length: 1 }]])), expect.stringMatching(MISMATCH)],
+			[
+				"loop",
+				() => refusal(outcomes([["loop", () => loop(), { name: "other", self: looped }]])),
+				'died: loop, at name: expected "other", but got "loop"',
+			],
+			["list", () => refusal(outcomes([["list", list, { length: 1 }]])), 'died: list: expected {"length":1}, but got ["counted"]'],
 			[
 				"the message of an error in a partial object",
 				() =>
 					refusal(
 						outcomes([["order", { error: new Cause.NoSuchElementError("sold out"), id: 1 }, { error: new Cause.NoSuchElementError("closed") }]]),
 					),
-				expect.stringMatching(MISMATCH),
+				"died: order, at error: expected NoSuchElementError: closed, but got NoSuchElementError: sold out",
 			],
 		]);
 	},
@@ -106,7 +108,7 @@ storyRunner.it(
 					'bob archives the note: expected "failed with not found", but it was allowed',
 				].join("\n"),
 			],
-			["its line", () => failedAt("Outcome Table Story: one wrong row"), `${OUTCOME_STORIES}:9:9`],
+			["its line", () => failedAt("Outcome Table Story: one wrong row"), `${OUTCOME_STORIES}:10:9`],
 			[
 				"two rows with one label",
 				() => message("Outcome Table Story: rows tell their lines in stated order"),
@@ -122,14 +124,42 @@ storyRunner.it(
 			["at least a bound", () => message("Outcome Table Story: atLeast mismatch"), "counter reading: expected atLeast(2), but got 1"],
 			[
 				"an empty object where something was seen",
-				() => changedRows("Outcome Table Story: an empty object where something was seen"),
-				['-       "counter": {},', '+       "counter": {', '+         "reading": {', '+           "value": 1,', '+         "status": "ready",'],
+				() => message("Outcome Table Story: an empty object where something was seen"),
+				'counter details, at counter: expected {}, but got {"reading":{"value":1},"status":"ready"}',
 			],
-			["fields that match", () => diff("Outcome Table Story: nested partial mismatch"), expect.not.stringContaining('"status"')],
 			[
-				"the nested difference",
-				() => diff("Outcome Table Story: nested partial mismatch"),
-				expect.stringMatching(/- +"value": 10,\n\+ +"value": 1,/u),
+				"a field deep inside",
+				() => message("Outcome Table Story: nested partial mismatch"),
+				"counter details, at counter.reading.value: expected 10, but got 1",
+			],
+			["its diff, which would repeat the headline", () => diff("Outcome Table Story: nested partial mismatch"), ""],
+			[
+				"more wrong fields than the headline names",
+				() => message("Outcome Table Story: many wrong fields"),
+				[
+					"seats, at 0.free: expected true, but got false",
+					'seats, at 0.row: expected StringContaining "B", but got "A1"',
+					"seats, at 1.free: expected true, but got false",
+				].join("\n"),
+			],
+			[
+				"all of them in the diff",
+				() => changedRows("Outcome Table Story: many wrong fields"),
+				[
+					'-         "free": true,',
+					'-         "row": StringContaining "B",',
+					'+         "free": false,',
+					'+         "row": "A1",',
+					'-         "free": true,',
+					'-         "row": "B2",',
+					'+         "free": false,',
+					'+         "row": "A2",',
+				],
+			],
+			[
+				"a matcher in a list of another length",
+				() => message("Outcome Table Story: a matcher in a longer list"),
+				'rows: expected ["StringContaining \\"B\\"","A2"], but got ["A1"]',
 			],
 			[
 				"readouts that fail beside a wrong row",
@@ -138,6 +168,7 @@ storyRunner.it(
 					"counter reading: expected Anything, but the readout failed: ReadoutUnavailable: the counter is unavailable",
 					"wrong reading: expected 3, but got 2",
 					'broken reading: expected "a", but the readout failed: RangeError: Invalid count value: -1',
+					`unread file: expected "a", but the readout failed: EncodingError: Unterminated quoted YAML scalar {"module":"Yaml","kind":"Decode","input":"\\"${"a".repeat(199)}…"}`,
 				].join("\n"),
 			],
 			[

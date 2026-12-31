@@ -1,9 +1,10 @@
 import * as Effect from "effect/Effect";
 import { type DeeplyAllowMatchers, expect } from "vitest";
-import { anyCutShort, differingRows, written } from "#server/differingRows.ts";
+import { anyCutShort, differingRows } from "#server/differingRows.ts";
 import { FailedReadout } from "#server/FailedReadout.ts";
-import { exactly, isMatcher, matches, never } from "#server/matches.ts";
+import { exactly, matches, never } from "#server/matches.ts";
 import type { NumericBound } from "#server/outcomeMatchers.ts";
+import { isMatcher, quoted } from "#server/render.ts";
 
 type NativeMatcher = Exclude<DeeplyAllowMatchers<number>, number>;
 export type Expected<T> =
@@ -32,7 +33,7 @@ function isEmptyObject(value: object): boolean {
 // failure puts there, so each matching matcher gives way to the value it matched before the comparison.
 function settled(actual: unknown, expected: unknown, ancestors: ReadonlySet<object>): unknown {
 	if (actual instanceof FailedReadout) {
-		return never(written(expected));
+		return never(quoted(expected));
 	}
 	if (isMatcher(expected)) {
 		return matches(actual, expected) ? actual : expected;

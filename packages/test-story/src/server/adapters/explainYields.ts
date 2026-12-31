@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
-import { quoted } from "#server/differingRows.ts";
 import type { AnyEffect } from "#server/hooked.ts";
+import { quoted } from "#server/render.ts";
 import { explained } from "#server/wrap.ts";
 
 const HELP =
