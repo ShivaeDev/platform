@@ -16,7 +16,7 @@ A new app is closed: nothing answers a call until your code says who may make it
 | Errors that say too much                            | The person reads "Something went wrong. Try again." The cause is in your log and on the Errors page.                                        |
 | A private column that reaches the browser           | `pnpm generate` refuses a query that returns a field marked [`serverOnly` or `encrypted`](../../sql/docs/private-fields.md).                |
 | Text from a person inside SQL                       | `` sql`… ${value}` `` sends the value apart from the statement. The lint refuses `sql.unsafe` with a text that isn't written out beside it. |
-| A browser that guesses or remembers wrongly         | Every answer tells it not to guess what a file is, not to tell other sites the full address, and to stay on `https`.                        |
+| An uploaded text that a browser runs as a script    | The browser is told what each file is and that it must not guess. It also stays on `https`, and other sites don't see the full address.     |
 | Your own SQL on the sign-in tables                  | The lint refuses it and names what to use instead.                                                                                          |
 
 ## Yours
