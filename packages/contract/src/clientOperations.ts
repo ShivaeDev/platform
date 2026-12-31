@@ -1,8 +1,9 @@
-import { Effect, Stream } from "effect";
+import { Effect, Predicate, Schema, Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
+import { isServerFailure } from "@shivaedev/errors/taxonomy.ts";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
 import { arrivesFirst } from "#arrivesFirst.ts";
 import type { RunOptions } from "#Bound.ts";
@@ -50,11 +51,12 @@ export function clientOperations(service: AtomRpc.AtomRpcClient<unknown, string,
 		);
 	});
 
-	function boundQuery(contract: string, query: QueryShape) {
+	function boundQuery(contract: string, query: QueryShape, refusal: Schema.Top = Schema.Never) {
+		const refused = Predicate.and(Schema.is(refusal), Predicate.not(isServerFailure));
 		const tag = `${contract}.${query.name}`;
 		const atoms = Atom.family(({ payload, subject }: { readonly payload: unknown; readonly subject: string | undefined }) => {
 			const { result, status } = liveQuery(contract, query, payload, withSubject(undefined, subject));
-			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), storedForm(tag, query, payload, subject));
+			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), storedForm(tag, query, payload, subject), refused);
 			rememberRequest(tracked, { name: tag, payload, subject });
 			return tracked;
 		});
