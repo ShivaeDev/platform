@@ -1,4 +1,5 @@
 import { Effect, FileSystem, Path } from "effect";
+import { extensionsOf } from "#projects/inIosApp.ts";
 import { partsOf } from "#projects/partsOf.ts";
 import { plist } from "#projects/plist.ts";
 import { buildTool } from "#server/release/buildTool.ts";
@@ -25,9 +26,8 @@ export const buildArchive = Effect.fn("Native.buildArchive")(function* (
 	const places = ["-derivedDataPath", "ios/DerivedData", "-archivePath", archive];
 	yield* buildTool("The iOS build", "xcodebuild", [...project, ...places, ...settings, ...JOBS, "-quiet", "archive"], options);
 	const app = path.join(archive, "Products/Applications/App.app");
-	const extensions = partsOf(declared).flatMap(({ ios }) => ios?.extensions ?? []);
 	for (const { bundle, name } of [
-		...extensions.map((each) => ({ bundle: path.join(app, `PlugIns/${each.name}.appex`), name: each.name })),
+		...extensionsOf(partsOf(declared)).map((each) => ({ bundle: path.join(app, `PlugIns/${each.name}.appex`), name: each.name })),
 		{ bundle: app, name: "App" },
 	]) {
 		const source = path.join(root, "ios/App", name, `${name}.entitlements`);
