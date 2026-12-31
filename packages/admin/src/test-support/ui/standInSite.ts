@@ -6,16 +6,10 @@ import type { VisitorAuth } from "@shivaedev/client/ui/visitor.ts";
 import { adminArea } from "#client/ui/adminArea.ts";
 import { adminPages } from "#client/ui/adminPages.ts";
 import { Tasks } from "#generated/test-support/Tasks.ts";
-import { JobsPage } from "#jobs/Page.ts";
-import { OverviewPage } from "#overview/Page.ts";
 import { homePage } from "#test/ui/homePage.ts";
-import { UsersPage } from "#users/Page.ts";
 
 const area = adminArea({
-	AdminJobs: JobsPage,
-	AdminOverview: OverviewPage,
 	AdminTasks: { contract: Tasks, detail: { path: "/admin/tasks/$title", title: "Task" }, path: "/admin/tasks", title: "Tasks" },
-	AdminUsers: UsersPage,
 });
 const SiteRoute = Route.union({ ...area.routes, Home: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
 

@@ -11,7 +11,16 @@ export default defineConfig({
 	resolve: { conditions: ["@shivaedev/source", "module", "browser", "development|production"] },
 	ssr: { resolve: { conditions: SERVER_CONDITIONS } },
 	test: {
-		...drawnTwice(testProjects(), ["client/adminArea", "errors", "sessions"]),
+		...drawnTwice(testProjects(), [
+			"client/adminArea",
+			"client/bookmark",
+			"client/jobs",
+			"client/troubledJobs",
+			"errors",
+			"overview",
+			"sessions",
+			"users",
+		]),
 		globalSetup: [fileURLToPath(import.meta.resolve("@shivaedev/build/adapters/vitest/setup.ts"))],
 	},
 });

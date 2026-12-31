@@ -69,7 +69,7 @@ peopleStory.it(
 peopleStory.it(
 	"Bob, a delegate and the last who can assign roles, can neither step down nor be deleted by Ada, until he has made Audrey a delegate too",
 	[hasRole("Bob", "delegate"), hasRole("Ada", "steward"), pageOpen("Bob", "users"), pageOpen("Ada", "users")],
-	function* ({ alert, asksToDelete, confirms, picksRole, roles }) {
+	function* ({ alert, asksToDelete, cancels, confirms, picksRole, roles }) {
 		yield* picksRole("Bob", "Bob", "user");
 		yield* asksToDelete("Ada", "Bob");
 		yield* confirms("Ada", "delete");
@@ -81,8 +81,9 @@ peopleStory.it(
 				"The last user who can assign roles cannot be removed. Assign another user permission to change roles first.",
 			],
 			["Ada reads", () => alert("Ada"), "The last user who can manage users cannot be deleted. Give another user the same role first."],
-			["everyone's role", () => roles("Bob"), { Ada: "steward", Audrey: "auditor", Bob: "delegate", Otto: "operator" }],
 		]);
+		yield* cancels("Ada");
+		expect(yield* roles("Bob")).toStrictEqual({ Ada: "steward", Audrey: "auditor", Bob: "delegate", Otto: "operator" });
 
 		yield* picksRole("Bob", "Audrey", "delegate");
 		yield* picksRole("Bob", "Bob", "auditor");

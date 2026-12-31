@@ -1,6 +1,7 @@
 import { browserTime } from "#test/browserTime.ts";
 import { BROWSER_ZONE, type JobsEngine } from "#test/jobsEngine.ts";
 import type { OpenPage } from "#test/openAdminPage.ts";
+import { tableCells } from "#test/tableCells.ts";
 
 export function pageOf({ open }: JobsEngine) {
 	if (open.page === undefined) {
@@ -34,7 +35,7 @@ export function rejection(id: number) {
 }
 
 export function shownAlerts({ container }: OpenPage) {
-	return texts(container.ownerDocument.body, '[role="alert"]');
+	return texts(container.ownerDocument.body, '[role="alert"], [role="alertdialog"]');
 }
 
 export function shownFigures({ container }: OpenPage, section: "Jobs health" | "Queue counts") {
@@ -46,12 +47,10 @@ export function shownQueues({ container }: OpenPage) {
 	return texts(container, "select option");
 }
 
-export function shownRows(engine: JobsEngine) {
+export function shownRows(engine: JobsEngine): readonly Readonly<Record<string, string>>[] {
 	return [...pageOf(engine).container.querySelectorAll('[role="tabpanel"] tbody tr')].map((row) => {
-		const values = texts(row, "td > div");
-		return Object.fromEntries(
-			texts(row, "td > span").map((label, index) => [label, label === "Job" ? nameOf(engine, values[index] ?? "") : values[index]]),
-		);
+		const cells = tableCells(row);
+		return { ...cells, Job: nameOf(engine, cells.Job ?? "") };
 	});
 }
 
@@ -65,11 +64,15 @@ export function rowOf(engine: JobsEngine, name: string) {
 	return { opener: row.querySelector("button")?.textContent ?? "no button", row };
 }
 
+function isOff(button: HTMLButtonElement | undefined) {
+	return button?.matches("[aria-disabled=true], :disabled") ?? true;
+}
+
 export function shownPaging({ container }: OpenPage) {
 	const [previous, next] = ["Previous", "Next"].map((name) =>
 		[...container.querySelectorAll<HTMLButtonElement>('[role="tabpanel"] button')].find(({ textContent }) => textContent === name),
 	);
-	return `${previous?.disabled ? "" : "Previous, "}${next?.previousElementSibling?.textContent}${next?.disabled ? "" : ", Next"}`;
+	return `${isOff(previous) ? "" : "Previous, "}${next?.previousElementSibling?.textContent}${isOff(next) ? "" : ", Next"}`;
 }
 
 export function shownDetail(engine: JobsEngine) {

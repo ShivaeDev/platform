@@ -13,7 +13,7 @@ import { watchedRuntime } from "#test/watchedRuntime.ts";
 
 // A dialog takes the focus and gives it back some painted frames after it opens or closes.
 function isDialogMoving(container: HTMLElement) {
-	const dialog = container.querySelector("[role=alertdialog]");
+	const dialog = container.querySelector(".kit-dialog [role=alertdialog]");
 	return dialog !== null && (dialog.matches("[data-closed]") || !dialog.contains(document.activeElement));
 }
 
@@ -34,6 +34,7 @@ export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path:
 		{ actions: { signOut }, session: { atom, end, refresh: Effect.succeed(browser.session) } },
 		{ protocol: browser.protocol, runtime, url: "http://localhost/rpc" },
 		(registry) => tracked.app.connect(undefined, registry),
+		browser.roleNames,
 	);
 	const tracked = yield* connectionActivity({ connect: (_: undefined) => client });
 	const work = yield* componentWork;

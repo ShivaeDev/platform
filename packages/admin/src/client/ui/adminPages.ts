@@ -1,22 +1,9 @@
-import type { Route } from "effect/ui";
-import { framed, leadsTo, type Page, type PageServices, signedIn } from "@shivaedev/client/ui/pages.ts";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { AdminArea, AreaPage, AreaRoutes, ReadyPages } from "#client/ui/adminArea.ts";
+import { framed, leadsTo, type Page, type PageServices } from "@shivaedev/client/ui/pages.ts";
+import type { AdminArea, AreaPage, AreaRoutes } from "#client/ui/adminArea.ts";
 import { adminFrame } from "#client/ui/adminFrame.ts";
-import type { BesideError } from "#client/ui/errorCard.ts";
-import { errorsScreen } from "#client/ui/errorsScreen.ts";
-import { sessionsScreen } from "#client/ui/sessionsScreen.ts";
+import { type OwnScreens, type ReadyOptions, readyScreens } from "#client/ui/readyScreens.ts";
 
-type ReadyClients = { readonly [K in keyof ReadyPages]: ContractClient<ReadyPages[K]["contract"]> };
-type RouteValue<TRoutes, K extends keyof TRoutes> =
-	TRoutes extends Readonly<Record<string, Route.Any>> ? Extract<Route.Union<TRoutes>["Type"], { readonly _tag: K }> : never;
-type OwnScreens<TRoutes> = { readonly [K in Exclude<keyof TRoutes, "Admin" | keyof ReadyPages>]: Page<RouteValue<TRoutes, K>, unknown> } & {
-	readonly [K in Extract<keyof TRoutes, keyof ReadyPages>]?: Page<RouteValue<TRoutes, K>, unknown>;
-};
-
-interface Options<TScreens> {
-	readonly api: ReadyClients;
-	readonly besideError?: BesideError;
+interface Options<TScreens> extends ReadyOptions {
 	// Who may open one follows from the permission that its contract asks for.
 	readonly screens: TScreens;
 }
@@ -27,13 +14,14 @@ export function adminPages<TPages, TScreens extends OwnScreens<AreaRoutes<TPages
 	area: AdminArea<TPages>,
 	options: Options<OwnScreens<AreaRoutes<TPages>> & TScreens>,
 ): { readonly [K in keyof AreaRoutes<TPages>]: Page<unknown, PageServices<TScreens>> };
-export function adminPages({ menu, pages }: Pick<AdminArea<unknown>, "menu" | "pages">, { api, besideError, screens }: Options<AnyScreens>) {
+export function adminPages(
+	{ menu, pages }: Pick<AdminArea<unknown>, "menu" | "pages">,
+	{ api, besideError, roleNames, screens }: Options<AnyScreens>,
+) {
 	const Frame = adminFrame({ menu });
-	const ErrorsScreen = errorsScreen(api.AdminErrors, besideError);
-	const SessionsScreen = sessionsScreen(api.AdminSessions);
-	const ready: AnyScreens = { AdminErrors: signedIn(ErrorsScreen), AdminSessions: signedIn((h) => SessionsScreen(h, {})) };
+	const drawn = { ...readyScreens({ api, besideError, roleNames }), ...screens };
 	function inFrame({ path, permission }: AreaPage, tag: string, below: string | null, heading: string) {
-		const screen = screens[tag] ?? ready[tag];
+		const screen = drawn[tag];
 		return screen === undefined
 			? []
 			: [[tag, framed({ ...screen, audience: { permission } }, (h, page) => Frame(h, { props: { below, path, title: heading }, slots: { page } }))]];

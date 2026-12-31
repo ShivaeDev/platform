@@ -1,17 +1,10 @@
-import { DateTime, Option } from "effect";
 import { type PointerEvent, useState } from "react";
 import { amountText } from "#client/amountText.ts";
+import { dayText } from "#client/dayText.ts";
 
 interface DayChartProps {
 	readonly days: readonly { readonly day: string; readonly value: number }[];
 	readonly unit: string;
-}
-
-function dayText(day: string) {
-	return Option.match(DateTime.make(day), {
-		onNone: () => day,
-		onSome: (time) => DateTime.formatUtc(time, { day: "numeric", month: "short" }),
-	});
 }
 
 // The label moves along with the bars, from the left edge of the chart at the first to the right edge at the last, so large text stays on the screen.

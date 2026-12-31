@@ -4,9 +4,12 @@ import type { JobsQueue } from "#jobs/schemas.ts";
 
 export type JobsEntry = (JobsQueue | { readonly name: string; readonly schema?: never }) & QueueDisplay;
 
-export interface RegisteredQueue extends QueueDisplay {
-	readonly schedule: boolean;
-}
+export const RegisteredQueue = Schema.Struct({
+	name: Schema.String,
+	schedule: Schema.Boolean,
+	subject: Schema.optionalKey(Schema.Array(Schema.Struct({ field: Schema.String, label: Schema.String }))),
+});
+export type RegisteredQueue = typeof RegisteredQueue.Type;
 
 export type JobsPayload<TEntry extends JobsEntry> = [TEntry] extends [never]
 	? typeof Schema.Never

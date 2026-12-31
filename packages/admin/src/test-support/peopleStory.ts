@@ -60,6 +60,11 @@ function pageOf(engine: Engine, person: Member) {
 
 const goesToPeople = Effect.fnUntraced(function* ({ address, container, driver }: OpenPage) {
 	const menu = container.querySelector("nav");
+	// On Effect UI an open question covers the menu.
+	if (container.querySelector("[role=alertdialog]:not([data-closed])") !== null) {
+		yield* driver.click({ name: "Cancel", role: "button" });
+		yield* driver.settle();
+	}
 	if (menu !== null && address().startsWith(`${UsersPage.path}/`)) {
 		yield* driver.within(menu).click({ name: "People", role: "link" });
 		yield* driver.settle();

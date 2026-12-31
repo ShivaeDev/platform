@@ -64,7 +64,7 @@ export default [
 				client,
 				browser,
 				packages("access"),
-				packages("client", "react", "form", "contract", "errors", "icon", "kit"),
+				packages("chart", "client", "react", "form", "contract", "errors", "icon", "kit", "table"),
 				identityDeclarations,
 				modules("effect", "react", "react-dom", "@effect/atom-react", "@tanstack/react-router"),
 			),

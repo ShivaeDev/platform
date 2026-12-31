@@ -1,9 +1,10 @@
-import { Option, Predicate } from "effect";
+import { Option } from "effect";
 import type { QueueDisplay } from "@shivaedev/jobs/display.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { AdminCell, AdminRow, AdminTable } from "#client/AdminTable.tsx";
 import { EmptyState } from "#client/EmptyState.ts";
 import { failureOf, reasonOf } from "#client/jobFailure.ts";
+import { subjectValue } from "#client/subjectValue.ts";
 import { Timestamp } from "#client/Timestamp.ts";
 
 export type JobListKind = "failed" | "deadLettered";
@@ -65,7 +66,7 @@ function SubjectCells({ data, subject }: { readonly data: Option.Option<unknown>
 	if (Option.isSome(data)) {
 		return subject.map(({ field, label }) => (
 			<AdminCell key={field} label={label}>
-				{subjectValue(data.value, field)}
+				{subjectValue(data.value, field) ?? "—"}
 			</AdminCell>
 		));
 	}
@@ -77,14 +78,6 @@ function SubjectCells({ data, subject }: { readonly data: Option.Option<unknown>
 			<UnfitContents />
 		</AdminCell>
 	);
-}
-
-function subjectValue(data: unknown, field: string): string {
-	const value = Predicate.isObject(data) ? data[field] : undefined;
-	if (value === undefined || value === null) {
-		return "—";
-	}
-	return typeof value === "string" ? value : JSON.stringify(value);
 }
 
 export function UnfitContents() {

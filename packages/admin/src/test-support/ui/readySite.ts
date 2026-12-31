@@ -12,14 +12,19 @@ const area = adminArea({});
 const SiteRoute = Route.union({ ...area.routes, Home: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
 
 // An app whose admin area has the ready pages and none of its own.
-export function readySite(auth: VisitorAuth, options: ClientOptions, onConnect: (registry: AtomRegistry) => void) {
+export function readySite(
+	auth: VisitorAuth,
+	options: ClientOptions,
+	onConnect: (registry: AtomRegistry) => void,
+	roleNames: Readonly<Record<string, string>>,
+) {
 	const { api, client } = connect(area.contracts, options);
 	const app = sessionApp(SiteRoute, {
 		auth,
 		client,
 		onConnect,
 		pages: {
-			...adminPages(area, { api, screens: {} }),
+			...adminPages(area, { api, roleNames, screens: {} }),
 			Home: anybody((h) => h.h1("Home without admin")),
 			Missing: anybody((h) => h.h1("Page not found")),
 			SignIn: signedOut((h) => h.h1("Sign in")),

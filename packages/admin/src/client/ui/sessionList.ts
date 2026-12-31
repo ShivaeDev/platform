@@ -7,6 +7,7 @@ import { type SessionListInput, SignedInSession } from "@shivaedev/identity/sign
 import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
 import { facts } from "#client/ui/facts.ts";
+import { pager } from "#client/ui/pager.ts";
 import { timestamp } from "#client/ui/timestamp.ts";
 import type { SessionsPage } from "#sessions/Page.ts";
 
@@ -60,13 +61,6 @@ export function sessionList(sessions: SessionsClient) {
 		queries: ({ cursor }: Shown) => ({ page: sessions.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) }),
 		view: (h, { page }, { props: { cursor, own }, refresh, refreshing }) => {
 			const next = Option.getOrUndefined(page.next);
-			function pageButton(words: string, message: typeof SessionListEvents.Type | undefined) {
-				const usable = message !== undefined && !refreshing;
-				return Button(h, { variant: "outline" })
-					.attr("aria-disabled", usable ? undefined : "true")
-					.on("click", () => (usable ? message : undefined))
-					.children(words);
-			}
 			return h.div.class("min-w-0 space-y-4").children(
 				Button(h, { variant: "outline" })
 					.attr("aria-disabled", refreshing ? "true" : undefined)
@@ -78,13 +72,13 @@ export function sessionList(sessions: SessionsClient) {
 							.class("bg-card min-w-0 divide-y rounded-lg border")
 							.attr("aria-label", "Sessions")
 							.children(...page.sessions.map((session) => sessionRow(h, session, own, SessionListEvents.Picked({ session })))),
-				h.nav
-					.class("mt-4 flex flex-wrap gap-3")
-					.attr("aria-label", "Session pages")
-					.children(
-						pageButton("Previous sessions", cursor === undefined ? undefined : SessionListEvents.WentBack()),
-						pageButton("Next sessions", next === undefined ? undefined : SessionListEvents.WentOn({ cursor: next })),
-					),
+				pager(h, {
+					label: "Session pages",
+					next: next === undefined ? undefined : SessionListEvents.WentOn({ cursor: next }),
+					previous: cursor === undefined ? undefined : SessionListEvents.WentBack(),
+					refreshing,
+					things: " sessions",
+				}),
 			);
 		},
 	});

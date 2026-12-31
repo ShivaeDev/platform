@@ -12,10 +12,12 @@ import { startHost } from "#test/AdminHost.ts";
 import { announcedAfter } from "#test/announcedAfter.ts";
 import { answered } from "#test/answers.ts";
 import { guestAuth } from "#test/appAuth.ts";
+import { drawnBy } from "#test/drawnBy.ts";
 import { firstChange } from "#test/firstChange.ts";
 import type { OpenPage } from "#test/openAdminPage.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
+import { regionOf } from "#test/regionOf.ts";
 import type { Member } from "#test/team.ts";
 import { usageKeys } from "#usage/keys.ts";
 
@@ -43,6 +45,22 @@ const prints = Effect.fnUntraced(function* (engine: Engine, cookies: Cookies) {
 	const rpc = yield* browser.rpc(Invoices);
 	yield* engine.countedOnce(rpc["invoices.print"]({ customer: "Miller" }));
 }, Effect.scoped);
+
+function pageOf({ open }: Engine, person: Member) {
+	const page = open.get(person);
+	if (page === undefined) {
+		throw new Error(`${person} has no page open`);
+	}
+	return page;
+}
+
+const lastDay = Effect.fnUntraced(function* ({ container, driver }: OpenPage, chart: string) {
+	if (drawnBy === "react") {
+		return regionOf(container, chart)?.querySelector("li:last-child")?.textContent;
+	}
+	yield* driver.pressKey({ name: chart, role: "slider" }, "End");
+	return regionOf(container, chart)?.querySelector("[role=slider]")?.getAttribute("aria-valuetext");
+});
 
 export const usageStory = storyKit({
 	around: withIsolatedDatabase,
@@ -73,7 +91,7 @@ export const usageStory = storyKit({
 			figures: (person: Member) =>
 				Effect.sync(() =>
 					Object.fromEntries(
-						[...(engine.open.get(person)?.container.querySelectorAll("main dl > div") ?? [])].map((figure) => [
+						[...pageOf(engine, person).container.querySelectorAll("main dl > div")].map((figure) => [
 							figure.querySelector("dt")?.textContent,
 							figure.querySelector("dd")?.textContent,
 						]),
@@ -96,6 +114,7 @@ export const usageStory = storyKit({
 				story.tell(`${name} joins and prints an invoice`);
 				yield* prints(engine, (yield* engine.join(name, "user")).cookies);
 			}),
+			lastDay: (person: Member, chart: string) => lastDay(pageOf(engine, person), chart),
 			newcomerPrints: Effect.fnUntraced(function* (name: string) {
 				story.tell(`${name} prints an invoice`);
 				yield* prints(engine, engine.newcomers.get(name) ?? []);
@@ -113,7 +132,7 @@ export const usageStory = storyKit({
 			}),
 			panel: (person: Member, title: string) =>
 				Effect.sync(() =>
-					[...(engine.open.get(person)?.container.querySelectorAll(`section[aria-label="${title}"] li`) ?? [])].map(({ textContent }) => textContent),
+					[...(regionOf(pageOf(engine, person).container, title)?.querySelectorAll("li") ?? [])].map(({ textContent }) => textContent),
 				),
 			phoneAsks: () => {
 				story.tell("an installed app asks the host for a newer page");

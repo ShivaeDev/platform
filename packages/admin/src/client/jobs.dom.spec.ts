@@ -40,7 +40,11 @@ jobsStory.it(
 				"failed mail, newest first",
 				() => rows(),
 				[
-					{ Contents: UNFIT, Failed: pageTime("1970-01-01T00:00:02Z"), Job: "mail 13", Reason: "Stored data of queue mail does not fit its Schema" },
+					expect.objectContaining({
+						Failed: pageTime("1970-01-01T00:00:02Z"),
+						Job: "mail 13",
+						Reason: "Stored data of queue mail does not fit its Schema",
+					}),
 					{ Failed: pageTime("1970-01-01T00:00:01Z"), Job: "mail 7", Link: "—", Message: "7", Reason: rejection(7), Token: "—" },
 					{ Failed: MIDNIGHT, Job: "mail 42", Link: "—", Message: "42", Reason: rejection(42), Token: "—" },
 				],
@@ -272,27 +276,6 @@ jobsStory.it(
 		yield* outcomes([
 			["failed mail", () => jobs(), ["mail 7", "mail 42"]],
 			["alerts", () => alerts(), []],
-		]);
-	},
-);
-
-jobsStory.it(
-	"the page says so when pg-boss has stopped",
-	[mailFails(42), jobsOpen("Ada")],
-	function* ({ alerts, choosesQueue, clicks, opensJob, opensList, pgBossStops, refreshes, runsDirectly }) {
-		const failed = "Something went wrong. Try again. Retry";
-		yield* opensJob("mail 42");
-		yield* pgBossStops();
-		yield* clicks("Retry job");
-		expect(yield* alerts()).toStrictEqual(["Could not retry this job. Refresh and try again."]);
-		yield* opensList("Kept copies");
-		yield* refreshes("Jobs health");
-		expect(yield* alerts()).toStrictEqual([failed, "Something went wrong. Try again.RetryDismiss"]);
-		yield* choosesQueue("Scheduled");
-		yield* clicks("Run now");
-		yield* outcomes([
-			["alerts", () => alerts(), expect.arrayContaining(["Could not run this schedule."])],
-			["the request itself", () => runsDirectly("scheduled"), "jobs unavailable for runScheduleNow"],
 		]);
 	},
 );

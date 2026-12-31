@@ -18,6 +18,7 @@ export interface AreaPage {
 	readonly detail?: AdminDetail | undefined;
 	readonly path: string;
 	readonly permission: Permission;
+	readonly search?: Schema.Struct.Fields | undefined;
 	readonly tag: string;
 	readonly title: string;
 }
@@ -28,7 +29,8 @@ export interface AdminLink {
 }
 
 type Template<TPath extends string> = TPath extends `${infer TBefore}$${infer TAfter}` ? `${TBefore}:${Template<TAfter>}` : TPath;
-type Plain<TPath extends string> = Route.Route<TPath, Record<never, never>, Record<never, never>>;
+type Plain<TPath extends string, TSearch extends Schema.Struct.Fields = Record<never, never>> = Route.Route<TPath, Record<never, never>, TSearch>;
+type SearchOf<TPage> = TPage extends { readonly search: infer TSearch extends Schema.Struct.Fields } ? TSearch : Record<never, never>;
 type Detail<TPath extends string> = Route.Route<
 	Template<TPath>,
 	Readonly<Record<Route.PathParams<Template<TPath>>, Schema.String>>,
@@ -36,7 +38,7 @@ type Detail<TPath extends string> = Route.Route<
 >;
 
 export type AreaRoutes<TPages> = { readonly Admin: Plain<typeof ADMIN_INDEX> } & {
-	readonly [K in keyof TPages]: TPages[K] extends { readonly path: infer TPath extends string } ? Plain<TPath> : never;
+	readonly [K in keyof TPages]: TPages[K] extends { readonly path: infer TPath extends string } ? Plain<TPath, SearchOf<TPages[K]>> : never;
 } & {
 	readonly [K in keyof TPages as TPages[K] extends { readonly detail: AdminDetail } ? `${K & string}Detail` : never]: TPages[K] extends {
 		readonly detail: { readonly path: infer TPath extends string };
@@ -52,7 +54,13 @@ export interface AdminArea<TPages> {
 	readonly routes: AreaRoutes<TPages>;
 }
 
-const READY = { AdminErrors: ErrorsPage, AdminSessions: SessionsPage };
+const READY = {
+	AdminErrors: ErrorsPage,
+	AdminJobs: JobsPage,
+	AdminOverview: OverviewPage,
+	AdminSessions: SessionsPage,
+	AdminUsers: UsersPage,
+};
 export type ReadyPages = typeof READY;
 
 // The menu starts with the overview and the people, goes on with the app's own pages, and ends with what keeps the app running.
@@ -81,7 +89,7 @@ export function adminArea<const TOwn extends AreaPages>(own: Checked<TOwn> & TOw
 export function adminArea(own: AreaPages): AdminArea<AreaPages> {
 	const entries = Object.entries<ScreenPage>({ ...READY, ...own });
 	const pages = Arr.sort(
-		entries.map(([tag, { contract, detail, path, title }]) => ({ detail, path, permission: Option.getOrThrow(permissionOf(contract)), tag, title })),
+		entries.map(([tag, { contract, ...page }]) => ({ ...page, permission: Option.getOrThrow(permissionOf(contract)), tag })),
 		inMenu,
 	);
 	const details = pages.flatMap(({ detail, tag }) => (detail === undefined ? [] : [[`${tag}Detail`, detailRoute(detail.path)]]));
@@ -90,7 +98,7 @@ export function adminArea(own: AreaPages): AdminArea<AreaPages> {
 		menu: (session) => pages.filter(({ permission }) => can(session, permission)).map(({ path, title }) => ({ path, title })),
 		pages,
 		routes: {
-			...Object.fromEntries(pages.map(({ path, tag }) => [tag, Route.make(path)])),
+			...Object.fromEntries(pages.map(({ path, search, tag }) => [tag, Route.make(path, { search })])),
 			...Object.fromEntries(details),
 			Admin: Route.make(ADMIN_INDEX),
 		},
