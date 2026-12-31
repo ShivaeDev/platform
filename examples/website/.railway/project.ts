@@ -9,9 +9,9 @@ const WEBSITE = "pnpm --filter @shivaedev/website";
 export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) {
 	const { database, resources } = yield* databaseService("Postgres", {
 		limits: { cpu: 1, memoryBytes: 268_435_456 },
-		volume: volume("postgres-data"),
+		// The disk that Railway made with the database. Without its region and size, a plan wants to clear both.
+		volume: volume("postgres-volume", { region: "europe-west4-drams3a", "sizeMB": 50_000 }),
 	});
-	// The website is one folder of this repository, so its commands name it, and only a change to it is a release.
 	const web = webService("web", {
 		build: { buildCommand: `${WEBSITE} build`, builder: "RAILPACK", watchPatterns: ["examples/website/**"] },
 		deploy: {

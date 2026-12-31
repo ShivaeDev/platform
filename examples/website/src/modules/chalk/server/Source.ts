@@ -14,6 +14,7 @@ const FILES = {
 export const Source = query("source", {
 	payload: Schema.Struct({ part: Schema.Literals(PARTS) }),
 	readPolicy: () => Effect.succeed(true),
+	reads: () => [],
 	*run({ part }) {
 		const path = yield* Path.Path;
 		const file = FILES[part];
