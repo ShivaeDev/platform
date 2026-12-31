@@ -5,14 +5,24 @@ import type { McpHost } from "#test/McpHost.ts";
 import type { Member } from "#test/team.ts";
 import { site } from "#test/ui/site.ts";
 
-// Beside the page stands the corner that tells how a press went.
 function notices() {
 	return [...document.querySelectorAll("[aria-label=Notices] p")].map(({ textContent }) => `\n${textContent}`).join("");
 }
 
+// As the build writes it into a finished page. The client reads a plain title only once, and another file may have run before this one.
+const namesTheApp = Effect.acquireRelease(
+	Effect.sync(() => {
+		document.title = "Notes";
+		const title = document.querySelector("title");
+		title?.setAttribute("data-default", "Notes");
+		return title;
+	}),
+	(title) => Effect.sync(() => title?.removeAttribute("data-default")),
+);
+
 export const openProgramPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
 	const visitor = yield* httpVisitor(host.baseUrl, { headers: { cookie: host.team[person].cookie } });
-	document.title = "Notes";
+	yield* namesTheApp;
 	const opened = yield* openedApp({ app: site(), host: { origin: host.baseUrl }, route: address, visitor });
 	const screen = opened.driver(tell);
 	// A link that the app did not draw is followed inside it as well.
