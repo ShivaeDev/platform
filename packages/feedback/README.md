@@ -3,12 +3,12 @@
 Lets the people who use an app tell you what gets in their way: from a button, from the page that says something broke, and when a button they press again and again does nothing. You read all of it in the admin area, newest first, and get a mail for each message.
 
 ```ts
+// src/server/feedbackRegistration.ts, which your app finds by itself
 import { feedback } from "@shivaedev/feedback/server/feedback.ts";
-import { appModules } from "@shivaedev/server/appModules.ts";
-import { modules } from "#generated/server/modules.ts";
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 
-export const serverModules = appModules([...modules, feedback(AppAuth)]);
+export const feedbackRegistration = feedback(AppAuth) satisfies AppModule;
 ```
 
 ```ts

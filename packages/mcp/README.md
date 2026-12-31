@@ -169,6 +169,7 @@ In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDe
 ```ts
 import { aiClient } from "@shivaedev/test-kits/mcp/aiClient.ts";
 
+const { user: ada } = yield* host.signedIn("ada");
 const claude = yield* aiClient(audiences, ada);
 
 yield* claude.tools(); // ["list_notes", "read_note"]
@@ -178,7 +179,7 @@ yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 
 The answers are what a real client gets, with one addition. When a tool breaks, a client is told only that something went wrong. Here `cause` beside `refused` says what it was, so a failed story shows it.
 
-Your tools use the services of your story, such as its database. The package tests the sign-in itself.
+Your tools take their services from the running app: end the verb that calls them with `Effect.provide(host.context)`. The package tests the sign-in itself.
 
 When the story is about the connection, such as your consent page or the list of connected apps, start [your app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and let a signed-in person connect Claude for real. `behindProxy` gives the app its public address. Without it every call is `MCP HTTP status 401`, because the address of your endpoint is not the one the story uses:
 

@@ -192,7 +192,7 @@ Apple, Google, the job queue and the logs see the placeholder and sealed text, a
 
 ## Test it
 
-`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` as `replacements` to the host and to the worker, which sends the messages. In an app from `create-app` that is `startHost(phones.layer)` and `startWorker(phones.layer)`, and `protocol` comes from `host.signedIn("ada")`:
+`pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` as `replacements` to the host and to the worker, which sends the messages. In an app from `create-app` that is `startHost({ replacements: phones.layer })` and `startWorker({ replacements: phones.layer })`, and `protocol` comes from `host.signedIn("ada")`:
 
 ```ts
 import { Effect } from "effect";

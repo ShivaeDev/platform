@@ -52,7 +52,7 @@ const alice = yield* host.signedIn("alice", { role: "owner" });
 
 `host.timePasses("31 days")` lets that time pass: the jobs that came due have run when it returns, and it fails with `JobsCrashed` when one of them crashed. Everybody stays signed in, because it moves the sessions in the story's database too. `TestClock.adjust` moves neither, so jobs stay where they are and sessions run out. Somebody who signed in through the real form is signed out all the same once the cookie from the host ends.
 
-The app and its jobs live in the story's time. Only a host in a kit's [`layer`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) runs in real time, because it starts before any story does.
+The app and its jobs live in the story's time, which starts on 14 October 2026 at noon UTC. Only a host in a kit's [`layer`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) runs in real time, because it starts before any story does.
 
 The database, the port and the secret of the sign-in are set. Add the settings of your app in `env`, and give `undefined` to take one away. This app runs behind a proxy at `https://app.example`, and does not start, because it does not know whom to trust:
 

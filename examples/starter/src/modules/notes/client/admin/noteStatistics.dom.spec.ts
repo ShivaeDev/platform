@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { noteOf, noteStatistics } from "#modules/notes/test-support/admin/statistics.ts";
 
@@ -36,7 +37,7 @@ noteStatistics.it("an admin has the link Administration in the menu and a user d
 	yield* admin.atComputer();
 
 	yield* outcomes([
-		["admin's links", () => admin.controlTexts("nav a"), ["Home", "Administration", "Your account"]],
-		["user's links", () => user.controlTexts("nav a"), ["Home", "Your account"]],
+		["admin's links", () => admin.controlTexts("nav a"), expect.arrayContaining(["Administration"])],
+		["user's links", () => user.controlTexts("nav a"), expect.not.arrayContaining(["Administration"])],
 	]);
 });

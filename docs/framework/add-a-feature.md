@@ -247,6 +247,7 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | a photo of the book                                   | [photos](../../packages/photos/README.md)                                        |
 | to send a mail                                        | [email](../../packages/email/README.md)                                          |
 | to remind her the day before                          | [Remind somebody](../../packages/email/README.md#remind-somebody-before-a-date)  |
+| to know which day it is where she lives               | [A person's day](../../packages/identity/docs/account-day.md)                    |
 | the same on her phone, if the app is in a store       | [push](../../packages/push/README.md)                                            |
 | something slow, or something at three in the morning  | [jobs](../../packages/jobs/README.md)                                            |
 | to ask another service for the book's cover           | [http](../../packages/http/README.md)                                            |
