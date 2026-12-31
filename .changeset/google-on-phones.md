@@ -10,7 +10,8 @@
 ### Added
 
 - `@shivaedev/native`: People sign in with Google in the installed app on Android and iPhone, and add a Google account on the account page. Google opens in the phone's browser and leads back into the app. An app that has Google on the web writes nothing for it. Run `sync` and release a new build to both stores. With the `updates` part, raise `minimumBuild` to that build, because the buttons do nothing in an older one.
-- `@shivaedev/react`, `@shivaedev/account`: The buttons for Google show in the installed app too.
+- `@shivaedev/react`: The buttons for Google show in the installed app too.
+- `@shivaedev/account`: The buttons for Google show in the installed app too.
 - `@shivaedev/test-kits`: `installedPhone` has `signInPage()` and `leavesSignInPage(link?)`, for a story in which somebody goes to a provider's page and comes back.
 
 ### Breaking
