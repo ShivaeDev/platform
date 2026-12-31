@@ -16,18 +16,22 @@ export interface PolicyStorage {
 
 export interface SignInGate {
 	readonly admits: (candidates: readonly ProviderAccountValue[]) => Effect.Effect<boolean, Config.ConfigError>;
-	readonly admitsUser: (storage: PolicyStorage, userId: string) => Effect.Effect<boolean, Config.ConfigError | AuthUnavailable>;
+	readonly admitsUser: (userId: string) => Effect.Effect<boolean, Config.ConfigError | AuthUnavailable>;
 }
 
-export function signInGate({ accounts }: SignInPolicy): SignInGate {
+// The list is read once at the start, so that a wrong one stops the server and not the first person.
+export const signInGate = Effect.fnUntraced(function* ({ accounts }: SignInPolicy, storage: Effect.Effect<PolicyStorage, AuthUnavailable>) {
+	yield* accounts;
 	const admits = Effect.fnUntraced(function* (candidates: readonly ProviderAccountValue[]) {
 		const allowed = yield* accounts;
 		return candidates.some(({ accountId, providerId }) => allowed.some((entry) => entry.providerId === providerId && entry.accountId === accountId));
 	});
-	return {
+	const gate: SignInGate = {
 		admits,
-		admitsUser: Effect.fnUntraced(function* (storage: PolicyStorage, userId: string) {
-			return yield* admits(yield* fromStorage(() => storage.internalAdapter.findAccounts(userId)));
+		admitsUser: Effect.fnUntraced(function* (userId: string) {
+			const { internalAdapter } = yield* storage;
+			return yield* admits(yield* fromStorage(() => internalAdapter.findAccounts(userId)));
 		}),
 	};
-}
+	return gate;
+});

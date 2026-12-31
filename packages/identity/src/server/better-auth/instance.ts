@@ -1,0 +1,89 @@
+import type { BetterAuthOptions } from "better-auth";
+import { bearer } from "better-auth/plugins/bearer";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { accountPreferencesStore } from "#server/account-preferences/store.ts";
+import { accessEnds } from "#server/better-auth/accessEnds.ts";
+import { accountChanges } from "#server/better-auth/adapters/accountChanges.ts";
+import { accountPreferencePlugin } from "#server/better-auth/adapters/accountPreferencePlugin.ts";
+import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
+import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
+import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
+import { effectHooks } from "#server/better-auth/adapters/effectHooks.ts";
+import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
+import { endAccessOnNewPassword } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
+import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
+import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
+import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
+import { roleSeedHooks } from "#server/better-auth/adapters/roleSeedHooks.ts";
+import { signInPolicy } from "#server/better-auth/adapters/signInPolicy.ts";
+import { changeHooks } from "#server/better-auth/changeHooks.ts";
+import { databaseHooksPlugin } from "#server/better-auth/databaseHooksPlugin.ts";
+import { type AuthDeclaration, storedRole } from "#server/better-auth/define.ts";
+import { guestHooks } from "#server/better-auth/guestHooks.ts";
+import { libraryLog } from "#server/better-auth/libraryLog.ts";
+import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
+import { mountSettings } from "#server/better-auth/mountSettings.ts";
+import { providerKeys } from "#server/better-auth/providerKeys.ts";
+import { rateLimitOptions } from "#server/better-auth/rateLimitOptions.ts";
+import { rememberVisitor } from "#server/better-auth/rememberVisitor.ts";
+import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
+import { type PolicyStorage, signInGate } from "#server/better-auth/signInGate.ts";
+import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
+import { withoutTokenHeader } from "#server/better-auth/withoutTokenHeader.ts";
+import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
+
+export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions extends BetterAuthOptions, E = never, R = never>(
+	declaration: AuthDeclaration<TOptions>,
+	mount: BetterAuthMountOptions<E, R>,
+) {
+	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
+	const options = yield* providerOptions(
+		{ ...declaration.options, database: yield* betterAuthDatabase() },
+		yield* providerKeys(declaration.providers),
+	);
+	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
+	const runtime = yield* hookRuntime<R>();
+	const storage = fromStorage((): Promise<PolicyStorage & GrantStorage> => auth.$context);
+	const gate = mount.signIn && (yield* signInGate(mount.signIn, storage));
+	const policy = gate && signInPolicy(gate, runtime, options.user?.validateUserInfo);
+	const seed = mount.roleSeed && (yield* mount.roleSeed);
+	const remember = mount.accountPreferences === true ? yield* rememberVisitor.pipe(Effect.provide(accountPreferencesStore)) : undefined;
+	const sql = yield* SqlClient.SqlClient;
+	const lostAccess = accessEnds(declaration.options, storage);
+	const endAccess = endAccessOnNewPassword(
+		options.emailAndPassword,
+		(userId, signal): Promise<void> =>
+			runtime.runHook(() => lostAccess(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
+	);
+	const guarded: TOptions = {
+		...options,
+		databaseHooks: {},
+		emailAndPassword: endAccess.emailAndPassword,
+		plugins: [
+			servedAddresses,
+			...(options.plugins ?? []).map(withoutTokenHeader),
+			...(remember === undefined ? [] : [yield* accountPreferencePlugin(remember)]),
+			endAccess.plugin,
+			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true })]),
+			accountChanges,
+			confirmNewAddress,
+			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.
+			databaseHooksPlugin("declared-hooks", options.databaseHooks),
+			databaseHooksPlugin("announced-changes", effectHooks(runtime, changeHooks)),
+			databaseHooksPlugin("guests", effectHooks(runtime, guestHooks(declaration, { prepare: mount.prepareGuest, remember }))),
+			databaseHooksPlugin("app-hooks", effectHooks(runtime, mount.databaseHooks)),
+			databaseHooksPlugin("sign-in-policy", policy?.hooks),
+			databaseHooksPlugin("role-seed", seed && roleSeedHooks(seed, runtime)),
+		],
+		user: { ...options.user, ...(policy && { validateUserInfo: policy.validateUserInfo }) },
+	};
+	const auth = yield* acquireAuth({
+		...storedRoleOptions(yield* emailOptions(guarded, mount.emails, runtime), storedRole(declaration)),
+		...authOptions,
+		logger: libraryLog(options.logger, runtime),
+		rateLimit: yield* rateLimitOptions(options.rateLimit),
+	});
+	return { auth, gate, nativeOrigins, origin, runtime };
+});

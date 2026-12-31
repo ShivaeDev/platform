@@ -1,10 +1,3 @@
-import type { BetterAuthOptions } from "better-auth";
-import { bearer } from "better-auth/plugins/bearer";
-
-export function withBearerSessions<TOptions extends BetterAuthOptions>(options: TOptions, enabled: boolean): TOptions {
-	return enabled ? { ...options, plugins: [...(options.plugins ?? []), bearer({ requireSignature: true })] } : options;
-}
-
 export function hasSessionCookie(headers: Headers, cookieName: string): boolean {
 	return (
 		headers

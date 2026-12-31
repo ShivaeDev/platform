@@ -1,12 +1,9 @@
-import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { Effect } from "effect";
 import type { RememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 
-export const accountPreferenceOptions = Effect.fnUntraced(function* <TOptions extends BetterAuthOptions>(
-	options: TOptions,
-	remember: RememberVisitor,
-) {
+export const accountPreferencePlugin = Effect.fnUntraced(function* (remember: RememberVisitor) {
 	const services = yield* Effect.context<never>();
 	const capture = createAuthMiddleware(async (context) => {
 		const session = context.context.newSession ?? context.context.session;
@@ -14,7 +11,7 @@ export const accountPreferenceOptions = Effect.fnUntraced(function* <TOptions ex
 			await Effect.runPromiseWith(services)(remember(session.user.id, context.headers), { signal: context.request?.signal });
 		}
 	});
-	const plugin = {
+	return {
 		hooks: {
 			after: [
 				{
@@ -25,5 +22,4 @@ export const accountPreferenceOptions = Effect.fnUntraced(function* <TOptions ex
 		},
 		id: "identity-account-preferences",
 	} satisfies BetterAuthPlugin;
-	return { ...options, plugins: [...(options.plugins ?? []), plugin] } satisfies BetterAuthOptions;
 });
