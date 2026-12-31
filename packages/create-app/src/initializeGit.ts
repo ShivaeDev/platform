@@ -32,5 +32,5 @@ export const commitGit = Effect.fn("CreateApp.commitGit")(function* (cwd: string
 	const identity = yield* git(cwd, ["-c", "user.useConfigOnly=true", "var", "GIT_AUTHOR_IDENT"]);
 	const fallback = identity === 0 ? [] : ["-c", "user.name=Create App", "-c", "user.email=create-app@localhost"];
 	yield* checkedGit(cwd, ["add", "--all"]);
-	yield* checkedGit(cwd, ["commit", "-m", "Initialize a generated app"], fallback);
+	yield* checkedGit(cwd, ["commit", "--quiet", "-m", "Initialize a generated app"], fallback);
 });

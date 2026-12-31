@@ -179,7 +179,7 @@ application.it(
 			[
 				"answer",
 				() => answer(),
-				"create-app: git commit -m 'Initialize a generated app' failed (exit 1). The generated files remain in <workspace>/my-app.",
+				"create-app: git commit --quiet -m 'Initialize a generated app' failed (exit 1). The generated files remain in <workspace>/my-app.",
 			],
 			["Quality calls in order", () => qualityCalls(), ["pnpm run format", "quality hooks pre-commit"]],
 			["commits", () => commits(), []],
