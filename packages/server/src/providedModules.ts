@@ -21,26 +21,26 @@ type SignInServices = AccountDeletion | OauthGrants | SessionPolicy | UserDirect
 type HostServices = SignInServices | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto | typeof hostHttpServices>;
 type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
 type Provided<TModules extends readonly AppModule[]> =
-	| Layer.Success<Extract<Field<TModules[number], "services" | "ports">, Layer.Any>>
-	| RegisteredQueues<Extract<Field<TModules[number], "jobs">, readonly JobRegistration[]>[number]>
-	| HostServices;
-type Unprovided<TDefined extends AnyModule, TProvided> = {
-	readonly [TOperation in keyof TDefined["~requires"]]: [Exclude<TDefined["~requires"][TOperation], TProvided>] extends [never]
+	Layer.Success<Extract<Field<TModules[number], "services" | "ports">, Layer.Any>> | HostServices;
+type Queues<TModules extends readonly AppModule[]> = RegisteredQueues<Extract<Field<TModules[number], "jobs">, readonly JobRegistration[]>[number]>;
+type Missing<TRequired, TProvided, TQueues> = Exclude<Exclude<TRequired, TProvided>, TQueues>;
+type Unprovided<TDefined extends AnyModule, TProvided, TQueues> = {
+	readonly [TOperation in keyof TDefined["~requires"]]: [Missing<TDefined["~requires"][TOperation], TProvided, TQueues>] extends [never]
 		? never
-		: OperationServicesNotProvided<TDefined["declaration"]["name"], TOperation, Exclude<TDefined["~requires"][TOperation], TProvided>>;
+		: OperationServicesNotProvided<TDefined["declaration"]["name"], TOperation, Missing<TDefined["~requires"][TOperation], TProvided, TQueues>>;
 }[keyof TDefined["~requires"]];
 // Rebuilding each problem drops the Unprovided alias, so the compiler's message shows the problem itself.
 type Shown<TProblem> =
 	TProblem extends OperationServicesNotProvided<infer TName, infer TOperation, infer TMissing>
 		? OperationServicesNotProvided<TName, TOperation, TMissing>
 		: never;
-type ModuleProblems<TModule, TProvided> = TModule extends { readonly module: infer TDefined extends AnyModule }
-	? Shown<Unprovided<TDefined, TProvided>>
+type ModuleProblems<TModule, TProvided, TQueues> = TModule extends { readonly module: infer TDefined extends AnyModule }
+	? Shown<Unprovided<TDefined, TProvided, TQueues>>
 	: never;
 
 // Replacements stay out: they override ports, and a generic replacements Layer would defer the check until it refused every list.
 export type ProvidedModules<TModules extends readonly AppModule[]> = number extends TModules["length"]
 	? unknown
-	: [ModuleProblems<TModules[number], Provided<TModules>>] extends [never]
+	: [ModuleProblems<TModules[number], Provided<TModules>, Queues<TModules>>] extends [never]
 		? unknown
-		: ModuleProblems<TModules[number], Provided<TModules>>;
+		: ModuleProblems<TModules[number], Provided<TModules>, Queues<TModules>>;
