@@ -48,6 +48,20 @@ Restart waits while a command has no answer yet.
 
 When the new page needs a newer store build than this one, the notice says "A new version is in the store." and its button opens the store, or with the [`storeUpdates` part](../README.md#offer-the-stores-update) on Android downloads that build. On an iPhone, as long as the App Store does not have the app, it says "A new version is in TestFlight." and opens TestFlight.
 
+## Tell Apple
+
+Apple's guideline [2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) does not let an app download code that changes its features, while its developer agreement allows downloaded scripts that keep the app's purpose. So say openly what the part does, in English, in both places that a reviewer reads: **TestFlight > Test Information > Review Notes** and the version's **App Review Information > Notes**.
+
+> This app is our website as an installed app, with native features added. Its screens are web pages (HTML, CSS and JavaScript) that run in the system's web view.
+>
+> Like the website, these pages are updated often, with fixes and with new or improved features. The app downloads newer pages from our own server, checks their signature and shows "A new version is ready" with a Restart button. If the person does not restart, the new pages start the next time the app opens. The pages and our server change together, so older pages may stop working with it.
+>
+> These updates stay within the purpose described on the app's page in the store. Native code, permissions and that purpose change only with a build that you review.
+>
+> If this is not acceptable, please tell us which part, and we will change it.
+
+Send only what is true of your app. Something that changes its purpose, or needs new native code, waits for a store build.
+
 ## When to raise `minimumBuild`
 
 A page that calls a plugin the installed app does not have breaks on every phone that takes it. So when a change adds or changes a plugin, a permission or anything else native:
