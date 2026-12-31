@@ -1,5 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
+	agentReads,
 	breaksInRerun,
 	broken,
 	brokenHook,
@@ -7,6 +8,7 @@ import {
 	crash,
 	flaky,
 	inCi,
+	passing,
 	renamed,
 	skippedByRerun,
 	staleReports,
@@ -55,6 +57,16 @@ rerunStory.it(
 			["flaky tests", () => flakyTests(), [{ classname: "skipped.spec.ts", messages: ["fails once"], name: "recovers" }]],
 			["job summary", () => jobSummary(), ["- Flaky: cleanup.spec.ts — hook failure", "- Flaky: skipped.spec.ts — recovers"]],
 		]);
+	},
+);
+
+rerunStory.it(
+	"an agent that runs the tests reads about the files that failed alone",
+	[agentReads(), broken(), passing()],
+	function* ({ printed, runs }) {
+		yield* runs();
+
+		yield* outcomes([["files listed", () => printed(/(?<= )\w+\.spec\.ts(?= \()/gu), ["broken.spec.ts"]]]);
 	},
 );
 
