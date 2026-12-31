@@ -15,6 +15,7 @@ import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { notebookList } from "#test/notes/ui/notebookList.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
+import { ThemePicker } from "#test/notes/ui/ThemePicker.ts";
 
 const Message = UiSchema.TaggedEnum({ Left: {}, Pressed: {}, Stayed: {} });
 
@@ -42,7 +43,7 @@ function signOutWords(leaving: boolean, stayed: boolean) {
 	return stayed ? "You are still signed in. Try again." : "";
 }
 
-export function menu(api: NotesApi, client: AppClient, { own }: AppParts) {
+export function menu(api: NotesApi, client: AppClient, { own, theme }: AppParts) {
 	const Notebooks = notebooks(api);
 	const Connection = UiAtom.share(
 		Atom.map(Atom.make(clientActivity(client)), (result) => (result._tag === "Success" ? result.value.connectionStatus : "live")),
@@ -69,6 +70,7 @@ export function menu(api: NotesApi, client: AppClient, { own }: AppParts) {
 				h.a.attr("href", NotesRoute.Account.href()).children("Your account"),
 				can(h.reads.session, ReadEverything) && h.a.attr("href", NotesRoute.Everything.href()).children("Everybody's notes"),
 				own.has("notebooks in the menu") && Notebooks(h, {}),
+				theme !== undefined && ThemePicker(h, {}),
 				h.button
 					.attrs({ "aria-disabled": `${leaving}`, type: "button" })
 					.on("click", Message.Pressed())

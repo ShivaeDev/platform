@@ -122,7 +122,42 @@ Settings: leadsTo((session) => (session === null ? undefined : "/settings/mail")
 
 An address for which `leadsTo` gives `undefined` shows the page for `/*`.
 
+`shell` gets the page's route as its third argument, for a menu that marks where somebody is or a page that needs the whole window. A shell that puts its menu beside the page on a computer asks `atComputer` from `@shivaedev/client/ui/atComputer.ts` among its subscriptions. It answers with `true` in a window of at least 1024 px with a mouse, and again whenever that changes:
+
+```ts
+subscriptions: () => [atComputer((wide) => ShellMessage.Resized({ wide }))],
+```
+
 `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
+
+### A page that is there before JavaScript
+
+`marketing` is for a page that everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. `visitorsSee` gives one address two pages, one of your own and one for visitors:
+
+```ts
+import { marketing, signedIn, visitorsSee } from "@shivaedev/client/ui/pages.ts";
+
+// among the pages of sessionApp
+About: marketing((h) => AboutPage(h, {})),
+Home: visitorsSee(signedIn(NotesPage), marketing((h) => WelcomePage(h, {}))),
+```
+
+These pages stand outside the `shell`. Somebody who is signed in and comes back to `/` sees the visitors' page for the moment that theirs needs. An installed app opens on sign-in instead. Switch it on with one file, `src/client/prerender.ts`, that exports the pages of the app you made with `sessionApp`:
+
+```ts
+import { prerenderApp } from "@shivaedev/client/ui/prerenderApp.ts";
+import { app } from "#client/app.ts";
+
+export const prerender = prerenderApp(app);
+```
+
+The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The title and the description that a page sets in its `head` are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a marketing page with a parameter in its address, stops the build and is named.
+
+### Light and dark
+
+`Theme` holds what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`, and every open page of the browser turns. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark) shows the line in `index.html` that belongs to it.
+
+### Send a command
 
 A component sends a contract's command with `sends`:
 

@@ -2,6 +2,7 @@ import type { Effect, Layer } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { SessionRuntime } from "@shivaedev/client/authSession.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
+import type { ScreenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import type { ScreenWork } from "#test/notes/screenWork.ts";
@@ -19,6 +20,7 @@ export interface Drawing {
 }
 
 export interface Drawn {
+	readonly act: ScreenAct;
 	readonly announced: () => string | null | undefined;
 	readonly history: { readonly go: (steps: number) => void; readonly location: { readonly href: string; readonly pathname: string } };
 	readonly isCornerBehind: () => boolean;

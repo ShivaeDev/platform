@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
 import { type Exercise, NewExercise, newExercise } from "#test/apps/exercise.ts";
-import { forms, holdsSaves, offline, shows } from "#test/page/formStory.ts";
+import { forms, holdsSaves, nobodySignedIn, offline, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
 const Row = Schema.Struct({ body: Schema.String, id: Schema.Number, title: Schema.Trim.check(Schema.isNonEmpty()) });
@@ -217,5 +217,34 @@ forms.it(
 		const kept = yield* storedDrafts();
 		expect(kept).toContain("a@b.test");
 		expect(kept).not.toContain("hunter");
+	},
+);
+
+const SignIn = Schema.Struct({ email: Schema.String, password: Schema.Redacted(Schema.String) });
+
+forms.it(
+	"the address that a visitor typed to sign in stands in the form for a forgotten password, and nothing of it is kept on the device",
+	[
+		nobodySignedIn,
+		shows((server) => {
+			const Enters = form(server.saves(SignIn), (own, { save }) => [
+				own.email("Email"),
+				own.password("Password", { autocomplete: "current-password" }),
+				save("Sign in"),
+			]);
+			const Forgot = form(server.saves(Schema.Struct({ email: Schema.String })), (own, { save }) => [own.email("Your email"), save("Send link")]);
+			return (h, turn) => h.div(turn === 0 ? Enters(h, {}) : Forgot(h, {}));
+		}),
+	],
+	function* ({ got, presses, storedDrafts, text, turns, types, value }) {
+		yield* types("Email (optional)", "a@b.test");
+		yield* turns();
+		expect(value({ label: "Your email (optional)" })).toBe("a@b.test");
+		expect(text()).not.toContain(BEFORE);
+		expect(yield* storedDrafts()).toBeUndefined();
+
+		yield* presses("Send link");
+
+		expect(got()).toStrictEqual([{ email: "a@b.test" }]);
 	},
 );

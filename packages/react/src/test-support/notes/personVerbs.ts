@@ -158,7 +158,7 @@ export function personVerbs(world: World, person: Person) {
 		pageRejects: (message: string) =>
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
-		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
+		pickedTheme: () => sees((_, container) => container.querySelector<HTMLInputElement | HTMLSelectElement>("select, [type=radio]:checked")?.value),
 		picks: (label: string, words: string) =>
 			acts((driver) => (drawnBy === "react" ? driver.select({ label }, words) : driver.click({ label: words }))),
 		presses: (name: string) =>

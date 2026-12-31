@@ -38,12 +38,15 @@ export interface AccountRoutes {
 }
 
 const Password = Schema.Redacted(Schema.String);
+const TypedPassword = Schema.Redacted(Schema.String.check(Schema.isNonEmpty({ message: "Enter a password." })));
+const EmailAddress = Schema.String.check(Schema.isPattern(/\S@\S/u, { message: "Enter an email address." })).annotate({ format: "email" });
+const PersonName = Schema.String.check(Schema.isNonEmpty({ message: "Enter your name." }));
 const providerSignIn = { "callbackURL": Schema.String, "errorCallbackURL": Schema.String, provider: Schema.String };
 const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
 export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
 		"signUp",
-		{ ...nextPage, email: Schema.String, name: Schema.String, password: Password },
+		{ ...nextPage, email: EmailAddress, name: PersonName, password: TypedPassword },
 		authCall(({ password, ...input }, signal) => client.signUp.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal })),
 		{ email: "email", newPassword: "password" },
 	);
@@ -86,7 +89,7 @@ export function accountClient(client: AccountRoutes) {
 		),
 		requestPasswordReset: accountCommand(
 			"requestPasswordReset",
-			{ email: Schema.String },
+			{ email: EmailAddress },
 			authCall((input, signal) => client.requestPasswordReset(input, { signal })),
 			{
 				email: "email",
@@ -94,7 +97,7 @@ export function accountClient(client: AccountRoutes) {
 		),
 		resetPassword: accountCommand(
 			"resetPassword",
-			{ newPassword: Password, token: Schema.String },
+			{ newPassword: TypedPassword, token: Schema.String },
 			authCall(({ newPassword, token }, signal) => client.resetPassword({ newPassword: Redacted.value(newPassword), token }, { signal })),
 			{ newPassword: "newPassword" },
 		),
@@ -108,11 +111,11 @@ export function accountClient(client: AccountRoutes) {
 		),
 		signIn: accountCommand(
 			"signIn",
-			{ email: Schema.String, password: Password },
+			{ email: EmailAddress, password: TypedPassword },
 			authCall(({ password, ...input }, signal) =>
 				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
 			),
-			{ email: "email" },
+			{ email: "email", password: "password" },
 		),
 		signInOffers: Atom.make(Effect.flatMap(readOffers({}), Schema.decodeUnknownEffect(SignInOffers))),
 		signInWith: accountCommand(

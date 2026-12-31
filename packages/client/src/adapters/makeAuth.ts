@@ -34,12 +34,12 @@ export interface AuthOptions {
 	readonly plugins?: readonly RequestPlugin[] | undefined;
 }
 
-export function makeAuth({ credential, fetch, plugins = [] }: AuthOptions = {}) {
+export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch(input, init), plugins = [] }: AuthOptions = {}) {
 	const requestPlugins = credential === undefined ? plugins : [...plugins, sessionCredentialPlugin(credential)];
 	const client = createAuthClient({
 		"baseURL": hostOrigin(),
 		fetchOptions: {
-			...(fetch === undefined ? {} : { customFetchImpl: fetch }),
+			customFetchImpl: fetch,
 			plugins: requestPlugins.flatMap(({ fetchPlugins }) => fetchPlugins),
 		},
 	});

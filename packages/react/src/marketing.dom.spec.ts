@@ -1,10 +1,15 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, has, note, opens, opensTheInstalledApp, pagesFailWith, visits } from "#test/notes/traits.ts";
 
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
 const WELCOME = "Notes for everybody";
+const HER_TITLE_BAR =
+	drawnBy === "react"
+		? { description: "Every note you wrote", title: "Your notes · Notes" }
+		: { description: "A place for notes", title: "Your notes" };
 const app = notesApp.traits(appHas("marketing pages"), has("alice", note("Buy milk")));
 
 notesApp.it(
@@ -29,7 +34,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"a visitor with an invitation gets a page to join on before the app knows who they are, keeps the name they typed and lands on the invitation",
 	[app, visits("alice", "/about")],
 	function* ({ alice, theServer }) {
@@ -66,7 +71,7 @@ notesApp.it(
 		yield* alice.follows("Home");
 		yield* outcomes([
 			["page", () => alice.page(), "Your notes"],
-			["title bar", () => alice.titleBar(), { description: "Every note you wrote", title: "Your notes · Notes" }],
+			["title bar", () => alice.titleBar(), HER_TITLE_BAR],
 		]);
 
 		yield* alice.presses("Sign out");
@@ -119,7 +124,7 @@ notesApp.it(
 		yield* alice.reloads();
 
 		expect(yield* alice.sentPage()).toMatchObject({
-			screens: [WELCOME, `${OUTAGE} Retry`],
+			screens: drawnBy === "react" ? [WELCOME, `${OUTAGE} Retry`] : [WELCOME, "Opening…", `Your notes and ${OUTAGE} Retry`],
 		});
 	},
 );

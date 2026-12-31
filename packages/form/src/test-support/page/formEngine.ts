@@ -13,6 +13,7 @@ export interface FormEngine {
 	readonly persistence: DraftPersistence;
 	readonly server: FormServer;
 	session: ReturnType<typeof draftSession>;
+	visitor: boolean;
 }
 
 export function openPage({ page }: FormEngine) {
@@ -28,7 +29,7 @@ export const opensPage = Effect.fnUntraced(function* (engine: FormEngine) {
 		return yield* Effect.die(new Error("Say what stands on the page with `shows`"));
 	}
 	const scope = yield* Effect.acquireRelease(Scope.make(), (made) => Scope.close(made, Exit.void));
-	engine.page = { ...(yield* Scope.provide(openFormPage(engine.content, engine.session), scope)), scope };
+	engine.page = { ...(yield* Scope.provide(openFormPage(engine.content, engine.visitor ? undefined : engine.session), scope)), scope };
 });
 
 // Loads the page again, for the same person or for another one.

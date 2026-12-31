@@ -3,8 +3,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
 import { browserDraftStorage } from "@shivaedev/client/adapters/browserDraftStorage.ts";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
+import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
@@ -80,14 +80,14 @@ const openTab = Effect.fnUntraced(function* (
 		socket: { ...socket, runtime: factory },
 		work,
 	};
-	const { announced, history, isCornerBehind, noticesIn, sent, view } = yield* drawnBy === "effect-ui"
+	const { act, announced, history, isCornerBehind, noticesIn, sent, view } = yield* drawnBy === "effect-ui"
 		? drawnByEffectUi(drawing)
 		: drawnByReact(drawing);
 	dropsFocus(view.container);
 	submitsForms(view.container, () => {
 		connection.reloads = true;
 	});
-	const page = { act: reactAct, root: view.container, tell };
+	const page = { act, root: view.container, tell };
 	const screen = {
 		...page,
 		activity: stored.whileBusy(work.activity),
@@ -133,6 +133,7 @@ const openTab = Effect.fnUntraced(function* (
 		);
 	});
 	return {
+		act,
 		announced,
 		becomes,
 		closes: Effect.andThen(Effect.sync(hidesPage), Effect.andThen(drafts.closes, view.unmount)),
@@ -183,7 +184,12 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 		comesOnline: Effect.suspend(() => {
 			device.line.online();
 			return Effect.andThen(
-				Effect.promise(() => reactAct(async () => globalThis.dispatchEvent(new Event("online")))),
+				screenAct(
+					tab().act,
+					Effect.sync(() => {
+						globalThis.dispatchEvent(new Event("online"));
+					}),
+				),
 				connectionBecomes("live"),
 			);
 		}),

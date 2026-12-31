@@ -29,6 +29,7 @@ const kit = storyKit({
 			persistence,
 			server: yield* formServer,
 			session: draftSession("ada", persistence),
+			visitor: false,
 		};
 		return engine;
 	},
@@ -50,6 +51,9 @@ export function shows(content: (server: FormServer) => Content) {
 	});
 }
 
+export const nobodySignedIn = kit.trait("server", "nobody is signed in", (engine) => {
+	engine.visitor = true;
+});
 export const holdsSaves = kit.trait("server", "the server takes its time over every save", ({ server }) => server.holds());
 export const offline = kit.trait("server", "the server cannot be reached", ({ server }) => server.fails(server.offline));
 export const crashes = kit.trait("server", "every save crashes", ({ server }) => server.fails(Effect.die(new Error("bug"))));

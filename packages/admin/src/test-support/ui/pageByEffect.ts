@@ -4,8 +4,8 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
+import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { Browser } from "#test/Browser.ts";
 import { readySite } from "#test/ui/readySite.ts";
@@ -36,9 +36,10 @@ export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path:
 		(registry) => tracked.app.connect(undefined, registry),
 	);
 	const tracked = yield* connectionActivity({ connect: (_: undefined) => client });
-	const { container, history } = yield* mountedApp(app, path);
+	const work = yield* componentWork;
+	const { container, history } = yield* Effect.provide(mountedApp(app, path), work.services);
 	const driver = screenDriver({
-		act: reactAct,
+		act: work.act,
 		activity: tracked.activity,
 		// The sign-out is an HTTP request, which the RPC activity does not see.
 		pending: () => pages.registry?.get(signOut).waiting === true || isDialogMoving(container),

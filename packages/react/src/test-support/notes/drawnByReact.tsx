@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { StrictMode } from "react";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
+import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ClientApp, clientApp } from "#client/app.ts";
 import { confirmEmailPage } from "#client/confirmEmailPage.ts";
 import { App } from "#test/notes/App.tsx";
@@ -45,6 +46,7 @@ export const drawnByReact = Effect.fnUntraced(function* ({ auth, device, early, 
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
 	return {
+		act: reactAct,
 		announced: () => document.querySelector("[data-opened-page]")?.textContent,
 		history,
 		isCornerBehind: () => false,

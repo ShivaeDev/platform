@@ -18,7 +18,7 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 	}
 	switch (code) {
 		case "INVALID_EMAIL_OR_PASSWORD":
-			return rejected(undefined, "The email address or the password is incorrect.");
+			return rejected(password, "The email address or the password is incorrect.");
 		case "INVALID_PASSWORD":
 			return rejected(password, "The password is incorrect.");
 		case "PASSWORD_TOO_SHORT":

@@ -12,7 +12,7 @@ const SPENT = "PreconditionFailed INVALID_TOKEN: This link has expired or was al
 const TOO_LONG = "BadRequest PASSWORD_TOO_LONG at newPassword: Choose a shorter password.";
 const TOO_SHORT = "BadRequest PASSWORD_TOO_SHORT at newPassword: Choose a longer password.";
 const TOO_MANY = "TooManyRequests RATE_LIMITED: Too many attempts. Wait a moment and try again.";
-const WRONG_SIGN_IN = "BadRequest INVALID_EMAIL_OR_PASSWORD: The email address or the password is incorrect.";
+const WRONG_SIGN_IN = "BadRequest INVALID_EMAIL_OR_PASSWORD at password: The email address or the password is incorrect.";
 const WRONG = "BadRequest INVALID_PASSWORD at currentPassword: The password is incorrect.";
 
 app.it(

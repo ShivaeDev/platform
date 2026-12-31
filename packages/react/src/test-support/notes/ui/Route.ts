@@ -4,8 +4,10 @@ import { Route } from "effect/ui";
 const Returning = { returnTo: Schema.optional(Schema.String) };
 
 export const NotesRoute = Route.union({
+	About: Route.make("/about"),
 	Account: Route.make("/account"),
 	Everything: Route.make("/everything"),
+	Figures: Route.make("/about/figures"),
 	Find: Route.make("/find", { search: { text: Schema.optional(Schema.String) } }),
 	Help: Route.make("/help"),
 	List: Route.make("/", { search: { from: Schema.optional(Schema.String) } }),
