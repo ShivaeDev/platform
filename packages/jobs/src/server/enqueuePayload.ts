@@ -34,5 +34,6 @@ export const enqueuePayload = Effect.fnUntraced(function* <
 	}
 	const data = yield* capturePayload(encoded);
 	const sendOptions = yield* identityOptions(queue, payload, options);
-	return yield* enqueue(queue.name, data, sendOptions);
+	const { policy } = queue.queueOptions;
+	return yield* enqueue(queue.name, data, { ...sendOptions, refusesWhileWaiting: policy === "stately" || policy === "exclusive" });
 });

@@ -118,7 +118,7 @@ const RefreshAccount = defineQueue({
 | `"exclusive"` | one, waiting or running.                                                                             |
 | `"singleton"` | one running and any number waiting. Use it when every job counts but two must not overlap.           |
 
-With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state.
+With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state. When you enqueue in a transaction, the waiting job starts only after your commit, so it reads what you wrote.
 
 None of them promises an order. With `stately` and `singleton`, a job that waits for its retry lets the next one pass.
 
