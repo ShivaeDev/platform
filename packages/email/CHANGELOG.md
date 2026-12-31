@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 - 2026-12-31
+
+### Breaking
+
+- `defineEmailQueue` takes the queue's `name` as before and returns the queue itself as `queue`, in place of the `Jobs` service. Its `registration` stays all the wiring.
+
 ## 0.19.14 - 2026-12-31
 
 ### Changed

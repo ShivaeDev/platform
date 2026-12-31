@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0 - 2026-12-31
+
+### Added
+
+- `vite build` leaves a map to the source files beside each script of the app, without the source text. Libraries and builds for installed apps get none.
+
 ## 0.32.23 - 2026-12-31
 
 ### Changed

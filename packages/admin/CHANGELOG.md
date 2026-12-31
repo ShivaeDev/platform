@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.55.0 - 2026-12-31
+
+### Fixed
+
+- Name the queues that no worker takes jobs from on the Overview, which said "All jobs are fine." when the worker was dead.
+
+### Breaking
+
+- The Jobs page shows the jobs of every registration, so nothing lists queues for it.
+
 ## 0.54.8 - 2026-12-31
 
 ### Changed

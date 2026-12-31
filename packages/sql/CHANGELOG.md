@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.1 - 2026-12-31
+
+### Fixed
+
+- Name the line of the app that called `readSql` when its query fails.
+
 ## 0.78.0 - 2026-12-31
 
 ### Breaking

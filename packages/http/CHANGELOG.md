@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0 - 2026-12-31
+
+### Added
+
+- Log one error when an outside API has been down for more than 15 minutes, so it stands on the Errors page and in its mail. Before, every call only logged a warning.
+
 ## 0.26.3 - 2026-12-31
 
 ### Changed

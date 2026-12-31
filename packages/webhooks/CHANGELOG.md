@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-12-31
+
+### Breaking
+
+- `webhookJob` and the route's `jobs` option are gone. An event returns what the queue's `enqueue` gives: `[IndexIssue.enqueue({ number })]`.
+
 ## 0.18.8 - 2026-12-31
 
 ### Changed

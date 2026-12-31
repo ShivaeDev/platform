@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.68.0 - 2026-12-31
+
+### Added
+
+- Say with `stalled` in `inspection.health` that a job of a queue has been ready for 15 minutes and no worker takes any.
+
+### Fixed
+
+- Say that a job hit its deadline, which read "This operation was aborted" before.
+- Log a lost database connection as a warning, so a restart of PostgreSQL no longer mails "Error without a description".
+
+### Breaking
+
+- A queue stores its own jobs, and an app that enqueues into a queue nobody works no longer compiles. Delete every `makePgBoss` service. `jobs.enqueue(SendWelcome, payload)` becomes `SendWelcome.enqueue(payload)`, `jobs.retry(SendWelcome, id)` becomes `SendWelcome.retry(id)` and `jobs.runScheduleNow(RemoveDrafts)` becomes `RemoveDrafts.runNow`. A service that lists `requires: [Jobs]` lists the queue instead: `requires: [SendWelcome]`. Where a story starts the jobs by itself, `Jobs.layer({ jobs })` becomes `workerLayer(jobs).pipe(Layer.provideMerge(queueLayer(jobs)))`. A helper that takes any queue types it as `JobQueue` instead of `QueueDefinition`.
+
 ## 0.67.2 - 2026-12-31
 
 ### Changed

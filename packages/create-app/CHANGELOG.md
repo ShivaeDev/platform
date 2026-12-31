@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.67.0 - 2026-12-31
+
+### Added
+
+- A new app has PostgreSQL log each query that takes over a second or waits that long for a lock, without its values. An existing app adds `log_lock_waits`, `log_min_duration_statement` and `log_parameter_max_length` to its `postgresSettings`.
+
 ## 0.66.2 - 2026-12-31
 
 ### Changed
