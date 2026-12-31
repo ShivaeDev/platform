@@ -30,8 +30,4 @@ export const nonEffectFiles: readonly SeedFile[] = [
 		content: 'import { work, Store } from "./simulation/code.ts"; export async function importer(store: Store) { return work(store); }',
 		path: "packages/game/src/importer.ts",
 	},
-	...["simulation", "ordinary"].map((folder) => ({
-		content: 'import { Effect } from "effect"; import { test } from "vitest"; test("runs", () => Effect.gen(function* () { yield* Effect.void; }));',
-		path: `packages/game/src/${folder}/sample.spec.ts`,
-	})),
 ];
