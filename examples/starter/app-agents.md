@@ -23,7 +23,7 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `pnp
 - **An operation is one file** under `<module>/server/`: a `query` or `command` whose `*run` yields what it needs and returns what the browser may see. Its result and its failures are derived from `run`, so write them nowhere else.
 - **Client code imports the contract from `src/generated`,** never the module file. `pnpm dev` and `pnpm generate` write that folder; it is not edited and not committed.
 - **A file is named after its main export, without the words its folders already say:** `NotesRepository` is in `notes/server/Repository.ts`. To find a file, search for its export, or for the folder and the rest of the name.
-- **Rows that belong to somebody are asked for by that person.** Take them from `SessionUser`, never from the payload, and put them into the `where` of every list, `findOne`, update and delete, and into your own SQL. Without it the code compiles and shows everybody's rows.
+- **Rows that belong to somebody are asked for by that person.** Take them from `SessionUser`, never from the payload, and put them into the `where` of every list, `findOne`, update and delete, and into your own SQL. Without it the code compiles and shows everybody's rows. `node_modules/@shivaedev/platform/docs/security.md` lists what else nobody checks for you.
 - **A repository announces what it wrote.** Only a write that no repository sees needs `invalidates`, or `invalidateOnCommit` inside `run`.
 - **Map a constraint violation only where the operation knows what it means.** Everything else becomes an `InternalServerError` by itself.
 - **A module reads its own tables.** For another module's data, use the operations it offers.
