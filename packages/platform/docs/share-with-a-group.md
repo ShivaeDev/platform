@@ -1,0 +1,195 @@
+# Share with a group
+
+Ada adds milk, and Ben, who stands in the shop, sees it and ticks it off. The list belongs to neither of them. It belongs to their flat, and so it is with a club, a family or a team: whoever is a member sees and changes everything of the group, and nobody else sees anything.
+
+This guide builds the flat. Read [add a feature](./add-a-feature.md) first, because the pieces are the same.
+
+Decide one thing before you start, because the tables follow from it: can somebody be in several groups at once? Here everybody lives in one flat. [The last section](#when-somebody-is-in-several-groups) says what changes otherwise.
+
+## 1. The group and its members
+
+`src/modules/flat/model.ts`:
+
+```ts
+import { Schema } from "effect";
+import { collection } from "@shivaedev/changes/keys.ts";
+
+export const FlatName = Schema.Struct({ name: Schema.Trim.check(Schema.isNonEmpty({ message: "Give your flat a name" }), Schema.isMaxLength(60)) });
+export const InviteCode = Schema.Struct({ code: Schema.String });
+export const Flatmate = Schema.Struct({ userId: Schema.String });
+
+export const flats = collection("flats", Schema.Number);
+export const flatMembers = collection("flat_members", Schema.String, { flatId: Schema.Number });
+```
+
+The migration makes the person the key of a membership, so that nobody lives in two flats:
+
+```ts
+yield* sql`create table flats (
+	id serial primary key,
+	name text not null,
+	invite_code text not null unique
+)`;
+yield* sql`create table flat_members (
+	user_id text primary key references ${sql(userReference.table)} (${sql(userReference.column)}) on delete cascade,
+	flat_id integer not null references flats (id) on delete cascade,
+	joined_at timestamptz not null
+)`;
+yield* sql`create index flat_members_flat_idx on flat_members (flat_id)`;
+```
+
+`bucket` marks the column whose rows people look at together:
+
+```ts
+class StoredMember extends Model.Class<StoredMember>("StoredFlatMember")({
+	flatId: bucket(Schema.Int),
+	joinedAt: Schema.DateTimeUtcFromDate,
+	userId: owner(Schema.String),
+}) {}
+
+export const MembersRepository = defineRepository({
+	id: "app/FlatMembersRepository",
+	initialize: makeRepository(StoredMember, { collection: flatMembers, conflictColumns: ["userId"], idColumn: "userId" }),
+});
+```
+
+## 2. One place that knows the group of whoever asks
+
+Everything else asks this file, `src/modules/flat/server/own.ts`. The browser never says which flat it means, so nobody can name somebody else's.
+
+```ts
+export const findOwnFlat = Effect.fn("Flat.findOwnFlat")(function* () {
+	const members = yield* MembersRepository;
+	const { id } = yield* SessionUser;
+	const member = yield* members.findById(id).pipe(Effect.catchNoSuchElement);
+	return Option.map(member, ({ flatId }) => flatId);
+});
+
+export const ownFlat = Effect.fn("Flat.ownFlat")(function* () {
+	return yield* Option.match(yield* findOwnFlat(), {
+		onNone: () => Effect.fail(new NotFound({ message: "You are not in a flat yet" })),
+		onSome: Effect.succeed,
+	});
+});
+```
+
+A query uses `findOwnFlat` and answers with nothing for somebody who is new. A command uses `ownFlat` and fails.
+
+## 3. What the group shares
+
+A thing to buy has the flat as its owner. Who added it is only something to show. With the flat in `idColumn`, a row is found, changed and deleted by its id together with the flat, and leaving the flat out does not compile:
+
+```ts
+class StoredItem extends Model.Class<StoredItem>("StoredShoppingItem")({
+	addedBy: Schema.NullOr(Schema.String),
+	flatId: bucket(Schema.Int),
+	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
+	name: ItemName.fields.name,
+}) {}
+
+export const ShoppingRepository = defineRepository({
+	id: "app/ShoppingRepository",
+	initialize: makeRepository(StoredItem, { collection: items, idColumn: ["id", "flatId"] }),
+});
+```
+
+`addedBy` may be empty, because the milk stays on the list when the person who wrote it deletes their account: `on delete set null` in the migration.
+
+A list has to name the flat itself. [Nothing stops you](./security.md#yours) if you forget it:
+
+```ts
+const things = yield* shopping.findMany({ orderBy: { direction: "asc", field: "id" }, where: { flatId } });
+```
+
+To show who added something, ask `UserDirectory` for [the names](../../identity/README.md#point-your-tables-at-a-person).
+
+## 4. Start, invite, join
+
+Whoever starts the flat is its first member, in the same transaction:
+
+```ts
+export const Start = command("start", {
+	payload: FlatName,
+	*run({ name }) {
+		const flats = yield* FlatRepository;
+		const members = yield* MembersRepository;
+		const { id: userId } = yield* SessionUser;
+		yield* Effect.gen(function* () {
+			const { id: flatId } = yield* flats.insert({ inviteCode: yield* inviteCode, name });
+			yield* members.insert({ flatId, joinedAt: yield* DateTime.now, userId });
+		}).pipe(transact());
+	},
+});
+```
+
+`inviteCode` is [a code that nobody can guess](../../server/README.md#make-a-code-that-nobody-can-guess). Joining looks the flat up by that code and never by its id:
+
+```ts
+export const Join = command("join", {
+	payload: InviteCode,
+	*run({ code }) {
+		const members = yield* MembersRepository;
+		const { id: userId } = yield* SessionUser;
+		const { id: flatId } = yield* invitedFlat(code);
+		yield* members.upsert({ flatId, joinedAt: yield* DateTime.now, userId }, { updateColumns: ["flatId", "joinedAt"] });
+	},
+});
+```
+
+The link leads to a page of its own. `who: "invited"` sends a visitor to sign up and brings them back:
+
+```ts
+export const JoinPage = page("/join/:code", {
+	missing: { message: "Ask your flatmates for the new link.", title: "This invitation no longer works" },
+	queries: ({ params }) => ({ invitation: api.flat.invitation.query({ code: params.code }) }),
+	title: "You are invited",
+	view: (h, { goTo, invitation: { name }, params }) =>
+		pageBody(h, `Join ${name}`).children(
+			Button(h, "Join", { onDone: goTo(AppRoute.ShoppingPage.href(), { instead: true }), runs: send(api.flat.join, { code: params.code }) }),
+		),
+	who: "invited",
+});
+```
+
+The `invitation` query shows a stranger with the link what they join, so let it answer with little more than the name. If joining makes somebody leave another flat, say so before they press, with `asks`.
+
+## 5. Leave and remove
+
+Removing somebody also changes the code, or the old link would let them back in:
+
+```ts
+export const Remove = command("remove", {
+	payload: Flatmate,
+	*run({ userId }) {
+		const flats = yield* FlatRepository;
+		const members = yield* MembersRepository;
+		const flatId = yield* ownFlat();
+		yield* Effect.gen(function* () {
+			yield* members.delete({ flatId, userId });
+			yield* flats.update({ id: flatId, inviteCode: yield* inviteCode }, { columns: ["inviteCode"] });
+		}).pipe(transact());
+	},
+});
+```
+
+Here everybody may remove everybody, which suits a flat. A club wants somebody who decides: add a `role` to the member, and check it in this command.
+
+## 6. The screens that people forget
+
+- **Somebody without a group** comes to the first page and has nothing to see. Show the form that starts one, and say that an invitation gets them into one that exists.
+- **Somebody alone in the group** cannot share anything yet. Put the invitation where they look anyway, not only on a page about the flat.
+- **A phone** sends a link best through its own share sheet: [`canShare` and `share`](../../native/README.md#share-a-link) open it, and `copyText` from `@shivaedev/client/adapters/copyText.ts` is for everything else.
+
+## 7. Prove it
+
+Three stories cover what matters. Ada looks at the screen, and the others act through clients of their own:
+
+1. Ben starts a flat and adds milk. Ada opens his invitation, joins and sees the milk.
+2. Cleo lives elsewhere. She does not see the milk, and ticking it by its id is refused as not found.
+3. Ada removes Ben. His list is empty, and the old link does not let him back in.
+
+## When somebody is in several groups
+
+- The key of a membership is `(flat_id, user_id)`, and `conflictColumns` names both.
+- The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
+- An id from the browser proves nothing. In place of `ownFlat()`, a `memberOf(flatId)` looks for the membership of whoever asks and fails with `NotFound`. Each query and each command calls it first.
