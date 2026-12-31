@@ -1,4 +1,4 @@
-import { type Effect, Stream } from "effect";
+import { Duration, type Effect, Stream } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Command, Mount, Subscription, UiAtom } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,7 +7,6 @@ import { live } from "@shivaedev/client/ui/live.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { tookToken } from "#client/bucket.ts";
 import { codeOf } from "#client/codeOf.ts";
 import { dock } from "#client/dock.ts";
 import { PIECE_MS } from "#client/drawing.ts";
@@ -20,13 +19,17 @@ import { ReadClock } from "#client/ReadClock.ts";
 import { replay } from "#client/replay.ts";
 import { goneUnder, hasUnsent, rubsToSave, sending } from "#client/sending.ts";
 import { sheet } from "#client/sheet.ts";
-import { arrived, opened, START, State, wiped } from "#client/state.ts";
+import { arrived, opened, START, State, spent, wiped } from "#client/state.ts";
 import { tools } from "#client/tools.ts";
-import { heard, ownLines, wallNow } from "#client/wallNow.ts";
+import { isOwn, ownLines, wallNow } from "#client/wallNow.ts";
+import { wallOf } from "#client/wallOf.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
+import { BUCKET_SLICES, BUCKET_SLICES_PER_SECOND } from "#modules/chalk/bucket.ts";
 import type { PARTS } from "#modules/chalk/shapes.ts";
+
+const REFILLS = Duration.seconds(BUCKET_SLICES / BUCKET_SLICES_PER_SECOND);
 
 interface Api {
 	readonly board: ContractClient<typeof Board>;
@@ -45,31 +48,29 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 		model: State,
 		name: "Page",
 		reads: {
-			growing: { onChange: () => Message.Arrived(), provider: live(board.growing), select: () => undefined },
 			here: { provider: live(board.here), select: () => undefined },
-			rubs: { onChange: () => Message.Arrived(), provider: live(board.rubs), select: () => undefined },
 			session: UiAtom.share(session.atom, { name: "Session" }),
-			shown: { onChange: () => Message.Arrived(), provider: live(board.shown), select: () => undefined },
+			wall: { onChange: () => Message.Arrived(), provider: wallOf(board) },
 		},
 	}).make({
 		init: () => START,
 		subscriptions: ({ model }) => [
-			model.bucket.isEmpty && Subscription.make("drop", Stream.tick("1 second").pipe(Stream.drop(1), Stream.as(Message.Dropped()))),
+			model.bucket.isEmpty && Subscription.make("drop", Stream.tick(REFILLS).pipe(Stream.drop(1), Stream.as(Message.Dropped()))),
 			// A tick that stops between two rubs would start again with each of them, and send every one by itself.
 			((model.passes.length > 0 && model.tool === "wiper") || hasUnsent(model.passes, model.rubs))
 				&& Subscription.make("wipes", Stream.tick(PIECE_MS).pipe(Stream.as(Message.SentRubs()))),
 		],
 		update: {
 			Arrived: ($) => {
-				const next = arrived($.model, heard($.reads));
+				const next = arrived($.model, $.reads.wall);
 				return next.newest === null || next.openedAt > 0 ? next : $.set(next).run(ReadClock.make().pipe(Command.map((at) => Message.Opened({ at }))));
 			},
 			Coloured: ($, { colour }) => $.evolve({ colour }),
 			Dropped: ($) => $.evolve({ bucket: (bucket) => ({ ...bucket, isEmpty: false }) }),
 			Joined: ($) => $.evolve({ joining: false }),
 			LeftReplay: ($) => $.evolve({ replaying: false }),
-			Made: ($, { id }) => $.evolve({ made: (made) => [...made, id] }),
-			Opened: ($, { at }) => $.set(opened($.model, heard($.reads), at)),
+			Made: ($, { marks }) => $.evolve({ made: (made) => [...made, ...marks] }),
+			Opened: ($, { at }) => $.set(opened($.model, $.reads.wall, at)),
 			PressedJoin: ($) => $.evolve({ joining: true }).run(join(undefined)),
 			PressedPart: ($, { part }) => $.evolve({ flipped: $.model.flipped === part ? null : part }),
 			PressedReplay: ($) => $.evolve({ flipped: null, replaying: true }),
@@ -80,14 +81,14 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					return $.model;
 				}
 				const next = sending(passes, rubs);
-				return $.evolve({ passes: next }).run(wipe({ gone: goneUnder(wallNow(heard($.reads)), passes, rubs), rubs: rubsToSave(passes, next) }));
+				return $.evolve({ passes: next }).run(wipe({ gone: goneUnder(wallNow($.reads.wall), passes, rubs), rubs: rubsToSave(passes, next) }));
 			},
-			Swiped: ($, { swipe }) => $.set(wiped($.model, heard($.reads), swipe)),
+			Swiped: ($, { swipe }) => $.set(wiped($.model, $.reads.wall, $.model.bucket.isEmpty ? undefined : swipe)),
 			Took: ($, { tool }) => $.evolve({ tool }),
-			TookToken: ($, { left }) => $.evolve({ bucket: (bucket) => tookToken(bucket, left) }),
+			TookToken: ($, { left }) => $.set(spent($.model, $.reads.wall, left)),
 		},
 		view: (h, { ahead, bucket, colour, flipped, joining, made, newest, openedAt, passes, replaying, rubs, tookMs, tool: chosen }) => {
-			const now = heard(h.reads);
+			const now = h.reads.wall;
 			const notes = wallNow(now);
 			const here = AsyncResult.getOrElse(h.reads.here, () => undefined);
 			const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
@@ -108,16 +109,17 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					&& Easel(h, {
 						key: "easel",
 						onEmit: { Made: Message.Made, TookToken: Message.TookToken },
-						props: { ahead, arrived: saved, colour, isOpen: tool === "chalk", part, passes, waits: bucket.isEmpty },
+						props: { ahead, arrived: saved, colour, isDry: bucket.isEmpty, part, passes, tool },
 					})
 				);
 			}
 			const pages = sheet(h, {
+				awake: notes.filter(isNew),
 				code: (part) => Code(h, { props: { part } }),
 				flipped,
 				flips: (part) => Message.PressedPart({ part }),
-				isFresh: (note) => isNew(note) && !made.includes(note.id),
-				newRubs: now.rubs?.rubs.filter((rub) => rub.rubbedAt.epochMilliseconds > openedAt && isTheirs(openedAt)(rub)) ?? [],
+				isFresh: (note) => isNew(note) && !isOwn(made)(note),
+				newRubs: now.rubs.filter((rub) => rub.rubbedAt.epochMilliseconds > openedAt && isTheirs(openedAt)(rub)),
 				notes: others,
 				openedAt,
 				over: easelOver,

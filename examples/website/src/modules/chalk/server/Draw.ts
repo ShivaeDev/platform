@@ -9,7 +9,7 @@ import { Sweep } from "#modules/chalk/server/jobs.ts";
 import { putUp } from "#modules/chalk/server/putUp.ts";
 import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
 import { takesToken } from "#modules/chalk/server/takesToken.ts";
-import { Drawn, MOST_PIECES } from "#modules/chalk/shapes.ts";
+import { type Drawn, DrawnLines, MOST_PIECES } from "#modules/chalk/shapes.ts";
 
 const begin = Effect.fn("Chalk.begin")(function* ({ beganAt, done, id: _id, piece, ...spot }: typeof Drawn.Type, now: DateTime.Utc) {
 	const strokes = [piece];
@@ -20,10 +20,10 @@ const begin = Effect.fn("Chalk.begin")(function* ({ beganAt, done, id: _id, piec
 		strokes: done ? strokes : null,
 		text: null,
 	});
-	yield* (yield* LineRows).insert({ noteId: id, strokes, updatedAt: now });
+	yield* (yield* LineRows).insert({ done, noteId: id, strokes, updatedAt: now });
 	yield* Sweep.enqueue({ id }, { startAfter: JANITOR_COMES_AFTER_SECONDS });
 	return { id };
-}, transact());
+});
 
 const goOn = Effect.fn("Chalk.goOn")(function* (id: number, { done, piece }: Pick<typeof Drawn.Type, "done" | "piece">, now: DateTime.Utc) {
 	const { id: userId } = yield* SessionUser;
@@ -34,20 +34,24 @@ const goOn = Effect.fn("Chalk.goOn")(function* (id: number, { done, piece }: Pic
 		return yield* new NotFound({ message: "This line is gone. Start a new one." });
 	}
 	const strokes = piece.length === 0 ? line.value.strokes : [...line.value.strokes, piece].slice(0, MOST_PIECES);
-	yield* lines.update({ noteId: id, strokes, updatedAt: now });
+	yield* lines.update({ done, noteId: id, strokes, updatedAt: now });
 	if (done) {
 		yield* notes.update({ id, liveAt: now, stage: "live", strokes }, { columns: ["liveAt", "stage", "strokes"] });
 	}
 	return { id };
+});
+
+const saveLines = Effect.fn("Chalk.saveLines")(function* (lines: readonly (typeof Drawn.Type)[], now: DateTime.Utc) {
+	return yield* Effect.forEach(lines, (line) => (line.id === null ? begin(line, now) : goOn(line.id, line, now)));
 }, transact());
 
 // A line goes up while it is drawn: the first piece makes the note, each further one is added at its end, and lifting the chalk finishes it.
 export const Draw = command("draw", {
-	payload: Drawn,
-	*run(drawn) {
+	payload: DrawnLines,
+	*run({ lines }) {
 		const now = yield* DateTime.now;
 		const { left } = yield* takesToken;
-		const { id } = yield* drawn.id === null ? begin(drawn, now) : goOn(drawn.id, drawn, now);
-		return { id, left };
+		const saved = yield* saveLines(lines, now);
+		return { ids: saved.map(({ id }) => id), left };
 	},
 });

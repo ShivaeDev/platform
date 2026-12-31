@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Model } from "effect/schema";
+import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { jsonb } from "@shivaedev/sql/jsonb.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
@@ -13,6 +14,9 @@ export class Creature extends Model.Class<Creature>("Creature")({
 	userId: owner(Schema.String),
 }) {}
 
+// Notes and rubs are read in blocks of their ids, which PostgreSQL counts.
+const Block = Model.Field({ json: Schema.Int, select: bucket(Schema.Int) });
+
 function json<T extends Schema.Codec<unknown, unknown>>(schema: T) {
 	return Model.Field({ insert: jsonb(schema), json: schema, select: jsonb(schema), update: jsonb(schema) });
 }
@@ -21,6 +25,7 @@ const Moment = Schema.NullOr(Schema.DateTimeUtcFromDate);
 
 export class Note extends Model.Class<Note>("Note")({
 	...Spot.fields,
+	block: Block,
 	checkedAt: Moment,
 	createdAt: Schema.DateTimeUtcFromDate,
 	creatureId: Schema.Int,
@@ -35,6 +40,7 @@ export class Note extends Model.Class<Note>("Note")({
 
 // A line while it is drawn. It has a table of its own, so that each new piece of it is news only for who watches lines grow.
 export class Line extends Model.Class<Line>("Line")({
+	done: Schema.Boolean,
 	noteId: Schema.Int,
 	strokes: json(Strokes),
 	updatedAt: Schema.DateTimeUtcFromDate,
@@ -43,6 +49,7 @@ export class Line extends Model.Class<Line>("Line")({
 export class RubRow extends Model.Class<RubRow>("RubRow")({
 	...Rub.fields,
 	beganAt: Schema.DateTimeUtcFromDate,
+	block: Block,
 	creatureId: Schema.Int,
 	id: Id,
 	points: json(Rub.fields.points),
@@ -50,6 +57,6 @@ export class RubRow extends Model.Class<RubRow>("RubRow")({
 }) {}
 
 export const creatures = collection("creatures", Schema.Int);
-export const notes = collection("notes", Schema.Int);
+export const notes = collection("notes", Schema.Int, { block: Schema.Int });
 export const lines = collection("lines", Schema.Int);
-export const rubs = collection("rubs", Schema.Int);
+export const rubs = collection("rubs", Schema.Int, { block: Schema.Int });

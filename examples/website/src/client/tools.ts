@@ -17,6 +17,17 @@ const Message = UiSchema.TaggedEnum({ Dressed: {}, PickedColour: { colour: Colou
 
 const NAMES = { chalk: "Chalk", wiper: "Wiper" } as const;
 
+function icon<M>(h: Html.H<M>, tool: keyof typeof NAMES, colour: typeof Colour.Type) {
+	const drawn = {
+		chalk: () => h.path.attrs({ d: "M5 19 18 6", stroke: INK[colour], "stroke-linecap": "round", "stroke-width": "6" }),
+		wiper: () => [
+			h.rect.attrs({ fill: "#a27e54", height: "7", rx: "2", width: "22", x: "1", y: "6" }),
+			h.rect.attrs({ fill: "#e4e1d6", height: "6", rx: "2", width: "22", x: "1", y: "12" }),
+		],
+	};
+	return h.svg.attrs({ "aria-hidden": "true", height: "20", viewBox: "0 0 24 24", width: "20" }).children(drawn[tool]());
+}
+
 function chalks<M>(h: Html.H<M>, chosen: typeof Colour.Type, picks: (colour: typeof Colour.Type) => M) {
 	return h.div
 		.class("chalks")
@@ -63,7 +74,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 						.key(tool)
 						.attrs({ "aria-pressed": `${h.props.tool === tool}`, type: "button" })
 						.on("click", Message.PressedTool({ tool }))
-						.children(NAMES[tool]),
+						.children(icon(h, tool, h.props.colour), NAMES[tool]),
 				),
 				h.props.tool === "chalk" && chalks(h, h.props.colour, (colour) => Message.PickedColour({ colour })),
 				dressing && mine !== undefined && h.div.class("wardrobe").children(Dress(h, { onEmit: { Saved: () => Message.Dressed() }, props: mine })),

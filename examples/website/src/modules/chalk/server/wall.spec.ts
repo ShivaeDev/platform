@@ -1,3 +1,4 @@
+import { Array as Arr, Effect } from "effect";
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -149,4 +150,14 @@ wall.it("chalk keeps its colour when its creature gets another one", [guest("ali
 	yield* renamesCreature("alice", "Pip");
 
 	expect(yield* colours()).toStrictEqual(["blue chalk of a pink creature"]);
+});
+
+wall.it("a full wall shows everything of the last 15 minutes", [guest("alice")], function* ({ draws, strangerSees }) {
+	yield* Effect.forEach(Arr.range(1, 60), (length) => draws("alice", Arr.range(0, length), { done: true }));
+
+	expect(yield* strangerSees()).toStrictEqual(
+		Arr.range(1, 60)
+			.map((length) => `a line of ${length + 1} points: live`)
+			.toReversed(),
+	);
 });

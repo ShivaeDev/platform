@@ -1,4 +1,4 @@
-import { DateTime, type Duration, Effect } from "effect";
+import { Array as Arr, DateTime, type Duration, Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
@@ -16,6 +16,18 @@ const pageOf = Effect.fnUntraced(function* ({ protocol }: Pick<Effect.Success<Re
 	return yield* makeClient({ board: Board, visitor: Visitor }, { protocol }).client;
 });
 
+function blocksFrom(first: number, last: number) {
+	return first > last ? [] : Arr.range(first, last).toReversed();
+}
+
+// As a window does it: which blocks there are, and then each of them.
+const readsWall = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof pageOf>>) {
+	const { firstNotes, firstRubs, lastNotes, lastRubs } = yield* page["board.blocks"]();
+	const notes = yield* Effect.forEach(blocksFrom(firstNotes, lastNotes), (block) => page["board.shown"]({ block }));
+	const rubs = yield* Effect.forEach(blocksFrom(firstRubs, lastRubs), (block) => page["board.rubs"]({ block }));
+	return { notes: notes.flatMap((block) => block.notes), rubs: rubs.flatMap((block) => block.rubs) };
+});
+
 function left({ strokes, text }: typeof Chalk.Type) {
 	return strokes === null ? (text ?? "no words") : `a line of ${strokes.flat().length} points`;
 }
@@ -31,7 +43,7 @@ export const wall = storyKit({
 		const stranger = yield* pageOf(yield* host.visitor());
 		return { host, pages: new Map([["the stranger", stranger]]), stranger };
 	},
-	inspect: ({ pages, stranger }) => Effect.map(stranger["board.shown"](), ({ notes }) => ({ people: [...pages.keys()], wall: read(notes) })),
+	inspect: ({ pages, stranger }) => Effect.map(readsWall(stranger), ({ notes }) => ({ people: [...pages.keys()], wall: read(notes) })),
 	name: "wall",
 	stages: ["guests"],
 	verbs: ({ host, pages, stranger }, story) => {
@@ -40,28 +52,28 @@ export const wall = storyKit({
 			return page === undefined ? Effect.die(new Error(`Give the story guest("${name}")`)) : Effect.succeed(page);
 		}
 		const noteWith = Effect.fnUntraced(function* (words: string) {
-			const { notes } = yield* stranger["board.shown"]();
+			const { notes } = yield* readsWall(stranger);
 			const note = notes.find(({ text }) => text?.includes(words));
 			return note ?? (yield* Effect.die(new Error(`${JSON.stringify(words)} is not on the wall`)));
 		});
 		return {
-			colours: () =>
-				Effect.map(stranger["board.shown"](), ({ notes }) => notes.map(({ by, colour }) => `${colour} chalk of a ${by.colour} creature`)),
+			colours: () => Effect.map(readsWall(stranger), ({ notes }) => notes.map(({ by, colour }) => `${colour} chalk of a ${by.colour} creature`)),
 			draws: Effect.fn("WallStory.draws")(function* (
 				name: string,
 				points: readonly number[],
-				how: { readonly done?: boolean; readonly line?: number } = {},
+				how: { readonly done?: boolean; readonly line?: number | null } = {},
 			) {
 				story.tell(`${name} draws ${points.length} more points${how.done === true ? " and lifts the chalk" : ""}`);
 				const piece = points.map((x) => [x, 0] as const);
-				const { id } = yield* (yield* pageFor(name))["visitor.draw"]({
+				const line = {
 					...SPOT,
 					beganAt: yield* DateTime.now,
 					done: how.done ?? false,
 					id: how.line ?? null,
 					piece,
-				});
-				return id;
+				};
+				const { ids } = yield* (yield* pageFor(name))["visitor.draw"]({ lines: [line] });
+				return ids[0] ?? null;
 			}),
 			jobsRun: () => {
 				story.tell("every job that waits runs");
@@ -81,9 +93,8 @@ export const wall = storyKit({
 				const rub = { beganAt: yield* DateTime.now, key: "first pass", part: SPOT.part, points, size: 100 };
 				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [rub] });
 			}),
-			strangerSees: () => Effect.map(stranger["board.shown"](), ({ notes }) => read(notes)),
-			strangerSeesRubs: () =>
-				Effect.map(stranger["board.rubs"](), ({ rubs }) => rubs.map(({ part, points }) => `${part}, ${points.length} points long`)),
+			strangerSees: () => Effect.map(readsWall(stranger), ({ notes }) => read(notes)),
+			strangerSeesRubs: () => Effect.map(readsWall(stranger), ({ rubs }) => rubs.map(({ part, points }) => `${part}, ${points.length} points long`)),
 			strangerWatches: () =>
 				Effect.map(stranger["board.growing"](), ({ lines }) => lines.map(({ strokes }) => strokes.map((piece) => piece.map(([x]) => x)))),
 			wipes: Effect.fn("WallStory.wipes")(function* (name: string, words: string) {

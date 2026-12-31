@@ -145,9 +145,6 @@ pre {
 }
 .chalk .wall,
 .wiper .wall {
-	touch-action: pan-y;
-}
-.wall:has(.busy) {
 	touch-action: none;
 }
 .chalk .wall {

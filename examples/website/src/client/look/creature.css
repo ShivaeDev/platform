@@ -40,15 +40,13 @@
 		across calc(var(--writing) / var(--lines)) 0.9s linear var(--lines) both,
 		down var(--writing) 0.9s steps(max(2, var(--lines)), jump-none) both;
 }
-.hovers .creature,
-.hand .creature {
+.hovers .creature {
 	display: block;
 	block-size: 72px;
 	margin-block: -62px 0;
 	margin-inline: -6px 0;
 }
-.hovers > span,
-.hand span {
+.hovers > span {
 	position: absolute;
 	inset-block-start: -82px;
 	inset-inline-start: 34px;
@@ -101,14 +99,14 @@
 	}
 }
 
-/* Somebody else's creature, where it draws or wipes right now. It leaves once it has rested for a moment. */
+/* A creature where somebody draws or wipes right now. It leaves once it has rested for a moment. */
 .hand {
 	position: absolute;
 	z-index: 5;
 	pointer-events: none;
 	transition:
-		inset-block-start 0.5s linear,
-		inset-inline-start 0.5s linear;
+		inset-block-start 0.15s,
+		inset-inline-start 0.15s;
 	animation: comes 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 .hand > div {
@@ -116,7 +114,42 @@
 	animation: goes-home 0.9s 60s ease-in forwards;
 }
 .hand > .rests {
-	animation-delay: 2.5s;
+	animation: rested-goes-home 0.9s 2.5s ease-in forwards;
+}
+.reach {
+	display: block;
+	inline-size: 100cqw;
+	overflow: visible;
+}
+.way {
+	transition: offset-distance 0.5s linear;
+	offset-distance: var(--way);
+	offset-rotate: 0deg;
+	@starting-style {
+		offset-distance: 0;
+	}
+}
+.way > g {
+	transform: scale(1.8);
+}
+.hand text {
+	font:
+		650 13px Page,
+		sans-serif;
+	fill: var(--foreground);
+	stroke: #1a2023;
+	stroke-width: 4px;
+	stroke-linejoin: round;
+	paint-order: stroke;
+}
+.hand.own {
+	animation: shows 0.2s backwards;
+}
+.own .way {
+	transition: none;
+}
+.own > .rests {
+	animation-delay: 2s;
 }
 .follows {
 	position: absolute;
@@ -140,10 +173,16 @@
 @keyframes comes {
 	from {
 		opacity: 0;
-		transform: translate(-30vw, -45vh);
+		transform: translate(-24px, -40px);
 	}
 }
 @keyframes goes-home {
+	to {
+		visibility: hidden;
+		transform: translate(70vw, -60vh) rotate(-14deg);
+	}
+}
+@keyframes rested-goes-home {
 	to {
 		visibility: hidden;
 		transform: translate(70vw, -60vh) rotate(-14deg);
@@ -182,6 +221,9 @@
 	position: relative;
 	pointer-events: auto;
 	animation: lands 0.8s var(--away, 0s) cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+.sleeper.away {
+	display: none;
 }
 .sleeper.returns {
 	--away: 5s;
