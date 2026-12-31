@@ -3,25 +3,24 @@
 Lets AI clients, such as Claude, work with your app. A person connects their client once and signs in. The client then uses the tools you give it, as that person and with that person's permissions.
 
 ```ts
-import { Effect, Layer, Schema } from "effect";
-import { McpServer, Tool, Toolkit } from "effect/ai";
+import { Effect, Schema } from "effect";
+import { Tool, Toolkit } from "effect/ai";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
+import { mcpTools } from "@shivaedev/mcp/mcpTools.ts";
 import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 const ListNotes = Tool.make("list_notes", {
 	description: "List the notes of the connected person, newest first.",
 	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Int, title: Schema.String })) }),
 	failure: Schema.Union([ServiceUnavailable, InternalServerError]),
-	dependencies: [SessionUser, NotesRepository],
 })
 	.annotate(Tool.Title, "List notes")
 	.annotate(Tool.Readonly, true);
 
-export const NoteTools = Toolkit.make(ListNotes);
+const NoteTools = Toolkit.make(ListNotes);
 
-export const noteHandlers = toolHandlers(NoteTools, {
+export const noteTools = mcpTools(NoteTools, {
 	"list_notes": () =>
 		Effect.gen(function* () {
 			const repository = yield* NotesRepository;
@@ -34,8 +33,6 @@ export const noteHandlers = toolHandlers(NoteTools, {
 			return { notes };
 		}),
 });
-
-export const noteTools = McpServer.toolkit(NoteTools).pipe(Layer.provide(noteHandlers));
 ```
 
 A client that Ada connected sees `list_notes`, and gets Ada's notes from it. The model reads the `description` to decide when to use a tool, so write there what a person would need to know.
@@ -104,7 +101,7 @@ A script or a scheduled job cannot sign in. [A personal token](https://github.co
 
 ## Write a tool
 
-A tool takes `parameters`, may use any service of your host that it names in `dependencies`, and says in `failure` what can go wrong:
+A tool takes `parameters`, and says in `failure` what can go wrong:
 
 ```ts
 const ReadNote = Tool.make("read_note", {
@@ -112,11 +109,12 @@ const ReadNote = Tool.make("read_note", {
 	parameters: Schema.Struct({ id: Schema.Int }),
 	success: Schema.Struct({ title: Schema.String }),
 	failure: Schema.Union([NotFound, ServiceUnavailable, InternalServerError]),
-	dependencies: [SessionUser, NotesRepository],
 })
 	.annotate(Tool.Title, "Read a note")
 	.annotate(Tool.Readonly, true);
 ```
+
+Its handler may use any service of your host, and the person who calls. TypeScript finds the ones it uses, and refuses an app that does not have them.
 
 | The handler                                  | The client gets                                               |
 | -------------------------------------------- | ------------------------------------------------------------- |
@@ -128,11 +126,11 @@ const ReadNote = Tool.make("read_note", {
 
 The last two need `ServiceUnavailable` and `InternalServerError` in every `failure`, and a tool without them does not compile. Make `success` a `Schema.Struct`, even for a single text, so that the client receives data and not only prose.
 
-When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool. A check that asks [which accounts a person has](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has), such as their GitHub account, works in a tool too: name `SessionUserWithProviderAccounts` in `dependencies`.
+When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool. A check that asks [which accounts a person has](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has), such as their GitHub account, works in a tool too, with `SessionUserWithProviderAccounts`.
 
 Annotations tell the client how careful to be: `Tool.Readonly`, `Tool.Destructive`, `Tool.Idempotent` for a call that may be repeated, and `Tool.OpenWorld` for one that reaches outside your app. A client may ask the person before a tool that is not read-only. They are only hints and protect nothing.
 
-A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) built for each request gives its handler the service's Layer, and lists in `dependencies` what that Layer requires:
+A tool that uses a [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) built for each request gives its handler the service's Layer:
 
 ```ts
 "list_spaces": () => Spaces.use((spaces) => spaces.mine()).pipe(Effect.provide(Spaces.layer)),

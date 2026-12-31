@@ -1,19 +1,19 @@
 import { appendFile, open } from "node:fs/promises";
 import { Context, Data, Effect, ErrorReporter, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
+import { mcpTools } from "#mcpTools.ts";
 import { Answer } from "#test/Answer.ts";
 import { Outage } from "#test/Outage.ts";
-import { toolHandlers } from "#toolHandlers.ts";
 
 export class SharedFile extends Context.Service<SharedFile, string>()("@shivaedev/mcp/test/SharedFile") {
-	// A tool's dependencies come from the MCP middleware, as an application's own stdio identity does.
+	// What a tool uses comes from the MCP middleware, as an application's own stdio identity does.
 	static readonly at = (file: string) =>
 		McpServer.middleware<{ provides: SharedFile }>()((effect) => Effect.provideService(effect, SharedFile, file)).layer;
 }
 
 const Tools = Toolkit.make(
-	Tool.make("readFile", { dependencies: [SharedFile], failure: Outage, success: Answer }),
-	Tool.make("holdFile", { dependencies: [SharedFile], failure: Outage, success: Answer }),
+	Tool.make("readFile", { failure: Outage, success: Answer }),
+	Tool.make("holdFile", { failure: Outage, success: Answer }),
 	Tool.make("journal", { failure: Outage, parameters: Schema.Struct({ entries: Schema.Number }), success: Answer }),
 	Tool.make("balance", { failure: Outage, success: Answer }),
 	Tool.make("reconcile", { failure: Outage, success: Answer }),
@@ -61,9 +61,9 @@ const readFile = openFile(() => Effect.void).pipe(
 	Effect.scoped,
 );
 
-const handlers = Effect.fnUntraced(function* (journalFile: string) {
+const tools = Effect.fnUntraced(function* (journalFile: string) {
 	const { note, untilWritten } = yield* openJournal(journalFile);
-	return toolHandlers(Tools, {
+	return mcpTools(Tools, {
 		balance: () => balance,
 		holdFile: () => openFile(note).pipe(Effect.andThen(Effect.never), Effect.scoped),
 		journal: ({ entries }) => Effect.map(untilWritten(entries), (written) => ({ text: written.join(", ") })),
@@ -73,5 +73,5 @@ const handlers = Effect.fnUntraced(function* (journalFile: string) {
 });
 
 export function programTools(journalFile: string) {
-	return McpServer.toolkit(Tools).pipe(Layer.provide(Layer.unwrap(handlers(journalFile))));
+	return Layer.unwrap(tools(journalFile));
 }
