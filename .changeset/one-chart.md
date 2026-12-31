@@ -24,6 +24,6 @@
 
 ### Changed
 
-- Eight colors that people with any color blindness can tell apart, in light and dark.
+- Eight colors that are easier to tell apart with any kind of color blindness, in light and dark.
 - The names below a chart are as many as its width has room for.
 - When rows come in or change, the mark stays on its row.

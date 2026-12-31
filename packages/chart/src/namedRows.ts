@@ -1,4 +1,4 @@
-import { edgeOf, widthOf } from "#nameRoom.ts";
+import { widthOf } from "#nameRoom.ts";
 
 const BETWEEN = 0.6;
 const FEW = 12;
@@ -17,8 +17,7 @@ type Apart = (one: number, other: number) => boolean;
 function apartIn({ names, plot, room, stops }: Named): Apart {
 	function reach(row: number) {
 		const wide = widthOf(names[row] ?? "", room);
-		const middle = (stops[row] ?? 0) * plot;
-		const left = { end: plot - wide, middle: middle - wide / 2, start: 0 }[edgeOf(names, stops, row)];
+		const left = Math.min(Math.max((stops[row] ?? 0) * plot - wide / 2, 0), plot - wide);
 		return { left, right: left + wide };
 	}
 	return (one, other) => reach(one).right + BETWEEN <= reach(other).left;
