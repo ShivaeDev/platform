@@ -2,10 +2,24 @@ import { Cause, Effect, Exit } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { Caller, Callers } from "#test/app/callers.ts";
 
+const QUESTION = JSON.stringify({
+	context: [],
+	forwardedProps: { userId: "bob" },
+	messages: [{ content: "Who am I?", id: "1", role: "user" }],
+	runId: "1",
+	state: {},
+	threadId: "bob",
+	tools: [],
+});
+
 export function ownRouteVerbs({ headersOf, host, named, state }: Callers) {
 	function ask(caller: Caller, method: "GET" | "POST", path: string, body?: string) {
 		return Effect.promise(async () => {
-			const answer = await fetch(`${host.baseUrl}${path}`, { headers: headersOf(caller), method, ...(body === undefined ? {} : { body }) });
+			const answer = await fetch(`${host.baseUrl}${path}`, {
+				headers: { ...headersOf(caller), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+				method,
+				...(body === undefined ? {} : { body }),
+			});
 			return { body: await answer.text(), headers: answer.headers, status: answer.status };
 		});
 	}
@@ -23,6 +37,10 @@ export function ownRouteVerbs({ headersOf, host, named, state }: Callers) {
 					),
 				),
 				Object.fromEntries,
+			),
+		helperKnows: (caller: Caller) =>
+			Effect.map(ask(caller, "POST", "/helper", QUESTION), ({ body, status }) =>
+				status === HttpStatus.fromLiteral("OK") ? /"TOOL_CALL_RESULT".*"content":"(?<name>[^"]+)"/u.exec(named(body))?.groups?.name : status,
 			),
 		linesOf: (line: string) =>
 			host.logs

@@ -196,6 +196,22 @@ Except for GET and HEAD, the body needs a `MaxBodySize`, as above. `request.sign
 
 `client` is the caller's address, with `source` `"peer"` or `"forwarded"`. Forwarding headers count only from a trusted proxy; from anyone else they are removed. `webHost` sets the proxy from `TRUSTED_PROXY` and the header from `AUTH_CLIENT_IP_HEADER`; elsewhere, provide `HostClientAddress` from `server/HostClientAddress.ts`. `clientAddress(options)` from `server/clientAddress.ts` gives any other route the same address, `clientIpHeaderConfig` beside it reads the header's setting, and `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a list of addresses and ranges.
 
+## Answer with an agent
+
+`agentRoute` makes a handler of an agent of `effect/ai`. The agent speaks AG-UI, and its answer streams:
+
+```ts
+import { AgUiServer } from "effect/ai";
+import { agentRoute } from "@shivaedev/http/server/agentRoute.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
+
+const agent = AgUiServer.agent({ maxSteps: 8, system: "You help people with their trips.", toolkit: HelpTools });
+
+export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent));
+```
+
+A tool that names `SessionUser` in its `dependencies` finds who asks. [`@shivaedev/chat`](https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme) is the conversation on the page.
+
 ## Install
 
 `pnpm add @shivaedev/http effect`. There is no root entry; import the module that defines the name.

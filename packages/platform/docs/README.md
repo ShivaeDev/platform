@@ -60,6 +60,7 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [account](../../account/README.md)       | The pages to sign in, sign up and change or delete an account.     |
 | [table](../../table/README.md)           | Rows that people sort, search and tick.                            |
 | [chart](../../chart/README.md)           | Lines, bars and areas.                                             |
+| [chat](../../chat/README.md)             | Conversations, with an agent or between people.                    |
 | [icon](../../icon/README.md)             | Every icon of Lucide.                                              |
 | [admin](../../admin/README.md)           | Pages for the people who run the app, each behind a permission.    |
 | [feedback](../../feedback/README.md)     | What people say about the app, with an inbox in the admin area.    |
