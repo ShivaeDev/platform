@@ -8,7 +8,7 @@ The page sends every error that nothing caught, and every page, query and comman
 
 The server also hides every text between quotes. It keeps the other text of your own error messages, so what an error message says about a person outside quotes reaches the log.
 
-An app without `SessionApp` calls `useBrowserErrors()` from `@shivaedev/react/client/adapters/useBrowserErrors.ts` once, in its outermost component.
+An app without `SessionApp` calls `useBrowserErrors()` from `@shivaedev/react/client/useBrowserErrors.ts` once, in its outermost component.
 
 ## Traces
 

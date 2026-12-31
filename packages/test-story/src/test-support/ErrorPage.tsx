@@ -1,4 +1,4 @@
-import { useBrowserErrors } from "@shivaedev/react/client/adapters/useBrowserErrors.ts";
+import { useBrowserErrors } from "@shivaedev/react/client/useBrowserErrors.ts";
 
 export function ErrorPage() {
 	useBrowserErrors();
