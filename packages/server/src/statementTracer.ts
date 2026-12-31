@@ -1,5 +1,6 @@
 import { Cause, Effect, Exit, Layer, Predicate, Tracer } from "effect";
 import { isSqlError } from "effect/sql/SqlError";
+import { sqlStatements } from "#sqlStatements.ts";
 
 const LONGEST_STATEMENT = 500;
 const named = new WeakSet<Error>();
@@ -23,11 +24,14 @@ function nameStatement(statement: string, refusal: Error) {
 	refusal.stack = stack.replace(message, () => refusal.message);
 }
 
-function namingItsStatement(span: Tracer.Span) {
+function namingItsStatement(span: Tracer.Span, count: () => void) {
 	const end = span.end.bind(span);
 	return Object.assign(span, {
 		end: (time: bigint, exit: Exit.Exit<unknown, unknown>) => {
 			const statement = span.attributes.get("db.query.text");
+			if (Predicate.isString(statement)) {
+				count();
+			}
 			for (const refusal of Predicate.isString(statement) && Exit.isFailure(exit) ? refusalsIn(exit.cause) : []) {
 				nameStatement(String(statement), refusal);
 			}
@@ -40,5 +44,12 @@ function namingItsStatement(span: Tracer.Span) {
 // A process that exports no traces has these spans too, and an exporter masks a copy of each failure, so this one goes around it.
 export const statementTracer = Layer.effect(
 	Tracer.Tracer,
-	Effect.map(Tracer.Tracer, (tracer) => Tracer.make({ ...tracer, span: (options) => namingItsStatement(tracer.span(options)) })),
+	Effect.gen(function* () {
+		const tracer = yield* Tracer.Tracer;
+		const services = yield* Effect.context<never>();
+		function count() {
+			sqlStatements.updateUnsafe(1, services);
+		}
+		return Tracer.make({ ...tracer, span: (options) => namingItsStatement(tracer.span(options), count) });
+	}),
 );

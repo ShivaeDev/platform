@@ -20,6 +20,9 @@ function framed(syncing: boolean, { reason, synced }: LiveHint, answers: readonl
 const open = Effect.fnUntraced(function* <R>(subscription: QuerySubscription<unknown, R>, read: QueryRerun<unknown, R>) {
 	const { keys, syncClient } = subscription;
 	const server = yield* LiveServer;
+	if (syncClient !== undefined) {
+		yield* server.enter(syncClient);
+	}
 	const hints = yield* server.register(keys, syncClient);
 	const answers = Effect.map(openQuery(subscription, read, hints), (answer) => [answer]);
 	return hints.stream.pipe(

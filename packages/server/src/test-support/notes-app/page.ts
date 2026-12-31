@@ -12,6 +12,7 @@ import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
+import { Activity } from "#test/notes-app/activity.ts";
 import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Forecast } from "#test/notes-app/forecast.ts";
 import { PHONE_ORIGIN } from "#test/notes-app/host.ts";
@@ -24,6 +25,7 @@ import { wordsShown } from "#test/notes-app/wordsShown.ts";
 export type Door = "post" | "socket" | "phone";
 
 const contracts = {
+	activity: Activity,
 	coaching: Coaching,
 	forecast: Forecast,
 	notes: Notes,
