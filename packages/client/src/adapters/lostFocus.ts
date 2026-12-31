@@ -57,7 +57,9 @@ export function watchLostFocus(): () => void {
 	};
 }
 
-export const lostFocus =
-	typeof document === "undefined"
-		? Layer.empty
-		: Layer.effectDiscard(Effect.acquireRelease(Effect.sync(watchLostFocus), (stop) => Effect.sync(stop)));
+export const lostFocus = Layer.effectDiscard(
+	Effect.acquireRelease(
+		Effect.sync(() => (typeof document === "undefined" ? undefined : watchLostFocus())),
+		(stop) => Effect.sync(() => stop?.()),
+	),
+);
