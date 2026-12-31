@@ -7,15 +7,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { config } from "#testing/adapters/tree.ts";
 
 const EFFECT_RULES = ["adapter-imports", "boundary", "failure-honesty", "service-ids", "service-parameters"];
-const EFFECT_IN_BIOME = [
-	"Ambient time",
-	"Effect.fn takes",
-	"whole body is Effect.gen",
-	"A schema",
-	"Schema.Struct field",
-	"service's Layer",
-	"A test body",
-];
+const EFFECT_IN_BIOME = ["Ambient time", "Effect.fn takes", "whole body is Effect.gen", "A schema", "Schema.Struct field", "service's Layer"];
 const DECLARED = "packages\\/game\\/src\\/(?:simulation|engine)\\/";
 
 ruleStory.it(

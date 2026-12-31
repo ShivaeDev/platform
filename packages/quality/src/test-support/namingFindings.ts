@@ -5,7 +5,6 @@ export type Line = readonly [code: string, ...findings: string[]];
 const PLUGINS: ReadonlyArray<readonly [prefix: string, plugin: string]> = [
 	["A module-level constant", "constant-names"],
 	["A top-level function whose whole body is Effect.gen", "effect-fn-functions"],
-	["A test body that is only Effect.gen", "effect-test-bodies"],
 	["Effect.fn takes a literal span name", "effect-fn-spans"],
 	["The operation in an Effect.fn span", "effect-fn-spans"],
 	["A function that the component writes for an onX prop", "handler-names"],
