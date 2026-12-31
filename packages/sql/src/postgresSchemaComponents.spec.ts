@@ -1,91 +1,93 @@
+import { Effect, Fiber } from "effect";
 import { expect } from "vitest";
+import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { applied, migrationRuns } from "#test/migrationRuns.ts";
+import { pendingPostgresMigrations } from "#pendingPostgresMigrations.ts";
+import { component, deploys, loaderOf } from "#test/deploys.ts";
 
-migrationRuns.it(
+const CREATE = { "1_create_orders": "create table orders (name text primary key)" };
+const ADD = { "2_add_two": "insert into orders values ('two')" };
+const LOCK_TIMEOUT = "failed with lock timeout error (SQLSTATE 55P03)";
+
+deploys.it(
 	"a component that needs its own connection runs once the migrations are committed, also when no migration is new",
 	[],
-	function* ({ dropOrderIndex, migrate, pendingWork }) {
-		const components = ["order index"] as const;
+	function* ({ deploy, sql }) {
+		const orderIndex = {
+			apply: sql`create index concurrently if not exists by_name on orders (name)`,
+			name: "order index",
+			pending: Effect.map(sql`select 1 from pg_indexes where indexname = 'by_name'`, ([found]) =>
+				found === undefined ? "index missing" : undefined,
+			),
+		};
+		const options = { components: [orderIndex] };
+		const pending = pendingPostgresMigrations({ ...options, loader: loaderOf(CREATE) });
 
-		expect(yield* migrate(["1_create_orders"], { components })).toStrictEqual([[1, "create_orders"]]);
-
-		yield* dropOrderIndex();
 		yield* outcomes([
-			[
-				"pending work",
-				() => pendingWork(["1_create_orders"], { components }),
-				{ components: [{ detail: "index missing", name: "order index" }], migrations: [] },
-			],
-			["the next deploy", () => migrate(["1_create_orders"], { components }), []],
-			["pending work after it", () => pendingWork(["1_create_orders"], { components }), { components: [], migrations: [] }],
+			["the first deploy", () => deploy(CREATE, options), ["1_create_orders"]],
+			["pending work", () => pending, { components: [], migrations: [] }],
+			["the index is dropped", () => sql`drop index by_name`, []],
+			["pending work", () => pending, { components: [{ detail: "index missing", name: "order index" }], migrations: [] }],
+			["the next deploy", () => deploy(CREATE, options), []],
+			["pending work", () => pending, { components: [], migrations: [] }],
 		]);
 	},
 );
 
-migrationRuns.it(
-	"a failed component is logged by name, and the migrations before it stay applied",
-	[applied(["1_create_orders"])],
-	function* ({ ledger, loggedErrors, migrate }) {
-		const migrations = ["1_create_orders", "2_add_order_two"] as const;
+deploys.it("a failed component is logged by name, and the migrations before it stay applied", [], function* ({ deploy, errors, sql }) {
+	const storage = component("jobs storage", Effect.fail(new Error("storage unavailable")));
 
-		yield* outcomes([
-			["the deploy", () => migrate(migrations, { components: ["failing jobs storage"] }), "failed with jobs storage unavailable"],
-			["log", () => loggedErrors(), ["Schema component failing jobs storage failed. Error: jobs storage unavailable"]],
-			[
-				"ledger",
-				() => ledger(),
-				[
-					[1, "create_orders"],
-					[2, "add_order_two"],
-				],
-			],
-		]);
-	},
-);
+	yield* outcomes([
+		["the deploy", () => deploy({ ...CREATE, ...ADD }, { components: [storage] }), "failed with storage unavailable"],
+		["orders", () => sql`select name from orders`, [{ name: "two" }]],
+		["logged", () => errors(), ["Schema component jobs storage failed. Error: storage unavailable {}"]],
+	]);
+});
 
-migrationRuns.it(
+deploys.it(
 	"components of two servers never run at the same time, and a server that will not wait gives up",
 	[],
-	function* ({
-		competingRunnerWaitsOnLedger,
-		componentEvents,
-		finishCompetingRunner,
-		lockTimeouts,
-		migrate,
-		orders,
-		resumePausedRunner,
-		startCompetingRunner,
-		startRunnerPausedInComponent,
-	}) {
-		yield* startRunnerPausedInComponent(["1_create_orders"]);
-		expect(yield* migrate(["1_create_orders"], { lockTimeout: "100 millis" })).toBe("failed with a lock timeout (SQLSTATE 55P03)");
+	function* ({ deploy, slowComponent, sql }) {
+		const slow = yield* slowComponent();
+		const first = yield* Effect.forkScoped(deploy(CREATE, { components: [slow.component] }));
+		yield* slow.entered;
+		const [holder] = yield* sql`select pid from pg_locks where locktype = 'advisory' and granted
+		and database = (select oid from pg_database where datname = current_database())`;
 
-		yield* startCompetingRunner(["1_create_orders", "2_add_printer_paper"], { components: ["component observer"] });
-		yield* competingRunnerWaitsOnLedger();
+		let secondRan = false;
+		const observer = component(
+			"observer",
+			Effect.sync(() => {
+				secondRan = true;
+			}),
+		);
+		const second = yield* Effect.forkScoped(deploy({ ...CREATE, ...ADD }, { components: [observer] }));
+		yield* waitForBlockedSessions(Number(holder?.pid));
 		yield* outcomes([
-			["components so far", () => componentEvents(), ["pause entered"]],
-			["orders so far", () => orders(), []],
+			["a server that will not wait", () => deploy(CREATE, { lockTimeout: "100 millis" }), LOCK_TIMEOUT],
+			["orders", () => sql`select name from orders`, []],
+			["the second server's component ran", () => secondRan, false],
 		]);
 
-		yield* resumePausedRunner();
-		yield* finishCompetingRunner();
+		yield* slow.goOn;
 
 		yield* outcomes([
-			["components", () => componentEvents(), ["pause entered", "pause resumed", "observer ran"]],
-			["orders", () => orders(), ["Printer paper"]],
-			["how long the application waits for a lock afterwards", () => lockTimeouts(), ["0"]],
+			["the first server", () => Fiber.join(first), ["1_create_orders"]],
+			["the second", () => Fiber.join(second), ["2_add_two"]],
+			["its component ran", () => secondRan, true],
 		]);
+		const waits = Effect.flatMap(sql.reserve, (connection) => connection.execute("select current_setting('lock_timeout') as wait", [], undefined));
+		const everyConnection = yield* Effect.scoped(Effect.replicateEffect(waits, 6));
+		expect(new Set(everyConnection.flat().map(({ wait }) => wait))).toStrictEqual(new Set(["0"]));
 	},
 );
 
-migrationRuns.it(
-	"a deploy interrupted in a component frees the lock",
-	[],
-	function* ({ interruptPausedRunner, migrate, startRunnerPausedInComponent }) {
-		yield* startRunnerPausedInComponent(["1_record_first"]);
-		yield* interruptPausedRunner();
+deploys.it("a deploy interrupted in a component frees the lock", [], function* ({ deploy, slowComponent }) {
+	const slow = yield* slowComponent();
+	const first = yield* Effect.forkScoped(deploy(CREATE, { components: [slow.component] }));
+	yield* slow.entered;
 
-		expect(yield* migrate(["1_record_first"], { lockTimeout: "100 millis" })).toStrictEqual([]);
-	},
-);
+	yield* Fiber.interrupt(first);
+
+	expect(yield* deploy(CREATE, { lockTimeout: "100 millis" })).toStrictEqual([]);
+});

@@ -1,51 +1,50 @@
+import { DateTime } from "effect";
+import { Model } from "effect/schema";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesStored, stampedNotes } from "#test/stampedNotes.ts";
+import { datedNotes, writtenAt } from "#test/datedNotes.ts";
+import { BY_ID } from "#test/Generated.ts";
 
-const MARCH = "2026-03-01T10:00:00.000Z";
-const APRIL = "2026-04-02T12:30:00.000Z";
-const MAY = "2026-05-03T08:15:00.000Z";
+const MARCH = DateTime.makeUnsafe("2026-03-01T10:00:00Z");
+const APRIL = DateTime.makeUnsafe("2026-04-02T12:30:00Z");
+const MAY = DateTime.makeUnsafe("2026-05-03T08:15:00Z");
 
-stampedNotes.it(
-	"every way to write a new note fills in when it was created and updated",
-	[],
-	function* ({ clockAt, insertNote, insertNoteCreatedAt, insertNotes, notes, upsertNote }) {
-		yield* clockAt(APRIL);
+datedNotes.it("every way to write a new note fills in when it was created and updated", [], function* ({ clockAt, notes }) {
+	yield* clockAt(APRIL);
 
-		yield* insertNote("Groceries");
-		yield* insertNotes("Laundry", "Rent");
-		yield* upsertNote("Post", "stamps", ["body"]);
-		yield* insertNoteCreatedAt("Imported", MARCH);
+	yield* notes.insert({ title: "Groceries" });
+	yield* notes.insertMany([{ title: "Laundry" }, { title: "Rent" }]);
+	yield* notes.upsert({ body: "stamps", title: "Post" }, { updateColumns: ["body"] });
+	yield* notes.insert({ createdAt: Model.Override(MARCH), title: "Imported" });
 
-		yield* outcomes([
+	yield* outcomes([
+		[
+			"notes",
+			() => notes.findMany({ orderBy: BY_ID }),
 			[
-				"notes",
-				() => notes(),
-				[
-					{ createdAt: APRIL, title: "Groceries", updatedAt: APRIL },
-					{ createdAt: APRIL, title: "Laundry", updatedAt: APRIL },
-					{ createdAt: APRIL, title: "Rent", updatedAt: APRIL },
-					{ createdAt: APRIL, title: "Post", updatedAt: APRIL },
-					{ createdAt: MARCH, title: "Imported", updatedAt: APRIL },
-				],
+				{ createdAt: APRIL, title: "Groceries", updatedAt: APRIL },
+				{ createdAt: APRIL, title: "Laundry", updatedAt: APRIL },
+				{ createdAt: APRIL, title: "Rent", updatedAt: APRIL },
+				{ createdAt: APRIL, title: "Post", updatedAt: APRIL },
+				{ createdAt: MARCH, title: "Imported", updatedAt: APRIL },
 			],
-		]);
-	},
-);
+		],
+	]);
+});
 
-stampedNotes.it(
+datedNotes.it(
 	"an edited note keeps when it was created and gets a new update time",
-	[notesStored(MARCH, "Groceries", "Laundry", "Rent")],
-	function* ({ clockAt, notes, retitle, upsertNote }) {
+	[writtenAt(MARCH, "Groceries", "Laundry", "Rent")],
+	function* ({ clockAt, notes }) {
 		yield* clockAt(APRIL);
 
-		yield* retitle(1, "Market");
-		yield* upsertNote("Laundry", "whites", ["body", "updatedAt"]);
-		yield* upsertNote("Rent", "paid", ["body"]);
+		yield* notes.update({ ...(yield* notes.findById(1)), title: "Market" });
+		yield* notes.upsert({ body: "whites", title: "Laundry" }, { updateColumns: ["body", "updatedAt"] });
+		yield* notes.upsert({ body: "paid", title: "Rent" }, { updateColumns: ["body"] });
 
 		yield* outcomes([
 			[
 				"notes",
-				() => notes(),
+				() => notes.findMany({ orderBy: BY_ID }),
 				[
 					{ createdAt: MARCH, title: "Market", updatedAt: APRIL },
 					{ body: "whites", createdAt: MARCH, title: "Laundry", updatedAt: APRIL },
@@ -56,20 +55,20 @@ stampedNotes.it(
 	},
 );
 
-stampedNotes.it(
+datedNotes.it(
 	"changing one column of a note gives it a new update time and leaves everything else alone",
-	[notesStored(MARCH, "Groceries", "Laundry", "Rent")],
-	function* ({ clockAt, finish, notes, retitleOnly, retitleUpdatedAt }) {
+	[writtenAt(MARCH, "Groceries", "Laundry", "Rent")],
+	function* ({ clockAt, notes }) {
 		yield* clockAt(APRIL);
 
-		yield* finish(1);
-		yield* retitleOnly(2, "Whites");
-		yield* retitleUpdatedAt(3, "Imported", MAY);
+		yield* notes.updateVoid({ id: 1, status: "done" }, { columns: ["status"] });
+		yield* notes.update({ ...(yield* notes.findById(2)), title: "Whites" }, { columns: ["title"] });
+		yield* notes.update({ id: 3, title: "Imported", updatedAt: MAY }, { columns: ["title", "updatedAt"] });
 
 		yield* outcomes([
 			[
 				"notes",
-				() => notes(),
+				() => notes.findMany({ orderBy: BY_ID }),
 				[
 					{ createdAt: MARCH, status: "done", title: "Groceries", updatedAt: APRIL },
 					{ createdAt: MARCH, status: "open", title: "Whites", updatedAt: APRIL },

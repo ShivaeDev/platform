@@ -1,11 +1,12 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { keysetPages, tiedRows } from "#test/keysetPages.ts";
+import { attempt } from "#test/outcome.ts";
+import { pagesOf, ranks, tiedRanks } from "#test/ranks.ts";
 
-keysetPages.it("paging up or down shows each of alice's rows once and then ends", [tiedRows()], function* ({ firstPage, idsPerPage }) {
+ranks.it("paging up or down shows each of alice's rows once and then ends", [tiedRanks], function* () {
 	yield* outcomes([
 		[
 			"up",
-			() => idsPerPage({ direction: "asc", sort: "rank" }),
+			() => pagesOf({ direction: "asc", sort: "rank" }),
 			[
 				[1, 2],
 				[3, 4],
@@ -13,7 +14,7 @@ keysetPages.it("paging up or down shows each of alice's rows once and then ends"
 		],
 		[
 			"down",
-			() => idsPerPage({ direction: "desc", sort: "rank" }),
+			() => pagesOf({ direction: "desc", sort: "rank" }),
 			[
 				[4, 3],
 				[2, 1],
@@ -21,21 +22,25 @@ keysetPages.it("paging up or down shows each of alice's rows once and then ends"
 		],
 		[
 			"ranks up, ties down",
-			() => idsPerPage({ direction: "asc", sort: "rank", tieDirection: "desc" }),
+			() => pagesOf({ direction: "asc", sort: "rank", tieDirection: "desc" }),
 			[
 				[3, 2],
 				[1, 4],
 			],
 		],
-		["a page of no rows", () => firstPage(0), "failed with a schema error: Expected a value greater than 0"],
+		[
+			"a page of no rows",
+			() => attempt(pagesOf({ direction: "asc", limit: 0, sort: "rank" })),
+			"failed with schema error: Expected a value greater than 0",
+		],
 	]);
 });
 
-keysetPages.it("rows of the same millisecond are not lost between two pages", [tiedRows()], function* ({ idsPerPage }) {
+ranks.it("rows of the same millisecond are not lost between two pages", [tiedRanks], function* () {
 	yield* outcomes([
 		[
 			"up",
-			() => idsPerPage({ direction: "asc", sort: "time" }),
+			() => pagesOf({ direction: "asc", sort: "time" }),
 			[
 				[2, 1],
 				[3, 4],
@@ -43,7 +48,7 @@ keysetPages.it("rows of the same millisecond are not lost between two pages", [t
 		],
 		[
 			"down",
-			() => idsPerPage({ direction: "desc", sort: "time" }),
+			() => pagesOf({ direction: "desc", sort: "time" }),
 			[
 				[4, 3],
 				[1, 2],

@@ -1,66 +1,107 @@
+import { Array as Arr, Effect, Schema } from "effect";
+import { expect } from "vitest";
+import { collection, compositeId } from "@shivaedev/changes/keys.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { readKeys } from "#test/readKeys.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
+import { readSql } from "#readSql.ts";
+import { attempt } from "#test/outcome.ts";
+import { inWords, recordKeys, records } from "#test/records.ts";
 
-const SPANS_COLUMNS = "as one parameter, because it spans several columns. Bind each column's value and declare the key in the query's reads.";
+const TABLE = ["records"];
+const BEYOND_NUMBER = 9_007_199_254_740_993n;
 
-readKeys.it("a read listens on the rows or lists its filter pins, and on the table when it pins none", [], function* ({ read }) {
+records.it(
+	"a read listens on the rows or lists its filter pins, and on the table when it pins none",
+	[],
+	function* ({ listened, numberedEntries, records: repository }) {
+		const { aggregate, count, findById, findMany, findOne, latestPerGroup } = repository;
+		const newest = { limit: 1, orderBy: [{ direction: "desc", field: "id" }], partitionBy: ["listId"] } as const;
+		function finding(where: NonNullable<Parameters<typeof findMany>[0]>["where"]) {
+			return () => listened(findMany({ where: where ?? {} }));
+		}
+
+		yield* outcomes([
+			["findById", () => listened(findById(1)), ["row 1"]],
+			["an id beside a list", () => listened(findOne({ where: { id: 1, owner: "alice" } })), ["row 1"]],
+			["several ids", finding({ id: { in: [1, 2] } }), ["row 1", "row 2"]],
+			["no ids at all", finding({ id: { in: [] } }), []],
+			["a list beside another column", finding({ listId: 1, slug: "draft" }), ["listId 1"]],
+			[
+				"two lists, where the owners are fewer",
+				finding({ listId: { in: [1, 2, 3] }, owner: { in: ["alice", "bob"] } }),
+				['owner "alice"', 'owner "bob"'],
+			],
+			["no filter", finding({}), TABLE],
+			["a column nobody announces", finding({ slug: "draft" }), TABLE],
+			["records without a list", finding({ listId: null }), TABLE],
+			["list 1 or no list", finding({ listId: { in: [1, null] } }), TABLE],
+			["a range of ids", finding({ id: { gt: 1 } }), TABLE],
+			["count", () => listened(count({ where: { owner: "alice" } })), ['owner "alice"']],
+			["aggregate", () => listened(aggregate({ aggregates: { rows: { count: "*" } }, groupBy: ["owner"], where: { listId: 1 } })), ["listId 1"]],
+			["latestPerGroup", () => listened(latestPerGroup({ ...newest, where: { owner: "alice" } })), ['owner "alice"']],
+			["a bigint id", () => listened(numberedEntries.findById(BEYOND_NUMBER)), [`row ${BEYOND_NUMBER}`]],
+		]);
+	},
+);
+
+records.it("a row with a two-part key is announced under the key its reader listens on", [], function* ({ listened, announced, entries, pages }) {
+	const entry = { account: "cash", sequence: BEYOND_NUMBER };
+	const page = { id: 1, ownerId: 2 };
+	function announcing(write: Effect.Effect<unknown, unknown>) {
+		return () => Effect.andThen(write, Effect.map(announced(), inWords));
+	}
+
 	yield* outcomes([
-		["findById", () => read({ call: "findById", id: 1 }), "record 1"],
-		["an id beside a list", () => read({ call: "findOne", where: { id: 1, owner: "alice" } }), "record 1"],
-		["several ids", () => read({ call: "findMany", where: { id: { in: [1, 2] } } }), "record 1, record 2"],
-		["no ids at all", () => read({ call: "findMany", where: { id: { in: [] } } }), "nothing"],
-		["a list beside another column", () => read({ call: "findMany", where: { listId: 1, slug: "draft" } }), "listId 1"],
+		["the entry", () => listened(entries.findById(entry)), [`row ["cash","${BEYOND_NUMBER}"]`]],
+		["its insert", announcing(entries.insert(entry)), ["entries", `row ["cash","${BEYOND_NUMBER}"]`]],
+		["the page", () => listened(pages.findById(page)), ['row ["1","2"]']],
+		["its insert", announcing(pages.insertVoid({ ...page, name: "Draft" })), ["pages", 'row ["1","2"]']],
+		["its update", announcing(pages.updateVoid({ ...page, lockVersion: 0, name: "Final" })), ["pages", 'row ["1","2"]']],
+		["its delete", announcing(pages.delete(page, 1)), ["pages", 'row ["1","2"]']],
+		["half a key", () => listened(pages.findMany({ where: { id: 1 } })), ["pages"]],
+	]);
+});
+
+records.it("a read never listens on more than 1,000 keys", [], function* ({ listened, records: { findMany } }) {
+	const owners = Arr.makeBy(1001, (index) => `owner ${index}`);
+	const thousand = { in: owners.slice(1) };
+
+	yield* outcomes([
+		["1,000 owners", () => Effect.map(listened(findMany({ where: { owner: thousand } })), Arr.length), 1000],
+		["1,001 owners", () => listened(findMany({ where: { owner: { in: owners } } })), TABLE],
+		["1,001 owners in one list", () => listened(findMany({ where: { listId: 1, owner: { in: owners } } })), ["listId 1"]],
+	]);
+});
+
+records.it("raw SQL listens on the keys it binds, and refuses a key that spans several columns", [], function* ({ listened }) {
+	const Id = Schema.Struct({ id: Schema.Number });
+	const drafts = collection("drafts", Schema.String);
+	const refused =
+		'died with readSql cannot bind the composite row drafts:["alice","draft"] as one parameter, because it spans several columns. Bind each column\'s value and declare the key in the query\'s reads.';
+
+	yield* outcomes([
 		[
-			"two lists, where the owners are fewer",
-			() => read({ call: "findMany", where: { listId: { in: [1, 2, 3] }, owner: { in: ["alice", "bob"] } } }),
-			'owner "alice", owner "bob"',
+			"an owner and a record",
+			() => listened(readSql(Id)`select id from records where owner = ${recordKeys.bucket.owner("alice")} or id = ${recordKeys.item(1)}`),
+			['owner "alice"', "row 1"],
 		],
-		["no filter", () => read({ call: "findMany" }), "the table"],
-		["a column nobody announces", () => read({ call: "findMany", where: { slug: "draft" } }), "the table"],
-		["records without a list", () => read({ call: "findMany", where: { listId: null } }), "the table"],
-		["list 1 or no list", () => read({ call: "findMany", where: { listId: { in: [1, null] } } }), "the table"],
-		["a range of ids", () => read({ call: "findMany", where: { id: { gt: 1 } } }), "the table"],
-		["count", () => read({ call: "count", where: { owner: "alice" } }), 'owner "alice"'],
-		["aggregate", () => read({ call: "aggregate", where: { listId: 1 } }), "listId 1"],
-		["latestPerGroup", () => read({ call: "latestPerGroup", where: { owner: "alice" } }), 'owner "alice"'],
-		["a bigint id", () => read({ call: "findEntryBySequence" }), "record 9007199254740993"],
+		["a two-part record", () => attempt(readSql(Id)`select id from records where slug = ${drafts.item(compositeId(["alice", "draft"]))}`), refused],
+		["a two-part record from its text", () => attempt(readSql(Id)`select id from records where slug = ${drafts.item('["alice","draft"]')}`), refused],
 	]);
 });
 
-readKeys.it("a row with a two-part key is announced under the key its reader listens on", [], function* ({ announcedWhen, read }) {
-	yield* outcomes([
-		["the cash entry", () => read({ call: "findCashEntry" }), 'record ["cash","9007199254740993"]'],
-		["its insert", () => announcedWhen("the cash entry is inserted"), ['record ["cash","9007199254740993"]']],
-		["the owned row", () => read({ call: "findOwnedRow", id: 1, ownerId: 2 }), 'record ["1","2"]'],
-		["its insert", () => announcedWhen("the owned row is inserted"), ['record ["1","2"]']],
-		["its update", () => announcedWhen("the owned row is updated"), ['record ["1","2"]']],
-		["its delete", () => announcedWhen("the owned row is deleted"), ['record ["1","2"]']],
-		["half a key", () => read({ call: "findOwnedRows", where: { id: 1 } }), "the table"],
-	]);
-});
+records.it(
+	"the trace of a query names the database that it asked, and a repository's spans name the table",
+	[],
+	function* ({ records: { findMany }, sql }) {
+		const { spans, tracer } = yield* spanRecorder;
+		const [database] = yield* sql`select current_database() as name`;
 
-readKeys.it("a read never listens on more than 1,000 keys", [], function* ({ read }) {
-	const thousand = Array.from({ length: 1000 }, (_, index) => `owner "owner ${index + 1}"`).join(", ");
+		yield* Effect.withTracer(findMany({}), tracer);
 
-	yield* outcomes([
-		["1,000 owners", () => read({ call: "findForOwners", owners: 1000 }), thousand],
-		["1,001 owners", () => read({ call: "findForOwners", owners: 1001 }), "the table"],
-		["1,001 owners in one list", () => read({ call: "findForOwners", listId: 1, owners: 1001 }), "listId 1"],
-	]);
-});
-
-readKeys.it("raw SQL listens on the keys it binds, and refuses a key that spans several columns", [], function* ({ read }) {
-	yield* outcomes([
-		["an owner and a record", () => read({ call: "readSql", id: 1, owner: "alice" }), 'owner "alice", record 1'],
-		[
-			"a two-part record",
-			() => read({ call: "readSqlBySlug", key: "a composite row key" }),
-			`refuses: readSql cannot bind the composite row drafts:["alice","draft"] ${SPANS_COLUMNS}`,
-		],
-		[
-			"a two-part record from its text",
-			() => read({ call: "readSqlBySlug", key: "a composite row key from a string id" }),
-			`refuses: readSql cannot bind the composite row drafts:["alice","draft"] ${SPANS_COLUMNS}`,
-		],
-	]);
-});
+		yield* outcomes([
+			["repository", spans.map(({ name }) => name), expect.arrayContaining(["records.findMany"])],
+			["databases", [...new Set(spans.flatMap(({ attributes }) => attributes.get("db.namespace") ?? []))], [String(database?.name)]],
+		]);
+	},
+);
