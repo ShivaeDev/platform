@@ -1,14 +1,14 @@
 import { Effect } from "effect";
 import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
 import { DEPENDENCY_FIELDS, dependencyNames, isApplication } from "#manifests/entryPoints.ts";
-import { REPLACED_PACKAGES } from "#manifests/replacedPackages.ts";
+import { replacementOf } from "#manifests/replacementOf.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import { defineRule, type Finding } from "#rule.ts";
 
 function replacedIn(file: string, manifest: PackageManifest): readonly Finding[] {
 	return DEPENDENCY_FIELDS.flatMap((field) =>
 		dependencyNames(manifest, field).flatMap((name) => {
-			const instead = REPLACED_PACKAGES.get(name);
+			const instead = replacementOf(name);
 			return instead === undefined
 				? []
 				: [{ file, message: `Lists "${name}", but Platform already does its job. ${instead} Then remove "${name}" from ${field}.`, subject: name }];

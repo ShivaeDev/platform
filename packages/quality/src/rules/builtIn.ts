@@ -45,6 +45,7 @@ import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
+import { rawSql } from "#rules/stories/rawSql.ts";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { storySpecs } from "#rules/stories/specs.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
@@ -107,6 +108,7 @@ export const builtInRules = [
 	storyEngine,
 	queueSql,
 	authSql,
+	rawSql,
 	specHelpers,
 	namedValues,
 	domainOutcomes,

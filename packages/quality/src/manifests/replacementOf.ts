@@ -52,6 +52,8 @@ const JOBS: ReadonlyArray<readonly [instead: string, names: readonly string[]]> 
 	["pnpm lint and pnpm format do this through @shivaedev/quality.", ["eslint", "husky", "lint-staged", "prettier"]],
 ];
 
-export const REPLACED_PACKAGES: ReadonlyMap<string, string> = new Map(
-	JOBS.flatMap(([instead, names]) => names.map((name) => [name, instead] as const)),
-);
+const REPLACEMENTS: ReadonlyMap<string, string> = new Map(JOBS.flatMap(([instead, names]) => names.map((name) => [name, instead] as const)));
+
+export function replacementOf(name: string): string | undefined {
+	return REPLACEMENTS.get(name);
+}
