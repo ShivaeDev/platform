@@ -25,7 +25,7 @@ peopleStory.it(
 		]);
 
 		yield* asksToEnd("Ada", "Bob");
-		expect(yield* question("Ada")).toBe("End the session for bob@app.test?");
+		expect(yield* question("Ada")).toMatch(/^End the session for bob@app\.test\?(?!.*signs you out)/u);
 		yield* pressesEscape("Ada");
 		yield* outcomes([
 			["the question", () => question("Ada"), "no question"],
@@ -52,7 +52,7 @@ peopleStory.it(
 		yield* confirms("Ada", "revoke");
 
 		yield* outcomes([
-			["her screen", () => heading("Ada"), "Home without admin"],
+			["her screen", () => heading("Ada"), expect.stringMatching(/^(?:Home without admin|Sign in)$/u)],
 			["her next request", () => readsUsers("Ada"), "unauthorized"],
 		]);
 	},

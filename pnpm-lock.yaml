@@ -584,6 +584,9 @@ importers:
       '@shivaedev/client':
         specifier: workspace:*
         version: link:../client
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

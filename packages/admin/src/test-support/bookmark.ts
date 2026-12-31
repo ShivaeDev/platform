@@ -1,16 +1,14 @@
 import { Effect, Schema } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
+import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { Access } from "#test/Access.ts";
 import type { JobsEngine } from "#test/jobsEngine.ts";
-import { openAdminPage } from "#test/openAdminPage.tsx";
+import { openAdminPage } from "#test/openAdminPage.ts";
 import { posts } from "#test/posts.ts";
 
 type Browser = Effect.Success<JobsEngine["freshBrowser"]>;
 
-const ServerSession = Schema.fromJsonString(
-	Schema.NullOr(Schema.Struct({ user: Schema.Struct({ id: Schema.String, permissions: PermissionSession.fields.user.fields.permissions }) })),
-);
+const ServerSession = Schema.fromJsonString(Schema.NullOr(RememberedSession));
 
 const sessionIn = Effect.fnUntraced(function* (browser: Browser) {
 	const response = yield* browser.request("/api/auth/get-session");

@@ -1,5 +1,5 @@
 import { Effect, Layer, Option } from "effect";
-import { type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
+import { Command, type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
@@ -22,6 +22,8 @@ type Routes = Route.Union<Record<string, Route.Any>>;
 type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
 
 const Message = UiSchema.TaggedEnum({ Learned: {}, Moved: { place: Place }, Retried: {} });
+
+const Learn = Command.make("Learn", {}, () => Effect.succeed(Message.Learned()));
 
 function appOf(routes: Routes, missing: string, options: AnyOptions) {
 	const {
@@ -61,7 +63,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 		props: Place,
 		reads: { refused: Refused, visitor: { onChange: () => Message.Learned(), provider: visitor } },
 	}).make({
-		init: ($) => $.props,
+		init: ($) => $.set($.props).run(Learn.make()),
 		subscriptions: ({ model }) => [
 			ahead.declared,
 			Router.subscription(routes, model.route, (_, location) => Message.Moved({ place: placeOf(location) })),
@@ -102,7 +104,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 			return VisitorPage(h, { props: { as, page, route } });
 		},
 	});
-	// The app reads the page's registry in its first view, so the registry is there before the app: a component does not wait for a Layer of its own.
+	// A component does not wait for a Layer of its own, and the app reads the page's registry in its first view.
 	return { App, services: Layer.mergeAll(crashLog, GoTo.layer, Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look))) };
 }
 

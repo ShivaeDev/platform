@@ -22,7 +22,15 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 		update: ($) => $.model,
 		view: (h) => handCrashOn(pages[h.props.as]?.view(h, h.props.route) ?? h.div),
 	});
-	return guarded("GuardedPage", PageShown, look, (h, { as, page, route }, guard) =>
+	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, page, route }, guard) =>
 		Plain(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),
 	);
+	return Html.component({ message: Schema.Never, model: Schema.Null, name: "FramedPage", props: PageShown }).make({
+		init: () => null,
+		update: ($) => $.model,
+		view: (h) => {
+			const shown = Guarded(h, { props: h.props });
+			return pages[h.props.as]?.frame?.(h, shown) ?? shown;
+		},
+	});
 }

@@ -1,12 +1,15 @@
 import { Context, Effect, Layer } from "effect";
-import { Router } from "effect/ui";
+import { type Route, Router } from "effect/ui";
 import { BrowserRouter } from "effect/ui/html";
-import type { Drawn } from "#test/notes/drawing.ts";
-import { NotesRoute } from "#test/notes/ui/Route.ts";
+
+export interface StoryHistory {
+	readonly go: (steps: number) => void;
+	readonly location: { readonly href: string; readonly pathname: string };
+}
 
 interface Opened {
 	readonly announced: () => string | undefined;
-	readonly history: Drawn["history"];
+	readonly history: StoryHistory;
 	readonly services: Context.Context<Router.Services>;
 }
 
@@ -24,10 +27,10 @@ const takesAddress = Effect.acquireRelease(
 		}),
 );
 
-const inAddressBar = Effect.fnUntraced(function* (path: string) {
+const inAddressBar = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: string) {
 	window.history.replaceState(null, "", path);
-	const services = yield* Layer.build(BrowserRouter.layer({ routes: NotesRoute }));
-	const history: Drawn["history"] = {
+	const services = yield* Layer.build(BrowserRouter.layer({ routes }));
+	const history: StoryHistory = {
 		go: (steps) => window.history.go(steps),
 		get location() {
 			const { hash, pathname, search } = window.location;
@@ -37,9 +40,9 @@ const inAddressBar = Effect.fnUntraced(function* (path: string) {
 	return { announced: () => document.querySelector("body > [aria-live][aria-atomic]")?.textContent, history, services };
 });
 
-const beside = Effect.fnUntraced(function* (path: string, container: HTMLElement) {
+const beside = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: string, container: HTMLElement) {
 	const memory = Router.memoryHistory(path);
-	const services = yield* Layer.build(Router.memory({ history: memory, routes: NotesRoute }));
+	const services = yield* Layer.build(Router.memory({ history: memory, routes }));
 	const router = Context.get(services, Router.Router);
 	container.addEventListener("click", (event) => {
 		const link = event.target instanceof Element ? event.target.closest("a") : null;
@@ -49,18 +52,18 @@ const beside = Effect.fnUntraced(function* (path: string, container: HTMLElement
 			Effect.runFork(router.navigate(link.getAttribute("href") ?? "/"));
 		}
 	});
-	const history: Drawn["history"] = {
+	const history: StoryHistory = {
 		go: memory.go,
 		get location() {
 			const { url } = memory.current();
-			return { href: url, pathname: new URL(url, "http://notes.example").pathname };
+			return { href: url, pathname: new URL(url, "http://app.example").pathname };
 		},
 	};
 	return { announced: () => undefined, history, services };
 });
 
 // A document has one address, so of several pages that a story has open the first one has it, and a page beside it keeps its own.
-export const openRouter = Effect.fnUntraced(function* (path: string, container: HTMLElement) {
-	const opened: Opened = (yield* takesAddress) ? yield* inAddressBar(path) : yield* beside(path, container);
+export const storyRouter = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: string, container: HTMLElement) {
+	const opened: Opened = (yield* takesAddress) ? yield* inAddressBar(routes, path) : yield* beside(routes, path, container);
 	return opened;
 });

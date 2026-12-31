@@ -23,6 +23,8 @@ it.each<[string, Audience, Visitor, string, unknown]>([
 	["somebody signed in goes on to where they were headed", "signedOut", signedIn, "/sign-in?returnTo=%2Fnotes%2F1", { _tag: "Go", href: "/notes/1" }],
 	["but never to another site", "signedOut", signedIn, "/sign-in?returnTo=https%3A%2F%2Felsewhere.test", { _tag: "Go", href: "/" }],
 	["and not before the check has said that the session goes on", "signedOut", { ...signedIn, checking: true }, "/sign-in", { _tag: "Wait" }],
+	["an address without a page sends her on", ({ user }) => `/people/${user.id}`, signedIn, "/me", { _tag: "Go", href: "/people/alice" }],
+	["or is none when it leads nowhere for her", () => undefined, signedIn, "/me", { _tag: "Missing" }],
 	["nobody sees a page before the app knows who is there", "anybody", { _tag: "Unknown", failed: false }, "/help", { _tag: "Wait" }],
 ])("%s", (_, audience, who, url, decision) => {
 	expect(decide(audience, who, url, true)).toStrictEqual(decision);

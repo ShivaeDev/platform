@@ -11,8 +11,15 @@ import { Look, type LookOfReads } from "#ui/look.ts";
 import { Offered, type OfferedPage, Taken } from "#ui/offeredPage.ts";
 import { isDenied, readFailure } from "#ui/readFailure.ts";
 
-const Message = UiSchema.TaggedEnum({ AskedAgain: {}, Changed: {}, Took: {} });
+const Message = UiSchema.TaggedEnum({ QueryAsked: {}, QueryChanged: {}, QueryTook: {} });
 type Message = typeof Message.Type;
+type Asks = Extract<Message, { _tag: "QueryAsked" }>;
+
+const isOwn = Schema.is(Message);
+
+interface Tagged {
+	readonly _tag: string;
+}
 
 type ResultIn<TQuery> = TQuery extends Atom.Atom<infer TResult> ? TResult : never;
 type ValueIn<TQuery> = ResultIn<TQuery> extends AsyncResult.AsyncResult<infer A, unknown> ? A : never;
@@ -22,24 +29,28 @@ type Values<TQueries> = { readonly [K in keyof TQueries]: ValueIn<TQueries[K]> }
 
 interface Reading<TProps> {
 	readonly props: TProps;
-	readonly refresh: Message;
+	readonly refresh: Asks;
 	readonly refreshing: boolean;
 }
 
-type Drawn = View.Content<Message, unknown> | false | string;
+type Taking<TEvent extends Tagged, Msg> = { readonly [Tag in TEvent["_tag"]]: (event: Extract<TEvent, { readonly _tag: Tag }>) => Msg };
 
-interface Definition<TProps, TQueries, C> {
+interface Definition<TProps, TQueries, C, TEvent extends Tagged> {
+	readonly events?: Schema.Codec<TEvent, unknown>;
 	readonly name: string;
 	readonly queries: (props: TProps) => TQueries;
 	readonly title?: string;
-	readonly view: (h: Html.H<Message>, values: Values<TQueries>, reading: Reading<TProps>) => C;
+	readonly view: (h: Html.H<Asks | TEvent>, values: Values<TQueries>, reading: Reading<TProps>) => C;
 }
 
-type Placed<TProps> = { readonly key?: string } & (unknown extends TProps ? { readonly props?: undefined } : { readonly props: TProps });
+type Placed<TProps, TEvent extends Tagged, Msg> = { readonly key?: string } & (unknown extends TProps
+	? { readonly props?: undefined }
+	: { readonly props: TProps }) &
+	([TEvent] extends [never] ? { readonly onEmit?: undefined } : { readonly onEmit: Taking<TEvent, Msg> });
 
-export interface QueryView<TProps, out R = never> {
+export interface QueryView<TProps, out R = never, TEvent extends Tagged = never> {
 	readonly queries: (props: TProps) => Queries;
-	<Msg>(h: Html.H<Msg>, placed: Placed<TProps>): View.Content<Msg, AtomRegistry.AtomRegistry | R>;
+	<Msg>(h: Html.H<Msg>, placed: Placed<TProps, TEvent, Msg>): View.Content<Msg, AtomRegistry.AtomRegistry | R>;
 }
 
 interface Asked {
@@ -52,26 +63,31 @@ interface Reads {
 	readonly offered: OfferedPage | undefined;
 }
 
-function failed(h: Html.H<Message>, { look, offered }: Reads, { cause, waiting }: Extract<Answers, { _tag: "Failed" }>, definition: Shown) {
+function failed(h: Html.H<Message | Tagged>, { look, offered }: Reads, { cause, waiting }: Extract<Answers, { _tag: "Failed" }>, definition: Shown) {
 	const { failures, title: heading } = definition;
 	const { message, outdated, retries } = readFailure(cause, { failures }, look.words);
 	const part = { heading, message, whole: heading !== undefined };
 	if (outdated && offered !== undefined) {
-		return look.failure(h, { ...part, retry: Message.Took(), retrying: offered.taking, retryLabel: offered.action });
+		return look.failure(h, { ...part, retry: Message.QueryTook(), retrying: offered.taking, retryLabel: offered.action });
 	}
-	return look.failure(h, { ...part, retry: retries ? Message.AskedAgain() : undefined, retrying: waiting, retryLabel: "Retry" });
+	return look.failure(h, { ...part, retry: retries ? Message.QueryAsked() : undefined, retrying: waiting, retryLabel: "Retry" });
 }
 
-type Shown = Definition<unknown, Queries, View.Content<Message> | false | string> & Pick<FailureChoices, "failures">;
+type Shown = Definition<unknown, Queries, View.Content<Message | Tagged> | false | string, Tagged> & Pick<FailureChoices, "failures">;
 
 // Shows what a contract's queries answer, and says so while they are on their way or cannot be read. As a page it opens once they have
 // answered, and until then the page before it stays. Its `title` names the window, and heads the page when that cannot be read.
-export function queryView<const TQueries extends Queries, C extends Drawn, TProps = unknown>(
-	definition: Definition<TProps, TQueries, C> &
+export function queryView<
+	const TQueries extends Queries,
+	C extends View.Content<Asks | TEvent, unknown> | false | string,
+	TProps = unknown,
+	TEvent extends Tagged = never,
+>(
+	definition: Definition<TProps, TQueries, C, TEvent> &
 		Omit<FailuresOption<ErrorIn<TQueries[keyof TQueries]>, void, { readonly message: string }, false>, "silent">,
-): QueryView<TProps, View.Requirements<C>>;
-export function queryView(definition: Shown): QueryView<unknown> {
-	const { name, queries, title, view } = definition;
+): QueryView<TProps, View.Requirements<C>, TEvent>;
+export function queryView(definition: Shown): QueryView<unknown, never, Tagged> {
+	const { events = Schema.Never, name, queries, title, view } = definition;
 	const Answered = UiAtom.family(
 		Atom.family(({ given, stays }: Asked) =>
 			answersOf(queries(given), (query) => tellingRefreshes(watched(query), { failures: definition.failures, showsOther: stays })),
@@ -79,7 +95,8 @@ export function queryView(definition: Shown): QueryView<unknown> {
 		{ name: `${name}Answers` },
 	);
 	const Component = Html.component({
-		message: Message,
+		events,
+		message: Schema.Union([Message, events]),
 		model: Schema.Struct({ before: Schema.NullOr(Schema.Any) }),
 		name,
 		props: Schema.Struct({ given: Schema.Any }),
@@ -94,12 +111,17 @@ export function queryView(definition: Shown): QueryView<unknown> {
 	}).make({
 		head: () => (title === undefined ? [] : [Head.title(title)]),
 		init: () => ({ before: null }),
-		onPropsChange: () => Message.Changed(),
-		update: {
-			AskedAgain: ($) => $.run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
-			// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs.
-			Changed: ($) => ($.reads.answers._tag === "Read" ? $.set({ before: $.reads.answers.values }) : $.model),
-			Took: ($) => $.run(Taken.set(undefined)),
+		onPropsChange: () => Message.QueryChanged(),
+		update: ($, message) => {
+			if (!isOwn(message)) {
+				return $.emit(message);
+			}
+			return Message.match(message, {
+				QueryAsked: () => $.run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
+				// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs.
+				QueryChanged: () => ($.reads.answers._tag === "Read" ? $.set({ before: $.reads.answers.values }) : $.model),
+				QueryTook: () => $.run(Taken.set(undefined)),
+			});
 		},
 		view: (h, { before }) => {
 			const { answers, look } = h.reads;
@@ -110,11 +132,12 @@ export function queryView(definition: Shown): QueryView<unknown> {
 			const waiting = answers._tag === "Reading" || answers.waiting;
 			return h.div
 				.attr("style", "display:contents")
-				.children(view(h, values, { props: h.props.given, refresh: Message.AskedAgain(), refreshing: waiting }));
+				.children(view(h, values, { props: h.props.given, refresh: Message.QueryAsked(), refreshing: waiting }));
 		},
 	});
 	return Object.assign(
-		<Msg>(h: Html.H<Msg>, { key, props }: Placed<unknown>) => Component(h, { ...(key === undefined ? {} : { key }), props: { given: props } }),
+		<Msg>(h: Html.H<Msg>, { key, onEmit, props }: Placed<unknown, Tagged, Msg>) =>
+			Component(h, { key, onEmit: (event: Tagged) => onEmit[event._tag]?.(event), props: { given: props } }),
 		{
 			queries,
 		},

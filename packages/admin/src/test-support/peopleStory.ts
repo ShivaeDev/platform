@@ -13,10 +13,11 @@ import { type AppAuth, startHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
 import { appAuth, renamedAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
-import { type OpenPage, openAdminPage } from "#test/openAdminPage.tsx";
+import { type OpenPage, openAdminPage } from "#test/openAdminPage.ts";
 import { alertOn, controlsOn, focusedOn, questionOn, rowOf, shownNames, shownPerson, shownRoles, shownSession } from "#test/peopleReadouts.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { posts } from "#test/posts.ts";
+import { rememberedSession } from "#test/rememberedSession.ts";
 import { type Member, TEAM } from "#test/team.ts";
 import { UsersPage } from "#users/Page.ts";
 
@@ -90,7 +91,7 @@ const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, p
 			{
 				protocol: browser.protocol,
 				roleNames: engine.roleNames,
-				session: { session: { id: session.id }, user: { id: user.id, permissions: Access.grants(role) } },
+				session: rememberedSession(person, session.id, role),
 				signOut: browser.request("/api/auth/sign-out", { method: "POST" }).pipe(Effect.orDie, Effect.asVoid),
 				tell: (line) => tell(`${person}: ${line}`),
 			},

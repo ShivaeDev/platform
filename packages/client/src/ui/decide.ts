@@ -3,7 +3,9 @@ import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory
 import { can } from "#can.ts";
 import { returnPath } from "#returnPath.ts";
 
-export type Audience = "anybody" | "invited" | "signedIn" | "signedOut" | { readonly permission: Permission };
+export type Audience = "anybody" | "invited" | "signedIn" | "signedOut" | LeadsTo | { readonly permission: Permission };
+
+export type LeadsTo = (session: RememberedSession) => string | undefined;
 
 export type Visitor =
 	| { readonly _tag: "Unknown"; readonly failed: boolean }
@@ -18,6 +20,7 @@ export const SIGN_UP = "/sign-up";
 const NO_ORIGIN = "http://origin.invalid";
 const wait: Decision = { _tag: "Wait" };
 const show: Decision = { _tag: "Show" };
+const missing: Decision = { _tag: "Missing" };
 
 function go(href: string): Decision {
 	return { _tag: "Go", href };
@@ -36,7 +39,11 @@ function forPerson(audience: Audience, { checking, session }: Extract<Visitor, {
 		// A session that may be over waits here for the answer, because this page would send it on at once.
 		return checking ? wait : go(wanted(url));
 	}
-	return typeof audience === "object" && !can(session, audience.permission) ? { _tag: "Missing" } : show;
+	if (typeof audience === "function") {
+		const href = audience(session);
+		return href === undefined ? missing : go(href);
+	}
+	return typeof audience === "object" && !can(session, audience.permission) ? missing : show;
 }
 
 // What a page does for whoever is there. `signUp` says whether the app has a page to sign up, where somebody new follows an invitation to.
