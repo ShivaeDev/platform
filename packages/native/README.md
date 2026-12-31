@@ -127,7 +127,7 @@ The rest needs a hand from your pages:
 
 - **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
-- **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address).
+- **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address), and an open menu before that.
 - **The status bar's text is light while `<html>` has the class `dark`.** Give `<body>` a background color, because the area behind the bars takes it, also while the page scrolls.
 - **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0. In an app from `create-app` the page and its notices already have this, so pad only what you fix to an edge yourself.
 - **Stick a header to `top-(--safe-top)`**, not to `top-0`, or it slides under the clock as soon as somebody scrolls. Inside a dialog or a list that scrolls by itself, `top-0` is right.
