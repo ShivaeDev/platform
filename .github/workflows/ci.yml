@@ -19,10 +19,12 @@ concurrency:
 
 # The release pull request runs only verify: the merge queue runs every job on the commit that is published.
 # A stuck job holds the merge queue for its limit plus the five minutes GitHub gives it to stop, so each limit is about three times the usual duration.
+# The jobs that a run waits for take ARM machines. The slowest one that GitHub hands out is about a fifth faster than its slowest x64 machine.
+# The packed checks stay on x64, like most machines that install the packages.
 jobs:
   lint:
     if: github.head_ref != 'release/next'
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -37,7 +39,7 @@ jobs:
 
   typecheck:
     if: github.head_ref != 'release/next'
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -61,7 +63,7 @@ jobs:
       contents: read
       actions: read
     name: tests (${{ matrix.shard }})
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 8
     env:
       RELATED_TESTS: ${{ github.event_name == 'pull_request' && '--changed=HEAD^1' || '' }}
