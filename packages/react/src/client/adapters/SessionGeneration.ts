@@ -3,8 +3,8 @@ import { Effect, type Layer } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useEffect, useMemo, useState } from "react";
 import { registerSessionRecheck } from "@shivaedev/client/sessionRecheck.ts";
-import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
-import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
+import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
+import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredSession } from "#client/module.ts";
@@ -27,28 +27,12 @@ function owning(connection: Connection, identity: string | undefined): Owned {
 	return {
 		get client() {
 			client ??= { value: connect(initialSession, registry) };
-			for (const binding of liveBindings(client.value)) {
-				const session = binding[LiveConnection].identity;
-				if (session !== undefined) {
-					registry.set(session, identity);
-				}
-			}
+			registry.set(socketIdentity, identity);
 			return client.value;
 		},
 		mounted: 0,
 		registry,
 	};
-}
-function renew({ client, registry }: Owned) {
-	return Effect.forEach(
-		liveBindings(client),
-		(binding) => {
-			const { renewal } = binding[LiveConnection];
-			registry.set(renewal, undefined);
-			return AtomRegistry.getResult(registry, renewal, { suspendOnWaiting: true });
-		},
-		{ concurrency: "unbounded", discard: true },
-	);
 }
 interface SessionGenerationProps extends ClientApp, Connection {
 	readonly children: (client: AppConnection) => ReactNode;
@@ -61,7 +45,7 @@ export function SessionGeneration({ session, connect, recheck, children, identit
 	const [owned, own] = useState(() => owning(connection, identity));
 	// The server knows an open connection by the session it began with, so once the session is known again a new connection carries it.
 	const renewing = useMemo(
-		() => Effect.tap(recheck, (answered) => (answered?.user.id === identity ? renew(owned) : Effect.void)),
+		() => Effect.tap(recheck, (answered) => (answered?.user.id === identity ? renewConnection(owned.client, owned.registry) : Effect.void)),
 		[identity, owned, recheck],
 	);
 	const recheckLatest = useLatestCallback(() => {
@@ -72,11 +56,9 @@ export function SessionGeneration({ session, connect, recheck, children, identit
 	useEffect(() => {
 		owned.mounted += 1;
 		// The session keeps its connection on a page that reads nothing, so the next page or save waits for no handshake.
-		const releases = liveBindings(owned.client).map((binding) => owned.registry.mount(binding[LiveConnection].connection));
+		const release = owned.registry.mount(owned.client.runtime);
 		return () => {
-			for (const release of releases) {
-				release();
-			}
+			release();
 			owned.mounted -= 1;
 			queueMicrotask(() => {
 				if (owned.mounted > 0) {

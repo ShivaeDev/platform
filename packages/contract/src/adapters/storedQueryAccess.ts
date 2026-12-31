@@ -1,4 +1,5 @@
 import { Data, Effect, Semaphore } from "effect";
+import { memoize } from "effect/Function";
 import { type QueryStorage, type QueryStorageOperation, QueryStorageProvider } from "#QueryStorage.ts";
 import type { OpenedQueryStorage } from "#storedQueries.ts";
 
@@ -12,15 +13,7 @@ export function storageOperation<A>(run: () => QueryStorageOperation<A>): Effect
 }
 
 // Writes from one generation, the next generation's read and a wipe reach the same storage, so they run in the order they were asked for.
-const queues = new WeakMap<QueryStorage, Semaphore.Semaphore>();
-export function storageQueue(storage: QueryStorage) {
-	let queue = queues.get(storage);
-	if (queue === undefined) {
-		queue = Semaphore.makeUnsafe(1);
-		queues.set(storage, queue);
-	}
-	return queue.withPermit;
-}
+export const storageQueue = memoize((_storage: QueryStorage) => Semaphore.makeUnsafe(1).withPermit);
 
 // Storage the browser refuses leaves this generation without stored results rather than failing it.
 export const openStoredQueries = Effect.fn("Contract.openStoredQueries")(function* (user: string) {

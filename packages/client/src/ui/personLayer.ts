@@ -4,10 +4,10 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
-import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
-import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
+import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { draftSession } from "#adapters/draftSession.ts";
@@ -28,29 +28,6 @@ export interface PersonServices {
 	readonly parts: readonly AppPart[];
 }
 
-function connects({ client }: PersonServices, registry: AtomRegistry.AtomRegistry, person: string) {
-	for (const binding of liveBindings(client)) {
-		const { connection, identity } = binding[LiveConnection];
-		if (identity !== undefined) {
-			registry.set(identity, person);
-		}
-		registry.mount(connection);
-	}
-}
-
-// The server knows an open connection by the session it began with, so once the session is known again a new connection carries it.
-function renews({ client }: PersonServices, registry: AtomRegistry.AtomRegistry) {
-	return Effect.forEach(
-		liveBindings(client),
-		(binding) => {
-			const { renewal } = binding[LiveConnection];
-			registry.set(renewal, undefined);
-			return AtomRegistry.getResult(registry, renewal, { suspendOnWaiting: true });
-		},
-		{ concurrency: "unbounded", discard: true },
-	);
-}
-
 function sessionNow({ auth: { session } }: PersonServices, page: AtomRegistry.AtomRegistry) {
 	return Option.getOrNull(AsyncResult.value(page.get(session.atom)));
 }
@@ -60,7 +37,9 @@ function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, 
 	const sharedCheck = Effect.suspend(() =>
 		page.get(session.atom).waiting ? AtomRegistry.getResult(page, session.atom, { suspendOnWaiting: true }) : session.refresh,
 	).pipe(Effect.provideService(AtomRegistry.AtomRegistry, page));
-	const recheck = Effect.flatMap(sharedCheck, (answer) => (answer?.user.id === person ? renews(services, registry) : Effect.interrupt));
+	const recheck = Effect.flatMap(sharedCheck, (answer) =>
+		answer?.user.id === person ? renewConnection(services.client, registry) : Effect.interrupt,
+	);
 	registry.set(sessionWatch, {
 		recheck,
 		refusedAgain: () => page.set(refusedSession, sessionNow(services, page)?.session.id),
@@ -97,7 +76,8 @@ export function personLayer(
 					}),
 			);
 			registry.set(lookOfReads, look);
-			connects(services, registry, person);
+			registry.set(socketIdentity, person);
+			registry.mount(client.runtime);
 			const heard = watches(services, registry, page, person);
 			onConnect?.(registry);
 			registry.set(storedQueries, yield* Effect.provide(openStoredQueries(person), device));

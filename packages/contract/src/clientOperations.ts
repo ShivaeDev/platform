@@ -1,19 +1,19 @@
-import { Effect, Schema, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
-import type { automaticLive } from "#automaticLive.ts";
 import type { RunOptions } from "#Bound.ts";
 import { CommandRefused } from "#CommandRefused.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
 import { commandPayload } from "#commandPayload.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
 import { CommandSignal, untilReflected } from "#commandSignal.ts";
-import { waitForConnection } from "#connectionReadiness.ts";
+import { connectionOf } from "#connectionOf.ts";
+import { liveQueries } from "#liveQueries.ts";
 import { LIVE_SYNC } from "#liveSyncRpc.ts";
-import type { CommandShape, QueryShape } from "#operation.ts";
+import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 import { rememberRequest } from "#queryRequest.ts";
 import { type CommandObserver, reflectCommand } from "#reflectCommand.ts";
 import { retainQuery } from "#retainQuery.ts";
@@ -25,11 +25,12 @@ export function runSubject(options: unknown): string | undefined {
 	return typeof options === "object" && options !== null && "subject" in options && typeof options.subject === "string" ? options.subject : undefined;
 }
 
-export function clientOperations(
-	service: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>,
-	activity: ActivityTracker,
-	automatic: ReturnType<typeof automaticLive>,
-) {
+function connected(client: object) {
+	return Effect.flatMap(connectionOf(client), ({ wait }) => wait);
+}
+
+export function clientOperations(service: AtomRpc.AtomRpcClient<unknown, string, Rpc.Any>, activity: ActivityTracker) {
+	const liveQuery = liveQueries(service, activity);
 	const ordinaryClient = unaryClient(service);
 	const streaming = streamingClient(service);
 	const observed = Effect.gen(function* () {
@@ -48,14 +49,10 @@ export function clientOperations(
 		);
 	});
 
-	function boundQuery(tag: string, query: QueryShape) {
+	function boundQuery(contract: string, query: QueryShape) {
+		const tag = `${contract}.${query.name}`;
 		const atoms = Atom.family(({ payload, subject }: { readonly payload: unknown; readonly subject: string | undefined }) => {
-			const { result, status } = automatic.query(
-				{ payload, query: query.name },
-				Schema.toEquivalence(query.success),
-				Schema.decodeUnknownSync(Schema.toType(query.success)),
-				withSubject(undefined, subject),
-			);
+			const { result, status } = liveQuery(contract, query, payload, withSubject(undefined, subject));
 			const tracked = retainQuery(ordinaryClient.runtime, activity.watch(result, status), storedForm(tag, query, payload, subject));
 			rememberRequest(tracked, { name: tag, payload, subject });
 			return tracked;
@@ -69,11 +66,12 @@ export function clientOperations(
 		};
 	}
 
-	function boundCommand(tag: string, command: CommandShape) {
+	function boundCommand(contract: string, command: CommandShape) {
+		const tag = `${contract}.${command.name}`;
 		function send(observer: CommandObserver, payload: unknown, subject: string | undefined) {
 			return ordinaryClient.use((client) =>
 				commandPayload(command, payload).pipe(
-					Effect.tap(() => waitForConnection(client)),
+					Effect.tap(() => connected(client)),
 					Effect.flatMap((validated) =>
 						reflectCommand(client, observer, (options) => client(tag, validated, { headers: withSubject(options?.headers, subject) })),
 					),
@@ -94,13 +92,14 @@ export function clientOperations(
 	function synchronize(observer: CommandObserver) {
 		return ordinaryClient.use((client) => {
 			const request = reflectCommand(client, observer, (options) => Effect.asVoid(client(LIVE_SYNC, undefined, options)), true);
-			return Effect.andThen(waitForConnection(client), request);
+			return Effect.andThen(connected(client), request);
 		});
 	}
 	// A sync writes nothing and waits like a command, so it returns once every open live query shows the commits before it.
 	const sync = untilReflected(Effect.flatMap(observed, synchronize));
 
-	function boundStream(tag: string) {
+	function boundStream(contract: string, { name }: StreamShape) {
+		const tag = `${contract}.${name}`;
 		return {
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
 				Stream.unwrap(streaming.use((client) => Effect.succeed(client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })))),
@@ -109,9 +108,10 @@ export function clientOperations(
 	}
 
 	return {
-		command: (tag: string, command: CommandShape) => boundCommand(tag, command),
-		query: (tag: string, query: QueryShape) => boundQuery(tag, query),
-		stream: (tag: string) => boundStream(tag),
+		command: boundCommand,
+		query: boundQuery,
+		renew: ordinaryClient.use((client) => Effect.flatMap(connectionOf(client), ({ renew }) => renew)),
+		stream: boundStream,
 		sync,
 	};
 }

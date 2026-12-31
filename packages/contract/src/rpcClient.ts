@@ -7,13 +7,13 @@ import type { ClientOptions } from "#ClientOptions.ts";
 import { catchUp } from "#catchUp.ts";
 import { makeActivity } from "#clientActivities.ts";
 import { Activity } from "#clientActivity.ts";
+import { type ClientConnection, rememberConnection } from "#connectionOf.ts";
 import { ConnectionScope, connectionProtocol } from "#connectionProtocol.ts";
-import { type ClientConnection, clientConnections } from "#connectionReadiness.ts";
 import { hostConnection } from "#hostConnection.ts";
 import { recordStep } from "#lastSteps.ts";
 import { type LiveSyncRpc, liveSyncRpc } from "#liveSyncRpc.ts";
-import { reflections } from "#reflection.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
+import { socketIdentity } from "#socketIdentity.ts";
 import { socketProtocol } from "#socketProtocol.ts";
 
 export interface RpcSource {
@@ -59,16 +59,15 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 				return Effect.isEffect(result) && !args[2]?.asQueue ? activity.track(result, command) : result;
 			},
 		});
-		clientConnections.set(observed, connection);
+		rememberConnection(observed, connection);
 		return observed;
 	}
 	const make = Effect.gen(function* () {
 		const { connection, reflection } = yield* ConnectionScope;
 		const wait = Effect.suspend(() => (connection.isReady() ? Effect.void : activity.hold(connection.wait)));
 		const native = yield* RpcClient.make(group, { flatten: true });
-		const observed = observeClient(native, { ...connection, wait });
 		// Only the shared socket proves a command reaches the host that holds its streams; any other protocol syncs after the reply.
-		reflections.set(observed, { piggyback: options.protocol === undefined, reflection });
+		const observed = observeClient(native, { ...connection, piggyback: options.protocol === undefined, reflection, wait });
 		yield* catchUp(reflection, native, wait, activity);
 		return observed;
 	});
@@ -89,5 +88,3 @@ export function rpcClient(name: string, source: RpcSource, options: ClientOption
 	);
 	return { activity, connection: Object.assign(layer, { [Activity]: activity.activity, Client, client: directClient, runtime: Client.runtime }) };
 }
-
-export const socketIdentity = Atom.make<string | undefined>(undefined);

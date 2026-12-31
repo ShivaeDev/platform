@@ -139,3 +139,17 @@ notesApp.it(
 		expect(yield* alice.connections()).toMatchObject({ open: 1, opened: 6 });
 	},
 );
+
+notesApp.it(
+	"a page says that it is reconnecting while it is, and a view alice closed in the meantime does not keep it saying so",
+	[wrote("alice", "One")],
+	function* ({ alice }) {
+		yield* alice.opens("my notes", "my lists");
+		yield* alice.losesConnection();
+		yield* alice.untilConnectionSays("reconnecting");
+		yield* alice.closesView("my lists");
+		yield* alice.networkReturns();
+		yield* alice.untilConnectionSays("live");
+		expect(yield* alice.sees("my notes")).toBe("One");
+	},
+);

@@ -1,4 +1,5 @@
 import { Context } from "effect";
+import { memoize } from "effect/Function";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -39,17 +40,7 @@ function combinedSource(sources: readonly ResumeSource[]): ResumeSource {
 }
 
 // A window's source is built once, so every client on that window keys the same shared socket.
-const windowSources = new WeakMap<ResumeWindow, ResumeSource>();
-
-function windowSource(target: ResumeWindow): ResumeSource {
-	const existing = windowSources.get(target);
-	if (existing !== undefined) {
-		return existing;
-	}
-	const made = combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online")]);
-	windowSources.set(target, made);
-	return made;
-}
+const windowSource = memoize((target: ResumeWindow) => combinedSource([whileVisible(target, "visibilitychange"), whileVisible(target, "online")]));
 
 declare const window: ResumeWindow | undefined;
 

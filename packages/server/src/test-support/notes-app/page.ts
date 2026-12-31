@@ -7,10 +7,10 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import * as Socket from "effect/socket/Socket";
-import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
+import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Forecast } from "#test/notes-app/forecast.ts";
@@ -67,12 +67,9 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		socket: { webSocketConstructor },
 	};
 	const made = makeClient(contracts, { ...doors[door], runtime: Atom.context(), url: `${url}/rpc` });
-	const visiting = Atom.map(made.api.visits[LiveConnection].status, ({ connection }) => connection);
-	yield* Effect.sync(() => registry.mount(visiting));
-	const { identity } = made.api.theme[LiveConnection];
-	if (identity !== undefined) {
-		registry.set(identity, device ?? "nobody");
-	}
+	yield* Effect.sync(() => {
+		registry.set(socketIdentity, device ?? "nobody");
+	});
 	function run<A, E>(effect: Effect.Effect<A, E, Context.Service.Identifier<typeof made.Client> | Reactivity.Reactivity>) {
 		return AtomRegistry.getResult(registry, made.runtime.atom(effect).pipe(Atom.setIdleTTL(0)));
 	}
@@ -82,7 +79,6 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		closes,
-		connection: () => registry.get(visiting),
 		reopened: Deferred.await(reopened),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],

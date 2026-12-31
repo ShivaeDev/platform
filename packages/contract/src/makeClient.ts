@@ -3,7 +3,6 @@ import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import type { Rpc, RpcClient, RpcGroup } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
-import { automaticLive, type LiveBound } from "#automaticLive.ts";
 import type { Bound } from "#Bound.ts";
 import { bindOperations } from "#bindOperations.ts";
 import type { ClientOptions } from "#ClientOptions.ts";
@@ -29,7 +28,7 @@ export type Contracts = Readonly<Record<string, ClientContract>>;
 
 export type ContractClient<TContract> =
 	TContract extends Contract<infer TName, infer TQueries, infer TCommands, infer TRpcs, infer TStreams>
-		? Bound<TName, TQueries, TCommands, TRpcs, ContractsClient, TStreams> & LiveBound
+		? Bound<TName, TQueries, TCommands, TRpcs, ContractsClient, TStreams>
 		: never;
 
 export type ContractClients<TContracts extends Contracts> = { readonly [TKey in keyof TContracts]: ContractClient<TContracts[TKey]> };
@@ -50,6 +49,7 @@ export type MadeClient<TContracts extends Contracts> = Layer.Layer<ContractsClie
 			Scope.Scope | Rpc.MiddlewareClient<ContractRpcs<TContracts>>
 		>;
 		readonly clientFor: ClientFor;
+		readonly renew: Effect.Effect<void, RpcClientError, ContractsClient>;
 		readonly runtime: Atom.AtomRuntime<ContractsClient>;
 		readonly sync: Effect.Effect<void, RpcClientError, ContractsClient>;
 	};
@@ -62,19 +62,17 @@ export function makeClient(contracts: Contracts, options: ClientOptions = {}): L
 		requests: new Map(list.flatMap((contract) => [...contract.requests])),
 	};
 	const { activity, connection } = rpcClient("@shivaedev/contract/Contracts", source, options);
-	const bound = Object.entries(contracts).map(([key, { declaration }]) => {
-		const automatic = automaticLive(connection.Client, activity, declaration.name);
-		const operations = clientOperations(connection.Client, activity, automatic);
-		return { api: [key, bindOperations(declaration, operations, automatic.subscription)] as const, sync: operations.sync };
-	});
-	const byContract = new Map(list.map((contract, index) => [contract, bound[index]?.api[1]]));
+	const operations = clientOperations(connection.Client, activity);
+	const api = Object.fromEntries(Object.entries(contracts).map(([key, { declaration }]) => [key, bindOperations(declaration, operations)]));
+	const byContract = new Map(Object.entries(contracts).map(([key, contract]) => [contract, api[key]]));
 	return Object.assign(connection, {
-		api: Object.fromEntries(bound.map((binding) => binding.api)),
+		api,
 		clientFor: (contract: ClientContract, subject?: string) => {
 			const client = byContract.get(contract);
 			const delegated = contract.declaration.subject?.delegated === true;
 			return client !== undefined && subject !== undefined && delegated ? forSubject(client, subject) : client;
 		},
-		sync: bound[0]?.sync,
+		renew: operations.renew,
+		sync: operations.sync,
 	});
 }

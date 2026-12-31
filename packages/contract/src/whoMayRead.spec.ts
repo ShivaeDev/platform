@@ -42,10 +42,7 @@ notesApp.it(
 		yield* theServer.forbids("bob", "alice");
 
 		yield* alice.writes("Plan bob's surprise");
-		yield* outcomes([
-			["bob's page", () => bob.shown("alice's notes"), ["Buy milk", ended]],
-			["its live updates", () => bob.liveUpdates(), "failed"],
-		]);
+		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), ["Buy milk", ended]]]);
 		yield* alice.writes("Order the cake");
 
 		yield* outcomes([

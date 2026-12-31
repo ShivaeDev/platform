@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import type { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createElement, useState } from "react";
-import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { browserReads } from "#server/browserReads.ts";
 import { ReadPage } from "#test/readPageHost.ts";
@@ -24,7 +23,7 @@ function PageTitle({ client, pageId }: { readonly client: PageClient; readonly p
 
 export function ReadPageView({ client }: { readonly client: PageClient }) {
 	const [extra, setExtra] = useState<number>();
-	useAtomValue(client.api.read[LiveConnection].connection);
+	useAtomValue(client.runtime);
 	return createElement(
 		"main",
 		null,

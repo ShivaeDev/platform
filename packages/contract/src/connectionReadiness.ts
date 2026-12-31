@@ -32,7 +32,7 @@ export const connectionReadiness = Effect.gen(function* () {
 			Effect.flatMap((next) => {
 				const renewed = renewal;
 				renewal = next;
-				return Deferred.succeed(renewed, undefined);
+				return Effect.asVoid(Deferred.succeed(renewed, undefined));
 			}),
 		),
 		renewed: Effect.suspend(() => Deferred.await(renewal)),
@@ -50,28 +50,3 @@ export const connectionReadiness = Effect.gen(function* () {
 export class ConnectionReadiness extends Context.Service<ConnectionReadiness, Effect.Success<typeof connectionReadiness>>()(
 	"@shivaedev/contract/ConnectionReadiness",
 ) {}
-
-export interface ClientConnection {
-	readonly renew: Effect.Effect<unknown, RpcClientError>;
-	readonly renewed: Effect.Effect<void>;
-	readonly reopened: Effect.Effect<void>;
-	readonly wait: Effect.Effect<void, RpcClientError>;
-}
-
-export const clientConnections = new WeakMap<object, ClientConnection>();
-
-export function waitForConnection(client: object) {
-	return clientConnections.get(client)?.wait ?? Effect.void;
-}
-
-export function connectionReopened(client: object) {
-	return clientConnections.get(client)?.reopened ?? Effect.never;
-}
-
-export function renewConnection(client: object) {
-	return clientConnections.get(client)?.renew ?? Effect.void;
-}
-
-export function connectionRenewed(client: object) {
-	return clientConnections.get(client)?.renewed ?? Effect.never;
-}

@@ -1,6 +1,6 @@
 import { Effect, Exit } from "effect";
 import type { CommandState } from "#commandSignal.ts";
-import { reflectionScope } from "#reflection.ts";
+import { connectionOf } from "#connectionOf.ts";
 import { commandSyncHeaders } from "#syncHeader.ts";
 
 export interface CommandObserver {
@@ -14,7 +14,7 @@ export function reflectCommand<A, E, R>(
 	send: (options?: { readonly headers: Record<string, string> }) => Effect.Effect<A, E, R>,
 	standalone = false,
 ): Effect.Effect<A, E, R> {
-	return Effect.flatMap(reflectionScope(client), ({ piggyback, reflection }) => {
+	return Effect.flatMap(connectionOf(client), ({ piggyback, reflection }) => {
 		const own = standalone ? reflection.flight() : reflection.send(piggyback);
 		const finish = observer.pending();
 		observer.signal("sent");

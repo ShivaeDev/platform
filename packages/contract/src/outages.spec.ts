@@ -16,14 +16,12 @@ notesApp.it(
 		yield* alice.settles();
 		yield* outcomes([
 			["her screen", () => alice.shown("my lists"), [OUTAGE]],
-			["live updates", () => alice.liveUpdates(), "failed"],
 			["asked", () => theServer.wasRead(), ["alice's lists in vain", "alice's lists in vain", "alice's lists in vain"]],
 		]);
 
 		yield* theServer.recovers();
 		yield* alice.waitsOut("4 seconds");
 		yield* alice.untilShows("my lists", "Tickets");
-		expect(yield* alice.liveUpdates()).toBe("live");
 	},
 );
 
