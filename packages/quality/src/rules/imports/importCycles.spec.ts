@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { importCycles } from "#rules/imports/cycles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "name": "shop", "type": "module", "imports": { "#*": "./src/*" } }',
@@ -60,5 +60,5 @@ export const account = home;
 ruleStory.it("modules never need each other to start", [repositoryShows(SHOP)], function* ({ check, marked }) {
 	yield* check(importCycles);
 
-	yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+	expect(yield* marked()).toStrictEqual(SHOP);
 });

@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { failureHonesty } from "#rules/effect/failureHonesty.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { withoutMarks } from "#testing/annotatedFiles.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const READOUTS = `import { Effect } from "effect";
 
@@ -100,6 +100,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(failureHonesty);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

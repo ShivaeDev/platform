@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { globalRetries } from "#rules/stories/globalRetries.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	".github/workflows/ci.yml": `steps:
@@ -58,6 +58,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(globalRetries);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { lineDebt } from "#test/debt.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const THROWING_RULE = `import { defineRule } from "@shivaedev/quality/rule.ts";
 export default { local: [defineRule({ check: function crashRule() { throw new Error("policy crashed"); }, description: "Throws.", id: "local/crash" })] };
@@ -28,39 +28,37 @@ repositoryStory.it(
 		function lint(name: string) {
 			return () => runs("lint", "--config", `${name}/quality.config.ts`);
 		}
-		yield* withMatchers((expect) => {
-			function refusal(reason: RegExp) {
-				return { outcome: "invalid" as const, stderr: expect.stringMatching(reason), stdout: "" };
-			}
-			return outcomes([
-				["a config that does not parse", lint("syntax"), refusal(/cannot load/u)],
-				["a config that is not there", lint("missing"), refusal(/Check the --config path/u)],
-				["an unknown rule", lint("unknown-rule"), refusal(/rules\.structure\/max-line: no built-in or local rule has this id/u)],
-				["a source that does not exist", lint("unknown-source"), refusal(/source "srcc" does not exist/u)],
-				["a baseline that is not JSON Lines", lint("baseline"), refusal(/quality-baseline\.jsonl is invalid/u)],
-				[
-					"a package's debt outside its own baseline",
-					lint("shards"),
-					refusal(/packages\/alpha\/src\/a\.ts belongs in packages\/alpha\/quality-baseline\.jsonl/u),
-				],
-				[
-					"debt of an unknown rule",
-					() => runs("baseline", "write", "--rule", "local/typo"),
-					refusal(/local\/typo: no built-in or local rule has this id\./u),
-				],
-				[
-					"a local rule that throws",
-					lint("throwing-rule"),
-					refusal(/quality: internal error[\s\S]*rule local\/crash failed: policy crashed[\s\S]*at .*crashRule.*quality\.config\.ts:\d+:\d+/u),
-				],
-				["an unknown option", () => runs("lint", "--warnings", "all"), refusal(/Unknown option '--warnings'[\s\S]*Usage:\n {2}quality lint/u)],
-				[
-					"a lint of a rule that does not exist",
-					() => runs("lint", "--rule", "local/typo"),
-					refusal(/local\/typo: no built-in or local rule has this id/u),
-				],
-			]);
-		});
+		function refusal(reason: RegExp) {
+			return { outcome: "invalid" as const, stderr: expect.stringMatching(reason), stdout: "" };
+		}
+		yield* outcomes([
+			["a config that does not parse", lint("syntax"), refusal(/cannot load/u)],
+			["a config that is not there", lint("missing"), refusal(/Check the --config path/u)],
+			["an unknown rule", lint("unknown-rule"), refusal(/rules\.structure\/max-line: no built-in or local rule has this id/u)],
+			["a source that does not exist", lint("unknown-source"), refusal(/source "srcc" does not exist/u)],
+			["a baseline that is not JSON Lines", lint("baseline"), refusal(/quality-baseline\.jsonl is invalid/u)],
+			[
+				"a package's debt outside its own baseline",
+				lint("shards"),
+				refusal(/packages\/alpha\/src\/a\.ts belongs in packages\/alpha\/quality-baseline\.jsonl/u),
+			],
+			[
+				"debt of an unknown rule",
+				() => runs("baseline", "write", "--rule", "local/typo"),
+				refusal(/local\/typo: no built-in or local rule has this id\./u),
+			],
+			[
+				"a local rule that throws",
+				lint("throwing-rule"),
+				refusal(/quality: internal error[\s\S]*rule local\/crash failed: policy crashed[\s\S]*at .*crashRule.*quality\.config\.ts:\d+:\d+/u),
+			],
+			["an unknown option", () => runs("lint", "--warnings", "all"), refusal(/Unknown option '--warnings'[\s\S]*Usage:\n {2}quality lint/u)],
+			[
+				"a lint of a rule that does not exist",
+				() => runs("lint", "--rule", "local/typo"),
+				refusal(/local\/typo: no built-in or local rule has this id/u),
+			],
+		]);
 	},
 	CLI_TIMEOUT,
 );

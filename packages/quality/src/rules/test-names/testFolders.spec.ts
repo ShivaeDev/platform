@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { testsColocated } from "#rules/test-names/colocated.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "name": "shop", "workspaces": ["packages/*"] }',
@@ -26,6 +26,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(testsColocated, { suites: [{ glob: "tests/smoke/", reason: "This suite covers several modules." }] });
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

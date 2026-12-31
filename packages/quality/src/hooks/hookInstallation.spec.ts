@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { hookInstalled, linkedWorktree, ownHook, withoutConfig } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const EDITED = { content: "export function value(): number {\nreturn 1;\n}\n", path: "src/value.ts" };
 const OWN_HOOK = "#!/bin/sh\nmake check\n";
@@ -14,12 +14,10 @@ checkoutStory.it(
 		yield* runsIn("other", "setup");
 		yield* commitsEditsIn("feature", "Unformatted");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "rejected"],
-				["finding", () => commitErrors(), expect.stringContaining(`${EDITED.path}  Is not formatted. Run \`quality fix ${EDITED.path}\`.`)],
-			]),
-		);
+		yield* outcomes([
+			["commit", () => commitOutcome(), "rejected"],
+			["finding", () => commitErrors(), expect.stringContaining(`${EDITED.path}  Is not formatted. Run \`quality fix ${EDITED.path}\`.`)],
+		]);
 	},
 	CLI_TIMEOUT,
 );

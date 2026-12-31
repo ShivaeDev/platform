@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { adapterImports } from "#rules/effect/adapterImports.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const BUILTINS = 'import { readFile } from "node:fs/promises";\nimport os from "os";\n';
 
@@ -55,6 +55,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(adapterImports);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

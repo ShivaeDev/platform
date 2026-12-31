@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { importsManifest } from "#rules/imports/manifest.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"apps/web/node_modules/@shivaedev/platform/package.json": '{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/admin": "2.0.0" } }',
@@ -96,6 +96,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(importsManifest);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

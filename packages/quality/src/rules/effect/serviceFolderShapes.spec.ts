@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { serviceFolders } from "#rules/effect/serviceFolders.ts";
 import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const IMPORT = 'import { defineService as service } from "@shivaedev/service/defineService.ts";';
 const MAIL = 'export const Mail = service({ id: "app/Mail" });';
@@ -26,7 +26,7 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(serviceFolders);
 
-		yield* assertThat(new Set(yield* locations()), (actual) => actual.toEqual(new Set(markedLines(...FOLDERS))));
+		expect(new Set(yield* locations())).toStrictEqual(new Set(markedLines(...FOLDERS)));
 	},
 );
 
@@ -45,16 +45,14 @@ ruleStory.it(
 		const findings = yield* check(serviceFolders);
 
 		const missing = "Give this service folder a service.ts that exports its defineService declaration. Keep operations in focused sibling files.";
-		yield* assertThat(findings, (actual) =>
-			actual.toEqual([
-				{
-					file: "src/shared/Other.ts",
-					message:
-						"Give each service its own folder and move this declaration to its service.ts. Keep that service's operations in focused sibling files.",
-				},
-				{ file: "src/services/mail", message: missing },
-				{ file: "src/post", message: missing },
-			]),
-		);
+		expect(findings).toStrictEqual([
+			{
+				file: "src/shared/Other.ts",
+				message:
+					"Give each service its own folder and move this declaration to its service.ts. Keep that service's operations in focused sibling files.",
+			},
+			{ file: "src/services/mail", message: missing },
+			{ file: "src/post", message: missing },
+		]);
 	},
 );

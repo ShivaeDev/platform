@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { noTestCode } from "#rules/imports/noTestCode.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "name": "shop", "private": true, "workspaces": ["packages/*"] }',
@@ -31,5 +31,5 @@ export const tea = priceOf();
 ruleStory.it("what ships does not carry test code with it", [repositoryShows(SHOP)], function* ({ check, marked }) {
 	yield* check(noTestCode);
 
-	yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+	expect(yield* marked()).toStrictEqual(SHOP);
 });

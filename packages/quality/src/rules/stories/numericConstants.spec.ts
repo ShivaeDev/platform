@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { namedValues } from "#rules/stories/namedValues.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "workspaces": ["packages/*"] }',
@@ -59,6 +59,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(namedValues);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

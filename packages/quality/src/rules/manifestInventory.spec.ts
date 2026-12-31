@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { manifestStory, repositoryHas } from "#test/manifestStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const BROKEN = {
 	"packages/bins/package.json": '{"bin":[]}',
@@ -14,24 +14,20 @@ manifestStory.it(
 	[repositoryHas(...Object.entries(BROKEN).map(([path, content]) => ({ content, path })))],
 	function* ({ reportLines, outcome, runs, stderr, stdout }) {
 		yield* runs("lint");
-		yield* withMatchers((expect) =>
-			outcomes([
-				["error output", () => stderr(), ""],
-				["exit", () => outcome(), "rejected"],
-				["rule", () => stdout(), expect.stringContaining("manifests/valid (3)")],
-				...Object.keys(BROKEN).map(
-					(path) => [`lines naming ${path}`, () => reportLines(path), [expect.stringContaining("Invalid package manifest")]] as const,
-				),
-			]),
-		);
+		yield* outcomes([
+			["error output", () => stderr(), ""],
+			["exit", () => outcome(), "rejected"],
+			["rule", () => stdout(), expect.stringContaining("manifests/valid (3)")],
+			...Object.keys(BROKEN).map(
+				(path) => [`lines naming ${path}`, () => reportLines(path), [expect.stringContaining("Invalid package manifest")]] as const,
+			),
+		]);
 
 		yield* runs("fix");
-		yield* withMatchers((expect) =>
-			outcomes([
-				["fix", () => outcome(), "invalid"],
-				["its error", () => stderr(), expect.stringMatching(/packages\/bins\/package\.json.*Invalid package manifest/u)],
-			]),
-		);
+		yield* outcomes([
+			["fix", () => outcome(), "invalid"],
+			["its error", () => stderr(), expect.stringMatching(/packages\/bins\/package\.json.*Invalid package manifest/u)],
+		]);
 	},
 	CLI_TIMEOUT,
 );

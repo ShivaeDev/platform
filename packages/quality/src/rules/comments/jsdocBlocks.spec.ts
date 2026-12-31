@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { noJsdoc } from "#rules/comments/noJsdoc.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { VITEST_ENVIRONMENT } from "#test/VitestEnvironment.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/orders.ts": `/** Places an order. */ // reported: JSDoc block.
@@ -26,5 +26,5 @@ export const total = /** @__PURE__ */ make();
 ruleStory.it("every JSDoc block is reported, except a directive for a tool", [repositoryShows(SHOP)], function* ({ check, marked }) {
 	yield* check(noJsdoc);
 
-	yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+	expect(yield* marked()).toStrictEqual(SHOP);
 });

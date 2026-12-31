@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const UNSORTED_DUPLICATES = { content: "export const b = { z: 1, a: 2 }\nexport const twice = { a: 1, a: 2 }\n", path: "src/b.ts" };
 
@@ -35,20 +35,18 @@ repositoryStory.it(
 	function* ({ reads, runs, stdout }) {
 		yield* runs("fix");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["fixed twice", () => reads("src/is-a.ts"), FIXED_IS_A],
-				["key order and duplicate keys", () => reads("src/b.ts"), "export const b = { z: 1, a: 2 };\nexport const twice = { a: 1, a: 2 };\n"],
-				["the later of two Date fields, where Math.max returns a number", () => reads("src/later.ts"), LATER_VISIT.content],
-				["indexOf, which includes compares differently from", () => reads("src/contains.ts"), INDEX_OF.content],
-				["markup that an arrow function returns", () => reads("src/Card.tsx"), CARD.content],
-				[
-					"last round",
-					() => stdout(),
-					expect.stringMatching(/Biome round 2 rewrote 1 file with fixes.*\n.*Biome round 3 rewrote 0 files with fixes and 0 files/u),
-				],
-			]),
-		);
+		yield* outcomes([
+			["fixed twice", () => reads("src/is-a.ts"), FIXED_IS_A],
+			["key order and duplicate keys", () => reads("src/b.ts"), "export const b = { z: 1, a: 2 };\nexport const twice = { a: 1, a: 2 };\n"],
+			["the later of two Date fields, where Math.max returns a number", () => reads("src/later.ts"), LATER_VISIT.content],
+			["indexOf, which includes compares differently from", () => reads("src/contains.ts"), INDEX_OF.content],
+			["markup that an arrow function returns", () => reads("src/Card.tsx"), CARD.content],
+			[
+				"last round",
+				() => stdout(),
+				expect.stringMatching(/Biome round 2 rewrote 1 file with fixes.*\n.*Biome round 3 rewrote 0 files with fixes and 0 files/u),
+			],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -82,17 +80,15 @@ repositoryStory.it(
 	function* ({ runs, stdout }) {
 		yield* runs("lint");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["duplicate keys", () => stdout(), expect.stringContaining("error biome/lint/suspicious/noDuplicateObjectKeys (1)\n  src/b.ts:2")],
-				["later date", () => stdout(), expect.stringContaining("error biome/lint/complexity/useMathMinMax (1)\n  src/later.ts:6")],
-				[
-					"unsorted keys",
-					() => stdout(),
-					expect.stringContaining("error biome/assist/source/useSortedKeys (1)\n  src/b.ts:1  The object properties are not sorted by key."),
-				],
-			]),
-		);
+		yield* outcomes([
+			["duplicate keys", () => stdout(), expect.stringContaining("error biome/lint/suspicious/noDuplicateObjectKeys (1)\n  src/b.ts:2")],
+			["later date", () => stdout(), expect.stringContaining("error biome/lint/complexity/useMathMinMax (1)\n  src/later.ts:6")],
+			[
+				"unsorted keys",
+				() => stdout(),
+				expect.stringContaining("error biome/assist/source/useSortedKeys (1)\n  src/b.ts:1  The object properties are not sorted by key."),
+			],
+		]);
 	},
 	CLI_TIMEOUT,
 );

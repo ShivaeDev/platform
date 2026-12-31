@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { manifestsExportsShape } from "#rules/manifestsExportsShape.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const WORKSPACE = { "package.json": '{ "name": "workspace", "private": true, "workspaces": ["modules/*"] }' };
 
@@ -116,6 +116,6 @@ for (const [title, example] of [
 	ruleStory.it(title, [repositoryShows(example)], function* ({ check, marked }) {
 		yield* check(manifestsExportsShape);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(example));
+		expect(yield* marked()).toStrictEqual(example);
 	});
 }

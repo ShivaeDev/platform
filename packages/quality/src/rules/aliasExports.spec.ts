@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { biome } from "#rules/biome.ts";
 import { noBarrel } from "#rules/noBarrel.ts";
 import { qualityInstalled, repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { DEFAULT_FILES } from "#testing/adapters/tree.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SECOND_NAMES = {
 	"src/chosen.ts": `import { ACTION_IDS, first, game, MAXIMUM, SaveV49, second } from "./owner.ts";
@@ -100,7 +100,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(noBarrel);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SECOND_NAMES));
+		expect(yield* marked()).toStrictEqual(SECOND_NAMES);
 	},
 );
 
@@ -126,6 +126,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(biome);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SECOND_TYPE_NAMES));
+		expect(yield* marked()).toStrictEqual(SECOND_TYPE_NAMES);
 	},
 );

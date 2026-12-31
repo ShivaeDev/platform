@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { importsRuntime } from "#rules/imports/runtime.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const CLUB = {
 	".gitignore": "node_modules/\napps/*/src/generated/\n",
@@ -136,6 +136,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(importsRuntime);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(CLUB));
+		expect(yield* marked()).toStrictEqual(CLUB);
 	},
 );

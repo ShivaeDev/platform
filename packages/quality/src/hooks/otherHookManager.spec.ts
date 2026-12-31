@@ -1,9 +1,9 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { huskyRuns, stopsTracking } from "#test/hookManager.ts";
 import { linkedWorktree } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const GITIGNORE = { content: "node_modules/\ndist/\n", path: ".gitignore" };
 const BUILD_OUTPUT = {
@@ -22,13 +22,11 @@ checkoutStory.it(
 	function* ({ commitErrors, commitOutcome, commitsIn, readsIn }) {
 		yield* commitsIn("feature", "Build output leaves Git");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "committed"],
-				["prune", () => commitErrors(), expect.stringContaining("quality: removed 1 entry")],
-				["baseline", () => readsIn("feature", DEBT.path), undefined],
-			]),
-		);
+		yield* outcomes([
+			["commit", () => commitOutcome(), "committed"],
+			["prune", () => commitErrors(), expect.stringContaining("quality: removed 1 entry")],
+			["baseline", () => readsIn("feature", DEBT.path), undefined],
+		]);
 	},
 	CLI_TIMEOUT,
 );

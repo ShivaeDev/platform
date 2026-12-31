@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { manifestsDependencyPins } from "#rules/manifestsDependencyPins.ts";
 import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
 const PINNED = {
 	alias: "npm:@effect/core@4.0.6",
@@ -40,30 +40,26 @@ ruleStory.it(
 	function* ({ check, findings, messages }) {
 		yield* check(manifestsDependencyPins);
 
-		yield* withMatchers((expect) =>
-			outcomes([
+		yield* outcomes([
+			[
+				"reported",
+				() => findings(),
 				[
-					"reported",
-					() => findings(),
-					[
-						...Object.keys(UNPINNED).map((name) => `dependencies.${name}`),
-						"devDependencies.vitest",
-						"optionalDependencies.fsevents",
-						"peerDependencies.react",
-					].map((subject) => ({ file: "package.json", message: expect.any(String), subject })),
-				],
-				[
-					"advice",
-					() => messages(),
-					expect.arrayContaining([
-						'dependencies entry "caret: ^4.0.6" must pin an exact npm version, including for npm aliases. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.',
-						expect.stringContaining(
-							'"catalog-without-workspace: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency',
-						),
-					]),
-				],
-			]),
-		);
+					...Object.keys(UNPINNED).map((name) => `dependencies.${name}`),
+					"devDependencies.vitest",
+					"optionalDependencies.fsevents",
+					"peerDependencies.react",
+				].map((subject) => ({ file: "package.json", message: expect.any(String), subject })),
+			],
+			[
+				"advice",
+				() => messages(),
+				expect.arrayContaining([
+					'dependencies entry "caret: ^4.0.6" must pin an exact npm version, including for npm aliases. Use "workspace:" for workspace dependencies; replace "file:" and "link:" with npm versions or workspace/catalog references.',
+					expect.stringContaining('"catalog-without-workspace: catalog:" must use "catalog:" (or a named catalog) with an entry for this dependency'),
+				]),
+			],
+		]);
 	},
 );
 
@@ -92,7 +88,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(manifestsDependencyPins);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(CATALOGS));
+		expect(yield* marked()).toStrictEqual(CATALOGS);
 	},
 );
 
@@ -111,7 +107,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(manifestsDependencyPins);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(UNREADABLE_CATALOGS));
+		expect(yield* marked()).toStrictEqual(UNREADABLE_CATALOGS);
 	},
 );
 

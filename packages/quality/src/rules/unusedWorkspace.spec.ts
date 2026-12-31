@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { unusedCode } from "#rules/unusedCode.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SOURCE = "@shivaedev/source";
 
@@ -91,19 +91,15 @@ ruleStory.it(
 	function* ({ check, findings }) {
 		yield* check(unusedCode);
 
-		yield* assertThat(
-			(yield* findings()).map(({ file, subject }) => `${file} ${subject ?? ""}`),
-			(actual) =>
-				actual.toEqual([
-					"packages/app/package.json dependencies:left-pad",
-					"packages/app/package.json subpaths:#forgotten.ts",
-					"packages/app/src/forgotten.ts files:packages/app/src/forgotten.ts",
-					"packages/app/src/orphan.ts files:packages/app/src/orphan.ts",
-					"packages/app/src/values.ts exports:unused",
-					"packages/app/src/values.ts types:Unused",
-					"packages/app/src/view.tsx exports:unusedView",
-					"script/documentation.ts exports:unusedDocumentation",
-				]),
-		);
+		expect((yield* findings()).map(({ file, subject }) => `${file} ${subject ?? ""}`)).toStrictEqual([
+			"packages/app/package.json dependencies:left-pad",
+			"packages/app/package.json subpaths:#forgotten.ts",
+			"packages/app/src/forgotten.ts files:packages/app/src/forgotten.ts",
+			"packages/app/src/orphan.ts files:packages/app/src/orphan.ts",
+			"packages/app/src/values.ts exports:unused",
+			"packages/app/src/values.ts types:Unused",
+			"packages/app/src/view.tsx exports:unusedView",
+			"script/documentation.ts exports:unusedDocumentation",
+		]);
 	},
 );

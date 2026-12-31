@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"node_modules/@shivaedev/test-story/package.json": '{ "name": "@shivaedev/test-story", "types": "visit.d.ts" }',
@@ -111,6 +111,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(effectBoundary);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

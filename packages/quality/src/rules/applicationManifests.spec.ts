@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { manifestsApplication } from "#rules/manifestsApplication.ts";
 import {
 	application,
@@ -11,7 +12,6 @@ import {
 	twoCopiesFinding,
 } from "#test/applicationFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const APP = application("modules/app/package.json", platformApp);
 
@@ -31,11 +31,11 @@ ruleStory.it(
 	"manifests/application asks an application on platform to hoist @shivaedev/* until its pnpm workspace does",
 	[repositoryHas(...entryPointWorkspace, PLAIN_WORKSPACE, APP)],
 	function* ({ check, writes }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([UNHOISTED]));
+		expect(yield* check(manifestsApplication)).toStrictEqual([UNHOISTED]);
 
 		yield* writes(HOIST_WORKSPACE);
 
-		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([]));
+		expect(yield* check(manifestsApplication)).toStrictEqual([]);
 	},
 );
 
@@ -53,14 +53,12 @@ ruleStory.it(
 		),
 	],
 	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) =>
-			actual.toEqual(
-				REPEATED_PIECES.map(({ entry, field, piece }) => ({
-					file: "modules/app/package.json",
-					message: `Lists "${piece}" in ${field} beside "${entry}", which already brings it. Remove "${piece}" from ${field} and keep importing it by its own name.`,
-					subject: piece,
-				})),
-			),
+		expect(yield* check(manifestsApplication)).toStrictEqual(
+			REPEATED_PIECES.map(({ entry, field, piece }) => ({
+				file: "modules/app/package.json",
+				message: `Lists "${piece}" in ${field} beside "${entry}", which already brings it. Remove "${piece}" from ${field} and keep importing it by its own name.`,
+				subject: piece,
+			})),
 		);
 	},
 );
@@ -74,7 +72,7 @@ ruleStory.it(
 		}),
 	],
 	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([]));
+		expect(yield* check(manifestsApplication)).toStrictEqual([]);
 	},
 );
 
@@ -82,16 +80,14 @@ ruleStory.it(
 	"manifests/application reports an application whose own mcp pin resolves a second errors beside platform's, until the pin moves",
 	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, staleMcpLockfile("0.11.1", "0.16.0"))],
 	function* ({ check, writes }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) =>
-			actual.toEqual([
-				twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
-				twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
-			]),
-		);
+		expect(yield* check(manifestsApplication)).toStrictEqual([
+			twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
+			twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
+		]);
 
 		yield* writes(staleMcpLockfile("0.12.0", "0.17.0"));
 
-		yield* assertThat(yield* check(manifestsApplication), (actual) => actual.toEqual([]));
+		expect(yield* check(manifestsApplication)).toStrictEqual([]);
 	},
 );
 
@@ -99,12 +95,10 @@ ruleStory.it(
 	"manifests/application finds the second copies in a lockfile whose packages have so many peers that pnpm writes their keys the long way",
 	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, staleMcpLockfile("0.11.1", "0.16.0", "(effect@4.2.0)".repeat(80)))],
 	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) =>
-			actual.toEqual([
-				twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
-				twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
-			]),
-		);
+		expect(yield* check(manifestsApplication)).toStrictEqual([
+			twoCopiesFinding("package.json", "@shivaedev/errors", '0.16.0 through "@shivaedev/mcp" and 0.17.0 through "@shivaedev/platform"', "0.17.0"),
+			twoCopiesFinding("package.json", "@shivaedev/mcp", '0.11.1 through "@shivaedev/mcp" and 0.12.0 through "@shivaedev/platform"', "0.12.0"),
+		]);
 	},
 );
 
@@ -119,16 +113,14 @@ ruleStory.it(
 		),
 	],
 	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) =>
-			actual.toEqual([
-				twoCopiesFinding(
-					"modules/app/package.json",
-					"@shivaedev/errors",
-					'0.16.0 through "@shivaedev/discord" and 0.17.0 through "@shivaedev/platform"',
-					"0.17.0",
-				),
-			]),
-		);
+		expect(yield* check(manifestsApplication)).toStrictEqual([
+			twoCopiesFinding(
+				"modules/app/package.json",
+				"@shivaedev/errors",
+				'0.16.0 through "@shivaedev/discord" and 0.17.0 through "@shivaedev/platform"',
+				"0.17.0",
+			),
+		]);
 	},
 );
 
@@ -136,14 +128,12 @@ ruleStory.it(
 	"manifests/application reports a lockfile it cannot read instead of passing it",
 	[repositoryHas(...generatedApplication, HOIST_WORKSPACE, { content: "importers: [not, a, map]\n", path: "pnpm-lock.yaml" })],
 	function* ({ check }) {
-		yield* assertThat(yield* check(manifestsApplication), (actual) =>
-			actual.toEqual([
-				{
-					file: "pnpm-lock.yaml",
-					message: "pnpm-lock.yaml: expected pnpm's lockfile layout (importers: Expected object)",
-					subject: "pnpm-lock.yaml",
-				},
-			]),
-		);
+		expect(yield* check(manifestsApplication)).toStrictEqual([
+			{
+				file: "pnpm-lock.yaml",
+				message: "pnpm-lock.yaml: expected pnpm's lockfile layout (importers: Expected object)",
+				subject: "pnpm-lock.yaml",
+			},
+		]);
 	},
 );

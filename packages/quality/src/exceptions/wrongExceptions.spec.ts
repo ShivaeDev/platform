@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const REASON = "The external format requires it.";
 const ANY = "biome/lint/suspicious/noExplicitAny";
@@ -40,34 +40,26 @@ repositoryStory.it(
 	function* ({ outcome, runs, stdout }) {
 		yield* runs("lint", "--config", "custom.config.ts");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint", () => outcome(), "rejected"],
-				["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
-				["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
-				["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],
-				[
-					"exception for a promise",
-					() => stdout(),
-					expect.stringContaining("tests/wait-on-events src/parse.ts names a rule that takes no exceptions"),
-				],
-				["exception for an unknown rule", () => stdout(), expect.stringContaining("local/typo src/parse.ts names no known rule")],
-				["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
-			]),
-		);
+		yield* outcomes([
+			["lint", () => outcome(), "rejected"],
+			["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
+			["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
+			["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],
+			["exception for a promise", () => stdout(), expect.stringContaining("tests/wait-on-events src/parse.ts names a rule that takes no exceptions")],
+			["exception for an unknown rule", () => stdout(), expect.stringContaining("local/typo src/parse.ts names no known rule")],
+			["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
+		]);
 
 		yield* runs("lint", "--config", "custom.config.ts", "--rule", "comments/no-jsdoc", "--rule", "biome");
 
-		yield* withMatchers((expect) => {
-			function suggests(rule: string, path: string) {
-				const entry = { files: [path], reason: "Explain why this exception is permanent.", rules: [rule] };
-				return expect.stringContaining(`add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`);
-			}
-			return outcomes([
-				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc", LEGACY.path)],
-				["exception for a Biome finding", () => stdout(), suggests(ANY, PARSER.path)],
-			]);
-		});
+		function exceptionEntry(rule: string, path: string): string {
+			const entry = { files: [path], reason: "Explain why this exception is permanent.", rules: [rule] };
+			return `add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`;
+		}
+		yield* outcomes([
+			["exception for a Quality finding", () => stdout(), expect.stringContaining(exceptionEntry("comments/no-jsdoc", LEGACY.path))],
+			["exception for a Biome finding", () => stdout(), expect.stringContaining(exceptionEntry(ANY, PARSER.path))],
+		]);
 	},
 	CLI_TIMEOUT,
 );

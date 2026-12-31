@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { carries, effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { storyKitResolves } from "#test/storyKitResolves.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/adapters/store.ts": `import type { Store } from "../store.ts";
@@ -204,6 +204,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(serviceParameters);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

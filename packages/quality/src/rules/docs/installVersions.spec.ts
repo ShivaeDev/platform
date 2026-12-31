@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { docsUnversionedInstalls } from "#rules/docs/unversionedInstalls.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const INSTALLS = {
 	"CHANGELOG.md": "- Install with `pnpm add effect@4.0.4`.",
@@ -25,6 +25,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(docsUnversionedInstalls);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(INSTALLS));
+		expect(yield* marked()).toStrictEqual(INSTALLS);
 	},
 );

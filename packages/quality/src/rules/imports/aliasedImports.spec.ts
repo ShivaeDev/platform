@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { importsAliased } from "#rules/imports/aliased.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "name": "shop", "private": true, "workspaces": ["packages/*"] }',
@@ -61,6 +61,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(importsAliased);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

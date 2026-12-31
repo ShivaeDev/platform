@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { adapterImports } from "#rules/effect/adapterImports.ts";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const WORKSPACE = {
 	"package.json": '{ "name": "@demo/workspace", "workspaces": ["packages/*"], "devDependencies": { "vitest": "*" } }',
@@ -65,7 +65,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(adapterImports);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(HOSTED));
+		expect(yield* marked()).toStrictEqual(HOSTED);
 	},
 );
 
@@ -95,6 +95,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(effectBoundary);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(LOADED));
+		expect(yield* marked()).toStrictEqual(LOADED);
 	},
 );

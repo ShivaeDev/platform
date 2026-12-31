@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { testsFollow } from "#rules/test-names/follow.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const RENDERS = 'import { render } from "@testing-library/react";\n';
 const RELOADS = "window.location.reload();\n";
@@ -38,6 +38,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(testsFollow, { suites: [{ glob: "e2e/", reason: "This suite covers the whole shop." }] });
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
 import { nativeCastTypes } from "#test/nativeCastTypes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const HIDDEN = `import { Context } from "effect";
 
@@ -121,6 +121,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(noDoubleCast);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

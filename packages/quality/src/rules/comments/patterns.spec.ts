@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import type { Rule } from "#rule.ts";
 import { noBanner } from "#rules/comments/noBanner.ts";
 import { noEnvironmentPragma } from "#rules/comments/noEnvironmentPragma.ts";
@@ -7,7 +8,6 @@ import { noTodo } from "#rules/comments/noTodo.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { VITEST_ENVIRONMENT } from "#test/VitestEnvironment.ts";
 import type { AnnotatedFiles } from "#testing/annotatedFiles.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const LINES = {
 	"src/orders.ts": `// see src/orders.ts:42 // reported: Refers to a line: "src/orders.ts:42".
@@ -124,6 +124,6 @@ for (const [claim, rule, example] of EXAMPLES) {
 	ruleStory.it(claim, [repositoryShows(example)], function* ({ check, marked }) {
 		yield* check(rule);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(example));
+		expect(yield* marked()).toStrictEqual(example);
 	});
 }

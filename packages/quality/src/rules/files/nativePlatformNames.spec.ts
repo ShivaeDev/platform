@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { folderNames } from "#rules/files/folderNames.ts";
 import { otherNames } from "#rules/files/otherNames.ts";
 import { capacitorFiles } from "#test/capacitorFiles.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const ADDED = [
 	"android/app/src/main/assets/font/OFL.txt",
@@ -35,7 +35,7 @@ for (const [rule, expected] of MISNAMED) {
 		function* ({ check, locations }) {
 			yield* check(rule);
 
-			yield* assertThat(yield* locations(), (actual) => actual.toEqual(expected));
+			expect(yield* locations()).toStrictEqual(expected);
 		},
 	);
 }

@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { manifestsNoTestKits } from "#rules/manifestsNoTestKits.ts";
 import { repositoryHas, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat, withMatchers } from "#testing/assertThat.ts";
 
 const HELPER = "export const helper = 1;\n";
 
@@ -34,7 +34,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(manifestsNoTestKits);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(PUBLISHED));
+		expect(yield* marked()).toStrictEqual(PUBLISHED);
 	},
 );
 
@@ -64,27 +64,25 @@ ruleStory.it(
 	function* ({ check, findings, messages }) {
 		yield* check(manifestsNoTestKits);
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				[
-					"reported",
-					() => findings(),
-					["dependencies", "peerDependencies", "optionalDependencies"].flatMap((field) =>
-						Object.keys(TEST_PACKAGES).map((name) => ({
-							file: "packages/runtime/package.json",
-							message: expect.any(String),
-							subject: `${field}.${name}`,
-						})),
-					),
-				],
-				[
-					"advice",
-					() => messages(),
-					expect.arrayContaining([
-						'Runtime package "@acme/runtime" declares test package "vitest" in peerDependencies. Move the helper into @shivaedev/test-kits and keep test dependencies in devDependencies.',
-					]),
-				],
-			]),
-		);
+		yield* outcomes([
+			[
+				"reported",
+				() => findings(),
+				["dependencies", "peerDependencies", "optionalDependencies"].flatMap((field) =>
+					Object.keys(TEST_PACKAGES).map((name) => ({
+						file: "packages/runtime/package.json",
+						message: expect.any(String),
+						subject: `${field}.${name}`,
+					})),
+				),
+			],
+			[
+				"advice",
+				() => messages(),
+				expect.arrayContaining([
+					'Runtime package "@acme/runtime" declares test package "vitest" in peerDependencies. Move the helper into @shivaedev/test-kits and keep test dependencies in devDependencies.',
+				]),
+			],
+		]);
 	},
 );

@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHAPED_LIKE_DATA = {
 	"src/callables.ts": `import { Context, type Effect, type Schema } from "effect";
@@ -43,6 +43,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(serviceParameters);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHAPED_LIKE_DATA));
+		expect(yield* marked()).toStrictEqual(SHAPED_LIKE_DATA);
 	},
 );

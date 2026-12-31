@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { withoutMarks } from "#testing/annotatedFiles.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const WORK = `import { execFileSync as execute, execSync, spawnSync } from "node:child_process";
 import files, { readFileSync as read } from "node:fs";
@@ -148,6 +148,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(effectBoundary);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

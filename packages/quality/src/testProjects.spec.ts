@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ciEnvironment, installed, oneWorker, unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const PASSES = 'import { it } from "vitest";\nit("passes", () => {});\n';
 
@@ -68,12 +68,10 @@ vitestProjectsStory.it(
 	function* ({ answers, output, runsTests }) {
 		yield* runsTests();
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["output of a passing test, on modules that test files share", () => output(), expect.stringContaining("files seen: 2")],
-				["DOM test", () => answers(), expect.objectContaining({ "shows a label": "passed" })],
-			]),
-		);
+		yield* outcomes([
+			["output of a passing test, on modules that test files share", () => output(), expect.stringContaining("files seen: 2")],
+			["DOM test", () => answers(), expect.objectContaining({ "shows a label": "passed" })],
+		]);
 	},
 );
 
@@ -83,11 +81,9 @@ vitestProjectsStory.it(
 	function* ({ output, runsTests }) {
 		yield* runsTests();
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["what the test prints", () => output(), expect.not.stringContaining("diagnostic from a passing test")],
-				["count", () => output(), expect.stringContaining("1 passed")],
-			]),
-		);
+		yield* outcomes([
+			["what the test prints", () => output(), expect.not.stringContaining("diagnostic from a passing test")],
+			["count", () => output(), expect.stringContaining("1 passed")],
+		]);
 	},
 );

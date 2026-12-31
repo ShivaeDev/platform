@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { unusedCode } from "#rules/unusedCode.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const MIGRATION = 'import { Effect } from "effect"; export default Effect.void;';
 
@@ -22,6 +22,6 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(unusedCode);
 
-		yield* assertThat(yield* locations(), (actual) => actual.toEqual(["src/server/abandoned.ts"]));
+		expect(yield* locations()).toStrictEqual(["src/server/abandoned.ts"]);
 	},
 );

@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { otherNames } from "#rules/files/otherNames.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const REPOSITORY = {
 	".github/PULL_REQUEST_TEMPLATE.md": "",
@@ -33,6 +33,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(otherNames, { content: [{ glob: "content/", reason: "Content identifiers follow the content format." }] });
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(REPOSITORY));
+		expect(yield* marked()).toStrictEqual(REPOSITORY);
 	},
 );

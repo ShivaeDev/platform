@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 type Line = readonly [code: string, decision?: "decides"];
 
@@ -79,8 +79,8 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(jsxConditionals);
 
-		yield* assertThat(yield* locations(), (actual) =>
-			actual.toEqual(orders.flatMap(([, decision], index) => (decision === undefined ? [] : [`src/orders.tsx:${index + 1}`]))),
+		expect(yield* locations()).toStrictEqual(
+			orders.flatMap(([, decision], index) => (decision === undefined ? [] : [`src/orders.tsx:${index + 1}`])),
 		);
 	},
 );

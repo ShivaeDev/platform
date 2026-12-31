@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { config } from "#testing/adapters/tree.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const REFUSED = [
 	[
@@ -28,16 +28,14 @@ repositoryStory.it(
 		),
 	],
 	function* ({ runs }) {
-		yield* withMatchers((expect) =>
-			outcomes(
-				REFUSED.map(
-					([folder, , reason]) =>
-						[
-							folder,
-							() => runs("lint", "--config", `${folder}/quality.config.ts`),
-							expect.objectContaining({ outcome: "invalid", stderr: expect.stringMatching(new RegExp(`rule biome failed.*${reason}`, "su")) }),
-						] as const,
-				),
+		yield* outcomes(
+			REFUSED.map(
+				([folder, , reason]) =>
+					[
+						folder,
+						() => runs("lint", "--config", `${folder}/quality.config.ts`),
+						expect.objectContaining({ outcome: "invalid", stderr: expect.stringMatching(new RegExp(`rule biome failed.*${reason}`, "su")) }),
+					] as const,
 			),
 		);
 	},

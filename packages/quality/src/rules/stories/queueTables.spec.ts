@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/server/jobs.ts": `import { WelcomeEmail } from "./queues.ts";
@@ -26,6 +26,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(queueSql);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

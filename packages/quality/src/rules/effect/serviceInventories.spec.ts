@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { serviceDefinitionAssembly } from "#rules/effect/serviceDefinitionAssembly.ts";
 import { markedLines } from "#test/markedLines.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const INVENTORIES = {
 	content: `import { defineService as assemble } from "@shivaedev/service/defineService.ts";
@@ -57,6 +57,6 @@ ruleStory.it(
 	function* ({ check, locations }) {
 		yield* check(serviceDefinitionAssembly);
 
-		yield* assertThat(new Set(yield* locations()), (actual) => actual.toEqual(new Set(markedLines(HIDDEN, LATE))));
+		expect(new Set(yield* locations())).toStrictEqual(new Set(markedLines(HIDDEN, LATE)));
 	},
 );

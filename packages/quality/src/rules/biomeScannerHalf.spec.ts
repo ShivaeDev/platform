@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const FLOATING_PROMISE = {
 	content:
@@ -36,18 +36,16 @@ repositoryStory.it(
 		const stale = yield* runs("lint");
 		const fullStale = yield* runs("lint", "--full");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["fast report", fast.stdout, expect.not.stringContaining("noFloatingPromises")],
-				["fast closing line", fast.stdout, expect.stringContaining("left 5 slow checks to CI")],
-				["full report", full.stdout, expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6")],
-				["baseline", baseline, expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1}\n')],
-				["fast lint of a baselined finding", baselined.outcome, "passed"],
-				["fast lint of a stale exception", stale.outcome, "passed"],
-				["full lint of a stale exception", fullStale.outcome, "rejected"],
-				["its report", fullStale.stdout, expect.stringContaining("matches no finding")],
-			]),
-		);
+		yield* outcomes([
+			["fast report", fast.stdout, expect.not.stringContaining("noFloatingPromises")],
+			["fast closing line", fast.stdout, expect.stringContaining("left 5 slow checks to CI")],
+			["full report", full.stdout, expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6")],
+			["baseline", baseline, expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1}\n')],
+			["fast lint of a baselined finding", baselined.outcome, "passed"],
+			["fast lint of a stale exception", stale.outcome, "passed"],
+			["full lint of a stale exception", fullStale.outcome, "rejected"],
+			["its report", fullStale.stdout, expect.stringContaining("matches no finding")],
+		]);
 	},
 	CLI_TIMEOUT,
 );

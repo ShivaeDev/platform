@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { storySpecs } from "#rules/stories/specs.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"package.json": '{ "name": "@shop/orders", "type": "module", "imports": { "#test/*": "./src/test-support/*" } }',
@@ -127,6 +127,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(storySpecs);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

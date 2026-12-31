@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { config } from "#testing/adapters/tree.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const EXCLUSIONS = config(
 	JSON.stringify({
@@ -45,16 +45,14 @@ repositoryStory.it(
 		),
 	],
 	function* ({ runs }) {
-		yield* withMatchers((expect) =>
-			outcomes(
-				REPOSITORIES.map(
-					([folder, , report]) =>
-						[
-							folder,
-							() => runs("lint", "--config", `${folder}/quality.config.ts`),
-							expect.objectContaining({ stdout: expect.stringMatching(report) }),
-						] as const,
-				),
+		yield* outcomes(
+			REPOSITORIES.map(
+				([folder, , report]) =>
+					[
+						folder,
+						() => runs("lint", "--config", `${folder}/quality.config.ts`),
+						expect.objectContaining({ stdout: expect.stringMatching(report) }),
+					] as const,
 			),
 		);
 	},

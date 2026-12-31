@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { agentLinks } from "#rules/docs/agentLinks.ts";
 import { repositoryHas, repositoryLinks, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const MISSING = "Run `ln -s AGENTS.md CLAUDE.md` beside AGENTS.md.";
 
@@ -31,16 +31,12 @@ ruleStory.it(
 	function* ({ check }) {
 		const findings = yield* check(agentLinks);
 
-		yield* assertThat(
-			findings.toSorted((left, right) => left.file.localeCompare(right.file)),
-			(actual) =>
-				actual.toEqual([
-					{ file: "apps/api/AGENTS.md", message: MISSING },
-					{ file: "apps/cli/CLAUDE.md", message: REPLACE },
-					{ file: "docs/gone/CLAUDE.md", message: REPLACE },
-					{ file: "docs/parent/CLAUDE.md", message: REPLACE },
-					{ file: "docs/sibling/CLAUDE.md", message: REPLACE },
-				]),
-		);
+		expect(findings.toSorted((left, right) => left.file.localeCompare(right.file))).toStrictEqual([
+			{ file: "apps/api/AGENTS.md", message: MISSING },
+			{ file: "apps/cli/CLAUDE.md", message: REPLACE },
+			{ file: "docs/gone/CLAUDE.md", message: REPLACE },
+			{ file: "docs/parent/CLAUDE.md", message: REPLACE },
+			{ file: "docs/sibling/CLAUDE.md", message: REPLACE },
+		]);
 	},
 );

@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ciApplication } from "#test/ciApplication.ts";
 import { repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 repositoryStory.it(
 	"quality ci runs every later step after one failed and one was killed, such as for using too much memory, then names both and rejects",
@@ -25,12 +25,10 @@ repositoryStory.it(
 	function* ({ outcome, runs, stdout }) {
 		yield* runs("ci");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["exit", () => outcome(), "passed"],
-				["summary", () => stdout(), expect.stringMatching(/quality: running `pnpm run test`\nquality: ci passed 5 steps\.\n$/u)],
-			]),
-		);
+		yield* outcomes([
+			["exit", () => outcome(), "passed"],
+			["summary", () => stdout(), expect.stringMatching(/quality: running `pnpm run test`\nquality: ci passed 5 steps\.\n$/u)],
+		]);
 	},
 	CLI_TIMEOUT,
 );

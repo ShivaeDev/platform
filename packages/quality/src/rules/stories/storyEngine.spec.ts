@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { storyEngine } from "#rules/stories/engine.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"node_modules/ulid/index.d.ts": "export function createId(): string;\n",
@@ -110,6 +110,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(storyEngine);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

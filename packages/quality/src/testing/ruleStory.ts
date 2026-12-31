@@ -66,7 +66,7 @@ export function makeRuleStory() {
 			Effect.gen(function* () {
 				const fs = yield* FileSystem.FileSystem;
 				const root = yield* fs.makeTempDirectoryScoped({ prefix: "quality-rule-" });
-				const engine: RuleEngine = { answer: undefined, failure: undefined, findings: undefined, root };
+				const engine: RuleEngine = { answer: undefined, findings: undefined, root };
 				return engine;
 			}),
 		inspect: ({ findings }) => ({ findings }),
