@@ -84,7 +84,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 			if (decision._tag === "Go") {
 				return next.run(GoTo.make({ href: decision.href }));
 			}
-			return now._tag === "SignedIn" ? next.run(Leaving.set(false)) : next;
+			return now._tag === "SignedIn" && !now.checking ? next.run(Leaving.set(false)) : next;
 		},
 		view: (h, place) => {
 			const { visitor: now } = h.reads;

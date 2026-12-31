@@ -15,6 +15,8 @@ export interface VisitorAuth {
 
 export const leaving = Atom.keepAlive(Atom.make(false));
 
+export const landing = Atom.keepAlive(Atom.make<string | undefined>(undefined));
+
 export const refusedSession = Atom.keepAlive(Atom.make<string | undefined>(undefined));
 
 // The last answer counts, also while a new check runs or fails: who somebody was a moment ago is a better guess than nobody.

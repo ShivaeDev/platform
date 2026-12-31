@@ -3,8 +3,9 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { Reactivity } from "effect/reactivity/Reactivity";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { ChosenFailure } from "#chosenFailure.ts";
+import type { PageRegistry } from "#ui/visitor.ts";
 
-export type SendServices = AtomRegistry | ContractsClient | Reactivity;
+export type SendServices = AtomRegistry | ContractsClient | PageRegistry | Reactivity;
 
 interface NoticeAction {
 	// What the notice says once it worked. Without it the notice goes.

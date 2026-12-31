@@ -3,7 +3,8 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command } from "effect/ui";
 import type { AppPart } from "#ui/AppPart.ts";
 import { authAnswer } from "#ui/authAnswer.ts";
-import { leaving, PageRegistry, type VisitorAuth } from "#ui/visitor.ts";
+import { endsSession } from "#ui/endsSession.ts";
+import { PageRegistry, type VisitorAuth } from "#ui/visitor.ts";
 
 const PARTS_LIMIT = "5 seconds";
 
@@ -22,13 +23,11 @@ export class SignOut extends Command.Service<SignOut>()("SignOut", { error: Sche
 			Effect.gen(function* () {
 				const page = yield* PageRegistry;
 				const person = yield* AtomRegistry.AtomRegistry;
-				const ends = Effect.gen(function* () {
-					yield* authAnswer(actions.signOut, undefined);
-					page.set(leaving, true);
-					yield* session.end;
-				}).pipe(
-					Effect.provideService(AtomRegistry.AtomRegistry, page),
+				const signedOut = Effect.provideService(authAnswer(actions.signOut, undefined), AtomRegistry.AtomRegistry, page);
+				const ends = endsSession({ session }, signedOut).pipe(
+					Effect.provideService(PageRegistry, page),
 					Effect.mapError(() => "stillSignedIn" as const),
+					Effect.asVoid,
 				);
 				// The page that runs this goes with the session, and must not take the end of it along.
 				return () => Effect.uninterruptible(Effect.andThen(Effect.provideService(endParts(parts), AtomRegistry.AtomRegistry, person), ends));
