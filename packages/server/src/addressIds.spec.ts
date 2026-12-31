@@ -9,6 +9,7 @@ host.it(
 	function* ({ leaks, requests, saidIn, spans, stops }) {
 		yield* requests("/orders/12345/broken");
 		yield* requests("/orders/12345/items");
+		yield* requests("/people/alice/orders/12345");
 		yield* requests("/accounts/alice@example.com/items", { method: "POST" });
 		yield* stops();
 
@@ -18,7 +19,7 @@ host.it(
 			["unmatched path", () => saidIn("/accounts/:id/items"), ["trace"]],
 			["log", () => saidIn("Serving /orders/:order/broken failed"), ["log", "trace"]],
 			["failure", () => saidIn("Cannot serve GET http://app.example/orders/:"), ["log", "report", "trace"]],
-			["ids", () => leaks("12345", "alice@example.com"), []],
+			["ids", () => leaks("12345", "alice@example.com", "people/alice"), []],
 		]);
 	},
 );

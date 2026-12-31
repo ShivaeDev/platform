@@ -1,27 +1,47 @@
-import { Effect, Exit, Fiber, Layer, Option, Tracer } from "effect";
+import { Effect, Exit, Fiber, Layer, Option, Predicate, Tracer } from "effect";
+import { maskedAddress } from "@shivaedev/errors/maskedPath.ts";
 import { redactRecord } from "@shivaedev/errors/redact.ts";
 import { redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { type HostRedactionPolicy, redactionForTrace } from "#RedactionPolicy.ts";
-import { requestPathMask, requestTextMask } from "#requestPathMask.ts";
+import { ADDRESS_KEYS } from "#redactAttributes.ts";
+import { requestPathMask } from "#requestPathMask.ts";
 
-function redactLinks(values: readonly Tracer.SpanLink[], sensitive: SensitiveKey) {
-	return values.map((link) => ({ ...link, attributes: redactRecord(link.attributes, sensitive) }));
+function maskHere(policy: HostRedactionPolicy, rpcMethod: unknown): SensitiveKey {
+	const sensitive = redactionForTrace(policy, rpcMethod);
+	const fiber = Fiber.getCurrent();
+	return fiber === undefined ? sensitive : requestPathMask(fiber.context, sensitive);
 }
-// A span made while serving a request often repeats its path, in an attribute, an event or its failure, so each is masked with the
-// path of the request whose fiber records it, whenever it is recorded.
+// An address shows its ids masked, because a span made outside a request carries addresses that no request path masks.
+function redactValues(values: Readonly<Record<string, unknown>>, sensitive: SensitiveKey, route?: unknown) {
+	function shown(value: unknown): unknown {
+		if (Array.isArray(value)) {
+			return value.map(shown);
+		}
+		return Predicate.isString(value) ? maskedAddress(value, Predicate.isString(route) ? route : undefined) : value;
+	}
+	return redactRecord(
+		Object.fromEntries(Object.entries(values).map(([key, value]) => [key, ADDRESS_KEYS.has(key) ? shown(value) : value])),
+		sensitive,
+	);
+}
+function redactLinks(values: readonly Tracer.SpanLink[], sensitive: SensitiveKey) {
+	return values.map((link) => ({ ...link, attributes: redactValues(link.attributes, sensitive) }));
+}
+// Each part is masked with the path of the request whose fiber records it, whenever it is recorded, because it often repeats that path.
+// A server span's client address is the visitor's own, so it is left out.
 function redactSpan(span: Tracer.Span, policy: HostRedactionPolicy) {
 	const end = span.end.bind(span);
 	const attribute = span.attribute.bind(span);
 	const event = span.event.bind(span);
 	const addLinks = span.addLinks.bind(span);
-	function sensitive(): SensitiveKey {
-		const base = redactionForTrace(policy, span.attributes.get("rpc.method"));
-		const fiber = Fiber.getCurrent();
-		return fiber === undefined ? base : requestPathMask(fiber.context, base);
+	function sensitive() {
+		return maskHere(policy, span.attributes.get("rpc.method"));
 	}
 	function safeAttribute(key: string, value: unknown) {
-		return attribute(key, redactRecord({ [key]: value }, sensitive())[key]);
+		if (key !== "client.address" || span.kind !== "server") {
+			attribute(key, redactValues({ [key]: value }, sensitive(), span.attributes.get("http.route"))[key]);
+		}
 	}
 	return Object.assign(span, {
 		addLinks: (values: readonly Tracer.SpanLink[]) => addLinks(redactLinks(values, sensitive())),
@@ -34,29 +54,25 @@ function redactSpan(span: Tracer.Span, policy: HostRedactionPolicy) {
 		},
 		event: (name: string, time: bigint, attributes?: Record<string, unknown>) => {
 			const masked = sensitive();
-			return event(redactText(name, masked), time, attributes && redactRecord(attributes, masked));
+			event(redactText(name, masked), time, attributes && redactValues(attributes, masked));
 		},
 	});
 }
-export function redactingTracer(sensitive: HostRedactionPolicy) {
+export function redactingTracer(policy: HostRedactionPolicy) {
 	return Layer.effect(
 		Tracer.Tracer,
 		Effect.map(Tracer.Tracer, (tracer) =>
 			Tracer.make({
 				...tracer,
 				span: (options) => {
-					const method = Option.match(options.parent, {
-						onNone: () => undefined,
-						onSome: (parent) => (parent._tag === "Span" ? parent.attributes.get("rpc.method") : undefined),
-					});
-					const fiber = Fiber.getCurrent();
-					const mask = fiber === undefined ? undefined : requestTextMask(fiber.context);
-					const name = mask === undefined ? options.name : mask(options.name);
-					const span = tracer.span({ ...options, links: redactLinks(options.links, redactionForTrace(sensitive, method)), name });
-					if (typeof method === "string") {
+					const parent = Option.getOrUndefined(options.parent);
+					const method = parent?._tag === "Span" ? parent.attributes.get("rpc.method") : undefined;
+					const sensitive = maskHere(policy, method);
+					const span = tracer.span({ ...options, links: redactLinks(options.links, sensitive), name: redactText(options.name, sensitive) });
+					if (Predicate.isString(method)) {
 						span.attribute("rpc.method", method);
 					}
-					return redactSpan(span, sensitive);
+					return redactSpan(span, policy);
 				},
 			}),
 		),

@@ -1,10 +1,9 @@
-import { Effect, Fiber, Schedule, type Schema } from "effect";
-import { Migrator } from "effect/sql";
+import { Effect, type Schema } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { assertPostgresMigrations, postgresMigrationError } from "@shivaedev/sql/assertPostgresMigrations.ts";
 import { migratePostgres } from "@shivaedev/sql/migrations.ts";
-import { type PendingPostgresMigrations, pendingPostgresMigrations } from "@shivaedev/sql/pendingPostgresMigrations.ts";
+import { pendingPostgresMigrations } from "@shivaedev/sql/pendingPostgresMigrations.ts";
 import { workerTable } from "@shivaedev/sql/workerTable.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
@@ -25,39 +24,36 @@ export function prepareMigrations<R, E>(options: MigrationOptions<R, E>) {
 	}
 }
 
-function waitForMigrations<R, E>(migrations: MigrationOptions<R, E>) {
-	return Effect.gen(function* () {
-		let pending: PendingPostgresMigrations = { components: [], migrations: [] };
-		let progress: Fiber.Fiber<never> | undefined;
-		function log(message: string) {
-			return Effect.suspend(() =>
-				Effect.logInfo(message).pipe(Effect.annotateLogs({ pendingComponents: pending.components, pendingMigrations: pending.migrations })),
-			);
-		}
-		yield* Effect.gen(function* () {
-			pending = yield* pendingPostgresMigrations(migrations);
-			if (pending.migrations.length === 0 && pending.components.length === 0) {
-				return;
-			}
-			if (progress === undefined) {
-				yield* log("Waiting for database migrations");
-				progress = yield* Effect.forever(Effect.sleep("30 seconds").pipe(Effect.andThen(log("Still waiting for database migrations")))).pipe(
-					Effect.forkScoped,
-				);
-			}
-			return yield* Effect.fail(postgresMigrationError(pending));
-		}).pipe(
-			Effect.retry({
-				schedule: Schedule.max([Schedule.spaced(migrations.pollInterval ?? "1 second"), Schedule.during("5 minutes")]),
-				while: (error) => error instanceof Migrator.MigrationError && error.kind === "BadState",
-			}),
-			Effect.tapError((error) =>
-				error instanceof Migrator.MigrationError && error.kind === "BadState" ? log("Timed out waiting for database migrations") : Effect.void,
-			),
+const waitForMigrations = Effect.fnUntraced(function* <R, E>(migrations: MigrationOptions<R, E>) {
+	let pending = yield* pendingPostgresMigrations(migrations);
+	function isCurrent() {
+		return pending.migrations.length === 0 && pending.components.length === 0;
+	}
+	function say(message: string) {
+		return Effect.suspend(() =>
+			Effect.logInfo(message).pipe(Effect.annotateLogs({ pendingComponents: pending.components, pendingMigrations: pending.migrations })),
 		);
-		if (progress !== undefined) {
-			yield* Fiber.interrupt(progress);
-			yield* Effect.logInfo("Database migrations current");
+	}
+	if (isCurrent()) {
+		return;
+	}
+	yield* say("Waiting for database migrations");
+	const caughtUp = Effect.gen(function* () {
+		while (!isCurrent()) {
+			yield* Effect.sleep(migrations.pollInterval ?? "1 second");
+			pending = yield* pendingPostgresMigrations(migrations);
 		}
-	}).pipe(Effect.scoped);
-}
+	});
+	const reminders = Effect.forever(Effect.andThen(Effect.sleep("30 seconds"), say("Still waiting for database migrations")));
+	yield* Effect.raceFirst(caughtUp, reminders).pipe(
+		Effect.timeoutOrElse({
+			duration: "5 minutes",
+			orElse: () =>
+				Effect.andThen(
+					say("Timed out waiting for database migrations"),
+					Effect.suspend(() => Effect.fail(postgresMigrationError(pending))),
+				),
+		}),
+	);
+	yield* Effect.logInfo("Database migrations current");
+});

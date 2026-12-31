@@ -55,6 +55,7 @@ export const routes = Layer.mergeAll(
 	HttpRouter.add("GET", "/orders/:order/items", items),
 	HttpRouter.add("GET", "/orders/:order/broken", broken),
 	HttpRouter.add("GET", "/diagnostics", everySpanPart),
+	HttpRouter.add("GET", "/people/:person/orders/:order", items),
 	HttpRouter.add(
 		"GET",
 		"/reported",
