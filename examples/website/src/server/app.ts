@@ -5,7 +5,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 
 export const app = {
 	auth: AppAuth,
-	database: { settings: { jit: "off", "max_connections": "30", "shared_buffers": "32MB" } },
+	database: { settings: { jit: "off", "max_connections": "100", "shared_buffers": "32MB" } },
 	jobs: { runIn: "web" },
 	modules: appModules(modules),
 } satisfies AppDescription;
