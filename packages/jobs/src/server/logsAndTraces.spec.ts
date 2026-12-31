@@ -129,14 +129,22 @@ database.it(
 );
 
 database.it(
-	"an error of the pg-boss client is an error line that hides its secrets",
+	"an error of the pg-boss client is an error line that hides its secrets, and a restart of the database is only a warning",
 	[running("app", [Traced], { startsUnderLogAnnotations: { token: "host-token" } })],
 	function* ({ clientReports, loggedClientErrors, loggedWith, untilClientErrors }) {
 		yield* clientReports("app", "background worker stopped: password=client-secret");
-		yield* untilClientErrors(1);
+		yield* clientReports("app", "Connection terminated unexpectedly");
+		yield* untilClientErrors(2);
 
 		yield* outcomes([
-			["error lines", () => loggedClientErrors(), ["Error: background worker stopped: password=<redacted>"]],
+			[
+				"lines",
+				() => loggedClientErrors(),
+				[
+					"Error: The jobs failed: background worker stopped: password=<redacted>",
+					"Warn: The jobs lost PostgreSQL and connect again: Connection terminated unexpectedly",
+				],
+			],
 			["logs with a secret", () => loggedWith(["client-secret", "host-token"]), []],
 		]);
 	},

@@ -48,6 +48,11 @@ const asks = Effect.fnUntraced(function* (engine: Engine, operation: "due" | "pr
 	return yield* engine.recordedOnce(Effect.exit<unknown, unknown, never>(rpc[`invoices.${operation}`]({ customer: "Miller" })));
 }, Effect.scoped);
 
+const asksForOverdue = Effect.fnUntraced(function* (engine: Engine) {
+	const rpc = yield* (yield* engine.visit("Bob")).rpc(Invoices);
+	yield* engine.recordedOnce(Effect.exit<unknown, unknown, never>(rpc["invoices.overdue"]()));
+}, Effect.scoped);
+
 const asksForReminder = Effect.fnUntraced(function* (engine: Engine, creditIsUsedUp: boolean) {
 	const rpc = yield* (yield* engine.visit("Bob")).rpc(Invoices);
 	yield* engine.recordedOnce(rpc["invoices.remind"]({ creditIsUsedUp }));
@@ -86,6 +91,10 @@ function errorsKit(name: string, sendsMail: boolean) {
 			asksClaude: (person: Member) => {
 				story.tell(`${person} asks Claude for the app's errors`);
 				return asksClaude(engine, person, "list_app_errors");
+			},
+			asksForOverdue: () => {
+				story.tell("Bob asks for the overdue invoices, and the query names a column that is none");
+				return asksForOverdue(engine);
 			},
 			asksForReminder: (assistant: "has no credit left" | "is overloaded") => {
 				story.tell(`Bob asks for a reminder, and the assistant ${assistant}`);

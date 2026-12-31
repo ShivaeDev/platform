@@ -1,4 +1,4 @@
-import { type Cause, Effect } from "effect";
+import { type Cause, Clock, Effect } from "effect";
 import type { PgBossClient } from "#server/adapters/client.ts";
 import { DeadlineReached } from "#server/DeadlineReached.ts";
 import { toPgBossError } from "#server/error.ts";
@@ -25,7 +25,7 @@ export function attemptHandler<R>(
 	});
 	return (job: WorkerJob<unknown>) =>
 		run(job).pipe(
-			Effect.raceFirst(claimLost(job.signal)),
+			Effect.raceFirst(claimLost(job)),
 			Effect.timeoutOrElse({
 				duration: job.expireInSeconds * 1000,
 				orElse: () => Effect.fail(new DeadlineReached({ seconds: job.expireInSeconds })),
@@ -36,12 +36,16 @@ export function attemptHandler<R>(
 }
 
 // Without the database for a minute, a job counts as abandoned and starts again elsewhere, so the attempt here ends as soon as it hears of that.
-function claimLost(signal: AbortSignal) {
-	return Effect.callback<never, unknown>((resume) => {
+// pg-boss ends it the same way at its own deadline, often a moment before the one here, and never says why.
+const claimLost = Effect.fnUntraced(function* ({ expireInSeconds, signal }: WorkerJob<unknown>) {
+	const started = yield* Clock.currentTimeMillis;
+	const reason = yield* Effect.callback<unknown>((resume) => {
 		function lost() {
-			resume(Effect.fail(signal.reason));
+			resume(Effect.succeed(signal.reason));
 		}
 		signal.addEventListener("abort", lost, { once: true });
 		return Effect.sync(() => signal.removeEventListener("abort", lost));
 	});
-}
+	const seconds = Math.round(((yield* Clock.currentTimeMillis) - started) / 1000);
+	return yield* Effect.fail(seconds < expireInSeconds ? reason : new DeadlineReached({ seconds: expireInSeconds }));
+});

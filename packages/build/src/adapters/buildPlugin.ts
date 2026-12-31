@@ -8,6 +8,7 @@ import { prerenderPlugin } from "#adapters/prerenderPlugin.ts";
 import { generatorRuntime } from "#adapters/runNode.ts";
 import { themePlugin } from "#adapters/themePlugin.ts";
 import { type GenerateRound, type SettledRounds, type WatchedGeneration, watchedGeneration } from "#generateRound.ts";
+import { sourceMapPlugin } from "#sourceMapPlugin.ts";
 
 type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpdate"]>>>;
 
@@ -136,5 +137,5 @@ function generateFiles(): Plugin {
 }
 
 export function buildPlugin(): Plugin[] {
-	return [generateFiles(), bundleCheck(), developmentCheck(), phoneBarsPlugin(), prerenderPlugin(), themePlugin(), brotliPlugin()];
+	return [generateFiles(), bundleCheck(), developmentCheck(), phoneBarsPlugin(), prerenderPlugin(), sourceMapPlugin(), themePlugin(), brotliPlugin()];
 }

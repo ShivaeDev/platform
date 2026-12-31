@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.114.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.5 to 0.10.6.
+- Update `@shivaedev/admin` from 0.54.7 to 0.54.8.
+- Update `@shivaedev/calendar` from 0.2.12 to 0.2.13.
+- Update `@shivaedev/contract` from 0.84.2 to 0.84.3.
+- Update `@shivaedev/discord` from 0.12.3 to 0.12.4.
+- Update `@shivaedev/email` from 0.19.13 to 0.19.14.
+- Update `@shivaedev/errors` from 0.26.1 to 0.26.2.
+- Update `@shivaedev/feedback` from 0.3.17 to 0.3.18.
+- Update `@shivaedev/files` from 0.1.2 to 0.1.3.
+- Update `@shivaedev/form` from 0.31.2 to 0.31.3.
+- Update `@shivaedev/github` from 0.33.4 to 0.33.5.
+- Update `@shivaedev/http` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/identity` from 0.80.1 to 0.81.0.
+- Update `@shivaedev/jobs` from 0.67.1 to 0.67.2.
+- Update `@shivaedev/mcp` from 0.26.4 to 0.26.5.
+- Update `@shivaedev/native` from 0.24.6 to 0.24.7.
+- Update `@shivaedev/photos` from 0.3.10 to 0.3.11.
+- Update `@shivaedev/push` from 0.8.7 to 0.8.8.
+- Update `@shivaedev/rate-limit` from 0.11.5 to 0.11.6.
+- Update `@shivaedev/react` from 0.105.4 to 0.105.5.
+- Update `@shivaedev/server` from 0.81.3 to 0.81.4.
+- Update `@shivaedev/sql` from 0.77.2 to 0.78.0.
+- Update `@shivaedev/webhooks` from 0.18.7 to 0.18.8.
+
+### Breaking
+
+- `@shivaedev/identity`: `loopbackOnly` is gone from `server/adapters/local.ts`, because no application used it. For a page that only this machine may open, check `localTransport()` with the request.
+- `@shivaedev/sql`: `invalidateOnCommit` takes the keys of a collection, such as `notes.list`, `notes.item(id)` or `notes.bucket.listId(id)`, and no longer any value. A name written as text kept compiling after its collection was renamed, and live updates stopped without a word. Pass the collection's key instead, and type a helper that hands keys on as `readonly Key[]` from `@shivaedev/changes/keys.ts`.
+
 ## 0.113.1 - 2026-12-31
 
 ### Changed

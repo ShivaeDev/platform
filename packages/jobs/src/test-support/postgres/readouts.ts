@@ -42,9 +42,9 @@ function loggedFailure(cause: Cause.Cause<unknown>): unknown {
 
 export function clientErrorLines(engine: DatabaseEngine): string[] {
 	return engine.logs.logs.flatMap((log) => {
-		const message = messageOf(log);
-		return Predicate.isObject(message) && Reflect.get(message, "event") === "pg_boss_error"
-			? [`${log.level}: ${String(Reflect.get(message, "message"))}`]
+		const [text, reason] = Array.isArray(log.message) ? log.message : [];
+		return Predicate.isObject(reason) && Reflect.get(reason, "event") === "pg_boss_error"
+			? [`${log.level}: ${String(text)}: ${String(Reflect.get(reason, "message"))}`]
 			: [];
 	});
 }

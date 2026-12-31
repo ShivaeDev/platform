@@ -1,6 +1,5 @@
 import { Effect, Option } from "effect";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import * as HttpStatus from "effect/http/HttpStatus";
+import { HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { RpcSerialization } from "effect/rpc";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
@@ -40,12 +39,6 @@ export function sameOrigin(request: Pick<TransportRequest, "headers">): boolean 
 		return false;
 	}
 }
-export const loopbackOnly = Effect.fnUntraced(function* <E, R>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) {
-	const request = yield* HttpServerRequest.HttpServerRequest;
-	return loopbackHost(request.headers.host) && Option.match(request.remoteAddress, { onNone: () => true, onSome: loopbackAddress })
-		? yield* handler
-		: HttpServerResponse.text("Only loopback hosts are served", { status: HttpStatus.fromLiteral("Forbidden") });
-});
 export function trustedProxyPeer(trustedProxy?: string): (address: string) => boolean {
 	const addresses = trustedProxy === undefined ? undefined : proxyAddresses(trustedProxy);
 	return (address) => addresses !== undefined && proxyMatches(addresses, address);
