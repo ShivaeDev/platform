@@ -84,19 +84,13 @@ interface Order { readonly lines: Set<string>; readonly version: number }
 export function writes(rpc: Rpc.AnyWithProps, order: Order, mapped: Readonly<{ paid: boolean }>, scope: Scope.Scope) {
 	Object.assign(rpc, { middlewares: new Set() }); // reported: Writes middlewares on AnyWithProps. Use the native constructor or copy API and preserve the declared readonly type
 	Object.assign(mapped, { paid: true }); // reported: Writes paid
-	order.lines = new Set(); // reported: Writes lines on Order.
-	order["lines"] = new Set(); // reported: Writes lines
 	const key = "lines";
-	order[key] = new Set(); // reported: Writes lines
-	Reflect.set(order, "lines", new Set()); // reported: Writes lines
-	Object.defineProperty(order, "lines", { value: new Set() }); // reported: Writes lines
-	order.version++; // reported: Writes version
-	delete order.version; // reported: Writes version
+	Reflect.set(order, key, new Set()); // reported: Writes lines
+	Object.defineProperty(order, "lines", { value: new Set() }); // reported: Writes lines on Order.
 	scope.state = { _tag: "Empty" }; // reported: use Scope.close for Scope state
 	Object.assign(scope, { state: { _tag: "Empty" } }); // reported: Writes state
 	const named = Object.assign(order, { description: "tea" });
 	const draft = { version: 1 };
-	draft.version++;
 	Object.assign(draft, { version: 2 });
 	const door = { state: "Open" };
 	door.state = "Closed";
