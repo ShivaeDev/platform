@@ -23,7 +23,7 @@ export function resourceFiles(names: ResourceNames, migration: string) {
 		[`${root}/server/${MIGRATIONS_FOLDER}/${migration}_${names.table}.ts`]: resourceMigration(names),
 		[`${root}/server/registration.ts`]: resourceRegistration(names),
 		[`${root}/server/lifecycle.spec.ts`]: resourceStory(names),
-		[`${root}/test-support/application.ts`]: resourceKit(names),
+		[`${root}/test-support/app.ts`]: resourceKit(names),
 		[`${root}/test-support/screen.ts`]: resourceScreenKit(names),
 	};
 }

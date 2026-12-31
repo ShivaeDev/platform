@@ -37,3 +37,9 @@ letters.it(
 		]);
 	},
 );
+
+letters.it("a kit that asks for alice again gets the person who is signed in already", [], function* ({ signsInTwice }) {
+	const [first, again] = yield* signsInTwice("alice");
+
+	expect(again).toBe(first);
+});
