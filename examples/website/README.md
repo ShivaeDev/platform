@@ -11,7 +11,7 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the 
 
 ## How it works
 
-- **A visitor watches first.** "Give me chalk" makes a guest account in every window of the browser, with a creature that `hatch.ts` dresses at random.
+- **A visitor watches first.** "Give me chalk" makes a guest account in every window of the browser, with a creature that `hatch.ts` dresses at random. In your own window it is the mouse pointer, moved by the browser alone, and everybody else sees it where your saves arrive.
 - **A note is one row.** Its `stage` says where it stands, and the belt at the bottom draws the same rows as the page. Each window plays the creature's flight by itself, in CSS, from what the row says. A crate on the belt goes slower than its job, whose real time stands next to the station.
 - **Others watch a line grow.** While the chalk moves, the window sends the new points every half second, and lifting it finishes the line. They are only ever added at its end. A growing line has a small table of its own, so that each piece runs one small query in the other windows. All lines that wait go out in one save, so quick strokes never queue up.
 - **The wall is read in blocks.** Notes and rubs stay for 15 minutes, however many there are. PostgreSQL counts each into a block by its id, and a window has one query for each block, so a change sends again only the block that it is in.

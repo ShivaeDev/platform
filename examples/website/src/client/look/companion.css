@@ -1,0 +1,41 @@
+.companion {
+	position: fixed;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 14;
+	pointer-events: none;
+	transition: opacity 0.15s;
+	will-change: translate;
+}
+.companion[data-at="away"] {
+	opacity: 0;
+}
+.companion > * {
+	position: absolute;
+}
+/* The tip of the chalk is where the mouse is, and so is the middle of the wiper. */
+.companion .creature {
+	inset-block-start: -47px;
+	inset-inline-start: -9px;
+	block-size: 52px;
+}
+.companion.wiper .creature {
+	inset-block-start: -52px;
+	inset-inline-start: -10px;
+}
+.wiping {
+	inset-block-start: -14px;
+	inset-inline-start: -24px;
+}
+.companion small {
+	inset-block-end: 54px;
+	inset-inline-start: 18px;
+	padding-block: 2px;
+	padding-inline: 9px;
+	font-size: 13px;
+	font-weight: 650;
+	white-space: nowrap;
+	background: #1a2023e6;
+	border-radius: 6px;
+	translate: -50%;
+}

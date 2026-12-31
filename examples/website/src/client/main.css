@@ -3,6 +3,7 @@
 @import "#client/look/board.css" layer(page);
 @import "#client/look/note.css" layer(page);
 @import "#client/look/creature.css" layer(page);
+@import "#client/look/companion.css" layer(page);
 @import "#client/look/dock.css" layer(page);
 @import "#client/look/notices.css" layer(page);
 
