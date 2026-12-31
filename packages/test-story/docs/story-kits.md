@@ -13,9 +13,8 @@ export const mill = storyKit({
 	create: () => ({ sacks: 0, sails: "furled" }),
 	name: "mill",
 	stages: ["yard"],
-	verbs: (state, story) => ({
+	verbs: (state) => ({
 		grinds: (sacks: number) => {
-			story.tell(`the miller grinds ${sacks} sacks`);
 			state.sacks += sacks;
 		},
 		sacks: () => state.sacks,
@@ -30,6 +29,14 @@ export function sailsAreTurning() {
 ```
 
 `create` and a trait may be generators that yield Effects. Open services there and keep them on the engine: a verb that builds its own tests a different one.
+
+## What a failure tells
+
+A failure prints the traits and then every call to a verb, by its name and its plain arguments: `mill.grinds(3)` is the line `grinds 3`. Verbs in an object take its name first, so `alice.opens("my notes")` reads `alice opens "my notes"`. Name a verb so that this line makes sense, and it needs no text of its own.
+
+A readout that answers at once adds no line, and neither does the condition of `story.runUntil`. Effects, functions and class instances among the arguments are left out, and long texts and lists are cut.
+
+When the call says too little, such as for a step that happens later, `story.tell("the timer fires")` adds a line. Told by a verb while it runs, that line replaces the verb's own.
 
 ## The hooks of a kit
 

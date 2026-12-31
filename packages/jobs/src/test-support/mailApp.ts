@@ -78,7 +78,6 @@ export const mailApp = storyKit({
 			story.tell(`${String(duration)} pass for the app and its jobs`);
 			return Effect.suspend(() => running(engine.testing).timePasses(duration));
 		},
-		told: () => Effect.sync(() => story.lines.at(-1)),
 		untilIdle: () => {
 			story.tell("the worker runs until it is idle");
 			return Effect.suspend(() => running(engine.testing).runUntilIdle());

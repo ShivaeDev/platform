@@ -223,10 +223,10 @@ notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote(
 notesApp.it(
 	"bob signs in in alice's browser: he reads and writes as himself while her page is still open, and neither sees the other's notes",
 	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), isAdmin("olivia")],
-	function* ({ alice, bobSignsInAtAlicesComputer, olivia }) {
+	function* ({ alice, bobAtAlicesComputer: bob, bobSignsInAtAlicesComputer, olivia }) {
 		yield* alice.signsIn();
 		yield* alice.opens("my notes");
-		const bob = yield* bobSignsInAtAlicesComputer();
+		yield* bobSignsInAtAlicesComputer();
 		yield* bob.opens("my notes");
 
 		yield* outcomes([

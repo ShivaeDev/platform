@@ -21,15 +21,15 @@ mailApp.it(
 mailApp.it(
 	"running until idle fails once with the mail that waits for its retry and tells it, so an empty inbox has its reason",
 	[mailboxFull("Ada", 1), appRunning("the story's clock", "after their delay")],
-	function* ({ inbox, sendMail, told, untilIdle }) {
+	function* ({ inbox, sendMail, story, untilIdle }) {
 		yield* sendMail("Ada");
 		const crashed = yield* Effect.flip(untilIdle());
 
 		yield* outcomes([
 			["inbox", () => inbox(), []],
 			["the failure", crashed.message, "A job in mail failed and waits for its retry: Ada's mailbox is full"],
-			["the story's last line", () => told(), "a job in mail failed and waits for its retry: Ada's mailbox is full"],
 		]);
+		expect(story.lines).toContain("a job in mail failed and waits for its retry: Ada's mailbox is full");
 		yield* untilIdle();
 	},
 );

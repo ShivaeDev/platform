@@ -79,7 +79,7 @@ renamesNote: Effect.fn("NotesScreen.renamesNote")(function* (from: string, to: s
 }),
 ```
 
-`screen` is the [screen driver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md). It finds a field by its label and everything else by its role and name, and it writes what it does into the failure above. A verb that works without the driver writes its own line: `story.tell("the worker counts the words")`.
+`screen` is the [screen driver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md). It finds a field by its label and everything else by its role and name, and it writes what it does into the failure above. A verb that works without the driver is told by its name and arguments, such as `counts "words"`.
 
 A verb fails when it cannot act, and a readout only reports: `expect` belongs in the story.
 

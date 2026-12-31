@@ -8,9 +8,8 @@ const uninspected = storyKit({
 	},
 	name: "uninspected mill",
 	stages: [],
-	verbs: (engine, story) => ({
+	verbs: (engine) => ({
 		grind: (sacks: number) => {
-			story.tell(`the miller grinds ${sacks} sacks`);
 			engine.sacks += sacks;
 		},
 		sacks: () => engine.sacks,

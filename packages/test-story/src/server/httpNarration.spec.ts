@@ -23,6 +23,7 @@ fakeHttpApp.it(
 			"fake HTTP received POST /pulls/7/comments?draft=true",
 			'fake HTTP comment matching {"number":"7"} has a waiting request',
 			'fake HTTP comment matching {"number":"7"} released',
+			'answer "alice"',
 			"fake HTTP answered POST /pulls/7/comments?draft=true with 502",
 		]);
 	},
