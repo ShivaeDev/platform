@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 
 // A delivery names the owner and the device key it was sealed for, so it reaches no one who registers the same phone after it was queued.
 const PushDelivery = Schema.Struct({
@@ -20,5 +19,3 @@ const PushDelivery = Schema.Struct({
 export const deliveryRetries = { retryBackoff: true, retryDelay: 10, retryDelayMax: 900, retryLimit: 9 };
 
 export const pushDeliveries = defineQueue({ name: "push.deliveries", queue: deliveryRetries, schema: PushDelivery });
-
-export const PushJobs = makePgBoss("@shivaedev/push/PushJobs");

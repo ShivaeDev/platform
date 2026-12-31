@@ -1,8 +1,3 @@
-import type { Context, Effect } from "effect";
-import type { PgBossInspection } from "#server/inspection/service.ts";
-import type { PgBossService } from "#server/service.ts";
+import type { Effect } from "effect";
 
-export type JobRequest<A = unknown, E = unknown> = (
-	jobs: PgBossService,
-	inspection: Context.Service.Shape<typeof PgBossInspection>,
-) => Effect.Effect<A, E>;
+export type JobRequest<A = unknown, E = unknown> = Effect.Effect<A, E, string>;

@@ -94,7 +94,7 @@ database.it(
 		for (const order of ["running order", "completed order"]) {
 			yield* retry("app", order);
 		}
-		yield* ask("app", "retry an unknown order", (jobs) => jobs.retry(Orders, "00000000-0000-4000-8000-000000000000"));
+		yield* ask("app", "retry an unknown order", Orders.retry("00000000-0000-4000-8000-000000000000"));
 		expect(yield* answered()).toBe("done");
 
 		for (const order of ["failed order", "waiting order"]) {

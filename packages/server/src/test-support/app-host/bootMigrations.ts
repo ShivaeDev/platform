@@ -2,7 +2,7 @@ import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Clock, type Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Queue, type Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -36,11 +36,7 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 	const sleeps = yield* Queue.unbounded<number>();
 	const pollMillis = Duration.toMillis(Duration.fromInputUnsafe(options.pollInterval ?? "10 millis"));
 	const services =
-		state.migrations.components.length === 0
-			? Layer.empty
-			: makePgBoss("@test/MigrationJobs")
-					.layer({ jobs: [] })
-					.pipe(Layer.provide(pgBossLayer({ connectionString: state.url, schema: `${state.table}_jobs` })));
+		state.migrations.components.length === 0 ? Layer.empty : pgBossLayer({ connectionString: state.url, schema: `${state.table}_jobs` });
 	const host = Layer.unwrap(
 		Effect.gen(function* () {
 			const sql = yield* SqlClient.SqlClient;

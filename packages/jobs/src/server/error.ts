@@ -35,9 +35,6 @@ export class PgBossError extends Data.TaggedError("PgBossError")<{
 	override get message(): string {
 		const target = this.queue === undefined ? "" : ` for queue ${this.queue}`;
 		const original = Redacted.value(this.original);
-		if (this.operation === "enqueue" && codeOf(original) === "PGBOSS_QUEUE_NOT_FOUND") {
-			return `Queue ${this.queue} does not exist, so the job was not stored. Add ${this.queue} to the list of jobs in jobModule, or in the layer of its service.`;
-		}
 		const detail = this.operation === "settle" ? failureOutput(Cause.fail(original)) : undefined;
 		return `pg-boss ${this.operation}${target} failed: ${detail === undefined ? originalKind(original) : `${detail._tag}: ${detail.message}`}`;
 	}
@@ -47,15 +44,11 @@ export class PgBossError extends Data.TaggedError("PgBossError")<{
 	}
 }
 
-function codeOf(original: unknown): unknown {
-	return original instanceof Error ? Reflect.get(original, "code") : undefined;
-}
-
 function originalKind(original: unknown): string {
 	if (!(original instanceof Error)) {
 		return typeof original;
 	}
-	const code = codeOf(original);
+	const code: unknown = Reflect.get(original, "code");
 	return typeof code === "string" ? `${original.constructor.name} ${code}` : original.constructor.name;
 }
 

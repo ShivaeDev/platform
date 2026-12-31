@@ -1,16 +1,15 @@
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
 import { handedOver, releaseHeld } from "#test/postgres/releaseTraits.ts";
-import { deletedOutside, enqueuedUntil, running, stoppedAfterwards } from "#test/postgres/traits.ts";
+import { enqueuedUntil, running, stoppedAfterwards } from "#test/postgres/traits.ts";
 import { scheduled, worker } from "#test/workers.ts";
 
 const Legacy = defineQueue({ name: "legacy", queue: { retryLimit: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
 const Current = defineQueue({ name: "current", schema: Legacy.schema });
-const Unlisted = defineQueue({ name: "unlisted", schema: Legacy.schema });
 const OldNightly = defineSchedule({ cron: "17 3 * * *", name: "old-nightly" });
 const retired = { retired: ["legacy", "old-nightly"] };
 
@@ -49,7 +48,7 @@ const Digests = defineQueue({ name: "digests", schema: Schema.Struct({ about: Sc
 database.it(
 	"a schedule runs at its time in UTC, and the job its run enqueues runs too",
 	[
-		running("app", [scheduled(Nightly, { enqueues: (jobs) => jobs.enqueue(Digests, { about: "yesterday" }) }), worker(Digests, "succeeds")], {
+		running("app", [scheduled(Nightly, { enqueues: Digests.enqueue({ about: "yesterday" }) }), worker(Digests, "succeeds")], {
 			controller: "none",
 		}),
 	],
@@ -88,32 +87,18 @@ database.it(
 const Weekly = defineSchedule({ cron: "17 3 * * 1", name: "weekly" });
 
 database.it(
-	"running a schedule now runs it once at once and leaves its timetable alone, and an unregistered one is refused by name",
-	[running("app", [scheduled(Weekly, "succeeds")])],
+	"running a schedule now runs it once at once and leaves its timetable alone, and one that no worker has registered yet is refused by name",
+	[running("app", [scheduled(Weekly, "succeeds"), Nightly])],
 	function* ({ answered, ask, handled, runScheduleNow, storedSchedules, untilIdle }) {
 		yield* runScheduleNow("app", Weekly, "manual run");
 		yield* untilIdle("app");
 
-		yield* ask("app", "run an unregistered schedule", (jobs) => jobs.runScheduleNow(Nightly));
+		yield* ask("app", "run a schedule that no worker has registered", Nightly.runNow);
 
 		yield* outcomes([
-			["answer for the unregistered schedule", () => answered(), "refused: Schedule nightly does not exist"],
+			["answer for the schedule without a worker", () => answered(), "refused: Schedule nightly does not exist"],
 			["runs", () => handled(Weekly), [null]],
 			["timetable", () => storedSchedules("weekly"), [expect.objectContaining({ cron: "17 3 * * 1" })]],
 		]);
-	},
-);
-
-database.it(
-	"a job is refused with the name of its queue and the list to add it to when that list misses it or an operator deleted the queue",
-	[running("app", [Legacy]), deletedOutside("legacy")],
-	function* ({ answered, ask }) {
-		for (const queue of [Legacy, Unlisted]) {
-			yield* ask("app", `enqueue into ${queue.name}`, (jobs) => jobs.enqueue(queue, { id: 1 }).pipe(Effect.mapError(({ message }) => message)));
-
-			expect(yield* answered()).toBe(
-				`Queue ${queue.name} does not exist, so the job was not stored. Add ${queue.name} to the list of jobs in jobModule, or in the layer of its service.`,
-			);
-		}
 	},
 );

@@ -10,6 +10,7 @@ import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
+import { defineQueue, type RegistrationRequirements } from "@shivaedev/jobs/server/definition.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import type { AppModule, RegisteredModule } from "#AppModule.ts";
 import { appDatabase } from "#appDatabase.ts";
@@ -65,7 +66,8 @@ expectTypeOf<Extract<Layer.Error<typeof replaced>, BuildFailure>>().toEqualTypeO
 expectTypeOf<Layer.Services<typeof migrated>>().toEqualTypeOf<Input>();
 expectTypeOf<Extract<Layer.Error<typeof migrated>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
-const workerModule = { ...module, services: Layer.empty, workers: Layer.effectDiscard(Port) };
+const Reminders = defineQueue({ name: "reminders", schema: Schema.Struct({}) });
+const workerModule = { ...module, jobs: [Reminders.handle(() => Port)], services: Layer.empty };
 const jobs = { runIn: "worker" } as const;
 const incompleteWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]) });
 const completeWorker = workerHost({
@@ -212,12 +214,11 @@ const Usage = defineModule({
 const usageReport = { admin: [Usage] } satisfies AppModule;
 // @ts-expect-error Every signed-in person could open an admin page whose module checks no permission.
 expectTypeOf(appModules([{ admin: [Greetings] } satisfies AppModule, greetingPorts])).not.toBeAny();
-const reminders = { queues: [{ name: "reminders.send" }], workers: Layer.effectDiscard(Port) } satisfies AppModule;
+const reminders = { jobs: [Reminders.handle(() => Port)] } satisfies AppModule;
 const bareReadings = { migrations: { loader: Migrator.fromRecord({}) }, module: Readings } satisfies AppModule;
 const withoutRpcs = appModules([usageReport, reminders, bareReadings, { name: "defaults", ports: Layer.succeed(Port, "default") }]);
 
-expectTypeOf<Effect.Success<typeof withoutRpcs>["queues"][number]["name"]>().toEqualTypeOf<string>();
-expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["workers"]>>().toEqualTypeOf<Port>();
+expectTypeOf<RegistrationRequirements<Effect.Success<typeof withoutRpcs>["jobs"][number]>>().toEqualTypeOf<Port>();
 expectTypeOf<Layer.Services<Effect.Success<typeof withoutRpcs>["services"]>>().toEqualTypeOf<never>();
 
 // @ts-expect-error A group without handlers would serve RPCs nothing answers.

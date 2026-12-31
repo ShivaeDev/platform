@@ -1,4 +1,4 @@
-import { ConfigProvider, Context, DateTime, Deferred, type Duration, Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, type Context, DateTime, Deferred, type Duration, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { transact } from "@shivaedev/sql/transact.ts";
@@ -8,10 +8,11 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { defineQueue, RetryAt } from "#server/definition.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
-import { makePgBoss, type PgBossService, pgBossLayer } from "#server/service.ts";
+import { queueLayer } from "#server/queueLayer.ts";
+import { pgBossLayer } from "#server/service.ts";
+import { workerLayer } from "#server/workerLayer.ts";
 import { installedPostgres, testDatabase } from "#test/postgres/layer.ts";
 
-const Jobs = makePgBoss("@test/MailJobs");
 const Mail = defineQueue({ name: "mail", queue: { retryDelay: 60, retryLimit: 1 }, schema: Schema.Struct({ to: Schema.String }) });
 const Reports = defineQueue({
 	name: "reports",
@@ -19,16 +20,18 @@ const Reports = defineQueue({
 	schema: Schema.Struct({ about: Schema.String }),
 });
 
+type MailKeys = Context.Service.Identifier<typeof Mail | typeof Reports>;
+
 interface MailApp {
 	readonly closed: Set<string>;
 	readonly database: PostgresTestDatabase["Service"];
 	readonly inbox: string[];
-	jobs: PgBossService | undefined;
+	mail: Context.Context<MailKeys> | undefined;
 	readonly refusals: Map<string, number>;
 	readonly reports: string[];
 	readonly sql: SqlClient.SqlClient;
 	testing: PgBossTesting | undefined;
-	website: PgBossService | undefined;
+	website: Context.Context<Context.Service.Identifier<typeof Mail>> | undefined;
 	readonly writing: Deferred.Deferred<void>;
 }
 
@@ -40,7 +43,7 @@ export const mailApp = storyKit({
 			closed: new Set(),
 			database: yield* PostgresTestDatabase,
 			inbox: [],
-			jobs: undefined,
+			mail: undefined,
 			refusals: new Map(),
 			reports: [],
 			sql: yield* SqlClient.SqlClient,
@@ -63,13 +66,13 @@ export const mailApp = storyKit({
 		reports: () => Effect.sync(() => engine.reports),
 		sendMail: (to: string, startAfter = 0) => {
 			story.tell(`the app sends mail to ${to} in a transaction of its own`);
-			return Effect.suspend(() => transact(running(engine.jobs).enqueue(Mail, { to }, { startAfter }))).pipe(
+			return Effect.suspend(() => transact(Mail.enqueue({ to }, { startAfter }).pipe(Effect.provideContext(running(engine.mail))))).pipe(
 				Effect.provideService(SqlClient.SqlClient, engine.sql),
 			);
 		},
 		sendMailFromWebsite: (to: string) => {
 			story.tell(`the website sends mail to ${to} through its own client`);
-			return Effect.suspend(() => running(engine.website).enqueue(Mail, { to }));
+			return Effect.suspend(() => Effect.provideContext(Mail.enqueue({ to }), running(engine.website)));
 		},
 		timePasses: (duration: Duration.Input) => {
 			story.tell(`${String(duration)} pass for the app and its jobs`);
@@ -117,23 +120,25 @@ export function appRunning(time: "the story's clock" | "real time", retries: "af
 			...(retries === "at once" ? { retryPolicy: testRetryPolicy } : {}),
 			...(time === "real time" ? {} : { clock }),
 		});
+		const jobs = [Mail.handle(({ to }) => delivers(engine, to)), Reports.handle(({ about }) => writes(engine, about))];
 		const context = yield* Layer.build(
-			Jobs.layer({
-				jobs: [Mail.handle(({ to }) => delivers(engine, to)), Reports.handle(({ about }) => writes(engine, about))],
-			}).pipe(
+			workerLayer(jobs).pipe(
+				Layer.provideMerge(queueLayer(jobs)),
 				Layer.provide(pgBossLayer()),
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "DATABASE_URL": Redacted.value(engine.database.url) } }))),
 				Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 			),
 		);
 		engine.testing = testing;
-		engine.jobs = Context.get(context, Jobs);
+		engine.mail = context;
 	});
 }
 
 export const websiteRunning = mailApp.trait("app", "a website with a jobs client of its own sends mail too", function* (engine) {
-	const context = yield* Layer.build(Jobs.layer({ jobs: [Mail] }).pipe(Layer.provide(pgBossLayer({ connectionString: engine.database.url }))));
-	engine.website = Context.get(context, Jobs);
+	const context = yield* Layer.build(
+		queueLayer([Mail.handle(() => Effect.never)]).pipe(Layer.provide(pgBossLayer({ connectionString: engine.database.url }))),
+	);
+	engine.website = context;
 });
 
 export function mailboxFull(who: string, attempts: number) {
@@ -150,14 +155,14 @@ export function postOfficeClosed(who: string) {
 
 export function mailFailedEarlier(who: string) {
 	return mailApp.trait("earlier", `mail to ${who} has already failed`, function* (engine) {
-		yield* running(engine.jobs).enqueue(Mail, { to: who });
+		yield* Effect.provideContext(Mail.enqueue({ to: who }), running(engine.mail));
 		yield* Effect.flip(running(engine.testing).runUntilIdle());
 	});
 }
 
 export function reportStuck(about: string) {
 	return mailApp.trait("earlier", `the worker is stuck on the report about ${about}`, function* (engine) {
-		yield* running(engine.jobs).enqueue(Reports, { about });
+		yield* Effect.provideContext(Reports.enqueue({ about }), running(engine.mail));
 		yield* Deferred.await(engine.writing);
 	});
 }

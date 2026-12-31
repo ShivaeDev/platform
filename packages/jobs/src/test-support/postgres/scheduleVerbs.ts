@@ -8,7 +8,7 @@ export function scheduleVerbs(engine: DatabaseEngine, tell: (line: string) => vo
 		runScheduleNow: (name: string, schedule: ScheduleDefinition, as: string) => {
 			tell(`${name} runs ${schedule.name} now as ${as}`);
 			return Effect.gen(function* () {
-				const sent = yield* runningIn(engine, name).jobs.runScheduleNow(schedule);
+				const sent = yield* Effect.provideContext(schedule.runNow, runningIn(engine, name).services);
 				const id = Option.getOrThrow(sent);
 				engine.labels.set(id, as);
 				engine.jobs.set(as, { id, queue: { name: schedule.name, schema: Schema.Null } });

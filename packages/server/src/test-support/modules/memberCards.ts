@@ -3,8 +3,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import type { AppModule } from "#AppModule.ts";
@@ -27,7 +25,6 @@ const retryNever = { retryLimit: 0 };
 export const PrintCard = defineQueue({ name: "members.card", queue: retryNever, schema: MemberJob });
 export const AuditMember = defineQueue({ name: "members.audit", queue: retryNever, schema: MemberJob });
 export const ChargeMember = defineQueue({ name: "members.charge", queue: retryNever, schema: MemberJob });
-const MemberJobs = makePgBoss("test/modules/MemberJobs");
 
 export const MemberCardsApi = RpcGroup.make(
 	Rpc.make("join", { payload: { address: Schema.String, name: Schema.String }, success: Schema.Number }),
@@ -65,14 +62,10 @@ function charge({ id }: typeof MemberJob.Type) {
 }
 
 function enqueue(queue: typeof PrintCard | typeof AuditMember | typeof ChargeMember) {
-	return (job: typeof MemberJob.Type) => MemberJobs.use((jobs) => jobs.enqueue(queue, job)).pipe(Effect.orDie, Effect.map(Option.getOrThrow));
+	return (job: typeof MemberJob.Type) => queue.enqueue(job).pipe(Effect.orDie, Effect.map(Option.getOrThrow));
 }
 
-const mailerStarted = Layer.effectDiscard(Effect.logInfo("member mailer connected", { host: "smtp.example.test", password: "mail-secret" }));
-
-const memberJobs = jobModule(MemberJobs.layer, {
-	jobs: [PrintCard.handle(printCard), AuditMember.handle(audit), ChargeMember.handle(charge)],
-});
+export const mailerStarted = Layer.effectDiscard(Effect.logInfo("member mailer connected", { host: "smtp.example.test", password: "mail-secret" }));
 
 export const memberCardsModule = {
 	group: MemberCardsApi,
@@ -91,6 +84,7 @@ export const memberCardsModule = {
 				Effect.map((rows) => rows.map((row) => row.address)),
 			),
 	}),
+	jobs: [PrintCard.handle(printCard), AuditMember.handle(audit), ChargeMember.handle(charge)],
 	migrations: {
 		loader: Migrator.fromRecord({
 			"002_member_cards": SqlClient.SqlClient.use((sql) =>
@@ -101,7 +95,5 @@ export const memberCardsModule = {
 		}),
 	},
 	name: "member cards",
-	queues: memberJobs.queues,
-	services: MemberCardsRepository.layer.pipe(Layer.merge(memberJobs.producer)),
-	workers: Layer.merge(memberJobs.workers, mailerStarted),
+	services: MemberCardsRepository.layer,
 } satisfies AppModule;

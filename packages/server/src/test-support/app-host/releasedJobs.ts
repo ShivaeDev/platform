@@ -5,17 +5,7 @@ import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import {
-	HostJobs,
-	type HostOptions,
-	type Job,
-	jobOf,
-	RELEASE_CHECK,
-	type RunningHost,
-	type State,
-	startHost,
-	Work,
-} from "#test/app-host/startReleased.ts";
+import { type HostOptions, type Job, jobOf, RELEASE_CHECK, type RunningHost, type State, startHost, Work } from "#test/app-host/startReleased.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 
@@ -56,7 +46,7 @@ const enqueue = Effect.fnUntraced(function* (state: State, release: string, id: 
 		...(held ? { gate: yield* Deferred.make<void>() } : {}),
 	};
 	state.jobs.set(id, job);
-	yield* HostJobs.use((jobs) => jobs.enqueue(Work, { id })).pipe(Effect.provideContext(hostOf(state, release).context), Effect.orDie);
+	yield* Work.enqueue({ id }).pipe(Effect.provideContext(hostOf(state, release).context), Effect.orDie);
 	return job;
 });
 

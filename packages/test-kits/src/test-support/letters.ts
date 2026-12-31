@@ -6,8 +6,6 @@ import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -15,7 +13,6 @@ import { appTestDatabase } from "#host/appTestDatabase.ts";
 import { type StartedHostOptions, startedHost } from "#host/started.ts";
 
 const Letter = defineQueue({ name: "letters.send", schema: Schema.Struct({ to: Schema.String }) });
-const Letters = makePgBoss("test/Letters");
 const sentLetters = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`create table sent_letters (recipient text not null)`;
@@ -25,9 +22,7 @@ const reportsSent = SqlClient.SqlClient.use((sql) => sql<{ recipient: string }>`
 	Effect.flatMap((sent) => Effect.logInfo(`sent to ${sent.map(({ recipient }) => recipient).join()}`)),
 );
 
-const letterJobs = jobModule(Letters.layer, {
-	jobs: [Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`.pipe(Effect.asVoid)))],
-});
+const sendLetter = Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sql`insert into sent_letters (recipient) values (${to})`));
 
 const auth = defineAuth({ options: { logger: { disabled: true } } });
 
@@ -37,11 +32,9 @@ const app = {
 	jobs: { runIn: "web" },
 	modules: appModules([
 		{
+			jobs: [sendLetter],
 			migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 			name: "letters",
-			queues: letterJobs.queues,
-			services: letterJobs.producer,
-			workers: letterJobs.workers,
 		},
 	]),
 } as const satisfies AppDescription;
@@ -54,7 +47,7 @@ const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
 			"/letters/:to",
 			Effect.gen(function* () {
 				const { to = "nobody" } = yield* HttpRouter.params;
-				yield* Letters.use((jobs) => jobs.enqueue(Letter, { to }));
+				yield* Letter.enqueue({ to });
 				return HttpServerResponse.empty();
 			}),
 		),
@@ -143,7 +136,7 @@ export const letters = storyKit({
 				story.tell(`the app puts a letter to ${name} aside until next week`);
 				return host === undefined
 					? Effect.die("The app did not start")
-					: Letters.use((jobs) => jobs.enqueue(Letter, { to: name }, { startAfter: 604_800 })).pipe(Effect.provideContext(host.context));
+					: Letter.enqueue({ to: name }, { startAfter: 604_800 }).pipe(Effect.provideContext(host.context));
 			},
 			writesTo: (name: string) => {
 				story.tell(`a visitor writes to ${name}`);

@@ -1,6 +1,6 @@
 import type { Context, Effect, Fiber, Redacted, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import type { PgBoss } from "pg-boss";
+import type { PgBoss as PgBossDriver } from "pg-boss";
 import type { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -8,15 +8,15 @@ import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts"
 import type { PgBossClient } from "#server/adapters/client.ts";
 import type { JobPayloadSchema } from "#server/definition.ts";
 import type { PgBossInspection } from "#server/inspection/service.ts";
-import type { PgBossService } from "#server/service.ts";
+import type { PgBoss } from "#server/PgBoss.ts";
 import { WatchedPgBossClock } from "#test/postgres/WatchedPgBossClock.ts";
 import { type WorkLog, workLog } from "#test/workers.ts";
 
 export interface Runtime {
 	readonly client: PgBossClient;
 	readonly inspection: Context.Service.Shape<typeof PgBossInspection>;
-	readonly jobs: PgBossService;
 	readonly queues: readonly string[];
+	readonly services: Context.Context<string | PgBoss>;
 	readonly stop: Effect.Effect<void>;
 	readonly testing: PgBossTesting | undefined;
 }
@@ -37,7 +37,7 @@ export interface TimelineEvent {
 }
 
 export interface DatabaseEngine {
-	admin: PgBoss | undefined;
+	admin: PgBossDriver | undefined;
 	answered: unknown;
 	clientsCreated: number;
 	readonly clock: WatchedPgBossClock;

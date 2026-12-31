@@ -1,6 +1,6 @@
 import { Data, Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
-import { webhookEvent, webhookJob } from "#server/registration.ts";
+import { webhookEvent } from "#server/registration.ts";
 import { issueQueue, Payload } from "#test/fixture.ts";
 
 class MappingRefused extends Data.TaggedError("MappingRefused") {}
@@ -18,7 +18,7 @@ export function resourceEvents(lifecycle: string[], outside: SqlClient.SqlClient
 		);
 	}
 	return {
-		resource: webhookEvent(Payload, ({ issue }, { id }) => resource(id).pipe(Effect.as([webhookJob(issueQueue, { number: issue.number })]))),
+		resource: webhookEvent(Payload, ({ issue }, { id }) => resource(id).pipe(Effect.as([issueQueue.enqueue({ number: issue.number })]))),
 		"resource_refused": webhookEvent(Schema.Unknown, (_payload, { id }) => resource(id).pipe(Effect.andThen(Effect.fail(new MappingRefused())))),
 	};
 }

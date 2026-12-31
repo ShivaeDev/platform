@@ -4,7 +4,6 @@ import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import type { OriginRequest } from "@shivaedev/identity/server/origin.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription } from "#AppDescription.ts";
-import type { AppModule } from "#AppModule.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
@@ -90,13 +89,11 @@ export interface Site {
 	readonly routes?: ReturnType<typeof siteRoutes>;
 }
 
-type Queues = Pick<AppModule, "queues">;
-
 export interface Modules {
 	coaching: typeof coachingModule | typeof coachingWithoutRule;
 	forecast: ReturnType<typeof forecastModule>;
-	published: (typeof publishedModule & Queues) | typeof publishedByFake | typeof publishedByHand;
-	statistics: typeof statisticsModule & Queues;
+	published: typeof publishedModule | typeof publishedByFake | typeof publishedByHand;
+	statistics: typeof statisticsModule;
 }
 
 export function notesDescription({ coaching, forecast, published, statistics }: Modules, ledger: string[], release: Release = {}) {

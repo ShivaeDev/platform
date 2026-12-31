@@ -9,16 +9,17 @@ import { adminPages } from "@shivaedev/admin/server/adminPages.ts";
 import { RegisteredQueues } from "@shivaedev/admin/server/RegisteredQueues.ts";
 import { Users } from "@shivaedev/admin/Users.ts";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
-import type { DescribedModules, RoleAuth } from "#AppDescription.ts";
-import { EraseDeletedRows } from "#deletedRows.ts";
-import { MailNewErrors } from "#errorMailQueue.ts";
+import type { DescribedModules } from "#AppDescription.ts";
+import type { AppJob } from "#AppJob.ts";
 import { isCounted } from "#isCounted.ts";
-import { sessionQueues } from "#sessionSweep.ts";
 
 export type ReadyPages<TAuth> = TAuth extends { readonly roles: object } ? Effect.Success<ReturnType<typeof readyPages>> : never;
 
-export function readyPages(auth: RoleAuth, modules: DescribedModules | undefined) {
-	const queues = Layer.succeed(AppQueues, [...(modules?.queues ?? []), MailNewErrors, EraseDeletedRows, ...sessionQueues(auth)]);
+export function readyPages(modules: DescribedModules | undefined, jobs: readonly AppJob[]) {
+	const queues = Layer.succeed(
+		AppQueues,
+		jobs.map(({ queue }) => queue),
+	);
 	const own = RpcGroup.make().merge(...(modules === undefined ? [] : [modules.group])).requests;
 	const operations = Layer.succeed(
 		AppOperations,

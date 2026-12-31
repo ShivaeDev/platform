@@ -5,21 +5,24 @@ For someone whose story enqueues work, waits for a schedule or watches a job fai
 `makePgBossTesting` from `@shivaedev/test-kits/jobs/testing.ts` lets a story run the app's own workers on the story's PostgreSQL database. Build one in the kit's `create` for each runtime that has a `pgBossLayer`, and give that runtime its `clientFactory`. The story's database gets the queue tables from `components: [pgBossSchema()]` in the migrations of `makePostgresTestLayer`:
 
 ```ts
-import { Context, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
 
 const clock = yield* TestClock.testClockWith(Effect.succeed);
 const testing = makePgBossTesting({ clock, retryPolicy: testRetryPolicy });
+const jobs = [SendEmail.handle(deliver), Cleanup.run(cleanup)];
 const context = yield* Layer.build(
-	Jobs.layer({ jobs: [SendEmail.handle(deliver), Cleanup.run(cleanup)] }).pipe(
+	workerLayer(jobs).pipe(
+		Layer.provideMerge(queueLayer(jobs)),
 		Layer.provide(pgBossLayer({ connectionString: databaseUrl })),
 		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 	),
 );
-const jobs = Context.get(context, Jobs);
 ```
 
 `retryPolicy: testRetryPolicy` retries a failed job at once instead of after its backoff. Give the `clock` to every runtime of the story: a job is dated in the time of the runtime that sends it, and a worker on another clock takes it too early or never. [The running app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) has it already. A worker that runs as a process of its own lives in real time, and runs what was sent before the story moved its time.
@@ -29,7 +32,7 @@ const jobs = Context.get(context, Jobs);
 After the story's act, `runUntilIdle()` lets the workers run until no job is left that is due, retries included. Then read what the app shows. Name queues to wait for those alone, for a story that holds a job in another queue:
 
 ```ts
-yield* jobs.enqueue(SendEmail, { userId: 42 });
+yield* SendEmail.enqueue({ userId: 42 }).pipe(Effect.provideContext(context));
 yield* testing.runUntilIdle();
 yield* testing.runUntilIdle([SendEmail]);
 ```

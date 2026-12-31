@@ -15,7 +15,7 @@ import { PushStanding } from "#server/PushStanding.ts";
 import type { Placeholder } from "#server/payloads.ts";
 import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
-import { PushJobs, pushDeliveries } from "#server/pushDeliveries.ts";
+import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushTables } from "#server/pushTables.ts";
 import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { standingEnds } from "#server/standingEnds.ts";
@@ -54,7 +54,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	const { news, placeholder } = options;
 	const answerSchema = options.answers?.schema;
 	const answerJson = answerSchema === undefined ? undefined : Schema.fromJsonString(answerSchema);
-	const workers = [
+	const jobs = [
 		pushDeliveries.handle((delivery) => deliver(placeholder, delivery)),
 		standingEnds.handle(endStanding),
 		standingUpdates.handle(changeStanding),
@@ -130,12 +130,11 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	return {
 		answerRoute,
 		registration: {
+			jobs,
 			migrations: { components: [pushTables], loader: Effect.succeed([]) },
 			module: Phones,
 			ports: pushTransportLayer().pipe(Layer.provide(FetchHttpClient.layer)),
-			queues: [pushDeliveries, standingEnds, standingUpdates],
-			services: Layer.mergeAll(PushJobs.layer({ jobs: [pushDeliveries, standingEnds, standingUpdates] }), storage, pushCrypto),
-			workers: PushJobs.layer({ jobs: workers }).pipe(Layer.provide(PushDevices.layer), Layer.provide(PushStanding.layer), Layer.provide(pushCrypto)),
+			services: Layer.merge(storage, pushCrypto),
 		},
 		send,
 		update,

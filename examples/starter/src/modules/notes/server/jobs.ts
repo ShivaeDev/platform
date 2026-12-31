@@ -1,6 +1,6 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
+import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 export const CountWords = defineQueue({
 	name: "count-note-words",
@@ -9,4 +9,12 @@ export const CountWords = defineQueue({
 	subject: [{ field: "noteId", label: "Note" }],
 });
 
-export const NoteJobs = makePgBoss("app/NoteJobs");
+export const countWords = CountWords.handle(({ noteId }) =>
+	Effect.gen(function* () {
+		const repository = yield* NotesRepository;
+		const rows = yield* repository.findMany({ where: { id: noteId, wordCount: null } });
+		for (const row of rows) {
+			yield* repository.update({ ...row, wordCount: row.title.split(/\s+/u).length });
+		}
+	}).pipe(Effect.withSpan("CountWords", { kind: "consumer" })),
+);

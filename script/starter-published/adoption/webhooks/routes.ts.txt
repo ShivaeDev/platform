@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { webhookRoute } from "@shivaedev/webhooks/server/route.ts";
-import { sources, WebhookJobs } from "#adoption/webhooks/feature.ts";
+import { sources } from "#adoption/webhooks/feature.ts";
 
 const indexedIssues = Layer.unwrap(
 	Effect.map(SqlClient.SqlClient, (sql) =>
@@ -12,4 +12,4 @@ const indexedIssues = Layer.unwrap(
 	),
 );
 
-export const webhookRoutes = Layer.merge(webhookRoute({ basePath: "/webhooks", jobs: WebhookJobs, sources }), indexedIssues);
+export const webhookRoutes = Layer.merge(webhookRoute({ basePath: "/webhooks", sources }), indexedIssues);

@@ -1,29 +1,11 @@
 import { type Config, Effect, type Option, type Redacted, Schema } from "effect";
-import type { JobPayloadSchema, QueueDefinition } from "@shivaedev/jobs/server/definition.ts";
-import type { QueueEnqueueOptions } from "@shivaedev/jobs/server/enqueueOptions.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
-import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
 import type { WebhookIgnored } from "#server/WebhookIgnored.ts";
 import { WebhookPayloadError } from "#server/WebhookPayloadError.ts";
 import type { WebhookUnauthorized } from "#server/WebhookUnauthorized.ts";
 
-const enqueue = Symbol("WebhookJob.enqueue");
-
-export interface WebhookJob<R = never> {
-	readonly [enqueue]: Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, R | WebhookEnqueue>;
-}
-
-export function webhookJob<
-	const TName extends string,
-	TPayload extends JobPayloadSchema,
-	const TQueue extends QueueDefinition<TName, TPayload> = QueueDefinition<TName, TPayload>,
->(
-	queue: QueueDefinition<TName, TPayload> & TQueue,
-	payload: NoInfer<Schema.Schema.Type<TPayload>>,
-	options?: NoInfer<QueueEnqueueOptions<TQueue>>,
-): WebhookJob<TPayload["EncodingServices"]> {
-	return { [enqueue]: Effect.flatMap(WebhookEnqueue, (jobs) => jobs.enqueue(queue, payload, options)) };
-}
+// An enqueue that runs only once the delivery is new, such as `HandleIssue.enqueue({ number })`.
+export type WebhookJob<R = never> = Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, R>;
 
 export interface WebhookDelivery {
 	readonly event: string;
@@ -38,10 +20,10 @@ export interface WebhookEvent<R = never, E = never> {
 	readonly decode: (body: Uint8Array, delivery: WebhookDelivery) => Effect.Effect<WebhookMapping<R>, WebhookPayloadError | E, R>;
 }
 
-export function webhookEvent<TSchema extends Schema.Constraint, R = never, E = never>(
+export function webhookEvent<TSchema extends Schema.Constraint, RJobs = never, R = never, E = never>(
 	schema: TSchema,
-	jobs: (payload: TSchema["Type"], delivery: WebhookDelivery) => WebhookMapping<R> | Effect.Effect<WebhookMapping<R>, E, R>,
-): WebhookEvent<TSchema["DecodingServices"] | R, E> {
+	jobs: (payload: TSchema["Type"], delivery: WebhookDelivery) => WebhookMapping<RJobs> | Effect.Effect<WebhookMapping<RJobs>, E, R>,
+): WebhookEvent<TSchema["DecodingServices"] | R | RJobs, E> {
 	return {
 		decode: (body, delivery) =>
 			Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(new TextDecoder().decode(body)).pipe(
@@ -67,8 +49,4 @@ export interface WebhookStrategy<R = never> {
 		headers: Readonly<Record<string, string>>,
 		key: Redacted.Redacted<string>,
 	) => Effect.Effect<void, WebhookUnauthorized, R>;
-}
-
-export function enqueueWebhookJobs<R>(requests: readonly WebhookJob<R>[]) {
-	return Effect.forEach(requests, (request) => request[enqueue]);
 }

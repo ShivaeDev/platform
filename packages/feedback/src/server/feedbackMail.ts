@@ -7,7 +7,7 @@ import type { RoleTables } from "@shivaedev/identity/server/better-auth/define.t
 import { permissionHolders } from "@shivaedev/identity/server/better-auth/permissionHolders.ts";
 import type { FeedbackEntry } from "#feedbackEntry.ts";
 import { FeedbackEntries } from "#server/entries.ts";
-import { FeedbackJobs, MailFeedback } from "#server/mailQueue.ts";
+import { MailFeedback } from "#server/MailFeedback.ts";
 
 function letter({ fromEmail, fromName, path, text }: FeedbackEntry, origin: string) {
 	return {
@@ -36,5 +36,5 @@ const mailEntry = Effect.fnUntraced(function* (auth: RoleTables<string>, id: str
 });
 
 export function feedbackMail(auth: RoleTables<string>) {
-	return FeedbackJobs.layer({ jobs: [MailFeedback.handle((job, { id }) => mailEntry(auth, job.id, id))] });
+	return MailFeedback.handle((job, { id }) => mailEntry(auth, job.id, id));
 }

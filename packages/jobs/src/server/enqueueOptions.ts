@@ -1,9 +1,8 @@
-import type { QueueDefinition } from "#server/definition.ts";
-
 export interface EnqueueOptions {
 	readonly id?: string;
 	readonly startAfter?: number | string | Date;
 }
 
-export type QueueEnqueueOptions<TQueue extends QueueDefinition> = Pick<EnqueueOptions, "startAfter"> &
-	(TQueue["id"] extends undefined ? Pick<EnqueueOptions, "id"> : { readonly id?: never });
+// A queue that builds its ids from the payload takes none from the caller.
+export type QueueEnqueueOptions<TIdParts> = Pick<EnqueueOptions, "startAfter"> &
+	(TIdParts extends undefined ? Pick<EnqueueOptions, "id"> : { readonly id?: never });

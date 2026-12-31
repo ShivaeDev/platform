@@ -1,25 +1,22 @@
-import { Cause, type Config, type Context, Effect, Layer, type Redacted } from "effect";
+import { Cause, type Config, Effect, Layer, type Redacted } from "effect";
 import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
-import type { PgBossService } from "@shivaedev/jobs/server/service.ts";
 import { diagnosticError } from "#server/diagnostics.ts";
 import { receive } from "#server/receive.ts";
 import type { WebhookSource } from "#server/registration.ts";
-import { WebhookEnqueue } from "#server/WebhookEnqueue.ts";
 import { receiptsTable } from "#server/WebhookReceiptsSchema.ts";
 
-export interface WebhookRouteOptions<TJobs, R, E = never> {
+export interface WebhookRouteOptions<R = never, E = never> {
 	readonly basePath: `/${string}`;
-	readonly jobs: Context.Key<TJobs, Pick<PgBossService, "enqueue">>;
 	readonly sources: Readonly<Record<string, WebhookSource<R, E>>>;
 }
 
 type SourceServices<T> = T extends WebhookSource<infer R, unknown> ? R : never;
-type RouteLayer<TJobs, R> = Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter | TJobs | R | SqlClient.SqlClient | Reactivity.Reactivity>;
+type RouteLayer<R> = Layer.Layer<never, Config.ConfigError, HttpRouter.HttpRouter | R | SqlClient.SqlClient | Reactivity.Reactivity>;
 
 const webhookBody = readBoundedBody().pipe(
 	Effect.map((body) => new Uint8Array(body)),
@@ -41,14 +38,13 @@ function receiptFailure(error: unknown) {
 	);
 }
 
-export function webhookRoute<TJobs, R = never, E = never>(options: WebhookRouteOptions<TJobs, R, E>): RouteLayer<TJobs, R>;
-export function webhookRoute<TJobs, const TSources extends Readonly<Record<string, WebhookSource<unknown, unknown>>>>(
-	options: Pick<WebhookRouteOptions<TJobs, never>, "basePath" | "jobs"> & { readonly sources: TSources },
-): RouteLayer<TJobs, SourceServices<TSources[keyof TSources]>>;
-export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<TJobs, R, E>) {
+export function webhookRoute<R = never, E = never>(options: WebhookRouteOptions<R, E>): RouteLayer<R>;
+export function webhookRoute<const TSources extends Readonly<Record<string, WebhookSource<unknown, unknown>>>>(
+	options: Pick<WebhookRouteOptions, "basePath"> & { readonly sources: TSources },
+): RouteLayer<SourceServices<TSources[keyof TSources]>>;
+export function webhookRoute<R, E = never>(options: WebhookRouteOptions<R, E>) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			const jobs = yield* options.jobs;
 			const table = yield* receiptsTable;
 			const keys = new Map<string, Redacted.Redacted<string>>();
 			for (const [name, source] of Object.entries(options.sources)) {
@@ -68,9 +64,7 @@ export function webhookRoute<TJobs, R, E = never>(options: WebhookRouteOptions<T
 						return body;
 					}
 					yield* Effect.annotateLogsScoped({ "webhook.delivery": source.strategy.delivery(request.headers).id, "webhook.source": name });
-					return yield* receive(name, source, key, body, request.headers, table).pipe(
-						Effect.provideService(WebhookEnqueue, { enqueue: jobs.enqueue }),
-					);
+					return yield* receive(name, source, key, body, request.headers, table);
 				}).pipe(Effect.catch(receiptFailure)),
 			);
 		}),

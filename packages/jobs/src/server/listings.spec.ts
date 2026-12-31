@@ -125,11 +125,11 @@ const Followed = defineQueue({ name: "followed", queue: { retryBackoff: false, r
 database.it(
 	"counts and details follow a job from waiting through running and retrying to done, and an unknown job has no details",
 	[running("app", [workerBy(Followed, (_job, attempt) => (attempt === 0 ? { afterwards: { fails: "Busy" }, waitsFor: "run" } : "succeeds"))])],
-	function* ({ answered, ask, enqueue, job, open, timePasses, untilJob, untilWaiting }) {
+	function* ({ answered, asksInspection, enqueue, job, open, timePasses, untilJob, untilWaiting }) {
 		const counts = { activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 };
 		const described = { data: { id: 42 }, retryLimit: 1 };
 		yield* enqueue("app", Followed, { id: 42 }, { as: "job 42", startAfter: 60 });
-		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
+		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while waiting", () => answered(), { ...counts, queuedCount: 1 }],
 			["job while waiting", () => job("job 42"), expect.objectContaining({ ...described, error: "none", retryCount: 0, state: "created" })],
@@ -137,7 +137,7 @@ database.it(
 
 		yield* timePasses("1 minute");
 		yield* untilWaiting("run");
-		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
+		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while running", () => answered(), { ...counts, activeCount: 1 }],
 			["job while running", () => job("job 42"), expect.objectContaining({ ...described, state: "active" })],
@@ -145,7 +145,7 @@ database.it(
 
 		yield* open("run");
 		yield* untilJob("job 42", "retry");
-		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
+		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts while retrying", () => answered(), { ...counts, queuedCount: 1 }],
 			["job while retrying", () => job("job 42"), expect.objectContaining({ ...described, error: "Error: Busy", state: "retry" })],
@@ -153,13 +153,13 @@ database.it(
 
 		yield* timePasses("1 minute");
 		yield* untilJob("job 42", "completed");
-		yield* ask("app", "count jobs", (_jobs, inspection) => inspection.counts(Followed));
+		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
 			["counts when done", () => answered(), counts],
 			["job when done", () => job("job 42"), expect.objectContaining({ ...described, retryCount: 1, state: "completed" })],
 		]);
 
-		yield* ask("app", "look up an unknown job", (_jobs, inspection) => inspection.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
+		yield* asksInspection("app", "look up an unknown job", (inspection) => inspection.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
 		expect(yield* answered()).toBe("nothing");
 	},
 );
@@ -177,12 +177,12 @@ database.it(
 		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
 		deletedOutside("deleted", "deleted-dlq"),
 	],
-	function* ({ answered, ask, monitorPasses, timePasses }) {
+	function* ({ answered, asksInspection, monitorPasses, timePasses }) {
 		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0 };
 		const first = { activeCount: 1, deadLetteredCount: 0, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
 		const second = { activeCount: 2, deadLetteredCount: 0, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
 
-		yield* ask("app", "report health", (_jobs, inspection) => inspection.health([First, Deleted, Second]));
+		yield* asksInspection("app", "report health", (inspection) => inspection.health([First, Deleted, Second]));
 		expect(yield* answered()).toStrictEqual({
 			activeTotal: 3,
 			deadLetteredTotal: 0,
@@ -194,7 +194,7 @@ database.it(
 
 		yield* timePasses("8 days");
 		yield* monitorPasses("first", "first-dlq", "second", "second-dlq");
-		yield* ask("app", "report health once the failed jobs are removed and the active ones have timed out", (_jobs, inspection) =>
+		yield* asksInspection("app", "report health once the failed jobs are removed and the active ones have timed out", (inspection) =>
 			inspection.health([First, Second]),
 		);
 		expect(yield* answered()).toMatchObject({ activeTotal: 0, deadLetteredTotal: 3, failedTotal: 3 });

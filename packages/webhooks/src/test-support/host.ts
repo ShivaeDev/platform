@@ -14,7 +14,7 @@ import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts"
 import { webhookRoute } from "#server/route.ts";
 import { WebhookReceiptsSchema } from "#server/WebhookReceiptsSchema.ts";
 import { webhookReceipts } from "#server/webhookReceipts.ts";
-import { auditQueue, github, issueQueue, Jobs, MAX_BODY_BYTES, WEBHOOK_SECRET } from "#test/fixture.ts";
+import { auditQueue, github, issueQueue, MAX_BODY_BYTES, WEBHOOK_SECRET } from "#test/fixture.ts";
 import { issueLedger, type LedgerWatch, ledgerEvents, ledgerListener, ledgerWatch } from "#test/issueLedger.ts";
 import { resourceEvents } from "#test/resourceEvents.ts";
 import { TIMESTAMPED_SECRET, timestampedSource } from "#test/timestampedSource.ts";
@@ -105,9 +105,10 @@ function hostLayer(state: InboxState) {
 				jobs: { runIn: "web" as const },
 				modules: appModules([
 					{
+						jobs: handled,
 						migrations: { components: [webhookReceipts({ schema: state.receiptsSchema })], loader: Migrator.fromRecord({}) },
 						name: "webhooks",
-						services: Layer.mergeAll(Jobs.layer({ jobs: handled }), issueLedger, ledgerListener(state.ledger)).pipe(
+						services: Layer.merge(issueLedger, ledgerListener(state.ledger)).pipe(
 							Layer.provideMerge(Layer.succeed(WebhookReceiptsSchema, state.receiptsSchema)),
 						),
 					},
@@ -116,7 +117,7 @@ function hostLayer(state: InboxState) {
 			};
 			const web = Effect.succeed({
 				maxBodySize: MAX_BODY_BYTES,
-				routes: webhookRoute({ basePath: "/hooks", jobs: Jobs, sources: registeredSources }),
+				routes: webhookRoute({ basePath: "/hooks", sources: registeredSources }),
 			});
 			return Layer.unwrap(Effect.as(state.migrated ? Effect.void : migrateApp(app), webHost(app, web))).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),

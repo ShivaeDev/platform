@@ -37,7 +37,7 @@ const opensJobs = Effect.fnUntraced(function* (engine: JobsEngine, person: Membe
 });
 
 const enqueues = Effect.fnUntraced(function* (engine: JobsEngine, id: number, secrets: Partial<typeof Mail.schema.Type> = {}) {
-	named(engine, Option.getOrThrow(yield* engine.jobs.enqueue(Mail, { ...secrets, id })), `mail ${id}`);
+	named(engine, Option.getOrThrow(yield* Mail.enqueue({ ...secrets, id }).pipe(Effect.provideContext(engine.queues))), `mail ${id}`);
 });
 
 const namesDeadLetters = Effect.fnUntraced(function* (engine: JobsEngine) {
@@ -199,8 +199,8 @@ export const mailHeld = jobsStory.trait("jobs", `mail ${HELD_MAIL} is being deli
 	yield* Deferred.await(engine.heldMail.delivering);
 });
 
-export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that the page was not given", ({ jobs }) =>
-	Effect.asVoid(Effect.orDie(jobs.enqueue(Private, { id: 9 }))),
+export const privateWaits = jobsStory.trait("jobs", "a job waits in a queue that the page was not given", ({ queues }) =>
+	Private.enqueue({ id: 9 }).pipe(Effect.provideContext(queues), Effect.orDie, Effect.asVoid),
 );
 
 export const nightlyRunFails = jobsStory.trait("jobs", "the nightly cleanup ran and failed", function* (engine) {

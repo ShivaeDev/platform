@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import type { AppDescription, DescribedJobs } from "#AppDescription.ts";
 import { announcedRelease } from "#appRelease.ts";
 import { describedDatabase } from "#describedDatabase.ts";
+import { describedJobs } from "#describedJobs.ts";
 import type { ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
 import { errorLines } from "#errorLines.ts";
@@ -26,7 +27,10 @@ export function workerHost(app: WorkerDescription): Layer.Layer<never, unknown, 
 			Effect.gen(function* () {
 				const release = yield* announcedRelease;
 				const modules = yield* describedModules(app);
-				return (yield* describedServices(app, modules, "worker")).pipe(Layer.provideMerge(yield* describedDatabase(app, modules, "worker", release)));
+				const jobs = yield* describedJobs(app, modules);
+				return (yield* describedServices(app, modules, jobs, "worker")).pipe(
+					Layer.provideMerge(yield* describedDatabase(app, modules, "worker", release)),
+				);
 			}),
 		),
 	).pipe(

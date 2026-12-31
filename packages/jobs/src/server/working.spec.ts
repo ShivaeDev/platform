@@ -56,7 +56,7 @@ database.it(
 	function* ({ handled, start, untilFinished }) {
 		expect(yield* handled(Receipts)).toStrictEqual([]);
 
-		yield* start("app", [worker(Invoices, { enqueues: (jobs) => jobs.enqueue(Receipts, { id: 42 }) }), worker(Receipts, "succeeds")]);
+		yield* start("app", [worker(Invoices, { enqueues: Receipts.enqueue({ id: 42 }) }), worker(Receipts, "succeeds")]);
 		yield* untilFinished(Receipts, 1);
 
 		expect(yield* handled(Receipts)).toStrictEqual([{ id: 42 }]);

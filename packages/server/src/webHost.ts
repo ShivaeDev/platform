@@ -1,12 +1,24 @@
-import { Effect, Layer, Predicate, type Scope } from "effect";
-import { type Rpc, RpcGroup } from "effect/rpc";
+import { Effect, Layer, type Scope } from "effect";
+import type { Rpc, RpcGroup } from "effect/rpc";
 import type { ReadPolicyGuard } from "@shivaedev/contract/ReadPolicyGuard.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
+import type { AppJob } from "#AppJob.ts";
 import { servedHost } from "#appHostHttp.ts";
 import { announcedRelease } from "#appRelease.ts";
 import { describedDatabase } from "#describedDatabase.ts";
-import type { LayerPart, ModulesOf, Part, ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
+import { describedJobs } from "#describedJobs.ts";
+import type {
+	JobsDescribed,
+	LayerPart,
+	ModulesOf,
+	Part,
+	ProcessErrors,
+	ProcessServices,
+	RunningErrors,
+	RunningServices,
+	Served,
+} from "#describedProcess.ts";
 import { describedModules, describedServices } from "#describedServices.ts";
 import { errorLines } from "#errorLines.ts";
 import { hostModels } from "#HostModels.ts";
@@ -15,6 +27,7 @@ import type { HostRouteRequirements } from "#hostOptions.ts";
 import { hostPreflight } from "#hostPreflight.ts";
 import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
+import { joinedGroups } from "#joinedGroups.ts";
 import { phoneCounts } from "#phoneCounts.ts";
 import type { ReadyPages } from "#readyPages.ts";
 import { redactedHost } from "#redactedHost.ts";
@@ -68,12 +81,6 @@ type Guarded<TApp, TWeb> = [Rpcs<TApp>] extends [never]
 				? unknown
 				: { readonly "A module says who may call it, with a middleware or a subject. These calls are open to anyone": OpenToAnyone<Rpcs<TApp>> }
 			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
-export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
-	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
-		? unknown
-		: { readonly "Modules with workers, and auth, need jobs in the description": never }
-	: unknown;
-
 export function webHost<const TApp extends AppDescription, TWeb extends WebOptions, E, R>(
 	app: TApp & JobsDescribed<TApp>,
 	web: Effect.Effect<TWeb & Guarded<TApp, TWeb>, E, R>,
@@ -87,12 +94,13 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 				yield* hostTransport({});
 				const release = app.jobs?.runIn === "web" ? yield* announcedRelease : undefined;
 				const modules = yield* describedModules(app);
+				const jobs = yield* describedJobs(app, modules);
 				if (app.jobs?.runIn === "worker") {
 					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 				}
 				const served = Effect.gen(function* () {
 					const { sessions, ...options } = yield* web;
-					const pages = sessions === undefined ? undefined : yield* pagesFor(app, modules);
+					const pages = sessions === undefined ? undefined : yield* pagesFor(app, modules, jobs);
 					const group = joinedGroups(modules?.group, pages?.group);
 					yield* sensitive.serve({ group });
 					const signIn = sessions && {
@@ -102,7 +110,7 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 					return servedHost(webOptions({ ...options, ...signIn }, group, modules, pages), sensitive);
 				});
 				return Layer.unwrap(served).pipe(
-					Layer.provideMerge(yield* describedServices(app, modules, "web")),
+					Layer.provideMerge(yield* describedServices(app, modules, jobs, "web")),
 					Layer.provideMerge(yield* describedDatabase(app, modules, "web", release)),
 				);
 			}),
@@ -113,11 +121,9 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 	);
 }
 
-const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined) {
+const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined, jobs: readonly AppJob[]) {
 	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth?.roles === undefined
-		? undefined
-		: yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages({ ...auth, roles: auth.roles }, modules);
+	return auth?.roles === undefined ? undefined : yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(modules, jobs);
 });
 
 function webOptions(
@@ -139,8 +145,4 @@ function webOptions(
 		return { ...shared, ...served, sessions };
 	}
 	return policy === undefined ? shared : { ...shared, ...served, policy };
-}
-
-function joinedGroups(...groups: readonly (RpcGroup.Any | undefined)[]) {
-	return RpcGroup.make().merge(...groups.filter(Predicate.isNotUndefined));
 }

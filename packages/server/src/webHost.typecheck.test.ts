@@ -9,6 +9,7 @@ import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
+import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
@@ -53,8 +54,9 @@ const renaming = appModules([{ group: open, handlers: rpcHandlers(open, { rename
 webHost({ database: {}, modules: renaming }, Effect.succeed({ sessions }));
 webHost({ database: {}, modules: renaming }, Effect.succeed({ policy: "loopback" as const }));
 
-const working = appModules([{ name: "working", workers: Layer.effectDiscard(Required) }]);
-// @ts-expect-error A description without jobs would leave the workers of its modules out.
+const Remind = defineQueue({ name: "remind", schema: Schema.Struct({}) });
+const working = appModules([{ jobs: [Remind.handle(() => Required)], name: "working" }]);
+// @ts-expect-error A description without jobs would leave the jobs of its modules out.
 webHost({ database: {}, modules: working }, Effect.succeed({}));
 const inWeb = webHost({ database: {}, jobs: { runIn: "web" }, modules: working } as const, Effect.succeed({}));
 const inWorker = webHost({ database: {}, jobs: { runIn: "worker" }, modules: working } as const, Effect.succeed({}));
@@ -63,8 +65,17 @@ expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
 workerHost({ database: {}, jobs: { runIn: "web" }, modules: working });
 
+const reminding = Layer.effectDiscard(Remind.enqueue({}));
+const unworked = webHost({ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }]) } as const, Effect.succeed({}));
+const workedElsewhere = webHost(
+	{ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }, { jobs: [Remind.handle(() => Effect.void)] }]) } as const,
+	Effect.succeed({}),
+);
+expectTypeOf<Layer.Services<typeof unworked>>().toEqualTypeOf<"queue remind">();
+expectTypeOf<Layer.Services<typeof workedElsewhere>>().toEqualTypeOf<never>();
+
 const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
-const mailing = appModules([{ name: "mailing", workers: Layer.effectDiscard(UserDirectory) }]);
+const mailing = appModules([{ jobs: [Remind.handle(() => UserDirectory)], name: "mailing" }]);
 const mailingWorker = workerHost({ auth, database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
 const mailingWithoutSignIn = workerHost({ database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
 expectTypeOf<Layer.Services<typeof mailingWorker>>().toEqualTypeOf<never>();

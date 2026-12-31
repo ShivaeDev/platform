@@ -6,7 +6,7 @@ import { Mailer } from "@shivaedev/email/server/log-mailer/service.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { permissionHolders } from "@shivaedev/identity/server/better-auth/permissionHolders.ts";
 import type { RoleAuth } from "#AppDescription.ts";
-import { ErrorJobs, MailNewErrors } from "#errorMailQueue.ts";
+import { MailNewErrors } from "#MailNewErrors.ts";
 
 function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place: string | null; readonly what: string }>) {
 	const lines = Arr.dedupe(errors.map(({ place, what }) => (place === null ? what : `${place}: ${what}`)));
@@ -37,5 +37,5 @@ const mailNewErrors = Effect.fnUntraced(function* (auth: RoleAuth, jobId: string
 });
 
 export function errorMail(auth: RoleAuth) {
-	return ErrorJobs.layer({ jobs: [MailNewErrors.handle((_, { id }) => mailNewErrors(auth, id))] });
+	return MailNewErrors.handle((_, { id }) => mailNewErrors(auth, id));
 }

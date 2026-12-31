@@ -5,24 +5,21 @@ Receives signed webhooks and turns each one into jobs, once. A sender may repeat
 ```ts
 import { Config, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { githubSource } from "@shivaedev/webhooks/server/github.ts";
-import { webhookEvent, webhookJob } from "@shivaedev/webhooks/server/registration.ts";
+import { webhookEvent } from "@shivaedev/webhooks/server/registration.ts";
 import { webhookRoute } from "@shivaedev/webhooks/server/route.ts";
 
-const Jobs = makePgBoss("app/IssueJobs");
 const IndexIssue = defineQueue({ name: "index-issue", schema: Schema.Struct({ number: Schema.Number }) });
 
 const IssueEvent = Schema.Struct({ issue: Schema.Struct({ number: Schema.Number }) });
 
 export const webhooks = webhookRoute({
 	basePath: "/webhooks",
-	jobs: Jobs,
 	sources: {
 		github: githubSource({
 			key: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
 			events: {
-				issues: webhookEvent(IssueEvent, ({ issue }) => [webhookJob(IndexIssue, { number: issue.number })]),
+				issues: webhookEvent(IssueEvent, ({ issue }) => [IndexIssue.enqueue({ number: issue.number })]),
 			},
 		}),
 	},
@@ -33,7 +30,7 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
 
 ## Add it to the app
 
-1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and add the job to the app's [workers](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app). The jobs have to be in the same database as the app's `SqlClient`.
+1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and list the job's handler under [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app). The jobs have to be in the same database as the app's `SqlClient`.
 2. Add `webhookReceipts()` to the migrations. It makes the table that remembers the deliveries:
 
    ```ts
@@ -59,7 +56,7 @@ const issues = webhookEvent(IssueEvent, ({ issue }) =>
 		if (!(yield* settings.isOn)) {
 			return new WebhookIgnored({ reason: "Indexing is off" });
 		}
-		return [webhookJob(IndexIssue, { number: issue.number })];
+		return [IndexIssue.enqueue({ number: issue.number })];
 	}),
 );
 ```
@@ -109,7 +106,7 @@ const shopStrategy: WebhookStrategy<Mac.Mac> = {
 export const shop: WebhookSource<Mac.Mac> = {
 	key: Config.Redacted("SHOP_WEBHOOK_SECRET"),
 	strategy: shopStrategy,
-	events: { order: webhookEvent(OrderEvent, ({ id }) => [webhookJob(SendReceipt, { orderId: id })]) },
+	events: { order: webhookEvent(OrderEvent, ({ id }) => [SendReceipt.enqueue({ orderId: id })]) },
 };
 ```
 

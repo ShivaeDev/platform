@@ -7,7 +7,7 @@ import { BadRequest, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { deleteOldReceipts } from "#server/deleteOldReceipts.ts";
 import { privateFailures } from "#server/diagnostics.ts";
-import { enqueueWebhookJobs, type WebhookSource } from "#server/registration.ts";
+import type { WebhookSource } from "#server/registration.ts";
 import { WebhookIgnored } from "#server/WebhookIgnored.ts";
 
 export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
@@ -44,7 +44,7 @@ export const receive = Effect.fn("Webhooks.receive")(function* <R, E>(
 				status: HttpStatus.fromLiteral("OK"),
 			});
 		}
-		const ids = (yield* enqueueWebhookJobs(mapping)).flatMap(Option.toArray);
+		const ids = (yield* Effect.all(mapping)).flatMap(Option.toArray);
 		yield* sql`update ${table} set job_ids = array[${sql.csv(ids.map((jobId) => sql`${jobId}`))}]::text[], outcome = 'queued' where source = ${name} and delivery_id = ${id}`;
 		return HttpServerResponse.text("queued", { status: HttpStatus.fromLiteral("Accepted") });
 	}).pipe(

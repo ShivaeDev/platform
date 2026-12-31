@@ -51,8 +51,6 @@ A schedule looks once a day for what is due tomorrow and puts a mail for each in
 import { DateTime, Effect, Schema } from "effect";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { DueTomorrow } from "#modules/loans/server/DueTomorrow.ts";
@@ -73,10 +71,10 @@ const remind = Effect.gen(function* () {
 
 const RemindBorrowers = defineSchedule({ cron: "0 9 * * *", name: "remind-borrowers", schedule: { tz } });
 
-export const reminderJobs = jobModule(makePgBoss("app/ReminderJobs").layer, { jobs: [RemindBorrowers.run(remind)] });
+export const remindBorrowers = RemindBorrowers.run(remind);
 ```
 
-`DueTomorrow` is a mail like the invitation above. [Connect the jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) to the registration of your module, and press **Run now** on the Jobs page of `/admin` to try it. All mails of a morning go into the queue together or not at all.
+`DueTomorrow` is a mail like the invitation above. [List `remindBorrowers`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) under `jobs` in the registration of your module, and press **Run now** on the Jobs page of `/admin` to try it. All mails of a morning go into the queue together or not at all.
 
 This library is in one town, so everybody's morning is the same. When people live in different zones, let the schedule run every hour with `cron: "0 * * * *"` and without `tz`, and write only to those for whom it is nine:
 

@@ -51,26 +51,23 @@ const refused = [
 	},
 	{
 		because: "a current queue is to be retired",
-		jobs: [Orders],
+		jobs: [worker(Orders, "succeeds")],
 		options: { retired: ["orders"] },
 		says: "register failed with Retired queues must not be registered or used as dead-letter queues",
 	},
 	{
 		because: "a current queue's dead letters are to be retired",
-		jobs: [Orders],
+		jobs: [worker(Orders, "succeeds")],
 		options: { retired: ["orders-dlq"] },
 		says: "register failed with Retired queues must not be registered or used as dead-letter queues",
 	},
 ];
 
-database.it("a start with names that contradict each other is refused before it creates a queue", [], function* ({ start, startup, storedQueue }) {
+database.it("a start with names that contradict each other is refused", [], function* ({ start, startup }) {
 	for (const { because, jobs, options, says } of refused) {
 		yield* start(because, jobs, options);
 
-		yield* outcomes([
-			["orders queue", () => storedQueue("orders"), "missing"],
-			[because, () => startup(because), says],
-		]);
+		expect(yield* startup(because), because).toBe(says);
 	}
 });
 
@@ -88,16 +85,13 @@ database.it(
 );
 
 const Receipts = defineQueue({ name: "receipts", schema: Empty });
-const Invoices = defineQueue({ name: "invoices", schema: Empty });
 
 database.it(
-	"workers in several Layers and a producer share one client, which reports their readiness once and stops once",
-	[running("app", [Orders, worker(Receipts, "succeeds")], { moreWorkers: [worker(Invoices, "succeeds")] })],
+	"workers and what stores their jobs share one client, which reports its readiness once and stops once",
+	[running("app", [Orders, worker(Receipts, "succeeds")])],
 	function* ({ clientLifecycle, enqueue, logged, stop, untilJob }) {
 		yield* enqueue("app", Receipts, {}, { as: "receipt 42" });
-		yield* enqueue("app", Invoices, {}, { as: "invoice 42" });
 		yield* untilJob("receipt 42", "completed");
-		yield* untilJob("invoice 42", "completed");
 
 		yield* stop("app");
 

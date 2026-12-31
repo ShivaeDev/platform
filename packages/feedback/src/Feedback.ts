@@ -11,7 +11,7 @@ import { Sent } from "#feedbackEntry.ts";
 import { feedbackKeys } from "#feedbackKeys.ts";
 import { feedbackWire } from "#generated/Feedback.ts";
 import { keepEntry } from "#server/entries.ts";
-import { FeedbackJobs, MailFeedback } from "#server/mailQueue.ts";
+import { MailFeedback } from "#server/MailFeedback.ts";
 
 // New accounts cost nothing, and mail to the owner uses up what the app may send, its sign-in mails included.
 const mayMail = countAttempt({ key: "feedback-mail", per: 20, window: "1 hour" }).pipe(
@@ -32,7 +32,7 @@ const Send = command("send", {
 				const { id: kept } = yield* keepEntry(sent);
 				// Nobody could write back, and strangers who try the app must not fill the owner's mailbox.
 				if (!receivesNoMail(email) && (yield* mayMail)) {
-					yield* (yield* FeedbackJobs).enqueue(MailFeedback, { id: kept });
+					yield* MailFeedback.enqueue({ id: kept });
 				}
 			}),
 		);
