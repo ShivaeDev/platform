@@ -3,7 +3,7 @@ import { Clock, Effect, Layer, Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { coordinateWorkerRelease } from "@shivaedev/sql/coordinateWorkerRelease.ts";
-import { type PostgresChangesOptions, postgresChanges } from "@shivaedev/sql/postgresChanges.ts";
+import { postgresChanges } from "@shivaedev/sql/postgresChanges.ts";
 import { type PostgresOptions, postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { applyPostgresSettings, type PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
@@ -19,7 +19,6 @@ export interface AppDatabaseOptions<R = never, E = never> {
 }
 
 export interface DatabaseConfig extends PostgresOptions {
-	readonly changes?: Partial<Pick<PostgresChangesOptions, "channel">>;
 	readonly clock?: Clock.Clock;
 	readonly databaseUrl?: Redacted.Redacted<string> | undefined;
 }
@@ -41,14 +40,13 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 					Layer.provide(clock),
 				);
 	const base = Layer.merge(pool, live);
-	const changes = options.config?.changes;
 	const connected = Layer.unwrap(
 		Effect.gen(function* () {
 			const client = yield* PgClient.PgClient;
 			yield* applyPostgresSettings(options.postgresSettings);
 			const hints = yield* LiveServer;
 			const url = yield* databaseUrlOf(options.config);
-			const channel = changes?.channel ?? (yield* defaultChangesChannel(new URL(Redacted.value(url)).pathname));
+			const channel = yield* defaultChangesChannel(new URL(Redacted.value(url)).pathname);
 			return postgresChanges({
 				channel,
 				client,

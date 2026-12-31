@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { github } from "#test/github.ts";
 import { answers, checkRuns, listLeadsElsewhere } from "#test/traits.ts";
@@ -102,11 +103,11 @@ const tree = {
 github.it("each typed read returns its record", [], function* ({ readTyped }) {
 	yield* outcomes([
 		["issue", () => readTyped("issue"), issue],
-		["closed issues", () => readTyped("closed issues"), [{ hasNext: false, items: [closedIssue], skipped: 0 }]],
+		["closed issues", () => readTyped("closed issues"), [{ hasNext: false, items: [closedIssue] }]],
 		["pull request", () => readTyped("pull request"), pullRequest],
-		["files", () => readTyped("files"), [{ hasNext: false, items: [file], skipped: 0 }]],
+		["files", () => readTyped("files"), [{ hasNext: false, items: [file] }]],
 		["commit", () => readTyped("commit"), { ...commit, files: [file], stats: { additions: 2, deletions: 1, total: 3 } }],
-		["commits", () => readTyped("commits"), [{ hasNext: false, items: [commit], skipped: 0 }]],
+		["commits", () => readTyped("commits"), [{ hasNext: false, items: [commit] }]],
 		["comparison", () => readTyped("comparison"), { aheadBy: 1, behindBy: 0, commits: [commit], files: [file], status: "ahead", totalCommits: 1 }],
 		["tree", () => readTyped("tree"), tree],
 		["permission", () => readTyped("permission"), { permission: "write", roleName: "maintain", user }],
@@ -123,7 +124,6 @@ github.it("a list asks only for as many pages as its caller wants", [], function
 					{ number: 1, title: "Pull request 1" },
 					{ number: 2, title: "Pull request 2" },
 				],
-				skipped: 0,
 				truncated: true,
 			},
 		],
@@ -169,20 +169,20 @@ github.it("a list never leaves GitHub's own origin, by a link or by a redirect",
 });
 
 const names = ["lint", "test", "build", "docs"].map((name) => ({ name }));
-const fiveRuns = checkRuns("five check runs, the second without a name", [names[0], {}, ...names.slice(1)]);
+const fourRuns = checkRuns("four check runs", names);
+const namelessRun = checkRuns("a check run without a name", [names[0], {}]);
 
-github.it(
-	"a bounded list says that it was cut and counts the entries it could not read, or fails on them unless the caller skips them",
-	[fiveRuns],
-	function* ({ listCheckRuns }) {
-		yield* outcomes([
-			["two pages", () => listCheckRuns(2, { onDecodeError: "skip" }), { items: names.slice(0, 3), skipped: 1, truncated: true }],
-			["every page", () => listCheckRuns(3, { onDecodeError: "skip" }), { items: names, skipped: 1, truncated: false }],
-			["without skipping", () => listCheckRuns(3), "Schema mismatch"],
-			["no such list in the answer", () => listCheckRuns(3, { arrayKey: "runs", onDecodeError: "skip" }), "Schema mismatch"],
-		]);
-	},
-);
+github.it("a bounded list says whether it was cut, and fails when the answer has no such list", [fourRuns], function* ({ listCheckRuns }) {
+	yield* outcomes([
+		["one page", () => listCheckRuns(1), { items: names.slice(0, 2), truncated: true }],
+		["every page", () => listCheckRuns(2), { items: names, truncated: false }],
+		["no such list in the answer", () => listCheckRuns(2, { arrayKey: "runs" }), "Schema mismatch"],
+	]);
+});
+
+github.it("a list with an entry that its caller cannot read fails", [namelessRun], function* ({ listCheckRuns }) {
+	expect(yield* listCheckRuns(1)).toBe("Schema mismatch");
+});
 
 github.it("an answer over the limit its caller gives fails, also when the stored answer is", [], function* ({ read, readWithin }) {
 	yield* outcomes([

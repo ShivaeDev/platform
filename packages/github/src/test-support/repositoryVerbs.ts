@@ -32,7 +32,7 @@ export function repositoryVerbs({ state }: Engine, { withClient }: Acting, tell:
 			withClient(`the client labels issue 6 ${labels.join(", ")}`, (client) =>
 				client.write("PUT", `${REPOSITORY}/issues/6/labels`, { labels }).pipe(Effect.flatMap((response) => response.decode(Labels))),
 			),
-		listCheckRuns: (pageCap: number, options: { readonly arrayKey?: string; readonly onDecodeError?: "fail" | "skip" } = {}) =>
+		listCheckRuns: (pageCap: number, options: { readonly arrayKey?: string } = {}) =>
 			withClient(`the client lists at most ${pageCap} pages of check runs`, (client) =>
 				client.listBounded(`${REPOSITORY}/commits/head/check-runs`, Check, pageCap, { arrayKey: "check_runs", ...options }),
 			),
