@@ -13,6 +13,7 @@ class NotificationService: UNNotificationServiceExtension {
         content.title = message.t
         content.body = message.b
         content.categoryIdentifier = message.c ?? ""
+        content.threadIdentifier = message.k ?? ""
         content.userInfo = ["push": ["a": message.a, "i": message.i, "r": message.r].compactMapValues { $0 }]
         show(content)
     }

@@ -9,15 +9,14 @@ const PushDelivery = Schema.Struct({
 	keyFingerprint: Schema.String,
 	owner: Schema.String,
 	sealed: Schema.String,
+	standing: Schema.optionalKey(Schema.String),
 	token: Schema.Redacted(Schema.String),
 	withdraws: Schema.optionalKey(Schema.Literal(true)),
 });
 
 // Retries start after ten seconds and grow to a quarter of an hour, so a provider outage of about an hour still delivers.
-export const pushDeliveries = defineQueue({
-	name: "push.deliveries",
-	queue: { retryBackoff: true, retryDelay: 10, retryDelayMax: 900, retryLimit: 9 },
-	schema: PushDelivery,
-});
+export const deliveryRetries = { retryBackoff: true, retryDelay: 10, retryDelayMax: 900, retryLimit: 9 };
+
+export const pushDeliveries = defineQueue({ name: "push.deliveries", queue: deliveryRetries, schema: PushDelivery });
 
 export const PushJobs = makePgBoss("@shivaedev/push/PushJobs");

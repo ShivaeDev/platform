@@ -59,6 +59,19 @@ pushPhone.it(
 );
 
 pushPhone.it(
+	"on an iPhone, the app's server hears where a reminder can stand once iOS says it, and that it can no longer",
+	[installed("iOS", { permission: "granted" })],
+	function* ({ finds, phoneKnowsStarts }) {
+		yield* finds(/production$/u);
+		yield* phoneKnowsStarts("start-token-1");
+		yield* finds(/production start-token-1$/u);
+
+		yield* phoneKnowsStarts(null);
+		yield* finds(/production stands nowhere$/u);
+	},
+);
+
+pushPhone.it(
 	"an older Android that lets every app send still waits until the app asks",
 	[installed("Android", { asksPerson: false })],
 	function* ({ addresses, asksForReminders, finds, says }) {

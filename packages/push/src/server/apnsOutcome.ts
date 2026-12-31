@@ -1,7 +1,7 @@
 import { DateTime, Effect, Option, Schema } from "effect";
 import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import { PermanentFailure } from "@shivaedev/jobs/server/PermanentFailure.ts";
-import type { ApnsExchange } from "#server/adapters/apnsConnections.ts";
+import type { ApnsExchange } from "#server/adapters/apnsExchange.ts";
 import { PushRefused } from "#server/PushRefused.ts";
 import type { DeliveryOutcome } from "#server/PushTransport.ts";
 import { PushUnavailable } from "#server/PushUnavailable.ts";

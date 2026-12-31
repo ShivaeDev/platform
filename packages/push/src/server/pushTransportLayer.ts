@@ -7,6 +7,7 @@ import { fcmTransport } from "#server/fcmTransport.ts";
 import { logDelivery } from "#server/logDelivery.ts";
 import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
+import type { Standing } from "#server/Standing.ts";
 
 const apnsSettings = Config.option(Config.Redacted("APNS_KEY")).pipe(
 	Config.mapEffect((key) =>
@@ -19,6 +20,14 @@ const apnsSettings = Config.option(Config.Redacted("APNS_KEY")).pipe(
 );
 
 const NOT_CONFIGURED = { android: "FCM is not configured: set FCM_SERVICE_ACCOUNT", ios: "APNs is not configured: set APNS_KEY" } as const;
+
+// Without Apple's key nothing can stand, and the notification that takes its place says what is missing.
+const NO_STANDING: Standing = {
+	close: () => Effect.void,
+	end: () => Effect.void,
+	open: () => Effect.succeedNone,
+	start: () => Effect.succeed("refused"),
+};
 
 // Each platform sends through its provider once its variables are set. Without them a development process prints what it would send,
 // and a deployment fails the delivery and names the missing variable.
@@ -35,9 +44,12 @@ export function pushTransportLayer() {
 					? Effect.fail(new PermanentFailure({ reason: NOT_CONFIGURED[delivery.device.platform] }))
 					: logDelivery(delivery).pipe(Effect.provideService(Aead.Aead, aead));
 			}
-			const ios = Option.isSome(apns) ? yield* apnsTransport(apns.value) : unconfigured;
+			const ios = Option.isSome(apns) ? yield* apnsTransport(apns.value) : { deliver: unconfigured, standing: NO_STANDING };
 			const android = Option.isSome(fcm) ? yield* fcmTransport(fcm.value) : unconfigured;
-			return { deliver: (delivery: PushDelivery) => (delivery.device.platform === "ios" ? ios(delivery) : android(delivery)) };
+			return {
+				deliver: (delivery: PushDelivery) => (delivery.device.platform === "ios" ? ios.deliver(delivery) : android(delivery)),
+				standing: ios.standing,
+			};
 		}),
 	).pipe(Layer.provide(pushCrypto));
 }

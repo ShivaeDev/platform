@@ -12,6 +12,7 @@ export class PushDevice extends Model.Class<PushDevice>("PushDevice")({
 	key: serverOnly(DeviceKey),
 	owner: owner(Schema.String, { device: true }),
 	platform: Schema.Literals(["ios", "android"]),
+	starts: Schema.NullOr(Schema.String),
 	token: Schema.String,
 }) {}
 
@@ -26,19 +27,24 @@ const initialize = Effect.gen(function* () {
 	// names one install too, so a row that holds it under an older token is that install's old token.
 	const register = Effect.fn("PushDevices.register")(function* (deviceOwner: string, registration: PushRegistration) {
 		yield* sql`delete from push_devices where key = ${registration.key} and token <> ${registration.token}`;
+		const starts = registration.platform === "ios" ? registration.starts : null;
 		yield* rows.upsert(
 			{
 				apns: registration.platform === "ios" ? registration.apns : null,
 				key: Redacted.make(registration.key),
 				owner: deviceOwner,
 				platform: registration.platform,
+				starts: starts ?? null,
 				token: registration.token,
 			},
-			{ updateColumns: ["apns", "key", "owner", "platform"] },
+			{ updateColumns: ["apns", "key", "owner", "platform", ...(starts === undefined ? [] : (["starts"] as const))] },
 		);
 	});
 	const forget = Effect.fn("PushDevices.forget")(function* (token: string) {
 		yield* rows.delete(token);
+	});
+	const startsNone = Effect.fn("PushDevices.startsNone")(function* (token: string) {
+		yield* sql`update push_devices set starts = null where token = ${token}`;
 	});
 	const ofOwner = Effect.fn("PushDevices.ofOwner")(function* (deviceOwner: string) {
 		return yield* rows.findMany({ orderBy: { direction: "asc", field: "token" }, where: { owner: deviceOwner } });
@@ -49,7 +55,7 @@ const initialize = Effect.gen(function* () {
 			Effect.catchTag("NoSuchElementError", () => Effect.succeed(Option.none<PushDevice>())),
 		);
 	});
-	return { find, forget, ofOwner, register };
+	return { find, forget, ofOwner, register, startsNone };
 });
 
 export const PushDevices = defineRepository({ id: "@shivaedev/push/PushDevices", initialize });

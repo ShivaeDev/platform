@@ -1,11 +1,13 @@
-import { constants, createServer, type Http2Session, type IncomingHttpHeaders } from "node:http2";
-import { Effect, Queue } from "effect";
+import { constants, createServer, type Http2Session, type IncomingHttpHeaders, type ServerHttp2Stream } from "node:http2";
+import { Effect, Option, Queue, Schema } from "effect";
 
 export interface ApnsRequest {
 	readonly body: unknown;
 	readonly bytes: number;
 	readonly connection: number;
 	readonly headers: Readonly<Record<string, string>>;
+	readonly method: string;
+	readonly path: string;
 	readonly sealed: string | undefined;
 	readonly token: string;
 }
@@ -13,14 +15,40 @@ export interface ApnsRequest {
 export type ApnsAnswer =
 	{ readonly kind: "answer"; readonly reason?: string; readonly status: number } | { readonly kind: "close" } | { readonly kind: "hold" };
 
+// What Apple answers when all is well, by what is asked: a channel is made with 201 and closed with 204.
+const USUAL: Readonly<Record<string, number>> = { "DELETE": 204, opens: 201 };
+
 function plainHeaders(headers: IncomingHttpHeaders) {
 	return Object.fromEntries(
 		Object.entries(headers).flatMap(([name, value]) => (name.startsWith(":") || typeof value !== "string" ? [] : [[name, value]])),
 	);
 }
 
+const Notification = Schema.Struct({ s: Schema.String });
+const StandingStart = Schema.Struct({ aps: Schema.Struct({ attributes: Notification }) });
+const readSealed = Schema.decodeUnknownOption(Schema.Union([Notification, StandingStart]));
+
 function sealedOf(body: unknown) {
-	return typeof body === "object" && body !== null && "s" in body && typeof body.s === "string" ? body.s : undefined;
+	return Option.getOrUndefined(Option.map(readSealed(body), (read) => ("s" in read ? read.s : read.aps.attributes.s)));
+}
+
+function requestOf(connection: number, headers: IncomingHttpHeaders, body: string): ApnsRequest {
+	const parsed: unknown = body === "" ? undefined : JSON.parse(body);
+	const path = String(headers[":path"]);
+	return {
+		body: parsed,
+		bytes: Buffer.byteLength(body),
+		connection,
+		headers: plainHeaders(headers),
+		method: String(headers[":method"]),
+		path,
+		sealed: sealedOf(parsed),
+		token: path.replace("/3/device/", ""),
+	};
+}
+
+function usualAnswer({ method, path }: ApnsRequest): ApnsAnswer {
+	return { kind: "answer", status: USUAL[method === "POST" && path.endsWith("/channels") ? "opens" : method] ?? 200 };
 }
 
 // APNs over cleartext HTTP/2 on a loopback port: it numbers its connections, records each notification and gives each device token the
@@ -32,6 +60,15 @@ export const fakeApns = Effect.fnUntraced(function* () {
 	const sessions = new Map<Http2Session, number>();
 	const server = createServer();
 	let opened = 0;
+	let channels = 0;
+	function respond(stream: ServerHttp2Stream, status: number, reason: string | undefined) {
+		channels += status === USUAL.opens ? 1 : 0;
+		const channel = status === USUAL.opens ? { "apns-channel-id": `channel-${channels}` } : {};
+		stream.respond({ ":status": status, "content-type": "application/json", ...channel });
+		if (status !== USUAL.DELETE) {
+			stream.end(reason === undefined ? "" : JSON.stringify({ reason }));
+		}
+	}
 	server.on("session", (session) => {
 		opened += 1;
 		sessions.set(session, opened);
@@ -45,24 +82,15 @@ export const fakeApns = Effect.fnUntraced(function* () {
 			body += chunk;
 		});
 		stream.on("end", () => {
-			const parsed: unknown = JSON.parse(body);
-			const request: ApnsRequest = {
-				body: parsed,
-				bytes: Buffer.byteLength(body),
-				connection,
-				headers: plainHeaders(headers),
-				sealed: sealedOf(parsed),
-				token: String(headers[":path"]).replace("/3/device/", ""),
-			};
+			const request = requestOf(connection, headers, body);
 			requests.push(request);
-			const answer = scripted.get(request.token)?.shift() ?? { kind: "answer", status: 200 };
+			const answer = scripted.get(request.token)?.shift() ?? usualAnswer(request);
 			if (answer.kind === "close") {
 				stream.close(constants.NGHTTP2_NO_ERROR);
 			} else if (answer.kind === "hold") {
 				Queue.offerUnsafe(held, request);
 			} else {
-				stream.respond({ ":status": answer.status, "content-type": "application/json" });
-				stream.end(answer.reason === undefined ? "" : JSON.stringify({ reason: answer.reason }));
+				respond(stream, answer.status, answer.reason);
 			}
 		});
 	});

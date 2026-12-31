@@ -40,8 +40,8 @@ export const phonePush = Effect.gen(function* () {
 		),
 		readKey: answer("The phone did not say whether it has a key for the app's notifications", () => kept.read()),
 		register: answer("The phone did not ask for an address for notifications", () => notifications.register()),
-		registration: ({ apns, key }: KeptPush, token: string) =>
-			decodeRegistration({ key, platform: system, token, ...(system === "ios" ? { apns } : {}) }).pipe(
+		registration: ({ apns, key, starts }: KeptPush, token: string) =>
+			decodeRegistration({ key, platform: system, token, ...(system === "ios" ? { apns, ...(starts === undefined ? {} : { starts }) } : {}) }).pipe(
 				Effect.mapError((cause) => new NativeFailed({ cause, message: "The phone gave no usable address for notifications" })),
 			),
 	};

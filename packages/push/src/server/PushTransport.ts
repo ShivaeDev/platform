@@ -5,6 +5,7 @@ import type { PushDevice } from "#server/PushDevices.ts";
 import type { PushRefused } from "#server/PushRefused.ts";
 import type { PushUnavailable } from "#server/PushUnavailable.ts";
 import type { Placeholder } from "#server/payloads.ts";
+import type { Standing } from "#server/Standing.ts";
 
 export interface PushDelivery {
 	readonly collapseId: string;
@@ -23,5 +24,5 @@ export type DeliveryFailure = PermanentFailure | PushRefused | PushUnavailable |
 
 export class PushTransport extends Context.Service<
 	PushTransport,
-	{ readonly deliver: (delivery: PushDelivery) => Effect.Effect<DeliveryOutcome, DeliveryFailure> }
+	{ readonly deliver: (delivery: PushDelivery) => Effect.Effect<DeliveryOutcome, DeliveryFailure>; readonly standing: Standing }
 >()("@shivaedev/push/PushTransport") {}

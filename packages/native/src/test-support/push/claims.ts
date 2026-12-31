@@ -10,6 +10,10 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 	const center = (yield* textOf(root, "ios/App/App/PushNotifications.swift")) ?? "";
 	const project = (yield* textOf(root, "ios/App/App.xcodeproj/project.pbxproj")) ?? "";
 	const extension = plistEntries((yield* textOf(root, "ios/App/Push/Info.plist")) ?? "");
+	const service = (yield* textOf(root, "ios/App/Push/Code/NotificationService.swift")) ?? "";
+	const standingNotice = (yield* textOf(root, "ios/App/Standing/Code/StandingNotice.swift")) ?? "";
+	const standingWidgets = (yield* textOf(root, "ios/App/Standing/Code/StandingWidgets.swift")) ?? "";
+	const appInfo = (yield* textOf(root, "ios/App/App/Info.plist")) ?? "";
 	return {
 		android: {
 			answersAt: attributes(answer, /new URL\("(?<value>[^"]+)"\)/gu),
@@ -24,7 +28,13 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			environments: attributes(project, /APS_ENVIRONMENT = (?<value>\w+);/gu),
 			extensionGroups: plistEntries((yield* textOf(root, "ios/App/Push/Push.entitlements")) ?? "")["keychain-access-groups"],
 			extensionVersion: [extension.CFBundleShortVersionString, extension.CFBundleVersion],
+			groups: attributes(service, /threadIdentifier = (?<value>[\w.]+)/gu),
 			keyReadable: [...new Set(attributes(deviceKey, /kSecAttrAccessible: (?<value>\w+)/gu))],
+			standing: {
+				allowed: appInfo.includes("<key>NSSupportsLiveActivities</key>\n\t<true/>"),
+				answersAt: attributes(standingNotice, /URL\(string: "(?<value>http[^"]+)"\)/gu),
+				buttons: attributes(standingWidgets, /StandingButton\(id: (?<value>.+?)\)/gu),
+			},
 		},
 	};
 });

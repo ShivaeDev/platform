@@ -1,9 +1,5 @@
-import { ANSWER_PATH } from "@shivaedev/push/wire.ts";
-import { quoted } from "#projects/push/quoted.ts";
-
 // iOS takes a notification away once one of its buttons was pressed, so the app puts it back before it asks the host, without a sound.
-export function swiftAnswer(host: string): string {
-	return `extension PushCenter {
+export const SWIFT_ANSWER = `extension PushCenter {
     private func answer(_ response: UNNotificationResponse, _ message: [String: String], _ done: @escaping () -> Void) {
         let request = response.notification.request
         let id = message["i"] ?? ""
@@ -12,7 +8,7 @@ export function swiftAnswer(host: string): string {
             return
         }
         Self.put(request, title: request.content.title, body: request.content.body, message, buttons: request.content.categoryIdentifier)
-        Self.post(["action": response.actionIdentifier, "answer": answer]) { status, reply in
+        PushHost.post(["action": response.actionIdentifier, "answer": answer]) { status, reply in
             UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
                 DispatchQueue.main.async {
                     self.sending.remove(id)
@@ -41,16 +37,5 @@ export function swiftAnswer(host: string): string {
         content.userInfo = ["push": message]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
     }
-
-    private static func post(_ answer: [String: String], _ then: @escaping (Int?, [String: Any]?) -> Void) {
-        var request = URLRequest(url: URL(string: ${quoted(`${host}${ANSWER_PATH}`)})!, timeoutInterval: 20)
-        request.httpMethod = "POST"
-        request.httpBody = try? JSONSerialization.data(withJSONObject: answer)
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        URLSession.shared.dataTask(with: request) { body, response, _ in
-            then((response as? HTTPURLResponse)?.statusCode, body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
-        }.resume()
-    }
 }
 `;
-}

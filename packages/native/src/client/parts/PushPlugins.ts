@@ -9,6 +9,7 @@ export interface KeptPush {
 	readonly allowed: boolean;
 	readonly apns?: string;
 	readonly key?: string;
+	readonly starts?: string | null;
 }
 
 // The generated projects hold this plugin themselves, because the key has to be there for native code that runs without the page.

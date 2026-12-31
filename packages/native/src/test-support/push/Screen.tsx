@@ -6,7 +6,14 @@ import { askForPush, type PushPermission, pushPermission } from "#client/pushPer
 
 function told(registration: PushRegistration): string {
 	const { key, platform, token } = registration;
-	return [platform, token, key, ...(registration.platform === "ios" ? [registration.apns] : [])].join(" ");
+	return [
+		platform,
+		token,
+		key,
+		...(registration.platform === "ios"
+			? [registration.apns, ...(registration.starts === undefined ? [] : [registration.starts ?? "stands nowhere"])]
+			: []),
+	].join(" ");
 }
 
 function wording(permission: PushPermission): string {

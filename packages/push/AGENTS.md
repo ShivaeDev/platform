@@ -6,4 +6,6 @@ This package lets a Platform application send notifications to its people's phon
 
 Delivery runs through `@shivaedev/jobs`; PostgreSQL and the jobs package own retries and deferral, so do not build another retry engine here. A provider's answer decides one of three things: the device is gone and is forgotten, the attempt may pass later and retries, or the notification itself is refused and fails for good. Prove each answer at a fake provider with real PostgreSQL behind the queue.
 
+A message that stays becomes a Live Activity on an iPhone. The usual way to end one needs a token that the app must send after the start, and iOS often gives that token late or never to an app that was closed. So each Live Activity gets a broadcast channel of its own, which the server can end without the phone's help. Apple means channels for many people at once and allows 10,000 for each app, so a channel is closed when its time is over. Where Apple gives none, the message goes out as a notification: a reminder that does not stay is better than none.
+
 When goals conflict, the phone's ability to read every message comes first, then the privacy of its text, then delivery that survives provider outages, then speed.

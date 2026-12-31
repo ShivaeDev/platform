@@ -50,6 +50,7 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 				return yield* heard.failed;
 			}
 			if (kept !== undefined) {
+				kept = yield* phone.readKey;
 				const registration = yield* phone.registration(kept, heard.token);
 				change({ registration, status: "on" });
 				if (waiting !== undefined) {

@@ -6,7 +6,9 @@ struct PushMessage: Decodable {
     let a: String?
     let b: String
     let c: String?
+    let h: String?
     let i: String
+    let k: String?
     let r: String?
     let t: String
 

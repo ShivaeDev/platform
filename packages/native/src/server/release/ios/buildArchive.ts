@@ -25,7 +25,7 @@ export const buildArchive = Effect.fn("Native.buildArchive")(function* (
 	const places = ["-derivedDataPath", "ios/DerivedData", "-archivePath", archive];
 	yield* buildTool("The iOS build", "xcodebuild", [...project, ...places, ...settings, ...JOBS, "-quiet", "archive"], options);
 	const app = path.join(archive, "Products/Applications/App.app");
-	const extensions = partsOf(declared).flatMap(({ ios }) => ios?.extension ?? []);
+	const extensions = partsOf(declared).flatMap(({ ios }) => ios?.extensions ?? []);
 	for (const { bundle, name } of [
 		...extensions.map((each) => ({ bundle: path.join(app, `PlugIns/${each.name}.appex`), name: each.name })),
 		{ bundle: app, name: "App" },

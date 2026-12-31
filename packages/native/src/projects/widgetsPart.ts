@@ -7,7 +7,7 @@ export function widgetsPart(id: string, folder: string): ProjectPart {
 	return {
 		ios: {
 			entitlements,
-			extension: { code: `../../${folder}`, entitlements, id: `${id}.widgets`, name: "Widgets", point: "com.apple.widgetkit-extension" },
+			extensions: [{ code: `../../${folder}`, entitlements, id: `${id}.widgets`, name: "Widgets", point: "com.apple.widgetkit-extension" }],
 		},
 	};
 }

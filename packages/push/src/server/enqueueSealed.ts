@@ -1,18 +1,40 @@
-import { type DateTime, Effect, Redacted } from "effect";
+import { DateTime, Effect, Redacted } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import type { PushDevice } from "#server/PushDevices.ts";
+import { PushStanding } from "#server/PushStanding.ts";
 import { PushJobs, pushDeliveries } from "#server/pushDeliveries.ts";
 import { seal } from "#server/seal.ts";
+import { standingEnds } from "#server/standingEnds.ts";
 
 interface Sealed {
 	readonly collapseId: string;
 	readonly expiresAt: DateTime.Utc | undefined;
 	readonly owner: string;
 	readonly plaintext: Uint8Array;
+	// The kind of a message that stays, which an iPhone keeps in sight where it can.
+	readonly stays?: string | undefined;
 	readonly withdraws?: true;
 }
 
-export const enqueueSealed = Effect.fn("Push.enqueueSealed")(function* (devices: readonly PushDevice[], { expiresAt, plaintext, ...sealed }: Sealed) {
+// iOS ends what stands by itself after eight hours and leaves it on the lock screen for four more, so the server ends it before.
+const LONGEST = "8 hours";
+
+const standingOn = Effect.fnUntraced(function* (device: PushDevice, kind: string, expiresAt: DateTime.Utc) {
+	if (device.apns === null || device.starts === null) {
+		return {};
+	}
+	const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+	yield* (yield* PushStanding).create({ apns: device.apns, id, kind, owner: device.owner });
+	const ends = DateTime.min(expiresAt, DateTime.addDuration(yield* DateTime.now, LONGEST));
+	yield* (yield* PushJobs).enqueue(standingEnds, { forgets: true, id }, { startAfter: DateTime.toDate(ends) });
+	return { standing: id };
+});
+
+export const enqueueSealed = Effect.fn("Push.enqueueSealed")(function* (
+	devices: readonly PushDevice[],
+	{ expiresAt, plaintext, stays, ...sealed }: Sealed,
+) {
 	const jobs = yield* PushJobs;
 	for (const device of devices) {
 		const key = Redacted.value(device.key);
@@ -22,6 +44,7 @@ export const enqueueSealed = Effect.fn("Push.enqueueSealed")(function* (devices:
 			keyFingerprint: yield* keyFingerprint(key),
 			sealed: yield* seal(key, plaintext),
 			token: Redacted.make(device.token),
+			...(stays === undefined || expiresAt === undefined ? {} : yield* standingOn(device, stays, expiresAt)),
 		});
 	}
 });

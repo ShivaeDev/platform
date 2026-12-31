@@ -18,6 +18,11 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 		return engine.phones.answer(engine.origin, notification, action).pipe(Effect.provide(FetchHttpClient.layer));
 	}
 	return {
+		allowsNoLiveActivities: (owner: string, phone: string) =>
+			Effect.gen(function* () {
+				tell(`${owner} turns Live Activities off on ${phone}, and the app registers that`);
+				yield* register(owner, yield* engine.phones.allowsNoLiveActivities(phone));
+			}),
 		answer: (notification: ReceivedPush, action: string) => {
 			tell(`the phone posts the ${action} button's answer`);
 			return answer(notification, action);
@@ -61,6 +66,13 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);
 				yield* register(owner, yield* engine.phones.registration(phone));
+			}),
+		restartsWithoutKnowing: (owner: string, phone: string) =>
+			Effect.gen(function* () {
+				tell(`${phone} starts the app and does not yet say where a Live Activity starts, and the app registers it for ${owner}`);
+				const registration = yield* engine.phones.registration(phone);
+				const { starts: _, ...known } = registration.platform === "ios" ? registration : { ...registration, starts: undefined };
+				yield* register(owner, known);
 			}),
 		showing: engine.phones.showing,
 		uninstall: (phone: string) => {

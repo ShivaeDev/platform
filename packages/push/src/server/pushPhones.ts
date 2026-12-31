@@ -1,27 +1,13 @@
-import { DateTime, Effect, Layer, Queue, Schema } from "effect";
+import { type DateTime, Effect, Layer, Queue, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
 import * as Hex from "effect/encoding/Hex";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
+import { PushTransport } from "#server/PushTransport.ts";
+import { type Phone, phoneTransport } from "#server/phoneTransport.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
-import { unseal, unsealWithdrawal } from "#server/seal.ts";
-import { ANSWER_PATH, AnswerReply, type PushRegistration, type SealedMessage } from "#wire.ts";
-
-function shownFrom({ a, b, c, e, h, i, k, n, r, s, t }: SealedMessage): ReceivedPush {
-	return {
-		body: b,
-		id: i,
-		title: t,
-		...(r === undefined ? {} : { route: r }),
-		...(c === undefined ? {} : { actions: c }),
-		...(a === undefined ? {} : { answer: a }),
-		...(k === undefined || n === undefined ? {} : { kind: k, label: n }),
-		...(s === undefined ? {} : { sentAt: s }),
-		...(e === undefined ? {} : { staysUntil: e }),
-		...(h === undefined ? {} : { chip: h }),
-	};
-}
+import { unseal } from "#server/seal.ts";
+import { ANSWER_PATH, AnswerReply, type PushRegistration } from "#wire.ts";
 
 export interface ReceivedPush {
 	readonly actions?: string;
@@ -51,14 +37,6 @@ export class UnexpectedAnswer extends Schema.TaggedError<UnexpectedAnswer>()("Un
 	}
 }
 
-interface Phone {
-	readonly arrivals: Queue.Queue<ReceivedPush>;
-	installed: boolean;
-	readonly received: ReceivedPush[];
-	registration: PushRegistration;
-	showing: ReceivedPush[];
-}
-
 const decodeReply = Schema.decodeUnknownEffect(AnswerReply);
 
 // Phones that stand in for APNs and FCM in an app's stories: each one makes its own device key, opens what reaches it with that key, and
@@ -73,33 +51,14 @@ export const pushPhones = Effect.fnUntraced(function* () {
 		return found === undefined ? Effect.fail(new UnknownPhone({ name })) : Effect.succeed(found);
 	}
 
-	const open = Effect.fnUntraced(function* (registration: PushRegistration, sealed: string) {
-		return yield* unseal(registration.key, sealed).pipe(Effect.provideContext(crypto));
-	});
-
-	function deliver({ device, placeholder, sealed, withdraws }: PushDelivery) {
-		return Effect.gen(function* () {
-			const target = [...phones.values()].find(({ registration }) => registration.token === device.token);
-			if (target === undefined || !target.installed) {
-				return "gone" as const;
-			}
-			if (withdraws) {
-				const { k, s } = yield* unsealWithdrawal(target.registration.key, sealed).pipe(Effect.provideContext(crypto), Effect.orDie);
-				target.showing = target.showing.filter(({ kind, sentAt }) => kind !== k || (sentAt !== undefined && DateTime.isGreaterThan(sentAt, s)));
-				return "delivered" as const;
-			}
-			const shown: ReceivedPush = yield* open(target.registration, sealed).pipe(
-				Effect.map(shownFrom),
-				Effect.catchTag("UnreadableSeal", () => Effect.succeed({ body: placeholder.body, title: placeholder.title })),
-			);
-			target.received.push(shown);
-			target.showing.push(shown);
-			yield* Queue.offer(target.arrivals, shown);
-			return "delivered" as const;
-		});
-	}
-
 	return {
+		allowsNoLiveActivities: Effect.fnUntraced(function* (name: string) {
+			const found = yield* phone(name);
+			if (found.registration.platform === "ios") {
+				found.registration = { ...found.registration, starts: null };
+			}
+			return found.registration;
+		}),
 		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, action: string) {
 			const request = yield* HttpClientRequest.post(new URL(ANSWER_PATH, origin)).pipe(
 				HttpClientRequest.bodyJson({ action, answer: push.answer ?? "" }),
@@ -117,13 +76,15 @@ export const pushPhones = Effect.fnUntraced(function* () {
 		askForPush: Effect.fnUntraced(function* (name: string, platform: "android" | "ios" = "ios", apns: "development" | "production" = "development") {
 			const key = Base64.encode(yield* random.randomBytes(32));
 			const token = Hex.encode(yield* random.randomBytes(32));
-			const registration: PushRegistration = platform === "ios" ? { apns, key, platform, token } : { key, platform, token };
+			const registration: PushRegistration =
+				platform === "ios" ? { apns, key, platform, starts: Hex.encode(yield* random.randomBytes(32)), token } : { key, platform, token };
 			phones.set(name, { arrivals: yield* Queue.unbounded<ReceivedPush>(), installed: true, received: [], registration, showing: [] });
 			return registration;
 		}),
-		layer: Layer.succeed(PushTransport, { deliver }),
+		layer: Layer.effect(PushTransport, phoneTransport(phones)).pipe(Layer.provide(pushCrypto)),
 		nextPush: (name: string) => Effect.flatMap(phone(name), ({ arrivals }) => Queue.take(arrivals)),
-		open: (name: string, sealed: string) => Effect.flatMap(phone(name), ({ registration }) => open(registration, sealed)),
+		open: (name: string, sealed: string) =>
+			Effect.flatMap(phone(name), ({ registration }) => unseal(registration.key, sealed)).pipe(Effect.provideContext(crypto)),
 		received: (name: string) => Effect.map(phone(name), ({ received }) => [...received]),
 		registration: (name: string) => Effect.map(phone(name), ({ registration }) => registration),
 		renewKey: Effect.fnUntraced(function* (name: string) {
@@ -136,8 +97,8 @@ export const pushPhones = Effect.fnUntraced(function* () {
 			found.registration = { ...found.registration, token: Hex.encode(yield* random.randomBytes(32)) };
 			return found.registration;
 		}),
-		// What still stands on the phone: everything it received except what the app withdrew.
-		showing: (name: string) => Effect.map(phone(name), ({ showing }) => [...showing]),
+		// What still stands on the phone: everything it received except what the app withdrew or what lasted too long.
+		showing: (name: string) => Effect.map(phone(name), ({ showing }) => showing.map(({ push }) => push)),
 		uninstall: (name: string) =>
 			Effect.map(phone(name), (found) => {
 				found.installed = false;
