@@ -32,3 +32,20 @@ notesApp.it(
 		expect(yield* bob.notices()).toStrictEqual([]);
 	},
 );
+
+notesApp.it(
+	"what one person did in the app does not go along with the feedback of whoever signs in next",
+	[has("alice", note("Pay rent")), opens("alice", "/")],
+	function* ({ alice, bob }) {
+		yield* alice.presses("Delete Pay rent");
+		const hers = yield* alice.stepsBefore();
+		yield* bob.takesOverTheBrowserOf("alice");
+
+		yield* bob.comesBack();
+
+		yield* outcomes([
+			["while alice is there", hers.length > 0, true],
+			["once bob is there", () => bob.stepsBefore(), []],
+		]);
+	},
+);

@@ -4,6 +4,7 @@ import type * as AtomRpc from "effect/reactivity/AtomRpc";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc } from "effect/rpc";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
+import { arrivesFirst } from "#arrivesFirst.ts";
 import type { RunOptions } from "#Bound.ts";
 import { CommandRefused } from "#CommandRefused.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
@@ -82,7 +83,8 @@ export function clientOperations(service: AtomRpc.AtomRpcClient<unknown, string,
 			name: tag,
 			payload: command.payload,
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
-				Effect.flatMap(observed, (observer) => send(observer, payload, runSubject(options))).pipe(
+				arrivesFirst(payload).pipe(
+					Effect.andThen(Effect.flatMap(observed, (observer) => send(observer, payload, runSubject(options)))),
 					Effect.tapError((error) => Effect.flatMap(CommandRefused, (heard) => heard(error))),
 				),
 			runtime: ordinaryClient.runtime,

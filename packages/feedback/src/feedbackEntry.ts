@@ -6,7 +6,9 @@ const MOST_STEPS = 10;
 
 const PagePattern = Schema.String.check(Schema.isMaxLength(LONGEST_PATTERN));
 
-export const FeedbackText = Schema.Struct({ text: Schema.String.check(Schema.isMaxLength(LONGEST_TEXT), Schema.isPattern(/\S/u)) });
+export const FeedbackText = Schema.Struct({
+	text: Schema.String.check(Schema.isMaxLength(LONGEST_TEXT), Schema.isPattern(/\S/u, { message: "Write a few words" })),
+});
 
 // What goes along names pages by their pattern and commands by their name, so nothing the person typed or opened is in it.
 export const Sent = {

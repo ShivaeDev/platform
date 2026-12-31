@@ -31,26 +31,37 @@ const WORDS: ReadonlyMap<string, Words> = new Map<string, Words>([
 	["isTrimmed", () => "Leave out the space at the start or end"],
 ]);
 
+const OF_A_LIST: ReadonlyMap<string, Words> = new Map<string, Words>([
+	...WORDS,
+	["isMaxLength", ({ maxLength }) => `Choose at most ${shown(maxLength)}`],
+	["isMinLength", ({ minLength }) => (minLength === 1 ? REQUIRED : `Choose at least ${shown(minLength)}`)],
+]);
+
 // Effect's own words are for developers, such as "Expected a value between 500 and 10000". A message of the schema's own wins.
-export const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({
-	checkHook: (issue) => {
-		const own = SchemaIssue.defaultCheckHook(issue);
-		if (own !== undefined || issue.issue._tag !== "InvalidValue") {
-			return own;
-		}
-		const { representation, unit } = issue.filter.annotations ?? {};
-		const words = WORDS.get(representation?.id.replace("effect/schema/", "") ?? "");
-		const limits = representation?.payload;
-		return words?.(Predicate.isObject(limits) ? limits : {}, typeof unit === "string" ? ` ${unit}` : "") ?? WRONG;
-	},
-	leafHook: (issue) => {
-		// The form's types keep a wrong value out, so what is left is a choice nobody made, or text that gave no valid Date.
-		if (issue._tag === "InvalidType") {
-			return messageOf(issue.ast.annotations) ?? (issue.ast._tag === "Declaration" ? WRONG : REQUIRED);
-		}
-		return issue._tag === "InvalidValue" ? (messageOf(issue.annotations) ?? WRONG) : SchemaIssue.defaultLeafHook(issue);
-	},
-});
+function formatter(all: ReadonlyMap<string, Words>) {
+	return SchemaIssue.makeFormatterStandardSchemaV1({
+		checkHook: (issue) => {
+			const own = SchemaIssue.defaultCheckHook(issue);
+			if (own !== undefined || issue.issue._tag !== "InvalidValue") {
+				return own;
+			}
+			const { representation, unit } = issue.filter.annotations ?? {};
+			const words = all.get(representation?.id.replace("effect/schema/", "") ?? "");
+			const limits = representation?.payload;
+			return words?.(Predicate.isObject(limits) ? limits : {}, typeof unit === "string" ? ` ${unit}` : "") ?? WRONG;
+		},
+		leafHook: (issue) => {
+			// The form's types keep a wrong value out, so what is left is a choice nobody made, or text that gave no valid Date.
+			if (issue._tag === "InvalidType") {
+				return messageOf(issue.ast.annotations) ?? (issue.ast._tag === "Declaration" ? WRONG : REQUIRED);
+			}
+			return issue._tag === "InvalidValue" ? (messageOf(issue.annotations) ?? WRONG) : SchemaIssue.defaultLeafHook(issue);
+		},
+	});
+}
+
+export const formatIssue = formatter(WORDS);
+export const formatListIssue = formatter(OF_A_LIST);
 
 function messageOf(annotations: Schema.Annotations.Annotations | undefined): string | undefined {
 	return typeof annotations?.message === "string" ? annotations.message : undefined;

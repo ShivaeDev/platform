@@ -1,19 +1,17 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { askForPhoto } from "#client/askForPhoto.ts";
-import { PhotoId } from "#PhotoId.ts";
 
-const decodeAdded = Schema.decodeUnknownEffect(Schema.Struct({ id: PhotoId }));
+const ids = new WeakMap<Blob, string>();
 
-const arrived = new WeakMap<Blob, typeof PhotoId.Type>();
-
-// Known only while the page is open, because the server removes a photo that no entry took within a day.
+// The page gives a photo its id, so sending it once more after a lost answer adds nothing.
 export const sendPhoto = Effect.fn("Photos.sendPhoto")(function* (photo: Blob) {
-	const known = arrived.get(photo);
-	if (known !== undefined) {
-		return known;
-	}
-	const answer = yield* askForPhoto("", { body: photo, method: "POST" });
-	const { id } = yield* Effect.promise(() => answer.json()).pipe(Effect.flatMap(decodeAdded), Effect.orDie);
-	arrived.set(photo, id);
+	const id = ids.get(photo) ?? (yield* Effect.sync(() => SecureRandom.uuidV4Unsafe()));
+	ids.set(photo, id);
+	yield* putPhoto(id, photo);
 	return id;
 });
+
+export function putPhoto(id: string, photo: Blob) {
+	return Effect.asVoid(askForPhoto(`/${id}`, { body: photo, method: "PUT" }));
+}

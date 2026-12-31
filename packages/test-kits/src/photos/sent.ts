@@ -1,5 +1,5 @@
-import { Data, Effect, Schema } from "effect";
-import { PhotoId } from "@shivaedev/photos/PhotoId.ts";
+import { Data, Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { PHOTOS_PATH } from "@shivaedev/photos/photosPath.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { samplePhoto } from "#photos/sample.ts";
@@ -12,15 +12,14 @@ export class PhotoNotStored extends Data.TaggedError("PhotoNotStored")<{
 	}
 }
 
-const decodeStored = Schema.decodeUnknownEffect(Schema.Struct({ id: PhotoId }));
-
 export const sentPhoto = Effect.fn("PhotosStory.sentPhoto")(function* (
 	visitor: Pick<Effect.Success<ReturnType<typeof httpVisitor>>, "request">,
 	photo: Uint8Array<ArrayBuffer> = samplePhoto,
 ) {
-	const answer = yield* visitor.request(PHOTOS_PATH, { body: photo, method: "POST" });
+	const id = yield* Effect.sync(() => SecureRandom.uuidV4Unsafe());
+	const answer = yield* visitor.request(`${PHOTOS_PATH}/${id}`, { body: photo, method: "PUT" });
 	if (!answer.ok) {
 		return yield* new PhotoNotStored({ status: answer.status });
 	}
-	return (yield* decodeStored(yield* Effect.promise(() => answer.json())).pipe(Effect.orDie)).id;
+	return id;
 });

@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Draft } from "#ui/drafts/stored.ts";
+import { Fill } from "#ui/state/Fill.ts";
 import { Refusal } from "#ui/state/form.ts";
 
 const Values = Schema.Record(Schema.String, Schema.Unknown);
@@ -8,7 +9,7 @@ const Values = Schema.Record(Schema.String, Schema.Unknown);
 export const FormMessage = UiSchema.TaggedEnum({
 	Changed: { also: Values, at: Schema.NullOr(Schema.Number), done: Schema.Boolean, path: Schema.String, value: Schema.Unknown },
 	Checked: { half: Schema.NullOr(Refusal) },
-	Filled: { values: Values },
+	Filled: { fills: Schema.Array(Fill) },
 	Finished: {},
 	Judged: { id: Schema.String, path: Schema.String },
 	Left: { id: Schema.String, path: Schema.String },

@@ -30,7 +30,8 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		return { state: alone && !Equal.equals(sent.typed, typed) ? { ...state, again: true } : state };
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
-	if (alone && sameReading(now, rules.reading({ ...state, typed: {} }, props))) {
+	const untouched = rules.reading({ ...state, typed: {} }, props);
+	if (alone && sameReading(now, untouched)) {
 		return { state };
 	}
 	const tried = { ...state, refused: null, submitted: true, told: null };
@@ -38,7 +39,12 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		return { focus: "wrong", state: { ...tried, told: refusedAgain(state) } };
 	}
 	return {
-		save: { asked: asks(rules, props, typed), draft: rules.draftKey(props), input: now.input, typed: toKept(rules.plan, typed) },
+		save: {
+			asked: asks(rules, props, typed),
+			draft: rules.draftKey(props),
+			input: rules.changedOnly(now.input, untouched.input),
+			typed: toKept(rules.plan, typed),
+		},
 		state: { ...tried, sent: { input: now.input, newer: false, typed } },
 	};
 }

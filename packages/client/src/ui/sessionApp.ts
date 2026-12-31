@@ -7,11 +7,13 @@ import { BrowserHost, HtmlHydrate } from "effect/ui/html";
 import type { Auth } from "#Auth.ts";
 import { sendEarly } from "#earlySubmit.ts";
 import { isFinished, sentState } from "#sentState.ts";
+import type { AppPart, PartNeeds } from "#ui/AppPart.ts";
 import { atAddresses, sameAddress } from "#ui/atAddresses.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { linkedPages } from "#ui/linkedPages.ts";
-import type { Checked, CheckedShell } from "#ui/needs.ts";
+import type { LacksAuth, LacksContract, Unless, WrongPages } from "#ui/needs.ts";
 import { placeOf } from "#ui/Place.ts";
+import type { PageServices } from "#ui/pages.ts";
 import { type Routes, resolvable } from "#ui/resolvable.ts";
 import type { Given, PagesOf, SessionAppNeeds, SessionAppOptions, WithMissing } from "#ui/SessionAppOptions.ts";
 import { type AnyOptions, shownApp } from "#ui/shownApp.ts";
@@ -41,27 +43,29 @@ export interface SessionApp<out R> {
 	readonly routes: Route.AnyUnion;
 }
 
-type Routed<TPages, TRouted> = Readonly<Record<Exclude<keyof TPages, keyof TRouted>, "No route in Route.union has the name of this page">>;
-
-type Shell<TShell, TChecked> = (
-	...drawn: Parameters<NonNullable<SessionAppOptions<unknown, View.Content<never, unknown>>["shell"]>>
-) => TChecked & TShell;
+type NeedsOfParts<TParts extends readonly unknown[]> = TParts[number] extends AppPart<infer R> ? R : never;
+type Lacking<TPages, TShell, TParts extends readonly unknown[], TGiven> = Exclude<
+	NeedsOfParts<TParts> | PageServices<TPages> | View.Requirements<TShell>,
+	TGiven
+>;
 
 export function sessionApp<
 	TUnion extends { readonly Type: { readonly _tag: string } } & Route.AnyUnion,
-	const TPages extends PagesOf<TUnion>,
+	const TPages extends Readonly<Record<string, unknown>>,
 	TAuth extends VisitorAuth,
 	TContracts,
 	TShell extends View.Content<never, unknown> = View.Content<never>,
+	const TParts extends readonly AppPart<PartNeeds>[] = readonly [],
+	TGiven = Given<TUnion, TAuth, TContracts>,
 >(
 	routes: TUnion & WithMissing<TUnion>,
-	options: Omit<SessionAppOptions<unknown, TShell>, "auth" | "client" | "pages" | "shell"> & {
-		readonly auth: TAuth;
-		readonly client: AppClient<TContracts>;
-		readonly pages: Checked<TPages, Given<TUnion, TAuth, TContracts>> & Routed<TPages, PagesOf<TUnion>> & (PagesOf<TUnion> & TPages);
-		readonly shell?: Shell<TShell, CheckedShell<TShell, Given<TUnion, TAuth, TContracts>>>;
+	options: Omit<SessionAppOptions<unknown, TShell>, "auth" | "client" | "pages" | "parts"> & {
+		readonly auth: Unless<LacksAuth<Lacking<TPages, TShell, TParts, TGiven>>, TAuth>;
+		readonly client: Unless<LacksContract<Lacking<TPages, TShell, TParts, TGiven>>, AppClient<TContracts>>;
+		readonly pages: Unless<WrongPages<PagesOf<TUnion>, TPages, TGiven>, PagesOf<TUnion> & TPages>;
+		readonly parts?: TParts;
 	},
-): SessionApp<Exclude<SessionAppNeeds<TPages, TShell>, Given<TUnion, TAuth, TContracts>>>;
+): SessionApp<Exclude<SessionAppNeeds<TPages, TShell>, TGiven>>;
 export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never> {
 	const routes = resolvable(given);
 	const { auth, client } = options;

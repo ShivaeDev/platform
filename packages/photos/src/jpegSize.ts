@@ -1,4 +1,4 @@
-import { word } from "#server/exifOrientation.ts";
+import { word } from "#word.ts";
 
 // SOF0–SOF15 carry the frame size; C4, C8 and CC share the range but are tables and an extension.
 function isFrame(marker: number) {

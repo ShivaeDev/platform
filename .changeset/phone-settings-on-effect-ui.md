@@ -12,7 +12,7 @@
 
 - `@shivaedev/native`: Notification settings for apps on Effect UI. `NotificationSection(h)` turns notifications on and has a row for each kind of news, `NotificationOffer(h, title, { kind })` offers one kind beside the thing itself, `AskForNotifications(h, { kind })` lets the phone ask, and `notificationsArrive` says whether anything arrives. They need `@shivaedev/kit`.
 - `@shivaedev/push`: `Register` in `@shivaedev/push/Kind.ts` names your push once, so the compiler refuses a kind on a page that `definePush` does not name.
-- `@shivaedev/kit`: `keepsPlace(h)` moves the focus on when the button that somebody pressed goes with its answer. A `Select` in a `List` is a row.
+- `@shivaedev/kit`: A `Select` in a `List` is a row.
 - `@shivaedev/contract`: `connectionRenewals` counts the new connections, for what the server ties to a session.
 
 ### Breaking

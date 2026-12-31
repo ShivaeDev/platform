@@ -2,6 +2,8 @@ import { Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import type { ForSignedIn, NeedsContract } from "@shivaedev/client/ui/needs.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
@@ -11,8 +13,10 @@ import { timestamp } from "#client/ui/timestamp.ts";
 import type { ErrorsPage } from "#errors/Page.ts";
 import { ErrorsRow } from "#errors/Row.ts";
 
-// Shown inside each error on the Errors page, for an app that knows more about it.
-export type BesideError = <M>(h: Html.H<M>, errorId: string) => View.Content<M, AtomRegistry.AtomRegistry>;
+export type BesideError = <M>(
+	h: Html.H<M>,
+	errorId: string,
+) => View.Content<M, AtomRegistry.AtomRegistry | ForSignedIn | NeedsContract<string> | SendCommand>;
 
 function reasonBox<M>(h: Html.H<M>, reason: string) {
 	const { cause, frames } = readReason(reason);
@@ -31,7 +35,7 @@ function reasonBox<M>(h: Html.H<M>, reason: string) {
 	);
 }
 
-export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, beside: BesideError | undefined) {
+export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, besides: readonly BesideError[]) {
 	return Html.component({
 		message: Schema.Never,
 		model: Schema.Null,
@@ -63,7 +67,7 @@ export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, be
 				]),
 				reasonBox(h, reason),
 				requestId !== null && h.p.class("text-muted-foreground text-xs").children(`Request ${requestId}`),
-				beside?.(h, id),
+				besides.map((beside) => beside(h, id)),
 			);
 		},
 	});

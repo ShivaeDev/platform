@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { pageHidden } from "@shivaedev/client/pageHidden.ts";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
+import { forgetSteps } from "@shivaedev/contract/lastSteps.ts";
 import { type OpenedQueryStorage, storedQueries } from "@shivaedev/contract/storedQueries.ts";
 
 type Opened = { readonly storage: OpenedQueryStorage | undefined } | undefined;
@@ -45,6 +46,7 @@ export function useStoredQueryWipes(device: Layer.Layer<never>, identity: string
 		if (identity !== undefined && (before === undefined || before === identity)) {
 			return;
 		}
+		forgetSteps();
 		Effect.runFork(clearStoredQueries(identity === undefined ? undefined : before).pipe(Effect.provide(device)));
 	}, [device, identity, pending]);
 }

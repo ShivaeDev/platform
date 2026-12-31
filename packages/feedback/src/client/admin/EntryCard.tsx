@@ -4,13 +4,8 @@ import { Timestamp } from "@shivaedev/admin/client/Timestamp.ts";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { InboxPage } from "#admin/InboxPage.ts";
+import { answerTo } from "#client/admin/answerTo.ts";
 import type { FeedbackEntry } from "#feedbackEntry.ts";
-
-function answerTo({ fromEmail, text }: FeedbackEntry): string {
-	const quoted = text.split("\n").map((line) => `> ${line}`);
-	const body = ["", "", "You wrote:", ...quoted].join("\r\n");
-	return `mailto:${encodeURIComponent(fromEmail)}?subject=${encodeURIComponent("Your feedback")}&body=${encodeURIComponent(body)}`;
-}
 
 export function EntryCard({ entry }: { readonly entry: FeedbackEntry }) {
 	return (

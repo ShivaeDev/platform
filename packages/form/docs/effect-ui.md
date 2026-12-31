@@ -39,6 +39,8 @@ A field that is `null` or `undefined` in the record and that the command require
 
 When a newer record arrives while somebody types, their fields stay and the others follow. A save sends the version of the record that stands in the form.
 
+A form that starts from a record and asks for a photo has to be told the photo, too, because it would else show none and a save would take it away.
+
 What the form does not ask for has to come from the page, so leaving out `props.id` does not compile. The same holds for a field that the view shows only sometimes. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
 
 ## Which control a field gets
@@ -101,7 +103,9 @@ rating.stars.draw("Your rating", (stars) =>
 );
 ```
 
-A picker that is a component of its own reports what it chose with `ui.set`: `PhotoPicker(h, { onEmit: { Chose: ({ id }) => set({ photoId: id }) } })`.
+A picker that is a component of its own goes into `draw` as well, such as [`photoPicker`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md): `item.photoId.draw("Photo", photoPicker)`. When you write one, `stars.given((h, { change, texts }) => …)` hands it what stands in the field, and `change` makes the message that puts something else there.
+
+In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line.
 
 ## Save it
 

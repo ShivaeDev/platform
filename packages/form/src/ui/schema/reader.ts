@@ -1,15 +1,17 @@
-import { Result, Schema, type SchemaAST, SchemaParser } from "effect";
-import { formatIssue } from "#formatIssue.ts";
+import { Result, Schema, SchemaAST, SchemaParser } from "effect";
+import { formatIssue, formatListIssue } from "#formatIssue.ts";
 import { NumberFromInput } from "#numberFromInput.ts";
+import { membersOf } from "#ui/schema/checks.ts";
 import type { Read } from "#ui/schema/Plan.ts";
 
 function reads(schema: Schema.Codec<unknown, unknown>): Read {
 	const decode = SchemaParser.decodeUnknownResult(schema);
+	const format = membersOf(schema.ast).some((member) => SchemaAST.isArrays(member)) ? formatListIssue : formatIssue;
 	return (draft) => {
 		const typed = decode(draft);
 		// A space that the phone's keyboard left at the end is no reason to refuse the text, unless the text without it is refused as well.
 		const result = Result.isFailure(typed) && typeof draft === "string" ? Result.orElse(decode(draft.trim()), () => typed) : typed;
-		return Result.isSuccess(result) ? { value: result.success } : { wrong: formatIssue(result.failure).issues[0]?.message ?? "" };
+		return Result.isSuccess(result) ? { value: result.success } : { wrong: format(result.failure).issues[0]?.message ?? "" };
 	};
 }
 

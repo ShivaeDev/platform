@@ -7,7 +7,7 @@ import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
 import { authSession } from "#authSession.ts";
 import { shelfApp } from "#test/shelf/app.ts";
 import { shelfServer } from "#test/shelf/server.ts";
-import { isLoadingPages } from "#ui/onDemand.ts";
+import { isLoadingPages } from "#ui/loadCode.ts";
 
 // One browser with the app in it, beside the server that it asks.
 export const openShelf = Effect.gen(function* () {

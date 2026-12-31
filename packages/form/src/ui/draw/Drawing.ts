@@ -19,6 +19,7 @@ export type Sets = (value: unknown) => Values;
 
 export interface Options {
 	readonly autocomplete?: string | undefined;
+	readonly enter?: "saves" | undefined;
 	readonly hint?: string | undefined;
 	readonly label?: "hidden";
 	readonly placeholder?: string | undefined;

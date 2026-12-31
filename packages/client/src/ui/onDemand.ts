@@ -3,6 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { backOnline, isOffline } from "#backOnline.ts";
 import { audienceOf, type Who } from "#ui/audienceOf.ts";
+import { loadCode } from "#ui/loadCode.ts";
 import type { Page } from "#ui/pages.ts";
 
 interface PageFile<TFile, TPage> {
@@ -14,26 +15,6 @@ interface PageFile<TFile, TPage> {
 	readonly who: Who;
 }
 
-let onTheirWay = 0;
-
-// For a test that waits until the app is done.
-export function isLoadingPages(): boolean {
-	return onTheirWay > 0;
-}
-
-function counted<A, E>(loading: Effect.Effect<A, E>) {
-	return Effect.acquireUseRelease(
-		Effect.sync(() => {
-			onTheirWay += 1;
-		}),
-		() => loading,
-		() =>
-			Effect.sync(() => {
-				onTheirWay -= 1;
-			}),
-	);
-}
-
 // A page whose code is loaded once, when somebody goes there or is about to. What links and menus ask of it is known before.
 export function onDemand<TFile, TPage, const TTitle extends string | undefined = undefined>(
 	file: PageFile<TFile, TPage> & { readonly title?: TTitle },
@@ -42,7 +23,7 @@ export function onDemand({ load, page: pageIn, who, ...known }: PageFile<unknown
 	let page: Page<unknown> | undefined;
 	const loaded = Effect.suspend(() =>
 		page === undefined
-			? Effect.map(counted(Effect.tryPromise(load)), (file) => {
+			? Effect.map(loadCode({ load }), (file) => {
 					page = pageIn(file);
 					return page;
 				})

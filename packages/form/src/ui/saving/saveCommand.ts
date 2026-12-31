@@ -32,7 +32,7 @@ function refusalOf(cause: Cause.Cause<unknown>) {
 }
 
 export function saveCommand({ name, run }: Saves, { once }: SaveOnce, { settle }: FormDrafts) {
-	const way = keepWay({
+	const way = keepWay(() => ({
 		chooses,
 		retries: false,
 		run: ({ asked, draft, input, typed }: Save) =>
@@ -45,7 +45,7 @@ export function saveCommand({ name, run }: Saves, { once }: SaveOnce, { settle }
 				),
 			),
 		says: undefined,
-	});
+	}));
 	return (save: Save) =>
 		SendCommand.make({ command: name, input: save, way }).pipe(
 			Command.match({ onFailure: refusalOf, onSuccess: (value: unknown) => FormMessage.Saved({ value }) }),

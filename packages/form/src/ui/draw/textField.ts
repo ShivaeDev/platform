@@ -7,13 +7,13 @@ import type { Common, TextPlan } from "#ui/schema/Plan.ts";
 export function textField(drawing: Drawing, drawable: Drawable, plan: Common & TextPlan) {
 	const { form, h } = drawing;
 	const {
-		options: { autocomplete, placeholder, sets },
+		options: { autocomplete, enter, placeholder, sets },
 		path,
 	} = drawable;
 	const attrs = { placeholder, ...(autocomplete !== undefined && { autocomplete }) };
 	const label = titled(drawable);
 	const words = wordsOf(drawing, drawable);
-	const field = { path, plan, sets };
+	const field = { path, plan, saves: enter === "saves", sets };
 	return plan.long || form.hasLines(path)
 		? form.input(Textarea(h, label, words), field).attrs(attrs)
 		: form.input(Input(h, label, words), field).attrs(attrs);
