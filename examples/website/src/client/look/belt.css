@@ -1,0 +1,253 @@
+/* Where the stations are, for their names and for what passes them. */
+.belt {
+	--queue: 9%;
+	--check: 18%;
+	--page: 27%;
+	--walk: 78%;
+	--high: 46px;
+}
+.stations {
+	position: relative;
+	block-size: 24px;
+}
+.stations span {
+	position: absolute;
+	inset-inline-start: 0;
+	font-size: 14px;
+	color: var(--muted-foreground);
+}
+.stations b {
+	margin-inline-start: 5px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	color: var(--foreground);
+}
+.track {
+	position: relative;
+	block-size: var(--high);
+	overflow: hidden;
+	background: #213034;
+	border-radius: 9px;
+}
+.track ol {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+.track svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: visible;
+	font-size: 23px;
+	font-weight: 700;
+	text-anchor: middle;
+	fill: var(--ink);
+}
+.track path {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: var(--thick, 1.4px);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.gate {
+	position: absolute;
+	inset-block: 7px;
+	display: grid;
+	place-items: center;
+	inline-size: 8%;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted-foreground);
+	white-space: nowrap;
+	border: 1px solid #40565a;
+	border-radius: 6px;
+}
+:is(.stations, .passes) .waiting {
+	inset-inline-start: var(--queue);
+}
+:is(.stations, .passes) .checking {
+	inset-inline-start: var(--check);
+}
+.stations .live {
+	inset-inline-start: var(--page);
+}
+.stations .swept {
+	inset-inline: auto 0;
+}
+/* What grows, and words on their way. */
+.passes .line,
+.word {
+	position: absolute;
+	inset-block-start: 9px;
+	inset-inline-start: calc(1% + var(--place, 0) * 20px);
+	inline-size: 28px;
+	block-size: 28px;
+}
+.word {
+	box-sizing: content-box;
+	padding-inline: 8px;
+	margin-inline-start: -8px;
+	background: #213034;
+	opacity: 0;
+	animation: passes-gates 1.9s ease-in-out;
+}
+.word.refused {
+	--ink: #e88d7c;
+	animation-name: is-refused;
+}
+@keyframes passes-gates {
+	0%,
+	10% {
+		inset-inline-start: 1%;
+		opacity: 1;
+	}
+	25%,
+	50% {
+		inset-inline-start: calc(var(--queue) + 2%);
+		opacity: 1;
+	}
+	65%,
+	90% {
+		inset-inline-start: calc(var(--check) + 2%);
+		opacity: 1;
+	}
+	100% {
+		inset-inline-start: var(--page);
+		opacity: 0;
+	}
+}
+@keyframes is-refused {
+	0%,
+	10% {
+		inset-inline-start: 1%;
+		opacity: 1;
+	}
+	25%,
+	45% {
+		inset-inline-start: calc(var(--queue) + 2%);
+		opacity: 1;
+	}
+	60%,
+	80% {
+		inset-inline-start: calc(var(--check) + 2%);
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		inset-inline-start: calc(var(--check) + 2%);
+		opacity: 0;
+		transform: translateY(40px) rotate(25deg);
+	}
+}
+/* A mark keeps its place for good, and the row of all moves on when one comes. */
+.shelf {
+	--rows: var(--wide);
+
+	position: absolute;
+	inset-block: 0;
+	inset-inline: var(--page) calc(100% - var(--walk));
+	container-type: inline-size;
+	overflow: hidden;
+	background: #2a3a3e;
+	border-radius: 6px;
+}
+.places {
+	--place: calc((var(--high) - 6px) / var(--rows));
+	--thick: clamp(0.7px, var(--place) * 0.13, 1.4px);
+	--newest: round(down, var(--last) / var(--rows), 1);
+	--step: min(var(--place), (100cqi - 6px) / (var(--newest) - round(down, var(--first) / var(--rows), 1) + 1));
+
+	position: absolute;
+	inset: 3px;
+	opacity: 0.88;
+	transform: translateX(calc(var(--newest) * var(--step)));
+	transition: transform 0.4s ease-out;
+}
+.places li {
+	position: absolute;
+	inset-block-start: calc(mod(var(--slot), var(--rows)) * var(--place));
+	inset-inline-start: calc(round(down, var(--slot) / var(--rows), 1) * var(--step) * -1);
+	inline-size: calc(var(--place) * 0.8);
+	block-size: calc(var(--place) * 0.8);
+}
+.places .new {
+	animation: lands 0.5s ease-out backwards;
+}
+.places .new.typed {
+	animation-delay: 1.8s;
+}
+.places .wiped {
+	opacity: 0;
+	transition: opacity 0.5s;
+}
+@keyframes lands {
+	from {
+		opacity: 0;
+		transform: translateX(-40px) scale(2);
+	}
+}
+/* The last ten seconds, one step a second. */
+.walk {
+	position: absolute;
+	inset-block: 0;
+	inset-inline: var(--walk) 34px;
+}
+.walk li {
+	position: absolute;
+	inset-block-start: calc(2px + var(--lane) * (var(--high) - 17px) / 2);
+	inset-inline-start: calc(var(--way) * 100%);
+	inline-size: 13px;
+	block-size: 13px;
+	transition: inset-inline-start 1s linear;
+	animation: steps-out 0.4s ease-out;
+}
+.walk .swept {
+	opacity: 0;
+	transform: translateX(12px) scale(0.2);
+	transition:
+		opacity 0.4s ease-in,
+		transform 0.4s ease-in;
+}
+@keyframes steps-out {
+	from {
+		opacity: 0;
+	}
+}
+.janitor {
+	position: absolute;
+	inset-block: 8px;
+	inset-inline-end: 4px;
+	inline-size: 14px;
+	background: linear-gradient(90deg, #f3d9ae 4px, var(--primary) 4px);
+	border-radius: 4px;
+}
+
+@media (width < 820px) {
+	.belt {
+		--queue: 15%;
+		--check: 26%;
+		--page: 37%;
+		--walk: 77%;
+		--high: 40px;
+	}
+	.shelf {
+		--rows: var(--narrow);
+	}
+	.stations {
+		block-size: 19px;
+	}
+	.stations span {
+		font-size: 11px;
+	}
+	.gate {
+		inline-size: 9.5%;
+		font-size: 10px;
+	}
+	.word {
+		padding-inline: 0;
+		margin-inline-start: 0;
+	}
+}
