@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.113.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.5 to 0.54.6.
+- Update `@shivaedev/email` from 0.19.11 to 0.19.12.
+- Update `@shivaedev/feedback` from 0.3.15 to 0.3.16.
+- Update `@shivaedev/identity` from 0.79.1 to 0.80.0.
+- Update `@shivaedev/mcp` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/native` from 0.24.4 to 0.24.5.
+- Update `@shivaedev/photos` from 0.3.8 to 0.3.9.
+- Update `@shivaedev/push` from 0.8.5 to 0.8.6.
+- Update `@shivaedev/react` from 0.105.2 to 0.105.3.
+- Update `@shivaedev/server` from 0.81.1 to 0.81.2.
+
+### Breaking
+
+- `@shivaedev/identity`: An app registers people's time zone, language and units with one line, `export const preferencesRegistration = accountPreferences() satisfies AppModule`, with `accountPreferences` from `@shivaedev/identity/server/accountPreferences.ts`. It makes its own tables, so `accountPreferencesMigration` and `pastZonesMigration` are gone. Delete the migrations that only ran them; tables that exist stay as they are. A migration of yours that works with these tables creates `identity_account_preferences (id text primary key, locale text not null, timezone text not null, units text not null)` itself. `accountPreferences({ dayStart: 240 })` replaces `AccountDayStart` in the registration. The store and the clock join the `ports`, so the services and the ports of every module can use them. Edit the migration in place: where it ran already, it does not run again.
+
 ## 0.112.1 - 2026-12-31
 
 ### Changed

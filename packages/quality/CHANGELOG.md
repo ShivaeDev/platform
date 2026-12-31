@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.120.1 - 2026-12-31
+
+### Changed
+
+- A full lint, which CI and cloud agents run, takes a fifth to a third less time. The typed half of `effect/boundary` no longer works out the types of whole stories: in tests it reads the parameters with a written type and the helpers that are called by their own name. The boundary and service parameter rules no longer read `nonEffectFolders`.
+- A test without a page that reaches a `.tsx` or `.css` file fails with the file that imports it and the two ways to fix it, instead of `Unknown file extension ".tsx"`.
+- A full lint takes about half the time in an app whose stories have large types. In tests, `effect/boundary` no longer works out the types of parameters.
+- `suppressions/no-double-cast` leaves a plain assignment to a readonly field to TypeScript, which refuses it already. It still reports `Object.assign`, `Object.defineProperty` and `Reflect.set` on one.
+
 ## 0.120.0 - 2026-12-31
 
 ### Changed

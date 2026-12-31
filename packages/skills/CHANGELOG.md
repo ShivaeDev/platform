@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.5 - 2026-12-31
+
+### Changed
+
+- The story-testing skill sends stories about two people at once to `everyOrder`.
+
 ## 0.12.4 - 2026-12-31
 
 ### Changed

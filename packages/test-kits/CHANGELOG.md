@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.63.0 - 2026-12-31
+
+### Changed
+
+- `host.signedIn("alice")` gives the same person every time a story asks for her, so a kit no longer keeps a list of who is signed in. The second call used to fail, because her address was taken.
+
+### Breaking
+
+- `openedApp` takes the host's `origin` in place of its `baseUrl`. A host from `startedHost` has both, so only a host of your own needs the field. A page of an app with `behindProxy` is now signed in.
+
 ## 0.62.2 - 2026-12-31
 
 ### Changed
