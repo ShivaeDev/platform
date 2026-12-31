@@ -2,7 +2,7 @@ import type { Route, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { NeedsAuth } from "@shivaedev/client/ui/needs.ts";
 import type { Page } from "@shivaedev/client/ui/pages.ts";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { AccountRoutes, RouteOf } from "#accountRoutes.ts";
 import type { FittingRoutes } from "#FittingRoutes.ts";
 import { confirmEmailPage } from "#signed-out/confirmEmailPage.ts";
@@ -12,7 +12,7 @@ import { signInPage } from "#signed-out/signInPage.ts";
 import { signUpPage } from "#signed-out/signUpPage.ts";
 
 type AccountPages<TRoutes, R> = {
-	readonly [K in AccountRoutes["_tag"] & keyof TRoutes]: Page<RouteOf<K>, Exclude<R, Send> | NeedsAuth>;
+	readonly [K in AccountRoutes["_tag"] & keyof TRoutes]: Page<RouteOf<K>, Exclude<R, SendCommand> | NeedsAuth>;
 };
 
 interface Routes<TRoutes> {

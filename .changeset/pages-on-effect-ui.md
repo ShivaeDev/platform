@@ -25,4 +25,5 @@
 ### Fixed
 
 - `@shivaedev/form`: What somebody typed is never in the address when they press Save before the app has started.
-- `@shivaedev/kit`: A `Sheet` closes once somebody follows a link in it.
+- `@shivaedev/kit`: A `Dialog` or a `Popover` closes once somebody follows a link in it.
+- `@shivaedev/kit`: A page for visitors with a button or a dialog that needs somebody signed in does not compile, and neither does one that needs a contract the app has not named.

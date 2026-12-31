@@ -54,12 +54,12 @@ function proof<M>(h: Html.H<M>, { offers, profile }: Leaver): Content<M> {
 const Setting = settingRow<Leaver>({
 	content: (h, leaver, { close }) => [
 		destructive(h).children(proof(h, leaver)),
-		Button(h, { variant: "ghost" }).on("click", close).children("Keep my account"),
+		Button(h, "Keep my account", { variant: "ghost" }).on("click", close),
 	],
 	description: ({ props: { warning } }) => warning,
 	hash: ({ profile }) => leftDialog(HASH, profile),
 	name: "DeletionSetting",
-	row: () => ({ destructive: true, label: "Delete account" }),
+	row: () => ({ label: "Delete account", variant: "destructive" }),
 	title: () => "Delete your account",
 });
 

@@ -54,7 +54,7 @@ export function fromBefore({ form, h }: Drawing) {
 		form.before
 		&& Row(h).children(
 			h.p.class("kit-hint").children("This is your text from before."),
-			form.startOver(Button(h, { size: "sm", variant: "link" })).children("Start over"),
+			form.startOver(Button(h, "Start over", { size: "sm", variant: "ghost" })),
 		)
 	);
 }

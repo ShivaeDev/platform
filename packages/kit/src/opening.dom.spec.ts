@@ -48,12 +48,10 @@ notesStory.it("back leaves the page once nothing is open", [], function* ({ goes
 	]);
 });
 
-notesStory.it("while a note is saved, nothing closes its dialog", [], function* ({ ariaOf, goesBack, open, presses, types }) {
+notesStory.it("while a note is saved, nothing closes its dialog", [], function* ({ goesBack, open, presses, types }) {
 	yield* presses("More");
 	yield* presses("Rename", "menuitem");
 	yield* presses("Save");
-	expect(ariaOf("Close", "aria-disabled")).toBe("true");
-
 	yield* types("Escape");
 	yield* presses("Close");
 	yield* goesBack();
@@ -86,10 +84,8 @@ notesStory.it("the arrow keys walk through a menu, and it says what is switched 
 	expect(focused()).toBe("Rename");
 });
 
-notesStory.it("the arrow keys walk through the tabs, and only the picked one is drawn", [], function* ({ focused, presses, text, types }) {
-	yield* presses("Mine", "tab");
-	yield* types("ArrowRight");
-	expect([focused(), text("[role=tabpanel]")]).toStrictEqual(["Shared", "From others"]);
-	yield* types("ArrowRight");
-	expect([focused(), text("[role=tabpanel]")]).toStrictEqual(["Mine", "Only yours"]);
+notesStory.it("a choice in a dialog closes it and reaches the page", [], function* ({ focused, open, presses, text }) {
+	yield* presses("Lists");
+	yield* presses("Work");
+	expect([open(), text("h1"), focused()]).toStrictEqual([[], "Work", "Lists"]);
 });

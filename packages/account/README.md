@@ -87,16 +87,15 @@ To replace a single page, write your own below the spread: `SignIn: MySignInPage
 
 `UnconfirmedNote(h, {})` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
 
-`SignOutButton(h, {})` signs somebody out, and says so when that did not work.
+`Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out, and says so when that did not work. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
 
 An app where people change nothing but their password shows that row alone instead of an `AccountSection`:
 
 ```ts
 import { PasswordRow } from "@shivaedev/account/PasswordRow.ts";
-import { Settings } from "@shivaedev/kit/Settings.ts";
-import { SettingsGroup } from "@shivaedev/kit/SettingsGroup.ts";
+import { List } from "@shivaedev/kit/List.ts";
 
-Settings(h, { title: "Your sign-in" }).children(SettingsGroup(h).children(PasswordRow(h, {})));
+List(h, "Your sign-in").children(PasswordRow(h, {}));
 ```
 
 A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there: `h.a.attr("href", "/account#delete-account").children("Delete my account")`.

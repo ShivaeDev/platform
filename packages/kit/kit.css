@@ -31,7 +31,23 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem;
-		align-items: start;
+		align-items: center;
+
+		&:has(.kit-field) {
+			align-items: start;
+		}
+		/* A button stands beside the box of a field and not beside its label. */
+		&:has(> .kit-field) {
+			--beside: end;
+		}
+		& > :not(.kit-button, .kit-contents) {
+			--beside: initial;
+		}
+	}
+
+	/* Holds several things where Effect wants one element, and nobody sees it. */
+	.kit-contents {
+		display: contents;
 	}
 
 	/* Buttons */
@@ -43,14 +59,16 @@
 		--icon: 1rem;
 		--edge: var(--ring);
 		--halo: color-mix(in oklab, var(--ring) 30%, transparent);
+		position: relative;
 		display: inline-flex;
 		flex-shrink: 0;
 		gap: 0.375rem;
 		align-items: center;
+		align-self: var(--beside, auto);
 		justify-content: center;
-		block-size: 2.75rem;
+		block-size: 2.25rem;
 		padding-block: 0;
-		padding-inline: 1rem;
+		padding-inline: 0.75rem;
 		margin: 0;
 		font: inherit;
 		font-size: 0.875rem;
@@ -66,15 +84,12 @@
 		border-radius: var(--kit-radius, 0.5rem);
 		transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
-		/* Beside the box of a field and not beside its label. */
-		.kit-row > & {
-			align-self: end;
-		}
 		& svg {
 			flex-shrink: 0;
 			inline-size: var(--icon);
 			block-size: var(--icon);
 			pointer-events: none;
+			animation: var(--icon-goes, none);
 		}
 		&:focus-visible {
 			outline: 2px solid var(--ring);
@@ -82,8 +97,29 @@
 			border-color: var(--edge);
 			box-shadow: 0 0 0 2px var(--halo);
 		}
+		/* A fast answer comes before anybody sees this. The words stay for a screen reader, and the width stays for the finger. */
 		&:disabled,
-		&[aria-disabled="true"] {
+		&[aria-busy="true"] {
+			--icon-goes: kit-gone 0.15s 0.3s both;
+			cursor: default;
+			animation: kit-words-go 0.15s 0.3s both;
+
+			&::after {
+				position: absolute;
+				inset: 0;
+				inline-size: 1.125em;
+				block-size: 1.125em;
+				margin: auto;
+				content: "";
+				border: 2px solid;
+				border-block-start-color: transparent;
+				border-radius: 999px;
+				animation:
+					kit-appear 0.15s 0.3s backwards,
+					kit-turn 0.8s linear infinite;
+			}
+		}
+		&[aria-disabled="true"]:not([aria-busy="true"]) {
 			cursor: default;
 			opacity: 0.5;
 			translate: none;
@@ -91,8 +127,15 @@
 		&:disabled {
 			pointer-events: none;
 		}
-		&:active:not([aria-haspopup], :disabled, [aria-disabled="true"]) {
+		&:active:not([aria-haspopup="menu"], :disabled, [aria-disabled="true"]) {
 			translate: 0 1px;
+		}
+		/* A finger hides what it presses and has no pointer above it, so the whole button answers, and at once. */
+		@media (pointer: coarse) {
+			&:active:not(:disabled, [aria-disabled="true"]) {
+				opacity: 0.6;
+				transition: none;
+			}
 		}
 
 		&[data-variant="default"] {
@@ -113,9 +156,10 @@
 			--edge: color-mix(in oklab, var(--destructive) 40%, transparent);
 			--halo: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 40%, transparent));
 		}
-		&[data-variant="link"] {
-			--ink: var(--primary);
-			text-underline-offset: 4px;
+		&[aria-pressed="true"]:not([data-variant="default"]) {
+			--fill: color-mix(in oklab, var(--primary) 15%, transparent);
+			--ink: var(--foreground);
+			--line: var(--primary);
 		}
 		&:is([data-variant="ghost"], [data-variant="outline"])[aria-expanded="true"] {
 			--fill: var(--muted);
@@ -141,24 +185,9 @@
 				&[data-variant="destructive"] {
 					--fill: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 30%, transparent));
 				}
-				&[data-variant="link"] {
-					text-decoration: underline;
-				}
 			}
 		}
 
-		@media (width >= 40rem) {
-			block-size: 2.25rem;
-			padding-block: 0;
-			padding-inline: 0.75rem;
-		}
-		&[data-size="lg"] {
-			gap: 0.25rem;
-			block-size: 2rem;
-			padding-block: 0;
-			padding-inline: 0.625rem;
-			font-size: 0.75rem;
-		}
 		&[data-size="sm"] {
 			--icon: 0.75rem;
 			gap: 0.25rem;
@@ -167,34 +196,42 @@
 			padding-inline: 0.5rem;
 			font-size: 0.75rem;
 		}
-		&[data-size="xs"] {
-			--icon: 0.625rem;
-			gap: 0.25rem;
-			block-size: 1.25rem;
-			padding-block: 0;
-			padding-inline: 0.5rem;
-			font-size: 0.625rem;
-			border-radius: 0.25rem;
-		}
 		&.kit-icon-button {
 			--icon: 0.875rem;
 			inline-size: 1.75rem;
 			block-size: 1.75rem;
 			padding: 0;
-			&[data-size="lg"] {
-				--icon: 1rem;
-				inline-size: 2rem;
-				block-size: 2rem;
-			}
 			&[data-size="sm"] {
 				--icon: 0.75rem;
 				inline-size: 1.5rem;
 				block-size: 1.5rem;
 			}
-			&[data-size="xs"] {
-				--icon: 0.625rem;
-				inline-size: 1.25rem;
-				block-size: 1.25rem;
+		}
+
+		/* A finger needs 44 pixels. The full size is drawn that tall; the smaller ones look smaller and take the tap around them too. */
+		@media (pointer: coarse) {
+			block-size: 2.75rem;
+			padding-inline: 1rem;
+
+			&[data-size="sm"] {
+				--icon: 0.875rem;
+				gap: 0.375rem;
+				block-size: 2.25rem;
+				padding-inline: 0.75rem;
+				font-size: 0.8125rem;
+				border-radius: var(--kit-radius, 0.5rem);
+			}
+			&.kit-icon-button,
+			&.kit-icon-button[data-size="sm"] {
+				--icon: 1.125rem;
+				inline-size: 2.25rem;
+				block-size: 2.25rem;
+				padding: 0;
+			}
+			&::before {
+				position: absolute;
+				inset: min(0px, calc((100% - 2.75rem) / 2));
+				content: "";
 			}
 		}
 	}
@@ -214,6 +251,12 @@
 		.kit-row > & {
 			flex: 1 1 8rem;
 			inline-size: auto;
+		}
+		/* A bar is as wide as its words, so in a row it goes to the next line before a word breaks. */
+		.kit-row > &:has(> [data-joined]) {
+			flex: 0 1 auto;
+			inline-size: fit-content;
+			max-inline-size: 100%;
 		}
 	}
 
@@ -244,6 +287,10 @@
 	.kit-row > :is(.kit-hint, .kit-error) {
 		align-self: center;
 	}
+	/* What a button could not do stands on a line of its own. */
+	.kit-row > .kit-contents > .kit-error {
+		flex-basis: 100%;
+	}
 
 	.kit-input {
 		--lift: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -266,9 +313,12 @@
 			color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
 			box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
-		@media (width >= 48rem) {
+		@media (pointer: fine) {
 			font-size: 0.875rem;
 			line-height: 1.25rem;
+		}
+		@media (pointer: coarse) {
+			block-size: 2.75rem;
 		}
 		&::placeholder {
 			color: var(--muted-foreground);
@@ -304,6 +354,11 @@
 		padding-block: 0.375rem;
 		field-sizing: content;
 		resize: vertical;
+
+		@media (pointer: coarse) {
+			min-block-size: 5rem;
+			resize: none;
+		}
 	}
 
 	.kit-select {
@@ -359,7 +414,7 @@
 		.kit-row > & {
 			align-self: center;
 		}
-		&:has(:disabled) {
+		&:has(:disabled, [aria-disabled="true"]) {
 			cursor: not-allowed;
 			opacity: 0.5;
 		}
@@ -369,6 +424,7 @@
 	}
 
 	.kit-checkbox {
+		position: relative;
 		flex-shrink: 0;
 		inline-size: 1rem;
 		block-size: 1rem;
@@ -437,9 +493,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-block-size: 2.75rem;
+		min-block-size: 2.25rem;
 		padding-block: 0;
-		padding-inline: 1rem;
+		padding-inline: 0.75rem;
 		font-size: 0.875rem;
 		font-weight: 500;
 		line-height: 1.25rem;
@@ -448,10 +504,13 @@
 		border: 1px solid var(--border);
 		border-radius: var(--kit-radius, 0.5rem);
 
-		@media (width >= 40rem) {
-			min-block-size: 2.25rem;
-			padding-block: 0;
-			padding-inline: 0.75rem;
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+			padding-inline: 1rem;
+
+			&:active {
+				opacity: 0.6;
+			}
 		}
 		@media (hover: hover) {
 			&:hover {
@@ -467,6 +526,30 @@
 			cursor: not-allowed;
 			opacity: 0.5;
 		}
+	}
+
+	/* A box that saves turns in place until the answer moves it. */
+	:is(.kit-checkbox, .kit-switch)[aria-busy="true"]::before {
+		position: absolute;
+		inset-block: 50% auto;
+		inset-inline: 50% auto;
+		inline-size: 0.875rem;
+		block-size: 0.875rem;
+		content: "";
+		border: 2px solid var(--foreground);
+		border-block-start-color: transparent;
+		border-radius: 999px;
+		translate: -50% -50%;
+		animation:
+			kit-appear 0.15s 0.3s backwards,
+			kit-turn 0.8s linear infinite;
+	}
+	:is(.kit-checkbox, .kit-switch)[aria-busy="true"]:checked::before {
+		border-color: var(--primary-foreground);
+		border-block-start-color: transparent;
+	}
+	:is(.kit-checkbox, .kit-switch)[aria-busy="true"]::after {
+		animation: kit-gone 0.15s 0.3s both;
 	}
 
 	:is(.kit-checkbox, .kit-switch):focus-visible,
@@ -493,8 +576,9 @@
 			border-radius: calc(var(--kit-radius, 0.5rem) + 0.25rem);
 
 			& > .kit-choice {
-				flex: 1;
+				flex: 1 0 auto;
 				color: var(--muted-foreground);
+				white-space: nowrap;
 				background: none;
 				border-color: transparent;
 
@@ -533,50 +617,101 @@
 		margin: 0;
 		font-size: 1rem;
 		font-weight: 600;
-		line-height: 1;
+		line-height: 1.25rem;
+	}
+	.kit-card-header > .kit-hint {
+		grid-column: 1;
 	}
 	.kit-card-action {
-		grid-row: span 2;
+		grid-row: 1 / span 2;
 		grid-column: 2;
 	}
 	.kit-card-content {
+		display: grid;
+		gap: 1rem;
 		padding-inline: 1.5rem;
 	}
+	/* Without a heading it is only a box. */
+	.kit-card:not(:has(> .kit-card-header)) {
+		padding-block: 1rem;
 
-	.kit-settings {
+		& > .kit-card-content {
+			padding-inline: 1rem;
+		}
+	}
+
+	.kit-meter {
+		display: grid;
+		gap: 0.375rem;
+		min-inline-size: 0;
+	}
+	.kit-row > .kit-meter {
+		flex: 1 1 8rem;
+	}
+	.kit-meter-words {
+		display: flex;
+		gap: 0.75rem;
+		justify-content: space-between;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+	.kit-meter-says {
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+	}
+	.kit-meter-bar {
+		block-size: 0.5rem;
+		overflow: hidden;
+		color: var(--primary);
+		background: color-mix(in oklab, var(--foreground) 12%, transparent);
+		border-radius: 1rem;
+	}
+	.kit-meter-fill {
+		block-size: 100%;
+		/* High contrast takes away backgrounds. */
+		forced-color-adjust: none;
+		background: currentColor;
+		border-radius: inherit;
+		transition: inline-size 0.3s;
+	}
+
+	.kit-list {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		min-inline-size: 0;
 	}
-	.kit-settings-title {
+	.kit-list-header {
 		padding-inline: 0.25rem;
+	}
+	.kit-list-title {
 		margin: 0;
 		font-size: 0.875rem;
 		font-weight: 500;
 		line-height: 1.25rem;
 		color: var(--muted-foreground);
 	}
-	.kit-settings-content {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-	.kit-settings-group,
-	.kit-settings-note {
+	/* The lines between the rows are what shines through, so a row does not have to know what stands above it. */
+	.kit-list-rows {
+		display: grid;
+		gap: 1px;
 		overflow: hidden;
 		color: var(--card-foreground);
-		background: var(--card);
+		background: var(--border);
 		border: 1px solid var(--border);
 		border-radius: 0.75rem;
+
+		& > :where(:not(.kit-contents)) {
+			padding: 1rem;
+			margin: 0;
+			font-size: 0.875rem;
+			line-height: 1.25rem;
+			overflow-wrap: anywhere;
+			background: var(--card);
+		}
 	}
-	.kit-settings-note {
-		padding: 1rem;
-		font-size: 0.875rem;
-		line-height: 1.25rem;
-		overflow-wrap: anywhere;
-	}
-	.kit-settings-row {
+	.kit-list-row {
+		--row: var(--card);
 		display: flex;
 		gap: 0.75rem;
 		align-items: center;
@@ -588,8 +723,9 @@
 		font: inherit;
 		color: inherit;
 		text-align: start;
+		text-decoration: none;
 		cursor: pointer;
-		background: none;
+		background: var(--row);
 		border: 0;
 
 		& > svg {
@@ -598,8 +734,33 @@
 			block-size: 1rem;
 			color: var(--muted-foreground);
 		}
+		&[data-variant="destructive"] {
+			color: var(--destructive);
+		}
 		&[aria-disabled="true"] {
 			cursor: default;
+		}
+		&[aria-disabled="true"]:not([aria-busy="true"]) > * {
+			opacity: 0.5;
+		}
+		/* A fast answer comes before anybody sees this. */
+		&[aria-busy="true"]::after {
+			inline-size: 1rem;
+			block-size: 1rem;
+			margin-inline-start: -1.75rem;
+			content: "";
+			background: var(--row);
+			border: 2px solid;
+			border-block-start-color: transparent;
+			border-radius: 999px;
+			animation:
+				kit-appear 0.15s 0.3s backwards,
+				kit-turn 0.8s linear infinite;
+		}
+		@media (pointer: coarse) {
+			&:active:not([aria-disabled="true"]) {
+				background: var(--muted);
+			}
 		}
 		&:focus-visible {
 			outline: 2px solid var(--ring);
@@ -607,14 +768,117 @@
 		}
 		@media (hover: hover) {
 			&:hover:not([aria-disabled="true"]) {
-				background: color-mix(in oklab, var(--muted) 60%, transparent);
+				background: color-mix(in oklab, var(--muted) 60%, var(--row));
 			}
 		}
 	}
-	.kit-settings-group > :not(:first-child) {
-		border-block-start: 1px solid var(--border);
+	/* Something with a button of its own beside it. What is read keeps the edges of the list, and what stands at the end keeps to the end. */
+	.kit-list-rows > .kit-row {
+		--beside: center;
+		flex-wrap: nowrap;
+		align-items: center;
+		min-block-size: 3.5rem;
+		padding-block: 0;
+		padding-inline: 1rem;
+		font-size: inherit;
+		line-height: inherit;
+		background: var(--card);
+
+		& > :first-child {
+			flex: 1;
+			min-inline-size: 0;
+		}
+		/* What takes the tap reaches the edge itself. */
+		&:has(.kit-list-row),
+		&:has(.kit-check) {
+			gap: 0;
+			padding-inline: 0 0.5rem;
+		}
+		& .kit-list-row,
+		& > .kit-contents > .kit-field,
+		& > .kit-contents > .kit-check {
+			flex: 1;
+			inline-size: auto;
+		}
 	}
-	.kit-settings-words {
+	/* In a dialog the rows reach its edges, as they do in a list. */
+	.kit-popup-content .kit-list-row:not([role$="dialog"] .kit-list-rows *) {
+		--row: var(--popover, var(--card));
+		inline-size: auto;
+		padding-inline: 1.25rem;
+		margin-inline: -1.25rem;
+	}
+	.kit-list-rows .kit-field:has(> label > input):not(.kit-list-rows [role$="dialog"] *) {
+		position: relative;
+		gap: 0;
+		padding: 0;
+		background: var(--card);
+
+		& > :not(label) {
+			padding-inline: 1rem 5rem;
+			margin-block: -0.75rem 0.75rem;
+			pointer-events: none;
+		}
+		/* The hint stands below the words, so the tap reaches it as well. */
+		& > label::after {
+			position: absolute;
+			inset: 0;
+			content: "";
+		}
+	}
+	/* A bar in a list is a row: its words lead, and on a phone it stands below them. */
+	.kit-list-rows .kit-field:has(> [data-joined]):not(.kit-list-rows [role$="dialog"] *) {
+		display: grid;
+		row-gap: 0.125rem;
+		align-items: center;
+		padding-block: 0.75rem;
+		padding-inline: 1rem;
+		background: var(--card);
+
+		& > legend {
+			position: static;
+			/* Otherwise a legend stands outside of the grid. */
+			float: inline-start;
+			inline-size: auto;
+			block-size: auto;
+			margin: 0;
+			font-weight: 500;
+			white-space: normal;
+			clip-path: none;
+		}
+		& > [data-joined] {
+			order: 1;
+			margin-block-start: 0.5rem;
+		}
+		@media (min-width: 40rem) {
+			grid-template-columns: 1fr auto;
+			column-gap: 1rem;
+
+			& > :not([data-joined]) {
+				grid-column: 1;
+			}
+			& > [data-joined] {
+				grid-row: 1 / span 3;
+				grid-column: 2;
+				margin-block-start: 0;
+			}
+		}
+	}
+	/* A switch in a list is a row: its words lead, and the whole row takes the tap. */
+	.kit-list-rows .kit-check:not(.kit-list-rows [role$="dialog"] *) {
+		flex-direction: row-reverse;
+		gap: 0.75rem;
+		justify-content: space-between;
+		inline-size: 100%;
+		min-block-size: 3.5rem;
+		padding-block: 0;
+		padding-inline: 1rem;
+		font-size: inherit;
+		font-weight: 500;
+		line-height: inherit;
+		background: var(--card);
+	}
+	.kit-list-words {
 		display: flex;
 		flex: 1;
 		flex-wrap: wrap;
@@ -623,26 +887,23 @@
 		justify-content: space-between;
 		min-inline-size: 0;
 	}
-	.kit-settings-label,
-	.kit-settings-detail {
+	.kit-list-label,
+	.kit-list-hint {
 		display: block;
 		overflow-wrap: anywhere;
 	}
-	.kit-settings-label {
+	.kit-list-label {
 		font-weight: 500;
 	}
-	.kit-settings-row[data-destructive] {
-		color: var(--destructive);
-	}
-	.kit-settings-detail,
-	.kit-settings-value {
+	.kit-list-hint,
+	.kit-list-value {
 		color: var(--muted-foreground);
 	}
-	.kit-settings-detail {
+	.kit-list-hint {
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 	}
-	.kit-settings-value {
+	.kit-list-value {
 		font-size: 0.75rem;
 	}
 
@@ -708,21 +969,6 @@
 		}
 	}
 
-	.kit-skeleton {
-		block-size: 1rem;
-		background: color-mix(in oklab, var(--foreground) 10%, transparent);
-		border-radius: var(--kit-radius, 0.5rem);
-
-		@media (prefers-reduced-motion: no-preference) {
-			animation: kit-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-		}
-	}
-	@keyframes kit-pulse {
-		50% {
-			opacity: 0.5;
-		}
-	}
-
 	.kit-state {
 		display: flex;
 		flex-direction: column;
@@ -735,15 +981,6 @@
 
 		&:is(main) {
 			min-block-size: 60vh;
-		}
-	}
-	.kit-state-picture {
-		margin-block-end: 0.5rem;
-		color: var(--muted-foreground);
-
-		& > svg {
-			inline-size: 2rem;
-			block-size: 2rem;
 		}
 	}
 	.kit-state-title {
@@ -796,7 +1033,7 @@
 	}
 	@keyframes kit-turn {
 		to {
-			transform: rotate(360deg);
+			rotate: 360deg;
 		}
 	}
 
@@ -814,7 +1051,17 @@
 		}
 	}
 
+	/* What opens above a sheet dims it once more, and leaves it to be seen. */
+	.kit-popup .kit-backdrop {
+		background: rgb(0 0 0 / 0.5);
+		backdrop-filter: none;
+	}
+
 	.kit-viewport {
+		/* `safe-area.css` of native says more; a page that is only installed has what the browser says. */
+		--kit-safe-top: var(--safe-top, env(safe-area-inset-top, 0px));
+		--kit-safe-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+		--kit-safe-left: var(--safe-left, env(safe-area-inset-left, 0px));
 		position: fixed;
 		inset: 0;
 		display: grid;
@@ -822,13 +1069,9 @@
 
 	.kit-popup {
 		position: relative;
-		display: grid;
-		gap: 1rem;
-		align-content: start;
-		padding: 1rem;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		font-size: 0.75rem;
+		display: flex;
+		flex-direction: column;
+		font-size: 0.875rem;
 		line-height: 1.625;
 		color: var(--popover-foreground, var(--card-foreground));
 		outline: none;
@@ -836,39 +1079,74 @@
 	}
 	.kit-popup-header {
 		display: flex;
+		flex-shrink: 0;
 		flex-direction: column;
 		gap: 0.25rem;
-		padding-inline-end: 1.5rem;
+		padding-block: 1.25rem 0.75rem;
+		padding-inline: 1.25rem 3.5rem;
+	}
+	/* Only this scrolls, so the title and the way out stay. */
+	.kit-popup-content {
+		display: grid;
+		gap: 1rem;
+		align-content: start;
+		min-block-size: 0;
+		padding-block: 0.25rem 1.25rem;
+		padding-inline: 1.25rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: 1rem;
 	}
 	.kit-popup-title {
 		margin: 0;
-		font-size: 0.875rem;
+		font-size: 1rem;
 		font-weight: 500;
-		line-height: 1.25rem;
+		line-height: 1.5rem;
+		overflow-wrap: anywhere;
 	}
 	.kit-popup-words {
 		margin: 0;
-		font-size: 0.75rem;
-		line-height: 1.625;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
 		color: var(--muted-foreground);
+		overflow-wrap: anywhere;
 	}
 	.kit-popup-close {
 		position: absolute;
-		inset-block-start: 0.5rem;
-		inset-inline-end: 0.5rem;
+		inset-block-start: 0.875rem;
+		inset-inline-end: 0.75rem;
 
-		.kit-dialog & {
-			inline-size: 1.5rem;
-			padding: 0;
-		}
 		.kit-sheet-left & {
-			inset-block-start: calc(1rem + var(--safe-top, 0px));
-			inset-inline-end: 1rem;
+			inset-block-start: calc(0.875rem + var(--kit-safe-top));
+		}
+	}
+	/* The longest words of a question go to a second line instead of past its edge. */
+	.kit-popup .kit-button:not(.kit-icon-button) {
+		block-size: auto;
+		min-block-size: 2.25rem;
+		padding-block: 0.375rem;
+		line-height: 1.25rem;
+		overflow-wrap: anywhere;
+		white-space: normal;
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+	}
+
+	.kit-actions {
+		display: flex;
+		flex-direction: column-reverse;
+		gap: 0.5rem;
+
+		@media (width >= 40rem) {
+			flex-flow: row wrap;
+			justify-content: flex-end;
 		}
 	}
 
 	/* Each kind says where its popup comes from and goes to. */
-	.kit-dialog {
+	.kit-question {
 		place-items: center;
 		padding: 1rem;
 
@@ -876,15 +1154,29 @@
 			--away: scale(0.95);
 			--faded: 0;
 			inline-size: 100%;
+			max-inline-size: 26rem;
 			max-block-size: 100%;
-			border-radius: 0.75rem;
+			border-radius: 1.25rem;
 			box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
 			transition:
-				opacity 0.1s,
-				transform 0.1s;
+				opacity 0.15s,
+				transform 0.15s;
+		}
+		& .kit-popup-header {
+			padding-inline-end: 1.25rem;
+		}
+		/* The second press of a double click must not answer what the first one asked. */
+		& .kit-actions {
+			animation: kit-asks 0.5s;
+		}
+		/* A thumb reaches the lower half. The way back stands lowest, where the press that asked has just been. */
+		@media (pointer: coarse) {
+			align-items: end;
+			padding-block-end: calc(0.75rem + var(--kit-safe-bottom));
+			padding-inline: 0.75rem;
 
-			@media (width >= 40rem) {
-				max-inline-size: 24rem;
+			& > .kit-popup {
+				--away: translateY(2rem);
 			}
 		}
 	}
@@ -895,14 +1187,6 @@
 			opacity 0.25s,
 			transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 
-		& .kit-popup-title {
-			font-size: 1rem;
-			line-height: 1.5rem;
-		}
-		& .kit-popup-words {
-			font-size: 0.875rem;
-			line-height: 1.25rem;
-		}
 		@media (prefers-reduced-motion: reduce) {
 			transition-duration: 1ms;
 		}
@@ -912,20 +1196,10 @@
 		--away: translateX(-100%);
 		inline-size: 100%;
 		max-inline-size: 18rem;
-		padding-block-start: calc(1rem + var(--safe-top, 0px));
-		padding-block-end: calc(1rem + var(--safe-bottom, 0px));
-		padding-inline-start: calc(1rem + var(--safe-left, 0px));
+		padding-block-start: var(--kit-safe-top);
+		padding-block-end: var(--kit-safe-bottom);
+		padding-inline-start: var(--kit-safe-left);
 		box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-
-		& .kit-popup-header {
-			justify-content: center;
-			min-block-size: 2.75rem;
-			padding-inline-start: 0.75rem;
-
-			@media (width >= 40rem) {
-				min-block-size: 2.25rem;
-			}
-		}
 	}
 
 	.kit-sheet-bottom {
@@ -938,23 +1212,45 @@
 			inline-size: 100%;
 			max-inline-size: 32rem;
 			max-block-size: 90dvh;
-			padding: 1.25rem;
-			padding-block-end: max(1.25rem, var(--safe-bottom, 0px));
-			font-size: 0.875rem;
 			border: 1px solid var(--border);
 			border-block-end: 0;
 			border-start-start-radius: 1.25rem;
 			border-start-end-radius: 1.25rem;
 		}
+		& .kit-popup-content {
+			padding-block-end: max(1.25rem, var(--kit-safe-bottom));
+		}
+		/* Says that it can be swiped away. */
+		@media (pointer: coarse) {
+			& > .kit-popup::before {
+				position: absolute;
+				inset-block-start: 0.5rem;
+				inset-inline: 0;
+				inline-size: 2.25rem;
+				block-size: 0.25rem;
+				margin-inline: auto;
+				content: "";
+				background: color-mix(in oklab, var(--foreground) 25%, transparent);
+				border-radius: 999px;
+			}
+		}
 		/* A computer has room around it, and nobody swipes there. */
-		@media (width >= 64rem) and (pointer: fine) {
+		@media (width >= 40rem) and (pointer: fine) {
 			align-items: center;
 
 			& > .kit-popup {
 				--away: translateY(1rem);
 				--faded: 0;
+				/* As wide as what stands in it asks for, so a table gets its room and words keep their measure. */
+				inline-size: fit-content;
+				min-inline-size: min(28rem, 100vw - 2rem);
+				max-inline-size: calc(100vw - 2rem);
 				border-block-end: 1px solid var(--border);
 				border-radius: 1.25rem;
+
+				& :is(p, .kit-popup-header) {
+					max-inline-size: 32rem;
+				}
 			}
 		}
 	}
@@ -964,18 +1260,45 @@
 		transform: var(--away);
 	}
 
-	.kit-actions {
-		display: flex;
+	.kit-popup-content > .kit-row:last-child {
 		flex-direction: column-reverse;
-		gap: 0.5rem;
+		align-items: stretch;
 
 		@media (width >= 40rem) {
-			flex-direction: row;
+			flex-flow: row wrap;
 			justify-content: flex-end;
+		}
+	}
+	/* The buttons at the end stay in sight while what stands above them scrolls. */
+	.kit-popup-content > :is(.kit-row, .kit-actions):last-child,
+	.kit-popup-content > .kit-contents:last-child > .kit-row:last-child {
+		position: sticky;
+		inset-block-end: -1.25rem;
+		padding-block: 0.5rem 1.25rem;
+		margin-block: -0.5rem -1.25rem;
+		background: var(--popover, var(--card));
+	}
+	.kit-popover {
+		inline-size: max-content;
+		max-inline-size: min(20rem, 100vw - 1rem);
+		max-block-size: var(--available-height, 80dvh);
+		border-radius: var(--kit-radius, 0.5rem);
+		box-shadow:
+			0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+			0 4px 6px -1px rgb(0 0 0 / 0.1);
+
+		& .kit-popup-header {
+			padding-block: 0.875rem 0.5rem;
+			padding-inline: 1rem;
+		}
+		& .kit-popup-content {
+			padding-block: 0 1rem;
+			padding-inline: 1rem;
 		}
 	}
 
 	.kit-menu-place,
+	.kit-popover-place,
 	.kit-tooltip-place {
 		padding: 0;
 		margin: 0;
@@ -985,6 +1308,7 @@
 	}
 	.kit-menu {
 		min-inline-size: max(10rem, var(--anchor-width, 0px));
+		max-inline-size: min(22rem, 100vw - 1.5rem);
 		max-block-size: var(--available-height, 80dvh);
 		padding: 0.25rem;
 		overflow-y: auto;
@@ -1023,8 +1347,7 @@
 		outline: none;
 		border-radius: calc(var(--kit-radius, 0.5rem) - 0.125rem);
 
-		& > svg,
-		& > .kit-menu-check > svg {
+		& > svg {
 			flex-shrink: 0;
 			inline-size: 1rem;
 			block-size: 1rem;
@@ -1043,19 +1366,40 @@
 		}
 		@media (pointer: coarse) {
 			min-block-size: 2.75rem;
+			padding-block: 0.375rem;
+			padding-inline: 0.75rem;
+			font-size: 0.9375rem;
+
+			&:active:not([data-disabled]) {
+				background: var(--muted);
+			}
 		}
 	}
 	.kit-menu-check {
 		display: grid;
 		place-items: center;
 		inline-size: 1rem;
+
+		& > svg {
+			inline-size: 1rem;
+			block-size: 1rem;
+		}
 	}
-	.kit-menu-heading {
-		padding-block: 0.375rem;
-		padding-inline: 0.5rem;
-		font-size: 0.75rem;
+	.kit-menu-words {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+
+		& > svg {
+			flex-shrink: 0;
+			inline-size: 1rem;
+			block-size: 1rem;
+		}
+	}
+	.kit-menu-why {
+		display: block;
+		font-size: 0.8125rem;
 		line-height: 1rem;
-		color: var(--muted-foreground);
 	}
 	.kit-menu-line {
 		block-size: 1px;
@@ -1076,6 +1420,13 @@
 		text-align: start;
 		overflow-wrap: anywhere;
 		white-space: normal;
+
+		@media (pointer: coarse) {
+			max-inline-size: min(20rem, 100vw - 1.5rem);
+			padding-block: 0.5rem;
+			font-size: 0.875rem;
+			line-height: 1.25rem;
+		}
 		background: var(--popover, var(--card));
 		border: 1px solid var(--border);
 		border-radius: var(--kit-radius, 0.5rem);
@@ -1086,59 +1437,80 @@
 		@media (prefers-reduced-motion: no-preference) {
 			animation: kit-appear 0.1s;
 		}
-		& p {
-			margin: 0;
-			color: var(--muted-foreground);
+	}
+	.kit-tooltip-name {
+		display: block;
+		font-weight: 600;
+	}
+
+	/* A text that is all of one color hides its links. */
+	:where(p, li, dd) > :where(a:not([class])) {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	/* What turns without end stands still, and is faint instead. */
+	@media (prefers-reduced-motion: reduce) {
+		[class^="kit-"][aria-busy="true"] {
+			opacity: 0.6;
+			animation: none;
+
+			&::before,
+			&::after {
+				animation: none;
+			}
 		}
 	}
 
-	.kit-tabs {
-		display: grid;
-		gap: 0.75rem;
-		min-inline-size: 0;
+	/* Windows takes every background and shadow away, so what only they said is said with a color or a line of its own. */
+	@media (forced-colors: active) {
+		.kit-popup,
+		.kit-menu {
+			border: 1px solid CanvasText;
+		}
+		.kit-choice:has(:checked),
+		.kit-choices[data-joined] > .kit-choice:has(:checked),
+		.kit-menu-item[data-highlighted] {
+			color: HighlightText;
+			forced-color-adjust: none;
+			background: Highlight;
+		}
+		.kit-checkbox:checked,
+		.kit-switch:checked {
+			forced-color-adjust: none;
+			background: Highlight;
+			border-color: Highlight;
+		}
+		.kit-checkbox:checked::after {
+			border-color: HighlightText;
+		}
+		.kit-switch::after {
+			forced-color-adjust: none;
+			background: ButtonText;
+		}
+		.kit-switch:checked::after {
+			background: HighlightText;
+		}
+		:is(.kit-button, .kit-list-row, .kit-menu-item):is([aria-disabled="true"], :disabled, [data-disabled]) {
+			color: GrayText;
+			opacity: 1;
+		}
 	}
-	.kit-tab-list {
-		display: flex;
-		gap: 0.25rem;
-		inline-size: fit-content;
-		max-inline-size: 100%;
-		padding: 0.25rem;
-		overflow-x: auto;
-		background: var(--muted);
-		border-radius: calc(var(--kit-radius, 0.5rem) + 0.25rem);
-	}
-	.kit-tab {
-		min-block-size: 2.75rem;
-		padding-block: 0;
-		padding-inline: 0.75rem;
-		margin: 0;
-		font: inherit;
-		font-size: 0.875rem;
-		font-weight: 500;
-		line-height: 1.25rem;
-		color: var(--muted-foreground);
-		white-space: nowrap;
-		cursor: pointer;
-		background: none;
-		border: 0;
-		border-radius: var(--kit-radius, 0.5rem);
+}
 
-		&[data-active] {
-			color: var(--foreground);
-			background: var(--background);
-			box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-		}
-		&:focus-visible {
-			outline: 2px solid var(--ring);
-			outline-offset: -2px;
-		}
-		@media (width >= 40rem) {
-			min-block-size: 2rem;
-		}
+@keyframes kit-asks {
+	from,
+	99% {
+		pointer-events: none;
 	}
-	.kit-tab-panel:focus-visible {
-		outline: 2px solid var(--ring);
-		outline-offset: 2px;
-		border-radius: var(--kit-radius, 0.5rem);
+}
+@keyframes kit-words-go {
+	to {
+		-webkit-text-fill-color: transparent;
+	}
+}
+@keyframes kit-gone {
+	to {
+		opacity: 0;
 	}
 }

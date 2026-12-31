@@ -10,7 +10,7 @@ import type { PageAt } from "#ui/needs.ts";
 import type { Complete, Finished, ForVisitors, OnlyKnown, RejectionsOf, WhoFor } from "#ui/pageChecks.ts";
 import type { Around, Drawn, Missing, Page, PageFrame, PersonOnly, Standing } from "#ui/pages.ts";
 import type { ErrorIn, Values, Words } from "#ui/queryView.ts";
-import type { Send } from "#ui/Send.ts";
+import type { SendCommand } from "#ui/SendCommand.ts";
 
 type Fields = Schema.Struct.Fields;
 type None = Record<never, never>;
@@ -77,7 +77,7 @@ function mayRead(shown: AnyShown & Pick<Standing, "session">, who: Who): shown i
 	return shown.session !== null || who === "anybody" || who === "signedOut";
 }
 
-type AlwaysThere = Around | Send;
+type AlwaysThere = Around | SendCommand;
 
 type AnyFrame = NonNullable<AnyDefinition["frame"]>;
 

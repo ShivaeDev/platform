@@ -1,26 +1,114 @@
 # @shivaedev/kit
 
-Buttons, fields, dialogs, menus and cards for an app on [Effect UI](https://effect.website). They work with a keyboard, a finger and a screen reader, in light and dark, and they take their colors from your page.
+Buttons, fields, dialogs, menus and lists for an app on [Effect UI](https://effect.website). They work with a keyboard, a finger and a screen reader, in light and dark, and they take their colors from your page.
 
 ```ts
+import type { Html } from "effect/ui/html";
+import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { Field } from "@shivaedev/kit/Field.ts";
-import { Input } from "@shivaedev/kit/Input.ts";
+import { Dialog } from "@shivaedev/kit/Dialog.ts";
+import { ListRow } from "@shivaedev/kit/ListRow.ts";
 
-h.form.on("submit", Message.Saved()).children(
-	Field(h, {
-		control: Input(h)
-			.value(model.title)
-			.on("input", ({ value }) => Message.Typed({ title: value })),
-		error: model.title === "" ? "A note needs a title" : undefined,
-		label: "Title",
-		name: "title",
-	}),
-	Button(h).attr("type", "submit").children("Save"),
-);
+function householdRow<M>(h: Html.H<M>, { id, name }: Household) {
+	return Dialog(h, "Household", { button: ListRow(h, name).key(id) }, (close) => [
+		EditHousehold(h, { onEmit: { Saved: () => close }, props: { id, name } }),
+		Button(h, "Leave household", {
+			asks: { description: "To come back you need a new invitation.", title: "Leave the household?" },
+			onDone: close,
+			runs: send(api.household.leave, { id }),
+			variant: "ghost",
+		}),
+	]);
+}
 ```
 
-A control is the element itself with a look, so everything you know from Effect UI chains onto it: `value`, `on`, `attr`, a class of your own or the part of a headless component. There is no second set of props to learn.
+Every control has its own file, named after it. An icon is `import { TrashIcon } from "@shivaedev/icon/TrashIcon.ts"`, for every icon of Lucide.
+
+## The one rule
+
+`Control(h, words, options, contents)`, and then what every element of Effect UI has.
+
+1. **Words come second.** They are what somebody reads or hears. A button with only an icon, a bar and a dialog have them too, so nothing is without a name. A mouse that rests on an `IconButton` shows them.
+2. **Options say what the kit has to know:** the look, an icon, what a press runs.
+3. **Contents come last.** What opens is a function that gets `close`. What is always there takes `.children(...)`.
+4. **You chain what the element itself has:** `.on`, `.value`, `.checked`, `.attr`, `.class`, `.key`. A control returns its `<button>`, its `<input>` or its box, also when a menu or a dialog opens from it.
+
+Words that may be missing, an icon and a child may be `false`, `null` or `undefined`, and then they are left out: `hint: note.text`, `icon: pinned && PinIcon`.
+
+## Say what a press does
+
+A press sends a message, or it runs a command:
+
+```ts
+Button(h, "Rename").on("click", Message.Renaming());
+Button(h, "Archive", { onDone: Message.Archived(), runs: send(api.notes.archive, { id }) });
+Button(h, "Delete", {
+	asks: { description: "It is gone for good.", title: "Delete the note?" },
+	runs: send(api.notes.remove, { id }),
+	variant: "destructive",
+});
+```
+
+- **`runs`** runs a command. The button waits for the answer and ignores a second press. `onDone` is the message for afterwards, or a function that makes one from the answer. It does not arrive when the button left the page before the answer.
+- **`asks`** asks first, also before the message of `.on("click")`. The button that says yes repeats the words of the control unless you give `confirm`, and the way back says "Cancel" unless you give `cancel`. The yes is red. `destructive: false` is for what is not lost, such as a consent or a price. `asks: warns && { … }` asks only sometimes.
+- A control with `variant: "destructive"` that `runs` has to answer `asks`. `asks: false` says that it needs no question.
+- **`disabled`** is a condition, or the words that say why: `disabled: title === "" && "Give it a title first"`. The button keeps the focus and a press shows the words.
+- A control that `runs` takes no `.on("click")` and opens nothing: neither compiles.
+
+Nobody has to draw a failure. A question stays open and says what went wrong. Without a question `send` tells it in the corner of the page, and a `Command.Service` of your own shows the `message` of its error beside the button. `send(command, input, { says: () => ({ message: "Copied" }) })` tells in the corner that it worked.
+
+`Button`, `IconButton`, `ListRow`, `Switch` and `Checkbox` all take these four. A box that saves at once gets what it is to become:
+
+```ts
+Switch(h, "Mail me", { runs: (on) => send(api.mail.set, { on }) }).checked(settings.mail);
+```
+
+It moves at once, and moves back when the command fails. `Choices` and `Select` do the same: `runs: (picked) => send(api.sound.set, { picked })` in the place of `onPick`. A box that only tells the page is `Checkbox(h, "Mail me").checked(on).on("change", ({ checked }) => Message.Mailed({ on: checked }))`.
+
+## Open something
+
+```ts
+Dialog(h, "Paste plans", { button: Button(h, "Paste"), description: "Nothing is replaced." }, (close) => [ … ]);
+model.rating !== null && Dialog(h, "How was it?", { onClose: Message.Closed() }, (close) => [ … ]);
+```
+
+- **`button`** opens it, and nobody has to remember that it is open. The button may be a `Button`, an `IconButton`, a `ListRow` or one of your own.
+- **`onClose`** is for a dialog that the page opens. The page draws it for as long as it is open.
+- `close` is a message. Chain it onto a button, or return it from `onEmit` and `onDone`. `closeAnd(Message.Picked({ id }))`, the second thing that the contents get, closes and also tells the page. What the page opened it closes itself, in the update of that message.
+- While something inside it saves, nothing closes it, because what was typed would be gone.
+- It comes up from the bottom of a phone and stands in the middle of a computer. `from: "left"` is for a menu of pages. A link in it closes it.
+
+`Popover(h, title, { button, description }, (close, closeAnd) => …)` opens beside its button and leaves the page usable: a help text, a few settings. It too stays while something inside it saves.
+
+A menu holds `Button`, `ButtonLink`, `Checkbox`, `Dialog` and `h.hr`, in a list. A press on a `Button` closes it, and a `Checkbox` leaves it open for the next one. A `Dialog` opens from an item as it does from a button.
+
+```ts
+Menu(h, { button: IconButton(h, "More", { icon: EllipsisIcon }) }, [
+	Checkbox(h, "Pinned").checked(note.pinned).on("change", Message.Pinned()),
+	Dialog(h, "Rename the note", { button: Button(h, "Rename") }, (close) => …),
+	Button(h, "Delete", { asks, icon: TrashIcon, runs: send(api.notes.remove, { id }), variant: "destructive" }),
+	h.hr,
+	ButtonLink(h, "Help", { href: "/help" }),
+]);
+```
+
+## Rows of the same thing
+
+The words of a control and the ids in its command or message tell it from the others, so most rows need nothing. What a dialog holds tells whose it is as well. Give each row Effect's own key, `h.li.key(id)`, and where no control of a row has an id, its button too: `Button(h, "Edit").key(id)`. A row that you draw through `h.lazy` and that holds a field has to be a component of its own.
+
+## Lists and cards
+
+```ts
+List(h, "Account", { description: "Only you see this." }).children(
+	Dialog(h, "Email", { button: ListRow(h, "Email", { value: "ada@app.test" }) }, (close) => …),
+	Switch(h, "Mail me", { hint: "Once a week", runs: (on) => send(api.mail.set, { on }) }).checked(settings.mail),
+	ListLink(h, "Privacy", { href: "/privacy" }),
+	ListRow(h, "Delete account", { asks, runs: send(api.account.remove, {}), variant: "destructive" }),
+);
+Card(h, "Flaky tests", { action: Button(h, "Refresh"), description: "This week" }).children( … );
+```
+
+`List` holds rows that somebody presses or switches. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `Row(h).children(h.p("Milk"), Button(h, "Bring back"))`.
 
 ## Set it up
 
@@ -62,156 +150,22 @@ You don't need Tailwind. With it, a class that you chain onto a control wins ove
 
 ## The controls
 
-| Control                                          | What you chain onto                                                                                                            |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Button(h, { variant, size })`                   | A `<button>`. It sends a form only with `.attr("type", "submit")`.                                                             |
-| `ButtonLink(h, { variant, size })`               | A link that looks like a button.                                                                                               |
-| `IconButton(h, { label })`                       | A button with only an [icon](https://github.com/ShivaeDev/platform/tree/main/packages/icon#readme). `label` says what it does. |
-| `Input(h)`                                       | An `<input>`. A date, a time and a number are `.attr("type", "date")` and so on, with the phone's own picker.                  |
-| `Textarea(h)`                                    | A `<textarea>` that grows with its text.                                                                                       |
-| `Select(h)`                                      | A `<select>` with the phone's own list. Give it `h.option`s.                                                                   |
-| `Checkbox(h, "Wrap it")`, `Switch(h, "Mail me")` | The box, inside the label with its words.                                                                                      |
-| `Choice(h, { group, word })`                     | One option of a group, as a pill. `many: true` lets a person take several.                                                     |
-| `Badge(h, { variant })`                          | A small word beside something.                                                                                                 |
-| `Card(h, { title, description, action })`        | The box below the card's heading.                                                                                              |
-| `Notice(h, { tone })`                            | News on the page. A `danger` interrupts a screen reader, the others wait.                                                      |
-| `Skeleton(h)`                                    | A gray bar where something will appear.                                                                                        |
+| Control                                                                                                                                                    | What you chain onto                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Button(h, words, { icon, size: "sm", variant })`, `IconButton(h, words, { icon, … })`                                                                     | A `<button>`. `variant` is `"default"`, `"secondary"`, `"outline"`, `"ghost"` or `"destructive"`. It sends a form only with `.attr("type", "submit")`. |
+| `ButtonLink(h, words, { href, icon, size, variant })`                                                                                                      | A link that looks like a button.                                                                                                                       |
+| `Input(h, words, { hint, error, label })`, `Textarea`                                                                                                      | The control, inside its label, hint and error. `label: "hidden"` keeps the words for a screen reader, also on a `Select`.                              |
+| `Checkbox(h, words, { hint })`, `Switch(h, words, { hint })`                                                                                               | The box, inside the label with its words.                                                                                                              |
+| `Choices(h, words, [["day", "Day"], ["week", "Week"]], { value, onPick })`                                                                                 | One of several, as a bar. `[null, "All"]` is the choice for none. In a `List` it is a row, with its words and a `hint` before it.                      |
+| `Select(h, words, [["ie", "Ireland"]], { value, onPick })`                                                                                                 | One of many, as a list that opens. `value: null` until somebody picked.                                                                                |
+| `List(h, title)` with `ListRow(h, words, { value, hint, icon })` and `ListLink(h, words, { href })`                                                        | The box for the rows.                                                                                                                                  |
+| `Card(h, title, { description, action })`                                                                                                                  | The box below its heading.                                                                                                                             |
+| `Badge(h, words, { variant })`, `Notice(h, words, { tone })` with `"info"`, `"success"` or `"danger"`, `Loading(h, words)`, `Failure(h, words, { retry })` | What they say.                                                                                                                                         |
+| `Meter(h, words, { value: 7, max: 12, says: "7 of 12" })`                                                                                                  | The bar. It has the color of its text.                                                                                                                 |
+| `EmptyState(h, title, { description })`                                                                                                                    | The row for what somebody can do about it.                                                                                                             |
 
-## Say what a field is for
-
-`Field` puts a label, a hint and an error around a control and connects them for a screen reader. `name` tells the fields of one component apart. `labelHidden` keeps the label for screen readers only.
-
-`Checkbox` and `Switch` bring their own label, so they take the rest themselves: `Checkbox(h, "Wrap it", { error, hint, name: "gift" })`.
-
-Where a field has more than its control, `DrawnField` hands you the attributes that connect them:
-
-```ts
-DrawnField(h, {
-	draw: (attributes) => h.div(Textarea(h).attrs(attributes), Button(h).children("Suggest")),
-	label: "Note",
-	name: "note",
-});
-```
-
-`Choices` does the same for a group, and `joined` draws it as one bar:
-
-```ts
-Choices(h, { joined: true, label: "Show", name: "range" }).children(
-	["Day", "Week"].map((word) =>
-		Choice(h, { group: "range", word })
-			.checked(model.range === word)
-			.on("change", Message.Ranged({ range: word })),
-	),
-);
-```
-
-To group other controls, such as a date and a time, pass `many: true` and put them inside. To mark the one that is wrong, give it what `fieldAttributes(h, { error, name })` returns, with an `id` of its own and the `name` of the group.
+For what a person fills in and saves, use `form(command, view)` of `@shivaedev/form`. It draws these fields and keeps what was typed. For rows of data, use `table` of `@shivaedev/table`.
 
 ## Put things below and beside each other
 
-`Stack(h)` is a column with the space between the fields of a form, also on the form itself: `h.form.class("kit-stack")`. `Row(h)` puts its children side by side for as long as they fit, with the boxes of its fields in one line.
-
-## Wait without losing the focus
-
-A button that is `disabled` drops the focus of whoever pressed it. While something runs, use `aria-disabled` instead. It looks the same, and your `update` ignores the second press:
-
-```ts
-Button(h)
-	.attr("aria-disabled", h.isRunning(SaveNote) ? "true" : undefined)
-	.on("click", Message.Saved())
-	.children("Save");
-```
-
-## Open something above the page
-
-`Dialog`, `Sheet` and `Confirm` are open while your model says so, and tell you when the person wants them closed:
-
-```ts
-Dialog(h, {
-	children: () => [
-		Field(h, { control: title, label: "Title", name: "title" }),
-		Actions(h).children(Button(h).on("click", Message.Saved()).children("Save")),
-	],
-	busy: h.isRunning(SaveNote),
-	onClose: Message.Closed(),
-	open: model.renaming,
-	title: "Rename the note",
-});
-```
-
-Escape, a press beside it and Android's back all ask to close it, and the focus returns to what opened it. While `busy`, nothing does. Two of a kind on one page each need a `key`.
-
-- `Sheet` takes the same options and comes from the bottom, where a swipe closes it, or with `from: "left"` as a menu of pages.
-- `Confirm` asks before something that cannot be undone. Its `description` says what happens, `confirm` is the word on the button, and the focus starts on Cancel. `error` says why it did not work.
-- `Actions` is the row of buttons at the end. Put the one to press last: on a phone it stands on top.
-
-`Menu` opens by itself, and its button is any button of yours:
-
-```ts
-Menu(h, {
-	button: IconButton(h, { label: "More" }).children(EllipsisIcon(h)),
-	sections: [
-		{
-			items: [
-				{ label: "Rename", onPick: Message.Renaming() },
-				{ checked: model.pinned, label: "Pinned", onPick: Message.Pinned() },
-				{ href: "/help", label: "Help" },
-			],
-		},
-		{ items: [{ destructive: true, icon: TrashIcon, label: "Delete", onPick: Message.Deleting() }] },
-	],
-});
-```
-
-`Tooltip` says more about a button to a mouse that rests on it, to whoever reaches it with the keyboard and to a screen reader:
-
-```ts
-Tooltip(h, {
-	button: IconButton(h, { label: "Map" }).on("click", Message.Opened()).children(MapIcon(h)),
-	words: "Every place you have been",
-});
-```
-
-It returns the button, so that can still open a `Menu`. `words` takes elements too, and draws a paragraph in gray. A finger never sees it, so what a person must know belongs on the page. Give each of several with the same words, such as one in every row, and each that holds elements, a `key`. To say why a button does nothing, use `aria-disabled`: a `disabled` button hears no mouse.
-
-`Tabs` shows one part of a page at a time. `label` says what the row switches:
-
-```ts
-Tabs(h, {
-	label: "Whose notes",
-	onSelect: (tab) => Message.Selected({ tab }),
-	tabs: [
-		{ children: () => [mine], label: "Mine", value: "mine" },
-		{ children: () => [shared], label: "Shared", value: "shared" },
-	],
-	value: model.tab,
-});
-```
-
-## Draw a page of settings
-
-Each row is a button that opens where a person changes one thing. `detail` is what it is now, `value` a word about it at the end:
-
-```ts
-Settings(h, { title: "Mail" }).children(
-	SettingsNote(h).children("We could not reach your address."),
-	SettingsGroup(h).children(
-		SettingsRow(h, { detail: "ada@app.test", label: "Address", value: "Confirmed" }).on("click", Message.Opened({ row: "address" })),
-		SettingsRow(h, { detail: "Every morning", label: "Summary" }).on("click", Message.Opened({ row: "summary" })),
-	),
-);
-```
-
-## Say why nothing is there
-
-```ts
-EmptyState(h, { description: "What you write appears here", title: "No notes yet" }).children(
-	Button(h).on("click", Message.Writing()).children("Write one"),
-);
-Failure(h, { message: "The notes did not load", retry: Message.Retried(), retrying: model.retrying });
-Loading(h, { label: "Loading your notes…" });
-```
-
-`EmptyState` hands you the row for what a person can do about it, and takes a `picture` above its title. `Failure` tells a screen reader at once and keeps the focus on Retry while the next try runs. Leave `retry` out where another try cannot help. `Loading` stays invisible for its first moments, so a quick answer does not flicker. `Failure` and `Loading` fit `failure` and `loading` of `sessionApp` in [`@shivaedev/client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) as they are.
-
-With `whole: true` each of them is the page's `<main>` instead of a part of it, such as a page that does not exist.
+`Stack(h)` is a column with the space between fields. `Row(h)` puts its children side by side for as long as they fit.

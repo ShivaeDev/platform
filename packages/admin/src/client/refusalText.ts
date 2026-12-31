@@ -1,33 +1,30 @@
 import { Cause, Option, Predicate } from "effect";
 
-interface Words {
-	readonly otherwise: string;
-	readonly refusals: Readonly<Record<string, string>>;
+function says(message: string) {
+	return () => ({ message });
 }
 
-function refusalText(cause: Cause.Cause<unknown>, { otherwise, refusals }: Words) {
+// The reasons that a person can do something about, by the tag of the failure.
+export const ROLE_REFUSALS = {
+	Forbidden: says("Permission required to assign roles."),
+	LastRoleAssigner: says("The last user who can assign roles cannot be removed. Assign another user permission to change roles first."),
+};
+export const DELETION_REFUSALS = {
+	Forbidden: says("Permission required to delete users."),
+	LastRoleAssigner: says("The last user who can manage users cannot be deleted. Give another user the same role first."),
+	NotFound: says("This user no longer exists."),
+};
+
+function refusalText(cause: Cause.Cause<unknown>, refusals: Readonly<Record<string, ReturnType<typeof says>>>, otherwise: string) {
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 	const tag = Predicate.hasProperty(error, "_tag") ? String(error._tag) : "";
-	return (Object.hasOwn(refusals, tag) ? refusals[tag] : undefined) ?? otherwise;
+	return (Object.hasOwn(refusals, tag) ? refusals[tag]?.().message : undefined) ?? otherwise;
 }
 
 export function roleRefusal(cause: Cause.Cause<unknown>) {
-	return refusalText(cause, {
-		otherwise: "Could not change the role. Try again.",
-		refusals: {
-			Forbidden: "Permission required to assign roles.",
-			LastRoleAssigner: "The last user who can assign roles cannot be removed. Assign another user permission to change roles first.",
-		},
-	});
+	return refusalText(cause, ROLE_REFUSALS, "Could not change the role. Try again.");
 }
 
 export function deletionRefusal(cause: Cause.Cause<unknown>) {
-	return refusalText(cause, {
-		otherwise: "Could not delete the user. Try again.",
-		refusals: {
-			Forbidden: "Permission required to delete users.",
-			LastRoleAssigner: "The last user who can manage users cannot be deleted. Give another user the same role first.",
-			NotFound: "This user no longer exists.",
-		},
-	});
+	return refusalText(cause, DELETION_REFUSALS, "Could not delete the user. Try again.");
 }

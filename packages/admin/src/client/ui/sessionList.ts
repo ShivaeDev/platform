@@ -2,8 +2,9 @@ import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
-import { type SessionListInput, SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
+import type { SessionListInput, SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
 import { facts } from "#client/ui/facts.ts";
@@ -15,7 +16,7 @@ export type SessionsClient = ContractClient<typeof SessionsPage.contract>;
 export type SessionCursor = NonNullable<typeof SessionListInput.Type.cursor>;
 
 export const SessionListEvents = UiSchema.TaggedEnum({
-	Picked: { session: Schema.toType(SignedInSession) },
+	Revoked: { id: Schema.String },
 	WentBack: {},
 	WentOn: { cursor: Schema.Any },
 });
@@ -25,9 +26,13 @@ interface Shown {
 	readonly own: string | undefined;
 }
 
-type Session = typeof SignedInSession.Type;
+interface Listed<M> {
+	readonly onRevoked: M;
+	readonly own: string | undefined;
+	readonly session: typeof SignedInSession.Type;
+}
 
-function sessionRow<M>(h: Html.H<M>, session: Session, own: string | undefined, pressed: M) {
+function sessionRow<M>(h: Html.H<M>, revoke: SessionsClient["revoke"], { onRevoked, own, session }: Listed<M>) {
 	const { expiresAt, id, lastActivityAt, startedAt, user } = session;
 	return h.li
 		.key(id)
@@ -41,10 +46,16 @@ function sessionRow<M>(h: Html.H<M>, session: Session, own: string | undefined, 
 						h.p.class("text-muted-foreground text-sm").children(user.email),
 						id === own && h.p.class("mt-1 text-sm font-medium").children("Your current session"),
 					),
-				Button(h, { variant: "outline" })
-					.attr("aria-label", `Revoke session for ${user.email}`)
-					.on("click", () => pressed)
-					.children("Revoke session"),
+				Button(h, "Revoke session", {
+					asks: {
+						confirm: "Confirm revoke",
+						description: id === own ? "This signs you out." : "Whoever uses it has to sign in again.",
+						title: `End the session for ${user.email}?`,
+					},
+					onDone: onRevoked,
+					runs: send(revoke, { id }, { failures: { NotFound: () => ({ message: "Could not revoke the session. Refresh and try again." }) } }),
+					variant: "outline",
+				}).attr("aria-label", `Revoke session for ${user.email}`),
 			),
 			facts(h, [
 				["Started", timestamp(h, startedAt)],
@@ -60,18 +71,16 @@ export function sessionList(sessions: SessionsClient) {
 		name: "AdminSessionList",
 		queries: ({ cursor }: Shown) => ({ page: sessions.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) }),
 		view: (h, { cursor, own, page, refresh, refreshing }) => {
+			const list = h.ul.class("bg-card min-w-0 divide-y rounded-lg border").attr("aria-label", "Sessions");
+			const rows = page.sessions.map((session) =>
+				sessionRow(h, sessions.revoke, { onRevoked: SessionListEvents.Revoked({ id: session.id }), own, session }),
+			);
 			const next = Option.getOrUndefined(page.next);
 			return h.div.class("min-w-0 space-y-4").children(
-				Button(h, { variant: "outline" })
-					.attr("aria-disabled", refreshing ? "true" : undefined)
-					.on("click", () => (refreshing ? undefined : refresh))
-					.children("Refresh sessions"),
+				Button(h, "Refresh sessions", { disabled: refreshing, variant: "outline" }).on("click", refresh),
 				page.sessions.length === 0
-					? EmptyState(h, { description: "Everybody who signs in shows up here.", title: "No signed-in sessions." })
-					: h.ul
-							.class("bg-card min-w-0 divide-y rounded-lg border")
-							.attr("aria-label", "Sessions")
-							.children(...page.sessions.map((session) => sessionRow(h, session, own, SessionListEvents.Picked({ session })))),
+					? EmptyState(h, "No signed-in sessions.", { description: "Everybody who signs in shows up here." })
+					: list.children(...rows),
 				pager(h, {
 					label: "Session pages",
 					next: next === undefined ? undefined : SessionListEvents.WentOn({ cursor: next }),

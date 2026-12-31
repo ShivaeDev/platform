@@ -1,28 +1,14 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { headed } from "#headed.ts";
+import type { Said } from "#Said.ts";
 
 export interface CardOptions<C> {
 	readonly action?: C;
-	readonly description?: string | undefined;
-	readonly title: string;
+	readonly description?: Said;
 }
 
-// Returns the box for the card's content, below its heading.
-export function Card<M, C extends View.Content<M, unknown> | undefined = undefined>(h: Html.H<M>, { action, description, title }: CardOptions<C>) {
-	const id = h.id("card", title);
-	return h.div.class("kit-card-content").forward((content) =>
-		h.section
-			.class("kit-card")
-			.attr("aria-labelledby", id)
-			.children(
-				h.header
-					.class("kit-card-header")
-					.children(
-						h.h2.class("kit-card-title").attr("id", id).children(title),
-						action !== undefined && h.div.class("kit-card-action").children(action),
-						description !== undefined && h.p.class("kit-hint").children(description),
-					),
-				content,
-			),
-	);
+// Returns the box for the card's content, below its heading. Without a title it is only the box.
+export function Card<M, C extends View.Content<M, unknown> | undefined = undefined>(h: Html.H<M>, title?: string, options: CardOptions<C> = {}) {
+	return h.div.class("kit-card-content").forward((content) => headed(h, "kit-card", title, options, content));
 }

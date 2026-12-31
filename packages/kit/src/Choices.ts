@@ -1,31 +1,34 @@
 import type { Html } from "effect/ui/html";
-import { fieldNotes } from "#fieldNotes.ts";
+import { Choice } from "#Choice.ts";
+import type { FieldNotes } from "#fieldNotes.ts";
+import { Group } from "#Group.ts";
+import { idOf } from "#naming/idOf.ts";
+import type { Picking } from "#pressing/Pressing.ts";
+import { picked } from "#pressing/picked.ts";
 
-export interface ChoicesOptions {
-	readonly error?: string | undefined;
-	readonly hint?: string | undefined;
-	readonly joined?: boolean | undefined;
-	readonly label: string;
-	readonly labelHidden?: boolean | undefined;
-	readonly many?: boolean | undefined;
-	readonly name: string;
-	readonly required?: boolean | undefined;
-}
+// Pairs and not a record, because the formatter sorts the keys of a record.
+export type Pairs<V> = readonly (readonly [value: V, words: string])[];
 
-// Only a group where one choice counts can be required or wrong for a screen reader; for the others the words say it.
-function oneOf({ error, required }: ChoicesOptions) {
-	return { "aria-invalid": error === undefined ? undefined : "true", "aria-required": required ? "true" : undefined, role: "radiogroup" } as const;
-}
+export type ChoicesOptions<M, V, A, R> = FieldNotes & Picking<M, V, A, R> & { readonly value: NoInfer<V> };
 
-export function Choices<M>(h: Html.H<M>, options: ChoicesOptions) {
-	const notes = fieldNotes(h, options);
-	return h.div
-		.class("kit-choices")
-		.attr("data-joined", options.joined ? "" : undefined)
-		.forward((box) =>
-			h.fieldset
-				.class("kit-field")
-				.attrs({ ...(options.many ? {} : oneOf(options)), "aria-describedby": notes.describedBy })
-				.children(h.legend.class(options.labelHidden ? "kit-hidden" : "kit-label").children(options.label), box, notes.drawn),
-		);
+// One of several, as a bar. Its words are for a screen reader, and in a list they stand before it.
+export function Choices<M, const V extends number | string | null, A = never, R = never>(
+	h: Html.H<M>,
+	words: string,
+	choices: Pairs<V>,
+	{ error, hint, ...pick }: ChoicesOptions<M, V, A, R>,
+) {
+	const group = idOf(h, "choices", words);
+	return Group(h, words, { error, hint, joined: true, label: "hidden", one: true }).forward((bar) =>
+		picked<M, V, A, R, never>(h, words, pick, ({ busy, chosen, onPick }) =>
+			bar.attr("aria-busy", busy).children(
+				choices.map(([value, word]) =>
+					Choice(h, word, { group })
+						.key(`${value}`)
+						.checked(value === chosen)
+						.on("change", () => onPick(value)),
+				),
+			),
+		),
+	);
 }

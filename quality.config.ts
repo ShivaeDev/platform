@@ -7,6 +7,12 @@ import { platformShell } from "#quality/platformShell.ts";
 export default defineConfig({
 	exceptions: [
 		{
+			"files": ["packages/kit/kit.css"],
+			"reason":
+				"A control that opens or asks is several elements, and Effect's views return one. `display: contents` takes the box of that one away, so a row or a list still lays out the control itself. The rule warns about it because of tables and buttons that lost their meaning, and this is a span that has none.",
+			"rules": ["biome/lint/suspicious/useBaseline"],
+		},
+		{
 			"files": ["packages/table/table.css"],
 			"reason":
 				"Only the browser can place a list beside its button and turn a narrow table into lists without measuring. One that cannot opens the list in the middle of the screen, and the table scrolls sideways.",

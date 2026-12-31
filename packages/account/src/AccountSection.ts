@@ -1,7 +1,6 @@
 import type { Router } from "effect/ui";
 import type { PageAt } from "@shivaedev/client/ui/needs.ts";
-import { Settings } from "@shivaedev/kit/Settings.ts";
-import { SettingsGroup } from "@shivaedev/kit/SettingsGroup.ts";
+import { List } from "@shivaedev/kit/List.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { PasswordRow } from "#PasswordRow.ts";
 import { ConfirmationNote } from "#settings/ConfirmationNote.ts";
@@ -23,22 +22,19 @@ export const AccountSection: ProfileView<unknown, PageAt<"/confirm-email" | "/re
 			.children(
 				// The page's own title already says what these are.
 				h.section
-					.class("kit-settings")
+					.class("kit-stack")
 					.attr("aria-label", "Account")
 					.children(
 						// The server lets only a confirmed address add another way to sign in.
 						!emailVerified && hasPassword && offers.resetsPassword && ConfirmationNote(h, { props: { adds: offers.providers.length > 0, email } }),
-						SettingsGroup(h).children(NameRow(h, {}), EmailRow(h, {})),
+						List(h).children(NameRow(h, {}), EmailRow(h, {})),
 					),
-				Settings(h, { title: "Ways to sign in" }).children(
-					ProviderRefusal(h, {}),
-					otherAccount(h, profile),
-					SettingsGroup(h).children(
-						PasswordRow(h, {}),
-						signIns.map((own) => SignInAccountSetting(h, { key: own.id, props: { account: own, last } })),
-						emailVerified
-							&& offers.providers.map((provider) => NewSignInAccountSetting(h, { key: provider.id, props: { offers, profile, provider } })),
-					),
+				ProviderRefusal(h, {}),
+				otherAccount(h, profile),
+				List(h, "Ways to sign in").children(
+					PasswordRow(h, {}),
+					signIns.map((own) => SignInAccountSetting(h, { key: own.id, props: { account: own, last } })),
+					emailVerified && offers.providers.map((provider) => NewSignInAccountSetting(h, { key: provider.id, props: { offers, profile, provider } })),
 				),
 			);
 	},

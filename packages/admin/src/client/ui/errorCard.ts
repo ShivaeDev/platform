@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { UiSchema, type View } from "effect/ui";
+import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { readReason } from "#client/readReason.ts";
@@ -13,8 +13,6 @@ import { ErrorsRow } from "#errors/Row.ts";
 
 // Shown inside each error on the Errors page, for an app that knows more about it.
 export type BesideError = <M>(h: Html.H<M>, errorId: string) => View.Content<M, AtomRegistry.AtomRegistry>;
-
-const Message = UiSchema.TaggedEnum({ Answered: {}, Pressed: {} });
 
 function reasonBox<M>(h: Html.H<M>, reason: string) {
 	const { cause, frames } = readReason(reason);
@@ -34,23 +32,15 @@ function reasonBox<M>(h: Html.H<M>, reason: string) {
 }
 
 export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, beside: BesideError | undefined) {
-	const repair = sends(errors.repaired, {
-		onFailure: () => Message.Answered(),
-		onSuccess: () => Message.Answered(),
-		says: () => ({ message: "Removed. If it fails again, it is a new error." }),
-	});
 	return Html.component({
-		message: Message,
-		model: Schema.Struct({ removing: Schema.Boolean }),
+		message: Schema.Never,
+		model: Schema.Null,
 		name: "AdminError",
 		props: Schema.Struct({ error: Schema.toType(ErrorsRow) }),
 	}).make({
-		init: () => ({ removing: false }),
-		update: {
-			Answered: ($) => $.set({ removing: false }),
-			Pressed: ($) => ($.model.removing ? $.model : $.set({ removing: true }).run(repair({ id: $.props.error.id }))),
-		},
-		view: (h, { removing }) => {
+		init: () => null,
+		update: ($) => $.model,
+		view: (h) => {
 			const { firstAt, id, lastAt, place, reason, requestId, times, what } = h.props.error;
 			const headline = place ?? what;
 			return h.li.class("bg-card min-w-0 space-y-3 rounded-lg border p-4 wrap-anywhere").children(
@@ -61,10 +51,10 @@ export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, be
 							h.p.class("font-medium").children(headline),
 							place !== null && h.p.class("text-muted-foreground mt-0.5 text-sm").children(what),
 						),
-					Button(h, { variant: "outline" })
-						.attrs({ "aria-disabled": removing ? "true" : undefined, "aria-label": `Repaired: ${headline}` })
-						.on("click", Message.Pressed())
-						.children("Repaired"),
+					Button(h, "Repaired", {
+						runs: send(errors.repaired, { id }, { says: () => ({ message: "Removed. If it fails again, it is a new error." }) }),
+						variant: "outline",
+					}).attr("aria-label", `Repaired: ${headline}`),
 				),
 				facts(h, [
 					["Happened", times === 1 ? "once" : `${times} times`],

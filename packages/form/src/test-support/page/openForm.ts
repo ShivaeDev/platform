@@ -10,13 +10,13 @@ import { noticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
 import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices } from "@shivaedev/client/ui/Sending.ts";
 import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
 import { PageRegistry } from "@shivaedev/client/ui/visitor.ts";
 
 // `turn` counts how often the page has moved on to its next record or handed the form a newer one.
-export type Content = (h: Html.H<never>, turn: number) => View.Content<never, Send>;
+export type Content = (h: Html.H<never>, turn: number) => View.Content<never, SendCommand>;
 
 const Place = Route.union({ Another: Route.make("/another"), Form: Route.make("/") });
 const Moved = UiSchema.TaggedEnum({ Turned: {}, Went: { place: Place } });

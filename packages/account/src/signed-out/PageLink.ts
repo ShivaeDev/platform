@@ -44,11 +44,9 @@ export const PageLink = Html.component({
 		update: { ClickedLink: ($) => $.run(Follow.make({ path: $.props.path })), CompletedFollow: ($) => $.model },
 		view: (h) => {
 			const { label, path, place } = h.props;
-			return ButtonLink(h, { variant: place === "main" ? "default" : "link" })
+			return ButtonLink(h, label, { href: path, variant: place === "main" ? "default" : "ghost" })
 				.style(place === "end" ? { alignSelf: "end", marginBlock: "-0.75rem", paddingInline: "0" } : {})
-				.attr("href", path)
-				.on("click", Message.ClickedLink(), { preventDefault: true })
-				.children(label);
+				.on("click", Message.ClickedLink(), { preventDefault: true });
 		},
 	})
 	.pipe(Component.provide(Follow.layer));

@@ -83,8 +83,10 @@ export function formParts(p: Tools, { drafts, saving }: ShownForm) {
 				.on("change", changed(path, among === undefined ? value : toggled(drafts, path, value, among), sets)),
 		),
 		root: p.part("form", (form) => form.ref(formRef).attrs({ method: "post", novalidate: "" }).on("submit", FormMessage.Submitted())),
-		// Not the button's own `disabled`, which drops the focus of whoever pressed it.
-		save: p.part("button", (button) => button.attrs({ "aria-disabled": saving ? "true" : undefined, type: "submit" })),
+		// Not the button's own `disabled`, which drops the focus of whoever pressed it. A dialog stays open while something in it is busy.
+		save: p.part("button", (button) =>
+			button.attrs({ "aria-busy": saving ? "true" : undefined, "aria-disabled": saving ? "true" : undefined, type: "submit" }),
+		),
 		select: p.part("select", (select, path: string, values: readonly unknown[], sets?: Sets) =>
 			select.value(String(values.findIndex((value) => picks(path, value)))).on("change", ({ value }) => changed(path, values[Number(value)], sets)),
 		),

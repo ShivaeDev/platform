@@ -83,7 +83,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					const { hash, pathname, search } = new URL(answer.headers.get("location") ?? "", host.origin);
 					yield* visits(browser, `${pathname}${search}${hash}`);
 				}),
-				dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-sheet :is(h2, p:not(.kit-error))")),
+				dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-sheet :is(h1, p:not(.kit-error))")),
 				everywhere: () => Effect.sync(() => textsIn(siteOf(engine), "nav a, nav button, main h1, main h2, main p, main button, main a, main label")),
 				fills: (label: string, value: string) => siteOf(engine).screen.enter({ label }, value),
 				focused: () => Effect.sync(() => document.activeElement?.getAttribute("aria-label")),

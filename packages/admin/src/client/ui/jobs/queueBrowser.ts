@@ -1,14 +1,14 @@
 import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { send } from "@shivaedev/client/ui/send.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
-import { Field } from "@shivaedev/kit/Field.ts";
 import { Select } from "@shivaedev/kit/Select.ts";
 import { failedJobs } from "#client/failedJobs.ts";
 import { queueTitle } from "#client/queueTitle.ts";
 import { figures } from "#client/ui/figures.ts";
-import { outcomeButton } from "#client/ui/jobs/outcomeButton.ts";
-import type { JobsClient } from "#client/ui/jobs/queueFailures.ts";
+import { type JobsClient, RUN_FAILURES } from "#client/ui/jobs/queueFailures.ts";
 import { queueLists } from "#client/ui/jobs/queueLists.ts";
 import { Permitted } from "#client/ui/Permitted.ts";
 import { RegisteredQueue } from "#jobs/entry.ts";
@@ -28,11 +28,8 @@ function firstShown({ asked, health, queues }: typeof Props.Type) {
 	return (queues.find(({ name }) => name === asked) ?? failing ?? queues[0])?.name ?? null;
 }
 
-function queueOption<M>(h: Html.H<M>, queue: string, failed: number) {
-	return h.option
-		.key(queue)
-		.attr("value", queue)
-		.children(`${queueTitle(queue)}${failed === 0 ? "" : ` (${failed} failed)`}`);
+function queueWords(queue: string, failed: number) {
+	return `${queueTitle(queue)}${failed === 0 ? "" : ` (${failed} failed)`}`;
 }
 
 function queueCounts<M>(h: Html.H<M>, queue: string, counts: typeof QueueHealth.Type | undefined) {
@@ -51,13 +48,17 @@ function queueCounts<M>(h: Html.H<M>, queue: string, counts: typeof QueueHealth.
 
 export function queueBrowser(jobs: JobsClient) {
 	const Lists = queueLists(jobs);
-	const runNowButton = outcomeButton({
-		command: jobs.runScheduleNow,
-		done: (job) => (Option.isSome(job) ? "Run requested." : "No run enqueued."),
-		refused: "Could not run this schedule.",
-		sending: "Requesting…",
-		words: "Run now",
-	});
+	function runNow<M>(h: Html.H<M>, queue: string) {
+		const part = Button(h, "Run now", {
+			runs: send(
+				jobs.runScheduleNow,
+				{ queue },
+				{ failures: RUN_FAILURES, says: (job) => ({ message: Option.isSome(job) ? "Run requested." : "No run enqueued." }) },
+			),
+			variant: "outline",
+		});
+		return Permitted(h, { props: { permission: RetryJobs }, slots: { otherwise: h.span, part } });
+	}
 	return Html.component({ message: Message, model: Model, name: "AdminQueues", props: Props }).make({
 		// The page stays on the queue it opened on, also when a retry leaves that one without a failure.
 		init: ($) => ({ chosen: firstShown($.props) }),
@@ -69,20 +70,19 @@ export function queueBrowser(jobs: JobsClient) {
 			}
 			const queue = queues.find(({ name }) => name === chosen) ?? queues[0];
 			if (queue === undefined) {
-				return EmptyState(h, { description: "A module names its queues in its server registration.", title: "No queues or schedules registered." });
+				return EmptyState(h, "No queues or schedules registered.", { description: "A module names its queues in its server registration." });
 			}
 			const counts = healthOf(queue);
-			const choice = Select(h)
-				.value(queue.name)
-				.on("change", ({ value }) => Message.Chosen({ name: value }))
-				.children(...queues.map((each) => queueOption(h, each.name, failedJobs(healthOf(each)))));
-			const runNow = Permitted(h, { props: { permission: RetryJobs }, slots: { otherwise: h.span, part: runNowButton(h, { queue: queue.name }) } });
+			const choice = Select(
+				h,
+				"Queue",
+				queues.map((each) => [each.name, queueWords(each.name, failedJobs(healthOf(each)))]),
+				{ onPick: (name) => Message.Chosen({ name }), value: queue.name },
+			);
 			return h.div
 				.class("min-w-0 space-y-6")
 				.children(
-					h.div
-						.class("flex flex-wrap items-end gap-3")
-						.children(Field(h, { control: choice, label: "Queue", name: "queue" }), queue.schedule && h.div.key(queue.name).children(runNow)),
+					h.div.class("flex flex-wrap items-end gap-3").children(choice, queue.schedule && h.div.key(queue.name).children(runNow(h, queue.name))),
 					queueCounts(h, queue.name, counts),
 					Lists(h, { key: queue.name, props: { onlyCopies: counts?.failedCount === 0 && counts.deadLetteredCount > 0, queue } }),
 				);

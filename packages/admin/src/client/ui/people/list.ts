@@ -51,7 +51,7 @@ export function peopleList(users: UsersClient, roleName: RoleName) {
 						h,
 						people,
 						{
-							empty: EmptyState(h, { description: "Whoever signs up shows up here.", title: "No people yet." }),
+							empty: EmptyState(h, "No people yet.", { description: "Whoever signs up shows up here." }),
 							label: "Everybody with an account",
 							sorts: false,
 						},

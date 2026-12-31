@@ -35,21 +35,20 @@ export function pieces({ drawn, form, h }: Drawing, set: (values: Values) => Vie
 		autosave: (words = "Saves by itself") => {
 			drawn.savesItself = true;
 			if (form.failed && !form.saving) {
-				return Row(h).children(h.p.class("kit-error").children("Not saved."), form.save(Button(h, { variant: "link" })).children("Try again"));
+				return Row(h).children(h.p.class("kit-error").children("Not saved."), form.save(Button(h, "Try again", { size: "sm", variant: "outline" })));
 			}
 			const state = form.dirty ? "Not saved yet" : words;
 			return h.p.class("kit-hint").children(form.saving ? "Saving…" : state);
 		},
 		button: (label, { sets }) =>
-			Button(h, { variant: form.shows(sets) ? "default" : "outline" })
+			Button(h, label, { variant: form.shows(sets) ? "default" : "outline" })
 				.attr("aria-pressed", `${form.shows(sets)}`)
-				.on("click", set(sets))
-				.children(label),
+				.on("click", set(sets)),
 		dirty: form.dirty,
 		h,
 		hint: (words) => h.p.class("kit-hint").children(words),
 		row: rowOf(h),
-		save: (label, busy = "Saving…") => form.save(Button(h)).children(form.saving ? busy : label),
+		save: (label, busy = "Saving…") => form.save(Button(h, form.saving ? busy : label)),
 		saved: form.saved,
 		set,
 	};

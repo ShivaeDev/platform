@@ -21,17 +21,15 @@ export const ListPage = Html.component({
 	},
 	view: (h, { state, tries }) =>
 		h.div(
-			state === "loading" && Loading(h, { label: "Loading your notes…", whole: true }),
+			state === "loading" && Loading(h, "Loading your notes…", { whole: true }),
 			(state === "failed" || state === "retrying")
-				&& Failure(h, {
+				&& Failure(h, "The notes did not load", {
 					heading: "Your notes",
-					message: "The notes did not load",
 					retry: Message.Retried(),
 					retrying: state === "retrying",
 					whole: true,
 				}),
-			state === "empty"
-				&& EmptyState(h, { description: "What you write appears here", title: "No notes yet" }).children(Button(h).children("Write one")),
+			state === "empty" && EmptyState(h, "No notes yet", { description: "What you write appears here" }).children(Button(h, "Write one")),
 			h.output(`${tries} tries`),
 			h.button.attr("type", "button").on("click", Message.Failed()).children("The server is away"),
 			h.button.attr("type", "button").on("click", Message.Answered()).children("The server answers"),

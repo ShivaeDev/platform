@@ -1,9 +1,9 @@
 import { Equal } from "effect";
 import type { View } from "effect/ui";
 import { Choice } from "@shivaedev/kit/Choice.ts";
-import { Choices } from "@shivaedev/kit/Choices.ts";
 import { Field } from "@shivaedev/kit/Field.ts";
-import { Select } from "@shivaedev/kit/Select.ts";
+import { Group } from "@shivaedev/kit/Group.ts";
+import { SelectBox } from "@shivaedev/kit/SelectBox.ts";
 import type { Drawable, Drawing } from "#ui/draw/Drawing.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { wordsOf } from "#ui/draw/words.ts";
@@ -26,20 +26,22 @@ export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offer
 	const drafts = offered.map(([value]) => draftOf(plan, value));
 	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional) });
 	const fills = sets && ((draft: unknown) => sets(offered.find(([value]) => Equal.equals(draftOf(plan, value), draft))?.[0]));
-	const words = { ...wordsOf(drawing, drawable), label };
+	const words = wordsOf(drawing, drawable);
 	if (offered.length > MOST_BUTTONS && !many) {
-		return Field(h, {
-			...words,
-			control: form.select(Select(h), path, drafts, fills).children(
-				offered.some(([value]) => value === null) ? null : h.option.attrs({ disabled: "", value: "-1" }).children("Choose"),
-				offered.map(([, word], at) => h.option.key(`${at}`).attr("value", `${at}`).children(word)),
-			),
-		});
+		return Field(h, label, words, (attributes) =>
+			form
+				.select(SelectBox(h), path, drafts, fills)
+				.attrs(attributes)
+				.children(
+					offered.some(([value]) => value === null) ? null : h.option.attrs({ disabled: "", value: "-1" }).children("Choose"),
+					offered.map(([, word], at) => h.option.key(`${at}`).attr("value", `${at}`).children(word)),
+				),
+		);
 	}
 	const required = plan.start === undefined && !plan.nullable && !plan.optional;
-	return Choices(h, { ...words, many, required }).children(
+	return Group(h, label, { ...words, one: !many, required }).children(
 		offered.map(([, word], at) =>
-			form.option(Choice(h, { group: path, many, word }).key(`${at}`), {
+			form.option(Choice(h, word, { group: path, many }).key(`${at}`), {
 				among: many ? drafts : undefined,
 				path,
 				sets: fills,

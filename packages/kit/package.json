@@ -51,8 +51,12 @@
 		"@shivaedev/icon": "workspace:*"
 	},
 	"devDependencies": {
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/form": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/table": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"dom-accessibility-api": "catalog:",

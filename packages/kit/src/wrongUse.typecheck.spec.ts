@@ -1,73 +1,170 @@
 import { type Layer, Schema } from "effect";
+import { Command } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
+import { send } from "@shivaedev/client/ui/send.ts";
+import { TrashIcon } from "@shivaedev/icon/TrashIcon.ts";
 import { Button } from "#Button.ts";
 import { ButtonLink } from "#ButtonLink.ts";
 import { Card } from "#Card.ts";
 import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
-import { Confirm } from "#Confirm.ts";
 import { Dialog } from "#Dialog.ts";
 import { EmptyState } from "#EmptyState.ts";
 import { Failure } from "#Failure.ts";
-import { Field } from "#Field.ts";
+import { Group } from "#Group.ts";
 import { IconButton } from "#IconButton.ts";
 import { Input } from "#Input.ts";
+import { ListLink } from "#ListLink.ts";
+import { ListRow } from "#ListRow.ts";
 import { Menu } from "#Menu.ts";
-import { Sheet } from "#Sheet.ts";
-import { Tabs } from "#Tabs.ts";
-import { Tooltip } from "#Tooltip.ts";
+import { Meter } from "#Meter.ts";
+import { Popover } from "#Popover.ts";
+import { Select } from "#Select.ts";
+import { Switch } from "#Switch.ts";
+import { api } from "#test/uses/api.ts";
 
 const parts = { init: () => null, update: () => null };
+class Remove extends Command.Service<Remove>()("Remove", {
+	args: { id: Schema.String },
+	error: Schema.Struct({ message: Schema.String }),
+	success: Schema.Int,
+}) {}
+declare const value: "l" | "s";
+declare const asks: { readonly description: string; readonly title: string } | undefined;
 
-export const Wrong = Html.component({ message: Schema.Never, model: Schema.Null, name: "Wrong" }).make({
+export const Wrong = Html.component({ message: Schema.String, model: Schema.Null, name: "Wrong" }).make({
 	...parts,
-	view: (h) =>
-		h.main(
+	view: (h) => {
+		const runs = Remove.make({ id: "1" });
+		return h.main(
+			// @ts-expect-error A button says what it does.
+			Button(h),
 			// @ts-expect-error A button that only shows an icon says what it does.
-			IconButton(h),
+			IconButton(h, { icon: TrashIcon }),
+			// @ts-expect-error It shows an icon.
+			IconButton(h, "Delete", {}),
+			// @ts-expect-error A link leads somewhere.
+			ButtonLink(h, "Map", {}),
+			// @ts-expect-error A row that leads somewhere says where.
+			ListLink(h, "Map", {}),
 			// @ts-expect-error A box says what it is for.
 			Checkbox(h),
 			// @ts-expect-error A group says what is chosen.
-			Choices(h, { name: "size" }),
+			Group(h, { hint: "Size" }),
+			// @ts-expect-error Every value has its word.
+			Choices(h, "Size", [["l", "Large"]], { onPick: () => "", value }),
+			// @ts-expect-error Nothing chosen is a choice with words of its own.
+			Choices(h, "Size", [["l", "Large"]], { onPick: () => "", value: null }),
+			Choices(
+				h,
+				"Size",
+				[
+					["l", "Large"],
+					["s", "Small"],
+				],
+				// @ts-expect-error A choice reaches the page or is saved, and never both.
+				{ onPick: () => "", runs: () => runs, value },
+			),
+			// @ts-expect-error A choice arrives somewhere.
+			Select(h, "Size", [["l", "Large"]], { value: "l" }),
 			// @ts-expect-error A field has a label.
-			Field(h, { control: Input(h), name: "title" }),
-			// @ts-expect-error A field holds something to type or choose.
-			Field(h, { control: Button(h), label: "Title", name: "title" }),
-			// @ts-expect-error A card has a title.
+			Input(h, { hint: "On the mug" }),
+			// @ts-expect-error A card has a title or nothing.
 			Card(h, { description: "What you pay" }),
 			// @ts-expect-error There is no such look.
-			Button(h, { variant: "primary" }),
-			// @ts-expect-error A dialog has a title.
-			Dialog(h, { children: () => [], onClose: undefined, open: true }),
-			// @ts-expect-error A sheet can be closed.
-			Sheet(h, { children: () => [], open: true, title: "Lists" }),
+			Button(h, "Save", { variant: "primary" }),
 			// @ts-expect-error A question says what happens.
-			Confirm(h, { confirm: "Delete it", onCancel: undefined, onConfirm: undefined, open: true, title: "Delete?" }),
+			Button(h, "Delete", { asks: { title: "Delete?" } }),
+			// @ts-expect-error A question that may be missing would let the press run at once.
+			Button(h, "Delete", { asks, runs }),
+			// @ts-expect-error What cannot be taken back asks first, or says that it does not.
+			Button(h, "Delete", { runs, variant: "destructive" }),
+			// @ts-expect-error So does a row.
+			ListRow(h, "Delete", { runs, variant: "destructive" }),
+			// @ts-expect-error Only what runs is done.
+			Button(h, "Delete", { onDone: "gone" }),
+			// @ts-expect-error A command gets its input first.
+			Button(h, "Delete", { runs: Remove }),
+			// @ts-expect-error A switch runs for what it is to become.
+			Switch(h, "Mail", { runs }),
+			// @ts-expect-error A dialog has a title.
+			Dialog(h, { button: Button(h, "Rename") }, () => []),
+			// @ts-expect-error Something opens it.
+			Dialog(h, "Rename", {}, () => []),
+			// @ts-expect-error A button opens it, or the page draws it.
+			Dialog(h, "Lists", { button: Button(h, "Lists"), onClose: "closed" }, () => []),
+			// @ts-expect-error A popover opens from a button.
+			Popover(h, "Help", { onClose: "closed" }, () => []),
 			// @ts-expect-error A menu opens from a button.
-			Menu(h, { button: h.div("More"), sections: [] }),
+			Menu(h, { button: h.div("More") }, []),
+			// @ts-expect-error A menu holds controls.
+			Menu(h, { button: Button(h, "More") }, [h.p("Rename")]),
+			// @ts-expect-error A popover stands beside a button of the page, and a menu is gone once somebody picks.
+			Menu(h, { button: Button(h, "More") }, [Popover(h, "Help", { button: Button(h, "Help") }, () => [])]),
+			// @ts-expect-error What the page opens, the page closes.
+			Dialog(h, "Note", { onClose: "closed" }, (_close, closeAnd) => Button(h, "Pick").on("click", closeAnd("picked"))),
+			// @ts-expect-error A link in a menu is a ButtonLink.
+			Menu(h, { button: Button(h, "More") }, [h.a.attr("href", "/help").children("Help")]),
+			// @ts-expect-error What comes after the answer is `onDone`.
+			Button(h, "Delete", { runs }).on("click", "gone"),
+			// @ts-expect-error A button that cannot run yet is `disabled`.
+			Button(h, "Delete", { runs: value === "s" ? undefined : runs }),
+			// @ts-expect-error So it is for a box.
+			Switch(h, "Mail", { runs: () => runs }).on("change", "gone"),
+			// @ts-expect-error A press runs or opens, and never both.
+			Dialog(h, "Note", { button: Button(h, "Delete", { runs }) }, () => []),
+			// @ts-expect-error So it is for a menu.
+			Menu(h, { button: Button(h, "Delete", { runs }) }, []),
+			// @ts-expect-error Nobody would tell the failure.
+			Button(h, "Clear", { runs: send(api.queue.clear, {}, { silent: true }) }),
+			// @ts-expect-error Of how many?
+			Meter(h, "Watched", { value: 7 }),
 			// @ts-expect-error A failure says what went wrong.
 			Failure(h, { heading: "Notes" }),
-			// @ts-expect-error An empty place says what belongs there.
-			EmptyState(h, { title: "No notes" }),
-			// @ts-expect-error A row of tabs says what it switches.
-			Tabs(h, { onSelect: () => undefined, tabs: [], value: "mine" }),
-			// @ts-expect-error The keyboard cannot reach what a tooltip is about.
-			Tooltip(h, { button: h.span("Map"), words: "Every place" }),
-		),
+		);
+	},
 });
 
-const Right = Html.component({ message: Schema.Never, model: Schema.Null, name: "Right" }).make({
+const Right = Html.component({ message: Schema.String, model: Schema.Null, name: "Right" }).make({
 	...parts,
 	view: (h) =>
 		h.main(
-			Field(h, { control: Input(h), label: "Title", name: "title" }),
-			Card(h, { title: "Plan" }).children("Free"),
-			Card(h, { action: Button(h).children("Change"), title: "Price" }),
-			Menu(h, { button: Tooltip(h, { button: Button(h).children("More"), words: "What else" }), sections: [] }),
-			Tooltip(h, { button: ButtonLink(h).attr("href", "/map").children("Map"), words: "Every place" }),
+			Input(h, "Title"),
+			Card(h).children("Only a box"),
+			Card(h, "Price", { action: Button(h, "Change") }).children("9"),
+			Menu(h, { button: Button(h, "More") }, [
+				Dialog(h, "Rename", { button: Button(h, "Rename") }, (_close, closeAnd) => Button(h, "Pick").on("click", closeAnd("picked"))),
+			]),
+			EmptyState(h, "Nothing here"),
+			ListRow(h, "Home", { hint: null, icon: false, value: false }),
+			Meter(h, "Watched", { max: 12, value: 7 }),
+			Menu(h, { button: Button(h, "More") }, [
+				Button(h, "Rename").on("click", "renaming"),
+				h.hr,
+				[false, Checkbox(h, "Pinned").checked(true).on("change", "pinned")],
+			]),
+			Dialog(h, "Note", { button: Button(h, "Open") }, (close) => Button(h, "Done").on("click", close)),
+			Dialog(h, "Note", { onClose: "closed" }, () => [["a", "b"].map((each) => h.p(each)), false, "text"]),
+			ButtonLink(h, "Map", { href: "/map" }),
 		),
+});
+const Runs = Html.component({ message: Schema.String, model: Schema.Null, name: "Runs" }).make({
+	...parts,
+	view: (h) => {
+		const runs = Remove.make({ id: "1" });
+		return h.main(
+			Dialog(h, "Note", { button: Button(h, "Open") }, (close) => [Button(h, "Delete", { onDone: (left) => (left > 0 ? "more" : close), runs })]),
+			Menu(h, { button: Button(h, "More") }, [Button(h, "Delete", { runs })]),
+			Popover(h, "Help", { button: IconButton(h, "Help", { icon: TrashIcon }) }, () => [
+				false,
+				Switch(h, "Mail", { runs: (on) => Remove.make({ id: `${on}` }) }),
+			]),
+			ListRow(h, "Delete", { asks: false, runs, variant: "destructive" }),
+		);
+	},
 });
 
 // What a control is given decides what the page needs, and none of these needs a service.
 expectTypeOf(BrowserHost.mount(Right, {}, document.body)).toEqualTypeOf<Layer.Layer<never>>();
+expectTypeOf(BrowserHost.mount(Runs, {}, document.body)).toEqualTypeOf<Layer.Layer<never, never, Remove>>();

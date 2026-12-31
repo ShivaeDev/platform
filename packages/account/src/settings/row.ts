@@ -3,27 +3,34 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
-import { SettingsRow, type SettingsRowOptions } from "@shivaedev/kit/SettingsRow.ts";
-import { Sheet } from "@shivaedev/kit/Sheet.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
+import { Dialog } from "@shivaedev/kit/Dialog.ts";
+import { ListRow } from "@shivaedev/kit/ListRow.ts";
 import { pageAddress } from "#pageAddress.ts";
 
 const Message = UiSchema.TaggedEnum({ Asked: {}, Closed: {}, Done: { words: Schema.NullOr(Schema.String) } });
 type Message = typeof Message.Type;
 
-export type Content<M> = View.Content<M, AtomRegistry | ForSignedIn | Send>;
+export type Content<M> = View.Content<M, AtomRegistry | ForSignedIn | SendCommand>;
 
 export interface Finish {
 	readonly close: Message;
 	readonly done: (words?: string) => Message;
 }
 
+interface RowLook {
+	readonly hint?: string | null | undefined;
+	readonly label: string;
+	readonly value?: string | undefined;
+	readonly variant?: "destructive" | undefined;
+}
+
 interface Setting<TProps> {
-	readonly content: (h: Html.H<Message>, props: TProps, finish: Finish) => View.Children<Message, AtomRegistry | ForSignedIn | Send>;
+	readonly content: (h: Html.H<Message>, props: TProps, finish: Finish) => View.Children<Message, AtomRegistry | ForSignedIn | SendCommand>;
 	readonly description?: (props: TProps) => string;
 	readonly hash?: (props: TProps) => string;
 	readonly name: string;
-	readonly row: (props: TProps) => SettingsRowOptions;
+	readonly row: (props: TProps) => RowLook;
 	readonly title: (props: TProps) => string;
 }
 
@@ -52,17 +59,15 @@ export function settingRow({ content, description, hash, name, row, title }: Set
 		},
 		view: (h, { open, said }) => {
 			const { given } = h.props;
-			return h.div(
-				SettingsRow(h, row(given)).attr("aria-haspopup", "dialog").on("click", Message.Asked()),
-				Sheet(h, {
-					children: () =>
-						said === null ? content(h, given, { close: Message.Closed(), done: (words) => Message.Done({ words: words ?? null }) }) : [],
-					// The sheet takes the focus when its form is gone, and a screen reader then reads its description.
-					description: said ?? description?.(given),
-					onClose: Message.Closed(),
-					open,
-					title: title(given),
-				}),
+			const { label, ...look } = row(given);
+			const finish = { close: Message.Closed(), done: (words?: string) => Message.Done({ words: words ?? null }) };
+			return h.div.style({ display: "contents" }).children(
+				ListRow(h, label, look).attr("aria-haspopup", "dialog").on("click", Message.Asked()),
+				// The dialog takes the focus when its form is gone, and a screen reader then reads its description.
+				open
+					&& Dialog(h, title(given), { description: said ?? description?.(given), onClose: Message.Closed() }, () =>
+						said === null ? content(h, given, finish) : [],
+					),
 			);
 		},
 	});

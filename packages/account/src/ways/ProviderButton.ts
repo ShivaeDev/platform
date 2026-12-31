@@ -47,8 +47,7 @@ export const ProviderButton = Html.component({
 		Stayed: ($) => $.set({ leaving: false }),
 	},
 	view: (h, { leaving }) =>
-		Button(h, { variant: "outline" })
-			.attr("aria-disabled", leaving ? "true" : undefined)
+		Button(h, h.props.label, { disabled: leaving, icon: providerMark(h.props.provider), variant: "outline" })
 			.on("click", Message.Pressed())
-			.children(providerMark(h, h.props.provider), h.props.label, h.props.note !== undefined && Badge(h).children(h.props.note)),
+			.children(h.props.note !== undefined && Badge(h, h.props.note)),
 });

@@ -2,8 +2,8 @@ import { createAuthClient } from "better-auth/client";
 import { anonymousClient } from "better-auth/client/plugins";
 import { Effect, Layer } from "effect";
 import { Route } from "effect/ui";
+import { checksSession } from "@shivaedev/client/adapters/checksSession.ts";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
-import { checksSession } from "@shivaedev/client/ui/checksSession.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
 import { page } from "@shivaedev/client/ui/page.ts";
@@ -25,13 +25,13 @@ const HomePage = page("/", { title: "Platform", view: (h) => checksSession(Home(
 const MissingPage = page("/*", {
 	title: "There is no page here",
 	view: (h, { title }) =>
-	h.main
-		.class("lost")
-		.children(
-			creature(h, { colour: "yellow", hat: "none", name: "" }, "nothing", true),
-			h.h1(title),
-			h.a.attr("href", "/").children("To the start"),
-		),
+		h.main
+			.class("lost")
+			.children(
+				creature(h, { colour: "yellow", hat: "none", name: "" }, "nothing", true),
+				h.h1(title),
+				h.a.attr("href", "/").children("To the start"),
+			),
 	who: "anybody",
 });
 const app = sessionApp(AppRoute, {
