@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.107.0 - 2026-12-31
+
+### Changed
+
+- When the session is asked for again, the page opens its new connection once, not once for each contract.
+
+### Breaking
+
+- `useBrowserErrors` moved from `react/client/adapters/useBrowserErrors.ts` to `react/client/useBrowserErrors.ts`, and `reportBrowserError` to `client/adapters/browserErrors.ts`. Change the imports.
+- The types of the `failures` option moved from `client/failures.ts` to `@shivaedev/client/failureChoices.ts`, where Effect UI reads them too.
+
 ## 0.106.0 - 2026-12-31
 
 ### Fixed

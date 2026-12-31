@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.64.0 - 2026-12-31
+
+### Added
+
+- `mountedApp` opens an app on Effect UI at an address in the page of a story.
+
 ## 0.63.4 - 2026-12-31
 
 ### Changed

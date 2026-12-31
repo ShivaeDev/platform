@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.69.0 - 2026-12-31
+
+### Changed
+
+- pg-boss itself gives up on a job that fails with `PermanentFailure`. The job keeps its `retryLimit`, so the Jobs page shows "1 of 10" tries instead of "1 of 1", and a job retried by hand has its remaining tries.
+
+### Breaking
+
+- `QueueWorker` and `ScheduledWorker` are one type, `JobRegistration`: a `queue`, and `run`, which does one stored job. Write `JobRegistration` where you named either.
+- The job that a handler gets has no `signal`. The handler is interrupted when its time is up or its job was given to another worker, so use the signal that `Effect.tryPromise` passes to your call.
+- The client of `PgBoss` and `JobsClientFactory` has pg-boss's own types. Import them from `pg-boss`: `PgBoss` for `PgBossClient` and `EngineClient`, `ConstructorOptions` for `ClientOptions`, `FindJobsOptions` for `JobReadOptions`, `SendOptions` for `ClientSendOptions`, `Db` for `ClientDatabase`, `Schedule` for `EngineSchedule` and `JobWithMetadata` for `WorkerJob`. `Job` and `JobState` stay in `@shivaedev/jobs/server/job.ts`.
+
 ## 0.68.1 - 2026-12-31
 
 ### Changed

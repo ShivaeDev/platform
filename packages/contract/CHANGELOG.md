@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.86.0 - 2026-12-31
+
+### Added
+
+- `CommandRefused` hears why a command failed before the screen that sent it does, and a bound query has a `name`.
+- `retainedQueries` names the queries that no screen shows any more in `idle`.
+- A query can read which pages have the app open: `yield* (yield* LiveServer).whoIsHere()` lists them with their `personId`, and the query follows when somebody comes or leaves.
+
+### Fixed
+
+- Android's back gesture closes an open menu in the installed app instead of leaving the page.
+
+### Breaking
+
+- An app has one connection, so what belongs to it sits on the client that `makeClient` returns, not on each contract's operations. `LiveConnection`, `composeBindings` and `liveBindings` are gone. To keep the connection open, mount the client's `runtime`. To open a new one for a session that changed, call `renewConnection(client, registry)`. To say whose connection it is, set `socketIdentity`, which moved to `@shivaedev/contract/socketIdentity`. For the state of the connection, read `clientActivity(client).connectionStatus`.
+- Two pieces for a host that serves operations by hand got simpler. `subscribe` returns the stream of updates, so drop the `Stream.unwrap` around it. `authorizeReads` reads the viewer from `CurrentViewer`, so drop its third argument and provide `CurrentViewer` where you passed another one. The schema `QueryUpdate`, `policyContext` and `RunFailure` are gone; the type `QueryUpdate` stays, and `Failure` is what `RunFailure` was.
+
 ## 0.85.0 - 2026-12-31
 
 ### Breaking

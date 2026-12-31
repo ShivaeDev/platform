@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.32.0 - 2026-12-31
+
+### Added
+
+- under `sessionApp`, a form on Effect UI keeps typed text on the device for a week. It belongs to the person who typed it and goes when they sign out.
+- `form` from `@shivaedev/form/ui/form.ts` makes a form for Effect UI out of a command. The view names the fields and their words; the schema decides the controls, what is valid and what is sent. See [its page](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md).
+
+### Fixed
+
+- On Effect UI, a screen reader no longer hears two periods after a refusal that is a sentence.
+
+### Breaking
+
+- What keeps a person's typed text on the device moved to `@shivaedev/client`, so that both view libraries share it. Import `DraftStorage`, `DraftStorageProvider`, `DraftFiles` and `StoredFile` from `@shivaedev/client/DraftStorage`, and `draftSession` and `browserDraftStorage` from `@shivaedev/client/adapters/…`.
+
 ## 0.31.3 - 2026-12-31
 
 ### Changed
