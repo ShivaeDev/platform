@@ -5,17 +5,21 @@ import { INK } from "#client/ink.ts";
 import { letters } from "#client/letters.ts";
 import { linesOf } from "#client/linesOf.ts";
 import { pathsOf } from "#client/pathsOf.ts";
-import { type Wear, worn } from "#client/worn.ts";
+import type { Rub } from "#client/rubsOn.ts";
+import { worn } from "#client/worn.ts";
 import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
 export interface Showing<M> {
 	readonly isFresh: (note: Note) => boolean;
+	readonly openedAt: number;
 	readonly replays?: boolean;
-	readonly rubsOf: (note: Note) => readonly Wear[];
-	readonly wipes?: ((note: Note) => M) | undefined;
+	readonly rubs: ReadonlyMap<number, readonly Rub[]>;
+	readonly wipes?: ((note: { readonly id: number }) => M) | undefined;
 }
+
+const NONE: readonly Rub[] = [];
 
 function sizeOf({ strokes, text }: Note) {
 	if (text === null) {
@@ -69,21 +73,16 @@ function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; re
 }
 
 // A saved note says everything that a window needs to show it and to play how it came and went. All of it is CSS.
-export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, rubsOf, wipes }: Showing<M>) {
+function marked<M>(h: Html.H<M>, note: Note, rubs: readonly Rub[], fresh: boolean, openedAt: number, replays: boolean, wipes: Showing<M>["wipes"]) {
 	const { by, colour, id, stage, strokes, text, x, y } = note;
-	if (strokes === null && text === null) {
-		return null;
-	}
 	const goes = stage === "swept";
-	const fresh = !goes && isFresh(note);
 	const { letters: longest, lines, writingMs: written } = sizeOf(note);
 	const writingMs = goes ? written * 0.6 : written;
 	const timing = { starts: FLIGHT_MS, writingMs };
-	const rubs = rubsOf(note);
 	const marks =
 		strokes === null
-			? letters(h, note, rubs, timing)
-			: drawing(h, strokes, worn(h, note, rubs, areaOf(strokes)), replays || goes ? timing : undefined);
+			? letters(h, note, { openedAt, rubs }, timing)
+			: drawing(h, strokes, worn(h, note, { box: areaOf(strokes), openedAt, rubs }), replays || goes ? timing : undefined);
 	return h.div
 		.key(`note-${id}`)
 		.class("note", fresh && "fresh", goes && "goes", stage === "wiped" && "wiped")
@@ -107,8 +106,16 @@ export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, r
 				&& h.button
 					.class("wipes")
 					.attr("type", "button")
-					.on("click", wipes(note))
+					.on("click", wipes({ id }))
 					.children(`Wipe away: ${text ?? "a drawing"}`),
 			playing(h, note, { fresh, replays, writingMs }),
 		);
+}
+
+export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, openedAt, replays = false, rubs, wipes }: Showing<M>) {
+	if (note.strokes === null && note.text === null) {
+		return null;
+	}
+	const fresh = note.stage !== "swept" && isFresh(note);
+	return h.lazy(marked, note, rubs.get(note.id) ?? NONE, fresh, openedAt, replays, wipes);
 }

@@ -84,6 +84,9 @@ nav > b {
 	gap: 6px;
 }
 .tools > button {
+	display: flex;
+	gap: 7px;
+	align-items: center;
 	padding-block: 7px;
 	padding-inline: 14px;
 	background: var(--card);
@@ -114,9 +117,6 @@ nav > b {
 	outline-offset: 2px;
 }
 .tools > .own {
-	display: flex;
-	gap: 6px;
-	align-items: center;
 	padding-block: 0;
 }
 .lost {

@@ -1,36 +1,39 @@
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature.ts";
+import { wayOf } from "#client/distance.ts";
 import { INK } from "#client/ink.ts";
-import type { Rub } from "#client/rubsOn.ts";
-import type { Chalk, Face } from "#modules/chalk/shapes.ts";
+import type { CHALKS, Chalk, Face, PARTS, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
+type Rub = typeof Rubbed.Type;
+type Point = readonly [number, number];
 
 interface Hand {
-	readonly at: number;
-	readonly holding: "chalk" | "wiper";
-	readonly ink?: string;
-	readonly left: string;
-	readonly rests: string;
-	readonly stays: boolean;
-	readonly top: string;
+	readonly colour?: (typeof CHALKS)[number];
+	readonly holding: "chalk" | "nothing" | "wiper";
+	readonly key: number | string;
+	readonly left?: number;
+	readonly part: (typeof PARTS)[number];
+	readonly points: readonly Point[];
+	readonly rests: boolean;
+	readonly top?: number;
 	readonly who: typeof Face.Type;
 }
 
-function draws({ by, colour, id, liveAt, stage, strokes, x, y }: Note): Hand[] {
+interface Busy extends Hand {
+	readonly at: number;
+}
+
+function draws({ by, colour, createdAt, id, part, stage, strokes, x, y }: Note): Busy[] {
 	if (strokes === null || (stage !== "drawing" && stage !== "live")) {
 		return [];
 	}
-	const [toX, toY] = strokes.flat().at(-1) ?? [0, 0];
-	const at = liveAt?.epochMilliseconds ?? Number.POSITIVE_INFINITY;
-	const place = { left: `${(x + toX) / 10}%`, top: `calc(${y / 10}% + ${toY / 10}cqw)` };
-	return [{ at, holding: "chalk", ink: INK[colour], rests: `${id} ${stage}`, stays: stage === "drawing", who: by, ...place }];
+	const at = createdAt.epochMilliseconds;
+	return [{ at, colour, holding: "chalk", key: id, left: x, part, points: strokes.flat(), rests: stage === "live", top: y, who: by }];
 }
 
-function wipes({ by, points, rubbedAt }: Rub): Hand[] {
-	const at = rubbedAt.epochMilliseconds;
-	const [x, y] = points.at(-1) ?? [0, 0];
-	return [{ at, holding: "wiper", left: `${x / 10}%`, rests: `${at}`, stays: false, top: `${y / 10}cqw`, who: by }];
+function wipes({ beganAt, by, key, part, points }: Rub): Busy {
+	return { at: beganAt.epochMilliseconds, holding: "wiper", key, part, points, rests: true, who: by };
 }
 
 interface Watched {
@@ -39,25 +42,38 @@ interface Watched {
 	readonly rubs: readonly Rub[];
 }
 
-// The creatures of other people where they draw or wipe right now. Each is one element, so it glides from one place to the next.
-export function hands<M>(h: Html.H<M>, { isDrawn, notes, rubs }: Watched) {
-	const latest = new Map<number, Hand>();
-	for (const hand of [...notes.filter(isDrawn).flatMap(draws), ...rubs.flatMap(wipes)]) {
-		if (hand.at >= (latest.get(hand.who.id)?.at ?? 0)) {
-			latest.set(hand.who.id, hand);
+// Where the creatures of other people draw or wipe right now. Everybody has one, and it is at what they began last.
+export function busyHands({ isDrawn, notes, rubs }: Watched): readonly Busy[] {
+	const latest = new Map<number, Busy>();
+	for (const each of [...notes.filter(isDrawn).flatMap(draws), ...rubs.map(wipes)]) {
+		if (each.at > (latest.get(each.who.id)?.at ?? 0)) {
+			latest.set(each.who.id, each);
 		}
 	}
-	return [...latest.values()].map(({ holding, ink, left, rests, stays, top, who }) =>
-		h.div
-			.key(`hand-${who.id}`)
-			.class("hand")
-			.attr("aria-hidden", "true")
-			.style({ ...(ink === undefined ? {} : { "--ink": ink }), insetBlockStart: top, insetInlineStart: left })
-			.children(
-				h.div
-					.key(rests)
-					.class(!stays && "rests")
-					.children(creature(h, who, holding), h.span(who.name)),
-			),
-	);
+	return [...latest.values()];
+}
+
+function onTheWay<M>(h: Html.H<M>, { holding, points, who }: Hand) {
+	const line = `M${points.map((point) => point.join(" ")).join("L")}h0.1`;
+	const inHand = h.svg.attrs({ height: "72", overflow: "visible", width: "80", x: "-13", y: "-66" }).children(creature(h, who, holding));
+	return h.g
+		.class("way")
+		.style({ "--way": `${wayOf(points)}px`, offsetPath: `path("${line}")` })
+		.children(h.g(inHand, h.svgText.attrs({ "text-anchor": "middle", x: "27", y: "-74" }).children(who.name)));
+}
+
+// The creature goes along the line at the pace at which the chalk appears. The line only grows at its end, so it never goes back.
+export function hand<M>(h: Html.H<M>, one: Hand, isOwn = false) {
+	const { colour, key, left = 0, rests, top = 0, who } = one;
+	return h.div
+		.key(`hand-${who.id}`)
+		.class("hand", isOwn && "own")
+		.attr("aria-hidden", "true")
+		.style({ ...(colour === undefined ? {} : { "--ink": INK[colour] }), insetBlockStart: `${top / 10}%`, insetInlineStart: `${left / 10}%` })
+		.children(
+			h.div
+				.key(`${key}`)
+				.class(rests && "rests")
+				.children(h.svg.class("reach").attrs({ overflow: "visible", viewBox: "0 0 1000 1" }).children(onTheWay(h, one))),
+		);
 }

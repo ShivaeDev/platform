@@ -23,6 +23,9 @@ const program = Effect.gen(function* () {
 		}
 		args = related;
 	}
+	if (workspace && !ciShard) {
+		yield* runCommand("pnpm", ["generate"], { inherit: true });
+	}
 	const tests = yield* runCommand(
 		"node",
 		[

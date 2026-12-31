@@ -6,7 +6,7 @@ import { Compiler } from "@shivaedev/quality/compiler/service.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { packArchive } from "#package-check/archive.ts";
 import { workspaceArchives } from "#package-check/archives.ts";
-import { checkConsumers } from "#package-check/consumers.ts";
+import { checkConsumers, writeConsumers } from "#package-check/consumers.ts";
 import { writeJson } from "#package-check/io.ts";
 import { decodeManifest } from "#package-check/model.ts";
 import { localConsumerWorkspace } from "#package-check/test-support/localConsumerWorkspace.ts";
@@ -46,7 +46,10 @@ export const consumers = storyKit({
 	verbs: (engine) => ({
 		check: Effect.fn("ConsumerStory.check")(function* () {
 			const { root, temporary } = engine;
-			return yield* checkConsumers(root, yield* workspaceArchives(root, root), temporary).pipe(
+			const packages = yield* workspaceArchives(root, root);
+			return yield* writeConsumers(root, packages, temporary).pipe(
+				Effect.flatMap((written) => checkConsumers(root, written)),
+				Effect.scoped,
 				Effect.match({ onFailure: String, onSuccess: () => undefined }),
 			);
 		}),

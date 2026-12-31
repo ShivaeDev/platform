@@ -1,28 +1,34 @@
+import { DateTime } from "effect";
 import { expect, it } from "vitest";
 import type { Touch } from "#client/chalkPointer.ts";
-import { answered, nextPiece, type Pen, RESTS, touched } from "#client/pen.ts";
+import { answered, dried, nextSave } from "#client/nextSave.ts";
+import { type Pen, RESTS, touched } from "#client/pen.ts";
 
-const CHALK = { colour: "blue", part: "hero" } as const;
+const SPOT = { colour: "blue", part: "hero" } as const;
 
 function after(pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
-	return touches.reduce((now, [phase, x, y]) => touched(now, CHALK, { phase, x, y, yInPart: y * 2 }), pen);
+	return touches.reduce(
+		(now, [phase, x, y]) => touched(now, { ...SPOT, isDry: false }, { at: DateTime.makeUnsafe(0), phase, x, y, yInPart: y * 2 }),
+		pen,
+	);
 }
 
 function sent(pen: typeof Pen.Type) {
-	const next = nextPiece(pen);
-	return { pen: next === undefined ? pen : { ...pen, sending: next.sending }, piece: next?.piece };
+	const next = nextSave(pen);
+	return { pen: next === undefined ? pen : { ...pen, sending: next.sending }, piece: next?.lines[0], pieces: next?.lines.length };
 }
 
 it("takes a tap for a place to write", () => {
 	const pen = after(RESTS, ["down", 100, 50], ["up", 100, 50]);
 
-	expect(pen).toMatchObject({ lines: [], spot: { ...CHALK, x: 100, y: 100 } });
+	expect(pen).toMatchObject({ lines: [], spot: { ...SPOT, x: 100, y: 100 } });
 });
 
 it("sends only the new points of a line while the chalk moves, and says when it is lifted", () => {
 	const first = sent(after(RESTS, ["down", -100, 50], ["move", -110, 60], ["move", -90, 70]));
 	expect(first.piece).toStrictEqual({
-		...CHALK,
+		...SPOT,
+		beganAt: DateTime.makeUnsafe(0),
 		done: false,
 		id: null,
 		piece: [
@@ -34,9 +40,9 @@ it("sends only the new points of a line while the chalk moves, and says when it 
 		y: 100,
 	});
 	const waiting = after(first.pen, ["move", -80, 70]);
-	expect(nextPiece(waiting)).toBeUndefined();
+	expect(nextSave(waiting)).toBeUndefined();
 
-	const more = sent(after(answered(waiting, 7, []), ["move", -70, 70], ["up", -70, 70]));
+	const more = sent(after(answered(waiting, [7], []), ["move", -70, 70], ["up", -70, 70]));
 
 	expect(more.piece).toMatchObject({
 		done: true,
@@ -46,7 +52,7 @@ it("sends only the new points of a line while the chalk moves, and says when it 
 			[30, 20],
 		],
 	});
-	expect(nextPiece(answered(more.pen, 7, []))).toBeUndefined();
+	expect(nextSave(answered(more.pen, [7], []))).toBeUndefined();
 });
 
 it("leaves nothing behind when a finger turns out to scroll the page", () => {
@@ -58,4 +64,36 @@ it("keeps the piece of a line that goes on to the next sheet, and opens no slate
 	expect(sent(long).piece).toMatchObject({ done: true, x: 900 });
 
 	expect(after(RESTS, ["down", 990, 50], ["leaves", 1010, 50])).toMatchObject({ lines: [], spot: null });
+});
+
+it("takes a tap close to a line that was just drawn for a dot, and one far away for a place to write", () => {
+	const line = after(RESTS, ["down", 100, 100], ["move", 100, 120], ["move", 100, 140], ["up", 100, 140]);
+
+	expect(after(line, ["down", 102, 60], ["up", 102, 60])).toMatchObject({ lines: [{ x: 100 }, { down: false, x: 102 }], spot: null });
+	expect(after(line, ["down", 500, 60], ["up", 500, 60])).toMatchObject({ lines: [{ x: 100 }], spot: { x: 500 } });
+});
+
+it("ends a line where it was saved once the bucket is empty, and keeps nothing for later", () => {
+	const first = sent(after(RESTS, ["down", 0, 0], ["move", 10, 0], ["move", 20, 0]));
+	const further = after(answered(first.pen, [7], []), ["move", 30, 0], ["up", 30, 0], ["down", 500, 0], ["move", 510, 0], ["move", 520, 0]);
+
+	const { lines } = dried(further);
+
+	expect(lines.map(({ id, points }) => [id, points.length])).toStrictEqual([[7, 3]]);
+});
+
+it("puts all lines that wait into one save", () => {
+	const first = sent(after(RESTS, ["down", 0, 0], ["move", 10, 0], ["move", 20, 0], ["up", 20, 0]));
+	const line = [
+		["down", 500, 0],
+		["move", 510, 0],
+		["move", 520, 0],
+		["up", 520, 0],
+	] as const;
+	const waiting = after(first.pen, ...line, ...line, ...line);
+
+	const next = sent(answered(waiting, [7], []));
+
+	expect(next.pieces).toBe(3);
+	expect(answered(next.pen, [8, 9, 10], []).lines.map(({ finished, id }) => [finished, id])).toStrictEqual([7, 8, 9, 10].map((id) => [true, id]));
 });

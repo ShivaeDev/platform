@@ -16,7 +16,7 @@ on:
       - "!**/*.spec.ts"
       - "!packages/native/src/test-support/*/**"
       - packages/native/src/test-support/push/**
-      - packages/native/src/pushDecoders.heavy.spec.ts
+      - packages/native/src/pushDecoders.spec.ts
 
 permissions:
   contents: read
@@ -75,7 +75,7 @@ jobs:
       - name: Open the server's sealed message with the generated Java
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          pnpm --filter @shivaedev/native test src/pushDecoders.heavy.spec.ts
+          pnpm --filter @shivaedev/native test src/pushDecoders.spec.ts
 
   ios:
     name: iOS simulator build
@@ -105,4 +105,4 @@ jobs:
           node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync ios --host http://localhost:3000
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
       - name: Open the server's sealed message with the generated Swift
-        run: pnpm --filter @shivaedev/native test src/pushDecoders.heavy.spec.ts
+        run: pnpm --filter @shivaedev/native test src/pushDecoders.spec.ts

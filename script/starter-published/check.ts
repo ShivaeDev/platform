@@ -1,4 +1,4 @@
-import { Effect, Path } from "effect";
+import { Effect, Fiber, Path } from "effect";
 import { command } from "#package-check/io.ts";
 import type { Package } from "#package-check/model.ts";
 import { addResources } from "#starter-published/addResources.ts";
@@ -17,6 +17,11 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 	variants: readonly boolean[] = [false, true],
 ) {
 	const path = yield* Path.Path;
+	const browser = yield* Effect.forkScoped(
+		variants.includes(false)
+			? command(root, "pnpm", ["--filter", "@shivaedev/browser-check", "exec", "playwright", "install", "chromium"])
+			: Effect.void,
+	);
 	for (const minimal of variants) {
 		const variant = minimal ? "minimal" : "full";
 		const { folder, tarballs } = yield* phase(`${variant} generate and install`, generateStarter(root, temporary, packages, minimal));
@@ -31,10 +36,11 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 			yield* phase("minimal fresh-process rerun", checkRerun(app));
 			yield* phase("minimal adoption", checkAdoption(root, app, database));
 		} else {
+			yield* phase("full wait for Chromium", Fiber.join(browser));
 			yield* phase("full prerendered hydration", checkHydration(app, database));
 			yield* phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs));
 		}
 		// A deploy image installs without development dependencies, so the generator is absent and prepare must not stop the install.
 		yield* phase(`${variant} production install`, command(app, "pnpm", ["install", "--prod", "--frozen-lockfile"]));
 	}
-});
+}, Effect.scoped);

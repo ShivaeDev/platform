@@ -16,7 +16,8 @@ const INSTALLED = ["bin-only", "types-only", "written-types"].flatMap((name) => 
 ]);
 
 const LIBRARY = [
-	{ content: "node_modules/\ndist/\n", path: ".gitignore" },
+	{ content: "node_modules/\ndist/*\n!dist/README.md\n", path: ".gitignore" },
+	{ content: "Built from src.\n", path: "dist/README.md" },
 	{ content: 'export default {\n\tsources: ["src"],\n};\n', path: "quality.config.ts" },
 	{
 		content: JSON.stringify({
