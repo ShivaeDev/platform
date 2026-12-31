@@ -1,23 +1,22 @@
 import { Console, Effect, Path } from "effect";
 import { Command, Flag } from "effect/cli";
-import type { GenerateReport, ModuleStatus } from "#report.ts";
+import type { GenerateReport } from "#report.ts";
 
-const WORDS: Readonly<Record<ModuleStatus, string>> = {
-	current: "current",
-	missing: "missing",
-	orphaned: "orphaned, its module is gone",
-	refused: "refused",
-	removed: "removed, its module is gone",
-	stale: "stale",
-	unchanged: "unchanged, from the cache",
-	written: "written",
-};
-
-const printReport = Effect.fn("Build.printReport")(function* (report: GenerateReport) {
-	for (const { output, status } of [...report.modules, ...report.lists]) {
-		yield* Console.log(`${output}: ${WORDS[status]}`);
+const printReport = Effect.fn("Build.printReport")(function* ({ lists, modules }: GenerateReport) {
+	let upToDate = 0;
+	for (const { output, status } of [...modules, ...lists]) {
+		if (status === "written") {
+			yield* Console.log(`${output}: written`);
+		} else if (status === "removed") {
+			yield* Console.log(`${output}: removed, its module is gone`);
+		} else {
+			upToDate += 1;
+		}
 	}
-	if (report.modules.length === 0) {
+	if (upToDate > 0) {
+		yield* Console.log(`Generated files already up to date: ${upToDate}`);
+	}
+	if (modules.length === 0) {
 		yield* Console.log("No file of the project calls defineModule.");
 	}
 });
@@ -29,9 +28,7 @@ export const generateCommand = Command.make("generate", { check: Flag.Boolean("c
 		const { generate } = yield* Effect.promise(() => import("#generate.ts"));
 		const path = yield* Path.Path;
 		const report = yield* generate(path.resolve(), { check }).pipe(
-			Effect.tapErrorTag("GenerateFailed", (failed) =>
-				printReport(failed.report).pipe(Effect.andThen(Effect.forEach(failed.problems, (problem) => Console.error(problem)))),
-			),
+			Effect.tapErrorTag("GenerateFailed", ({ problems }) => Effect.forEach(problems, (problem) => Console.error(problem))),
 			Effect.provide(Compiler.layer),
 		);
 		yield* printReport(report);

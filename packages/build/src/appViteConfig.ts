@@ -4,6 +4,7 @@ import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { buildPlugin } from "#adapters/buildPlugin.ts";
 import { stylesPlugin } from "#adapters/stylesPlugin.ts";
 import { viteSetting } from "#adapters/viteSetting.ts";
+import { LIBRARIES_LIMIT } from "#librariesLimit.ts";
 import { sourceConditions } from "#sourceConditions.ts";
 
 export interface AppViteOptions {
@@ -16,6 +17,7 @@ export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppVi
 	// The app believes these from its proxy, so they replace whatever the browser sent under the same names.
 	const headers = network === undefined ? {} : { "x-forwarded-host": network.host, "x-forwarded-proto": "http" };
 	return {
+		build: { chunkSizeWarningLimit: LIBRARIES_LIMIT },
 		environments: {
 			client: {
 				build: {

@@ -10,7 +10,7 @@ project.it(
 			[
 				"generate --check",
 				() => runsFromSource("generate", "--check"),
-				{ code: 1, compilers: 1, printed: [`${NOTES_CLIENT}: missing`], problems: [`${NOTES_CLIENT} is missing; run \`pnpm generate\``] },
+				{ code: 1, compilers: 1, printed: [""], problems: [`${NOTES_CLIENT} is missing; run \`pnpm generate\``] },
 			],
 			["generate", () => runsFromSource("generate"), { code: 0, compilers: 1, printed: [`${NOTES_CLIENT}: written`], problems: [""] }],
 		]);
