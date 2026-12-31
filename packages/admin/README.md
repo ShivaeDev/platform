@@ -264,7 +264,7 @@ export function AdminLink() {
 
 ## Use the area on Effect UI
 
-An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) writes an admin page like every other [page](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md). Its address starts with `/admin/`, and its `who` is a permission:
+An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) writes an admin page like every other [page](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md). Its address starts with `/admin/`, and its `who` is a permission:
 
 ```ts
 export const StatisticsPage = page("/admin/notes", {
