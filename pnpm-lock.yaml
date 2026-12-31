@@ -1734,9 +1734,6 @@ importers:
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql
-      '@shivaedev/test':
-        specifier: workspace:*
-        version: link:../test
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
@@ -2533,30 +2530,6 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/test:
-    devDependencies:
-      '@effect/vitest':
-        specifier: 'catalog:'
-        version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
-      '@shivaedev/quality':
-        specifier: workspace:*
-        version: link:../quality
-      '@shivaedev/test-story':
-        specifier: workspace:*
-        version: link:../test-story
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.19.5
-      effect:
-        specifier: 'catalog:'
-        version: 4.2.2
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-
   packages/test-kits:
     dependencies:
       '@shivaedev/admin':
@@ -2589,9 +2562,6 @@ importers:
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql
-      '@shivaedev/test':
-        specifier: workspace:*
-        version: link:../test
       '@shivaedev/test-sql':
         specifier: workspace:*
         version: link:../test-sql
@@ -2717,9 +2687,6 @@ importers:
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
-      '@shivaedev/test':
-        specifier: workspace:*
-        version: link:../test
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -2744,9 +2711,6 @@ importers:
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
-      '@shivaedev/test':
-        specifier: workspace:*
-        version: link:../test
       '@shivaedev/test-sql':
         specifier: workspace:*
         version: link:../test-sql

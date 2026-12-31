@@ -58,7 +58,6 @@
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/service": "workspace:*",
-		"@shivaedev/test": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"effect": "catalog:",

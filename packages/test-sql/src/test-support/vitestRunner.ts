@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
-import { runVitest, type VitestRunResult } from "@shivaedev/test/adapters/runVitest.ts";
+import { runVitest, type VitestRunResult } from "@shivaedev/test-story/server/runner/adapters/runVitest.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { testDatabase } from "#test/postgres.ts";
 import type { PreviousStory } from "#test/timeoutApp.ts";

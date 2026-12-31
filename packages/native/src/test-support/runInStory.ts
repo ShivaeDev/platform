@@ -4,7 +4,7 @@ import { ConfigProvider, Console, Effect, Layer, Path } from "effect";
 import { CliError, Command } from "effect/cli";
 import { FetchHttpClient } from "effect/http";
 import * as TestConsole from "effect/testing/TestConsole";
-import { withLive } from "@shivaedev/test/withLive.ts";
+import { withLive } from "@shivaedev/test-story/server/withLive.ts";
 import { updatesCommand } from "#server/feed/updatesCommand.ts";
 import { releaseCommand } from "#server/release/command.ts";
 import { syncCommand } from "#syncCommand.ts";

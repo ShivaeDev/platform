@@ -2,12 +2,12 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import type { Window } from "happy-dom";
 import { vi } from "vitest";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import { domNavigate } from "#server/adapters/domNavigate.ts";
 import { freshDomWindow } from "#server/adapters/freshDomWindow.ts";
 import { showComputer } from "#server/adapters/showComputer.ts";
 import { routeOutbound } from "#server/routeOutbound.ts";
 import { storyKit } from "#server/storyKit.ts";
+import { withLive } from "#server/withLive.ts";
 import { domHost } from "#test/domHost.ts";
 
 declare const window: Window;

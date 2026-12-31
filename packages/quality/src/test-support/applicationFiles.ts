@@ -26,12 +26,12 @@ export const entryPointWorkspace: readonly SeedFile[] = [
 		name: "@shivaedev/platform",
 	}),
 	manifest("modules/test-story/package.json", {
-		dependencies: { "@shivaedev/test": "workspace:*" },
+		dependencies: { "@shivaedev/test-sql": "workspace:*" },
 		exports: { "./*.ts": "./src/*.ts" },
 		name: "@shivaedev/test-story",
 	}),
 	...piece("sql", "repository"),
-	...piece("test", "story"),
+	...piece("test-sql", "story"),
 ];
 
 export function application(path: string, fields: object): SeedFile {
@@ -45,7 +45,7 @@ export const platformApp = {
 
 export const pieceImports: readonly SeedFile[] = [
 	{ content: 'import { repository } from "@shivaedev/sql/repository.ts";\nexport const app = repository;\n', path: "modules/app/src/app.ts" },
-	{ content: 'import { story } from "@shivaedev/test/story.ts";\nexport const checked = story;\n', path: "modules/app/src/app.test.ts" },
+	{ content: 'import { story } from "@shivaedev/test-sql/story.ts";\nexport const checked = story;\n', path: "modules/app/src/app.test.ts" },
 ];
 
 export const generatedApplication: readonly SeedFile[] = [
@@ -57,7 +57,7 @@ export const generatedApplication: readonly SeedFile[] = [
 		type: "module",
 	}),
 	manifest("node_modules/@shivaedev/platform/package.json", { dependencies: { "@shivaedev/sql": "0.21.0" }, name: "@shivaedev/platform" }),
-	manifest("node_modules/@shivaedev/test-story/package.json", { dependencies: { "@shivaedev/test": "0.9.0" }, name: "@shivaedev/test-story" }),
+	manifest("node_modules/@shivaedev/test-story/package.json", { dependencies: { "@shivaedev/test-sql": "0.9.0" }, name: "@shivaedev/test-story" }),
 ];
 
 const EFFECT = "(effect@4.2.0)";
