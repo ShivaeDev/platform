@@ -3,6 +3,7 @@
 "@shivaedev/changes": minor
 "@shivaedev/contract": minor
 "@shivaedev/build": patch
+"@shivaedev/test-kits": patch
 ---
 
 ### Breaking
@@ -26,3 +27,4 @@
 - `@shivaedev/identity`: Where the clocks go back over midnight, as in Havana and on the Azores, the day starts at the first midnight. What somebody did in the hour after it counted for the day before.
 - `@shivaedev/identity`: `momentOfClock` keeps a corrected time in the zone where it was shown. On the day of a flight west, a correction by five minutes moved the entry by hours.
 - `@shivaedev/build`: Find the schema of a brand that a package's service returns, although the module does not import that schema.
+- `@shivaedev/test-kits`: `sync()` on the page of a second person waits for what somebody else has written. It returned at once, so a story could look too early.

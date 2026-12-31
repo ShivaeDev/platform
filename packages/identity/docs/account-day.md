@@ -141,6 +141,7 @@ To store the weekdays that somebody chose, take the schema `Weekday` from the sa
 
 ```ts
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { notes } from "#modules/notes/model.ts";
 
 const PerDay = Schema.Struct({ day: Day, notes: Schema.Number });
 
@@ -150,8 +151,10 @@ const days = yield* window.table("days");
 const notesPerDay = yield* readSql(PerDay)`
 	select days.day::text as day, count(notes.id)::int as notes
 	from ${days}
-	left join notes on notes.user_id = ${personId} and notes.created_at >= days.starts_at and notes.created_at < days.ends_at
+	left join notes on notes.user_id = ${notes.bucket.userId(personId)} and notes.created_at >= days.starts_at and notes.created_at < days.ends_at
 	group by days.day order by days.day`;
 ```
 
-Both dates are included, and a window has at most 366 days. A day on which the clocks change is 23 or 25 hours long, and the rows still fall on the right one.
+`notes.bucket.userId(personId)` is the id and says whose notes the query reads. With a plain `${personId}` the open page would not count a note that is added.
+
+Both dates are included, and a window has at most 366 days. A longer one fails with `DayWindowLimit`. Where the code fixes the length, as here, that cannot happen, so end `clock.days(…)` with `.pipe(Effect.catchTag("DayWindowLimit", Effect.die))`. A day on which the clocks change is 23 or 25 hours long, and the rows still fall on the right one.

@@ -66,7 +66,27 @@ This rule lets a coach read an assigned client's data and change none of it. `ki
 
 Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page. Everything it reads and saves in these modules is then theirs.
 
-- **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
+A page on Effect UI binds each module of `api` with `forSubject`, once for its queries and once for each form:
+
+```ts
+import { forSubject } from "@shivaedev/contract/forSubject.ts";
+
+function addEntryFor(clientId: string) {
+	return form(forSubject(api.diary, clientId).add, (entry, { save }) => [entry.text("What did they eat?"), save("Add")]);
+}
+
+export const ClientDiaryPage = page("/clients/:clientId/diary", {
+	queries: ({ params }) => ({ entries: forSubject(api.diary, params.clientId).entries.query() }),
+	rejections: { NotYourClient: () => ({ message: "This diary is not shared with you." }) },
+	title: "Client's diary",
+	view: (h, { entries, params }) => h.main(entryList(h, entries), addEntryFor(params.clientId)(h, {})),
+	who: "signedIn",
+});
+```
+
+**A form without `forSubject` saves into the coach's own diary,** and nothing warns of it. Let a story look at the client's page after the coach has saved.
+
+- **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same. A page for one's own data still has to say what `NotYourClient` shows, because it asks the same operations.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.
 - **When the coach is no longer allowed,** the next request is refused. With the next change of the data, an open screen shows the refusal in its place, and the browser forgets its copy. For access that ends at a time, let `allows` ask [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer), and the screen closes at that moment.
 - **When access ends, so does every way back.** In the transaction that ends it, withdraw the open invitations between the two as well. Otherwise an older link lets the coach in again.
