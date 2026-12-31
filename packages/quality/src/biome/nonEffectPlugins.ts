@@ -6,7 +6,6 @@ const EFFECT_PLUGINS: ReadonlySet<string> = new Set([
 	"browser-io.grit",
 	"effect-fn-spans.grit",
 	"effect-fn-functions.grit",
-	"effect-test-bodies.grit",
 	"schema-names.grit",
 	"schema-struct-keys.grit",
 	"service-layers.grit",
