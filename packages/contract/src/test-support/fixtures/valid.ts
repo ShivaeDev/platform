@@ -1,48 +1,31 @@
 import { Context, Effect, type Layer, Option, Schema, Stream } from "effect";
-import type * as AsyncResult from "effect/reactivity/AsyncResult";
-import type * as Atom from "effect/reactivity/Atom";
-import type * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcMiddleware } from "effect/rpc";
-import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { SqlError } from "effect/sql/SqlError";
-import { type InternalServerError, NotFound, type ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { contract } from "#contract.ts";
 import { defineModule } from "#defineModule.ts";
-import { type ContractsClient, makeClient } from "#makeClient.ts";
+import { makeClient } from "#makeClient.ts";
 import type { moduleHandlers } from "#moduleHandlers.ts";
 import { command, query } from "#operation.ts";
-import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
-import { type Denied, InvalidDraft, type InvalidTitle, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
-import * as RunNotes from "#test/runNotes.ts";
-import { WireNotes, type WireNotesStore } from "#test/wireNotes.ts";
-import type { WebSocketRequired } from "#WebSocketRequired.ts";
+import { fieldRejection } from "#rejection.ts";
+import { InvalidDraft, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
 
-type Automatic = "InternalServerError" | "ServiceUnavailable";
-export const api = makeClient({ notes: Notes }, { url: "http://127.0.0.1/rpc" }).api.notes;
+type Same<TActual, TExpected> = [TActual, TExpected] extends [TExpected, TActual] ? true : false;
 
-export const noteQuery: Atom.Atom<
-	AsyncResult.AsyncResult<
-		Note,
-		NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired | InternalServerError | ServiceUnavailable
-	>
-> = api.get.query({
-	id: 1,
+export const { api } = makeClient({ notes: Notes }, { url: "http://127.0.0.1/rpc" });
+export const noteQuery = api.notes.get.query({ id: 1 });
+export const listQuery = api.notes.list.query();
+export const readOnce = api.notes.get.run({ id: 1 });
+export const rename = api.notes.rename.run({ id: 1, title: "t" });
+export const handlers = Notes.of({
+	"notes.$changes": () => Stream.never,
+	"notes.create": (draft) =>
+		draft.title === "" ? Effect.fail(new InvalidDraft({ field: "title", message: "" })) : Effect.succeed({ id: 1, ...draft }),
+	"notes.get": ({ id }) => (id > 0 ? Effect.succeed({ body: "", id, title: "" }) : Effect.fail(new NoteMissing({ id }))),
+	"notes.list": () => Effect.succeed([]),
+	"notes.rename": ({ id, title }) => Effect.succeed({ body: "", id, title }),
 });
-export const listQuery = api.list.query();
-export const readOnce: Effect.Effect<
-	Note,
-	NoteMissing | Denied | QueryReadDenied | RpcClientError | MissingReadPolicy | WebSocketRequired | InternalServerError | ServiceUnavailable,
-	ContractsClient
-> = api.get.run({ id: 1 });
 
-export const rename: Effect.Effect<
-	Note,
-	NoteMissing | InvalidTitle | Denied | RpcClientError | InternalServerError | ServiceUnavailable,
-	ContractsClient | Reactivity.Reactivity
-> = api.rename.run({
-	id: 1,
-	title: "t",
-});
 export const Inline = contract("inline", {
 	commands: [command("touch", { invalidates: () => [notes.list] })],
 	queries: [
@@ -56,82 +39,101 @@ export const Inline = contract("inline", {
 	],
 });
 const [Touch] = Inline.declaration.commands;
-export const touchSuccess: Schema.Void = Touch.success;
-export const touchPayload: Schema.Void = Touch.payload;
-export const touchError: Schema.Schema<InternalServerError | ServiceUnavailable> = Touch.error;
-export const touchRejects: [keyof typeof Touch.rejections] extends [Automatic] ? true : false = true;
+export const touchTakesAndReturnsNothing: Same<[typeof Touch.payload, typeof Touch.success], [Schema.Void, Schema.Void]> = true;
+export const touchRejects: Same<keyof typeof Touch.rejections, "InternalServerError" | "ServiceUnavailable"> = true;
 export const inlineHandlers = Inline.of({
 	"inline.$changes": () => Stream.never,
 	"inline.find": ({ id }) => Effect.succeed(new Note({ body: "", id, title: "" })),
 	"inline.touch": () => Effect.void,
 });
-export const handlers = Notes.of({
-	"notes.$changes": () => Stream.never,
-	"notes.create": (draft) =>
-		draft.title === "" ? Effect.fail(new InvalidDraft({ field: "title", message: "" })) : Effect.succeed({ id: 1, ...draft }),
-	"notes.get": ({ id }) => (id > 0 ? Effect.succeed({ body: "", id, title: "" }) : Effect.fail(new NoteMissing({ id }))),
-	"notes.list": () => Effect.succeed([]),
-	"notes.rename": ({ id, title }) => Effect.succeed({ body: "", id, title }),
-});
 
-export class FixtureAccount extends Context.Service<FixtureAccount, { readonly id: string }>()("@shivaedev/contract/FixtureAccount") {}
-
+export class SessionUser extends Context.Service<SessionUser, { readonly id: string }>()("@shivaedev/contract/test/SessionUser") {}
 export const SubjectNotes = contract("subjectNotes", {
 	commands: [command("touch", { invalidates: () => [] })],
 	subject: {
 		delegated: false,
 		error: Schema.Never,
-		middleware: Effect.succeed<RpcMiddleware.RpcMiddleware<FixtureAccount, never, never>>((effect) =>
-			Effect.provideService(effect, FixtureAccount, { id: "alice" }),
+		middleware: Effect.succeed<RpcMiddleware.RpcMiddleware<SessionUser, never, never>>((effect) =>
+			Effect.provideService(effect, SessionUser, { id: "alice" }),
 		),
 	},
 });
 
-type Services = RunNotes.NotesRepository | RunNotes.SessionUser;
-export const createRun: Effect.Effect<RunNotes.Note, RunNotes.TitleTaken | SqlError, Services> = RunNotes.Create.run({ title: "Groceries" });
-export const importRun: Effect.Effect<RunNotes.Note, RunNotes.TitleTaken | SqlError, Services | RunNotes.NoteSource> = RunNotes.Import.run({
-	id: 1,
-});
-export const getRun: Effect.Effect<RunNotes.Note, NotFound | SqlError, Services> = RunNotes.Get.run({ id: 1 });
-export const getPolicy: Effect.Effect<boolean, NotFound | SqlError, RunNotes.NotesRepository> = RunNotes.Get.readPolicy({ id: 1 }, Option.none());
-export const listRun: Effect.Effect<readonly RunNotes.Note[], SqlError, Services> = RunNotes.List.run();
-type CreateTags = keyof typeof RunNotes.Create.rejections;
-export const automaticTags: [CreateTags, Automatic] extends [Automatic, CreateTags] ? true : false = true;
-export const RunContract = contract("runNotes", { commands: [RunNotes.Create, RunNotes.Import], queries: [RunNotes.Get, RunNotes.List] });
-export const RunEveryNote = query("everyNote", {
-	readPolicy: (_payload, viewer) => Effect.succeed(Option.isSome(viewer)),
-	reads: () => [RunNotes.runNotes.list],
-	*run() {
-		const { id } = yield* RunNotes.SessionUser;
-		return id;
+const NoteId = Schema.Struct({ id: Schema.Number });
+const NoteFields = Schema.Struct({ title: Schema.String });
+export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", fieldRejection(NoteFields)) {}
+export class NoteSource extends Context.Service<NoteSource, { readonly title: (id: number) => Effect.Effect<string> }>()(
+	"@shivaedev/contract/test/NoteSource",
+) {}
+export class NotesRepository extends Context.Service<
+	NotesRepository,
+	{
+		readonly findOne: (id: number, userId: string) => Effect.Effect<Option.Option<{ readonly title: string }>, SqlError>;
+		readonly insert: (title: string, userId: string) => Effect.Effect<{ readonly id: number }, SqlError>;
+	}
+>()("@shivaedev/contract/test/NotesRepository") {}
+
+export const Create = command("create", {
+	invalidates: () => [notes.list],
+	payload: NoteFields,
+	*run({ title }) {
+		if (title === "reserved") {
+			return yield* new TitleTaken({ field: "title", message: "That title is reserved" });
+		}
+		return yield* (yield* NotesRepository).insert(title, (yield* SessionUser).id);
 	},
 });
-export class RevisionAuthor extends Schema.Class<RevisionAuthor>("RevisionAuthor")({ name: Schema.String }) {}
+export const Import = command("import", {
+	payload: NoteId,
+	*run({ id }) {
+		return yield* Create.run({ title: yield* (yield* NoteSource).title(id) });
+	},
+});
+export const Get = query("get", {
+	payload: NoteId,
+	readPolicy: ({ id }, viewer) =>
+		Effect.gen(function* () {
+			const { findOne } = yield* NotesRepository;
+			return Option.isSome(viewer) && Option.isSome(yield* findOne(id, viewer.value.id)) ? true : yield* new NotFound({ message: "Note not found" });
+		}),
+	reads: ({ id }) => [notes.item(id)],
+	*run({ id }) {
+		return `${(yield* SessionUser).id}: ${id}`;
+	},
+});
+export const createRun: Effect.Effect<{ readonly id: number }, SqlError | TitleTaken, NotesRepository | SessionUser> = Create.run({
+	title: "Groceries",
+});
+export const importRun: Effect.Effect<{ readonly id: number }, SqlError | TitleTaken, NoteSource | NotesRepository | SessionUser> = Import.run({
+	id: 1,
+});
+export const getRun: Effect.Effect<string, never, SessionUser> = Get.run({ id: 1 });
+export const getPolicy: Effect.Effect<boolean, NotFound | SqlError, NotesRepository> = Get.readPolicy({ id: 1 }, Option.none());
+export const automaticTags: Same<keyof typeof Create.rejections, "InternalServerError" | "ServiceUnavailable"> = true;
+export const RunContract = contract("runNotes", { commands: [Create, Import], queries: [Get] });
+
+export class Author extends Schema.Class<Author>("Author")({ name: Schema.String }) {}
 const Revision = Schema.Struct({ at: Schema.Number, label: Schema.optionalKey(Schema.String) });
 const Moved = Schema.Struct({ kind: Schema.Literal("moved"), note: Schema.optionalKey(Schema.String) });
 const Renamed = Schema.Struct({ kind: Schema.Literal("renamed"), note: Schema.optionalKey(Schema.String) });
-interface Revision {
-	readonly at: number;
-	readonly label?: string;
-}
-export const RunHistory = query("history", {
-	reads: () => [],
-	*run() {
-		const { id } = yield* RunNotes.SessionUser;
-		const revision: Revision = { at: 1, label: id };
-		const revisions: readonly Revision[] = [revision];
-		const change: { readonly kind: "moved" | "renamed"; readonly note?: string } = { kind: "renamed" };
-		return { author: new RevisionAuthor({ name: id }), change, latest: Option.some(revision), revisions };
-	},
-});
 export const HistoryNotes = defineModule({
 	name: "historyNotes",
-	operations: [RunHistory],
+	operations: [
+		query("history", {
+			reads: () => [],
+			*run() {
+				const revision: { readonly at: number; readonly label?: string } = { at: 1, label: (yield* SessionUser).id };
+				const revisions: readonly (typeof revision)[] = [revision];
+				const change: { readonly kind: "moved" | "renamed"; readonly note?: string } = { kind: "renamed" };
+				return { author: new Author({ name: "alice" }), change, latest: Option.some(revision), revisions };
+			},
+		}),
+	],
 	wire: {
 		history: {
 			rejections: {},
 			success: Schema.Struct({
-				author: RevisionAuthor,
+				author: Author,
 				change: Schema.Union([Moved, Renamed]),
 				latest: Schema.Option(Revision),
 				revisions: Schema.Array(Revision),
@@ -140,78 +142,28 @@ export const HistoryNotes = defineModule({
 	},
 });
 
-export class SessionGuard extends RpcMiddleware.Service<SessionGuard, { provides: RunNotes.SessionUser }>()(
-	"@shivaedev/contract/test/SessionGuard",
-) {}
-export const SessionNotes = defineModule({
-	middleware: SessionGuard,
-	name: "sessionNotes",
-	operations: [
-		command("rename", {
-			payload: { id: Schema.Number, title: Schema.String },
-			*run({ id, title }) {
-				const repository = yield* RunNotes.NotesRepository;
-				const { id: userId } = yield* RunNotes.SessionUser;
-				const note = yield* repository.findOne(id, userId);
-				return Option.isSome(note) ? title : yield* new NotFound({ message: "Note not found" });
-			},
-		}),
-	],
-	wire: { rename: { rejections: { NotFound }, success: Schema.String } },
-});
-export const ImportNotes = defineModule({
-	name: "importNotes",
-	operations: [
-		command("importTitle", {
-			payload: RunNotes.NoteId,
-			*run({ id }) {
-				return yield* (yield* RunNotes.NoteSource).title(id);
-			},
-		}),
-		query("owned", {
-			payload: RunNotes.NoteId,
-			readPolicy: ({ id }, viewer) =>
-				Effect.gen(function* () {
-					const repository = yield* RunNotes.NotesRepository;
-					return Option.isSome(viewer) && Option.isSome(yield* repository.findOne(id, viewer.value.id));
-				}),
-			reads: () => [],
-			*run({ id }) {
-				const { id: userId } = yield* RunNotes.SessionUser;
-				return `${userId}: ${id}`;
-			},
-		}),
-	],
-	wire: { importTitle: { rejections: {}, success: Schema.String }, owned: { rejections: {}, success: Schema.String } },
-});
+export class SessionGuard extends RpcMiddleware.Service<SessionGuard, { provides: SessionUser }>()("@shivaedev/contract/test/SessionGuard") {}
+const operations = [Create, Import, Get] as const;
+const written = { rejections: { TitleTaken }, success: NoteId } as const;
+const wire = { create: written, get: { rejections: { NotFound }, success: Schema.String }, import: written } as const;
+export const PlainNotes = defineModule({ name: "plainNotes", operations, wire });
+export const SessionNotes = defineModule({ middleware: SessionGuard, name: "sessionNotes", operations, wire });
 export const ClaimNotes = defineModule({
 	name: "claimNotes",
 	operations: [
 		command("claimTitle", {
-			payload: RunNotes.NoteId,
-			*run({ id }) {
-				const title = yield* (yield* RunNotes.NoteSource).title(id);
-				const taken = new RunNotes.TitleTaken({ field: "title", message: "You already have a note with that title" });
-				return yield* Effect.fail(Object.assign(taken, { cause: { title } }));
+			*run() {
+				const taken = new TitleTaken({ field: "title", message: "You already have a note with that title" });
+				return yield* Effect.fail(Object.assign(taken, { cause: { title: (yield* SessionUser).id } }));
 			},
 		}),
 	],
-	wire: { claimTitle: { rejections: { TitleTaken: RunNotes.TitleTaken }, success: Schema.Never } },
+	wire: { claimTitle: { rejections: { TitleTaken }, success: Schema.Never } },
 });
-type Requirements<TLayer> = TLayer extends Layer.Layer<infer _A, infer _E, infer R> ? R : never;
-type Exactly<TActual, TExpected> = [TActual, TExpected] extends [TExpected, TActual] ? true : false;
-// SessionGuard provides SessionUser per call, so the handlers leave it out of what they require.
-export const sessionNotesNeedRepository: Exactly<
-	Requirements<ReturnType<typeof moduleHandlers<typeof SessionNotes>>>,
-	RunNotes.NotesRepository
-> = true;
-export const moduleNotesNeedStore: Exactly<Requirements<ReturnType<typeof moduleHandlers<typeof WireNotes>>>, WireNotesStore> = true;
-// Without middleware the handlers require what each run yields and what the read policy yields.
-export const importNotesNeedRunAndPolicyServices: Exactly<
-	Requirements<ReturnType<typeof moduleHandlers<typeof ImportNotes>>>,
-	RunNotes.NoteSource | RunNotes.SessionUser | RunNotes.NotesRepository
-> = true;
-export const moduleApi = makeClient({ notes: WireNotes }, { url: "http://127.0.0.1/rpc" }).api.notes;
-export const moduleList: Atom.Atom<
-	AsyncResult.AsyncResult<readonly { readonly createdAt: Date; readonly id: number; readonly title: string }[], unknown>
-> = moduleApi.list.query();
+
+type Needs<TModule extends Parameters<typeof moduleHandlers>[0]> =
+	ReturnType<typeof moduleHandlers<TModule>> extends Layer.Layer<infer _A, infer _E, infer R> ? R : never;
+// SessionGuard provides SessionUser per call, so only a module without it requires what the runs and read policies yield in full.
+export const plainNotesNeed: Same<Needs<typeof PlainNotes>, NoteSource | NotesRepository | SessionUser> = true;
+export const sessionNotesNeed: Same<Needs<typeof SessionNotes>, NoteSource | NotesRepository> = true;
+export const moduleApi = makeClient({ notes: SessionNotes }, { url: "http://127.0.0.1/rpc" }).api.notes;

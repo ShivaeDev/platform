@@ -10,7 +10,7 @@ notesApp.it(
 	"while alice's lists are out of reach her page says so, asks again after one, two and four seconds, and shows them by itself once they are back",
 	[tripIsOpen],
 	function* ({ alice, theServer }) {
-		yield* theServer.listsFail("cannot be reached");
+		yield* theServer.fails({ lists: "cannot be reached" });
 		yield* alice.opens("my lists");
 		yield* alice.waitsOut("1 second", "2 seconds");
 		yield* alice.settles();
@@ -20,7 +20,7 @@ notesApp.it(
 			["asked", () => theServer.wasRead(), ["alice's lists in vain", "alice's lists in vain", "alice's lists in vain"]],
 		]);
 
-		yield* theServer.readsListsAgain();
+		yield* theServer.recovers();
 		yield* alice.waitsOut("4 seconds");
 		yield* alice.untilShows("my lists", "Tickets");
 		expect(yield* alice.liveUpdates()).toBe("live");
@@ -31,7 +31,7 @@ notesApp.it(
 	"while alice's lists are out of reach her other notes save as usual, and no save waits for the lists or asks for them again",
 	[tripIsOpen],
 	function* ({ alice, theServer }) {
-		yield* theServer.listsFail("cannot be reached");
+		yield* theServer.fails({ lists: "cannot be reached" });
 		yield* alice.opens("my notes", "my lists");
 		yield* outcomes([
 			["her first note", () => alice.writes("Buy milk"), "done"],
@@ -56,13 +56,13 @@ for (const [impatience, asks] of [
 		`when alice ${impatience} during an outage her page asks at once, and says that it is out of reach until it has an answer`,
 		[tripIsOpen],
 		function* ({ alice, theServer }) {
-			yield* theServer.listsFail("cannot be reached");
+			yield* theServer.fails({ lists: "cannot be reached" });
 			yield* alice.opens("my lists");
 			yield* asks === "comesBack" ? alice.comesBack("online") : alice.refreshes("my lists");
 			yield* alice.settles();
 			expect(yield* alice.shown("my lists")).toStrictEqual([OUTAGE]);
 
-			yield* theServer.readsListsAgain();
+			yield* theServer.recovers();
 			yield* asks === "comesBack" ? alice.comesBack("online") : alice.refreshes("my lists");
 			yield* alice.untilShows("my lists", "Tickets");
 		},
@@ -77,7 +77,7 @@ for (const [fault, says] of [
 		`when alice's lists ${fault} her page says so in the app's words and does not ask again by time or when she comes back, but with her next command`,
 		[tripIsOpen],
 		function* ({ alice, theServer }) {
-			yield* theServer.listsFail(fault);
+			yield* theServer.fails({ lists: fault });
 			yield* alice.opens("my lists");
 			yield* alice.waits("1 minute");
 			yield* alice.comesBack("online");
@@ -87,7 +87,7 @@ for (const [fault, says] of [
 				["asked", () => Effect.map(theServer.wasRead(), (read) => read.length), 1],
 			]);
 
-			yield* theServer.readsListsAgain();
+			yield* theServer.recovers();
 			yield* alice.tidies();
 			yield* alice.untilShows("my lists", "Tickets");
 		},

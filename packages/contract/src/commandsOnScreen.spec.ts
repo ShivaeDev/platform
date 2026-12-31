@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { isAdmin, joined, mayRead, notesApp, wrote } from "#test/notes/story.ts";
@@ -9,20 +9,20 @@ notesApp.it(
 	function* ({ alice, bob, theServer }) {
 		yield* alice.opens("alice's notes");
 		yield* bob.opens("alice's notes");
-		yield* theServer.holdsAnswers();
-		yield* alice.startsWriting("Order the cake");
+		yield* theServer.holds("answers");
+		const writing = yield* Effect.forkScoped(alice.writes("Order the cake"));
 		yield* alice.untilSaved();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 
 		yield* outcomes([
 			["her command", () => alice.commandStates(), ["sent", "accepted"]],
 			["her page waits for", () => alice.waitingFor(), "1 not yet on the screen"],
 			["her screen", () => alice.sees("alice's notes"), "Buy milk"],
 		]);
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(writing), "done"],
 			["her command", () => alice.commandStates(), ["sent", "accepted", "reflected"]],
 			["her screen", () => alice.sees("alice's notes"), "Buy milk, Order the cake"],
 			["her page waits for", () => alice.waitingFor(), "nothing"],
@@ -38,35 +38,35 @@ notesApp.it(
 	function* ({ alice, bob, theServer }) {
 		yield* alice.opens("the wall");
 		yield* theServer.holds("catchUps");
-		yield* alice.startsWriting("Order the cake");
-		yield* theServer.untilAnswerWaits();
-		yield* bob.startsWriting("Buy milk");
+		const writing = yield* Effect.forkScoped(alice.writes("Order the cake"));
+		yield* theServer.untilHeld();
+		yield* Effect.forkScoped(bob.writes("Buy milk"));
 		yield* alice.untilShows("the wall", "Order the cake, Buy milk");
 		expect(yield* alice.commandStates()).toStrictEqual(["sent"]);
 		yield* theServer.letsGo("catchUps");
 
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(writing), "done"],
 			["catch-ups her page asked for", () => theServer.catchUpsAsked(), 0],
 		]);
 	},
 );
 
 notesApp.it("a view alice opens while her note is still being saved shows it before her command is done", [], function* ({ alice, theServer }) {
-	yield* theServer.holdsSaves();
-	yield* alice.startsWriting("Order the cake");
-	yield* theServer.untilAnswerWaits();
-	yield* theServer.holdsAnswers();
+	yield* theServer.holds("saves");
+	const writing = yield* Effect.forkScoped(alice.writes("Order the cake"));
+	yield* theServer.untilHeld();
+	yield* theServer.holds("answers");
 	yield* alice.startsOpening("my notes");
-	yield* theServer.untilAnswerWaits();
-	yield* theServer.letsSavesGo();
+	yield* theServer.untilHeld();
+	yield* theServer.letsGo("saves");
 	yield* alice.untilSaved();
 	const whileReading = yield* alice.commandStates();
-	yield* theServer.letsAnswersGo();
+	yield* theServer.letsGo("answers");
 
 	yield* outcomes([
 		["her command while the view is read", whileReading, ["sent", "accepted"]],
-		["her command ends", () => alice.commandFinishes(), "done"],
+		["her command ends", () => Fiber.join(writing), "done"],
 		["her screen", () => alice.sees("my notes"), "Order the cake"],
 	]);
 });
@@ -94,30 +94,30 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
 		yield* outcomes([
-			["alice writes three notes, each saved on its own", () => alice.writesSeveral("One", "Two", "Three"), "done"],
+			["alice writes three notes, each saved on its own", () => alice.writes(["One", "Two", "Three"]), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two, Three"],
 		]);
-		yield* theServer.holdsAnswers();
-		yield* alice.startsWriting("Four");
+		yield* theServer.holds("answers");
+		const writingFour = yield* Effect.forkScoped(alice.writes("Four"));
 		yield* alice.untilSaved();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* alice.losesConnection();
 		const offline = yield* alice.waitingFor();
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.reconnects();
 		yield* outcomes([
 			["her page while she is offline waits for", offline, "1 not yet on the screen"],
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(writingFour), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two, Three, Four"],
 		]);
 
 		yield* theServer.losesDatabaseNews();
-		yield* alice.startsWriting("Five");
+		const writingFive = yield* Effect.forkScoped(alice.writes("Five"));
 		yield* alice.untilSaved();
 		const uninformed = yield* alice.sees("my notes");
 		yield* outcomes([
 			["her screen while the server hears nothing", uninformed, "One, Two, Three, Four"],
-			["her command ends once it hears again", () => theServer.hearsDatabaseNewsAgain(alice.commandFinishes()), "done"],
+			["her command ends once it hears again", () => theServer.hearsDatabaseNewsAgain(Fiber.join(writingFive)), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two, Three, Four, Five"],
 		]);
 	},
@@ -132,12 +132,12 @@ notesApp.it(
 		yield* alice.sendsNumbered("One", 7);
 		const first = yield* alice.heard(3);
 		yield* bob.heard(2);
-		yield* theServer.holdsAnswers();
+		yield* theServer.holds("answers");
 		yield* alice.sendsNumbered("Two", 8);
-		yield* theServer.untilAnswerWaits();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
+		yield* theServer.untilHeld();
 		yield* alice.sendsNumbered("Three", 9);
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 
 		yield* outcomes([
 			["alice hears", first, ["", "One", "confirmed 7"]],

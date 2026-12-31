@@ -2,9 +2,8 @@ import { Effect, Option, Schema } from "effect";
 import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
+import { isAdmin, listsReachable, mayRead, reading } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
-import { listsReachable, reading } from "#test/notes/Readings.ts";
-import { Roster } from "#test/notes/Roster.ts";
 import { membershipRepository, memberships, noteRepository, notes } from "#test/notes/tables.ts";
 
 const byId = { orderBy: { direction: "asc", field: "id" } } as const;
@@ -24,7 +23,7 @@ export const everyNote = reading(
 
 const Of = query("of", {
 	payload: { owner: Schema.String },
-	readPolicy: ({ owner }, viewer) => Roster.use((roster) => roster.mayRead(owner, viewer)),
+	readPolicy: ({ owner }, viewer) => mayRead(owner, viewer),
 	*run({ owner }) {
 		const { findMany } = yield* noteRepository;
 		return yield* reading(`${owner}'s notes`, Effect.map(findMany({ ...byId, where: { owner } }), texts));
@@ -32,7 +31,7 @@ const Of = query("of", {
 });
 
 const All = query("all", {
-	readPolicy: (_payload, viewer) => Roster.use((roster) => roster.isAdmin(viewer)),
+	readPolicy: (_payload, viewer) => isAdmin(viewer),
 	reads: () => [notes.list],
 	*run() {
 		return yield* everyNote;

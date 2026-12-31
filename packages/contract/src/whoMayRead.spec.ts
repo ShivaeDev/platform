@@ -12,7 +12,7 @@ notesApp.it(
 			["erin asks for alice's notes", () => erin.asks("alice's notes"), `${DENIED} of`],
 			["erin watches them", () => erin.listens("alice's notes"), `${DENIED} of`],
 			["a visitor asks for them", () => theVisitor.asks("alice's notes"), `${DENIED} of`],
-			["a visitor asks for the notice board, a contract written by hand", () => theVisitor.asksForBoard(), `${DENIED} read`],
+			["a visitor asks for the notice board, a contract written by hand", () => theVisitor.asks("the notice board"), `${DENIED} read`],
 			["a visitor watches them", () => theVisitor.listens("alice's notes"), `${DENIED} of`],
 			["alice asks for every note", () => alice.asks("every note"), `${DENIED} all`],
 			["alice watches every note", () => alice.listens("every note"), `${DENIED} all`],
@@ -21,7 +21,7 @@ notesApp.it(
 			["read so far", () => theServer.wasRead(), []],
 			["alice asks for her notes", () => alice.asks("alice's notes"), "Buy milk"],
 			["bob asks for them", () => bob.asks("alice's notes"), "Buy milk"],
-			["bob asks for the notice board", () => bob.asksForBoard(), "alice: Buy milk, bob: Call mum"],
+			["bob asks for the notice board", () => bob.asks("the notice board"), "alice: Buy milk, bob: Call mum"],
 			["bob watches them", () => bob.listens("alice's notes"), "listening"],
 			["bob hears", () => bob.heard(1), ["Buy milk"]],
 			["olivia asks for every note", () => olivia.asks("every note"), "alice: Buy milk, bob: Call mum"],
@@ -39,7 +39,7 @@ notesApp.it(
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ alice, bob, theServer }) {
 		yield* bob.opens("alice's notes");
-		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* theServer.forbids("bob", "alice");
 
 		yield* alice.writes("Plan bob's surprise");
 		yield* outcomes([
@@ -63,7 +63,7 @@ notesApp.it(
 		yield* bob.heard(1);
 		yield* erin.listens("my notes");
 		yield* erin.heard(1);
-		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* theServer.forbids("bob", "alice");
 
 		yield* alice.writes("Plan bob's surprise");
 		const afterAlice = yield* bob.heard(2);
@@ -90,7 +90,7 @@ notesApp.it(
 		yield* bob.waits("1 second");
 		const allowed = yield* bob.glimpses("alice's notes");
 
-		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* theServer.forbids("bob", "alice");
 		yield* alice.writes("Order the cake");
 		yield* bob.untilShows("alice's notes", ended);
 		yield* bob.closesView("alice's notes");
@@ -108,11 +108,11 @@ notesApp.it(
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ alice, bob, theServer }) {
 		yield* bob.opens("alice's notes");
-		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* theServer.forbids("bob", "alice");
 		yield* alice.writes("Order the cake");
 		yield* bob.untilShows("alice's notes", ended);
 
-		yield* theServer.letsRead("bob", "alice");
+		yield* theServer.allows("bob", "alice");
 		yield* alice.writes("Clean up");
 
 		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), ["Buy milk", ended, "Buy milk, Order the cake, Clean up"]]]);
@@ -125,7 +125,7 @@ notesApp.it(
 	function* ({ bob, theServer }) {
 		yield* bob.opens("alice's notes");
 		yield* bob.refreshes("alice's notes");
-		yield* theServer.letsRead("bob", "alice");
+		yield* theServer.allows("bob", "alice");
 
 		yield* bob.writes("Ask alice");
 		yield* bob.waits("1 minute");
@@ -163,7 +163,7 @@ notesApp.it(
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ alice, bob, erin, theServer }) {
 		yield* bob.listens("alice's notes");
-		yield* theServer.rosterGoesDown();
+		yield* theServer.fails({ roster: "is down" });
 		yield* alice.writes("Order the cake");
 
 		yield* outcomes([
@@ -180,12 +180,12 @@ notesApp.it(
 	"a page opened while the roster is down says the app is unavailable, also after a refresh, and shows the notes by itself once the roster is back",
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ bob, theServer }) {
-		yield* theServer.rosterGoesDown();
+		yield* theServer.fails({ roster: "is down" });
 		yield* bob.opens("alice's notes");
 		yield* bob.refreshes("alice's notes");
 		yield* bob.untilShows("alice's notes", RESTING);
 
-		yield* theServer.rosterIsBack();
+		yield* theServer.recovers();
 		yield* bob.waits("1 minute");
 		yield* bob.untilShows("alice's notes", "Buy milk");
 
@@ -208,7 +208,7 @@ notesApp.it(
 		yield* outcomes([
 			[
 				"alice asks for it",
-				() => alice.asksForBoard(),
+				() => alice.asks("the notice board"),
 				"failed with missing read policy: Declare a readPolicy on query read before reading it or subscribing",
 			],
 			["read so far", () => theServer.wasRead(), []],
@@ -216,17 +216,17 @@ notesApp.it(
 	},
 );
 
-notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote("alice", "Buy milk")], function* ({ alice }) {
-	expect(yield* alice.listens("alice's notes", "post")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
+notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote("alice", "Buy milk")], function* ({ aliceOverHttp }) {
+	expect(yield* aliceOverHttp.listens("alice's notes")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
 });
 
 notesApp.it(
 	"bob signs in in alice's browser: he reads and writes as himself while her page is still open, and neither sees the other's notes",
 	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), isAdmin("olivia")],
-	function* ({ alice, bob, olivia }) {
+	function* ({ alice, bobSignsInAtAlicesComputer, olivia }) {
 		yield* alice.signsIn();
 		yield* alice.opens("my notes");
-		yield* bob.takesOverTheBrowserOf("alice");
+		const bob = yield* bobSignsInAtAlicesComputer();
 		yield* bob.opens("my notes");
 
 		yield* outcomes([

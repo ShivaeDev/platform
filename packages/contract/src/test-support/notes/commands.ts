@@ -3,8 +3,8 @@ import { SqlClient } from "effect/sql";
 import { Conflict, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { command } from "#operation.ts";
+import { held } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
-import { replying, saving } from "#test/notes/Readings.ts";
 import { membershipRepository, noteRepository, notes } from "#test/notes/tables.ts";
 
 const Write = command("write", {
@@ -12,9 +12,9 @@ const Write = command("write", {
 	*run({ day = 1, list = "home", texts }) {
 		const owner = yield* caller;
 		const { insertVoid } = yield* noteRepository;
-		yield* saving;
+		yield* held("saves", "a change to save");
 		yield* Effect.forEach(texts, (text) => insertVoid({ day, list, owner, text }));
-		yield* replying;
+		yield* held("replies", "the answer to a saved change");
 	},
 });
 
@@ -30,7 +30,7 @@ const Move = command("move", {
 	payload: { id: Schema.Number, list: Schema.String },
 	*run({ id, list }) {
 		const sql = yield* SqlClient.SqlClient;
-		yield* saving;
+		yield* held("saves", "a change to save");
 		return yield* Effect.gen(function* () {
 			const { list: left } = yield* Effect.orDie((yield* noteRepository).findById(id));
 			yield* sql`update notes set list = ${list} where id = ${id}`;
