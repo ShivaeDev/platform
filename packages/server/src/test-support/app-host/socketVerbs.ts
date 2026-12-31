@@ -1,6 +1,7 @@
 import * as NodeWs from "@effect/platform-node/NodeWS";
 import { Effect, Queue } from "effect";
 import { TestClock } from "effect/testing";
+import { openCompressors } from "#test/app-host/openCompressors.ts";
 import type { HostState } from "#test/app-host/state.ts";
 
 const PARTS = 3;
@@ -10,7 +11,7 @@ function echoOf(text: string) {
 }
 
 export function socketVerbs(host: HostState, tell: (line: string) => void) {
-	let opened: { readonly heard: Queue.Queue<string>; readonly socket: NodeWs.WebSocket } | undefined;
+	let opened: { readonly compressors: () => number; readonly heard: Queue.Queue<string>; readonly socket: NodeWs.WebSocket } | undefined;
 	function connected() {
 		return opened ?? Effect.runSync(Effect.die(new Error("Open the socket first")));
 	}
@@ -21,9 +22,11 @@ export function socketVerbs(host: HostState, tell: (line: string) => void) {
 		socket.ping();
 	});
 	return {
+		compressorsBesideTheClients: () => Effect.map(hostHasRead, () => connected().compressors() - 1),
 		opensSocket: () =>
 			Effect.gen(function* () {
 				tell("a client opens a WebSocket");
+				const compressors = yield* openCompressors;
 				const heard = yield* Queue.unbounded<string>();
 				const socket = yield* Effect.acquireRelease(
 					Effect.sync(() => new NodeWs.WebSocket(`${host.url.replace(/^http/u, "ws")}/rpc`)),
@@ -32,7 +35,7 @@ export function socketVerbs(host: HostState, tell: (line: string) => void) {
 				socket.on("message", (data) => Queue.offerUnsafe(heard, String(data).includes("Pong") ? "still here" : String(data)));
 				socket.on("close", (code) => Queue.offerUnsafe(heard, `closed with ${code}`));
 				yield* Effect.callback<void>((resume) => void socket.once("open", () => resume(Effect.void)));
-				opened = { heard, socket };
+				opened = { compressors, heard, socket };
 				return socket.extensions;
 			}),
 		quietSecondsPass: (seconds: number) => {
