@@ -4,7 +4,7 @@ import { marketingPages, project } from "#test/project.ts";
 
 project.it(
 	"while its author develops an app that is also a phone app, the page has the space of a phone's bars, and the page that visitors get has not",
-	[marketingPages()],
+	[marketingPages],
 	function* ({ browserOpensThePage, builds, generatedFile, startsTheDevServer, writes }) {
 		yield* writes({ "src/nativeApp.ts": "export const nativeApp = {};\n" });
 		yield* outcomes([

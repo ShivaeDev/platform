@@ -9,7 +9,7 @@ const SERVER = "src/generated/server/modules.ts";
 
 project.it(
 	"the server serves and the browser loads each new module and admin screen once its folder holds its registration, its client module and its screen, in path order, and never one that a test kit made",
-	[newApplication()],
+	[newApplication],
 	function* ({ edits, generates, generatesAndCountsCompilers, generatesWithCheck, listed, writes }) {
 		yield* outcomes([
 			[

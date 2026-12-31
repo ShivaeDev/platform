@@ -7,7 +7,7 @@ const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
 
 project.it(
 	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
-	[marketingPages()],
+	[marketingPages],
 	function* ({ builds, generatedFile, pageKinds, pagesForSearchEngines, pictureSize, prerendered, prerenderedPage, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
 
@@ -73,7 +73,7 @@ project.it(
 
 project.it(
 	"an application that designs no picture still gets one, and a picture that cannot be drawn stops the build with the page's address",
-	[marketingPages()],
+	[marketingPages],
 	function* ({ builds, edits, pictureSize, prerendered }) {
 		yield* edits("src/client/prerender.ts", "picture: SharePicture, ", "");
 		expect(yield* builds()).toBe("built");
@@ -85,7 +85,7 @@ project.it(
 	},
 );
 
-project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader()], function* ({ builds }) {
+project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader], function* ({ builds }) {
 	expect(yield* builds()).toStrictEqual({
 		failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),
 	});
@@ -93,7 +93,7 @@ project.it("vite build fails with the route and the rule when a marketing page h
 
 project.it(
 	"vite build prerenders nothing for an installed app, whose phone opens index.html, and only the preview and the icons for an application without src/client/prerender.ts",
-	[marketingPages()],
+	[marketingPages],
 	function* ({ builds, prerendered, prerenderedPaths, removes }) {
 		yield* outcomes([
 			["the installed app's build", () => builds("native"), "built"],

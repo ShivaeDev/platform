@@ -56,7 +56,7 @@ const READING = { day: "today", pulse: 61 };
 
 project.it(
 	"every value an operation returns arrives in the browser equal and of its own class, a value outside its type is not sent, and the application type-checks with its generated files",
-	[everyWireShape(), generatedOnce()],
+	[everyWireShape, generatedOnce],
 	function* ({ compiles, instanceOf, receives }) {
 		const card = yield* instanceOf("src/modules/notes/model.ts", "NoteCard", { id: 1, title: "Plan" });
 		const reading = yield* instanceOf("src/modules/readings/reading.ts", "Reading", READING);
@@ -129,7 +129,7 @@ project.it(
 
 project.it(
 	"the generated client tells the browser what it may call, what each call can be refused with and what is sensitive, and nothing of the server's keys, stored digests or infrastructure",
-	[everyWireShape(), generatedOnce()],
+	[everyWireShape, generatedOnce],
 	function* ({ generatedFile, marksOf }) {
 		const notes = yield* generatedFile(NOTES_CLIENT);
 		const credentials = yield* generatedFile("src/generated/modules/credentials/credentials.ts");

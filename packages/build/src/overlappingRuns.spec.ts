@@ -7,7 +7,7 @@ const GONE_SOURCE = "src/modules/gone/gone.ts";
 
 project.it(
 	"two generate runs that overlap, as an install and a dev server start them, both succeed wherever they meet, and leave what one run leaves",
-	[notesApplication(), generatedOnce()],
+	[notesApplication, generatedOnce],
 	function* ({ anEarlierRunLeft, everythingUnder, generates, heldGenerateContinues, removes, startsGeneratingHeld, upToDate }) {
 		yield* removes(NOTES_CLIENT);
 		yield* startsGeneratingHeld("one that writes", { before: "renaming its draft over", file: NOTES_CLIENT });

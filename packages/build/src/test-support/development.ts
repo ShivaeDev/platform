@@ -94,13 +94,9 @@ export const development = storyKit({
 	layer: NodeServices.layer,
 	name: "Vite development proxy",
 	stages: ["configured"],
-	verbs: (engine, story) => ({
-		answers: (path: string) => {
-			story.tell(`the browser requests ${path} from Vite`);
-			return requested(engine.origin, path);
-		},
+	verbs: (engine) => ({
+		answers: (path: string) => requested(engine.origin, path),
 		hostReceives: Effect.fn("DevelopmentStory.hostReceives")(function* (path: string, headers?: Record<string, string>) {
-			story.tell(`the browser requests ${path} from Vite${headers === undefined ? "" : ` with ${JSON.stringify(headers)}`}`);
 			const { body, status } = yield* requested(engine.origin, path, headers);
 			return status === 200 ? yield* Schema.decodeEffect(HostRecord)(body) : `not forwarded: Vite answered HTTP ${status}`;
 		}),
