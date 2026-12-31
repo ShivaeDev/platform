@@ -4,6 +4,7 @@ import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
+import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
 import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
@@ -83,7 +84,10 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	const deletions = generated ? yield* mergeStarter(target, repository, current, version) : [];
 	if (!generated) {
 		yield* updatePins(target, current);
-		yield* Console.log(`This app has no ${GENERATION_FILE}, so only its packages are raised and nothing of the starter is merged.`);
+		yield* raiseSharedWorkflow(target, current);
+		yield* Console.log(
+			`This app has no ${GENERATION_FILE}, so only its packages and Platform's CI workflow are raised and nothing of the starter is merged.`,
+		);
 	}
 	if (!RELEASE_AGE.test(workspace) && RELEASE_AGE.test(yield* appWorkspace(target))) {
 		yield* Console.log("pnpm now takes no version of a package before it is 7 days old: minimumReleaseAge in pnpm-workspace.yaml.");

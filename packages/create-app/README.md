@@ -68,6 +68,6 @@ It raises the packages and merges what changed in the starter since your version
 
 The starter sets `minimumReleaseAge` in `pnpm-workspace.yaml`, so pnpm takes no version of a package before it is 7 days old: a hacked release is usually found within days. An app without that setting gets it with the update. Younger versions in its lockfile are replaced by older ones, and the update names them. If you pinned one of them yourself, pin an older version first.
 
-An app that create-app did not make has no `.create-app.json`. The same command then raises its packages, runs the same checks and lists the same breaking changes, and leaves out what changed in the starter.
+An app that create-app did not make has no `.create-app.json`. The same command then raises its packages and the commit of `app-ci.yml` in its `ci.yml`, runs the same checks and lists the same breaking changes, and leaves out what changed in the starter.
 
 In a repository with several apps, only the folder of this app must be clean, and only it changes.

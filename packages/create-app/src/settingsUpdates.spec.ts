@@ -57,6 +57,8 @@ updates.it(
 	},
 );
 
+const SHARED_WORKFLOW = "ShivaeDev/platform/.github/workflows/app-ci.yml";
+
 const CHANGELOG = `# Changelog
 
 ## 1.9.0 - 2026-12-25
@@ -119,25 +121,31 @@ import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
 );
 
 updates.it(
-	"an app that create-app did not make gets the release's packages and the breaking changes, and nothing of the starter",
+	"an app that create-app did not make gets the release's packages, its CI workflow and the breaking changes, and nothing of the starter",
 	[
 		starterPins("previous", "1.0.0"),
 		createdWith010("--minimal"),
-		appCommits("has no record of create-app and calls an outside API", {
+		appCommits("has no record of create-app, its own runner for an older CI workflow and calls an outside API", {
 			".create-app.json": null,
+			".github/workflows/ci.yml": `jobs:\n  check:\n    uses: ${SHARED_WORKFLOW}@8981a3c\n    with:\n      runner: my-runner\n`,
 			"src/server/weather.ts": 'import { makeApiClient } from "@shivaedev/http/apiClient.ts";\n',
 		}),
 		starterPins("current", "1.9.0"),
 		starterAt020("brings a new file", { "added.txt": "starter file\n" }),
 		installedChangelog("@shivaedev/platform", CHANGELOG),
 	],
-	function* ({ answer, exists, frameworkPins, update }) {
+	function* ({ answer, exists, file, frameworkPins, update }) {
 		yield* update();
 
 		yield* outcomes([
 			["platform's pin", () => Effect.map(frameworkPins(), (pinned) => pinned["@shivaedev/platform"]), "1.9.0"],
 			["breaking changes", () => answer(), expect.stringContaining("1 of 3 breaking changes name something this app imports.")],
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
+			[
+				"CI",
+				() => file(".github/workflows/ci.yml"),
+				expect.stringMatching(/^jobs:\n {2}check:\n {4}uses: \S+app-ci\.yml@[\da-f]{40}\n {4}with:\n {6}runner: my-runner\n$/u),
+			],
 			["the starter's new file", () => exists("added.txt"), false],
 			["the record", () => exists(".create-app.json"), false],
 		]);
