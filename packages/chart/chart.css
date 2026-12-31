@@ -3,37 +3,88 @@
 
 @layer components {
 	.chart {
-		--series-1: var(--chart-1, light-dark(#257de0, #338ced));
-		--series-2: var(--chart-2, light-dark(#f47230, #e76624));
-		--series-3: var(--chart-3, light-dark(#00b894, #00a888));
-		--series-4: var(--chart-4, light-dark(#f2a600, #d28e05));
-		--series-5: var(--chart-5, light-dark(#ee7fac, #e24d8b));
-		--series-6: light-dark(#008a17, #0aac23);
-		--series-7: light-dark(#6a4ce2, #9887ef);
-		--series-8: light-dark(#ec4647, #eb6263);
+		/* Each stands out from the card, and from the others for every kind of color blindness. */
+		--series-1: var(--chart-1, light-dark(#3d7dc8, #528fd6));
+		--series-2: var(--chart-2, light-dark(#e47437, #ee5d04));
+		--series-3: var(--chart-3, light-dark(#00a784, #4dbd9a));
+		--series-4: var(--chart-4, light-dark(#946406, #eaa21e));
+		--series-5: var(--chart-5, light-dark(#b03b75, #ce467f));
+		--series-6: light-dark(#0c5c00, #219b1e);
+		--series-7: light-dark(#6d46ea, #8872ff);
+		--series-8: light-dark(#da4f53, #ce746f);
 		--quiet: color-mix(in oklab, var(--foreground, currentcolor) 12%, transparent);
 		inline-size: 100%;
 		block-size: 16rem;
+		/* Many names in the legend make the chart higher and never the plot flat. */
+		min-block-size: min-content;
 		container-type: inline-size;
 		font-size: 0.75rem;
 		font-variant-numeric: tabular-nums;
 		line-height: 1rem;
 		color: var(--muted-foreground, inherit);
+		/* Bars are backgrounds, which paper leaves out. */
+		print-color-adjust: exact;
 	}
 	.chart-sideways {
 		block-size: auto;
 	}
+	.chart [data-series="1"] {
+		color: var(--series-1);
+	}
+	.chart [data-series="2"] {
+		color: var(--series-2);
+	}
+	.chart [data-series="3"] {
+		color: var(--series-3);
+	}
+	.chart [data-series="4"] {
+		color: var(--series-4);
+	}
+	.chart [data-series="5"] {
+		color: var(--series-5);
+	}
+	.chart [data-series="6"] {
+		color: var(--series-6);
+	}
+	.chart [data-series="7"] {
+		color: var(--series-7);
+	}
+	.chart [data-series="8"] {
+		color: var(--series-8);
+	}
 
+	/* Time runs from left to right on a page of any direction, so that each bar stands above its own name. */
 	.chart-frame {
 		box-sizing: border-box;
 		display: grid;
-		grid-template-rows: minmax(0, 1fr) auto auto;
+		grid-template-rows: minmax(5rem, 1fr) auto auto;
 		grid-template-columns: auto minmax(0, 1fr);
 		column-gap: 0.625rem;
-		block-size: 100%;
+		min-block-size: 100%;
 		padding-block-start: 0.5rem;
+		direction: ltr;
+
+		&:has(> .chart-ends) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+		.chart-sideways > & {
+			grid-template-rows: auto auto auto;
+		}
 	}
 
+	.chart-ends {
+		display: flex;
+		flex-direction: column;
+		color: var(--foreground, inherit);
+		text-align: end;
+
+		& > span {
+			display: flex;
+			flex: 1;
+			align-items: center;
+			justify-content: flex-end;
+		}
+	}
 	/* Each number stands level with its line, whatever the size of the text. */
 	.chart-side {
 		display: flex;
@@ -49,10 +100,13 @@
 			block-size: 0;
 		}
 		.chart-sideways & > span {
+			display: block;
 			flex: 1;
+			align-content: center;
 			max-inline-size: 40cqi;
 			block-size: auto;
 			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 	}
 	.chart-foot {
@@ -64,7 +118,7 @@
 
 		& > * {
 			position: absolute;
-			max-inline-size: 16cqi;
+			max-inline-size: 30cqi;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			translate: -50% 0;
@@ -76,28 +130,24 @@
 				translate: -100% 0;
 			}
 		}
-		.chart-sideways & {
-			display: flex;
-			justify-content: space-between;
-
-			& > * {
-				position: static;
-				display: flex;
-				justify-content: center;
-				inline-size: 0;
-				overflow: visible;
-				translate: none;
+		@container (width < 24rem) {
+			& > :not([data-room~="narrow"]) {
+				display: none;
 			}
 		}
-		/* A narrow chart names every other row. */
-		@container (width < 30rem) {
-			.chart:not(.chart-sideways) &:has(> :nth-child(5)) > * {
-				max-inline-size: 30cqi;
-
-				&:nth-last-child(2),
-				&:nth-child(even):not(:last-child) {
-					display: none;
-				}
+		@container (24rem <= width < 30rem) {
+			& > :not([data-room~="small"]) {
+				display: none;
+			}
+		}
+		@container (30rem <= width < 48rem) {
+			& > :not([data-room~="medium"]) {
+				display: none;
+			}
+		}
+		@container (width >= 48rem) {
+			& > :not([data-room~="wide"]) {
+				display: none;
 			}
 		}
 	}
@@ -111,6 +161,13 @@
 			block-size: calc(var(--rows) * 1.75rem);
 		}
 	}
+	.chart-none {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		margin: 0;
+	}
 	.chart-plot {
 		position: absolute;
 		inset: 0;
@@ -121,6 +178,10 @@
 			outline-offset: 4px;
 			border-radius: 2px;
 		}
+	}
+	.chart-plot > * {
+		position: absolute;
+		inset: 0;
 	}
 	.chart-grid {
 		position: absolute;
@@ -133,6 +194,10 @@
 			block-size: 1px;
 			margin-block: -0.5px;
 			background: var(--quiet);
+
+			&:only-child {
+				margin-block-start: auto;
+			}
 		}
 		.chart-sideways & {
 			flex-direction: row;
@@ -165,6 +230,11 @@
 	.chart-dashed {
 		stroke-dasharray: 6 5;
 	}
+	/* Leads the eye over what nobody measured. */
+	.chart-missing {
+		stroke-width: 2px;
+		stroke-dasharray: 0.1 5;
+	}
 	.chart-drawing .chart-fill {
 		fill: currentcolor;
 		fill-opacity: 0.15;
@@ -177,9 +247,30 @@
 	.chart-dot {
 		stroke-width: 7px;
 	}
-	.chart-drawing .chart-cross {
-		stroke: var(--muted-foreground, currentcolor);
+	.chart-crowded {
+		& .chart-ring {
+			stroke-width: 8px;
+		}
+		& .chart-dot {
+			stroke-width: 5px;
+		}
+	}
+	/* A value that still grows is an empty dot. */
+	.chart-drawing .chart-hole {
+		stroke: var(--card, Canvas);
+		stroke-width: 3px;
+	}
+	.chart-edge {
+		opacity: 0.7;
 		stroke-width: 1px;
+	}
+	.chart-plot > .chart-cross {
+		inline-size: 1px;
+		margin-inline: -0.5px;
+		background: var(--muted-foreground, currentcolor);
+	}
+	.chart-here {
+		background: color-mix(in oklab, var(--foreground, currentcolor) 14%, transparent);
 	}
 
 	.chart-spark {
@@ -199,6 +290,9 @@
 	}
 
 	.chart-bars {
+		/* A percentage of the row's own share, so that many rows keep their bars, and none where a gap would be thinner than a pixel. */
+		--beside: min(12%, 0.75rem, max(0px, 90cqi / var(--rows) - 4px));
+		--corner: min(4px, 20cqi / var(--rows));
 		display: flex;
 		block-size: 100%;
 
@@ -206,41 +300,47 @@
 			position: relative;
 			display: flex;
 			flex: 1;
-			gap: 2px;
+			flex-direction: var(--parts, row);
+			gap: min(2px, 10%);
 			justify-content: center;
 			min-inline-size: 0;
-			padding-inline: min(12%, 0.75rem);
+			padding-block: var(--above, 0);
 
-			&[data-active] {
-				background: color-mix(in oklab, var(--foreground, currentcolor) 7%, transparent);
-			}
 			& > div {
 				position: relative;
 				flex: 1;
 				max-inline-size: 1.5rem;
+
+				&:first-child {
+					margin-inline-start: var(--beside);
+				}
+				&:last-child {
+					margin-inline-end: var(--beside);
+				}
 			}
 		}
 		& .chart-bar {
 			position: absolute;
 			inset-inline: 0;
-			border-radius: 4px 4px 0 0;
+			/* The smallest value is still one. */
+			min-inline-size: 2px;
+			min-block-size: 2px;
+			background: currentcolor;
+			border-radius: var(--corner) var(--corner) 0 0;
 
 			&[data-below] {
-				border-radius: 0 0 4px 4px;
+				border-radius: 0 0 var(--corner) var(--corner);
 			}
 		}
 
 		.chart-sideways & {
+			--parts: column;
+			--above: 0.25rem;
 			flex-direction: column;
 
-			& > div {
-				flex-direction: column;
-				padding-block: 0.25rem;
-				padding-inline: 0;
-
-				& > div {
-					max-inline-size: none;
-				}
+			& > div > div:nth-child(n) {
+				max-inline-size: none;
+				margin-inline: 0;
 			}
 			& .chart-bar {
 				inset-block: 0;
@@ -251,7 +351,7 @@
 	}
 	/* The page shows through between two parts. */
 	.chart-bars.chart-stacked .chart-bar {
-		inset-inline: max(12%, 50% - 0.75rem);
+		inset-inline: max(var(--beside), 50% - 0.75rem);
 		border-block-start: 1px solid var(--card, Canvas);
 
 		&:not(:last-child) {
@@ -265,35 +365,99 @@
 		}
 	}
 
-	.chart-link {
+	.chart-bars .chart-bar.chart-zero {
+		border: 0;
+	}
+	/* A value that still grows is an empty bar. */
+	.chart-bars .chart-bar[data-unfinished] {
+		box-sizing: border-box;
+		background: none;
+		border: 1.5px solid currentcolor;
+	}
+
+	.chart-strip {
 		position: absolute;
 		inset-block: 0;
+		inset-inline-start: var(--at);
 		inline-size: 1.5rem;
 		translate: -50% 0;
 
 		.chart-sideways & {
-			inset-block: auto;
+			inset-block: var(--at) auto;
 			inset-inline: 0;
 			inline-size: auto;
 			block-size: 1.75rem;
 			translate: 0 -50%;
 		}
-		&:focus-visible {
+		@media (pointer: coarse) {
+			pointer-events: none;
+		}
+	}
+	.chart-link {
+		color: inherit;
+		text-decoration: none;
+		outline: none;
+
+		&:not([data-marked]) > .chart-strip {
+			pointer-events: none;
+		}
+		/* The nearest row is the marked one, so a click anywhere in the plot is on it. */
+		&[data-marked]::before {
+			position: absolute;
+			inset: 0;
+			content: "";
+			@media (pointer: coarse) {
+				content: none;
+			}
+		}
+		&:focus-visible > .chart-strip {
 			outline: 2px solid var(--ring, currentcolor);
 			border-radius: 4px;
+		}
+	}
+
+	.chart-swatch {
+		box-sizing: border-box;
+		flex-shrink: 0;
+		inline-size: 0.625rem;
+		block-size: 0.625rem;
+		background: currentcolor;
+		border-radius: 2px;
+
+		&:is([data-kind="line"], [data-kind="dashed"]) {
+			align-self: center;
+			inline-size: 0.875rem;
+			block-size: 2px;
+		}
+		&[data-kind="dashed"] {
+			background: linear-gradient(90deg, currentcolor 5px, transparent 5px 9px, currentcolor 9px);
+		}
+		&[data-kind="dots"] {
+			inline-size: 0.5rem;
+			block-size: 0.5rem;
+			border-radius: 50%;
+		}
+		&:is([data-kind="band"], [data-kind="area"]) {
+			background: color-mix(in srgb, currentcolor 25%, transparent);
+		}
+		&[data-kind="area"] {
+			border-block-start: 2px solid;
+			border-radius: 0;
 		}
 	}
 
 	.chart-tip {
 		position: absolute;
 		inset-block-start: 0;
-		z-index: 1;
+		inset-inline-start: var(--at);
+		z-index: 2;
 		inline-size: max-content;
-		max-inline-size: min(20rem, 70cqi);
+		max-inline-size: min(20rem, 42cqi);
 		padding-block: 0.375rem;
 		padding-inline: 0.625rem;
 		margin-inline: 0.75rem;
 		color: var(--popover-foreground, inherit);
+		overflow-wrap: anywhere;
 		pointer-events: none;
 		background: var(--popover, Canvas);
 		border: 1px solid var(--border, var(--quiet));
@@ -305,13 +469,57 @@
 		&[data-before] {
 			translate: calc(-100% - 1.5rem) 0;
 		}
+		/* A thumb covers what stands beside it, and beside a row in the middle there is no room, so the other end of the chart has it. */
+		@container (width < 30rem) {
+			.chart:not(.chart-sideways) & {
+				inset-inline: auto 0;
+				max-inline-size: 85%;
+				margin: 0;
+				translate: none;
+
+				&[data-before] {
+					inset-inline: 0 auto;
+				}
+			}
+		}
 		.chart-sideways & {
-			inset-inline-end: 0;
-			translate: 0 1rem;
+			inset-block-start: var(--at);
+			inset-inline: auto 0;
+			max-inline-size: min(20rem, 100%);
+			margin-inline: 0;
+			translate: 0 1.25rem;
 
 			&[data-before] {
-				translate: 0 calc(-100% - 1rem);
+				translate: 0 calc(-100% - 1.25rem);
 			}
+		}
+		@media (pointer: coarse) {
+			.chart-link & {
+				pointer-events: auto;
+				animation: chart-tip-comes 0.4s;
+
+				&[data-before] {
+					animation-name: chart-tip-goes-over;
+				}
+			}
+			.chart-link & > .chart-tip-name::after {
+				float: inline-end;
+				padding-inline-start: 0.75rem;
+				content: "\203a" / "";
+			}
+		}
+	}
+	/* The tap that brings it up may end on it, and only the next one follows its link. */
+	@keyframes chart-tip-comes {
+		from,
+		to {
+			pointer-events: none;
+		}
+	}
+	@keyframes chart-tip-goes-over {
+		from,
+		to {
+			pointer-events: none;
 		}
 	}
 	.chart-tip-name {
@@ -320,7 +528,15 @@
 	.chart-tip-line {
 		display: flex;
 		gap: 0.375rem;
-		align-items: center;
+		align-items: baseline;
+
+		& > b {
+			white-space: nowrap;
+		}
+		& > .chart-swatch:is([data-kind="line"], [data-kind="dashed"]) {
+			align-self: start;
+			margin-block-start: 0.4375rem;
+		}
 	}
 
 	.chart-legend {
@@ -331,10 +547,15 @@
 		justify-content: center;
 		margin-block-start: 0.5rem;
 
+		@media (pointer: coarse) {
+			gap: 0;
+			margin-block: 0.25rem -0.5rem;
+		}
 		& button {
 			display: inline-flex;
 			gap: 0.375rem;
 			align-items: center;
+			max-inline-size: 100%;
 			min-block-size: 1.5rem;
 			padding: 0;
 			margin: 0;
@@ -346,7 +567,10 @@
 
 			&[aria-pressed="false"] {
 				text-decoration: line-through;
-				opacity: 0.55;
+
+				& .chart-swatch {
+					opacity: 0.3;
+				}
 			}
 			&:focus-visible {
 				outline: 2px solid var(--ring, currentcolor);
@@ -354,14 +578,53 @@
 				border-radius: 2px;
 			}
 			@media (pointer: coarse) {
-				min-block-size: 2.75rem;
+				min-block-size: 2.25rem;
+				padding-inline: 0.25rem;
 			}
 		}
 	}
-	.chart-swatch {
-		flex-shrink: 0;
-		inline-size: 0.625rem;
-		block-size: 0.625rem;
-		border-radius: 2px;
+	/* On a phone long names stand above their bars, which then have the whole width. */
+	@container (width < 30rem) {
+		.chart-long {
+			& .chart-side {
+				z-index: 1;
+				grid-row: 1;
+				grid-column: 1 / -1;
+				text-align: start;
+				pointer-events: none;
+
+				& > span {
+					align-content: start;
+					max-inline-size: 100%;
+				}
+			}
+			& .chart-box {
+				grid-row: 1;
+				grid-column: 1 / -1;
+				block-size: calc(var(--rows) * 2.5rem);
+			}
+			& .chart-foot {
+				grid-column: 1 / -1;
+			}
+			& .chart-grid > i {
+				opacity: 0.6;
+			}
+			& .chart-bars > div {
+				padding-block: 1.125rem 0.375rem;
+			}
+			& .chart-bars.chart-stacked .chart-bar {
+				inset-block: 1.125rem 0.375rem;
+			}
+		}
+	}
+
+	/* Bars are backgrounds, which high contrast takes away. */
+	@media (forced-colors: active) {
+		.chart {
+			--card: Canvas;
+		}
+		:is(.chart-plot > *, .chart-grid, .chart-swatch) {
+			forced-color-adjust: none;
+		}
 	}
 }

@@ -30,6 +30,7 @@ export const chartsStory = storyKit({
 		return {
 			...screenDriver({ pending: Function.constFalse, root, tell }),
 			axis: (label: string) => texts(chartOf(label), ".chart-side > span"),
+			faults: () => texts(root, "[role=alert]"),
 			heard: (label: string) => plotOf(label)?.getAttribute("aria-valuetext"),
 			leadsTo: (label: string) => chartOf(label)?.querySelector("a")?.getAttribute("href"),
 			leaves: Effect.fn("ChartsPage.leaves")(function* (label: string, pointerType = "mouse") {
@@ -44,7 +45,7 @@ export const chartsStory = storyKit({
 				if (box) {
 					box.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
 				}
-				box?.dispatchEvent(new PointerEvent(act === "moves" ? "pointermove" : "pointerdown", { clientX: across * 100, clientY: 50 }));
+				box?.dispatchEvent(new PointerEvent(act === "moves" ? "pointermove" : "pointerup", { clientX: across * 100, clientY: 50 }));
 				yield* settles;
 			}),
 			seen: (label: string) => texts(chartOf(label), ".chart-tip > *"),

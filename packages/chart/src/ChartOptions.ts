@@ -1,21 +1,20 @@
-import type { ScaleOptions } from "#valueScale.ts";
+import type { DateTime, Duration } from "effect";
+import type { View } from "effect/ui";
 
-export interface Series<Row> {
-	// Any CSS color. Left out, the series takes the next of the page's own.
-	readonly color?: string | undefined;
-	readonly name: string;
-	readonly value: (row: Row) => number | null | undefined;
-}
+export type Content<M> = View.Children<M> | View.Children<M>[number];
 
-export interface ChartOptions<M, Row, S extends Series<Row>, T> extends Pick<ScaleOptions, "steps"> {
+export interface ChartOptions<M, Row, T, Zero, At extends Date | DateTime.DateTime | Duration.Duration | number, Sideways> {
+	readonly at?: ((row: Row) => At) | undefined;
+	// Said of the marked row, below its values. Each of several is a line.
+	readonly details?: ((row: Row) => T) | undefined;
 	readonly href?: ((row: Row) => string | undefined) | undefined;
+	// For two charts with the same label on one page. A label that counts its rows needs none.
 	readonly key?: string | undefined;
 	readonly label: string;
-	readonly onPick?: ((row: Row) => M) | undefined;
-	// Stays marked while nobody points at another row.
-	readonly picked?: Row | undefined;
-	readonly series: readonly S[];
-	readonly tip?: ((row: Row) => T) | undefined;
+	readonly onPick?: ((row: Row) => NoInfer<M> | undefined) | undefined;
+	readonly picked?: ((row: Row) => boolean) | undefined;
+	readonly sideways?: Sideways | undefined;
 	readonly words?: ((value: number) => string) | undefined;
 	readonly x: (row: Row) => string;
+	readonly zero?: Zero | undefined;
 }
