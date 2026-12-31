@@ -1,51 +1,48 @@
 import { expect } from "vitest";
-import { jobsRunInTheWebServer, sessionSweep, signInWithoutRoles, strangersMayTry } from "#test/sessionSweepStory.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { signInApp, sweptBy } from "#test/signInApp.ts";
 
-sessionSweep.it(
-	"a worker whose app describes its sign-in removes expired sessions within a day and keeps the live ones",
-	[],
-	function* ({ aDayPasses, signedInTwo, storedSessions }) {
-		yield* signedInTwo();
-		expect(yield* storedSessions()).toStrictEqual(["stranger-1", "stranger-2"]);
+for (const [sweeper, app] of [
+	["a worker", "an app with a worker"],
+	["the web server", "an app without a worker"],
+	["the web server of an app without roles", "an app whose sign-in has no roles and that lists the Sessions page itself"],
+] as const) {
+	signInApp.it(
+		`${app} removes an expired session within a day and keeps the live one`,
+		[sweptBy(sweeper)],
+		function* ({ daysPass, signedInTwo, storedSessions }) {
+			yield* signedInTwo();
+			expect(yield* storedSessions()).toStrictEqual(["stranger-1", "stranger-2"]);
 
-		yield* aDayPasses();
+			yield* daysPass(1);
 
-		expect(yield* storedSessions()).toStrictEqual(["stranger-2"]);
-	},
-);
+			expect(yield* storedSessions()).toStrictEqual(["stranger-2"]);
+		},
+	);
+}
 
-sessionSweep.it(
-	"an app without a worker has its web server remove them",
-	[jobsRunInTheWebServer],
-	function* ({ aDayPasses, signedInTwo, storedSessions }) {
-		yield* signedInTwo();
-
-		yield* aDayPasses();
-
-		expect(yield* storedSessions()).toStrictEqual(["stranger-2"]);
-	},
-);
-
-sessionSweep.it(
-	"an app whose sign-in has no roles starts with a page of its own at a ready page's address, and its expired sessions go too",
-	[signInWithoutRoles],
-	function* ({ aDayPasses, signedInTwo, storedSessions }) {
-		yield* signedInTwo();
-
-		yield* aDayPasses();
-
-		expect(yield* storedSessions()).toStrictEqual(["stranger-2"]);
-	},
-);
-
-sessionSweep.it(
+signInApp.it(
 	"a guest leaves the app after a day, and a member stays",
-	[strangersMayTry],
-	function* ({ aDayPasses, guestAndMember, storedSessions }) {
+	[sweptBy("a worker of an app with guests")],
+	function* ({ daysPass, guestAndMember, storedSessions }) {
 		yield* guestAndMember();
 
-		yield* aDayPasses();
+		yield* daysPass(1);
 
 		expect(yield* storedSessions()).toStrictEqual(["stranger-2"]);
+	},
+);
+
+signInApp.it(
+	"what somebody deleted is still in the database after 29 days, and the worker has erased it after 31",
+	[],
+	function* ({ daysPass, deletesList, storedLists }) {
+		yield* deletesList("Films");
+		yield* daysPass(29);
+		yield* outcomes([["the lists in the database", () => storedLists(), ["Films"]]]);
+
+		yield* daysPass(2);
+
+		yield* outcomes([["the lists in the database", () => storedLists(), []]]);
 	},
 );

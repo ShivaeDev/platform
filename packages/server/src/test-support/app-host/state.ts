@@ -6,7 +6,7 @@ import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logR
 import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { finishExports } from "#test/app-host/finishExports.ts";
 
-type Served = Layer.Layer<HttpServer.HttpServer, unknown>;
+type Served = Layer.Layer<never, unknown>;
 
 export interface HostState {
 	readonly answers: string[];
@@ -16,7 +16,7 @@ export interface HostState {
 	readonly logs: LogRecorder;
 	process: Layer.Layer<never>;
 	readonly reported: Cause.Cause<unknown>[];
-	running?: { readonly address: string; readonly context: Context.Context<HttpServer.HttpServer>; readonly scope: Scope.Closeable } | undefined;
+	running?: { readonly address: string; readonly context: Context.Context<never>; readonly scope: Scope.Closeable } | undefined;
 	url: string;
 }
 
@@ -41,12 +41,12 @@ export const start = Effect.fnUntraced(function* (host: HostState) {
 		Effect.updateContext((_story: Context.Context<never>) => Context.make(Clock.Clock, clock)),
 		Effect.onError(() => Scope.close(scope, Exit.void)),
 	);
-	const { address } = Context.get(context, HttpServer.HttpServer);
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("A story's host needs a TCP address");
+	host.running = { address: "nowhere", context, scope };
+	const listening = Option.map(Context.getOption(context, HttpServer.HttpServer), ({ address }) => address);
+	if (Option.isSome(listening) && NetAddress.isInetAddress(listening.value)) {
+		host.running = { ...host.running, address: NetAddress.formatIp(listening.value.address) };
+		host.url = `http://127.0.0.1:${listening.value.port}`;
 	}
-	host.running = { address: NetAddress.formatIp(address.address), context, scope };
-	host.url = `http://127.0.0.1:${address.port}`;
 });
 
 // What the person who starts a host with wrong settings reads.

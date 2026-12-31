@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, Schema, Stream } from "effect";
+import { Clock, Context, Effect, Layer, Queue, Schema, Stream } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { collection } from "@shivaedev/changes/keys.ts";
@@ -9,11 +9,10 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appDatabase } from "#appDatabase.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
-import { type Feed, followHints } from "#test/rpc/followHints.ts";
 
 interface State {
 	context?: Context.Context<SqlClient.SqlClient | Context.Service.Identifier<typeof LiveServer>>;
-	feed?: Feed;
+	hints?: Queue.Dequeue<string>;
 }
 
 const notes = collection("notes", Schema.Number);
@@ -70,7 +69,7 @@ export const poolLifetime = storyKit({
 				return TestClock.adjust("20 minutes");
 			},
 			listenerBackend: () => Effect.map(listeners(), (rows) => rows.find((row) => row.query.startsWith("LISTEN "))?.pid),
-			nextHint: () => (state.feed === undefined ? Effect.die("Subscribe first") : state.feed.next),
+			nextHint: () => (state.hints === undefined ? Effect.die("Subscribe first") : Queue.take(state.hints)),
 			noteIsWritten: (id: number) =>
 				SqlClient.SqlClient.use((sql) => sql`insert into notes values (${id})`).pipe(
 					Effect.andThen(invalidateOnCommit([notes.item(id)])),
@@ -80,7 +79,14 @@ export const poolLifetime = storyKit({
 			subscribe: () =>
 				Effect.gen(function* () {
 					const hints = Context.get(services(state), LiveServer);
-					state.feed = yield* followHints(Stream.unwrap(hints.register([notes.item(1), notes.item(2)])).pipe(Stream.flatMap(({ stream }) => stream)));
+					const heard = yield* Queue.unbounded<string>();
+					yield* Stream.unwrap(hints.register([notes.item(1), notes.item(2)])).pipe(
+						Stream.flatMap(({ stream }) => stream),
+						Stream.runForEach(({ reason }) => Queue.offer(heard, reason)),
+						Effect.forkScoped,
+					);
+					yield* Queue.take(heard);
+					state.hints = heard;
 				}),
 		};
 	},

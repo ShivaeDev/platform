@@ -13,7 +13,7 @@ export const collectsTraces = Effect.fnUntraced(function* (host: HostState, { en
 	Object.assign(host.env, { "OTEL_EXPORTER_OTLP_ENDPOINT": `${host.collector.url}/base/` }, env);
 });
 
-export function collectorOf({ collector }: HostState) {
+export function collectorOf({ collector }: { readonly collector?: HostState["collector"] | undefined }) {
 	return collector ?? Effect.runSync(Effect.die(new Error("Give the host a collector first")));
 }
 

@@ -1,5 +1,6 @@
 import { inspect } from "node:util";
 import { Cause, Effect, Option, Predicate } from "effect";
+import type { RecordedLog } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { collectorOf } from "#test/app-host/collector.ts";
 import type { HostState } from "#test/app-host/state.ts";
@@ -21,13 +22,21 @@ function spanWords({ attributes, events, kind, name, parentSpanId, resourceAttri
 	};
 }
 
+// What a story can read of a process, wherever its kit started it.
+export interface Observed {
+	readonly answers: readonly string[];
+	readonly collector?: HostState["collector"] | undefined;
+	readonly logs: { readonly logs: readonly RecordedLog[] };
+	readonly reported: readonly Cause.Cause<unknown>[];
+}
+
 export interface LogQuery {
 	readonly level?: string;
 	readonly message?: string;
 	readonly method?: string;
 }
 
-export function logsOf(host: HostState, { level, message = "", method }: LogQuery = {}) {
+export function logsOf(host: Observed, { level, message = "", method }: LogQuery = {}) {
 	return host.logs.logs
 		.map(({ annotations, cause, level: at, logSpans, message: said }) => {
 			const parts = Array.isArray(said) ? said : [said];
@@ -48,7 +57,7 @@ export function logsOf(host: HostState, { level, message = "", method }: LogQuer
 		);
 }
 
-export function readouts(host: HostState) {
+export function readouts(host: Observed) {
 	function said() {
 		return Object.entries({
 			answer: host.answers.join("\n"),
@@ -59,7 +68,6 @@ export function readouts(host: HostState) {
 	}
 	return {
 		collected: () => Effect.sync(() => collectorOf(host).requests.map(({ headers, path }) => ({ headers, path }))),
-		// Each secret that somebody can read, with the place where they do.
 		leaks: (...secrets: readonly string[]) =>
 			Effect.sync(() =>
 				said().flatMap(([place, text]) => secrets.filter((secret) => text.includes(secret)).map((secret) => `${secret} in the ${place}`)),

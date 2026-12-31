@@ -5,7 +5,7 @@ import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { appCommands } from "#adapters/appCommands.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { sessions } from "#test/defined-modules/sessions.ts";
+import { sessions } from "#test/club/sessions.ts";
 
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/commands-test/Outside") {}
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);

@@ -1,13 +1,6 @@
 import { expect } from "vitest";
-import { definedModulesHost } from "#test/defined-modules/story.ts";
+import { clubApp } from "#test/club/story.ts";
 
-definedModulesHost.it(
-	"an operation reads the owned models of the app's repositories, with their tables and owner columns, and not the unowned one",
-	[],
-	function* ({ ownedModels }) {
-		expect(yield* ownedModels()).toStrictEqual([
-			{ column: "owner_id", table: "notebooks" },
-			{ column: "user_id", table: "reminders" },
-		]);
-	},
-);
+clubApp.it("an operation reads which tables of the app belong to a person, and not the one that belongs to nobody", [], function* ({ calls }) {
+	expect(yield* calls((call) => call("members.owned", {}))).toStrictEqual(["members.user_id"]);
+});

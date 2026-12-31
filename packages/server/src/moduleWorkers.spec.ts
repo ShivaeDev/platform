@@ -1,85 +1,87 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector, jobsIn, moduleWorkers, releasedWithoutCommit, replacedPublisher, sensitiveKeys } from "#test/modules/workerStory.ts";
+import { clubApp, collector, jobsIn, releasedWithoutCommit, replacedPrinter } from "#test/club/story.ts";
 
-moduleWorkers.it(
-	"a publisher the application replaces once is the one its host and both its workers use",
-	[replacedPublisher],
-	function* ({ complete, index, preview, publish, published }) {
-		expect(yield* preview("A draft")).toBe("Replacement: A draft");
+const REFUSED = "died with column key error";
 
-		yield* publish("A note");
-		yield* index("A task");
-		yield* complete();
+clubApp.it(
+	"a printer that the app replaces once is the one that its web server and the jobs of two modules use",
+	[replacedPrinter],
+	function* ({ calls, joins, prints, sends, sendsPoster, works }) {
+		const { id } = yield* joins("alice", "1 Elm Street");
+		yield* sendsPoster("Summer party");
+		yield* sends("a card", id);
+		yield* works();
 
-		expect(yield* published()).toStrictEqual(["Replacement: A note", "Replacement: A task"]);
+		yield* outcomes([
+			["in the web server", () => calls((call) => call("printing.preview", { text: "A draft" })), "Replacement: A draft"],
+			["in the worker", () => prints(), ["Replacement: 1 Elm Street", "Replacement: Summer party"]],
+		]);
 	},
 );
 
-moduleWorkers.it(
+clubApp.it(
 	"an app that names its own schema has its jobs there and nowhere else",
 	[jobsIn("club_jobs")],
-	function* ({ complete, jobSchemas, publish, published }) {
-		yield* publish("A note");
-		yield* complete();
+	function* ({ jobSchemas, prints, sendsPoster, works }) {
+		yield* sendsPoster("Summer party");
+		yield* works();
+
 		yield* outcomes([
-			["finished jobs", () => published(), ["Published: A note"]],
+			["finished jobs", () => prints(), ["Printed: Summer party"]],
 			["schemas with jobs", () => jobSchemas(), ["club_jobs"]],
 		]);
 	},
 );
 
-moduleWorkers.it(
+clubApp.it(
 	"whoever looks after the app sees which process holds a database connection, where its jobs run, and that a release without a commit cannot hand over",
 	[releasedWithoutCommit],
-	function* ({ connectedProcesses, startMessages }) {
-		const warning = expect.stringContaining("Warn: RAILWAY_GIT_COMMIT_SHA is not set, so the workers of this release do not wait");
-
+	function* ({ connectedProcesses, logs }) {
 		yield* outcomes([
 			["processes with a connection", () => connectedProcesses(), ["web", "worker"]],
-			["web", () => startMessages("web"), expect.arrayContaining(["Info: The jobs of this app run in its worker, not in this process"])],
-			["worker", () => startMessages("worker"), expect.arrayContaining([warning])],
+			["web", () => logs({ message: "The jobs of this app run in its worker, not in this process" }), [{ level: "Info" }]],
+			["worker", () => logs({ message: "RAILWAY_GIT_COMMIT_SHA is not set, so the workers of this release do not wait" }), [{ level: "Warn" }]],
 		]);
 	},
 );
 
-moduleWorkers.it(
-	"a worker masks a password it logs while it starts, the address its stored member marks sensitive and the customerReference the app lists in every log, error report and exported span of its jobs, while the printed card keeps the address",
-	[collector, sensitiveKeys("customerReference")],
-	function* ({
-		auditMember,
-		chargeMember,
-		complete,
-		exportedCardSpan,
-		joinMember,
-		printCard,
-		printedAddresses,
-		recordedWorkerDefect,
-		recordedWorkerFailures,
-		recordedWorkerLog,
-		reportedWorkerDefect,
-	}) {
-		const id = yield* joinMember("alice", "1 Elm Street");
-		yield* printCard(id);
-		yield* auditMember(id);
-		yield* chargeMember(id);
+clubApp.it(
+	"a job's log, span, failure and error report hide the address that the stored member marks sensitive and the reference that the app lists, and its print keeps the address",
+	[collector],
+	function* ({ joins, leaks, logs, prints, reports, sends, spans, works }) {
+		const { id } = yield* joins("alice", "1 Elm Street");
+		yield* sends("a card", id);
+		yield* sends("an audit", id);
+		yield* sends("a charge", id);
 
-		yield* answered(complete());
+		yield* answered(works());
 
 		const member = { address: "<redacted>", id, name: "alice" };
 		yield* outcomes([
-			["log while starting", () => recordedWorkerLog("member mailer connected"), { host: "smtp.example.test", password: "<redacted>" }],
-			["job's log", () => recordedWorkerLog("member card printed"), member],
-			["job's span", () => exportedCardSpan(), member],
-			["logged defect", () => recordedWorkerDefect("member audit failed"), { member }],
-			["reported defect", () => reportedWorkerDefect(), { member }],
+			["log while starting", () => logs({ message: "mailer connected" }), [{ details: { badge: "<redacted>", password: "<redacted>" } }]],
+			["job's log", () => logs({ message: "member card printed" }), [{ details: member }]],
+			["job's span", () => spans("members.card"), [{ attributes: { member } }]],
+			["defect in the report", () => reports(), expect.arrayContaining([{ member }])],
+			["leaks", () => leaks("1 Elm Street", `cus_${id}`), []],
 			[
 				"failed attempts",
-				() => recordedWorkerFailures("Job attempt failed"),
-				expect.arrayContaining([{ member }, { _tag: "ChargeDeclined", customerReference: "<redacted>", id }]),
+				() => Effect.map(logs({ message: "Job attempt failed" }), (attempts) => attempts.map(({ reason }) => reason).sort()),
+				[
+					expect.stringContaining('{"_tag":"ChargeDeclined","customerReference":"<redacted>"'),
+					expect.stringContaining('{"member":{"address":"<redacted>"'),
+				],
 			],
-			["printed card", () => printedAddresses(), ["1 Elm Street"]],
+			["print", () => prints(), ["Printed: 1 Elm Street"]],
 		]);
 	},
 );
+
+clubApp.it("neither process starts without the key that its members' cards are sealed with", [], function* ({ startsWithoutKey }) {
+	yield* outcomes([
+		["web server", () => startsWithoutKey("web"), REFUSED],
+		["worker", () => startsWithoutKey("worker"), REFUSED],
+	]);
+});
