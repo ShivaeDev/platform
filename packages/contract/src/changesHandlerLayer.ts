@@ -5,7 +5,7 @@ import type { QueryReference } from "#serverMetadata.ts";
 
 type Changes<TRpcs extends Rpc.Any> = string extends TRpcs["_tag"] ? TRpcs : Extract<TRpcs, { readonly _tag: `${string}.$changes` }>;
 type Definition<TRpc extends Rpc.Any> = TRpc extends Rpc.AnyWithProps ? TRpc : Rpc.AnyWithProps;
-type Payload<TRpc extends Rpc.Any> = TRpc extends Rpc.AnyWithProps ? Rpc.Payload<TRpc> : { readonly queries: readonly QueryReference[] };
+type Payload<TRpc extends Rpc.Any> = TRpc extends Rpc.AnyWithProps ? Rpc.Payload<TRpc> : { readonly queries: readonly [QueryReference] };
 type Failure<TRpc extends Rpc.Any> = TRpc extends Rpc.AnyWithProps ? Rpc.ErrorExit<TRpc> : unknown;
 type Handler<TRpc extends Rpc.Any, R> = (
 	payload: Payload<TRpc>,
@@ -13,7 +13,7 @@ type Handler<TRpc extends Rpc.Any, R> = (
 ) => Stream.Stream<QueryUpdate, Failure<TRpc>, R>;
 
 type RuntimeHandler = (
-	payload: { readonly queries: readonly QueryReference[] },
+	payload: { readonly queries: readonly [QueryReference] },
 	options: Parameters<Rpc.Handler<string>["handler"]>[1],
 ) => Stream.Stream<QueryUpdate, unknown, unknown>;
 
@@ -41,7 +41,7 @@ export function changesHandlerLayer(
 				rpc._tag,
 				Effect.map(
 					Effect.isEffect(handler) ? handler : Effect.succeed(handler),
-					(subscribe) => (payload: { readonly queries: readonly QueryReference[] }, options: Parameters<Rpc.Handler<string>["handler"]>[1]) =>
+					(subscribe) => (payload: { readonly queries: readonly [QueryReference] }, options: Parameters<Rpc.Handler<string>["handler"]>[1]) =>
 						// Every chunk waits for the client's word that the last one arrived, so what belongs together stays in one.
 						subscribe(payload, options).pipe(
 							Stream.mapArrayEffect((updates) => Effect.forEach(updates, (update) => decode(update).pipe(Effect.orDie))),

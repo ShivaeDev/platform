@@ -9,7 +9,7 @@ import type { QueryReference, QueryRequest } from "@shivaedev/contract/serverMet
 import { syncClient } from "@shivaedev/contract/syncHeader.ts";
 import { resolveChanges } from "@shivaedev/identity/server/resolveChanges.ts";
 
-type ServedRpc = Rpc.Rpc<string, Schema.Codec<{ readonly queries: readonly QueryReference[] }>, Schema.Top, Schema.Unknown>;
+type ServedRpc = Rpc.Rpc<string, Schema.Codec<{ readonly queries: readonly [QueryReference] }>, Schema.Top, Schema.Unknown>;
 type HandlerOptions = Parameters<Rpc.Handler<string>["handler"]>[1];
 
 export function hostChanges<R extends Rpc.Any>(
@@ -49,10 +49,10 @@ function rerunQuery(group: RpcGroup.RpcGroup<ServedRpc>, options: HandlerOptions
 
 const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGroup<ServedRpc>) {
 	const changes = yield* LiveServer;
-	function subscribe(rpc: Rpc.AnyWithProps, queries: readonly QueryReference[], options: HandlerOptions) {
+	function subscribe(rpc: Rpc.AnyWithProps, query: QueryReference, options: HandlerOptions) {
 		return Stream.unwrap(
 			Effect.gen(function* () {
-				const subscription = yield* resolveChanges(rpc, queries);
+				const subscription = yield* resolveChanges(rpc, query);
 				const pending = subscribeQueries({ ...subscription, syncClient: syncClient(options.headers) }, rerunQuery(group, options));
 				return Stream.unwrap(pending.pipe(Effect.provideService(LiveServer, changes)));
 			}),
@@ -62,7 +62,7 @@ const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGr
 	return changesHandlerLayer(
 		group,
 		(rpc) =>
-			({ queries }: { readonly queries: readonly QueryReference[] }, options: HandlerOptions) =>
-				subscribe(rpc, queries, options),
+			({ queries: [query] }: { readonly queries: readonly [QueryReference] }, options: HandlerOptions) =>
+				subscribe(rpc, query, options),
 	);
 });

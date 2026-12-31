@@ -127,30 +127,20 @@ notesApp.it(
 	"the server confirms a command behind everything it changed, and only to the page that sent it",
 	[mayRead("bob", "alice"), isAdmin("alice")],
 	function* ({ alice, bob, theServer }) {
-		yield* alice.listens(["alice's notes", "every note"]);
-		yield* bob.listens(["alice's notes", "my notes"]);
+		yield* alice.listens("alice's notes");
+		yield* bob.listens("alice's notes");
 		yield* alice.sendsNumbered("One", 7);
-		const first = yield* alice.heard(5);
+		const first = yield* alice.heard(3);
 		yield* theServer.holdsAnswers();
 		yield* alice.sendsNumbered("Two", 8);
-		yield* theServer.untilAnswerWaits();
 		yield* theServer.untilAnswerWaits();
 		yield* alice.sendsNumbered("Three", 9);
 		yield* theServer.letsAnswersGo();
 
 		yield* outcomes([
-			["alice hears", first, ["", "", "One", "alice: One", "confirmed 7"]],
-			[
-				"alice hears just before 9 is confirmed",
-				() => Effect.map(alice.heardBeforeConfirmed(9), (updates) => updates.slice(-2)),
-				["One, Two, Three", "nothing new"],
-			],
-			["bob hears last", () => Effect.map(bob.heard(5), (updates) => updates.at(-1)), "One, Two, Three"],
-			[
-				"bob's own notes were read",
-				() => Effect.map(theServer.wasRead(), (read) => read.filter((question) => question === "bob's own notes")),
-				["bob's own notes"],
-			],
+			["alice hears", first, ["", "One", "confirmed 7"]],
+			["alice hears just before 9 is confirmed", () => Effect.map(alice.heardBeforeConfirmed(9), (updates) => updates.at(-1)), "One, Two, Three"],
+			["bob hears last", () => Effect.map(bob.heard(4), (updates) => updates.at(-1)), "One, Two, Three"],
 		]);
 	},
 );

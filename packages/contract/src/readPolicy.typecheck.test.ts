@@ -8,7 +8,7 @@ import { subscribe } from "#live-server/subscribe.ts";
 import { query } from "#operation.ts";
 import type { QuerySubscription } from "#querySubscription.ts";
 import { authorizeReads, type QueryReadPolicy } from "#readPolicy.ts";
-import type { MissingReadPolicies, QueryReadDenied } from "#readPolicyErrors.ts";
+import type { MissingReadPolicies } from "#readPolicyErrors.ts";
 import { validateReadPolicies } from "#validateReadPolicies.ts";
 
 class Database extends Context.Service<Database, boolean>()("@shivaedev/contract/test/PolicyDatabase") {}
@@ -35,7 +35,7 @@ declare const subscription: QuerySubscription<ServiceUnavailable, Database>;
 const updates = subscribe(subscription, () => Effect.asVoid(Database));
 expectTypeOf<Effect.Services<typeof updates>>().toEqualTypeOf<typeof LiveServer.Identifier>();
 expectTypeOf<Stream.Services<Effect.Success<typeof updates>>>().toEqualTypeOf<Database>();
-expectTypeOf<Stream.Error<Effect.Success<typeof updates>>>().toEqualTypeOf<ServiceUnavailable | QueryReadDenied>();
+expectTypeOf<Stream.Error<Effect.Success<typeof updates>>>().toEqualTypeOf<ServiceUnavailable>();
 
 const validated = validateReadPolicies(Reads);
 expectTypeOf<Effect.Error<typeof validated>>().toEqualTypeOf<MissingReadPolicies>();

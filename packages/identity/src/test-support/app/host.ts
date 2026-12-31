@@ -2,7 +2,6 @@ import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope, Struct } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
@@ -129,7 +128,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		},
 	};
 	const reactivity = yield* Reactivity.make;
-	const live = yield* LiveServer.pipe(Effect.provide(liveServerLayer), Effect.provideService(Reactivity.Reactivity, reactivity));
+	const live = yield* LiveServer.pipe(Effect.provide(LiveServer.layer), Effect.provideService(Reactivity.Reactivity, reactivity));
 	const hostScope = yield* Scope.make();
 	const stop = Scope.close(hostScope, Exit.void);
 	yield* Effect.addFinalizer(() => stop);

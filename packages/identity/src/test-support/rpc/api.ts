@@ -1,7 +1,7 @@
 import { Effect, Layer, Redacted, Schema, Struct } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { Conflict, InternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
@@ -74,5 +74,5 @@ export const handlers = [
 		rpcHandlers(Profiles, {
 			Save: ({ storage }): Effect.Effect<never, Error | string> => faults[storage](),
 		}),
-	).pipe(Layer.provide(liveServerLayer.pipe(Layer.provide(Reactivity.layer)))),
+	).pipe(Layer.provide(LiveServer.layer.pipe(Layer.provide(Reactivity.layer)))),
 ] as const;

@@ -9,12 +9,12 @@ poolLifetime.it(
 		const before = yield* listenerBackend();
 		expect(before).toStrictEqual(expect.any(Number));
 		yield* noteIsWritten(1);
-		expect(yield* nextHint()).toBe("changed 1");
+		expect(yield* nextHint()).toBe("changed");
 
 		yield* lifetimePasses();
 
 		expect(yield* listenerBackend()).toBe(before);
 		yield* noteIsWritten(2);
-		expect(yield* nextHint()).toBe("changed 2");
+		expect(yield* nextHint()).toBe("changed");
 	},
 );

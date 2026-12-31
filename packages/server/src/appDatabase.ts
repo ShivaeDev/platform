@@ -1,7 +1,6 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Clock, Effect, Layer, Redacted } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { coordinateWorkerRelease } from "@shivaedev/sql/coordinateWorkerRelease.ts";
 import { type PostgresChangesOptions, postgresChanges } from "@shivaedev/sql/postgresChanges.ts";
@@ -33,7 +32,7 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 	} satisfies DatabaseConfig;
 	const clock = Layer.succeed(Clock.Clock, config.clock ?? Clock.Clock.defaultValue());
 	const pool = Layer.unwrap(Effect.map(databaseUrlOf(options.config), (url) => postgresLayer(url, config).pipe(Layer.provide(clock))));
-	const live = liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer));
+	const live = LiveServer.layer.pipe(Layer.provideMerge(Reactivity.layer));
 	const migrations = options.migrations;
 	const worker =
 		migrations.release === undefined

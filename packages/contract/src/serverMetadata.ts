@@ -1,11 +1,10 @@
-import { Context, type Effect, Schema } from "effect";
+import { Context, Schema } from "effect";
 import { Rpc, type RpcSchema } from "effect/rpc";
 import { GeneratedSuccess } from "@shivaedev/errors/GeneratedSuccess.ts";
 import { changesSuccess } from "#changesSuccess.ts";
 import type { QueryServices } from "#contract.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 import { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
-import { resolveQueries } from "#resolveQueries.ts";
 import { WebSocketRequired } from "#WebSocketRequired.ts";
 
 export class QueryDefinition extends Context.Service<QueryDefinition, { readonly definition: QueryShape }>()("@shivaedev/contract/QueryDefinition") {}
@@ -13,13 +12,9 @@ export interface QueryRequest<E = unknown, R = unknown> {
 	readonly payload: unknown;
 	readonly query: QueryShape<E, R>;
 }
-export class ChangesQueries extends Context.Service<
-	ChangesQueries,
-	{
-		readonly queries: readonly QueryShape[];
-		readonly resolve: (references: readonly QueryReference[]) => Effect.Effect<readonly QueryRequest[]>;
-	}
->()("@shivaedev/contract/ChangesQueries") {}
+export class ChangesQueries extends Context.Service<ChangesQueries, { readonly queries: readonly QueryShape[] }>()(
+	"@shivaedev/contract/ChangesQueries",
+) {}
 
 export class CommandInvalidation extends Context.Service<CommandInvalidation, { readonly invalidates: CommandShape["invalidates"] }>()(
 	"@shivaedev/contract/CommandInvalidation",
@@ -34,11 +29,12 @@ type ReferenceSchema<TQuery extends QueryShape> = TQuery extends QueryShape
 	? Schema.Struct<{ query: Schema.Literal<TQuery["name"]>; payload: TQuery["payload"] }>
 	: never;
 
+// A stream follows one query. The list, and the `queryIndex` of its updates, stay for installed apps that were built when it could follow several.
 function referenceSchemas<const TQueries extends readonly QueryShape[]>(
 	queries: TQueries,
-): Schema.$Array<Schema.Union<readonly ReferenceSchema<TQueries[number]>[]>>;
+): Schema.Tuple<readonly [Schema.Union<readonly ReferenceSchema<TQueries[number]>[]>]>;
 function referenceSchemas(queries: readonly QueryShape[]) {
-	return Schema.Array(Schema.Union(queries.map((query) => Schema.Struct({ payload: query.payload, query: Schema.Literal(query.name) }))));
+	return Schema.Tuple([Schema.Union(queries.map((query) => Schema.Struct({ payload: query.payload, query: Schema.Literal(query.name) })))]);
 }
 
 type ChangesError<TQueries extends readonly QueryShape[]> = Schema.Union<
@@ -62,7 +58,7 @@ export function changesRpc(name: string, queries: readonly QueryShape[]) {
 		payload: { queries: referenceSchemas(queries) },
 		stream: true,
 		success: changesSuccess(queries),
-	}).annotate(ChangesQueries, { queries, resolve: (references) => resolveQueries(queries, references) });
+	}).annotate(ChangesQueries, { queries });
 }
 
 function kindAnnotations(operation: QueryShape | CommandShape | StreamShape) {

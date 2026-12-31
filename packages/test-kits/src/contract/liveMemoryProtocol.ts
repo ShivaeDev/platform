@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import type { LiveGroup } from "@shivaedev/contract/LiveGroup.ts";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { servedGroup } from "@shivaedev/server/servedGroup.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
 import { type LiveChannel, onChannel } from "#contract/adapters/onChannel.ts";
@@ -10,7 +10,7 @@ import { layerMemoryProtocol, type MemoryProtocolOptions } from "#contract/testi
 
 // Each host owns its change channel, also when several clients share one runtime's memo map.
 function liveChannel(): Layer.Layer<LiveChannel> {
-	return Layer.fresh(liveServerLayer.pipe(Layer.provideMerge(Reactivity.layer)));
+	return Layer.fresh(LiveServer.layer.pipe(Layer.provideMerge(Reactivity.layer)));
 }
 
 export function liveHost<R extends Rpc.Any, THandlers, E, TRequirements>(

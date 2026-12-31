@@ -1,84 +1,87 @@
-import { Effect, Stream } from "effect";
+import { Effect, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
-import { LiveDispatcher } from "#LiveDispatcher.ts";
 import type { initialize } from "#live-server/initialize.ts";
-import { liveHintQueue } from "#liveHintQueue.ts";
+
+export interface LiveHint {
+	readonly reason: "resync" | "changed" | "confirmed";
+	readonly synced: readonly number[];
+}
 
 export const openLiveHints = Effect.fn("LiveServer.openLiveHints")(function* (
-	state: Effect.Success<typeof initialize>,
+	{ resyncKey, syncClients }: Effect.Success<typeof initialize>,
 	keys: readonly Key[],
 	syncClient?: string,
 ) {
 	const reactivity = yield* Reactivity.Reactivity;
-	const { resyncKey, syncClients } = state;
-	const { dispatcher } = yield* LiveDispatcher;
-	const { offer, queue } = yield* liveHintQueue;
-	const pending = new Map<string, Key>();
-	const synced = new Set<number>();
-	let scheduled = false;
-	let resync = false;
-	let active = true;
-	function flush() {
-		if (scheduled) {
-			return;
-		}
-		scheduled = true;
-		dispatcher.scheduleTask(() => {
-			scheduled = false;
-			if (active) {
-				const tokens = synced.size === 0 ? {} : { synced: [...synced] };
-				offer(resync ? { _tag: "Resync", ...tokens } : { _tag: "Changed", keys: [...pending.values()], ...tokens });
+	const waiting = yield* Queue.sliding<void>(1);
+	let reason: LiveHint["reason"] = "resync";
+	let synced = new Set<number>();
+	const listening = new Map<string, () => void>();
+	function wake() {
+		Queue.offerUnsafe(waiting, undefined);
+	}
+	function changed() {
+		reason = reason === "resync" ? reason : "changed";
+		wake();
+	}
+	function listen(added: readonly Key[]) {
+		for (const key of added) {
+			const names = readKeys([key]);
+			const [own = ""] = names;
+			if (!listening.has(own)) {
+				// Reactivity knows a listener by its function, and two keys of one collection share a name.
+				listening.set(
+					own,
+					reactivity.registerUnsafe(names, () => changed()),
+				);
 			}
-			pending.clear();
-			synced.clear();
-			resync = false;
-		}, 0);
-	}
-	let cancelKeys: (() => void)[] = [];
-	function replaceKeys(current: readonly Key[]) {
-		for (const stop of cancelKeys) {
-			stop();
 		}
-		cancelKeys = current.map((key) => {
-			const own = readKeys([key]);
-			return reactivity.registerUnsafe(own, () => {
-				pending.set(own[0] ?? "", key);
-				flush();
-			});
-		});
 	}
-	replaceKeys(keys);
-	const cancel = [
-		reactivity.registerUnsafe([resyncKey], () => {
-			resync = true;
-			flush();
-		}),
-	];
-	// The token joins the keys already waiting for the flush, so it stays behind every rerun they cause.
+	function listenOnly(current: readonly Key[]) {
+		listen(current);
+		const kept = new Set(current.map((key) => readKeys([key])[0]));
+		for (const [own, stop] of listening) {
+			if (!kept.has(own)) {
+				stop();
+				listening.delete(own);
+			}
+		}
+	}
+	// The number joins the change that already waits, so it stays behind every rerun that change causes.
 	function sync(id: number) {
 		synced.add(id);
-		flush();
+		wake();
 	}
+	listen(keys);
+	const stopResync = reactivity.registerUnsafe([resyncKey], () => {
+		reason = "resync";
+		wake();
+	});
 	if (syncClient !== undefined) {
 		syncClients.set(syncClient, (syncClients.get(syncClient) ?? new Set()).add(sync));
-		cancel.push(() => {
-			const subscriptions = syncClients.get(syncClient);
-			subscriptions?.delete(sync);
-			if (subscriptions?.size === 0) {
-				syncClients.delete(syncClient);
-			}
-		});
 	}
 	yield* Effect.addFinalizer(() =>
 		Effect.sync(() => {
-			active = false;
-			for (const stop of [...cancelKeys, ...cancel]) {
-				stop();
+			listenOnly([]);
+			stopResync();
+			if (syncClient !== undefined) {
+				const subscriptions = syncClients.get(syncClient);
+				subscriptions?.delete(sync);
+				if (subscriptions?.size === 0) {
+					syncClients.delete(syncClient);
+				}
 			}
 		}),
 	);
-	// A change may already wait in the queue, which holds one hint, so the first read joins it.
-	offer({ _tag: "Resync" });
-	return { replaceKeys, stream: Stream.fromQueue(queue) };
+	wake();
+	const next = Effect.map(Queue.take(waiting), (): LiveHint => {
+		const hint = { reason, synced: [...synced] };
+		reason = "confirmed";
+		synced = new Set();
+		return hint;
+	});
+	return { listen, listenOnly, stream: Stream.fromEffectRepeat(next) };
 });
+
+export type OpenedHints = Effect.Success<ReturnType<typeof openLiveHints>>;

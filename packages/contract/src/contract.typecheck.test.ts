@@ -26,10 +26,9 @@ expectTypeOf(changes).toEqualTypeOf<
 	>
 >();
 expectTypeOf<Rpc.Payload<Changes>>().toEqualTypeOf<{
-	readonly queries: readonly (
-		| { readonly query: "get"; readonly payload: { readonly id: number } }
-		| { readonly query: "list"; readonly payload: Schema.Void["Type"] }
-	)[];
+	readonly queries: readonly [
+		{ readonly query: "get"; readonly payload: { readonly id: number } } | { readonly query: "list"; readonly payload: Schema.Void["Type"] },
+	];
 }>();
 expectTypeOf<Rpc.Middleware<Changes>>().toEqualTypeOf<Guard>();
 

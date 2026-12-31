@@ -95,12 +95,10 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		commandRuns: Effect.sync(() => registry.get(runningCommands)),
 		device,
 		journal,
-		// One subscription with several queries, as a client of the wire may send it. A bound client opens one for each.
-		listens: (asked: readonly Question[]) =>
+		// The updates as the wire carries them, where a bound client shows only the last.
+		listens: (question: Question) =>
 			Effect.flatMap(run(made.Client), (client) =>
-				watchHints(
-					client("notes.$changes", { queries: asked.map((question) => questions[question]) }, { headers: streamSyncHeaders(`${person}-listens`) }),
-				),
+				watchHints(client("notes.$changes", { queries: [questions[question]] }, { headers: streamSyncHeaders(`${person}-listens`) })),
 			),
 		liveUpdates: Effect.sync(() => registry.get(status).connection),
 		notes,
