@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.108.0 - 2026-12-31
+
+### Fixed
+
+- The page of `confirmEmailPage` says that a link is for another account than the one that is signed in.
+
+### Breaking
+
+- `COMPUTER` moved from `client/useComputer.ts` to `@shivaedev/client/computer.ts`. `useComputer` stays where it is.
+
 ## 0.107.0 - 2026-12-31
 
 ### Changed

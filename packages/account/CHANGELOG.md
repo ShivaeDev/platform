@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 - 2026-12-31
+
+### Added
+
+- `confirmEmail` is the page at `/confirm-email` for an app on Effect UI, where the links in the mails about an address lead.
+
+### Fixed
+
+- The confirmation page says that a link is for another account than the one that is signed in.
+
 ## 0.1.0 - 2026-12-31
 
 ### Added

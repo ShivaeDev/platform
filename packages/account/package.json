@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/account",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "The account page of an Effect UI app: name, email, password, sign-in accounts, data and deletion",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/account#readme",
 	"bugs": {
