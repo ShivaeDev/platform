@@ -10,6 +10,8 @@ function restrictedDependency(message: string): string {
 }
 
 const REPAIRS: Readonly<Record<string, (message: string, path: string) => string>> = {
+	"assist/source/useSortedKeys": (message) =>
+		`${message} Sort them by hand: quality fix leaves them, because the order can matter to whoever reads the object.`,
 	"format": (message, path) =>
 		message.startsWith("Formatter would have printed") ? `Is not formatted. Run \`${["quality fix", path].join(" ").trim()}\`.` : message,
 	"lint/correctness/noComponentHookFactories": (message) =>
