@@ -7,6 +7,7 @@ import { live } from "@shivaedev/client/ui/live.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { REFILLS } from "#client/bucket.ts";
 import { codeOf } from "#client/codeOf.ts";
 import { dock } from "#client/dock.ts";
@@ -133,7 +134,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 						h.b("Platform"),
 						here !== undefined && people(h, here),
 						h.a.class("link").attr("href", "https://github.com/ShivaeDev/platform").children("GitHub"),
-						h.button.class("link").attr("type", "button").on("click", Message.PressedReplay()).disabled(replaying).children("Replay the day"),
+						Button(h, "Replay the day", { disabled: replaying, variant: "ghost" }).class("link").on("click", Message.PressedReplay()),
 						isGuest
 							? Tools(h, { onEmit: { Took: Message.Took }, props: { hand, isDry: bucket.isEmpty } })
 							: joinButton(h, joining, Message.PressedJoin()),

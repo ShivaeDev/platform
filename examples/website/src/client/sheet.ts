@@ -1,5 +1,6 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { chalk, type Showing } from "#client/chalk.ts";
 import { diagram } from "#client/diagram.ts";
 import { busyHands, hand } from "#client/hands.ts";
@@ -29,7 +30,7 @@ function told<M, R1, R2>(h: Html.H<M>, part: Told, options: Sheet<M, R1, R2>) {
 	const { code, flipped, flips } = options;
 	const { text, title } = parts[part];
 	function flip(words: string) {
-		return flips !== undefined && h.button.class("flip").attr("type", "button").on("click", flips(part)).children(words);
+		return flips !== undefined && Button(h, words, { variant: "ghost" }).class("flip").on("click", flips(part));
 	}
 	return [
 		flipped === part

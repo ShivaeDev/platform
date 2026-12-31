@@ -15,15 +15,17 @@
 	box-shadow: 0 10px 30px #0007;
 	translate: -50%;
 }
-.toolbar :where(button) {
-	color: var(--muted-foreground);
-	cursor: pointer;
-	background: none;
-	border: 0;
-}
 .toolbar > div + div {
 	padding-inline-start: 14px;
 	border-inline-start: 1px solid #3a4d51;
+}
+/* A button of the kit has an `--ink` of its own. */
+.toolbar :is(svg, i) {
+	--ink: var(--chalk);
+}
+/* The box to write in may open right below the tools. */
+.page:has(.slate) .toolbar {
+	visibility: hidden;
 }
 .colours {
 	display: grid;
@@ -36,7 +38,8 @@
 .colours button {
 	inline-size: 22px;
 	block-size: 22px;
-	padding: 0;
+	background: var(--ink);
+	border: 0;
 	border-radius: 50%;
 }
 .colours:not(.idle) button[aria-pressed="true"] {
@@ -53,7 +56,8 @@
 	gap: 2px;
 	justify-items: center;
 	inline-size: 54px;
-	padding-block: 5px 3px;
+	block-size: auto;
+	padding-block: 4px 2px;
 	padding-inline: 0;
 	font-size: 12px;
 	border-radius: 10px;
@@ -71,14 +75,6 @@
 	padding: 0;
 	border-radius: 10px;
 }
-.toolbar .pick:hover {
-	background: #2a3a3e;
-}
-.toolbar .pick[aria-pressed="true"] {
-	color: var(--foreground);
-	background: #33474a;
-	box-shadow: inset 0 0 0 1.5px var(--primary);
-}
 .strengths i {
 	inline-size: var(--size);
 	block-size: var(--size);
@@ -91,6 +87,7 @@
 	block-size: 14px;
 	background: #e4e1d6;
 	border-radius: 3px;
+	opacity: var(--felt);
 }
 
 @media (width < 820px) {

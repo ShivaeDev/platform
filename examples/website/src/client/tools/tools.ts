@@ -4,6 +4,8 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { live } from "@shivaedev/client/ui/live.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
+import { Popover } from "@shivaedev/kit/Popover.ts";
 import { companion } from "#client/companion.ts";
 import { creature } from "#client/creature/creature.ts";
 import { dressForm } from "#client/dressForm.ts";
@@ -13,7 +15,7 @@ import { Hand } from "#client/tools/toolbox.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 
 const Events = UiSchema.TaggedEnum({ Took: { hand: Hand } });
-const Message = UiSchema.TaggedEnum({ Dressed: {}, PressedCreature: {}, Took: { hand: Hand } });
+const Message = UiSchema.TaggedEnum({ Took: { hand: Hand } });
 
 // What a visitor has: a creature with its wardrobe, and the tools.
 export function tools(visitor: ContractClient<typeof Visitor>) {
@@ -21,18 +23,16 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 	return Html.component({
 		events: Events,
 		message: Message,
-		model: Schema.Struct({ dressing: Schema.Boolean }),
+		model: Schema.Null,
 		name: "Tools",
 		props: Schema.Struct({ hand: Hand, isDry: Schema.Boolean }),
 		reads: { mine: { provider: live(visitor.mine), select: () => undefined } },
 	}).make({
-		init: () => ({ dressing: false }),
+		init: () => null,
 		update: {
-			Dressed: ($) => $.set({ dressing: false }),
-			PressedCreature: ($) => $.evolve({ dressing: (open) => !open }),
-			Took: ($, { hand }) => $.set({ dressing: false }).emit(Events.Took({ hand })),
+			Took: ($, { hand }) => $.emit(Events.Took({ hand })),
 		},
-		view: (h, { dressing }) => {
+		view: (h) => {
 			const mine = AsyncResult.getOrElse(h.reads.mine, () => undefined);
 			const { hand, isDry } = h.props;
 			const { strength, tool } = hand;
@@ -42,13 +42,13 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 				.children(
 					mine !== undefined && tool !== "none" && companion(h, { hand: { strength, tool }, isDry, who: mine }),
 					mine !== undefined
-						&& h.button
-							.class("own")
-							.attrs({ "aria-expanded": `${dressing}`, type: "button" })
-							.on("click", Message.PressedCreature())
-							.children(creature(h, mine), mine.name),
+						&& Popover(
+							h,
+							"Your creature",
+							{ button: Button(h, mine.name, { icon: (icon) => creature(icon, mine), variant: "outline" }).class("own") },
+							(close) => Dress(h, { onEmit: { Saved: () => close }, props: mine }),
+						),
 					toolbar(h, hand, (next) => Message.Took({ hand: next })),
-					dressing && mine !== undefined && h.div.class("wardrobe").children(Dress(h, { onEmit: { Saved: () => Message.Dressed() }, props: mine })),
 				);
 		},
 	});
