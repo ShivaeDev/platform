@@ -56,3 +56,25 @@ import { stream } from "@shivaedev/contract/operation.ts";
 export const Ticks = contract("ticks", { streams: [stream("watch", { reads: () => [], success: Schema.String })] });
 `,
 };
+
+const SCREENS = [1, 2, 3, 4, 5];
+
+function part(name: string) {
+	return `export function ${name}() { console.log("the ${name}"); }\n`;
+}
+
+function screen(number: number) {
+	const parts = [...(number < 5 ? ["clock"] : []), ...(number > 1 ? ["chart"] : []), "heading"];
+	return `${parts.map((name) => `import { ${name} } from "./${name}.ts";\n`).join("")}${parts.map((name) => `${name}();\n`).join("")}`;
+}
+
+export const PAGE_WITH_SCREENS: Readonly<Record<string, string>> = {
+	"index.html": pageLoading("/src/client.ts"),
+	"src/chart.ts": part("chart"),
+	"src/client.ts": `import { heading } from "./heading.ts";
+heading();
+${SCREENS.map((number) => `import("./screen${number}.ts");\n`).join("")}`,
+	"src/clock.ts": part("clock"),
+	"src/heading.ts": part("heading"),
+	...Object.fromEntries(SCREENS.map((number) => [`src/screen${number}.ts`, screen(number)])),
+};

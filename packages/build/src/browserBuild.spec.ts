@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { browserPage, listReturnsMap, notesApplication, project, serverCodePage, solutionTsconfig } from "#test/project.ts";
+import { browserPage, listReturnsMap, notesApplication, pageWithScreens, project, serverCodePage, solutionTsconfig } from "#test/project.ts";
 import { serverCodeReached } from "#test/serverCodeReached.ts";
 
 const NOTES = "src/generated/modules/notes/notes.ts";
@@ -34,6 +34,21 @@ project.it(
 			["the library's script", () => builtScriptWith("the browser entry"), library],
 			["the app's script", () => builtScriptWith("total([1, 2, 3])"), expect.not.stringMatching(`^(${app}|${library})$`)],
 			["the lazy page's library", () => builtScriptWith("the lazy entry"), expect.not.stringMatching(`^${library}$`)],
+		]);
+	},
+);
+
+project.it(
+	"what several screens share is one file, apart from the first page's code",
+	[notesApplication(), pageWithScreens()],
+	function* ({ builds, builtScriptWith }) {
+		yield* builds();
+		const shared = yield* builtScriptWith("the clock");
+
+		yield* outcomes([
+			["the clock's script", () => builtScriptWith("the clock"), expect.stringMatching(/^shared-[^,]+$/u)],
+			["the chart's script", () => builtScriptWith("the chart"), shared],
+			["the heading's script", () => builtScriptWith("the heading"), expect.not.stringMatching(`,|^${shared}$`)],
 		]);
 	},
 );

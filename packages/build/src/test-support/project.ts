@@ -3,7 +3,7 @@ import { Effect, FileSystem, Layer, Option, Path, Queue, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
-import { BROWSER_PAGE } from "#test/browserPages.ts";
+import { BROWSER_PAGE, PAGE_WITH_SCREENS } from "#test/browserPages.ts";
 import { brotliCopies, builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
@@ -209,6 +209,12 @@ export function browserPage() {
 			yield* writeFiles(engine.root, BROWSER_PAGE);
 			yield* linkedPackage(engine, "billing");
 		},
+	);
+}
+
+export function pageWithScreens() {
+	return project.trait("page", "the page shows a heading and loads five screens later; four of them share a clock and four a chart", (engine) =>
+		writeFiles(engine.root, PAGE_WITH_SCREENS),
 	);
 }
 

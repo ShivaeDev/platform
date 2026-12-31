@@ -5,6 +5,7 @@ import { buildPlugin } from "#adapters/buildPlugin.ts";
 import { stylesPlugin } from "#adapters/stylesPlugin.ts";
 import { viteSetting } from "#adapters/viteSetting.ts";
 import { LIBRARIES_LIMIT } from "#librariesLimit.ts";
+import { scriptGroups } from "#scriptGroups.ts";
 import { sourceConditions } from "#sourceConditions.ts";
 
 export interface AppViteOptions {
@@ -21,7 +22,7 @@ export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppVi
 		environments: {
 			client: {
 				build: {
-					rolldownOptions: { output: { codeSplitting: { groups: [{ name: "libraries", tags: ["$initial" as const], test: /node_modules/u }] } } },
+					rolldownOptions: { output: { codeSplitting: { groups: scriptGroups } } },
 				},
 			},
 		},
