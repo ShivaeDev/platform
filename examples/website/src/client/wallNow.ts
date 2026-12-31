@@ -1,0 +1,34 @@
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { Chalk, Growing, Rub } from "#modules/chalk/shapes.ts";
+
+type Note = typeof Chalk.Type;
+
+export interface Heard {
+	readonly growing: typeof Growing.Type | undefined;
+	readonly shown: { readonly answeredAt: number; readonly notes: readonly Note[]; readonly statements: number } | undefined;
+}
+
+export function heard({ growing, shown }: { readonly [K in keyof Heard]: AsyncResult.AsyncResult<Heard[K], unknown> }): Heard {
+	return { growing: AsyncResult.getOrElse(growing, () => undefined), shown: AsyncResult.getOrElse(shown, () => undefined) };
+}
+
+// The notes as this window shows them: with the lines that still grow, and without what this window has wiped and not yet heard back.
+export function wallNow({ growing, shown }: Heard, rubbed: readonly (typeof Rub.Type)[]): readonly Note[] {
+	const lines = new Map(growing?.lines.map(({ noteId, strokes }) => [noteId, strokes]));
+	const wiped = new Map(rubbed.map(({ gone, id }) => [id, gone]));
+	return (shown?.notes ?? []).map((note) => {
+		const gone = wiped.get(note.id);
+		const line = note.stage === "drawing" ? lines.get(note.id) : undefined;
+		const now = line === undefined ? note : { ...note, strokes: line };
+		return gone === undefined ? now : { ...now, gone: [...new Set([...note.gone, ...gone])] };
+	});
+}
+
+// When the server took in the newest save of these answers, and how long it was until it sent them out.
+export function newestSave({ growing, shown }: Heard) {
+	const lines = growing?.lines.map(({ updatedAt }) => ({ at: updatedAt.epochMilliseconds, sent: growing.answeredAt })) ?? [];
+	const texts = shown?.notes.flatMap(({ createdAt, liveAt, text }) =>
+		text === null || liveAt === null ? [] : [{ at: createdAt.epochMilliseconds, sent: shown.answeredAt }],
+	);
+	return [...lines, ...(texts ?? [])].reduce((one, other) => (other.at > one.at ? other : one), { at: 0, sent: 0 });
+}

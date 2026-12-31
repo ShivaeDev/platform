@@ -8,13 +8,10 @@ export const seen = Effect.fn("Chalk.seen")(function* (rows: readonly Note[]) {
 	const ids = [...new Set(rows.flatMap(({ creatureId, wiperId }) => (wiperId === null ? [creatureId] : [creatureId, wiperId])))];
 	const makers = yield* (yield* Creatures).findMany({ where: { id: { in: ids } } });
 	const faces = new Map(makers.map(({ colour, hat, id, name }) => [id, { colour, hat, id, name }]));
-	return rows.flatMap(({ createdAt, creatureId, endedAt, id, part, stage, strokes, text, wiperId, x, y }): (typeof Chalk.Type)[] => {
+	return rows.flatMap(({ creatureId, strokes, text, userId: _userId, wiperId, ...note }): (typeof Chalk.Type)[] => {
 		const by = faces.get(creatureId);
-		if (by === undefined) {
-			return [];
-		}
-		const isRead = stage === "live" || stage === "wiped" || stage === "swept";
+		const isRead = note.stage === "live" || note.stage === "swept" || note.stage === "wiped";
 		const wiper = wiperId === null ? null : (faces.get(wiperId) ?? null);
-		return [{ by, createdAt, endedAt, id, part, stage, strokes: isRead ? strokes : null, text: isRead ? text : null, wiper, x, y }];
+		return by === undefined ? [] : [{ ...note, by, strokes: isRead ? strokes : null, text: isRead ? text : null, wiper }];
 	});
 });

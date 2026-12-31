@@ -12,14 +12,17 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the 
 ## How it works
 
 - **A visitor watches first.** "Give me chalk" makes a guest account in every window of the browser, with a creature that `hatch.ts` dresses at random.
-- **A note is one row.** Its `stage` says where it stands, and the belt at the bottom draws the same rows as the page. Nobody follows a mouse: each window plays the creature's flight by itself, in CSS, from what the row says.
-- **Two jobs move a note.** `Check` refuses links and the worst words before anybody reads them. `Sweep` is the janitor, who comes after 15 minutes. While nobody writes, no job runs.
+- **A note is one row.** Its `stage` says where it stands, and the belt at the bottom draws the same rows as the page. Each window plays the creature's flight by itself, in CSS, from what the row says. A crate on the belt goes slower than its job, whose real time stands next to the station.
+- **Others watch a line grow.** While the chalk moves, the window sends the new points every half second, and lifting it finishes the line. They are only ever added at its end. A growing line has a small table of its own, so that each piece runs one small query in the other windows.
+- **The wiper takes what it touches.** `notes.gone` holds the letters or points that somebody wiped, and a note ends once nothing of it is left.
+- **The time is the server's own.** An answer says when the server sent it and the row when the save came in, so no network is in that number.
+- **Two jobs move a note.** `Check` refuses links and the worst words before anybody reads them. A drawing has no words, so it skips that. `Sweep` is the janitor, who comes after 15 minutes. While nobody writes, no job runs.
 - **What a visitor wipes away stays away.** The replay of the day leaves it out, because wiping is how somebody removes what should not be read. What the janitor wiped comes back in the replay.
 - **"See the code" shows the running file.** The query `source` reads it from the server's own folder.
 
 ## What it costs
 
-One web process and one small PostgreSQL. With 30 windows open, the process took 280 MB. The limits in [`.railway/project.ts`](.railway/project.ts) are the most that Railway can charge for.
+One web process and one small PostgreSQL. With 30 windows open the process took 260 MB, and 300 MB while five people drew at once. The limits in [`.railway/project.ts`](.railway/project.ts) are the most that Railway can charge for.
 
 ## Where it runs
 

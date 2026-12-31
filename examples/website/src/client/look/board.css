@@ -1,5 +1,4 @@
-.board,
-.replay {
+.board {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 20px 56px;
@@ -136,31 +135,37 @@ pre {
 	}
 }
 
-.chalk .part:not(.flipped) {
+/* The whole width takes chalk, the margins too. */
+.wall {
+	position: relative;
+}
+.chalk .wall,
+.wiper .wall {
 	touch-action: pan-y;
+}
+.wall:has(.busy) {
+	touch-action: none;
+}
+.chalk .wall {
 	cursor:
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M4 28 22 8' stroke='%23fffdf2' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E")
 		4 28,
 		crosshair;
 }
-.chalk .part:has(> .pen) {
-	touch-action: none;
-}
-.wiper .board {
-	touch-action: pan-y;
+.wiper .wall {
 	cursor:
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28'%3E%3Crect width='48' height='15' rx='4' fill='%23a27e54'/%3E%3Crect y='14' width='48' height='13' rx='3' fill='%23e4e1d6'/%3E%3C/svg%3E")
 		24 14,
 		pointer;
 }
-
-.pen > .strokes {
-	color: #fffdf2;
+.flipped > .easel {
+	display: none;
 }
+
 .slate {
 	position: absolute;
-	inset-block-start: 100%;
-	inset-inline-start: 0;
+	inset-block-start: var(--y);
+	inset-inline-start: max(0px, min(var(--x), 100% - 270px));
 	z-index: 6;
 	display: flex;
 	flex-wrap: wrap;
@@ -168,17 +173,14 @@ pre {
 	align-items: start;
 	inline-size: 270px;
 	padding: 12px;
-	margin-block-start: 8px;
+	margin-block-start: -12px;
 	color: var(--foreground);
 	cursor: default;
 	background: #1a2326f2;
 	border: 1px dashed #8ea5a5;
 	border-radius: 12px;
 }
-.pen.writes > .slate {
-	margin-block-start: -12px;
-}
-.pen.writes .slate > :first-child {
+.slate > :first-child {
 	flex: 1 1 100%;
 }
 .slate input.kit-input {
@@ -188,6 +190,7 @@ pre {
 	font:
 		27px / 1.2 Chalk,
 		cursive;
+	color: var(--ink);
 }
 .away {
 	padding: 4px;
@@ -198,9 +201,12 @@ pre {
 
 .clock {
 	display: flex;
-	grid-column: 1 / -1;
 	gap: 16px;
 	align-items: center;
+	max-inline-size: 1320px;
+	padding-block: 0;
+	padding-inline: 40px;
+	margin: auto;
 	font-size: 22px;
 	font-variant-numeric: tabular-nums;
 }
@@ -225,8 +231,7 @@ pre {
 }
 
 @media (width < 820px) {
-	.board,
-	.replay {
+	.board {
 		grid-template-columns: minmax(0, 1fr);
 		padding-block: 0;
 		padding-inline: 18px;

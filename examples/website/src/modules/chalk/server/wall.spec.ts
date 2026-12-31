@@ -73,3 +73,65 @@ wall.it("somebody without an account can neither write nor wipe", [guest("alice"
 		["the wall", strangerSees, ["hello: live"]],
 	]);
 });
+
+wall.it(
+	"a stranger watches a line grow piece by piece while alice still draws it",
+	[guest("alice")],
+	function* ({ draws, strangerSees, strangerWatches }) {
+		const line = yield* draws("alice", [0, 10, 20]);
+		expect(yield* strangerWatches()).toStrictEqual([[[0, 10, 20]]]);
+		yield* draws("alice", [30, 40], { line });
+		yield* outcomes([
+			[
+				"the line",
+				strangerWatches,
+				[
+					[
+						[0, 10, 20],
+						[30, 40],
+					],
+				],
+			],
+			["the wall", strangerSees, ["no words: drawing"]],
+		]);
+
+		yield* draws("alice", [], { done: true, line });
+
+		expect(yield* strangerSees()).toStrictEqual(["a line of 5 points: live"]);
+	},
+);
+
+wall.it(
+	"nobody can draw on at bob’s line but bob, and not even bob once it is finished",
+	[guest("alice"), guest("bob")],
+	function* ({ draws, strangerWatches }) {
+		const line = yield* draws("bob", [0, 10, 20]);
+		yield* outcomes([["alice goes on with it", () => answered(draws("alice", [99], { line })), "failed with not found"]]);
+
+		yield* draws("bob", [30], { done: true, line });
+
+		yield* outcomes([
+			["bob goes on with it", () => answered(draws("bob", [99], { line })), "failed with not found"],
+			["the line", strangerWatches, [[[0, 10, 20], [30]]]],
+		]);
+	},
+);
+
+wall.it("the wiper takes only the letters that it touched", [guest("alice"), guest("bob")], function* ({ jobsRun, strangerSees, wipes, writes }) {
+	yield* writes("alice", "hello world");
+	yield* jobsRun();
+	yield* wipes("bob", "world");
+	expect(yield* strangerSees()).toStrictEqual(["hello : live"]);
+
+	yield* wipes("alice", "hello");
+
+	expect(yield* strangerSees()).toStrictEqual([" : wiped"]);
+});
+
+wall.it("chalk keeps its colour when its creature gets another one", [guest("alice")], function* ({ colours, draws, renamesCreature }) {
+	yield* draws("alice", [0, 10, 20], { done: true });
+
+	yield* renamesCreature("alice", "Pip");
+
+	expect(yield* colours()).toStrictEqual(["blue chalk of a pink creature"]);
+});
