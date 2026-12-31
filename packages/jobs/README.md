@@ -59,7 +59,7 @@ const RemoveDrafts = defineSchedule({ name: "remove-drafts", cron: "17 3 * * *" 
 export const removeDrafts = RemoveDrafts.run(removeOldDrafts);
 ```
 
-`removeOldDrafts` is any Effect. The time is UTC; pass `schedule: { tz: "Europe/Berlin" }` for another zone. A schedule runs at most once a minute. When its time passes while no process of the app is running, it runs once as soon as one is back, however often it was missed.
+`removeOldDrafts` is any Effect. The time is UTC; pass `schedule: { tz: "Europe/Berlin" }` for another zone. A schedule runs at most once a minute. When its time passes while no process of the app is running, it runs once as soon as one is back, however often it was missed. Work that makes no sense hours later, such as a wake-up call, checks the time itself.
 
 A schedule runs wherever a worker lists it, so the worker you start on your own machine runs it as well.
 
