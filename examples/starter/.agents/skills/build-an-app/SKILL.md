@@ -29,15 +29,17 @@ Do not wait for the answer with everything else. Start with what holds either wa
 
 Take the first thing on the ordinary day, build it completely, and use it before you start the next one. An app with one thing that works can be shown. Five half-finished ones cannot.
 
-`pnpm dlx @shivaedev/create-app resource <name>` writes the first version of a module, and `node_modules/@shivaedev/platform/docs/add-a-feature.md` goes on from there. Its rows belong to one person. For a group, give the group a table of members, and let every query and command ask whether the caller is one.
+`pnpm dlx @shivaedev/create-app resource <name>` writes the first version of a module, and `node_modules/@shivaedev/platform/docs/add-a-feature.md` goes on from there. Its rows belong to one person. When things belong to a group, `share-with-a-group.md` beside it replaces most of what the command wrote: it has the members, the invitation, the page that joins, and what somebody without a group sees.
 
 Before you write something general, such as a file upload, a limit or a schedule, look into `node_modules/@shivaedev/platform/docs/README.md`. It names the package that does it. When none does, say so, and build the small version for this app.
+
+Read the notes module of the starter before you delete it, above all `test-support`. It shows how a story has one person at the screen and a second one elsewhere.
 
 Replace what the starter only shows as an example: the notes, the placeholder texts on the public pages, the name and the icon.
 
 ## 4. Use it like they will
 
-Run `pnpm dev` and do what Ada and Ben do, each in a window of their own, one of them as a phone. Look at every screen with `pnpm browser-check`. Try what must not work as well: Ben opens the address of a list that is Ada's alone.
+Let the seed make two people who share something and one who has nothing yet. Then run `pnpm dev` and do what Ada and Ben do, each in a window of their own, one of them as a phone. Look at every screen with `pnpm browser-check`. Try what must not work as well: Ben opens the address of a list that is Ada's alone.
 
 Write a story for each thing a person does, with the `story-testing` skill, and finish with `pnpm ready`.
 
