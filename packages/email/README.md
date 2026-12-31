@@ -150,6 +150,8 @@ The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#m
 
 After you have repaired a setting, run the failed ones again on the Jobs page.
 
+A worker that crashes right after it sent a mail sends it again, but the person gets it once: within a day, Resend recognises the second copy by its job.
+
 ## Test it
 
 `inbox()` from `@shivaedev/test-kits` stands in for Resend, and a story [reads the mail and follows its link](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#email-delivery).

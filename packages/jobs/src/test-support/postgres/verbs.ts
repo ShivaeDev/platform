@@ -130,6 +130,13 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`${name} asks its jobs service to ${request}`);
 			return Effect.suspend(() => answer(engine, provided(engine, name, call(runningIn(engine, name).jobs, runningIn(engine, name).inspection))));
 		},
+		countsAsAbandoned: (as: string) => {
+			tell(`${as} counts as abandoned, as after a minute without the database`);
+			return Effect.flatMap(admin(engine), (client) => {
+				const { id, queue } = idOf(engine, as);
+				return Effect.promise(() => client.fail(queue.name, id));
+			});
+		},
 		enqueue: <const TPayload extends StoryPayload>(
 			name: string,
 			queue: QueueDefinition<string, TPayload>,

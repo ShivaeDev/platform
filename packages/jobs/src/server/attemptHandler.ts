@@ -25,6 +25,7 @@ export function attemptHandler<R>(
 	});
 	return (job: WorkerJob<unknown>) =>
 		run(job).pipe(
+			Effect.raceFirst(claimLost(job.signal)),
 			Effect.timeoutOrElse({
 				duration: job.expireInSeconds * 1000,
 				orElse: () => Effect.fail(new DeadlineReached({ seconds: job.expireInSeconds })),
@@ -32,4 +33,15 @@ export function attemptHandler<R>(
 			Effect.asVoid,
 			Effect.catchCause((cause) => failed(job, cause)),
 		);
+}
+
+// Without the database for a minute, a job counts as abandoned and starts again elsewhere, so the attempt here ends as soon as it hears of that.
+function claimLost(signal: AbortSignal) {
+	return Effect.callback<never, unknown>((resume) => {
+		function lost() {
+			resume(Effect.fail(signal.reason));
+		}
+		signal.addEventListener("abort", lost, { once: true });
+		return Effect.sync(() => signal.removeEventListener("abort", lost));
+	});
 }
