@@ -66,25 +66,7 @@ This rule lets a coach read an assigned client's data and change none of it. `ki
 
 Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page. Everything it reads and saves in these modules is then theirs.
 
-A page on Effect UI binds each module of `api` with `forSubject`, once for its queries and once for each form:
-
-```ts
-import { forSubject } from "@shivaedev/contract/forSubject.ts";
-
-function addEntryFor(clientId: string) {
-	return form(forSubject(api.diary, clientId).add, (entry, { save }) => [entry.text("What did they eat?"), save("Add")]);
-}
-
-export const ClientDiaryPage = page("/clients/:clientId/diary", {
-	queries: ({ params }) => ({ entries: forSubject(api.diary, params.clientId).entries.query() }),
-	rejections: { NotYourClient: () => ({ message: "This diary is not shared with you." }) },
-	title: "Client's diary",
-	view: (h, { entries, params }) => h.main(entryList(h, entries), addEntryFor(params.clientId)(h, {})),
-	who: "signedIn",
-});
-```
-
-**A form without `forSubject` saves into the coach's own diary,** and nothing warns of it. Let a story look at the client's page after the coach has saved.
+On Effect UI you [say it with each operation](https://github.com/ShivaeDev/platform/tree/main/packages/client#work-in-somebody-elses-data), as `api.diary.of(clientId)` or `api.diary.mine`. Without either it does not compile.
 
 - **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same. A page for one's own data still has to say what `NotYourClient` shows, because it asks the same operations.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.
