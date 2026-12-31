@@ -11,7 +11,7 @@ import { startHost } from "#test/AdminHost.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
 import { Mail, Private, Sync, Weekly } from "#test/jobsPages.ts";
-import type { OpenPage } from "#test/openAdminPage.tsx";
+import type { OpenPage } from "#test/openAdminPage.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 import type { Member } from "#test/team.ts";
 

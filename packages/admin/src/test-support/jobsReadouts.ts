@@ -1,6 +1,6 @@
 import { browserTime } from "#test/browserTime.ts";
 import { BROWSER_ZONE, type JobsEngine } from "#test/jobsEngine.ts";
-import type { OpenPage } from "#test/openAdminPage.tsx";
+import type { OpenPage } from "#test/openAdminPage.ts";
 
 export function pageOf({ open }: JobsEngine) {
 	if (open.page === undefined) {

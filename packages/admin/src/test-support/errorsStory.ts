@@ -12,7 +12,7 @@ import { startHost } from "#test/AdminHost.ts";
 import { announcedAfter } from "#test/announcedAfter.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { asksClaude } from "#test/asksClaude.ts";
-import type { OpenPage } from "#test/openAdminPage.tsx";
+import type { OpenPage } from "#test/openAdminPage.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import type { Member } from "#test/team.ts";

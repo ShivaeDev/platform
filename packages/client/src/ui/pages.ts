@@ -86,4 +86,4 @@ export function framed<TRoute>(
 	return { ...inside, frame };
 }
 
-export type PageServices<TPages> = { [K in keyof TPages]: TPages[K] extends Page<never, infer R> ? R : never }[keyof TPages];
+export type PageServices<TPages> = { [K in keyof TPages]-?: TPages[K] extends Page<never, infer R> ? R : never }[keyof TPages];

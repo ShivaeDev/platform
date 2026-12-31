@@ -1,4 +1,4 @@
-import type { OpenPage } from "#test/openAdminPage.tsx";
+import type { OpenPage } from "#test/openAdminPage.ts";
 
 export function rowOf({ container }: OpenPage, name: string) {
 	const row = [...container.querySelectorAll<HTMLElement>("tbody tr, li")].find(
@@ -60,9 +60,10 @@ export function focusedOn({ container }: OpenPage) {
 }
 
 export function questionOn({ container }: OpenPage) {
-	const question = container.querySelector("fieldset");
+	const question = container.querySelector("fieldset, [role=alertdialog]:not([data-closed])");
 	if (question === null) {
 		return "no question";
 	}
-	return `${question.querySelector("p")?.textContent}${question === document.activeElement ? "" : " (not focused)"}`;
+	const words = [...question.querySelectorAll("h2, p")].map(({ textContent }) => textContent).join(" ");
+	return `${words}${question.contains(document.activeElement) ? "" : " (not focused)"}`;
 }

@@ -1,8 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { Effect, Layer, Queue } from "effect";
+import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { RpcClient } from "effect/rpc";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import type { RegisteredSession } from "@shivaedev/react/client/module.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
@@ -11,30 +10,16 @@ import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { adminApp } from "#client/adminApp.ts";
 import { RoleNamesContext } from "#client/RoleNamesContext.ts";
-import { clientRuntime } from "#test/clientRuntime.ts";
+import type { Browser } from "#test/Browser.ts";
 import { homeModule } from "#test/homeModule.tsx";
 import { PeopleApp } from "#test/PeopleApp.tsx";
+import { watchedRuntime } from "#test/watchedRuntime.ts";
 
-export interface Browser {
-	readonly protocol: Layer.Layer<RpcClient.Protocol>;
-	readonly roleNames: Readonly<Record<string, string>>;
-	readonly session: RegisteredSession | null;
-	readonly signOut: Effect.Effect<void>;
-	readonly tell: (line: string) => void;
-}
-
-export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path: string) {
-	const session = Atom.make(browser.session);
+export const pageByReact = Effect.fnUntraced(function* (browser: Browser, path: string) {
+	const session = Atom.make<RegisteredSession | null>(browser.session);
 	// The app forgets its session once the server has ended it, which shows the signed-out pages.
 	const signOut = Atom.fn<void>()((_, get) => Effect.tap(browser.signOut, () => Effect.sync(() => get.set(session, null))));
-	const runtime = yield* clientRuntime;
-	const connections = yield* Queue.unbounded<void>();
-	runtime.addGlobalLayer(
-		Layer.succeed(RpcClient.ConnectionHooks, {
-			onConnect: Effect.asVoid(Queue.offer(connections, undefined)),
-			onDisconnect: Queue.clear(connections).pipe(Effect.asVoid),
-		}),
-	);
+	const { reconnected, runtime } = yield* watchedRuntime;
 	const tracked = yield* connectionActivity(
 		clientApp([homeModule, adminApp({ screens: [] })], {
 			protocol: browser.protocol,
@@ -69,9 +54,7 @@ export const openAdminPage = Effect.fnUntraced(function* (browser: Browser, path
 		driver,
 		learnsSession: (current: RegisteredSession | null) =>
 			Effect.promise(() => reactAct(async () => registry.set(session, current))).pipe(Effect.andThen(driver.settle())),
-		reconnected: Queue.take(connections),
+		reconnected,
 		sync: tracked.sync,
 	};
 });
-
-export type OpenPage = Effect.Success<ReturnType<typeof openAdminPage>>;

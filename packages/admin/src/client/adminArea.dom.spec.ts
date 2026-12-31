@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { adminArea } from "#test/adminArea.tsx";
+import { adminArea } from "#test/adminArea.ts";
 
 adminArea.it(
 	"/admin sends each person to the first page they may open, the visitor to sign in and return, and anyone else sees that the page does not exist",

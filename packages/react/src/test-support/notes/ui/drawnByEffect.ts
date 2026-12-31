@@ -1,13 +1,12 @@
-import { Effect, Exit, Layer, Scope } from "effect";
+import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
-import { browserErrors } from "@shivaedev/client/adapters/browserErrors.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { openNotices } from "@shivaedev/client/ui/Notices.ts";
+import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
 import { type Drawing, type Drawn, NOTICE } from "#test/notes/drawing.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { notesApp } from "#test/notes/ui/app.ts";
-import { openRouter } from "#test/notes/ui/openRouter.ts";
 
 export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, parts, path, socket, work }: Drawing) {
 	let registry: AtomRegistry | undefined;
@@ -37,10 +36,7 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 		},
 		parts,
 	});
-	const container = document.body.appendChild(document.createElement("div"));
-	const scope = yield* Effect.acquireRelease(Scope.make(), (made) => Scope.close(made, Exit.void));
-	const { announced, history, services } = yield* Scope.provide(openRouter(path, container), scope);
-	yield* Scope.provide(Layer.build(Layer.merge(browserErrors, Layer.provide(app.mountIn(container), Layer.succeedContext(services)))), scope);
+	const { announced, container, history, unmount } = yield* mountedApp(app, path);
 	if (registry === undefined) {
 		return yield* Effect.die(new Error("The app never asked who is signed in"));
 	}
@@ -56,10 +52,7 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 		view: {
 			container,
 			registry,
-			unmount: Effect.andThen(
-				Scope.close(scope, Exit.void),
-				Effect.sync(() => container.remove()),
-			),
+			unmount,
 		},
 	};
 	return drawn;

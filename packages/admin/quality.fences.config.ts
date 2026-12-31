@@ -47,7 +47,7 @@ export default [
 			legal: ["packages/admin/src/jobs/schemas.ts", "packages/jobs/src/JobFailure.ts"],
 		}),
 	fence("admin-views-stay-browser-safe")
-		.because("React views reach browser declarations and client hooks; authentication storage stays on the server.")
+		.because("The views reach browser declarations and what draws them; authentication storage stays on the server.")
 		.from(client)
 		.mayNotReach(
 			anything.except(
@@ -64,7 +64,7 @@ export default [
 				client,
 				browser,
 				packages("access"),
-				packages("client", "react", "form", "contract", "errors"),
+				packages("client", "react", "form", "contract", "errors", "icon", "kit"),
 				identityDeclarations,
 				modules("effect", "react", "react-dom", "@effect/atom-react", "@tanstack/react-router"),
 			),
