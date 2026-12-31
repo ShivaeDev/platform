@@ -56,6 +56,7 @@ h2 {
 	color: var(--primary);
 	background: none;
 	border: 0;
+	border-radius: 6px;
 }
 .flip:hover {
 	text-decoration: underline;
@@ -87,10 +88,19 @@ h2 {
 }
 .back > .flip {
 	position: absolute;
-	inset-block-start: 6px;
+	inset-block-start: 9px;
 	inset-inline-end: 16px;
+	padding: 0;
 	margin: 0;
 	font-size: 14px;
+}
+/* The words in place of the code while it is on its way or could not be read. */
+.back > p {
+	padding-block: 9px;
+	padding-inline: 16px 70px;
+	margin: 0;
+	font-size: 14px;
+	color: var(--muted-foreground);
 }
 .file {
 	padding-block: 9px;
@@ -170,7 +180,7 @@ pre {
 	margin-block-start: -12px;
 	color: var(--foreground);
 	cursor: default;
-	background: #1a2326f2;
+	background: #1a2326;
 	border: 1px dashed #8ea5a5;
 	border-radius: 12px;
 }
@@ -187,10 +197,16 @@ pre {
 	color: var(--ink);
 }
 .away {
+	flex: 1;
 	padding: 4px;
+	font-size: 15px;
 	color: var(--muted-foreground);
 	background: none;
 	border: 0;
+	border-radius: 6px;
+}
+.away:hover {
+	color: var(--foreground);
 }
 
 .clock {
@@ -223,11 +239,26 @@ pre {
 	border: 1px solid var(--border);
 	border-radius: 9px;
 }
+.back > p > button {
+	padding: 0;
+	color: var(--primary);
+	background: none;
+	border: 0;
+}
 
 @media (width < 820px) {
-	.board {
-		grid-template-columns: minmax(0, 1fr);
+	.board,
+	.clock {
 		padding-block: 0;
 		padding-inline: 18px;
 	}
+	.board {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.clock {
+		margin-block-start: 8px;
+	}
+}
+.without {
+	margin-block: 16px;
 }

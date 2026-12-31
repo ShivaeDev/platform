@@ -46,8 +46,17 @@ body {
 	outline: 2px solid var(--ring);
 	outline-offset: 3px;
 }
+.kit-input:focus-visible {
+	outline-offset: 1px;
+	box-shadow: none;
+}
+.kit-input[aria-invalid="true"]:focus-visible {
+	outline-color: var(--destructive);
+	box-shadow: none;
+}
 
 .page {
+	min-block-size: 100vh;
 	padding-block-end: 150px;
 	overflow: clip;
 	background: radial-gradient(1100px 700px at 78% 180px, #35494c, transparent), radial-gradient(900px 900px at 12% 1100px, #2b3d43, transparent);
@@ -90,6 +99,7 @@ nav > b {
 	gap: 7px;
 	align-items: center;
 	order: 1;
+	margin-inline-start: 8px;
 }
 .chalks button {
 	inline-size: 24px;
@@ -110,11 +120,24 @@ nav > b {
 	padding-block: 0;
 }
 .lost {
-	padding-block: 18vh;
-	padding-inline: 40px;
+	display: grid;
+	gap: 14px;
+	place-content: center;
+	justify-items: center;
+	min-block-size: 100vh;
+	padding: 24px;
+	text-align: center;
+	background: radial-gradient(1100px 700px at 50% 40%, #35494c, transparent);
+}
+.lost h1 {
+	margin: 0;
+	font-size: 34px;
 }
 .lost a {
 	color: var(--primary);
+}
+.lost .creature {
+	block-size: 110px;
 }
 
 .link {
@@ -124,6 +147,7 @@ nav > b {
 	text-decoration: none;
 	background: none;
 	border: 0;
+	border-radius: 6px;
 }
 .link:hover {
 	color: var(--foreground);
@@ -141,15 +165,23 @@ nav > .join:hover {
 	color: var(--primary-foreground);
 	background: #f0b567;
 }
+.link:disabled,
+nav > .join:disabled {
+	cursor: default;
+	opacity: 0.55;
+}
 .own .creature {
 	block-size: 40px;
+	margin-inline-start: -8px;
 }
 .wardrobe {
 	position: absolute;
 	inset-block-start: calc(100% + 10px);
 	inset-inline-end: 0;
-	inline-size: min(320px, calc(100vw - 32px));
+	inline-size: min(336px, calc(100vw - 32px));
+	max-block-size: calc(100dvh - 160px);
 	padding: 18px;
+	overflow: auto;
 	background: var(--popover);
 	border: 1px solid var(--border);
 	border-radius: 14px;
@@ -159,6 +191,13 @@ nav > .join:hover {
 	display: block;
 	block-size: 110px;
 	margin: auto;
+}
+.wardrobe .kit-choices {
+	gap: 6px;
+}
+.wardrobe .kit-choice {
+	flex: 1 0 auto;
+	padding-inline: 10px;
 }
 .swatches {
 	display: flex;
@@ -198,6 +237,7 @@ nav > .join:hover {
 		gap: 14px;
 		padding-block: 6px 2px;
 		padding-inline: 4px;
+		margin-inline-start: 0;
 	}
 	.tools > button {
 		flex: 1;
