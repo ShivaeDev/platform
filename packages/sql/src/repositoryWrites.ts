@@ -1,104 +1,106 @@
-import { DateTime, Effect, Schema, Struct } from "effect";
+import { Array, type Cause, DateTime, Effect, Schema, Struct } from "effect";
 import type { Model } from "effect/schema";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import type { Fragment } from "effect/sql/Statement";
 import { restrictingFilter } from "#deleteFilter.ts";
-import { wholeRowValues } from "#generatedOnUpdate.ts";
-import { generatedValues } from "#generatedValues.ts";
+import { encodeInserted } from "#encodeInserted.ts";
+import type { OptimisticConcurrencyError } from "#repository.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
-import { selectedUpdate } from "#repositoryUpdate.ts";
-import { rowWithKey, valuesOf } from "#rowKey.ts";
+import { encodeUpdated } from "#repositoryUpdate.ts";
+import { keyOf, keyValues, rowWithKey, valuesOf } from "#rowKey.ts";
 
-export const repositoryWrites = Effect.fnUntraced(function* (
-	model: Model.Any,
-	options: { readonly idColumns: readonly string[]; readonly keepsDeleted: boolean; readonly tableName: string },
-	changes: RepositoryChanges,
-) {
+const Version = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0));
+const decodeVersion = Schema.decodeUnknownEffect(Version);
+const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
+
+type Values = Readonly<Record<string, unknown>>;
+
+interface WriteOptions {
+	readonly changes: RepositoryChanges;
+	readonly conflict: (id: unknown, expectedVersion: number, reason: "missing" | "stale") => OptimisticConcurrencyError;
+	readonly idColumns: readonly string[];
+	readonly keepsDeleted: boolean;
+	readonly tableName: string;
+	readonly versionColumn: string | undefined;
+}
+
+export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, options: WriteOptions) {
 	const sql = yield* SqlClient.SqlClient;
 	const withKey = yield* rowWithKey;
-	const { idColumns, keepsDeleted, tableName } = options;
+	const { changes, conflict, idColumns, keepsDeleted, tableName, versionColumn } = options;
+	const table = sql(tableName);
 	const { where } = yield* makeFilter(model);
-	const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
-	function insert(input: unknown) {
-		return Effect.flatMap(valuesOf(input), (row) =>
-			(Object.keys(row).length === 0
-				? sql`insert into ${sql(tableName)} default values returning ${changes.returning()}`
-				: sql`insert into ${sql(tableName)} ${sql.insert(row)} returning ${changes.returning()}`
-			).pipe(Effect.tap(changes.record)),
-		);
-	}
-	function update(input: unknown) {
-		return Effect.flatMap(valuesOf(input), (row) =>
-			sql`update ${sql(tableName)} set ${sql.update(row, idColumns)} where ${withKey(idColumns, row)} returning ${changes.returning()}`.pipe(
-				Effect.tap(changes.record),
-			),
-		);
-	}
-	const insertRow = SqlSchema.findOne({
-		execute: insert,
-		Request: model.insert,
-		Result: model,
+	// An edit names its row by the key and, in a table with a version, by the version that was read.
+	const rowColumns = versionColumn === undefined ? idColumns : [...idColumns, versionColumn];
+	const RowKey = Schema.Struct(Struct.pick(model.fields, rowColumns));
+	const encodeRowKey = Schema.encodeUnknownEffect(RowKey);
+	const isRowKey = Schema.is(RowKey);
+	const encodeInsert = encodeInserted(model, versionColumn);
+	const encodeUpdate = encodeUpdated(model, rowColumns);
+	const decodeRow = Schema.decodeUnknownEffect(model);
+
+	const written = Effect.fnUntraced(function* (statement: Fragment) {
+		const rows = yield* sql`${statement} returning ${changes.returning()}`;
+		yield* changes.record(rows);
+		return rows;
 	});
-	const insertVoid = SqlSchema.void({ execute: insert, Request: model.insert });
-	const updateRow = SqlSchema.findOne({
-		execute: update,
-		Request: model.update,
-		Result: model,
+	const writtenRow = Effect.fnUntraced(function* (input: Values, row: Values, statement: (at: Fragment) => Fragment) {
+		if (versionColumn === undefined) {
+			return yield* written(statement(withKey(idColumns, row)));
+		}
+		const expectedVersion = yield* decodeVersion(row[versionColumn]);
+		const rows = yield* written(statement(withKey(rowColumns, row)));
+		if (rows.length === 0) {
+			const present = yield* sql`select 1 from ${table} where ${withKey(idColumns, row)}`;
+			return yield* conflict(keyOf(idColumns, input), expectedVersion, present.length === 0 ? "missing" : "stale");
+		}
+		return rows;
 	});
-	const updateVoid = SqlSchema.void({ execute: update, Request: model.update });
-	const inserted = generatedValues(model.insert);
-	const updated = wholeRowValues(model);
-	function selected(input: unknown, columns: readonly string[], returning: boolean) {
-		return Effect.gen(function* () {
-			const row = yield* valuesOf(input);
-			const { Request, values } = yield* selectedUpdate(model, columns, idColumns, row);
-			return yield* returning
-				? SqlSchema.findOne({
-						execute: update,
-						Request,
-						Result: model,
-					})(values)
-				: SqlSchema.void({ execute: update, Request })(values);
-		});
-	}
-	const idColumn = idColumns[0] ?? "";
-	const Key = Schema.Struct(Struct.pick(model.fields, idColumns));
-	const isKey = Schema.is(Key);
-	function removeWhere(clause: Fragment) {
-		return Effect.flatMap(DateTime.now, (now) =>
-			(keepsDeleted
-				? sql`update ${sql(tableName)} set deleted_at = ${DateTime.formatIso(now)} where ${clause} returning ${changes.returning()}`
-				: sql`delete from ${sql(tableName)} where ${clause} returning ${changes.returning()}`
-			).pipe(Effect.tap(changes.record)),
-		);
-	}
-	const removeByKey = SqlSchema.void({
-		execute: (key) => removeWhere(withKey(idColumns, key)),
-		Request: Key,
+	const inserted = Effect.fnUntraced(function* (input: unknown) {
+		const row = yield* encodeInsert(input);
+		return yield* written(sql`insert into ${table} ${Object.keys(row).length === 0 ? sql`default values` : sql.insert(row)}`);
 	});
-	function remove(input: unknown) {
-		const key = { [idColumn]: input };
-		return idColumns.length === 1 && isKey(key)
-			? removeByKey(key)
-			: Effect.flatMap(Effect.flatMap(filterRecord(input), restrictingFilter), (filter) => Effect.asVoid(Effect.flatMap(where(filter), removeWhere)));
+	const updated = Effect.fnUntraced(function* (input: Values, columns?: readonly string[]) {
+		const row = yield* encodeUpdate(input, columns);
+		const values = Object.entries(row)
+			.filter(([column]) => !rowColumns.includes(column))
+			.map(([column, value]) => sql`${sql(column)} = ${value}`);
+		if (versionColumn !== undefined) {
+			values.push(sql`${sql(versionColumn)} = ${sql(versionColumn)} + 1`);
+		}
+		return yield* writtenRow(input, row, (at) => sql`update ${table} set ${sql.csv(values)} where ${at}`);
+	});
+	const deleted = Effect.fnUntraced(function* (input: unknown, expectedVersion?: number) {
+		const now = DateTime.formatIso(yield* DateTime.now);
+		function statement(at: Fragment) {
+			return keepsDeleted ? sql`update ${table} set deleted_at = ${now} where ${at}` : sql`delete from ${table} where ${at}`;
+		}
+		const key = { ...(yield* valuesOf(keyValues(idColumns, input))), ...(versionColumn === undefined ? {} : { [versionColumn]: expectedVersion }) };
+		// An unversioned key of several columns is already the filter that names its row.
+		if (versionColumn !== undefined || (idColumns.length === 1 && isRowKey(key))) {
+			return yield* writtenRow(key, yield* Effect.flatMap(encodeRowKey(key), valuesOf), statement);
+		}
+		return yield* written(statement(yield* where(yield* restrictingFilter(yield* filterRecord(input)))));
+	});
+	function operation(name: string) {
+		return <A, E, R>(effect: Effect.Effect<A, E, R>) => changes.write(effect).pipe(Effect.withSpan(`${tableName}.${name}`));
+	}
+	function returned(rows: readonly unknown[]) {
+		return Effect.flatMap(Effect.fromOption(Array.head(rows)), decodeRow);
+	}
+	function orDefect<A, E, R>(row: Effect.Effect<A, E | Cause.NoSuchElementError, R>) {
+		return Effect.catchTag(row, "NoSuchElementError", Effect.die);
 	}
 	return {
-		delete: (id: unknown) => changes.write(remove(id)).pipe(Effect.withSpan(`${tableName}.delete`)),
-		insert: (input: unknown) =>
-			changes
-				.write(Effect.flatMap(inserted(input), insertRow).pipe(Effect.catchTag("NoSuchElementError", Effect.die)))
-				.pipe(Effect.withSpan(`${tableName}.insert`)),
-		insertVoid: (input: unknown) => changes.write(Effect.flatMap(inserted(input), insertVoid)).pipe(Effect.withSpan(`${tableName}.insertVoid`)),
-		update: (input: unknown, settings?: { readonly onMissing?: "fail"; readonly columns?: readonly string[] }) => {
-			const result = settings?.columns === undefined ? Effect.flatMap(updated(input), updateRow) : selected(input, settings.columns, true);
-			return changes
-				.write(settings?.onMissing === "fail" ? result : result.pipe(Effect.catchTag("NoSuchElementError", Effect.die)))
-				.pipe(Effect.withSpan(`${tableName}.update`));
+		delete: (...args: Parameters<typeof deleted>) => deleted(...args).pipe(Effect.asVoid, operation("delete")),
+		insert: (input: unknown) => inserted(input).pipe(Effect.flatMap(returned), orDefect, operation("insert")),
+		insertVoid: (input: unknown) => inserted(input).pipe(Effect.asVoid, operation("insertVoid")),
+		update: (input: Values, settings?: { readonly onMissing?: "fail"; readonly columns?: readonly string[] }) => {
+			const row = Effect.flatMap(updated(input, settings?.columns), returned);
+			return operation("update")(settings?.onMissing === "fail" ? row : orDefect(row));
 		},
-		updateVoid: (input: unknown, settings?: { readonly columns: readonly string[] }) =>
-			changes
-				.write(settings === undefined ? Effect.flatMap(updated(input), updateVoid) : selected(input, settings.columns, false))
-				.pipe(Effect.withSpan(`${tableName}.updateVoid`)),
+		updateVoid: (input: Values, settings?: { readonly columns: readonly string[] }) =>
+			updated(input, settings?.columns).pipe(Effect.asVoid, operation("updateVoid")),
 	};
 });

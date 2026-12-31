@@ -172,3 +172,17 @@ Tabs(h, {
 	value: model.tab,
 });
 ```
+
+## Say why nothing is there
+
+```ts
+EmptyState(h, { description: "What you write appears here", title: "No notes yet" }).children(
+	Button(h).on("click", Message.Writing()).children("Write one"),
+);
+Failure(h, { message: "The notes did not load", retry: Message.Retried(), retrying: model.retrying });
+Loading(h, { label: "Loading your notes…" });
+```
+
+`EmptyState` hands you the row for what a person can do about it, and takes a `picture` above its title. `Failure` tells a screen reader at once and keeps the focus on Retry while the next try runs. Leave `retry` out where another try cannot help. `Loading` stays invisible for its first moments, so a quick answer does not flicker. `Failure` and `Loading` fit `failure` and `loading` of `sessionApp` in [`@shivaedev/client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) as they are.
+
+With `whole: true` each of them is the page's `<main>` instead of a part of it, such as a page that does not exist.

@@ -7,6 +7,8 @@ import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
 import { Confirm } from "#Confirm.ts";
 import { Dialog } from "#Dialog.ts";
+import { EmptyState } from "#EmptyState.ts";
+import { Failure } from "#Failure.ts";
 import { Field } from "#Field.ts";
 import { IconButton } from "#IconButton.ts";
 import { Input } from "#Input.ts";
@@ -42,6 +44,10 @@ export const Wrong = Html.component({ message: Schema.Never, model: Schema.Null,
 			Confirm(h, { confirm: "Delete it", onCancel: undefined, onConfirm: undefined, open: true, title: "Delete?" }),
 			// @ts-expect-error A menu opens from a button.
 			Menu(h, { button: h.div("More"), sections: [] }),
+			// @ts-expect-error A failure says what went wrong.
+			Failure(h, { heading: "Notes" }),
+			// @ts-expect-error An empty place says what belongs there.
+			EmptyState(h, { title: "No notes" }),
 			// @ts-expect-error A row of tabs says what it switches.
 			Tabs(h, { onSelect: () => undefined, tabs: [], value: "mine" }),
 		),

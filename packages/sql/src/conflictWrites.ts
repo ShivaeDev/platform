@@ -59,6 +59,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 		readonly tableName: string;
 		readonly conflictColumns: readonly string[];
 		readonly idColumns: readonly string[];
+		readonly versionColumn: string | undefined;
 	},
 ) {
 	const sql = yield* SqlClient.SqlClient;

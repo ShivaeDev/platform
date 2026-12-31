@@ -1,7 +1,7 @@
 import { Data, Effect, Order, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
-import type { IdColumn } from "#versionedRepository.ts";
+import type { IdColumn } from "#PrimaryKey.ts";
 
 export interface RepositoryCollection {
 	readonly bucket: Readonly<Record<string, unknown>>;
