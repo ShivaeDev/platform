@@ -1,7 +1,6 @@
 import type { Cause } from "effect";
 import { Effect, Schema, SchemaAST, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
-import type { SqlError } from "effect/sql/SqlError";
 import { type GeneratedOnUpdate, generatedOnUpdate } from "#generatedOnUpdate.ts";
 import { encodeGenerated } from "#generatedValues.ts";
 import { valuesOf } from "#rowKey.ts";
@@ -11,36 +10,36 @@ import type { WriteInput } from "#WriteInput.ts";
 export type UpdateInput<TModel extends Model.Any> = WriteInput<TModel["update"]>;
 export type WholeRow<TModel extends Model.Any> = Omit<UpdateInput<TModel>, GeneratedOnUpdate<TModel>>;
 
-export type Column<TModel extends Model.Any, TId extends PropertyKey> = Exclude<Extract<keyof UpdateInput<TModel>, string>, TId>;
-export type Selected<TModel extends Model.Any, TId extends PropertyKey, TColumn extends PropertyKey> = Required<
-	Pick<UpdateInput<TModel>, Extract<TId | TColumn, keyof UpdateInput<TModel>>>
+type Column<TModel extends Model.Any, TRow extends PropertyKey> = Exclude<Extract<keyof UpdateInput<TModel>, string>, TRow>;
+type Fixed<TModel extends Model.Any, TRow extends PropertyKey> = Readonly<
+	Pick<TModel["Type"], Exclude<TRow, keyof UpdateInput<TModel>> & keyof TModel["Type"]>
 >;
-export interface Columns<TColumn> {
-	readonly columns: readonly [TColumn, ...TColumn[]];
+// Without columns the whole row is given, and with them the chosen ones and those that name the row, also one that the model keeps out of updates. A name that is no column asks for nothing here, so that the error is about that name.
+type Given<TModel extends Model.Any, TRow extends PropertyKey, TColumn extends PropertyKey> = [TColumn] extends [never]
+	? Fixed<TModel, TRow> & WholeRow<TModel>
+	: [TColumn] extends [Column<TModel, TRow>]
+		? Fixed<TModel, TRow> & Required<Pick<UpdateInput<TModel>, Extract<TRow | TColumn, keyof UpdateInput<TModel>>>>
+		: unknown;
+interface Options<TColumn> {
+	readonly columns?: readonly [TColumn, ...TColumn[]];
 }
-type WriteResult<TModel extends Model.Any, A, E = never> = Effect.Effect<
-	A,
-	SqlError | Schema.SchemaError | E,
-	TModel["update"]["EncodingServices"] | TModel["DecodingServices"]
+type Chosen<TModel extends Model.Any, TRow extends PropertyKey, TColumn extends PropertyKey> = Options<
+	[TColumn] extends [Column<TModel, TRow>] ? TColumn : Column<TModel, TRow>
 >;
 
-export interface Update<TModel extends Model.Any, TId extends PropertyKey> {
-	<TColumn extends Column<TModel, TId>>(
-		input: Selected<TModel, TId, TColumn>,
-		options: Columns<TColumn> & { readonly onMissing: "fail" },
-	): WriteResult<TModel, TModel["Type"], Cause.NoSuchElementError>;
-	<TColumn extends Column<TModel, TId>>(input: Selected<TModel, TId, TColumn>, options: Columns<TColumn>): WriteResult<TModel, TModel["Type"]>;
-	(input: WholeRow<TModel>, options: { readonly onMissing: "fail" }): WriteResult<TModel, TModel["Type"], Cause.NoSuchElementError>;
-	(input: WholeRow<TModel>): WriteResult<TModel, TModel["Type"]>;
-}
+// An update of the row that the columns TRow name. It has one signature, because of several TypeScript explains only the last.
+export type UpdateRow<TModel extends Model.Any, TRow extends PropertyKey, A, E, R> = <const TColumn extends PropertyKey = never>(
+	input: Given<TModel, TRow, NoInfer<TColumn>>,
+	options?: Chosen<TModel, TRow, TColumn>,
+) => Effect.Effect<A, E, R>;
 
-export interface UpdateVoid<TModel extends Model.Any, TId extends PropertyKey> {
-	<TColumn extends Column<TModel, TId>>(
-		input: Selected<TModel, TId, TColumn>,
-		options: Columns<TColumn>,
-	): Effect.Effect<void, SqlError | Schema.SchemaError, TModel["update"]["EncodingServices"]>;
-	(input: WholeRow<TModel>): Effect.Effect<void, SqlError | Schema.SchemaError, TModel["update"]["EncodingServices"]>;
-}
+export type Update<TModel extends Model.Any, TRow extends PropertyKey, A, E, R> = <
+	const TColumn extends PropertyKey = never,
+	const TMissing extends "fail" = never,
+>(
+	input: Given<TModel, TRow, NoInfer<TColumn>>,
+	options?: Chosen<TModel, TRow, TColumn> & { readonly onMissing?: TMissing },
+) => Effect.Effect<A, E | ([TMissing] extends [never] ? never : Cause.NoSuchElementError), R>;
 
 const selectedUpdate = Effect.fnUntraced(function* (
 	model: Model.Any,
@@ -66,7 +65,6 @@ const selectedUpdate = Effect.fnUntraced(function* (
 	return yield* encodeGenerated(Request)(Object.fromEntries(Object.entries(input).filter(([column]) => given.has(column))));
 });
 
-// The columns an update stores: the whole row, or those that name the row and the chosen ones.
 export function encodeUpdated(model: Model.Any, rowColumns: readonly string[]) {
 	const encodeWholeRow = encodeGenerated(model.update);
 	const generated = new Set(generatedOnUpdate(model).map((field) => String(field.name)));

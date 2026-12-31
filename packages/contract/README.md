@@ -182,13 +182,15 @@ The dev server and `pnpm lint` write the generated file. After you change an ope
 
 A query answers anybody who is signed in. `readPolicy` changes that. It gets the payload and who is asking, and returns whether that is allowed.
 
-A query that everybody may read:
+A query that everybody may read. [`anyone`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#say-whose-rows-you-mean) says that it shows the notes of all people:
 
 ```ts
+import { anyone } from "@shivaedev/sql/anyone.ts";
+
 export const Published = query("published", {
 	readPolicy: () => Effect.succeed(true),
 	*run() {
-		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { published: true } });
+		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { published: true, userId: anyone } });
 	},
 });
 ```
@@ -206,7 +208,7 @@ const ManageNotes = permission("notes.manage");
 export const All = query("all", {
 	readPolicy: permissionReadPolicy(ManageNotes.any),
 	*run() {
-		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"] });
+		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { userId: anyone } });
 	},
 });
 ```

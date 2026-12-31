@@ -5,6 +5,7 @@ import { Mailer } from "@shivaedev/email/server/log-mailer/service.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { RoleTables } from "@shivaedev/identity/server/better-auth/define.ts";
 import { permissionHolders } from "@shivaedev/identity/server/better-auth/permissionHolders.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import type { FeedbackEntry } from "#feedbackEntry.ts";
 import { FeedbackEntries } from "#server/entries.ts";
 import { MailFeedback } from "#server/MailFeedback.ts";
@@ -21,7 +22,7 @@ function letter({ fromEmail, fromName, path, text }: FeedbackEntry, origin: stri
 
 const mailEntry = Effect.fnUntraced(function* (auth: RoleTables<string>, id: string, jobId: string) {
 	const mailer = yield* Effect.serviceOption(Mailer);
-	const entry = yield* (yield* FeedbackEntries).findOne({ where: { id } });
+	const entry = yield* (yield* FeedbackEntries).findOne({ where: { id, userId: anyone } });
 	if (Option.isNone(mailer) || Option.isNone(entry)) {
 		return;
 	}
