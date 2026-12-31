@@ -1187,9 +1187,6 @@ importers:
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
-      '@shivaedev/test-sql':
-        specifier: workspace:*
-        version: link:../test-sql
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -1840,9 +1837,6 @@ importers:
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
-      '@shivaedev/test-sql':
-        specifier: workspace:*
-        version: link:../test-sql
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story

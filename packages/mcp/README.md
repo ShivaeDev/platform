@@ -188,7 +188,7 @@ When the story is about the connection, such as your consent page or the list of
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { assistantAsks, connectedAssistant } from "@shivaedev/test-kits/mcp/assistant.ts";
 
-const host = yield* startedHost(webHost(app, web), { auth: AppAuth, behindProxy: true });
+const host = yield* startedHost(app, web, { behindProxy: true });
 const ada = yield* host.signedIn("ada");
 
 const { page } = yield* assistantAsks(ada); // the path of your consent page, with Claude's request in it

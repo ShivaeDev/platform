@@ -38,8 +38,8 @@ export const app = storyKit({
 			sourceRequests: () => Effect.sync(() => sourceApi.requests.map(({ method, path }) => `${method} ${path}`)),
 			workerFinishesJobs: Effect.fn("NotesStory.workerFinishesJobs")(function* () {
 				story.tell("the worker starts and finishes every job that waits");
-				const worker = yield* startWorker();
-				yield* worker.finishesJobs();
+				const worker = yield* startWorker({ replacements: mail.mailerLayer });
+				yield* worker.jobs.runUntilIdle();
 			}),
 		};
 	},

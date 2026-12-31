@@ -18,7 +18,7 @@ export const emailedLinks = storyKit({
 		const mail = yield* inbox();
 		const host = yield* startHost();
 		yield* mintUser(AppAuth, host, "alice", { password: ALICE_PASSWORD });
-		const worker = yield* startWorker();
+		const worker = yield* startWorker({ replacements: mail.mailerLayer });
 		const visitor = yield* host.visitor();
 		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
 	},
@@ -35,7 +35,7 @@ export const emailedLinks = storyKit({
 			...screen,
 			opensEmailedLink: Effect.fn("EmailedLinks.opensEmailedLink")(function* () {
 				story.tell("the link in the email is opened");
-				yield* engine.worker.finishesJobs();
+				yield* engine.worker.jobs.runUntilIdle();
 				const { pathname, search } = new URL(yield* emailLink(yield* engine.mail.nextEmail));
 				yield* visits(`${pathname}${search}`);
 				return pathname;

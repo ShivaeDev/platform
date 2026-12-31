@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { LIVE_SYNC } from "#liveSyncRpc.ts";
 import { board } from "#test/notes/Board.ts";
-import { startWithoutPolicies } from "#test/notes/host.ts";
+import { hostOf, startWithoutPolicies } from "#test/notes/host.ts";
 import { sentence } from "#test/notes/page.ts";
 import type { ListsFault } from "#test/notes/Readings.ts";
 import type { NotesApp, Person } from "#test/notes/story.ts";
@@ -26,7 +26,7 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 		},
 		hasReported: (word: string) =>
 			Effect.sync(() =>
-				[...app.reports, ...app.logs.logs.map(({ cause, message }) => `${JSON.stringify(message)} ${Cause.pretty(cause)}`)].some((line) =>
+				[...app.reports, ...hostOf(app).logs.map(({ cause, message }) => `${JSON.stringify(message)} ${Cause.pretty(cause)}`)].some((line) =>
 					line.includes(word),
 				),
 			),
@@ -77,7 +77,7 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			tell("the server loses the connection that tells it about saved changes");
 			return SqlClient.SqlClient.use(
 				(sql) => sql`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and query ilike 'listen%'`,
-			).pipe(Effect.andThen(app.logs.untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" })));
+			).pipe(Effect.andThen(hostOf(app).untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" })));
 		},
 		// The host is already up, so its check at the start has passed.
 		losesPolicyOfBoard: () => {
@@ -126,7 +126,12 @@ export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
 			});
 		},
 		untilAnswerWaits: () => Queue.take(app.readings.waiting),
-		warned: () => Effect.sync(() => app.logs.logs.filter(({ level }) => level === "Warn").map(({ message }) => String(message))),
+		warned: () =>
+			Effect.sync(() =>
+				hostOf(app)
+					.logs.filter(({ level }) => level === "Warn")
+					.map(({ message }) => String(message)),
+			),
 		wasRead: () => Effect.sync(() => [...app.readings.read]),
 	};
 }

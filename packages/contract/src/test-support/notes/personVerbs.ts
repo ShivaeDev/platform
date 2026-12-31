@@ -6,6 +6,7 @@ import { until } from "@shivaedev/test-story/server/until.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import { journalVerbs } from "#test/journal/verbs.ts";
 import { commandVerbs } from "#test/notes/commandVerbs.ts";
+import { hostOf } from "#test/notes/host.ts";
 import { networkVerbs } from "#test/notes/networkVerbs.ts";
 import { openDevice } from "#test/notes/openDevice.ts";
 import { type Door, openPage, sentence } from "#test/notes/page.ts";
@@ -16,7 +17,7 @@ import { updateWords } from "#test/notes/updateWords.ts";
 import { tripVerbs } from "#test/trips/verbs.ts";
 
 const reached = Effect.fnUntraced(function* (app: NotesApp, person: Person) {
-	const network = app.network.get(person) ?? (yield* forwardingProxy(app.url));
+	const network = app.network.get(person) ?? (yield* forwardingProxy(hostOf(app).baseUrl));
 	app.network.set(person, network);
 	return network.url;
 });

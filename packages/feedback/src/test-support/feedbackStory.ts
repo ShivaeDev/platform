@@ -1,12 +1,11 @@
-import { Context, DateTime, Effect, Queue } from "effect";
+import { Context, Effect, Layer, Queue } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { TestClock } from "effect/testing";
 import { errorKeys } from "@shivaedev/admin/errors/keys.ts";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { readKeys } from "@shivaedev/changes/keys.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
+import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
@@ -16,13 +15,12 @@ import { Feedback } from "#generated/Feedback.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
 import { feedbackCards } from "#test/feedbackCards.ts";
 import { type OpenPage, openPage } from "#test/openPage.tsx";
-import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { press } from "#test/press.ts";
-import { startHost } from "#test/startHost.ts";
+import { app, startHost } from "#test/startHost.ts";
 
 const feedbackEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 	const mail = yield* inbox();
-	const host = yield* startHost(sendsMail ? mail.mailerLayer : undefined);
+	const host = yield* startHost(sendsMail ? mail.mailerLayer : Layer.empty);
 	yield* domFetch(host.baseUrl);
 	const people = yield* Effect.all({ ada: host.signedIn("ada", { role: TEAM.ada }), bob: host.signedIn("bob", { role: TEAM.bob }) });
 	const recorded = yield* Queue.unbounded<void>();
@@ -81,13 +79,10 @@ const readsInbox = Effect.fnUntraced(function* ({ people }: Engine, person: Pers
 
 function feedbackKit(name: string, sendsMail: boolean) {
 	return storyKit({
-		around: (effect) => withIsolatedDatabase(withControlledDate(effect)),
-		clock: DateTime.makeUnsafe("2026-10-14T12:00:00Z"),
+		...appTestDatabase(app),
 		create: () => feedbackEngine(sendsMail),
 		inspect: () => ({ page: document.body.textContent }),
-		layer: postgresLayer,
 		name,
-		runIf: testDatabase,
 		stages: ["host"],
 		verbs: (engine, story) => ({
 			cards: (list: string) => Effect.sync(() => feedbackCards(list)),

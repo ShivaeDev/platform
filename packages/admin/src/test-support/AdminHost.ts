@@ -8,10 +8,10 @@ import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrat
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
-import { migrateApp } from "@shivaedev/server/migrateApp.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
+import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
+import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
@@ -90,7 +90,8 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 		routes: Layer.mergeAll(routes, phoneRoute, documents),
 		sessions,
 	}));
-	const { baseUrl: url, context, logs } = yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))));
+	yield* storyMigration(app, (yield* PostgresTestDatabase).url);
+	const { baseUrl: url, context, logs } = yield* startedHost(app, web);
 	const signedIn = yield* storyAuth(mounted, { origin: url });
 	const { adapter, internalAdapter: accounts } = yield* Effect.promise(() => signedIn.$context);
 	// The user list is ordered by id, so each person's id is their name. A story's clock starts at 1970 while Better Auth reads the wall clock, so no session may end by time.
