@@ -112,7 +112,7 @@ export const adapterModules: readonly SeedFile[] = [
 ];
 
 export function reportedFiles(report: string): readonly string[] {
-	return [...report.matchAll(/^ {2}(?<file>\S+\.[cm]?[jt]sx?)\b/gmu)]
+	return [...report.matchAll(/^ {2,4}(?<file>\S+\.[cm]?[jt]sx?)\b/gmu)]
 		.map((match) => match.groups?.file ?? "")
 		.toSorted((left, right) => left.localeCompare(right));
 }

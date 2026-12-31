@@ -2,6 +2,7 @@ import type { Regression } from "#baseline/compare.ts";
 import { type Outcome, passes } from "#engine/evaluate.ts";
 import { groupBy, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 import { exceptionHint } from "#report/exceptionHint.ts";
+import { findingLines } from "#report/findingLines.ts";
 import { plural } from "#report/plural.ts";
 import { staleSections } from "#report/staleSections.ts";
 
@@ -11,10 +12,6 @@ export interface ReportContext {
 	readonly configFile: string;
 	readonly descriptions: ReadonlyMap<string, string>;
 	readonly rules: RuleIndex;
-}
-
-function locate(violation: Violation): string {
-	return violation.line === undefined ? violation.file : `${violation.file}:${violation.line}`;
 }
 
 function regressionNote(regression: Regression): string {
@@ -29,14 +26,8 @@ function heading(rule: string, violations: readonly Violation[], context: Report
 }
 
 function detailed(violations: readonly Violation[], regressions: ReadonlyMap<string, Regression>): readonly string[] {
-	return [...groupBy(violations, (violation) => violation.file).values()].flatMap((inFile) => {
-		const first = inFile[0];
-		const regression = first === undefined ? undefined : regressions.get(keyOf(first.rule, first.file));
-		return [
-			...new Set(inFile.map((violation) => `  ${locate(violation)}  ${violation.message}`)),
-			...(regression === undefined ? [] : [regressionNote(regression)]),
-		];
-	});
+	const files = new Set(violations.map(({ file, rule }) => keyOf(rule, file)));
+	return [...findingLines(violations), ...[...regressions].filter(([key]) => files.has(key)).map(([, regression]) => regressionNote(regression))];
 }
 
 function exception([first]: readonly Violation[], { alone, configFile, rules }: ReportContext): readonly string[] {

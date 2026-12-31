@@ -20,9 +20,13 @@ const REPOSITORIES = [
 	[
 		"no-includes",
 		undefined,
-		/noDebugger \(3\)\n {2}src\/value\.ts:1 .*\n {2}src\/vendor\/value\.ts:1 .*\n {2}tools\/value\.ts:1 [\s\S]*value\.ts:1 .*Log it instead\./u,
+		/noDebugger \(3\)\n.*\n +src\/value\.ts:1\n +src\/vendor\/value\.ts:1\n +tools\/value\.ts:1\n[\s\S]*Log it instead\.\n +src\/value\.ts:1/u,
 	],
-	["every-file", ["**", "!**/vendor"], /noDebugger \(2\)\n {2}src\/value\.ts:1 .*\n {2}tools\/value\.ts:1 [\s\S]*value\.ts:1 .*Log it instead\./u],
+	[
+		"every-file",
+		["**", "!**/vendor"],
+		/noDebugger \(2\)\n.*\n +src\/value\.ts:1\n +tools\/value\.ts:1\n[\s\S]*Log it instead\.\n +src\/value\.ts:1/u,
+	],
 ] as const;
 
 repositoryStory.it(

@@ -41,6 +41,31 @@ describe("render", () => {
 		);
 	});
 
+	it("says once what several findings have in common, and where in each file", () => {
+		function deep(file: string, line: number, message: string) {
+			return violation({ file, line, message, rule: "local/todo" });
+		}
+		const findings = [
+			...[3, 4, 5, 9].map((line) => deep("src/a.ts", line, "Too deep. Extract a function.")),
+			deep("src/a.ts", 7, "Too wide. Extract a function."),
+			deep("src/b.ts", 1, "Too long. Split it."),
+			deep("src/c.ts", 2, "Too old."),
+			deep("src/d.ts", 2, "Too old."),
+		];
+		expect(render(evaluate(findings, [], [], known), context()).split("\n\n")[0]).toBe(
+			[
+				"error local/todo (8)",
+				"  Extract a function.",
+				"    src/a.ts:3-5, 9  Too deep.",
+				"    src/a.ts:7  Too wide.",
+				"  src/b.ts:1  Too long. Split it.",
+				"  Too old.",
+				"    src/c.ts:2",
+				"    src/d.ts:2",
+			].join("\n"),
+		);
+	});
+
 	it("says what a rule accepts and how to except a file for good when that rule is checked alone", () => {
 		const text = render(evaluate([long("src/a.ts", 160)], [], [], known), context({ alone: true }));
 		expect(text).toBe(
