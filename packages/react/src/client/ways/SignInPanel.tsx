@@ -1,5 +1,4 @@
 import { Option } from "effect";
-import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import { lastSignIn } from "@shivaedev/client/ways/lastSignIn.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -16,10 +15,9 @@ interface OfferedProps extends PanelProps {
 	readonly start: NonNullable<SessionAuth["signInWith"]>;
 }
 
-// An installed app opens a provider's page in a browser that cannot hand the session back, so it does not offer one.
 export function SignInPanel({ returnTo }: PanelProps) {
 	const { signInOffers, signInWith }: SessionAuth = useAuth();
-	if (signInOffers === undefined || signInWith === undefined || installedPage()) {
+	if (signInOffers === undefined || signInWith === undefined) {
 		return null;
 	}
 	return <Offered offers={signInOffers} returnTo={returnTo} start={signInWith} />;

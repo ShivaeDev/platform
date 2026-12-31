@@ -1,9 +1,11 @@
 import { Redacted } from "effect";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
+import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 import { useAuth } from "@shivaedev/react/client/useAuth.ts";
 
 export function SignIn() {
-	const signIn = useAction(useAuth().signIn);
+	const auth = useAuth();
+	const signIn = useAction(auth.signIn);
 	return (
 		<main>
 			<h1>Sign in</h1>
@@ -23,6 +25,7 @@ export function SignIn() {
 				</label>
 				<button type="submit">Sign in</button>
 			</form>
+			<SignInWays returnTo="/" />
 		</main>
 	);
 }

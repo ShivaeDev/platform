@@ -12,6 +12,7 @@ export function mainActivity(id: string, parts: readonly ProjectPart[]): string 
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
@@ -79,6 +80,15 @@ ${plugins.map((name) => `        registerPlugin(${name}.class);`).join("\n")}
                 activity.paint();
                 call.resolve();
             });
+        }
+
+        // The browser shows the page as a tab over the app, and the app opens again when the page leads to its link.
+        @PluginMethod
+        public void openSignIn(PluginCall call) {
+            Bundle tab = new Bundle();
+            tab.putBinder("android.support.customtabs.extra.SESSION", null);
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url"))).putExtras(tab));
+            call.resolve();
         }
 
         @PluginMethod

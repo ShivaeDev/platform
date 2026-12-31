@@ -10,7 +10,8 @@ export function pageViewController(parts: readonly ProjectPart[]): string {
 	const reason = noReleaseReason(parts);
 	const plugins = ["NativePage", ...parts.flatMap(({ ios }) => ios?.pagePlugins ?? [])];
 	const refusal = reason === undefined ? "" : `\n#if !DEBUG\n#error("${reason}")\n#endif\n`;
-	return `import Capacitor
+	return `import AuthenticationServices
+import Capacitor
 import UIKit
 ${refusal}
 class PageViewController: CAPBridgeViewController {
@@ -21,13 +22,36 @@ ${plugins.map((name) => `        bridge?.registerPluginInstance(${name}())`).joi
 ${parts.map(({ ios }) => ios?.pageController ?? "").join("")}}
 
 @objc(NativePage)
-class NativePage: CAPPlugin, CAPBridgedPlugin {
+class NativePage: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     let identifier = "NativePage"
     let jsName = "${NATIVE_PAGE}"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "openSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "safeArea", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tabBarTheme", returnType: CAPPluginReturnPromise)
     ]
+
+    private var signIn: ASWebAuthenticationSession?
+
+    @objc func openSignIn(_ call: CAPPluginCall) {
+        guard let url = call.getString("url").flatMap({ URL(string: $0) }), let scheme = call.getString("scheme") else {
+            call.reject("The sign-in page has no address")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { link, _ in
+                self.signIn = nil
+                call.resolve(link.map { ["link": $0.absoluteString] } ?? [:])
+            }
+            session.presentationContextProvider = self
+            self.signIn = session
+            session.start()
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.webView?.window ?? ASPresentationAnchor()
+    }
 
     @objc func safeArea(_ call: CAPPluginCall) {
         DispatchQueue.main.async {

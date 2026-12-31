@@ -9,6 +9,7 @@ import { type ShellPreflight, webViewPreflight } from "@shivaedev/test-kits/nati
 import { sessionCredentialPlugin } from "#client/adapters/sessionCredentialPlugin.ts";
 import { preferencesPlugin } from "#client/preferencesPlugin.ts";
 import { SessionCredential, storedCredential } from "#client/SessionCredential.ts";
+import type { PhoneSignIn } from "#signInOnPhone.ts";
 import { Members } from "#test/app/api.ts";
 import type { Host } from "#test/app/host.ts";
 import { NATIVE_ORIGIN } from "#test/app/settings.ts";
@@ -20,18 +21,22 @@ export interface HeldAnswer {
 
 // The shell keeps its credential in memory where an application's Layer would reach OS secure storage.
 export function memoryCredential() {
-	const stored: { locked: boolean; value: string | null } = { locked: false, value: null };
-	const layer = Layer.succeed(SessionCredential, {
+	const stored: { locked: boolean; provider: PhoneSignIn | undefined; value: string | null } = { locked: false, provider: undefined, value: null };
+	const login = SessionCredential.of({
 		clear: Effect.sync(() => {
 			stored.value = null;
 		}),
+		openProvider: (started) =>
+			Effect.sync(() => {
+				stored.provider = started;
+			}),
 		read: Effect.sync(() => (stored.locked ? null : stored.value)),
 		write: (value) =>
 			Effect.sync(() => {
 				stored.value = value;
 			}),
 	});
-	return { layer, stored };
+	return { layer: Layer.succeed(SessionCredential, login), login, stored };
 }
 
 export function nativeShell(host: Host) {
@@ -83,7 +88,7 @@ export function nativeShell(host: Host) {
 		const { made, registry } = yield* connect();
 		return yield* AtomRegistry.getResult(registry, made.runtime.atom(made.api.members.profile.run()).pipe(Atom.setIdleTTL(0)));
 	});
-	return { auth, credential, modes, network, preflights, readOverSocket };
+	return { auth, credential, fetch: shellFetch, modes, network, preflights, readOverSocket };
 }
 
 export type NativeShell = ReturnType<typeof nativeShell>;

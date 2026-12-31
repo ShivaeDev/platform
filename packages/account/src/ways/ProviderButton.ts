@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Component, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
+import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import { pageForRefusal } from "@shivaedev/client/ways/pageForRefusal.ts";
 import { Badge } from "@shivaedev/kit/Badge.ts";
@@ -24,10 +25,11 @@ const leaves = sends(
 				signInWith.run({ "callbackURL": returnTo ?? askedPage(), "errorCallbackURL": pageForRefusal(pageAddress().href), provider }),
 			),
 	},
-	{ onFailure: () => Message.Stayed() },
+	{ onFailure: () => Message.Stayed(), onSuccess: () => (installedPage() ? Message.Stayed() : Component.noop) },
 );
 
-// Leads to a provider's own page and brings the person back to `returnTo`. It stays busy meanwhile, because this page is about to go.
+// Leads to a provider's own page and brings the person back to `returnTo`. It stays busy meanwhile, because this page is about to go. In an
+// installed app the provider's page opens over this one, which the person may close.
 export const ProviderButton = Html.component({
 	message: Message,
 	model: Schema.Struct({ leaving: Schema.Boolean }),

@@ -23,6 +23,14 @@ function cookiesOf(response: Response) {
 		.join("; ");
 }
 
+// The provider's page once the person has agreed there: where it sends the browser.
+export function agreesAtProvider(url: string, person: string) {
+	return Effect.map(
+		Effect.promise(() => fetch(url, { headers: { [PERSON_HEADER]: person }, redirect: "manual" })),
+		(consent) => consent.headers.get("location") ?? "",
+	);
+}
+
 // The browser's way to a provider and back, with the redirects followed by hand so a story sees where the app sends it.
 export const throughProvider = Effect.fnUntraced(function* (baseUrl: string, { cookie = "", password, path, person, provider, waits = 0 }: Visit) {
 	const start = yield* Effect.promise((signal) =>
@@ -38,10 +46,10 @@ export const throughProvider = Effect.fnUntraced(function* (baseUrl: string, { c
 	if (Option.isNone(started)) {
 		return { refusal: answerWords(start.status, body, "sent nowhere") };
 	}
-	const consent = yield* Effect.promise(() => fetch(started.value.url, { headers: { [PERSON_HEADER]: person }, redirect: "manual" }));
+	const back = yield* agreesAtProvider(started.value.url, person);
 	yield* TestClock.adjust(waits);
 	const callback = yield* Effect.promise((signal) =>
-		fetch(consent.headers.get("location") ?? "", {
+		fetch(back, {
 			headers: { cookie: [cookie, cookiesOf(start)].filter((part) => part !== "").join("; ") },
 			redirect: "manual",
 			signal,

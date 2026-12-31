@@ -4,7 +4,7 @@ import { SessionCredential, storedCredential } from "@shivaedev/identity/client/
 
 // Error reports reuse a host's credential for as long as it has the same name, so each login that is saved or cleared names the host again.
 export const nameAppHost = Effect.fn("Native.nameAppHost")(function* (origin: string, credential: Layer.Layer<SessionCredential>) {
-	const { clear, read, write } = yield* Effect.provide(SessionCredential, credential);
+	const login = yield* Effect.provide(SessionCredential, credential);
 	const bearerToken = Effect.provide(storedCredential, credential);
 	let release: (() => void) | undefined = nameHost({ bearerToken, origin });
 	yield* Effect.addFinalizer(() =>
@@ -21,8 +21,8 @@ export const nameAppHost = Effect.fn("Native.nameAppHost")(function* (origin: st
 		}
 	});
 	return Layer.succeed(SessionCredential, {
-		clear: Effect.andThen(clear, nameAgain),
-		read,
-		write: (value) => Effect.andThen(write(value), nameAgain),
+		...login,
+		clear: Effect.andThen(login.clear, nameAgain),
+		write: (value) => Effect.andThen(login.write(value), nameAgain),
 	});
 });

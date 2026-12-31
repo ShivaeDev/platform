@@ -26,7 +26,7 @@ phoneProjects.it(
 					findsAppsFor: ["IMAGE_CAPTURE", "VIDEO_CAPTURE"],
 					keepsFromCloud: EVERY_PLACE,
 					keepsFromNextPhone: EVERY_PLACE,
-					links: [],
+					links: [{ opens: ['android:scheme="com.example.notes.app"'], verified: false }],
 					name: "Notes",
 					permissions: ["android.permission.INTERNET"],
 					pluginPermissions: [],
@@ -82,6 +82,7 @@ phoneProjects.it(
 				() => android(),
 				{
 					links: [
+						{ opens: ['android:scheme="com.example.notes.app"'], verified: false },
 						{ opens: [expect.stringMatching(/^android:scheme="\$\{appScheme\}"$/u)], verified: false },
 						{
 							opens: ['android:host="notes.example.com" android:scheme="https"', 'android:pathPrefix="/join/"', 'android:path="/reset-password"'],

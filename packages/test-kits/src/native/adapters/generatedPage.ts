@@ -21,6 +21,13 @@ export function generatedPage(phone: Phone, parts: readonly FakePart[]): PhonePl
 	}
 	return {
 		addListener: (event, listener) => events.addListener(event, listener),
+		// An iPhone answers once the page is gone, and Android as soon as its browser is in front.
+		openSignIn: ({ url }) =>
+			answers(phone, "page", () => {
+				const left = Promise.withResolvers<{ readonly link?: string }>();
+				phone.signInPage = { leaves: (link) => left.resolve(link === undefined ? {} : { link }), url };
+				return phone.system === "iOS" ? left.promise : Promise.resolve({});
+			}),
 		safeArea: () => only("iOS", "safeArea", () => ({ bottom: iphoneBottom() })),
 		share: ({ text }) =>
 			only("Android", "share", () => {

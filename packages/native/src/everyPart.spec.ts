@@ -14,7 +14,7 @@ const STANDING_BUTTONS = [
 ];
 
 everyPart.it(
-	"an app that shares only its site's logins opens none of its links, and its parts ask for no more than to vibrate and to notify",
+	"an app that shares only its site's logins opens for nothing but an answer from Google, and its parts ask for no more than to vibrate and to notify",
 	[],
 	function* ({ android, ios }) {
 		yield* outcomes([
@@ -22,7 +22,7 @@ everyPart.it(
 				"Android",
 				() => android(),
 				{
-					links: [],
+					links: [{ opens: ['android:scheme="com.example.notes.app"'], verified: false }],
 					permissions: ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"],
 					pluginPermissions: ["android.permission.VIBRATE"],
 					plugins: [
@@ -144,7 +144,7 @@ everyPart.it(
 );
 
 everyPart.it(
-	"Android gives the area around the page its color and reports a tap on the selected tab, and an iPhone says its safe area and themes the tab bar",
+	"Android gives the area around the page its color and reports a tap on the selected tab, both open a sign-in page, and an iPhone says its safe area and themes the tab bar",
 	[],
 	function* ({ androidPageColor, androidWatchesTabs, ios }) {
 		const plugin = yield* pageCallsPlugin;
@@ -155,6 +155,7 @@ everyPart.it(
 				{
 					hears: plugin,
 					launchScreenWaits: "for the page's color, 3000 ms at most",
+					opensSignIn: true,
 					paintsAgainAfterChange: true,
 					paintsWhenTold: true,
 				},
@@ -164,6 +165,7 @@ everyPart.it(
 				"iPhone",
 				() => ios(),
 				{
+					opensSignIn: plugin,
 					placesTabs: "the tab bar's controller",
 					saysSafeArea: { of: "the window", on: plugin },
 					themesTabBars: { on: plugin, page: "the phone's theme", themed: ["the bar's controller", "the page's scroll view"] },
