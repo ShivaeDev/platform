@@ -76,7 +76,7 @@ model.rating !== null && Dialog(h, "How was it?", { onClose: Message.Closed() },
 - **`onClose`** is for a dialog that the page opens. The page draws it for as long as it is open.
 - `close` is a message. Chain it onto a button, or return it from `onEmit` and `onDone`. `closeAnd(Message.Picked({ id }))`, the second thing that the contents get, closes and also tells the page. What the page opened it closes itself, in the update of that message.
 - While something inside it saves, nothing closes it, because what was typed would be gone.
-- It comes up from the bottom of a phone and stands in the middle of a computer. `from: "left"` is for a menu of pages.
+- It comes up from the bottom of a phone and stands in the middle of a computer. `from: "left"` is for a menu of pages. A link in it closes it.
 
 `Popover(h, title, { button, description }, (close, closeAnd) => …)` opens beside its button and leaves the page usable: a help text, a few settings. It too stays while something inside it saves.
 

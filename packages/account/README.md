@@ -10,7 +10,7 @@ import { accountRoutes } from "@shivaedev/account/accountRoutes.ts";
 import { DataSection } from "@shivaedev/account/DataSection.ts";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { anybody, signedIn } from "@shivaedev/client/ui/pages.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 
@@ -18,20 +18,24 @@ const { client } = connect({ account: Account });
 
 const AppRoute = Route.union({
 	...accountRoutes,
-	Account: Route.make("/account"),
-	Missing: Route.make("/*"),
+	AccountPage: Route.make("/account"),
+	MissingPage: Route.make("/*"),
 });
 
 const WARNING = "Your account and all your notes are removed for good. This cannot be undone.";
 
+const AccountPage = page("/account", {
+	title: "Your account",
+	view: (h, { title }) => h.main(h.h1(title), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } })),
+	who: "signedIn",
+});
+
+const MissingPage = page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" });
+
 export const app = sessionApp(AppRoute, {
 	auth: makeAuth(),
 	client,
-	pages: {
-		...accountPages(AppRoute),
-		Account: signedIn((h) => h.main(h.h1("Your account"), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } }))),
-		Missing: anybody((h) => h.h1("Page not found")),
-	},
+	pages: { ...accountPages(AppRoute), AccountPage, MissingPage },
 });
 ```
 
@@ -53,7 +57,7 @@ They are at `/sign-in`, `/sign-up`, `/reset-password` and `/confirm-email`. With
 
 An app without `SignUp` still takes a stranger who presses a provider's button, until [the server refuses them](https://github.com/ShivaeDev/platform/tree/main/packages/identity#decide-who-may-sign-in).
 
-A page that friends are invited to is made with `invited(…)` from `@shivaedev/client/ui/pages.ts` instead of `signedIn(…)`. A visitor then comes to `/sign-up` first, not to `/sign-in`.
+A page that friends are invited to says `who: "invited"` instead of `"signedIn"`. A visitor then comes to `/sign-up` first, not to `/sign-in`.
 
 To give the pages your look, hand `accountPages` one function that draws all of them:
 
@@ -77,11 +81,11 @@ function SignedOut<M>(h: Html.H<M>, { content, page, returnTo, title }: SignedOu
 | `returnTo` | The address that the person asked for before they had to sign in, or `/`                                |
 | `title`    | The heading, such as "Check your inbox". The window has it too, whatever you draw.                      |
 
-To replace a single page, write your own below the spread: `SignIn: signedOut(MySignIn)`.
+To replace a single page, write your own below the spread: `SignIn: MySignInPage`, which says `who: "signedOut"`.
 
 ## The menu and the account page
 
-`UnconfirmedNote(h, {})` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page: `route._tag !== "Account" && UnconfirmedNote(h, {})` in the `shell`.
+`UnconfirmedNote(h, {})` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
 
 `Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out, and says so when that did not work. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
 
@@ -118,7 +122,7 @@ After the deletion they are on `/`, where a notice says that everything is gone.
 | `Add ConfirmEmail from accountRoutes, because SignUp leads there`          | Add that route to `Route.union`                                                                   |
 | `Take ResetPassword from accountRoutes, because links and mails lead to …` | Use the route from `accountRoutes`, because the server's mails have its address                   |
 | `This page leads to /reset-password, and no route has that address`        | Add the route from `accountRoutes`. An `AccountSection` needs `ConfirmEmail` and `ResetPassword`. |
-| `This page needs somebody who is signed in: make it with signedIn(…)`      | Do so. Visitors have no account to show.                                                          |
+| `This page needs somebody who is signed in: give it who: "signedIn"`       | Do so. Visitors have no account to show.                                                          |
 | `This page needs the contract identity.account: …`                         | Name it in `connect({ account: Account })`                                                        |
 | `This page needs the auth that makeAuth() makes`                           | Hand `sessionApp` the auth of `makeAuth()`                                                        |
 

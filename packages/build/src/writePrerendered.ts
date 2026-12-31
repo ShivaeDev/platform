@@ -2,6 +2,7 @@ import { Effect, FileSystem, Path, Schema } from "effect";
 import { appIcons } from "#appIcons.ts";
 import { appLook } from "#appLook.ts";
 import { BuildFailure } from "#BuildFailure.ts";
+import { codeOf, type Scripts } from "#codeOf.ts";
 import { PICTURES_FOLDER, pictureDrawer } from "#pictureDrawer.ts";
 import {
 	appDocument,
@@ -18,10 +19,10 @@ import { searchFiles } from "#searchFiles.ts";
 
 const RenderedPages = Schema.Array(RenderedPage);
 
-export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (outDir: string, rendered: unknown) {
+export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (outDir: string, rendered: unknown, scripts: Scripts) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const pages = yield* Schema.decodeUnknownEffect(RenderedPages)(rendered).pipe(
+	const all = yield* Schema.decodeUnknownEffect(RenderedPages)(rendered).pipe(
 		Effect.mapError(
 			(error) =>
 				new BuildFailure({
@@ -29,6 +30,7 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 				}),
 		),
 	);
+	const pages = all.filter(({ kind }) => kind !== "app");
 	const index = path.join(outDir, "index.html");
 	const built = yield* fs.readFileString(index);
 	const folder = path.join(outDir, PRERENDERED_FOLDER);
@@ -45,12 +47,22 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		yield* fs.writeFile(path.join(folder, picture.file), picture.png);
 		return picture;
 	});
+	function scriptsFor({ code }: RenderedPage) {
+		return code === undefined ? [] : codeOf(scripts, code);
+	}
+	function preloads(page: RenderedPage) {
+		return scriptsFor(page)
+			.map((file) => `<link rel="modulepreload" crossorigin href="${file}">`)
+			.join("");
+	}
 	const landing = pages.find((page) => page.path === "/")?.share;
 	const app = appDocument(template, yield* pictureOf("/", landing ?? {}));
 	const documents = yield* Effect.forEach(pages, (page) =>
 		Effect.gen(function* () {
 			const picture = page.share === undefined ? undefined : yield* pictureOf(page.path, page.share);
-			return yield* Effect.fromResult(prerenderedDocument(template, page, picture)).pipe(Effect.mapError((message) => new BuildFailure({ message })));
+			return yield* Effect.fromResult(prerenderedDocument(withTags(template, preloads(page)), page, picture)).pipe(
+				Effect.mapError((message) => new BuildFailure({ message })),
+			);
 		}),
 	);
 	const marketing = documents.filter(({ kind }) => kind === "marketing");
@@ -65,6 +77,15 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 			yield* fs.writeFileString(file, document.text);
 		}),
 	);
-	yield* fs.writeFileString(path.join(folder, MANIFEST_FILE), manifestOf(files));
+	yield* fs.writeFileString(
+		path.join(folder, MANIFEST_FILE),
+		manifestOf([
+			...files,
+			...all.flatMap((page) => {
+				const found = page.kind === "app" ? scriptsFor(page) : [];
+				return found.length === 0 ? [] : [{ file: app.file, kind: page.kind, path: page.path, scripts: found }];
+			}),
+		]),
+	);
 	yield* fs.writeFileString(path.join(outDir, PATHS_FILE), pathsOf(marketing));
 });

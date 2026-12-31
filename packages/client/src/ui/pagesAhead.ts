@@ -1,16 +1,31 @@
 import { Effect, Layer, Record } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type Route, Router } from "effect/ui";
 import { watched } from "#ui/answers.ts";
 import { decide, type Visitor } from "#ui/decide.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
 import { PageRegistry } from "#ui/visitor.ts";
+import { wholePage } from "#ui/wholePage.ts";
 
 interface AnyRoute {
 	readonly _tag: string;
 }
 type Routes = Route.Union<Record<string, Route.Any>>;
+
+function aheadOf(page: AnyPages[string], route: AnyRoute) {
+	const { code } = page;
+	return Atom.make((get) => {
+		if (code === undefined || AsyncResult.isSuccess(get(code))) {
+			for (const query of Object.values(wholePage(page)?.queries?.(route) ?? {})) {
+				if (query !== null) {
+					get(watched(query));
+				}
+			}
+		}
+	});
+}
 
 // Reads what a page waits for before it opens: when a finger or the pointer is on a link to it, or when somebody goes there. The queries stay
 // until the next page is on its way, so the page that opens finds them.
@@ -24,8 +39,7 @@ export function pagesAhead(routes: Routes, pages: AnyPages, visitor: Atom.Atom<V
 			function read(route: AnyRoute) {
 				const page = pages[route._tag];
 				const shows = page !== undefined && decide(page.audience, visitors.get(visitor), "/", false)._tag === "Show";
-				const queries = shows ? Object.values(page.queries?.(route) ?? {}) : [];
-				const held = queries.map((query) => registry.mount(watched(query)));
+				const held = shows ? [registry.mount(aheadOf(page, route))] : [];
 				release();
 				release = () => {
 					for (const leave of held) {

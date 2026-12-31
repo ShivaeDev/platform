@@ -4,7 +4,9 @@ import { Html } from "effect/ui/html";
 import { ToasterRelay, type ToastItem, ToastProvider } from "effect/ui/kit";
 import { Notices, openNotices } from "#ui/Notices.ts";
 import type { NoticeParts, NoticeView } from "#ui/noticeView.ts";
+import { Opening } from "#ui/Opening.ts";
 import { Offered } from "#ui/offeredPage.ts";
+import { SlowOpening } from "#ui/SlowOpening.ts";
 
 const Message = UiSchema.TaggedEnum({ Dismissed: { id: Schema.String }, Pressed: { id: Schema.String } });
 const UNSTYLED = "inset:auto 1rem 1rem auto;margin:0;border:0;padding:0;background:none;overflow:visible";
@@ -43,7 +45,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 		message: Message,
 		model: Schema.Null,
 		name: "NoticeCorner",
-		reads: { offered: Offered, open: Open },
+		reads: { offered: Offered, open: Open, opening: Opening },
 	}).make({
 		init: () => null,
 		update: {
@@ -51,7 +53,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 			Pressed: ($, { id }) => $.run(PressNotice.make({ id })),
 		},
 		view: (h) => {
-			const { offered, open } = h.reads;
+			const { offered, open, opening } = h.reads;
 			function buttonOf(id: string) {
 				const button = open[id]?.button;
 				return button === "newerPage" ? offered && { label: offered.action, pending: offered.taking } : button;
@@ -67,7 +69,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 				view: (toasts) => {
 					const corner = place === undefined ? h.div.attr("style", UNSTYLED) : h.div.class(place);
 					const notices = toasts.toasts.toReversed().map((toast) => notice(toast, partsOf(toasts, toast)));
-					return h.div(ToasterRelay(h, {}), toasts.viewport(corner).children(notices));
+					return h.div(ToasterRelay(h, {}), SlowOpening(h, { props: { opening } }), toasts.viewport(corner).children(notices));
 				},
 			});
 		},

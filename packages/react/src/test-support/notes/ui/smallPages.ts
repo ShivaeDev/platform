@@ -1,22 +1,25 @@
-import { Schema } from "effect";
-import { Html } from "effect/ui/html";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
-import { Session } from "@shivaedev/client/ui/Session.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { notebookList } from "#test/notes/ui/notebookList.ts";
 
-export const AccountPage = Html.component({ message: Schema.Never, model: Schema.Null, name: "AccountPage", reads: { session: Session } }).make({
-	init: () => null,
-	update: ($) => $.model,
-	view: (h) => h.main(h.h1("Your account"), h.output.attr("aria-label", "Signed in as").children(h.reads.session.user.name)),
+export const AccountPage = page("/account", {
+	title: "Your account",
+	view: (h, { session }) => h.main(h.h1("Your account"), h.output.attr("aria-label", "Signed in as").children(session.user.name)),
+	who: "signedIn",
 });
 
+export const FiguresPage = page("/about/figures", { title: "Notes per person", view: (h) => h.main(h.h1("Notes per person")), who: ReadEverything });
+
+export const MissingPage = page("/*", { title: "There is no page here", view: (h) => h.h1("There is no page here"), who: "anybody" });
+
 export function notebooksPage({ notes }: NotesApi) {
-	return queryView({
-		name: "NotebooksPage",
+	return page("/notebooks", {
 		queries: () => ({ mine: notes.list.query() }),
 		title: "Your notebooks",
 		view: (h, { mine }) => h.main(h.h1("Your notebooks"), notebookList(h, mine)),
+		who: "signedIn",
 	});
 }
 
@@ -26,8 +29,7 @@ export function everythingPage({ notes }: NotesApi) {
 		queries: () => ({ all: notes.everything.query() }),
 		view: (_, { all }) => `${all.length} notes`,
 	});
-	return queryView({
-		name: "EverythingPage",
+	return page("/everything", {
 		queries: () => ({ all: notes.everything.query() }),
 		title: "Everybody's notes",
 		view: (h, { all }) =>
@@ -36,5 +38,6 @@ export function everythingPage({ notes }: NotesApi) {
 				h.ul.attr("aria-label", "Notes").children(...all.map(({ id, title }) => h.li.key(`${id}`).children(h.span(title)))),
 				h.section.attr("aria-label", "Total").children(Total(h, {})),
 			),
+		who: ReadEverything,
 	});
 }

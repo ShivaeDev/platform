@@ -3,11 +3,11 @@ import { pathToFileURL } from "node:url";
 import { Option } from "effect";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { runNode } from "#adapters/runNode.ts";
+import { scriptsOf } from "#codeOf.ts";
 import { prerenderEntry } from "#prerenderEntry.ts";
 import { virtualEntry } from "#virtualEntry.ts";
 
 const ENTRY = "virtual:shivaedev-prerender";
-const RENDER_FILE = "render.mjs";
 let renders = 0;
 
 function renderEntry(entry: string): Plugin {
@@ -21,8 +21,11 @@ function renderEntry(entry: string): Plugin {
 // with the effect, react and react-dom the application itself installed, and @shivaedev/build never depends on @shivaedev/react.
 async function renderedPages(config: ResolvedConfig, entry: string): Promise<unknown> {
 	const outDir = join(config.root, "node_modules", ".shivaedev", "prerender");
+	renders += 1;
+	// Node keeps a file it has loaded, and a page in its own chunk imports this one by its name, so the name is new for each build.
+	const renderFile = `render-${renders}.mjs`;
 	await build({
-		build: { copyPublicDir: false, emptyOutDir: true, outDir, rollupOptions: { input: ENTRY, output: { entryFileNames: RENDER_FILE } }, ssr: true },
+		build: { copyPublicDir: false, emptyOutDir: true, outDir, rollupOptions: { input: ENTRY, output: { entryFileNames: renderFile } }, ssr: true },
 		configFile: config.configFile ?? false,
 		logLevel: "warn",
 		mode: config.mode,
@@ -33,8 +36,7 @@ async function renderedPages(config: ResolvedConfig, entry: string): Promise<unk
 			resolve: { conditions: [...new Set([...config.resolve.conditions.filter((condition) => condition !== "browser"), "node"])] },
 		},
 	});
-	renders += 1;
-	const rendered: { readonly render: () => Promise<unknown> } = await import(`${pathToFileURL(join(outDir, RENDER_FILE)).href}?build=${renders}`);
+	const rendered: { readonly render: () => Promise<unknown> } = await import(pathToFileURL(join(outDir, renderFile)).href);
 	return rendered.render();
 }
 
@@ -47,15 +49,14 @@ export function prerenderPlugin(): Plugin {
 			config = resolved;
 		},
 		name: "shivaedev:build-prerender",
-		async writeBundle() {
+		async writeBundle(_options, bundle) {
 			if (config === undefined || config.build.ssr !== false || !config.build.write || config.mode === "native") {
 				return;
 			}
 			const entry = await runNode(prerenderEntry(config.root));
 			const pages = Option.isNone(entry) ? [] : await renderedPages(config, entry.value);
-			// Only a build draws pictures, so the dev server never loads what draws them.
 			const { writePrerendered } = await import("#writePrerendered.ts");
-			await runNode(writePrerendered(resolve(config.root, config.build.outDir), pages));
+			await runNode(writePrerendered(resolve(config.root, config.build.outDir), pages, scriptsOf(bundle)));
 		},
 	};
 }

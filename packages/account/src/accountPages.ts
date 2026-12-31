@@ -1,6 +1,7 @@
 import type { Route, View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import type { NeedsAuth } from "@shivaedev/client/ui/needs.ts";
-import { anybody, type Page, signedOut } from "@shivaedev/client/ui/pages.ts";
+import type { Page } from "@shivaedev/client/ui/pages.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { AccountRoutes, RouteOf } from "#accountRoutes.ts";
 import type { FittingRoutes } from "#FittingRoutes.ts";
@@ -31,12 +32,16 @@ export function accountPages({ routes }: Routes<Record<string, Route.Any>>, fram
 	const ResetPassword = resetPasswordPage(Screen);
 	const SignIn = signInPage(Screen, { resets: "ResetPassword" in routes, signUp: "SignUp" in routes });
 	const SignUp = signUpPage(Screen);
+	type H = Html.H<never>;
 	const pages = {
 		// Whoever is signed in reaches the pages behind a mailed link too, or a person who came with a provider could never choose a password.
-		ConfirmEmail: anybody((h, { search }: RouteOf<"ConfirmEmail">) => ConfirmEmail(h, { props: search })),
-		ResetPassword: anybody((h, { search }: RouteOf<"ResetPassword">) => ResetPassword(h, { key: search.token ?? "asks", props: search })),
-		SignIn: signedOut((h, { search }: RouteOf<"SignIn">) => SignIn(h, { props: search })),
-		SignUp: signedOut((h, { search }: RouteOf<"SignUp">) => SignUp(h, { props: search })),
+		ConfirmEmail: { audience: "anybody", view: (h: H, { search }: RouteOf<"ConfirmEmail">) => ConfirmEmail(h, { props: search }) },
+		ResetPassword: {
+			audience: "anybody",
+			view: (h: H, { search }: RouteOf<"ResetPassword">) => ResetPassword(h, { key: search.token ?? "asks", props: search }),
+		},
+		SignIn: { audience: "signedOut", view: (h: H, { search }: RouteOf<"SignIn">) => SignIn(h, { props: search }) },
+		SignUp: { audience: "signedOut", view: (h: H, { search }: RouteOf<"SignUp">) => SignUp(h, { props: search }) },
 	};
 	return Object.fromEntries(Object.entries(pages).filter(([name]) => name in routes));
 }

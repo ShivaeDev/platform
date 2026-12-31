@@ -1,13 +1,47 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema, Semaphore, Stream } from "effect";
 import { Command, Router } from "effect/ui";
+import { Behind } from "#ui/Behind.ts";
 
-export class GoTo extends Command.Service<GoTo>()("GoTo", { args: { href: Schema.String } }) {
+function pathOf(url: string) {
+	return url.split(/[?#]/u, 1)[0];
+}
+
+// To the address in place of this one, or after it. Where a page changes only its own search, such as while somebody types in it, that is
+// in place, so "back" leads out of the page and the focus stays. A page says where it stands with `from`: one that somebody has left for
+// another meanwhile, by a link in a panel that closes or by "back", takes them nowhere.
+export class GoTo extends Command.Service<GoTo>()("GoTo", {
+	args: { from: Schema.optional(Schema.String), href: Schema.String, instead: Schema.optional(Schema.Boolean) },
+}) {
 	static readonly layer = this.toLayer(
-		Effect.map(
-			Router.Router,
-			(router) =>
-				({ href }) =>
-					router.navigate(href, { replace: true }),
-		),
+		Effect.gen(function* () {
+			const router = yield* Router.Router;
+			const behind = yield* Behind;
+			// A browser goes back a moment later, and a letter typed until then would change the page that is left.
+			const inTurn = yield* Semaphore.make(1);
+			let own: string | undefined;
+			function back(from: number) {
+				const there = router.changes.pipe(
+					Stream.filter(({ index }) => index !== from),
+					Stream.take(1),
+					Stream.runDrain,
+					Effect.timeoutOption("1 second"),
+				);
+				return Effect.andThen(router.back, there);
+			}
+			return ({ from, href, instead }) =>
+				Effect.suspend(() => {
+					const { index, route } = router.location();
+					const now = router.routes.print(route);
+					if (from !== undefined && now !== from && now !== own) {
+						return Effect.void;
+					}
+					const replace = instead ?? pathOf(href) === pathOf(now);
+					own = Option.match(router.routes.parse(href), { onNone: () => undefined, onSome: router.routes.print });
+					if (own === now && !href.includes("#")) {
+						return Effect.void;
+					}
+					return replace && own !== undefined && behind.address() === own ? back(index) : Effect.asVoid(router.navigate(href, { replace }));
+				}).pipe(inTurn.withPermits(1));
+		}),
 	);
 }

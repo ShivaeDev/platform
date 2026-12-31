@@ -5,6 +5,7 @@ import { XIcon } from "@shivaedev/icon/XIcon.ts";
 import { standsAs } from "#adapters/standsAs.ts";
 import type { Opening } from "#holding/Drawing.ts";
 import { Holder } from "#holding/Holder.ts";
+import { LinkFollowed } from "#LinkFollowed.ts";
 import { toldDialog } from "#menu/rowsOf.ts";
 import { drawnIn, placeIn } from "#naming/drawnIn.ts";
 import { idOf } from "#naming/idOf.ts";
@@ -48,6 +49,7 @@ function shown<M>(h: Html.H<M>, id: string, { description, draw, look, title }: 
 			panelHeader(h, parts, { description, title }),
 			parts.content(h.div.class("kit-popup-content")).children(...listOf<M, Contents<M>>(draw(closing))),
 			closes.attr("aria-label", "Close").children(XIcon(h)),
+			LinkFollowed(h, { onEmit: { Followed: () => (isSaving(id) ? undefined : closing.close) } }),
 		];
 	}
 	const place = placeIn("panel");

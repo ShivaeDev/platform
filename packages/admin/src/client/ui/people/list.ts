@@ -42,7 +42,7 @@ export function peopleList(users: UsersClient, roleName: RoleName) {
 		events: Events,
 		name: "AdminPeopleList",
 		queries: ({ cursor }: Shown) => ({ page: users.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) }),
-		view: (h, { page: { next, showsUsage, users: people } }, { props: { cursor }, refreshing }) =>
+		view: (h, { cursor, page: { next, showsUsage, users: people }, refreshing }) =>
 			h.section
 				.class("space-y-4")
 				.attr("aria-label", "People")

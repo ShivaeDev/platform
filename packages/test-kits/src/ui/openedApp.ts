@@ -3,6 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
 import type { Router } from "effect/ui";
+import { isLoadingPages } from "@shivaedev/client/ui/onDemand.ts";
 import type { SessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
@@ -13,6 +14,7 @@ import { visitorFetch } from "#contract/adapters/visitorFetch.ts";
 import { componentWork } from "#ui/adapters/componentWork.ts";
 import { pageSocket } from "#ui/adapters/pageSocket.ts";
 import { mountedApp } from "#ui/mountedApp.ts";
+import { outlineFaults } from "#ui/outlineFaults.ts";
 
 export interface OpenedAppOptions {
 	readonly app: SessionApp<Router.Services>;
@@ -40,7 +42,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 	});
 	const { announced, container, history, unmount } = yield* Effect.provide(opened, work.services);
 	function isBusy() {
-		if (page === undefined) {
+		if (page === undefined || isLoadingPages()) {
 			return true;
 		}
 		const session = page.get(app.auth.session.atom);
@@ -48,8 +50,8 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 	}
 	return {
 		announced,
-		driver: (tell: (line: string) => void) =>
-			screenDriver({
+		driver: (tell: (line: string) => void) => {
+			const driver = screenDriver({
 				act: work.act,
 				activity: tracked.activity,
 				...(clock === undefined ? {} : { clock }),
@@ -58,7 +60,14 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 				sync: tracked.sync,
 				tell,
 				transport,
-			}),
+			});
+			const settle: typeof driver.settle = (options) =>
+				Effect.tap(driver.settle(options), () => {
+					const faults = container.isConnected ? outlineFaults(container) : [];
+					return faults.length === 0 ? Effect.void : Effect.die(new Error(`${history.location.pathname}: ${faults.join("\n")}`));
+				});
+			return { ...driver, settle };
+		},
 		history,
 		view: { container, unmount },
 		visits: (address: string) =>

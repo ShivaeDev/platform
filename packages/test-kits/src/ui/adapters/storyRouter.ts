@@ -30,11 +30,14 @@ const takesAddress = Effect.acquireRelease(
 const inAddressBar = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: string) {
 	window.history.replaceState(null, "", path);
 	const services = yield* Layer.build(BrowserRouter.layer({ routes }));
+	const router = Context.get(services, Router.Router);
 	const history: StoryHistory = {
 		go: (steps) => window.history.go(steps),
+		// The address bar follows quick changes only after a pause on Effect's clock, which stands still in a story.
 		get location() {
-			const { hash, pathname, search } = window.location;
-			return { href: `${pathname}${search}${hash}`, pathname };
+			const { hash, url } = router.location();
+			const { pathname, search } = new URL(url, window.location.href);
+			return { href: `${pathname}${search}${hash === "" ? "" : `#${hash.replace(/^#/u, "")}`}`, pathname };
 		},
 	};
 	return { announced: () => document.querySelector("body > [aria-live][aria-atomic]")?.textContent, history, services };

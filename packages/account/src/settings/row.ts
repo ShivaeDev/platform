@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { Dialog } from "@shivaedev/kit/Dialog.ts";
 import { ListRow } from "@shivaedev/kit/ListRow.ts";
@@ -10,7 +11,7 @@ import { pageAddress } from "#pageAddress.ts";
 const Message = UiSchema.TaggedEnum({ Asked: {}, Closed: {}, Done: { words: Schema.NullOr(Schema.String) } });
 type Message = typeof Message.Type;
 
-export type Content<M> = View.Content<M, AtomRegistry | SendCommand>;
+export type Content<M> = View.Content<M, AtomRegistry | ForSignedIn | SendCommand>;
 
 export interface Finish {
 	readonly close: Message;
@@ -25,7 +26,7 @@ interface RowLook {
 }
 
 interface Setting<TProps> {
-	readonly content: (h: Html.H<Message>, props: TProps, finish: Finish) => View.Children<Message, AtomRegistry | SendCommand>;
+	readonly content: (h: Html.H<Message>, props: TProps, finish: Finish) => View.Children<Message, AtomRegistry | ForSignedIn | SendCommand>;
 	readonly description?: (props: TProps) => string;
 	readonly hash?: (props: TProps) => string;
 	readonly name: string;

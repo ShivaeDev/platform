@@ -5,6 +5,7 @@ import { hinted } from "#pressing/hinted.ts";
 import { keyboardClick } from "#pressing/keyboardClick.ts";
 import { type AnyPressing, isDisabled } from "#pressing/Pressing.ts";
 import { pressed } from "#pressing/pressed.ts";
+import type { Settled } from "#pressing/Settled.ts";
 
 interface Says {
 	readonly iconOnly?: boolean | undefined;
@@ -16,7 +17,7 @@ export type Unless<A, E, K extends keyof E> = [A] extends [never] ? E : Omit<E, 
 
 export type PressedButton<M, R, A = never> = Html.Element<
 	M,
-	NoInfer<R>,
+	Settled<R>,
 	NoInfer<Unless<A, Html.EventsOf<"button">, "click">>,
 	HTMLButtonElement,
 	"button"

@@ -1,7 +1,7 @@
 import { Route } from "effect/ui";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { anybody, signedIn } from "@shivaedev/client/ui/pages.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { AccountSection } from "#AccountSection.ts";
@@ -29,10 +29,14 @@ export function site() {
 		client,
 		pages: {
 			...accountPages(SiteRoute),
-			Account: signedIn((h) => h.main(h.h1("Your account"), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } }))),
-			Home: anybody((h) => h.h1("Home")),
-			Missing: anybody((h) => h.h1("Page not found")),
-			Notes: signedIn((h) => h.main(h.h1("Your notes"), UnconfirmedNote(h, {}))),
+			Account: page("/account", {
+				title: "Your account",
+				view: (h, { title }) => h.main(h.h1(title), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } })),
+				who: "signedIn",
+			}),
+			Home: page("/", { title: "Home", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
+			Missing: page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
+			Notes: page("/notes", { title: "Your notes", view: (h, { title }) => h.main(h.h1(title), UnconfirmedNote(h, {})), who: "signedIn" }),
 		},
 	});
 }
