@@ -24,7 +24,7 @@ const WRAPPED =
 	"Wraps a type check in a test, which Vitest never runs: the compiler alone checks a .typecheck file. Write the statements at the top level of the file, without it, test or describe.";
 
 function plainMessage(name: TestName): string {
-	return `Declares tests without a test-story story kit. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. If the code under test is pure, move the test to ${suggestedName(name, "unit")}, which reaches no engine and mocks nothing. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`;
+	return `Declares tests without a story kit, as only ${suggestedName(name, "unit")} may. Drive the engine through the package's story kit: build it with storyKit from @shivaedev/test-story/server/storyKit.ts in src/test-support, and declare every test through the kit's it. A test of pure code, which reaches no engine and mocks nothing, moves to the .unit file. See https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme.`;
 }
 
 export const storySpecs = defineRule({

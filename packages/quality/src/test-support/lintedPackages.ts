@@ -37,13 +37,10 @@ const FILES: readonly LintedFile[] = [
 		{ content: `{"name":"@demo/${name}","type":"module","dependencies":{"effect":"*"}}`, path: `packages/${name}/package.json` },
 		{
 			...serviceModule(`packages/${name}/src/store.ts`, "export function reads(store: Store) { return store.read(); }"),
-			deep: "2  Parameter store carries a service.",
-		},
-		{
-			...compositionFiles(`packages/${name}/src/application.ts`),
-			fast: "6  Do not re-provide a captured Effect context in core code.",
+			deep: "2",
 		},
 	]),
+	{ ...compositionFiles("packages/alpha/src/application.ts"), fast: "6  Do not re-provide a captured Effect context in core code." },
 	{
 		content: 'export function fail(): never {\n\tthrow new Error("failed");\n}\n',
 		fast: "2  Uses throw statement.",

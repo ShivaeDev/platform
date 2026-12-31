@@ -8,7 +8,7 @@ const SHOP = {
 	"packages/cart/src/adding.dom.spec.tsx": `import { describe, expect, it } from "vitest";
 
 describe("a cart", () => {
-	it.skip("adds", () => { // reported: declare every test through the kit's it. If the code under test is pure, move the test to adding.unit.spec.tsx
+	it.skip("adds", () => { // reported: as only adding.unit.spec.tsx may. Drive the engine
 		expect(1 + 1).toBe(2);
 	});
 	it("subtracts", () => expect(2 - 1).toBe(1));
@@ -53,7 +53,7 @@ scenario(\`\${LABEL} is short\`, () => expect(LABEL).toHaveLength(9)); // report
 `,
 	"src/Order.materials.test.ts": `import { it } from "vitest";
 
-it("needs tea", () => {}); // reported: move the test to orderMaterials.unit.spec.ts, which reaches no engine
+it("needs tea", () => {}); // reported: as only orderMaterials.unit.spec.ts may
 `,
 	"src/placing.spec.ts": `import { describe, expect } from "vitest";
 import { cards, coupons, kits, orders, restocked, sold } from "#test/orders.ts";
