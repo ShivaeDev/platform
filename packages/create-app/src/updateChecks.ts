@@ -4,14 +4,22 @@ import { CreateAppError } from "#CreateAppError.ts";
 
 const SHOWN_ERRORS = 30;
 
-// One changed type can fail in hundreds of places, and the first line of each says which and where.
+const OVERLOAD = "No overload matches this call.";
+
+// While generate refuses a module its types are missing, and hundreds of places that use them fail as well.
+const FOLLOWS = /#generated\/|\bunknown\b|\bnever\b|possibly '|implicitly has an 'any'/u;
+
 function shortened(output: string) {
-	const lines = output.split("\n");
-	const errors = lines.filter((line) => /^\S.*: error TS\d+: /u.test(line));
+	const errors = output.split(/^(?=\S.*: error TS\d+: )/mu).filter((error) => /^\S.*: error TS\d+: /u.test(error));
 	if (errors.length <= SHOWN_ERRORS) {
 		return output;
 	}
-	return [...errors.slice(0, SHOWN_ERRORS), `and ${errors.length - SHOWN_ERRORS} more errors. Fix these, then run pnpm typecheck.`].join("\n");
+	const shown = errors
+		.map((error) => error.split("\n").filter((line, index) => index === 0 || line.startsWith("  ")))
+		.toSorted(([one = ""], [other = ""]) => Number(FOLLOWS.test(one)) - Number(FOLLOWS.test(other)))
+		.slice(0, SHOWN_ERRORS)
+		.map(([first = "", ...detail]) => first.replace(OVERLOAD, detail.at(-1)?.trim() ?? OVERLOAD));
+	return [...shown, `and ${errors.length - SHOWN_ERRORS} more errors. Fix these, then run pnpm typecheck.`].join("\n");
 }
 
 const conflictMarkers = Effect.fn("CreateApp.conflictMarkers")(function* (target: string) {
