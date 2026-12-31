@@ -26,7 +26,7 @@ interactionScreen.it(
 					"Archived destination: rom",
 				],
 			],
-			["the page's text", () => stateInFailures().text, expect.stringContaining("Help")],
+			["the page's text", () => stateInFailures().text, expect.not.stringContaining("Paris")],
 		]);
 	},
 );

@@ -1,7 +1,7 @@
 import { isInaccessible } from "dom-accessibility-api";
 import { screenQueries } from "#server/adapters/screenQueries.ts";
 import { isRendered } from "#server/screenAccessibility.ts";
-import { screenText } from "#server/screenText.ts";
+import { screenWords } from "#server/screenText.ts";
 
 export function screenLoading(root: () => HTMLElement, dialogs: boolean) {
 	const queries = screenQueries(root, dialogs);
@@ -14,8 +14,6 @@ export function screenLoading(root: () => HTMLElement, dialogs: boolean) {
 		if ([current, ...queries.query(indicators)].some((element) => element.matches(indicators) && visible(element))) {
 			return true;
 		}
-		return [current, ...queries.query("*")].some(
-			(element) => visible(element) && /^Loading(?:…|\.{3})$/iu.test(screenText(element).replace(/\s+/gu, " ").trim()),
-		);
+		return [current, ...queries.query("*")].some((element) => visible(element) && /^Loading(?:…|\.{3})$/iu.test(screenWords(element)));
 	};
 }
