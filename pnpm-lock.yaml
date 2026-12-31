@@ -1593,6 +1593,9 @@ importers:
         specifier: workspace:*
         version: link:../icon
     devDependencies:
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

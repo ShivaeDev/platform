@@ -1,6 +1,6 @@
 # @shivaedev/kit
 
-Buttons, fields, choices and cards for an app on [Effect UI](https://effect.website). They work with a keyboard, a finger and a screen reader, in light and dark, and they take their colors from your page.
+Buttons, fields, dialogs, menus and cards for an app on [Effect UI](https://effect.website). They work with a keyboard, a finger and a screen reader, in light and dark, and they take their colors from your page.
 
 ```ts
 import { Button } from "@shivaedev/kit/Button.ts";
@@ -39,6 +39,10 @@ Load the looks once and give your page its colors:
 	--foreground: light-dark(#0a0a0a, #fafafa);
 	--card: light-dark(#ffffff, #171717);
 	--card-foreground: light-dark(#0a0a0a, #fafafa);
+	--popover: light-dark(#ffffff, #171717);
+	--popover-foreground: light-dark(#0a0a0a, #fafafa);
+	--accent: light-dark(#f5f5f5, #262626);
+	--accent-foreground: light-dark(#171717, #fafafa);
 	--primary: light-dark(#171717, #fafafa);
 	--primary-foreground: light-dark(#fafafa, #171717);
 	--secondary: light-dark(#f5f5f5, #171717);
@@ -112,4 +116,59 @@ Button(h)
 	.attr("aria-disabled", h.isRunning(SaveNote) ? "true" : undefined)
 	.on("click", Message.Saved())
 	.children("Save");
+```
+
+## Open something above the page
+
+`Dialog`, `Sheet` and `Confirm` are open while your model says so, and tell you when the person wants them closed:
+
+```ts
+Dialog(h, {
+	children: () => [
+		Field(h, { control: title, label: "Title", name: "title" }),
+		Actions(h).children(Button(h).on("click", Message.Saved()).children("Save")),
+	],
+	busy: h.isRunning(SaveNote),
+	onClose: Message.Closed(),
+	open: model.renaming,
+	title: "Rename the note",
+});
+```
+
+Escape, a press beside it and Android's back all ask to close it, and the focus returns to what opened it. While `busy`, nothing does. Two of a kind on one page each need a `key`.
+
+- `Sheet` takes the same options and comes from the bottom, where a swipe closes it, or with `from: "left"` as a menu of pages.
+- `Confirm` asks before something that cannot be undone. Its `description` says what happens, `confirm` is the word on the button, and the focus starts on Cancel. `error` says why it did not work.
+- `Actions` is the row of buttons at the end. Put the one to press last: on a phone it stands on top.
+
+`Menu` opens by itself, and its button is any button of yours:
+
+```ts
+Menu(h, {
+	button: IconButton(h, { label: "More" }).children(EllipsisIcon(h)),
+	sections: [
+		{
+			items: [
+				{ label: "Rename", onPick: Message.Renaming() },
+				{ checked: model.pinned, label: "Pinned", onPick: Message.Pinned() },
+				{ href: "/help", label: "Help" },
+			],
+		},
+		{ items: [{ destructive: true, icon: TrashIcon, label: "Delete", onPick: Message.Deleting() }] },
+	],
+});
+```
+
+`Tabs` shows one part of a page at a time. `label` says what the row switches:
+
+```ts
+Tabs(h, {
+	label: "Whose notes",
+	onSelect: (tab) => Message.Selected({ tab }),
+	tabs: [
+		{ children: () => [mine], label: "Mine", value: "mine" },
+		{ children: () => [shared], label: "Shared", value: "shared" },
+	],
+	value: model.tab,
+});
 ```

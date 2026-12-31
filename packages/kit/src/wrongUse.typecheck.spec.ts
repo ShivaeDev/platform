@@ -5,9 +5,14 @@ import { Button } from "#Button.ts";
 import { Card } from "#Card.ts";
 import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
+import { Confirm } from "#Confirm.ts";
+import { Dialog } from "#Dialog.ts";
 import { Field } from "#Field.ts";
 import { IconButton } from "#IconButton.ts";
 import { Input } from "#Input.ts";
+import { Menu } from "#Menu.ts";
+import { Sheet } from "#Sheet.ts";
+import { Tabs } from "#Tabs.ts";
 
 const parts = { init: () => null, update: () => null };
 
@@ -29,6 +34,16 @@ export const Wrong = Html.component({ message: Schema.Never, model: Schema.Null,
 			Card(h, { description: "What you pay" }),
 			// @ts-expect-error There is no such look.
 			Button(h, { variant: "primary" }),
+			// @ts-expect-error A dialog has a title.
+			Dialog(h, { children: () => [], onClose: undefined, open: true }),
+			// @ts-expect-error A sheet can be closed.
+			Sheet(h, { children: () => [], open: true, title: "Lists" }),
+			// @ts-expect-error A question says what happens.
+			Confirm(h, { confirm: "Delete it", onCancel: undefined, onConfirm: undefined, open: true, title: "Delete?" }),
+			// @ts-expect-error A menu opens from a button.
+			Menu(h, { button: h.div("More"), sections: [] }),
+			// @ts-expect-error A row of tabs says what it switches.
+			Tabs(h, { onSelect: () => undefined, tabs: [], value: "mine" }),
 		),
 });
 

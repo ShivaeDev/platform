@@ -51,6 +51,7 @@
 		"@shivaedev/icon": "workspace:*"
 	},
 	"devDependencies": {
+		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
