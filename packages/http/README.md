@@ -125,7 +125,9 @@ The error reads "USDA refuses our key. Renew it or pay for it at USDA, then set 
 
 **Use it only for a key of your app.** When a person connects an account of their own, such as a watch, a refusal ends that one connection, and there is nothing for you to renew.
 
-### An API that is often down
+### An API that is down
+
+A short outage only fails the calls that hit it. Once three calls in a row have failed over more than 15 minutes, the client logs one error, such as "usda has been down for more than 15 minutes", which stands on the Errors page and in its mail. The next one comes only after the API has answered again.
 
 Without a circuit breaker, everybody waits for the timeout while an API is down. With Effect's `CircuitBreaker` in the environment in which the client is built, calls fail at once after a run of failures, and after the open time one call tries again:
 
