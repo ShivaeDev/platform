@@ -4,18 +4,20 @@ A new app is closed: nothing answers a call until your code says who may make it
 
 ## Done for you
 
-| Against                                             | What happens                                                                                                                 |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| A module that does not say who may call it          | The app does not compile. An admin page without a permission does not compile either.                                        |
-| A page of another site that uses a person's sign-in | It gets 403 before any of your code runs. Nobody can show your pages inside theirs.                                          |
-| Guessing passwords                                  | After a few wrong ones in a row, the address that they come from has to wait.                                                |
-| Stolen cookies                                      | Scripts cannot read the session cookie, and on `https` it never travels without encryption.                                  |
-| Huge requests                                       | A call or a body above 1 MiB is refused.                                                                                     |
-| Somebody loses access while a page is open          | Every live list asks again before it sends the next change.                                                                  |
-| Passwords and keys in the log                       | Fields with names such as `apiKey` or `token` are hidden. What you write into the sentence of a log line is not.             |
-| Errors that say too much                            | The person reads "Something went wrong. Try again." The cause is in your log and on the Errors page.                         |
-| A private column that reaches the browser           | `pnpm generate` refuses a query that returns a field marked [`serverOnly` or `encrypted`](../../sql/docs/private-fields.md). |
-| Your own SQL on the sign-in tables                  | The lint refuses it and names what to use instead.                                                                           |
+| Against                                             | What happens                                                                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| A module that does not say who may call it          | The app does not compile. An admin page without a permission does not compile either.                                                       |
+| A page of another site that uses a person's sign-in | It gets 403 before any of your code runs. Nobody can show your pages inside theirs.                                                         |
+| Guessing passwords                                  | After a few wrong ones in a row, the address that they come from has to wait.                                                               |
+| Stolen cookies                                      | Scripts cannot read the session cookie, and on `https` it never travels without encryption.                                                 |
+| Huge requests                                       | A call or a body above 1 MiB is refused.                                                                                                    |
+| Somebody loses access while a page is open          | Every live list asks again before it sends the next change.                                                                                 |
+| Passwords and keys in the log                       | Fields with names such as `apiKey` or `token` are hidden. What you write into the sentence of a log line is not.                            |
+| Errors that say too much                            | The person reads "Something went wrong. Try again." The cause is in your log and on the Errors page.                                        |
+| A private column that reaches the browser           | `pnpm generate` refuses a query that returns a field marked [`serverOnly` or `encrypted`](../../sql/docs/private-fields.md).                |
+| Text from a person inside SQL                       | `` sql`… ${value}` `` sends the value apart from the statement. The lint refuses `sql.unsafe` with a text that isn't written out beside it. |
+| An uploaded text that a browser runs as a script    | The browser is told what each file is and that it must not guess. It also stays on `https`, and other sites don't see the full address.     |
+| Your own SQL on the sign-in tables                  | The lint refuses it and names what to use instead.                                                                                          |
 
 ## Yours
 
@@ -37,7 +39,5 @@ Then write the story in which Bob looks and does not find what Alice added.
 **What costs money or reaches strangers.** A call that sends a mail, asks an AI or uses a paid API gets a [`rateLimit`](../../rate-limit/README.md) for each person. In a mail to somebody who has no account, write the words yourself. With the sender's own text in it, anybody with an account can send spam in your name.
 
 **Addresses that people type.** When your server opens an address from the browser, such as for a link preview, it also reaches what only your server can see. Allow the hosts that you mean.
-
-**Text in SQL.** `` sql`… ${value}` `` sends the value apart from the statement, so nothing can be smuggled in. `sql.unsafe` does not. It belongs into migrations only.
 
 **Codes in links.** An invitation or a private link needs [a code that nobody can guess](../../server/README.md#make-a-code-that-nobody-can-guess).

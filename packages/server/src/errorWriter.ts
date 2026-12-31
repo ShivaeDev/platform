@@ -11,7 +11,9 @@ export function errorWriter<E, R>(onNews: Effect.Effect<unknown, E, R>) {
 		}
 	}, transact());
 	function write(lines: readonly SeenError[]) {
-		return Effect.forEach(Object.values(Arr.groupBy(lines, ({ kind }) => kind)), (same) => Effect.ignoreCause(record(same)), { discard: true });
+		return Effect.forEach(Object.values(Arr.groupBy(lines, ({ kind }) => kind)), (same) => Effect.ignoreCause(record(same), { log: "Warn" }), {
+			discard: true,
+		});
 	}
 	return Layer.effectDiscard(
 		Effect.gen(function* () {
@@ -19,7 +21,7 @@ export function errorWriter<E, R>(onNews: Effect.Effect<unknown, E, R>) {
 			yield* Effect.addFinalizer(() => Queue.clear(lines).pipe(Effect.flatMap(write), Effect.interruptible, Effect.timeoutOption("5 seconds")));
 			yield* Queue.takeAll(lines).pipe(Effect.flatMap(write), Effect.forever, Effect.forkScoped);
 		}).pipe(
-			// Without a logger a failed write cannot record itself.
+			// Without a logger the warning about a failed write goes nowhere, so it cannot record itself.
 			Effect.provideService(Logger.CurrentLoggers, new Set()),
 		),
 	);
