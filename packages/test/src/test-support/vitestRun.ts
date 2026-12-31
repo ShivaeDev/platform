@@ -13,7 +13,6 @@ type Fixture =
 	| "consoleFixture"
 	| "onlyFixture"
 	| "pendingLayerFixture"
-	| "registrationFixture"
 	| "scopeFixture"
 	| "sharedLayerFixture"
 	| "slowCleanupFixture"
