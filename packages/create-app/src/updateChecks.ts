@@ -1,25 +1,28 @@
 import { Console, Effect } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
+import { installedMature } from "#installedMature.ts";
 
 const SHOWN_ERRORS = 30;
 
 const OVERLOAD = "No overload matches this call.";
 
-// While generate refuses a module its types are missing, and hundreds of places that use them fail as well.
-const FOLLOWS = /#generated\/|\bunknown\b|\bnever\b|possibly '|implicitly has an 'any'/u;
+// While generate refuses a module its types are missing, and hundreds of places that use them fail as well. A broken kit fails in all its tests.
+const FOLLOWS = /^\S+\.(?:spec|test)\.tsx?\(|#generated\/|\bunknown\b|\bnever\b|possibly '|implicitly has an 'any'/u;
 
 function shortened(output: string) {
 	const errors = output.split(/^(?=\S.*: error TS\d+: )/mu).filter((error) => /^\S.*: error TS\d+: /u.test(error));
 	if (errors.length <= SHOWN_ERRORS) {
 		return output;
 	}
-	const shown = errors
-		.map((error) => error.split("\n").filter((line, index) => index === 0 || line.startsWith("  ")))
-		.toSorted(([one = ""], [other = ""]) => Number(FOLLOWS.test(one)) - Number(FOLLOWS.test(other)))
+	const causes = errors.filter((error) => !FOLLOWS.test(error.slice(0, error.indexOf("\n"))));
+	const shown = (causes.length === 0 ? errors : causes)
 		.slice(0, SHOWN_ERRORS)
+		.map((error) => error.split("\n").filter((line, index) => index === 0 || line.startsWith("  ")))
 		.map(([first = "", ...detail]) => first.replace(OVERLOAD, detail.at(-1)?.trim() ?? OVERLOAD));
-	return [...shown, `and ${errors.length - SHOWN_ERRORS} more errors. Fix these, then run pnpm typecheck.`].join("\n");
+	return [...shown, `and ${errors.length - shown.length} more errors, most of which follow from these. Fix these, then run pnpm typecheck.`].join(
+		"\n",
+	);
 }
 
 const conflictMarkers = Effect.fn("CreateApp.conflictMarkers")(function* (target: string) {
@@ -53,7 +56,7 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 		["run", "typecheck"],
 	]) {
 		yield* Console.log(`Running pnpm ${args.join(" ")}...`);
-		const result = yield* runCommand("pnpm", args, { cwd: target });
+		const result = yield* args[0] === "install" ? installedMature(target, args) : runCommand("pnpm", args, { cwd: target });
 		if (result.exitCode === 0) {
 			continue;
 		}
