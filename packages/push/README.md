@@ -158,7 +158,7 @@ Without them, a worker on your own machine prints each notification in the termi
 
 ## Whose phone it is
 
-**A new password removes all of a person's phones**, so a lost phone gets no more of their messages. The phone they keep is back at the next start of the app. A sign-out on the phone removes that phone. A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
+**A new password removes all of a person's phones**, so a lost phone gets no more of their messages. The phone they keep is back at the next start of the app. A sign-out on the phone removes that phone, and so does anything else that ends its session, such as an administrator who ends it on the Sessions page, or 90 days in which nobody opened the app. A phone belongs to the person who registered it last. Messages that still wait for the person before are dropped. A phone that no longer has the app is forgotten at the next message.
 
 ## Answer a button
 

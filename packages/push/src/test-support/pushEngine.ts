@@ -19,6 +19,7 @@ export type NoteAnswer = PushAnswer<{ readonly noteId: string }>;
 export interface PushEngine {
 	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
 	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
+	readonly endedSessions: Set<string>;
 	environment: Readonly<Record<string, string | undefined>>;
 	readonly fcm: Effect.Success<ReturnType<typeof fakeFcm>>;
 	readonly keys: ProviderKeys;

@@ -41,7 +41,7 @@ function authorize<E>(
 function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 	return (effect, { headers, rpc }) =>
 		Effect.gen(function* () {
-			const { user } = yield* requireSession(headers, rpc._tag);
+			const { session, user } = yield* requireSession(headers, rpc._tag);
 			const sessionUser = yield* decodeSessionUser(user);
 			// RPC merges each call's message headers over its transport's, so the call's own subject comes first and a subject set on the
 			// socket upgrade is the fallback. The subject is the only header taken from the message: it names what to act on, and the
@@ -56,7 +56,7 @@ function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
 				Effect.provideService(Subject, { id: SubjectId(id) }),
 				Effect.provideService(SessionUser, sessionUser),
 			);
-			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user.id));
+			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user.id, session));
 		});
 }
 

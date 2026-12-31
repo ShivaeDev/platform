@@ -1,7 +1,7 @@
 import { Option, Schema } from "effect";
 import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
-import { Identity } from "@shivaedev/identity/identity.ts";
+import { CurrentSession, Identity } from "@shivaedev/identity/identity.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { phonesWire } from "#generated/Phones.ts";
 import { PushChoices, pushChoices } from "#server/PushChoices.ts";
@@ -13,7 +13,7 @@ const Register = command("register", {
 	payload: PushRegistration,
 	*run(registration) {
 		const { id } = yield* Identity;
-		yield* (yield* PushDevices).register(id, registration);
+		yield* (yield* PushDevices).register(id, registration, Option.getOrNull(yield* CurrentSession));
 	},
 });
 

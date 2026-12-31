@@ -7,6 +7,8 @@ import { SqlClient } from "effect/sql";
 import { betterAuthDatabase } from "@shivaedev/identity/server/better-auth/adapters/database.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { betterAuthOpenSessions } from "@shivaedev/identity/server/better-auth/openSessions.ts";
+import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { appDatabase } from "@shivaedev/server/appDatabase.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
@@ -44,7 +46,8 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	const { url: databaseUrl } = yield* PostgresTestDatabase;
 	const pool = yield* betterAuthDatabase();
 	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
-	const mounted = yield* betterAuthMount(defineAuth({ nativeOrigins: nativeOrigins(app), options })).pipe(
+	const auth = defineAuth({ nativeOrigins: nativeOrigins(app), options });
+	const mounted = yield* betterAuthMount(auth).pipe(
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
 	);
 	const recorder = yield* logRecorder;
@@ -109,10 +112,15 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 				const { internalAdapter } = await mounted.auth.$context;
 				const found = await internalAdapter.findUserByEmail(person(name).email);
 				return worker.runPromise(
-					Effect.flatMap(
-						SqlClient.SqlClient,
-						(sql) => sql<{ readonly token: string }>`select token from push_devices where owner = ${found?.user.id ?? ""}`,
-					),
+					Effect.gen(function* () {
+						const { isOpen } = yield* OpenSessions;
+						const sql = yield* SqlClient.SqlClient;
+						const phones = yield* sql<{
+							readonly session: string;
+							readonly token: string;
+						}>`select session, token from push_devices where owner = ${found?.user.id ?? ""}`;
+						return yield* Effect.filter(phones, ({ session }) => isOpen(session));
+					}).pipe(Effect.provide(betterAuthOpenSessions(auth))),
 				);
 			}).pipe(Effect.map((phones) => phones.map(({ token }) => token))),
 		register: (name: string) => passwordUser(mounted.auth, { ...person(name), password: PASSWORD }),

@@ -14,6 +14,7 @@ export const pushTables = packageTables({
 			check ((platform = 'ios') = (apns is not null))
 		)`;
 		yield* sql`alter table push_devices add column if not exists starts text`;
+		yield* sql`alter table push_devices add column if not exists session text`;
 		yield* sql`create index if not exists push_devices_owner on push_devices (owner)`;
 		yield* sql`create table if not exists push_answers (
 			id text primary key,
