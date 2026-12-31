@@ -1,3 +1,4 @@
+import { Effect, Fiber } from "effect";
 import { expect } from "vitest";
 import { screenConnections } from "#test/screenConnections.ts";
 
@@ -13,6 +14,23 @@ screenConnections.it(
 		yield* sync();
 
 		expect(yield* shown()).toBe("Second");
+	},
+);
+
+screenConnections.it(
+	"a session that ends while the screen syncs leaves the screen that comes after it, and later syncs have nothing to wait for",
+	[],
+	function* ({ connects, holdsRepliesTo, sessionEnds, shown, sync }) {
+		yield* connects("alice");
+		const reply = yield* holdsRepliesTo("platform.liveSync.request");
+		const synced = yield* Effect.forkScoped(sync(), { startImmediately: true });
+		yield* reply.arrives;
+
+		sessionEnds();
+		yield* Fiber.join(synced);
+
+		expect(yield* shown()).toBe("");
+		yield* sync();
 	},
 );
 
