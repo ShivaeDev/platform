@@ -18,7 +18,7 @@ export interface Rejection {
 	readonly tag: string;
 }
 
-export function isRejection(packageName: string | undefined, declared: DeclaredClass): boolean {
+function isRejection(packageName: string | undefined, declared: DeclaredClass): boolean {
 	return !NOT_REJECTIONS.has(`${packageName ?? ""} ${declared.className}`);
 }
 

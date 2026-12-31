@@ -8,7 +8,7 @@ import type { NativeApp } from "#NativeApp.ts";
 // Web Crypto is in Node and in the WebView of both systems, so a phone checks a signature with the code that made it.
 export const signatures = Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto));
 
-export const importPublicKey = Effect.fn("Native.importPublicKey")(function* (publicKey: string) {
+const importPublicKey = Effect.fn("Native.importPublicKey")(function* (publicKey: string) {
 	return yield* Jwk.importSpki(yield* Effect.fromResult(Base64.decode(publicKey)), "RS256");
 });
 

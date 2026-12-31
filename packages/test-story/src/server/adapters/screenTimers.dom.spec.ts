@@ -1,13 +1,11 @@
 import { expect } from "vitest";
 import { timerScreen } from "#test/timerScreen.tsx";
 
-timerScreen.it("typing then settling renders the debounced food search", [], function* ({ enter, settle, results }) {
+timerScreen.it("waiting for a debounced food search moves the clock past its pause", [], function* ({ enter, findText, results }) {
 	expect(yield* results()).toBe("All foods");
 
 	yield* enter("input", "pear");
-	yield* settle();
-
-	expect(yield* results()).toBe("Results for pear");
+	yield* findText("Results for pear");
 });
 
 timerScreen.it(

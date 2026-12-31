@@ -99,7 +99,7 @@ const artifacts = Effect.gen(function* () {
 });
 ```
 
-`arrayKey` names the list when GitHub wraps it in an object. One item that does not match the schema fails the whole call; with `onDecodeError: "skip"` it is left out and counted in `skipped`.
+`arrayKey` names the list when GitHub wraps it in an object. One item that does not match the schema fails the whole call.
 
 `listIssues`, `listCommits` and `listPullRequestFiles` need no schema. They give the pages as a `Stream`, which fetches the next one only when you want it.
 

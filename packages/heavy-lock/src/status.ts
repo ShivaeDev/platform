@@ -1,7 +1,7 @@
 import { DateTime, Option } from "effect";
 import type { Holder } from "#holder.ts";
 
-export function elapsed(fromMs: number, toMs: number): string {
+function elapsed(fromMs: number, toMs: number): string {
 	const seconds = Math.max(0, Math.round((toMs - fromMs) / 1000));
 	const minutes = Math.floor(seconds / 60);
 	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;

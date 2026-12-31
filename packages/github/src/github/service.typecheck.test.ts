@@ -27,6 +27,6 @@ expectTypeOf<Effect.Success<typeof graphqlWithService>>().toEqualTypeOf<{ data: 
 expectTypeOf<Effect.Services<typeof readWithService>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
 expectTypeOf<Effect.Services<typeof writeWithService>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
 
-const bounded = Effect.flatMap(GitHub, (github) => github.listBounded("/items", ListItem, 2, { onDecodeError: "skip" }));
+const bounded = Effect.flatMap(GitHub, (github) => github.listBounded("/items", ListItem, 2));
 expectTypeOf<Effect.Services<typeof bounded>>().toEqualTypeOf<Context.Service.Identifier<typeof GitHub> | DecoderPrefix>();
-expectTypeOf<Effect.Success<typeof bounded>>().toEqualTypeOf<{ items: (typeof ListItem.Type)[]; skipped: number; truncated: boolean }>();
+expectTypeOf<Effect.Success<typeof bounded>>().toEqualTypeOf<{ items: (typeof ListItem.Type)[]; truncated: boolean }>();

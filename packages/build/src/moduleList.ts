@@ -31,7 +31,7 @@ export interface ModuleList {
 	readonly refusals: readonly string[];
 }
 
-export function inPathOrder(found: readonly FileRegistrations[]): readonly ListEntry[] {
+function inPathOrder(found: readonly FileRegistrations[]): readonly ListEntry[] {
 	return [...found]
 		.sort((left, right) => byText(left.file, right.file))
 		.flatMap(({ file, registrations }) => registrations.map((name) => ({ file, name })));

@@ -36,7 +36,7 @@ export interface Notice {
 export type FailureNotice = Omit<NoticeDescriptor, "action">;
 const defaultClock = Atom.runtime(Layer.empty);
 const retryRuntime = Atom.runtime(Layer.empty);
-export function renderNotice(notice: Notice): ReactNode {
+function renderNotice(notice: Notice): ReactNode {
 	const action = notice.action;
 	return createElement(
 		"div",

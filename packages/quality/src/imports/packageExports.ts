@@ -20,7 +20,7 @@ export function exportEntry(exports: unknown, subpath: string): readonly [string
 	return matching.toSorted(([left], [right]) => right.indexOf("*") - left.indexOf("*") || right.length - left.length)[0];
 }
 
-export function blockedExport(exports: unknown, subpath: string): boolean {
+function blockedExport(exports: unknown, subpath: string): boolean {
 	return exportEntry(exports, subpath)?.[1] === null;
 }
 

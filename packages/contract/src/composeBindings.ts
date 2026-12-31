@@ -1,6 +1,6 @@
 import { type LiveBound, LiveConnection } from "#automaticLive.ts";
 
-export const ComposedBindings = Symbol.for("@shivaedev/contract/ComposedBindings");
+const ComposedBindings = Symbol.for("@shivaedev/contract/ComposedBindings");
 
 export interface BindingComposition {
 	readonly [ComposedBindings]: readonly LiveBound[];

@@ -1,7 +1,7 @@
 import { Result } from "effect";
 import { ReleaseError } from "#error.ts";
 
-export const sections = ["Added", "Changed", "Fixed", "Breaking", "Quality rules"] as const;
+const sections = ["Added", "Changed", "Fixed", "Breaking", "Quality rules"] as const;
 export type Section = (typeof sections)[number];
 export interface Entry {
 	readonly section: Section;

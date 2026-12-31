@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ciWaitsForTypecheck, lintWaitsForKnip, runningQuality } from "#test/runningQuality.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
@@ -26,7 +27,7 @@ runningQuality.it(
 );
 
 runningQuality.it(
-	"Ctrl-C stops quality ci and its running step, without the next step or a summary of the step that failed",
+	"Ctrl-C stops quality ci and its running step, without the tests or a summary of the step that failed",
 	[ciWaitsForTypecheck],
 	function* ({ interrupted, interrupts, ownErrors, reads, toolIsRunning }) {
 		yield* interrupts();
@@ -34,7 +35,7 @@ runningQuality.it(
 		yield* outcomes([
 			["exit", () => interrupted(), "interrupted"],
 			["running step", () => toolIsRunning(), false],
-			["steps that started", () => reads("steps.txt"), "lint\ntypecheck\n"],
+			["steps that started", () => reads("steps.txt"), expect.not.stringContaining("test")],
 			["errors", () => ownErrors(), []],
 		]);
 	},

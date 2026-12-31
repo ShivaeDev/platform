@@ -37,7 +37,7 @@ const ROOT_OPENING = /<div\b[^>]*\bid=(?<quote>["'])root\k<quote>[^>]*>/iu;
 const HEAD_END = /<\/head>/iu;
 const DIV_TAG = /<(?<closing>\/?)div\b[^>]*>/giu;
 
-export function fileOf(path: string): string {
+function fileOf(path: string): string {
 	return path === "/" ? "index.html" : `${path.slice(1)}.html`;
 }
 

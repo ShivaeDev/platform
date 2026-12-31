@@ -107,8 +107,6 @@ A repository that works on one connection can take `around: withTestTransaction`
 | Lets two people act at once, or waits for a PostgreSQL lock | [Races and waiting](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md) |
 | Moves existing rows to a new schema                         | [Backfills](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/backfills.md)                 |
 
-`tableColumns("items")` from `@shivaedev/test-sql/server/tableColumns.ts` reads a table's columns and their types, to compare them with what the code expects.
-
 ## Install
 
 An application gets this package with `@shivaedev/test-story`. A library adds it itself:

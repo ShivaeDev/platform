@@ -35,10 +35,6 @@ export function causeWords(cause: Cause.Cause<unknown>, explain: (error: unknown
 	return renderOutcome(Exit.failCause(cause), renderers<never>(explain));
 }
 
-export function answerOf<A>(exit: Exit.Exit<A, unknown>, explain: (error: unknown) => string = errorWords): A | string {
-	return renderOutcome(exit, renderers<A>(explain));
-}
-
 export function answered<A, E, R>(effect: Effect.Effect<A, E, R>, explain: (error: unknown) => string = errorWords) {
 	return captureOutcome(effect, renderers<A>(explain));
 }

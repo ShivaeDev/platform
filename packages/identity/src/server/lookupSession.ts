@@ -20,7 +20,7 @@ export const sessionRequest = Effect.fnUntraced(function* (headers: Headers.Head
 	return request;
 });
 
-export const sessionAccess = Effect.fnUntraced(function* <TSession extends SessionShape>(session: Option.Option<TSession>) {
+const sessionAccess = Effect.fnUntraced(function* <TSession extends SessionShape>(session: Option.Option<TSession>) {
 	const policy = yield* SessionPolicy;
 	if (Option.isNone(session) || policy.roles === undefined) {
 		return session;

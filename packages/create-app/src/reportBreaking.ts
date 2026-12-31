@@ -1,16 +1,12 @@
 import { join } from "node:path";
-import { Console, Effect, FileSystem } from "effect";
+import { Console, Effect } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { breakingChanges, frameworkUses } from "#breakingChanges.ts";
 import { catalogPins } from "#frameworkCatalog.ts";
+import { readIfThere } from "#readIfThere.ts";
 import { appWorkspace } from "#updatePins.ts";
 
 const SHOWN_FILES = 3;
-
-const readIfThere = Effect.fn("CreateApp.readIfThere")(function* (path: string) {
-	const fs = yield* FileSystem.FileSystem;
-	return (yield* fs.exists(path)) ? yield* fs.readFileString(path) : "";
-});
 
 export const reportBreaking = Effect.fn("CreateApp.reportBreaking")(function* (target: string, workspaceBefore: string) {
 	const before = catalogPins(workspaceBefore);

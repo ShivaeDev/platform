@@ -1,5 +1,6 @@
 import { DateTime, type Duration, Effect, Exit, Scope } from "effect";
 import { TestClock } from "effect/testing";
+import { vi } from "vitest";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -84,6 +85,13 @@ export const consentStory = storyKit({
 			yield* closesBrowser(state);
 			return yield* whoami(`${host.baseUrl}/mcp`, { authorization: `Bearer ${token}` });
 		}),
+		browserRefusesToCopy: () => {
+			story.tell("Ada's browser refuses to copy");
+			return Effect.acquireRelease(
+				Effect.sync(() => vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("Denied", "NotAllowedError"))),
+				(clipboard) => Effect.sync(() => clipboard.mockRestore()),
+			);
+		},
 		connectsAnAssistant: () => {
 			story.tell("Ada connects the assistant of the test kit");
 			return assistantOf(host, "Ada");
@@ -103,6 +111,7 @@ export const consentStory = storyKit({
 			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
 			return yield* namesToken(state, name);
 		}),
+		notice: () => Effect.sync(() => document.querySelector("[data-notice] p")?.textContent),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);
