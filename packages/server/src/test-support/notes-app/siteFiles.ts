@@ -9,6 +9,9 @@ function appPage(origin: string) {
 	return `<head>${INDEX}<meta content="Notes" property="og:title"/><meta content="${origin}/share.png" property="og:image"/></head>`;
 }
 export const APP_PAGE = appPage("https://www.notes.example");
+const START =
+	'<link rel="preload" as="fetch" crossorigin="use-credentials" href="/api/auth/get-session"/><script>globalThis[Symbol.for("@shivaedev/contract/EarlySocket")]=new WebSocket("/rpc")</script>';
+export const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
 
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',

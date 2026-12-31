@@ -1,4 +1,5 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeSocket";
+import { WebSocket } from "@effect/platform-node/NodeWS";
 import { Clock, Effect, Layer } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -19,7 +20,9 @@ export interface BundledPage {
 	readonly url?: "this host";
 }
 
-const openBundled = Effect.fnUntraced(function* (app: NotesApp, { bearerToken, url }: Omit<BundledPage, "hostCredential"> = {}) {
+type OwnClient = Omit<BundledPage, "hostCredential"> & { readonly connects?: "as a browser does" };
+
+const openBundled = Effect.fnUntraced(function* (app: NotesApp, { bearerToken, connects, url }: OwnClient = {}) {
 	const runtime = yield* storyRuntime;
 	runtime.addGlobalLayer(Layer.succeed(SocketClock, yield* Clock.Clock));
 	const registry = yield* Effect.acquireRelease(
@@ -30,7 +33,7 @@ const openBundled = Effect.fnUntraced(function* (app: NotesApp, { bearerToken, u
 		{ journal: Journal },
 		{
 			runtime,
-			webSocketConstructor: layerWebSocketConstructor,
+			...(connects === undefined ? { webSocketConstructor: layerWebSocketConstructor } : {}),
 			...(bearerToken === undefined ? {} : { bearerToken: Effect.succeed(bearerToken) }),
 			...(url === undefined ? {} : { url: `${hostOf(app).baseUrl}/rpc` }),
 		},
@@ -61,7 +64,7 @@ export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
 			(release) => Effect.sync(release),
 		);
 	}
-	function opens(page?: Omit<BundledPage, "hostCredential">) {
+	function opens(page?: OwnClient) {
 		return openBundled(app, page);
 	}
 	return {
@@ -76,6 +79,24 @@ export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
 						),
 			);
 		},
+		journalAfterEarlyConnection: Effect.fnUntraced(function* (early: "still open" | "lost") {
+			tell(`the host's page has connected as olivia before the app's code runs, and that connection is ${early}`);
+			const { baseUrl } = hostOf(app);
+			const connection = new WebSocket(`${baseUrl.replace("http", "ws")}/rpc`, { headers: { cookie: "person=olivia", origin: baseUrl } });
+			yield* Effect.acquireRelease(
+				Effect.sync(() => Reflect.set(globalThis, Symbol.for("@shivaedev/contract/EarlySocket"), connection)),
+				() => Effect.sync(() => connection.terminate()),
+			);
+			yield* Effect.callback((resume) => {
+				connection.once("open", () => resume(Effect.void));
+			});
+			if (early === "lost") {
+				yield* Effect.callback((resume) => {
+					connection.once("close", () => resume(Effect.void)).close();
+				});
+			}
+			return yield* Effect.flatMap(opens({ connects: "as a browser does", url: "this host" }), read);
+		}, Effect.scoped),
 		journalBeside: (path: string) => {
 			tell(`a page at ${path} that names no URL signs in as olivia and opens her journal`);
 			return Effect.acquireRelease(

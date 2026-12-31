@@ -43,13 +43,15 @@ export const prerenderedPages = Effect.fn("Server.prerenderedPages")(function* (
 		Effect.gen(function* () {
 			const file = path.join(folder, page.file);
 			const written = yield* HttpServerResponse.file(file);
-			const type = written.headers["content-type"] ?? "text/html";
+			const contentType = written.headers["content-type"] ?? "text/html";
+			const type = contentType.startsWith("text/") ? `${contentType}; charset=utf-8` : contentType;
 			const text = (yield* fs.readFileString(file)).replaceAll(placeholder, origin);
 			return {
 				addresses: addressesOf(page.path),
 				kind: page.kind,
-				response: HttpServerResponse.setBody(written, HttpBody.text(text, type.startsWith("text/") ? `${type}; charset=utf-8` : type)),
+				response: HttpServerResponse.setBody(written, HttpBody.text(text, type)),
 				text,
+				type,
 				visitors: page.kind === "invitation" || page.kind === "signedOut" || page.path === "/",
 			};
 		}),

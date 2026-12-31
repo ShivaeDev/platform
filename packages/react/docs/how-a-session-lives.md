@@ -14,6 +14,8 @@ The key is the person's id. A new password gives Ada a new session with the same
 
 **The connection stays open for the whole session,** also on a page that reads nothing. So the next page or save waits for no handshake.
 
+**On a full page load the connection comes before the app.** The page that the host sends to a signed-in person asks for the session and opens the socket at once. The client takes that socket over when it first connects.
+
 ## When it ends
 
 - **The registry closes one microtask after the effects unmount.** StrictMode unmounts and mounts every effect once, and a registry that closed at once would be dead on the second mount.

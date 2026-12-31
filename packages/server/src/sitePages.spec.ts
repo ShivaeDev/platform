@@ -1,13 +1,14 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_PAGE } from "#test/notes-app/siteFiles.ts";
+import { APP_PAGE, STARTED_PAGE } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 const page = { accept: "text/html" };
 const UNFRAMED = ["DENY", "frame-ancestors 'none'"];
 const APP = { body: APP_PAGE, cached: "no-store", frames: UNFRAMED, status: 200 };
+const STARTED = { ...APP, body: STARTED_PAGE };
 const FOREVER = { cached: "public, max-age=31536000, immutable", frames: [], status: 200 };
 const WELCOME = { body: "welcome to the notes", cached: "private, no-cache", frames: UNFRAMED, status: 200, varies: "Cookie" };
 
@@ -145,15 +146,21 @@ notesApp.it(
 );
 
 notesApp.it(
-	"at / a visitor sees the welcome page and behind an invitation the page to join, and alice sees the app",
+	"at / a visitor sees the welcome page and behind an invitation the page to join, and alice sees the app, which finds out who she is and connects while its code still loads",
 	[servesSite, signedIn("alice")],
 	function* ({ asksFor, sessionLookups }) {
 		yield* outcomes([
 			["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
 			["sessions looked up", () => sessionLookups(), []],
 			["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
-			["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
-			["alice with an invitation", () => asksFor("/join/k3Jx-9", { headers: { ...page, cookie: "session=alice" } }), { ...APP, varies: "Cookie" }],
+			["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...STARTED, varies: "Cookie" }],
+			["alice at a page of the app", () => asksFor("/notes", { headers: { ...page, cookie: "session=alice" } }), STARTED],
+			["a visitor with an old cookie there", () => asksFor("/notes", { headers: { ...page, cookie: "session=bob" } }), APP],
+			[
+				"alice with an invitation",
+				() => asksFor("/join/k3Jx-9", { headers: { ...page, cookie: "session=alice" } }),
+				{ ...STARTED, varies: "Cookie" },
+			],
 		]);
 	},
 );
