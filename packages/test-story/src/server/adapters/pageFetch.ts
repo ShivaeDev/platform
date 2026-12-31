@@ -5,7 +5,7 @@ function fromPage(input: string | URL | Request, init: RequestInit | undefined, 
 }
 
 // The modules of an app are loaded before the story has a host, and may have noted the address that the page had then.
-const LOADED_AT = new URL(window.location.href).origin;
+const LOADED_AT = typeof window === "undefined" ? undefined : window.location.origin;
 
 export function pageFetch(url: string, page: typeof globalThis.fetch) {
 	const { fetch } = globalThis;
