@@ -1,4 +1,4 @@
-import { type Declaration, isClassDeclaration } from "typescript/ast";
+import { type Declaration, isClassDeclaration, type SourceFile } from "typescript/ast";
 import { type Checker, isTypeReference, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import type { DeclaredClass, Literal } from "#facts.ts";
 
@@ -31,20 +31,24 @@ export function isLibraryType(reading: TypeReading, type: Type, name: string): b
 	return symbol?.name === name && isLibrarySymbol(reading, symbol);
 }
 
+export function unaliased(checker: Checker, symbol: TypeScriptSymbol): TypeScriptSymbol {
+	return symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+}
+
+export function exportsOf(checker: Checker, source: SourceFile): readonly (readonly [string, TypeScriptSymbol])[] {
+	const module = checker.getSymbolAtLocation(source);
+	return (module === undefined ? [] : checker.getExportsOfModule(module)).map((exported) => [exported.name, unaliased(checker, exported)] as const);
+}
+
+export function declaredAs(checker: Checker, symbol: TypeScriptSymbol, declaration: Declaration): DeclaredClass | undefined {
+	const file = declaration.getSourceFile();
+	const exportName = exportsOf(checker, file).find(([, exported]) => exported === symbol)?.[0];
+	return exportName === undefined ? undefined : { className: symbol.name, exportName, file: file.fileName };
+}
+
 export function declaredClass({ checker }: TypeReading, symbol: TypeScriptSymbol): DeclaredClass | undefined {
 	const declaration = declarationsOf(symbol).find(isClassDeclaration);
-	if (declaration === undefined) {
-		return undefined;
-	}
-	const file = declaration.getSourceFile();
-	const module = checker.getSymbolAtLocation(file);
-	const exported =
-		module === undefined
-			? undefined
-			: checker
-					.getExportsOfModule(module)
-					.find((candidate) => (candidate.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(candidate) : candidate) === symbol);
-	return { className: symbol.name, exportName: exported?.name, file: file.fileName };
+	return declaration === undefined ? undefined : declaredAs(checker, symbol, declaration);
 }
 
 export function isSchemaClass({ checker }: TypeReading, symbol: TypeScriptSymbol): boolean {

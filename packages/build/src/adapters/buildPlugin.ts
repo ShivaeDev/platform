@@ -1,5 +1,5 @@
-import { Option } from "effect";
-import type { EnvironmentModuleNode, HookHandler, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
+import { Effect, Option } from "effect";
+import type { EnvironmentModuleNode, HookHandler, HotUpdateOptions, Plugin, ResolvedConfig, Rollup, ViteDevServer } from "vite";
 import { brotliPlugin } from "#adapters/brotliPlugin.ts";
 import { bundleCheck } from "#adapters/bundleCheck.ts";
 import { developmentCheck } from "#adapters/developmentCheck.ts";
@@ -15,17 +15,12 @@ type HotUpdateContext = ThisParameterType<HookHandler<NonNullable<Plugin["hotUpd
 const GENERATOR = "shivaedev:build-generate";
 
 interface GeneratorApi {
-	readonly settled: () => Promise<SettledRounds | undefined>;
+	readonly settled: () => Promise<SettledRounds>;
 }
 
 export async function settledRounds({ config }: ViteDevServer): Promise<SettledRounds | undefined> {
 	const generator: Plugin<GeneratorApi> | undefined = config.plugins.find(({ name }) => name === GENERATOR);
 	return await generator?.api?.settled();
-}
-
-interface SharedRound {
-	readonly round: Promise<Option.Option<GenerateRound>>;
-	seenBy: number;
 }
 
 function tellTheBrowser(environment: HotUpdateContext["environment"], devServer: ViteDevServer, refusal: Option.Option<string>, file: string) {
@@ -46,10 +41,14 @@ function generateFiles(): Plugin {
 	let config: ResolvedConfig | undefined;
 	let server: ViteDevServer | undefined;
 	let generation: Promise<WatchedGeneration> | undefined;
-	let started: Promise<GenerateRound> | undefined;
 	let outputs = new Set<string>();
 	let refusalShown = false;
-	const sharedByEnvironments = new Map<string, SharedRound>();
+	// Vite asks each environment about one change with the same `read`, and one round answers them all.
+	const rounds = new WeakMap<HotUpdateOptions["read"], Promise<Option.Option<GenerateRound>>>();
+	async function watched() {
+		generation ??= generator.run(watchedGeneration(config?.root ?? "."));
+		return await generation;
+	}
 	function remember(round: GenerateRound) {
 		outputs = new Set([...outputs, ...round.outputs]);
 		if (server !== undefined) {
@@ -58,35 +57,17 @@ function generateFiles(): Plugin {
 		}
 		return round;
 	}
-	function sharedRound(changed: WatchedGeneration["changed"], file: string, timestamp: number, environments: number) {
-		const key = `${timestamp}\u0000${file}`;
-		const entry = sharedByEnvironments.get(key) ?? { round: generator.run(changed(file)), seenBy: 0 };
-		entry.seenBy += 1;
-		sharedByEnvironments.set(key, entry);
-		if (entry.seenBy === environments) {
-			sharedByEnvironments.delete(key);
-		}
-		return entry.round;
-	}
-	async function firstRound({ run }: WatchedGeneration) {
-		started ??= generator.run(run);
-		return await started;
-	}
 	const api: GeneratorApi = {
 		async settled() {
-			const watched = await generation;
-			if (watched === undefined) {
-				return;
-			}
-			await firstRound(watched);
-			return await generator.run(watched.settled);
+			const { first, settled } = await watched();
+			return await generator.run(Effect.andThen(first, settled));
 		},
 	};
 	return {
 		api,
 		async buildStart(this: Rollup.PluginContext) {
-			generation ??= generator.run(watchedGeneration(config?.root ?? "."));
-			const round = remember(await firstRound(await generation));
+			const { first } = await watched();
+			const round = remember(await generator.run(first));
 			if (Option.isSome(round.refusal)) {
 				this.error(round.refusal.value);
 			}
@@ -97,33 +78,30 @@ function generateFiles(): Plugin {
 		},
 		async configureServer(devServer) {
 			server = devServer;
-			generation ??= generator.run(watchedGeneration(devServer.config.root));
-			const { sources } = await generation;
+			const { sources } = await watched();
 			if (!sources.startsWith(devServer.config.root)) {
 				devServer.watcher.add(sources);
 			}
 		},
 		enforce: "pre",
-		async hotUpdate(this: HotUpdateContext, { file, modules, server: devServer, timestamp }) {
+		async hotUpdate(this: HotUpdateContext, { file, modules, read, server: devServer }) {
 			// A run hands Vite the modules of each file it rewrites and reloads the page when it creates one, since a page may have failed
 			// to resolve it, so the watcher's own event for that write would reload twice.
 			if (outputs.has(file)) {
 				return [];
 			}
-			if (generation === undefined) {
-				return;
-			}
 			const known = outputs;
-			const { changed } = await generation;
-			const round = Option.map(await sharedRound(changed, file, timestamp, Object.keys(devServer.environments).length), remember);
+			const { changed } = await watched();
+			const running = rounds.get(read) ?? generator.run(changed(file));
+			rounds.set(read, running);
+			const round = Option.map(await running, remember);
 			if (Option.isNone(round)) {
 				return;
 			}
 			const { changed: rewritten, refusal } = round.value;
 			const affected: EnvironmentModuleNode[] = [...modules, ...modulesOf(this.environment, rewritten)];
-			// A repair that restores the last generated files affects no module, and only a message from Vite takes the refusal off the page.
-			const repaired = refusalShown && affected.length === 0;
-			const told = Option.isSome(refusal) || repaired || rewritten.some((output) => !known.has(output));
+			const takesRefusalOff = refusalShown && affected.length === 0;
+			const told = Option.isSome(refusal) || takesRefusalOff || rewritten.some((output) => !known.has(output));
 			if (this.environment.config.consumer === "client") {
 				refusalShown = Option.isSome(refusal);
 				if (told) {

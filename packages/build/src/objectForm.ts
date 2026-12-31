@@ -16,7 +16,7 @@ export function classForm(reading: TypeReading, type: Type, symbol: TypeScriptSy
 		return reading.refuseServerOnly(redacted, symbol.name);
 	}
 	const declared = declaredClass(reading, symbol);
-	if (declared?.exportName === undefined) {
+	if (declared === undefined) {
 		return reading.refuse(type, path, `export the Schema class ${symbol.name} from its module`);
 	}
 	return { declared, form: "exported" };

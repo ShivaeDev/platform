@@ -1,18 +1,11 @@
-import type { SourceFile } from "typescript/ast";
 import { type Checker, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "typescript/sync";
 import type { DeclaredClass } from "#facts.ts";
 import { sameMembers } from "#sameMembers.ts";
+import { declaredAs, exportsOf } from "#typeReading.ts";
 
 interface ExportedSchema {
 	readonly declared: DeclaredClass;
 	readonly type: Type;
-}
-
-function exportsOf(checker: Checker, source: SourceFile): readonly (readonly [string, TypeScriptSymbol])[] {
-	const module = checker.getSymbolAtLocation(source);
-	return (module === undefined ? [] : checker.getExportsOfModule(module)).map(
-		(exported) => [exported.name, exported.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported] as const,
-	);
 }
 
 // A schema re-exported under another name is imported by the name its declaring file exports it as.
@@ -23,11 +16,8 @@ function schemaOf(checker: Checker, symbol: TypeScriptSymbol): ExportedSchema | 
 	if (declaration === undefined || decoded === undefined || value?.getProperty("ast") === undefined) {
 		return undefined;
 	}
-	const file = declaration.getSourceFile();
-	const exportName = exportsOf(checker, file).find(([, exported]) => exported === symbol)?.[0];
-	return exportName === undefined
-		? undefined
-		: { declared: { className: exportName, exportName, file: file.fileName }, type: checker.getTypeOfSymbol(decoded) };
+	const declared = declaredAs(checker, symbol, declaration);
+	return declared === undefined ? undefined : { declared, type: checker.getTypeOfSymbol(decoded) };
 }
 
 // The schemas exported by the files a module reaches, which are looked up when the first type that travels by name asks for one.
