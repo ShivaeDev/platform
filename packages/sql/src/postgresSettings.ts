@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Config, Effect, Option, Schema } from "effect";
+import { Config, Effect, Option, Result, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { databaseAddress } from "#databaseAddress.ts";
 import { readSql } from "#readSql.ts";
@@ -8,7 +8,6 @@ export type PostgresSettings = Readonly<Record<string, string>>;
 
 const Setting = Schema.Struct({
 	context: Schema.String,
-	pendingRestart: Schema.Boolean,
 	setting: Schema.String,
 	shown: Schema.String,
 });
@@ -26,46 +25,31 @@ export const applyPostgresSettings = Effect.fn("Sql.applyPostgresSettings")(func
 		return;
 	}
 	const sql = yield* SqlClient.SqlClient;
-	function read(name: string) {
-		return readSql(
-			Setting,
-		)`select setting, current_setting(name) as shown, context, pending_restart as "pendingRestart" from pg_settings where name = ${name}`;
-	}
-	const changed: Array<{ name: string; live: string; wanted: string; restart: boolean }> = [];
-	for (const [name, wanted] of Object.entries(settings)) {
+	const written: { live: string; restart: boolean; setting: string; wanted: string }[] = [];
+	for (const [setting, wanted] of Object.entries(settings)) {
 		let live = "unavailable";
 		yield* Effect.gen(function* () {
-			const [current] = yield* read(name);
+			const [current] = yield* readSql(Setting)`select setting, current_setting(name) as shown, context from pg_settings where name = ${setting}`;
 			if (current === undefined) {
-				return yield* Effect.logWarning("PostgreSQL setting is unknown", { live, setting: name, wanted });
+				return yield* Effect.logWarning("PostgreSQL setting is unknown", { live, setting, wanted });
 			}
 			live = current.shown;
 			if ([current.setting, live].includes(wanted)) {
 				return;
 			}
-			yield* sql.unsafe(`ALTER SYSTEM SET "${name.replaceAll('"', '""')}" = '${wanted.replaceAll("'", "''")}'`).unprepared;
-			changed.push({ live, name, restart: current.context === "postmaster", wanted });
-		}).pipe(Effect.catch((error) => Effect.logWarning("Could not apply PostgreSQL setting", { error, live, setting: name, wanted })));
+			yield* sql.unsafe(`ALTER SYSTEM SET "${setting.replaceAll('"', '""')}" = '${wanted.replaceAll("'", "''")}'`).unprepared;
+			written.push({ live, restart: current.context === "postmaster", setting, wanted });
+		}).pipe(Effect.catch((error) => Effect.logWarning("Could not apply PostgreSQL setting", { error, live, setting, wanted })));
 	}
-	if (changed.length === 0) {
+	if (written.length === 0) {
 		return;
 	}
-	yield* sql`select pg_reload_conf()`.pipe(
-		Effect.andThen(
-			Effect.forEach(changed, (change) =>
-				Effect.gen(function* () {
-					const [current] = yield* read(change.name);
-					// Reload signals are asynchronous; postmaster settings written above already require a restart.
-					if (current?.pendingRestart || change.restart) {
-						yield* Effect.logWarning("PostgreSQL setting pending restart", { setting: change.name, wanted: change.wanted });
-					}
-				}),
-			),
-		),
-		Effect.catch((error) =>
-			Effect.forEach(changed, ({ name, live, wanted }) =>
-				Effect.logWarning("Could not reload PostgreSQL setting", { error, live, setting: name, wanted }),
-			),
-		),
-	);
+	const reloaded = yield* Effect.result(sql`select pg_reload_conf()`);
+	for (const { live, restart, setting, wanted } of written) {
+		if (Result.isFailure(reloaded)) {
+			yield* Effect.logWarning("Could not reload PostgreSQL setting", { error: reloaded.failure, live, setting, wanted });
+		} else if (restart) {
+			yield* Effect.logWarning("PostgreSQL setting pending restart", { setting, wanted });
+		}
+	}
 });

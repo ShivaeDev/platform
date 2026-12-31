@@ -38,7 +38,6 @@ export const makeDeletedRows = Effect.fnUntraced(function* (
 	const sql = yield* SqlClient.SqlClient;
 	const { where } = yield* makeFilter(model);
 	const every = sql(withDeleted(tableName));
-	const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
 	const rows = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(model.fields)));
 	const deletedRows = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ ...model.fields, deletedAt: Schema.DateTimeUtcFromDate })));
 	return {
@@ -52,7 +51,7 @@ export const makeDeletedRows = Effect.fnUntraced(function* (
 			}).pipe(Effect.withSpan(`${tableName}.recentlyDeleted`)),
 		restore: (input: unknown) =>
 			Effect.gen(function* () {
-				const clause = yield* where(yield* Effect.flatMap(filterRecord(input), restrictingFilter));
+				const clause = yield* where(yield* restrictingFilter(input));
 				const restored =
 					yield* sql`update ${every} set deleted_at = null where deleted_at > ${yield* oldestKept} and ${clause} returning ${changes.returning()}`;
 				yield* changes.record(restored);

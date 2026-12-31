@@ -4,6 +4,7 @@ import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { collection, compositeId, type Identity, type Key } from "@shivaedev/changes/keys.ts";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { combinations } from "#combinations.ts";
+import { pinnedValues } from "#pinnedValues.ts";
 
 type Where = Readonly<Record<string, unknown>>;
 
@@ -25,19 +26,9 @@ function isPrimitive(value: unknown): value is Identity | bigint | boolean {
 export function makeRecordRead(model: Model.Any, options: { readonly tableName: string; readonly idColumns: readonly string[] }): RecordRead {
 	const fields = declaredBuckets(model.fields).map(({ field }) => field);
 	const keys = collection(options.tableName, AnyIdentity, Object.fromEntries(fields.map((field) => [field, AnyIdentity])));
-	function pinned(where: Where, column: string): readonly unknown[] | undefined {
-		const field = model.fields[column];
-		const value = where[column];
-		if (field === undefined || value === undefined || value === null) {
-			return undefined;
-		}
-		const acceptsValue: (input: unknown) => boolean = Schema.is(field);
-		if (acceptsValue(value)) {
-			return [value];
-		}
-		return typeof value === "object" && "in" in value && Array.isArray(value.in) && value.in.every((entry) => entry !== null && entry !== undefined)
-			? value.in
-			: undefined;
+	function pinned(where: Where, column: string) {
+		const values = pinnedValues(model.fields[column], where[column]);
+		return values?.every((value) => value !== null && value !== undefined) ? values : undefined;
 	}
 	// Writes key a row by the values the driver returns, which the encoded value matches unless the codec wraps it in a driver parameter.
 	const storedPart = Effect.fnUntraced(function* (column: string, value: unknown) {

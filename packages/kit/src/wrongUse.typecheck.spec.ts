@@ -2,6 +2,7 @@ import { type Layer, Schema } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { Button } from "#Button.ts";
+import { ButtonLink } from "#ButtonLink.ts";
 import { Card } from "#Card.ts";
 import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
@@ -15,6 +16,7 @@ import { Input } from "#Input.ts";
 import { Menu } from "#Menu.ts";
 import { Sheet } from "#Sheet.ts";
 import { Tabs } from "#Tabs.ts";
+import { Tooltip } from "#Tooltip.ts";
 
 const parts = { init: () => null, update: () => null };
 
@@ -50,6 +52,8 @@ export const Wrong = Html.component({ message: Schema.Never, model: Schema.Null,
 			EmptyState(h, { title: "No notes" }),
 			// @ts-expect-error A row of tabs says what it switches.
 			Tabs(h, { onSelect: () => undefined, tabs: [], value: "mine" }),
+			// @ts-expect-error The keyboard cannot reach what a tooltip is about.
+			Tooltip(h, { button: h.span("Map"), words: "Every place" }),
 		),
 });
 
@@ -60,6 +64,8 @@ const Right = Html.component({ message: Schema.Never, model: Schema.Null, name: 
 			Field(h, { control: Input(h), label: "Title", name: "title" }),
 			Card(h, { title: "Plan" }).children("Free"),
 			Card(h, { action: Button(h).children("Change"), title: "Price" }),
+			Menu(h, { button: Tooltip(h, { button: Button(h).children("More"), words: "What else" }), sections: [] }),
+			Tooltip(h, { button: ButtonLink(h).attr("href", "/map").children("Map"), words: "Every place" }),
 		),
 });
 

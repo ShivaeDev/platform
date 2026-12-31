@@ -1,7 +1,8 @@
-import { Duration, Effect, Option, Schema } from "effect";
+import { Duration, Effect, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
+import { appliedMigrations } from "#appliedMigrations.ts";
 import { migrationLock } from "#migrationLock.ts";
 import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
 import { transact } from "#transact.ts";
@@ -14,6 +15,10 @@ export interface PostgresMigrationOptions<R, E = never> {
 }
 
 const migrate = Migrator.make({});
+
+function refused(message: string) {
+	return new Migrator.MigrationError({ kind: "BadState", message });
+}
 
 export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E = never>({
 	loader,
@@ -41,7 +46,7 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 	}
 	const available = yield* Effect.serviceOption(Reactivity.Reactivity);
 	const reactivity = Option.isSome(available) ? available.value : yield* Reactivity.make;
-	const appliedMigrations = yield* Effect.gen(function* () {
+	const newlyApplied = yield* Effect.gen(function* () {
 		yield* sql`select set_config('lock_timeout', ${timeout}, true)`;
 		if (!extendedLock) {
 			yield* advisoryXactLock(`effect_sql_migrations:${table}`);
@@ -51,35 +56,21 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
   created_at timestamp with time zone not null default now(),
   name text not null
 )`;
-		const applied = yield* sql`select migration_id as id, name from ${sql(table)}`.withoutTransform.pipe(
-			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })))),
-		);
-		const appliedNames = new Map(applied.map(({ id, name }) => [id, name]));
-		const latest = applied.reduce((max, { id }) => Math.max(max, id), 0);
-		const missing = current.filter(([id]) => id <= latest && !appliedNames.has(id));
+		const applied = yield* appliedMigrations(table);
+		const latest = Math.max(0, ...applied.keys());
+		const missing = current.filter(([id]) => id <= latest && !applied.has(id));
 		if (missing.length > 0) {
-			return yield* Effect.fail(
-				new Migrator.MigrationError({
-					kind: "BadState",
-					message: `Migrations missing from the ledger at or below latest applied id ${latest}: ${missing.map(([id]) => id).join(", ")}`,
-				}),
-			);
+			return yield* refused(`Migrations missing from the ledger at or below latest applied id ${latest}: ${missing.map(([id]) => id).join(", ")}`);
 		}
-		for (const [id, name] of current) {
-			const recorded = appliedNames.get(id);
-			if (recorded !== undefined && recorded !== name) {
-				return yield* Effect.fail(
-					new Migrator.MigrationError({
-						kind: "BadState",
-						message: `Migration ${id} is recorded as ${JSON.stringify(recorded)} but loaded as ${JSON.stringify(name)}`,
-					}),
-				);
-			}
+		const renamed = current.find(([id, name]) => applied.has(id) && applied.get(id) !== name);
+		if (renamed !== undefined) {
+			const [id, name] = renamed;
+			return yield* refused(`Migration ${id} is recorded as ${JSON.stringify(applied.get(id))} but loaded as ${JSON.stringify(name)}`);
 		}
 		return yield* migrate({ loader: Effect.succeed(current), table });
 	}).pipe(transact(), Effect.provideService(Reactivity.Reactivity, reactivity));
 	for (const component of components) {
 		yield* runSchemaComponent(component.name, component.apply);
 	}
-	return appliedMigrations;
+	return newlyApplied;
 }, Effect.scoped);

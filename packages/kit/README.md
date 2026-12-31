@@ -159,6 +159,17 @@ Menu(h, {
 });
 ```
 
+`Tooltip` says more about a button to a mouse that rests on it, to whoever reaches it with the keyboard and to a screen reader:
+
+```ts
+Tooltip(h, {
+	button: IconButton(h, { label: "Map" }).on("click", Message.Opened()).children(MapIcon(h)),
+	words: "Every place you have been",
+});
+```
+
+It returns the button, so that can still open a `Menu`. `words` takes elements too, and draws a paragraph in gray. A finger never sees it, so what a person must know belongs on the page. Give each of several with the same words, such as one in every row, and each that holds elements, a `key`. To say why a button does nothing, use `aria-disabled`: a `disabled` button hears no mouse.
+
 `Tabs` shows one part of a page at a time. `label` says what the row switches:
 
 ```ts

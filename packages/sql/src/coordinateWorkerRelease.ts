@@ -24,7 +24,6 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 	const rows = yield* releaseWorkers(release, interval * 5, table);
 	let claimed = false;
 	let answeredAt = 0;
-	let registered = false;
 	const heartbeat = Effect.suspend(() => (claimed ? rows.heartbeat : Effect.void));
 	// Another release may start its workers once this process's row is five intervals old, so without the database ours stop before that
 	// and claim the row again when it is back.
@@ -37,9 +36,6 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 	// The release that began last works. A process writes its row before it reads the others, so of two that start together at least one sees the
 	// other, and only once a worker registers, so a host without workers never holds back another release's takeover.
 	const poll = Effect.gen(function* () {
-		if (!registered) {
-			return;
-		}
 		const startedAt = yield* Clock.currentTimeMillis;
 		let others = yield* rows.others;
 		if (!(claimed || others.newer)) {
@@ -85,15 +81,12 @@ export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(
 	yield* closeOnFailure("heartbeat", tick("heartbeat", heartbeat).pipe(Effect.repeat(Schedule.spaced(pollInterval))));
 	yield* closeOnFailure(
 		"poll",
-		gate.awaitRegistration().pipe(
-			Effect.andThen(
-				Effect.sync(() => {
-					registered = true;
-				}),
+		gate
+			.awaitRegistration()
+			.pipe(
+				Effect.andThen(registerClock({ heartbeat, poll })),
+				Effect.andThen(tick("poll", poll).pipe(Effect.repeat(Schedule.spaced(pollInterval)))),
 			),
-			Effect.andThen(tick("poll", poll).pipe(Effect.repeat(Schedule.spaced(pollInterval)))),
-		),
 	);
-	yield* registerClock({ heartbeat, poll }).pipe(Scope.provide(scope));
 	return gate;
 });

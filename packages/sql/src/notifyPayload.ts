@@ -10,6 +10,7 @@ export const SYNC_PREFIX = '{"sync":';
 export const encodeSync = Schema.encodeSync(SyncPayload);
 export const decodeSync = Schema.decodeUnknownOption(SyncPayload);
 const encoder = new TextEncoder();
+const LIMIT = 8000;
 
 function notificationError(message: string, cause: unknown = message) {
 	return new SqlError({ reason: new UnknownError({ cause, message, operation: "notify" }) });
@@ -19,22 +20,20 @@ export const encodeKeys = Effect.fnUntraced(function* (keys: readonly unknown[])
 	const valid = yield* Schema.decodeUnknownEffect(NotificationKeys)(keys).pipe(
 		Effect.mapError((cause) => notificationError("PostgreSQL invalidation keys must be strings or finite numbers", cause)),
 	);
-	const payloads: string[] = [];
-	let batch: Array<string | number> = [];
+	const batches: (string | number)[][] = [];
+	let size = LIMIT;
 	for (const key of valid) {
-		const next = [...batch, key];
-		if (encoder.encode(JSON.stringify(next)).length >= 8000) {
-			if (batch.length === 0 || encoder.encode(JSON.stringify([key])).length >= 8000) {
-				return yield* Effect.fail(notificationError("A PostgreSQL invalidation key exceeds the NOTIFY payload limit"));
-			}
-			payloads.push(JSON.stringify(batch));
-			batch = [key];
-		} else {
-			batch = next;
+		// Each key is followed by a comma or the closing bracket.
+		const added = encoder.encode(JSON.stringify(key)).length + 1;
+		if (1 + added >= LIMIT) {
+			return yield* Effect.fail(notificationError("A PostgreSQL invalidation key exceeds the NOTIFY payload limit"));
 		}
+		if (size + added >= LIMIT) {
+			batches.push([]);
+			size = 1;
+		}
+		batches.at(-1)?.push(key);
+		size += added;
 	}
-	if (batch.length > 0) {
-		payloads.push(JSON.stringify(batch));
-	}
-	return payloads;
+	return batches.map((batch) => JSON.stringify(batch));
 });
