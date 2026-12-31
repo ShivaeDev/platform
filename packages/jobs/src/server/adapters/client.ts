@@ -24,6 +24,10 @@ export interface ClientQueueOptions extends Omit<QueueOptions, "policy"> {
 	readonly policy?: string;
 }
 
+export interface StoredQueue extends ClientQueueOptions {
+	readonly name: string;
+}
+
 export interface ClientConnectionOptions {
 	readonly db?: ClientDatabase;
 }
@@ -38,7 +42,7 @@ export interface PgBossClient {
 	readonly deleteQueue: (name: string) => Promise<void>;
 	readonly findJobs: (name: string, options?: JobReadOptions) => Promise<readonly Job<unknown>[]>;
 	readonly getDb: () => ClientDatabase;
-	readonly getQueue: (name: string) => Promise<ClientQueueOptions | null>;
+	readonly getQueues: (names: string[]) => Promise<StoredQueue[]>;
 	readonly getSchedules: (name?: string, key?: string) => Promise<EngineSchedule[]>;
 	readonly getWipData: () => { id: string; workId: string; name: string; count: number }[];
 	readonly notifyWorker: (workerId: string) => void;
