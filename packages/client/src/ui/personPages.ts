@@ -9,6 +9,7 @@ import { guarded } from "#ui/guarded.ts";
 import type { LookOfReads } from "#ui/look.ts";
 import type { NoticeOptions } from "#ui/NoticeOptions.ts";
 import { Notices } from "#ui/Notices.ts";
+import { newerPageNotice } from "#ui/newerPageNotice.ts";
 import { noticeCorner, PressNotice } from "#ui/noticeCorner.ts";
 import { noticeView } from "#ui/noticeView.ts";
 import type { openedPage } from "#ui/openedPage.ts";
@@ -67,6 +68,7 @@ export function personPages(ShownPage: ReturnType<typeof openedPage>, services: 
 	return Component.provide(WithSession, ({ session }) =>
 		Layer.mergeAll(Ready.layer, Send.for(look.words), PressNotice.layer, SignOut.for(services.auth, services.parts)).pipe(
 			Layer.merge(failedRefreshes),
+			Layer.merge(newerPageNotice),
 			Layer.merge(ahead),
 			Layer.provideMerge(Notices.layer),
 			Layer.provideMerge(Toaster.layer),

@@ -8,6 +8,7 @@ import { unexpectedFailure } from "#unexpectedFailure.ts";
 
 export interface ReadFailure {
 	readonly message: string;
+	readonly outdated: boolean;
 	readonly retries: boolean;
 }
 
@@ -20,17 +21,18 @@ function canRetry(error: unknown) {
 	return !isNotFound(error) && (failureKind(error) !== "app" || isTransientFailure(error));
 }
 
-function wordsOf(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords) {
+export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords): ReadFailure {
 	const error = errorIn(cause);
+	const retries = canRetry(error);
 	const chosen = chosenFailure(error, undefined, choices);
 	if (chosen !== undefined && chosen._tag !== "silent") {
-		return chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome);
+		return { message: chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome), outdated: false, retries };
 	}
-	return failureKind(error) === "framework" ? words(unexpectedFailure(cause)) : messageOf(error);
-}
-
-export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords): ReadFailure {
-	return { message: wordsOf(cause, choices, words), retries: canRetry(errorIn(cause)) };
+	if (failureKind(error) !== "framework") {
+		return { message: messageOf(error), outdated: false, retries };
+	}
+	const failure = unexpectedFailure(cause);
+	return { message: words(failure), outdated: failure.kind === "outdated", retries };
 }
 
 export function isDenied(cause: Cause.Cause<unknown>): boolean {

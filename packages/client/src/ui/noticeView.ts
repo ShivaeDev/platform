@@ -15,6 +15,7 @@ export interface NoticeParts {
 }
 
 export interface ShownNotice<Msg> {
+	readonly about?: "newVersion" | undefined;
 	readonly action?: { readonly label: string; readonly pending: boolean; readonly press: Msg } | undefined;
 	// What came of the action, once it is known.
 	readonly answer?: string | undefined;

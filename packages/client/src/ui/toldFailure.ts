@@ -9,6 +9,7 @@ export type UnexpectedWords = (failure: UnexpectedFailure) => string;
 interface ToldFailure {
 	readonly id: string;
 	readonly message: string;
+	readonly outdated: boolean;
 	readonly unsent: boolean;
 }
 
@@ -21,7 +22,7 @@ export function toldFailure(cause: Cause.Cause<unknown>, sending: Sending, gone:
 	const { chooses, command, input, retries } = sending;
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 	function refused(why: string) {
-		return { id: `${command}: ${why}`, message: why, unsent: false };
+		return { id: `${command}: ${why}`, message: why, outdated: false, unsent: false };
 	}
 	const chosen = chooses(error, gone);
 	if (chosen?._tag === "message") {
@@ -36,5 +37,8 @@ export function toldFailure(cause: Cause.Cause<unknown>, sending: Sending, gone:
 	}
 	const failure = unexpectedFailure(cause);
 	const message = words(failure);
-	return (retries || gone) && canRetry(failure) ? { id: `${command} ${Hash.hash(input)}`, message, unsent: true } : refused(message);
+	if ((retries || gone) && canRetry(failure)) {
+		return { id: `${command} ${Hash.hash(input)}`, message, outdated: false, unsent: true };
+	}
+	return { ...refused(message), outdated: failure.kind === "outdated" };
 }

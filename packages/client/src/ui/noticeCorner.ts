@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 import { ToasterRelay, type ToastItem, ToastProvider } from "effect/ui/kit";
 import { Notices, openNotices } from "#ui/Notices.ts";
 import type { NoticeParts, NoticeView } from "#ui/noticeView.ts";
+import { Offered } from "#ui/offeredPage.ts";
 
 const Message = UiSchema.TaggedEnum({ Dismissed: { id: Schema.String }, Pressed: { id: Schema.String } });
 const UNSTYLED = "inset:auto 1rem 1rem auto;margin:0;border:0;padding:0;background:none;overflow:visible";
@@ -40,7 +41,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 		message: Message,
 		model: Schema.Null,
 		name: "NoticeCorner",
-		reads: { open: Open },
+		reads: { offered: Offered, open: Open },
 	}).make({
 		init: () => null,
 		update: {
@@ -48,11 +49,16 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 			Pressed: ($, { id }) => $.run(PressNotice.make({ id })),
 		},
 		view: (h) => {
+			const { offered, open } = h.reads;
+			function buttonOf(id: string) {
+				const button = open[id]?.button;
+				return button === "newerPage" ? offered && { label: offered.action, pending: offered.taking } : button;
+			}
 			function notice(toast: ToastItem, parts: NoticeParts): View.Content<typeof Message.Type> {
 				const { description: answer, id, title: message = "", type } = toast;
-				const button = h.reads.open[id]?.button;
+				const button = buttonOf(id);
 				const action = button && { label: button.label, pending: button.pending, press: Message.Pressed({ id }) };
-				return view(h, { action, answer, kind: type === "failure" ? "failure" : "success", message, parts });
+				return view(h, { about: open[id]?.about, action, answer, kind: type === "failure" ? "failure" : "success", message, parts });
 			}
 			return ToastProvider(h, {
 				onEmit: { Dismissed: ({ id }) => Message.Dismissed({ id }) },

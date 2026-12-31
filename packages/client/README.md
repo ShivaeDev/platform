@@ -147,20 +147,22 @@ notices: {
 },
 ```
 
+A page that is open while you deploy keeps running the old version, and a notice offers Reload. You write nothing for it, and nobody loses what they were doing, because the page never reloads by itself. What the new server no longer answers says that the page is out of date and offers Reload in place of Retry. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) the notice offers the page that the phone has downloaded, or the newer version in the store. `about` in `view` is `"newVersion"` for this notice.
+
 A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. Such a component leaves its place empty, so give one that may fail a `fallback` where you draw it.
 
 `failure` on `sessionApp` draws what crashed or could not be read, for a whole page or a part of one, and `loading` draws what is still on its way:
 
 ```ts
-failure: (h, { heading, message, retry, retrying, whole }) => {
+failure: (h, { heading, message, retry, retryLabel, retrying, whole }) => {
 	const words = h.p.attr("role", "alert").children(message);
-	const again = retry !== undefined && h.button.on("click", retry).disabled(retrying).children("Try again");
+	const again = retry !== undefined && h.button.on("click", retry).disabled(retrying).children(retryLabel);
 	return whole ? h.main(heading !== undefined && h.h1(heading), words, again) : h.div(words, again);
 },
 loading: (h) => h.p.attr("role", "status").children("One moment…"),
 ```
 
-There is no `retry` where another try brings the same answer. A shell that reads `Opening` can show a bar while the next page is on its way.
+There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
 
 A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
 

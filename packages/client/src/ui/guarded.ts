@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
 import { failureView } from "#ui/failureView.ts";
 import type { LookOfReads } from "#ui/look.ts";
+import { Offered, Taken } from "#ui/offeredPage.ts";
 import { ReadAgain } from "#ui/ReadAgain.ts";
 import { unexpectedFailure } from "#unexpectedFailure.ts";
 
@@ -12,7 +13,7 @@ const Message = UiSchema.TaggedEnum({ Asked: {}, Crashed: {}, Moved: {}, Retried
 type Message = typeof Message.Type;
 
 interface Guard {
-	readonly fallback: () => View.Content<Message>;
+	readonly fallback: () => View.Content<Message, AtomRegistry.AtomRegistry>;
 	readonly key: string;
 	readonly onFailure: () => Message;
 }
@@ -22,18 +23,31 @@ function crashed() {
 }
 
 const Asked = UiSchema.TaggedEnum({ Retry: {} });
+const Pressed = UiSchema.TaggedEnum({ Retried: {}, Took: {} });
 
 function crashScreen({ failure, words }: LookOfReads) {
 	return Html.component({
 		events: Asked,
-		message: Asked,
+		message: Pressed,
 		model: Schema.Null,
 		name: "CrashScreen",
 		props: Schema.Struct({ retrying: Schema.Boolean }),
+		reads: { offered: Offered },
 	}).make({
 		init: () => null,
-		update: { Retry: ($) => $.emit(Asked.Retry()) },
-		view: (h) => failure(h, { message: words(unexpectedFailure(Cause.empty)), retry: Asked.Retry(), retrying: h.props.retrying, whole: true }),
+		update: {
+			Retried: ($) => $.emit(Asked.Retry()),
+			Took: ($) => $.run(Taken.set(undefined)),
+		},
+		view: (h) => {
+			const { offered } = h.reads;
+			const unexpected = unexpectedFailure(Cause.empty);
+			const part = { message: words(unexpected), whole: true };
+			if (unexpected.kind === "outdated" && offered !== undefined) {
+				return failure(h, { ...part, retry: Pressed.Took(), retrying: offered.taking, retryLabel: offered.action });
+			}
+			return failure(h, { ...part, retry: Pressed.Retried(), retrying: h.props.retrying, retryLabel: "Retry" });
+		},
 	});
 }
 
@@ -64,7 +78,7 @@ export function guarded<TProps extends { readonly page: string }>(
 				const key = String(attempt);
 				// The app's own words for a crash can crash as well, and then platform's stand there.
 				const words = {
-					fallback: () => failureView(h, { message: UNEXPECTED_WORDING, retry: Message.Asked(), retrying, whole: true }),
+					fallback: () => failureView(h, { message: UNEXPECTED_WORDING, retry: Message.Asked(), retrying, retryLabel: "Retry", whole: true }),
 					key,
 					onEmit: { Retry: () => Message.Asked() },
 					onFailure: crashed,

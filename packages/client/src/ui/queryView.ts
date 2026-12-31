@@ -8,9 +8,10 @@ import type { FailureChoices, FailuresOption } from "#failureChoices.ts";
 import { type Answers, answersOf, type Queries, watched } from "#ui/answers.ts";
 import { tellingRefreshes } from "#ui/failedRefreshes.ts";
 import { Look, type LookOfReads } from "#ui/look.ts";
+import { Offered, type OfferedPage, Taken } from "#ui/offeredPage.ts";
 import { isDenied, readFailure } from "#ui/readFailure.ts";
 
-const Message = UiSchema.TaggedEnum({ AskedAgain: {}, Changed: {} });
+const Message = UiSchema.TaggedEnum({ AskedAgain: {}, Changed: {}, Took: {} });
 type Message = typeof Message.Type;
 
 type ResultIn<TQuery> = TQuery extends Atom.Atom<infer TResult> ? TResult : never;
@@ -46,15 +47,19 @@ interface Asked {
 	readonly stays: boolean;
 }
 
-function failed(h: Html.H<Message>, look: LookOfReads, answers: Extract<Answers, { _tag: "Failed" }>, { failures, title }: Shown) {
-	const { message, retries } = readFailure(answers.cause, { failures }, look.words);
-	return look.failure(h, {
-		heading: title,
-		message,
-		retry: retries ? Message.AskedAgain() : undefined,
-		retrying: answers.waiting,
-		whole: title !== undefined,
-	});
+interface Reads {
+	readonly look: LookOfReads;
+	readonly offered: OfferedPage | undefined;
+}
+
+function failed(h: Html.H<Message>, { look, offered }: Reads, { cause, waiting }: Extract<Answers, { _tag: "Failed" }>, definition: Shown) {
+	const { failures, title: heading } = definition;
+	const { message, outdated, retries } = readFailure(cause, { failures }, look.words);
+	const part = { heading, message, whole: heading !== undefined };
+	if (outdated && offered !== undefined) {
+		return look.failure(h, { ...part, retry: Message.Took(), retrying: offered.taking, retryLabel: offered.action });
+	}
+	return look.failure(h, { ...part, retry: retries ? Message.AskedAgain() : undefined, retrying: waiting, retryLabel: "Retry" });
 }
 
 type Shown = Definition<unknown, Queries, View.Content<Message> | false | string> & Pick<FailureChoices, "failures">;
@@ -84,6 +89,7 @@ export function queryView(definition: Shown): QueryView<unknown> {
 				select: ({ before }: { readonly before: unknown }, { given }: { readonly given: unknown }) => ({ given, stays: before !== null }),
 			},
 			look: Look,
+			offered: Offered,
 		},
 	}).make({
 		head: () => (title === undefined ? [] : [Head.title(title)]),
@@ -93,12 +99,13 @@ export function queryView(definition: Shown): QueryView<unknown> {
 			AskedAgain: ($) => $.run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
 			// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs.
 			Changed: ($) => ($.reads.answers._tag === "Read" ? $.set({ before: $.reads.answers.values }) : $.model),
+			Took: ($) => $.run(Taken.set(undefined)),
 		},
 		view: (h, { before }) => {
 			const { answers, look } = h.reads;
 			const values = answers._tag === "Read" ? answers.values : before;
 			if (values === null || (answers._tag === "Failed" && isDenied(answers.cause))) {
-				return answers._tag === "Failed" ? failed(h, look, answers, definition) : look.loading(h);
+				return answers._tag === "Failed" ? failed(h, h.reads, answers, definition) : look.loading(h);
 			}
 			const waiting = answers._tag === "Reading" || answers.waiting;
 			return h.div
