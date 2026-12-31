@@ -9,7 +9,7 @@ export function uiScreenVerbs(engine: OpenedApp, tell: (line: string) => void) {
 		...engine.driver(tell),
 		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
 		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
-		notices: () => Effect.sync(() => texts("[aria-label=Notifications] p", document.body)),
+		notices: () => Effect.sync(() => texts("[aria-label=Notices] p", document.body)),
 		route: () => Effect.sync(() => engine.history.location.pathname),
 	};
 }

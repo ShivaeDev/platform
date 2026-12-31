@@ -54,7 +54,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		history: () => openPage(engine).history(),
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		leaves: (label: string) => then(screen.blur({ label })),
-		notice: () => openPage(engine).root.querySelector("[aria-label=Notifications]")?.textContent ?? "",
+		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",
 		opensAnotherPage: () => act("open another page of the app", openPage(engine).opensAnother),
 		picked: () => [...openPage(engine).root.querySelectorAll<HTMLInputElement>("input:checked")].map((control) => computeAccessibleName(control)),
 		picks: (label: string) => then(screen.click({ label })),
