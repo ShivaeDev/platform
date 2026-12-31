@@ -1,0 +1,11 @@
+{
+	"compilerOptions": {
+		"declarationMap": false,
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"outDir": "dist",
+		"rootDir": "src",
+		"sourceMap": false
+	},
+	"extends": ["./tsconfig.json", "@shivaedev/quality/tsconfig/package.json"],
+	"include": ["src"]
+}
