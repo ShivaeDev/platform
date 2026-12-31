@@ -1,0 +1,212 @@
+.ask {
+	background: linear-gradient(#25604d, #1f5444);
+}
+.ask-words {
+	grid-area: 1 / 1;
+}
+.ask-stage {
+	grid-area: 1 / 2;
+	align-self: end;
+}
+.slip.full {
+	font-size: calc(var(--unit) * 13.4);
+}
+.slip .foot {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+}
+.foot small {
+	font-size: calc(var(--unit) * 12);
+	font-weight: 400;
+	color: #6a5f49;
+}
+.asks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--unit) * 4);
+	margin-block-start: calc(var(--unit) * 12);
+}
+.asks .kit-button {
+	gap: 0.25em;
+	block-size: max(38px, calc(var(--unit) * 32));
+	padding-inline: calc(var(--unit) * 7);
+	font-size: calc(var(--unit) * 12.4);
+	font-weight: 700;
+	border-radius: 99px;
+}
+.asks i {
+	font-size: 1.3em;
+	font-style: normal;
+	line-height: 0;
+}
+
+/* A thing that somebody asks for comes out of the ground, or opens where it hangs. */
+.wish .grows {
+	visibility: hidden;
+	transform: scale(0);
+	transition:
+		transform 0.16s ease-in,
+		visibility 0s 0.16s;
+}
+.wish .rises {
+	transform: scaleY(0);
+}
+.wish.on .grows {
+	visibility: visible;
+	transform: none;
+	transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) var(--wait);
+}
+.poppy > .stem {
+	transform-origin: 186px 350px;
+	animation: rises 0.5s 0.2s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.poppy > .leaves {
+	transform-origin: 185px 336px;
+	animation: opens 0.5s 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.poppy > .bloom {
+	transform-origin: 188px 206px;
+	animation: blooms 0.6s 0.75s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.poppy > .card {
+	transform-origin: 188px 136px;
+	animation: opens 0.35s 1.25s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+@keyframes rises {
+	from {
+		transform: scaleY(0);
+	}
+}
+@keyframes opens {
+	from {
+		transform: scale(0);
+	}
+}
+@keyframes blooms {
+	from {
+		transform: scale(0) rotate(-40deg);
+	}
+}
+.title {
+	transform-origin: 188px 104px;
+	animation: opens 0.3s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.tick text,
+.grows text:not([font-size]) {
+	font-size: 12.5px;
+}
+
+.tick {
+	cursor: pointer;
+}
+.tick .room {
+	fill: transparent;
+}
+.tick .box {
+	fill: #f7dc6f;
+	stroke: #5b5140;
+	stroke-width: 1.2;
+}
+.bought .box {
+	fill: #5b8a4c;
+}
+.tick:focus-visible {
+	outline: none;
+}
+.tick:focus-visible .box {
+	stroke: #a5321f;
+	stroke-width: 2.5;
+}
+.tick .yes {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 1.6;
+}
+.tick .line {
+	fill: none;
+	stroke: #b9a981;
+	stroke-width: 3.5;
+	stroke-linecap: round;
+}
+
+.agent {
+	transition: transform 0.35s cubic-bezier(0.4, 0, 0.3, 1);
+}
+.waters {
+	animation: hops 0.35s ease-out;
+}
+.waters .can {
+	transform-origin: -13px -20px;
+	animation: tips 0.75s 0.3s ease-in-out;
+}
+.drop {
+	opacity: 0;
+	fill: #9fd0ee;
+	animation: drips-down 0.28s calc(0.5s + var(--wait)) ease-in 2;
+}
+@keyframes hops {
+	50% {
+		transform: translateY(-14px);
+	}
+}
+@keyframes tips {
+	20%,
+	75% {
+		transform: rotate(-20deg);
+	}
+}
+@keyframes drips-down {
+	0%,
+	90% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+}
+
+.friend {
+	transition: transform 0.62s cubic-bezier(0.4, 0, 0.3, 1);
+}
+.friend.away {
+	visibility: hidden;
+	transition:
+		transform 0.62s cubic-bezier(0.4, 0, 0.3, 1),
+		visibility 0s 0.62s;
+}
+.hovers-here {
+	animation: hovers-here 1.6s ease-in-out infinite;
+}
+@keyframes hovers-here {
+	50% {
+		transform: translateY(-5px);
+	}
+}
+.you .awake {
+	transform: scale(0);
+}
+.you.wakes .awake {
+	transform: none;
+	transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.you.wakes .asleep {
+	opacity: 0;
+}
+
+@media (width >= 900px) {
+	.asks {
+		flex-wrap: nowrap;
+		margin-inline-end: calc(var(--unit) * -30);
+	}
+}
+@media (width < 900px) {
+	.ask-stage {
+		grid-area: 2 / 1;
+	}
+	.asks .kit-button {
+		font-size: max(13px, calc(var(--unit) * 13));
+	}
+}

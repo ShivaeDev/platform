@@ -16,7 +16,7 @@ function rubbed(
 	return ways
 		.flat()
 		.reduce<readonly Pass[]>(
-			(now, x) => swiped(now, { at: DateTime.makeUnsafe(at), letters: new Map(), part: "forms", size: 60, strength, tool, x, y }, "me"),
+			(now, x) => swiped(now, { at: DateTime.makeUnsafe(at), letters: new Map(), part: "ask-words", size: 60, strength, tool, x, y }, "me"),
 			[],
 		);
 }
@@ -37,8 +37,8 @@ it("rubs a line that was begun before the wiper, even when its save came later, 
 
 it("keeps the list of a note that the wiper does not touch, so that it is not drawn again", () => {
 	const other = { ...LINE, id: 6, y: 900 };
-	const first = rubsOn([LINE, other], [...rubbed([ACROSS]), ...rubbed([ACROSS], { y: 620 })]);
-	const passes = [...(first.get(5) ?? []), ...(first.get(6) ?? []), ...rubbed([BACK], { y: 620 })];
+	const first = rubsOn([LINE, other], [...rubbed([ACROSS]), ...rubbed([ACROSS], { y: 900 })]);
+	const passes = [...(first.get(5) ?? []), ...(first.get(6) ?? []), ...rubbed([BACK], { y: 900 })];
 	const next = rubsOn([LINE, other], passes, first);
 
 	expect(next.get(5)).toBe(first.get(5));

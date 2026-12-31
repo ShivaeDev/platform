@@ -4,16 +4,22 @@ import { Html } from "effect/ui/html";
 import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { rubsOn } from "#client/rubsOn.ts";
-import { sheet } from "#client/sheet.ts";
+import { type RubsOn, rubsOn } from "#client/rubsOn.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import { Chalk, Rubbed } from "#modules/chalk/shapes.ts";
 
-const Events = UiSchema.TaggedEnum({ Ended: {} });
+type Note = typeof Chalk.Type;
+
+interface Shown {
+	readonly notes: readonly Note[];
+	readonly over: RubsOn;
+	readonly rubs: readonly (typeof Rubbed.Type)[];
+}
+
+export const Replayed = Schema.declare((value): value is Shown => typeof value === "object");
+const Events = UiSchema.TaggedEnum({ Ended: {}, Showed: { shown: Replayed } });
 const Message = UiSchema.TaggedEnum({ PressedStop: {}, Ticked: {} });
 const TICK = "700 millis";
-
-type Note = typeof Chalk.Type;
 
 interface Scene {
 	readonly at: number;
@@ -49,42 +55,34 @@ const Film = Html.component({
 	subscriptions: () => [Subscription.make("tick", Stream.tick(TICK).pipe(Stream.as(Message.Ticked())))],
 	update: {
 		PressedStop: ($) => $.emit(Events.Ended()),
-		Ticked: ($) => ($.model.step > scenesOf($.props.notes).length + 4 ? $.emit(Events.Ended()) : $.evolve({ step: (step) => step + 1 })),
+		Ticked: ($) => {
+			const { notes, rubs } = $.props;
+			const scenes = scenesOf(notes);
+			const step = $.model.step + 1;
+			return step > scenes.length + 5
+				? $.emit(Events.Ended())
+				: $.set({ step }).emit(Events.Showed({ shown: { notes: shownAfter(scenes, step), over: rubsOn(notes, rubs), rubs } }));
+		},
 	},
 	view: (h, { step }) => {
-		const { notes, rubs } = h.props;
-		const scenes = scenesOf(notes);
-		const over = rubsOn(notes, rubs);
+		const scenes = scenesOf(h.props.notes);
 		const now = scenes[Math.min(step, scenes.length) - 1];
-		return h.div.class("replay").children(
-			h.div.class("clock").children(
-				h.strong(now === undefined ? "–:–" : clock.format(now.at)),
-				h.div
-					.class("day")
-					.attr("aria-hidden", "true")
-					.children(h.div.style({ inlineSize: `${(100 * Math.min(step, scenes.length)) / Math.max(1, scenes.length)}%` })),
-				Button(h, "Stop", { variant: "outline" }).on("click", Message.PressedStop()),
-			),
-			h.div.class("board").children(
-				sheet(h, {
-					flipped: null,
-					isFresh: () => true,
-					notes: shownAfter(scenes, step),
-					openedAt: Number.POSITIVE_INFINITY,
-					replays: true,
-					rubs: over,
-					wiped: rubs,
-				}),
-			),
+		return h.div.class("clock").children(
+			h.strong(now === undefined ? "–:–" : clock.format(now.at)),
+			h.div
+				.class("day")
+				.attr("aria-hidden", "true")
+				.children(h.div.style({ inlineSize: `${(100 * Math.min(step, scenes.length)) / Math.max(1, scenes.length)}%` })),
+			Button(h, "Stop", { variant: "outline" }).on("click", Message.PressedStop()),
 		);
 	},
 });
 
-// The day once more, from the rows that are still there: each one says when it was written and when it went.
+// The day once more, from the rows that are still there: each one says when it was written and when it went. The page shows what this tells it.
 export function replay({ today }: ContractClient<typeof Board>) {
 	return part("Replay", {
 		events: Events,
 		queries: () => ({ day: today.query() }),
-		view: (h, { day: { notes, rubs } }) => Film(h, { onEmit: { Ended: () => Events.Ended() }, props: { notes, rubs } }),
+		view: (h, { day: { notes, rubs } }) => Film(h, { onEmit: { Ended: () => Events.Ended(), Showed: Events.Showed }, props: { notes, rubs } }),
 	});
 }

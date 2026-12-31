@@ -50,7 +50,7 @@
 	}
 }
 
-@media (width < 820px) {
+@media (width < 900px) {
 	.notices {
 		inset-block-end: calc(var(--dock) + 126px);
 	}

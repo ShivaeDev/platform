@@ -64,11 +64,14 @@ wall.it(
 	},
 );
 
-wall.it("somebody without an account can neither write nor wipe", [guest("alice")], function* ({ jobsRun, strangerSees, wipes, writes }) {
+wall.it("somebody without an account can neither write, wipe nor plant a flower", [guest("alice")], function* (page) {
+	const { jobsRun, plants, strangerSees, strangerSeesFlowers, wipes, writes } = page;
 	yield* writes("alice", "hello");
 	yield* jobsRun();
 
 	yield* outcomes([
+		["planting", () => answered(plants("the stranger", "red")), "failed with unauthorized"],
+		["the flowers", strangerSeesFlowers, []],
 		["writing", () => answered(writes("the stranger", "me too")), "failed with unauthorized"],
 		["wiping", () => answered(wipes("the stranger", "hello")), "failed with unauthorized"],
 		["the wall", strangerSees, ["hello: live"]],
@@ -138,7 +141,7 @@ wall.it(
 		yield* rubs("bob", further);
 
 		yield* outcomes([
-			["the rubs", strangerSeesRubs, ["smudge 2 on hero, 3 points long"]],
+			["the rubs", strangerSeesRubs, ["smudge 2 on ask-words, 3 points long"]],
 			["the wall", strangerSees, ["hello world: live"]],
 		]);
 	},
@@ -150,6 +153,18 @@ wall.it("chalk keeps its colour when its creature gets another one", [guest("ali
 	yield* renamesCreature("alice", "Pip");
 
 	expect(yield* colours()).toStrictEqual(["blue spray 3 of a pink creature with bat wings"]);
+});
+
+wall.it("a stranger sees the newest flowers, and only the last one that alice drew", [guest("alice"), guest("bob")], function* (page) {
+	const { passes, plants, strangerSeesFlowers } = page;
+	yield* plants("alice", "red");
+	yield* passes("1 second");
+	yield* plants("bob", "blue");
+	yield* passes("1 second");
+
+	yield* plants("alice", "white");
+
+	expect(yield* strangerSeesFlowers()).toStrictEqual(["white", "blue"]);
 });
 
 wall.it("a full wall shows everything of the last 15 minutes", [guest("alice")], function* ({ draws, strangerSees }) {

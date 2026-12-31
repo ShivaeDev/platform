@@ -1,7 +1,6 @@
 import { DateTime, Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { ON_A_CONTROL } from "#client/chalkPointer.ts";
-import { keepsText } from "#client/keepsText.ts";
 import { nearestSheet } from "#client/nearestSheet.ts";
 import { PARTS } from "#modules/chalk/shapes.ts";
 
@@ -83,7 +82,6 @@ function listens(wall: HTMLElement, report: (swipe: Omit<Swipe, "at"> | undefine
 			moves(event);
 		}
 	}
-	keepsText(wall, signal);
 	wall.addEventListener("pointerdown", begin, { signal });
 	wall.addEventListener("pointermove", moves, { signal });
 	wall.addEventListener("pointerup", lifts, { signal });

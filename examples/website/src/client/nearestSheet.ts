@@ -5,6 +5,6 @@ function away(part: Element, { clientX, clientY }: MouseEvent) {
 
 // The margins of the page belong to the sheet next to them.
 export function nearestSheet(wall: Element, event: MouseEvent) {
-	const parts = [...wall.querySelectorAll<HTMLElement>(".part:not(.flipped)")];
+	const parts = [...wall.querySelectorAll<HTMLElement>(".part")];
 	return parts.toSorted((one, other) => away(one, event) - away(other, event))[0];
 }

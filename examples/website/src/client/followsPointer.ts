@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { Component, Mount } from "effect/ui";
 import { ON_A_CONTROL } from "#client/chalkPointer.ts";
+import { nearestSheet } from "#client/nearestSheet.ts";
 
 function follows(node: HTMLElement) {
 	const ended = new AbortController();
@@ -8,13 +9,14 @@ function follows(node: HTMLElement) {
 	function leaves() {
 		node.dataset.at = "away";
 	}
-	function moves({ buttons, clientX, clientY, pointerType, target }: PointerEvent) {
-		const isOnWall = target instanceof Element && target.closest(".wall") !== null && target.closest(ON_A_CONTROL) === null;
-		if (!isOnWall || (pointerType === "touch" && buttons === 0)) {
+	function moves(event: PointerEvent) {
+		const { buttons, clientX, clientY, pointerType, target } = event;
+		const wall = target instanceof Element && target.closest(ON_A_CONTROL) === null ? target.closest(".wall") : null;
+		if (wall === null || (pointerType === "touch" && buttons === 0)) {
 			leaves();
 			return;
 		}
-		node.style.setProperty("--sheet", `${target.closest(".wall")?.querySelector(".part")?.clientWidth ?? 0}px`);
+		node.style.setProperty("--sheet", `${nearestSheet(wall, event)?.clientWidth ?? 0}px`);
 		node.style.translate = `${clientX}px ${clientY}px`;
 		node.dataset.at = "wall";
 	}

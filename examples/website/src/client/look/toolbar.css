@@ -1,30 +1,30 @@
 .toolbar {
 	position: fixed;
 	inset-block-end: calc(var(--dock) + 12px);
-	inset-inline-start: 50%;
+	inset-inline-start: var(--side);
 	z-index: 13;
 	display: flex;
-	gap: 14px;
+	gap: 10px;
 	align-items: center;
 	max-inline-size: calc(100vw - 16px);
 	padding-block: 6px;
 	padding-inline: 12px;
-	background: #182023f2;
-	border: 1px solid #3a4d51;
+	background: #171b1af2;
+	border: 1px solid #3f4b47;
 	border-radius: 16px;
 	box-shadow: 0 10px 30px #0007;
-	translate: -50%;
 }
 .toolbar > div + div {
-	padding-inline-start: 14px;
-	border-inline-start: 1px solid #3a4d51;
+	padding-inline-start: 10px;
+	border-inline-start: 1px solid #3f4b47;
 }
 /* A button of the kit has an `--ink` of its own. */
 .toolbar :is(svg, i) {
 	--ink: var(--chalk);
 }
-/* The box to write in may open right below the tools. */
-.page:has(.slate) .toolbar {
+/* The box to write in may open right below the tools, and so may what a new flower has just brought. */
+main:has(.slate) .toolbar,
+main:has(.planted:not(.over)) .toolbar {
 	visibility: hidden;
 }
 .colours {
@@ -55,7 +55,7 @@
 	display: grid;
 	gap: 2px;
 	justify-items: center;
-	inline-size: 54px;
+	inline-size: 47px;
 	block-size: auto;
 	padding-block: 4px 2px;
 	padding-inline: 0;
@@ -70,7 +70,7 @@
 .strengths button {
 	display: grid;
 	place-items: center;
-	inline-size: 38px;
+	inline-size: 32px;
 	block-size: 46px;
 	padding: 0;
 	border-radius: 10px;
@@ -90,32 +90,38 @@
 	opacity: var(--felt);
 }
 
-@media (width < 820px) {
+@media (width < 900px) {
 	.toolbar {
+		inset-inline-start: 50%;
 		flex-wrap: wrap;
 		gap: 4px 12px;
 		justify-content: center;
 		inline-size: min(386px, 100vw - 12px);
 		padding-inline: 6px;
+		translate: -50%;
 	}
 	.toolbar > div + div {
 		padding: 0;
 		border: 0;
 	}
 	.pots {
+		flex: 1 0 100%;
 		order: 1;
 	}
 	.pots button {
-		inline-size: 45px;
+		flex: 1;
+		inline-size: auto;
+		min-inline-size: 0;
 		font-size: 11px;
 	}
 	.colours {
-		grid-template-columns: repeat(10, 21px);
-		gap: 5px;
+		grid-template-columns: repeat(10, minmax(0, 27px));
+		gap: 8px;
 	}
 	.colours button {
-		inline-size: 21px;
-		block-size: 21px;
+		inline-size: 100%;
+		block-size: auto;
+		aspect-ratio: 1;
 	}
 	.strengths button {
 		inline-size: 30px;
