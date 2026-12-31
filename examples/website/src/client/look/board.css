@@ -2,63 +2,57 @@
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 20px 56px;
+	align-items: start;
 	max-inline-size: 1320px;
 	padding-block: 0;
 	padding-inline: 40px;
 	margin: auto;
 }
+/* Everything on a sheet is a share of its width, so the lines of text break at the same words on every screen. */
 .part {
+	--unit: calc(100cqw / 376);
+
 	position: relative;
-	min-block-size: 330px;
-	padding-block: 62px 30px;
-	padding-inline: 0;
+	aspect-ratio: 376 / 262;
 	container-type: inline-size;
 }
-.part.hero {
-	grid-column: 1 / -1;
-	min-block-size: 560px;
-	padding-block-start: 72px;
+.part:is(.hero, .diagram) {
+	aspect-ratio: 376 / 370;
 }
 .face {
-	padding-block-start: 16px;
+	padding-block-start: calc(var(--unit) * 14);
+	margin-block-start: calc(var(--unit) * 48);
 	border-block-start: 2px solid #56696a;
 }
 .hero > .face {
-	max-inline-size: 640px;
-	padding: 0;
-	border: 0;
+	border-color: transparent;
 }
 h1 {
-	margin-block: 0 26px;
+	margin-block: 0 calc(var(--unit) * 16);
 	margin-inline: 0;
-	font-size: clamp(46px, 7.4cqw, 92px);
+	font-size: calc(var(--unit) * 48);
 	font-weight: 750;
 	line-height: 0.96;
 	letter-spacing: -0.032em;
-	text-wrap: balance;
 }
 h2 {
-	margin-block: 0 10px;
+	margin-block: 0 calc(var(--unit) * 7);
 	margin-inline: 0;
-	font-size: clamp(27px, 5.6cqw, 36px);
+	font-size: calc(var(--unit) * 25);
 	font-weight: 700;
 	line-height: 1.08;
 	letter-spacing: -0.02em;
 }
 .text {
-	max-inline-size: 52ch;
 	margin: 0;
+	font-size: calc(var(--unit) * 14.5);
 	color: #c3cdca;
-	text-wrap: pretty;
-}
-.hero .text {
-	max-inline-size: 42ch;
-	font-size: 20px;
 }
 .flip {
-	padding-block: 6px;
+	padding-block: calc(var(--unit) * 5);
 	padding-inline: 0;
-	margin-block-start: 12px;
+	margin-block-start: calc(var(--unit) * 6);
+	font-size: calc(var(--unit) * 14.5);
 	color: var(--primary);
 	background: none;
 	border: 0;
@@ -67,14 +61,14 @@ h2 {
 	text-decoration: underline;
 	text-underline-offset: 4px;
 }
-.diagram {
+.diagram > svg:first-child {
 	position: absolute;
-	inset-block-start: 120px;
-	inset-inline-end: 0;
-	inline-size: 40cqw;
+	inset-block-start: 16%;
+	inset-inline-start: 10%;
+	inline-size: 80%;
 	block-size: auto;
 }
-.diagram .flow {
+.flow {
 	stroke-dasharray: 7 7;
 	animation: flows 1.4s linear infinite;
 }
@@ -235,15 +229,5 @@ pre {
 		grid-template-columns: minmax(0, 1fr);
 		padding-block: 0;
 		padding-inline: 18px;
-	}
-	.part.hero {
-		min-block-size: 0;
-	}
-	.hero .diagram {
-		position: static;
-		display: block;
-		inline-size: min(300px, 80cqw);
-		margin-block: 26px 0;
-		margin-inline: auto;
 	}
 }

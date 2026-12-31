@@ -2,9 +2,9 @@ import { Schema } from "effect";
 import { Tool } from "#client/tools.ts";
 import { type Heard, newestSave } from "#client/wallNow.ts";
 import type { Pass } from "#client/wiping.ts";
-import { CHALKS, PARTS } from "#modules/chalk/shapes.ts";
+import { CHALKS, TOLD } from "#modules/chalk/shapes.ts";
 
-export const Part = Schema.Literals(PARTS);
+export const Part = Schema.Literals(TOLD);
 export const State = Schema.Struct({
 	colour: Schema.Literals(CHALKS),
 	flipped: Schema.NullOr(Part),

@@ -169,7 +169,7 @@
 }
 .perch {
 	position: absolute;
-	inset-block-start: 14px;
+	inset-block-start: calc(var(--unit) * 48 - 48px);
 	inset-inline: 0;
 	z-index: 2;
 	display: flex;
@@ -177,11 +177,6 @@
 	justify-content: end;
 	block-size: 52px;
 	pointer-events: none;
-}
-.hero > .perch {
-	inset-block-start: 26px;
-	inset-inline-start: 4px;
-	justify-content: start;
 }
 .sleeper {
 	position: relative;

@@ -81,7 +81,7 @@ export function touched(pen: Pen, chalk: { readonly colour: Line["colour"]; read
 		return isFull(line) ? begun(changed(longer, key, { down: false }), line, touch) : longer;
 	}
 	const isSent = id !== null || pen.sending?.key === key;
-	if (points.length >= A_LINE && (touch.phase === "up" || isSent)) {
+	if (points.length >= A_LINE && (touch.phase !== "lost" || isSent)) {
 		return { ...changed(pen, key, { down: false }), isWarm: true };
 	}
 	return { ...without(pen, key), isWarm: false, spot: touch.phase === "up" ? { colour, part, x, y } : null };

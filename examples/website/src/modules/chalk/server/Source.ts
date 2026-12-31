@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
-import { PARTS } from "#modules/chalk/shapes.ts";
+import { TOLD } from "#modules/chalk/shapes.ts";
 
 // The file of this website that does what each part of the page talks about.
 const FILES = {
@@ -12,7 +12,7 @@ const FILES = {
 } as const;
 
 export const Source = query("source", {
-	payload: Schema.Struct({ part: Schema.Literals(PARTS) }),
+	payload: Schema.Struct({ part: Schema.Literals(TOLD) }),
 	readPolicy: () => Effect.succeed(true),
 	reads: () => [],
 	*run({ part }) {

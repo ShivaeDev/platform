@@ -1,12 +1,13 @@
 import { Schema } from "effect";
 
-export const PARTS = ["hero", "live", "forms", "jobs", "accounts"] as const;
+export const TOLD = ["hero", "live", "forms", "jobs", "accounts"] as const;
+export const PARTS = [...TOLD, "diagram"] as const;
 export const COLOURS = ["yellow", "pink", "blue", "green"] as const;
 export const HATS = ["none", "party", "top", "leaf"] as const;
 
 export const CHALKS = ["yellow", "pink", "blue", "green", "orange", "white"] as const;
 
-// Places are thousandths of the part of the page that they are next to, so chalk keeps its place on a phone. The margins lie outside of it.
+// Places are thousandths of a sheet of the page. A sheet looks the same on every screen, so chalk stays on what it was drawn on.
 const Place = Schema.Int.check(Schema.isBetween({ maximum: 5000, minimum: -4000 }));
 const Offset = Schema.Int.check(Schema.isBetween({ maximum: 30_000, minimum: -30_000 }));
 

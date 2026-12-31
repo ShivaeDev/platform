@@ -5,15 +5,16 @@ import { creature } from "#client/creature.ts";
 import { diagram } from "#client/diagram.ts";
 import { hands } from "#client/hands.ts";
 import { parts } from "#client/parts.ts";
-import { type Chalk, type Face, PARTS } from "#modules/chalk/shapes.ts";
+import { type Chalk, type Face, type PARTS, TOLD } from "#modules/chalk/shapes.ts";
 
 type Part = (typeof PARTS)[number];
+type Told = (typeof TOLD)[number];
 type Note = typeof Chalk.Type;
 
 interface Sheet<M, R1, R2> extends Showing<M> {
-	readonly code?: ((part: Part) => View.Content<M, R1>) | undefined;
-	readonly flipped: Part | null;
-	readonly flips?: ((part: Part) => M) | undefined;
+	readonly code?: ((part: Told) => View.Content<M, R1>) | undefined;
+	readonly flipped: Told | null;
+	readonly flips?: ((part: Told) => M) | undefined;
 	readonly isWiped?: ((note: Note) => boolean) | undefined;
 	readonly notes: readonly Note[];
 	readonly over?: ((part: Part) => View.Content<M, R2> | false) | undefined;
@@ -21,9 +22,10 @@ interface Sheet<M, R1, R2> extends Showing<M> {
 }
 
 const CREATURES_FIT = 6;
+const SHEETS = ["hero", "diagram", "live", "forms", "jobs", "accounts"] as const satisfies readonly Part[];
 
-function sleeping<M>(h: Html.H<M>, part: Part, { isFresh, notes, sleepers }: Pick<Sheet<M, never, never>, "isFresh" | "notes" | "sleepers">) {
-	const here = sleepers.filter(({ id }) => PARTS[id % PARTS.length] === part).slice(0, CREATURES_FIT);
+function sleeping<M>(h: Html.H<M>, part: Told, { isFresh, notes, sleepers }: Pick<Sheet<M, never, never>, "isFresh" | "notes" | "sleepers">) {
+	const here = sleepers.filter(({ id }) => TOLD[id % TOLD.length] === part).slice(0, CREATURES_FIT);
 	return h.div.class("perch").children(
 		here.map((face) => {
 			const last = notes.find(({ by }) => by.id === face.id);
@@ -36,25 +38,31 @@ function sleeping<M>(h: Html.H<M>, part: Part, { isFresh, notes, sleepers }: Pic
 	);
 }
 
+function told<M, R1, R2>(h: Html.H<M>, part: Told, options: Sheet<M, R1, R2>) {
+	const { code, flipped, flips } = options;
+	const { text, title } = parts[part];
+	function flip(words: string) {
+		return flips !== undefined && h.button.class("flip").attr("type", "button").on("click", flips(part)).children(words);
+	}
+	return [
+		sleeping(h, part, options),
+		flipped === part
+			? h.div.class("back").children(flip("Back"), code?.(part))
+			: h.div.class("face").children(part === "hero" ? h.h1(title) : h.h2(title), h.p.class("text").children(text), flip("See the code")),
+	];
+}
+
+// A computer puts the sheets next to each other and a phone below each other. Everything on one is sized by its width.
 export function sheet<M, R1 = never, R2 = never>(h: Html.H<M>, options: Sheet<M, R1, R2>) {
-	const { code, flipped, flips, isFresh, isWiped = () => false, notes, over, replays = false } = options;
-	return PARTS.map((part) => {
-		const { text, title } = parts[part];
+	const { flipped, isFresh, isWiped = () => false, notes, over, replays = false } = options;
+	return SHEETS.map((part) => {
 		const isFlipped = flipped === part;
 		const here = notes.filter((note) => note.part === part);
-		const words = [
-			part === "hero" ? h.h1(title) : h.h2(title),
-			h.p.class("text").children(text),
-			flips !== undefined && h.button.class("flip").attr("type", "button").on("click", flips(part)).children("See the code"),
-		];
-		const back = [flips !== undefined && h.button.class("flip").attr("type", "button").on("click", flips(part)).children("Back"), code?.(part)];
 		return h.section
 			.key(part)
 			.class("part", part, isFlipped && "flipped")
 			.children(
-				sleeping(h, part, options),
-				h.div.class(isFlipped ? "back" : "face").children(isFlipped ? back : words),
-				part === "hero" && !isFlipped && diagram(h),
+				part === "diagram" ? diagram(h) : told(h, part, options),
 				!isFlipped && here.map((note) => chalk(h, note, options)),
 				!isFlipped && hands(h, { isDrawn: replays ? () => false : isFresh, isWiped, notes: here }),
 				over?.(part),
