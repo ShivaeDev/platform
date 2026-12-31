@@ -10,6 +10,7 @@ import { accepts } from "#ui/state/accepts.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { stillOffered, unpicked } from "#ui/state/offered.ts";
+import { recordIn } from "#ui/state/recordIn.ts";
 import { recordOf } from "#ui/state/recordOf.ts";
 
 export type Read = Pick<FormState, "kept" | "start" | "typed">;
@@ -72,6 +73,7 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		name,
 		plan,
 		reading,
+		recordIn: (props: Values) => recordIn(plan, props),
 		rowOf,
 		savedInto,
 		starting: () => defaultsOf(plan),

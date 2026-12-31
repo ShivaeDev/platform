@@ -125,3 +125,29 @@ forms.it(
 		]);
 	},
 );
+
+const Rating = Schema.Struct({ id: Schema.Int, note: Schema.String, stars: Schema.Literals([1, 2, 3]) });
+
+forms.it(
+	"a book that nobody has rated starts without a pick, asks her for one and saves it",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Rating), (rating, { save }) => [
+				rating.stars("Stars", { 1: "One", 2: "Two", 3: "Three" }),
+				rating.note("Note"),
+				save("Save"),
+			]);
+			return (h) => Form(h, { props: { id: 7, note: null, stars: null } });
+		}),
+	],
+	function* ({ got, picks, presses, said, types }) {
+		yield* types("Note (optional)", "Slow start");
+		yield* presses("Save");
+		expect(said()).toBe("Not saved. Stars: Pick one.");
+
+		yield* picks("Two");
+		yield* presses("Save");
+
+		expect(got()).toStrictEqual([{ id: 7, note: "Slow start", stars: 2 }]);
+	},
+);

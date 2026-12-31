@@ -146,7 +146,7 @@ Then fail with it in `run`:
 return yield* new TitleTaken({ field: "title", message: "You have a note with this title" });
 ```
 
-`field` can only be a field of `NoteFields`; a wrong name does not compile.
+`field` can only be a field of `NoteFields`; a wrong name does not compile. A button that runs the command shows the same words in the corner of the page.
 
 ### When the screen has to do something special
 

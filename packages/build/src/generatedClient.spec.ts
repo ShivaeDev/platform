@@ -81,6 +81,8 @@ project.it(
 			["a price through the operations' own alias", "catalog", "handPrice", { cents: 99 }],
 			["the root node", "catalog", "node", "root"],
 			["a named node", "catalog", "node", "node-a"],
+			["one of two objects written in place", "catalog", "invitation", { name: "Tea", state: "open" }],
+			["the other of them", "catalog", "invitation", { state: "over", why: "expired" }],
 			["links to no parent", "catalog", "links", { parent: null }],
 			["links to a parent and a child", "catalog", "links", { child: "node-b", parent: "trash" }],
 			["prices keyed by item code", "catalog", "prices", { "item-": Number.POSITIVE_INFINITY, "item-a": 2.5 }],

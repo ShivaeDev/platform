@@ -39,8 +39,8 @@ it("names fields by label in field verbs and takes either target shape elsewhere
 	const button = { name: "Save", role: "button" } as const;
 	expectTypeOf(driver.enter).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.value).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
-	expectTypeOf(driver.blur).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
-	expectTypeOf(driver.focus).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
+	expectTypeOf(driver.blur).parameter(0).toEqualTypeOf<ScreenTarget>();
+	expectTypeOf(driver.focus).parameter(0).toEqualTypeOf<ScreenTarget>();
 	expectTypeOf(driver.select).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.selection).parameter(0).toEqualTypeOf<ScreenFieldTarget>();
 	expectTypeOf(driver.fieldError).parameter(0).toEqualTypeOf<ScreenFieldTarget>();

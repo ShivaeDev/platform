@@ -53,6 +53,19 @@ const remove = sends(api.books.delete, { onSuccess: () => Message.Removed() });
 Clicked: ($) => $.run(remove({ id: $.props.id })),
 ```
 
+A part without a state is a function. Write one when the view nests too deep. `M` stands for the messages of whoever draws it, and the type of a row comes from the query that answers it:
+
+```ts
+import type { Effect } from "effect";
+import type { Html } from "effect/ui/html";
+
+type Book = Effect.Success<ReturnType<typeof api.books.list.run>>[number];
+
+function bookRow<M>(h: Html.H<M>, { id, title }: Book) {
+	return h.li.key(`${id}`).children(h.a.attr("href", AppRoute.BookPage.href({ params: { bookId: id } })).children(title));
+}
+```
+
 Two pages may have one address when one is for visitors and one for people: a landing page and the start page both at `/`. What either keeps in `search` belongs to both.
 
 A page that moved, or whose address you change, keeps its old one, for the links in mails and bookmarks, as a redirect in `src/client/AppRoute.ts`. It does what a link to the new address does, for visitors too, and one that the new page cannot read leads to the page for `/*`:

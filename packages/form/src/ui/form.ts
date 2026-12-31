@@ -89,7 +89,7 @@ export function form(
 			Saved: ($, { value }) => $.emit(FormEvents.Saved({ value })),
 		},
 		view: (h, { drawn, fills, turn }) => {
-			const props = { drawn, fills, key: keyIn(h.id("")), row: h.props, turn };
+			const props = { drawn, fills, key: keyIn(h.id("")), row: rules.recordIn(h.props), turn };
 			return Core(h, {
 				key: rules.draftKey(props),
 				onEmit: { Saved: ({ value }) => ViewMessage.Saved({ value }) },
