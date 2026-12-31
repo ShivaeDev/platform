@@ -31,7 +31,7 @@ repositoryStory.it(
 
 		yield* outcomes([
 			["exit", () => outcome(), "rejected"],
-			["test runs", () => reads("steps.txt"), "lint\ntypecheck\nbuild\ntest\n"],
+			["test runs", () => reads("steps.txt"), expect.stringMatching(/^(?:(?:lint|typecheck|build)\n){3}test\n$/u)],
 			["the build's arguments", () => stdout(), expect.stringContaining("quality: running `pnpm run build`\n")],
 			["covered sources", () => reads("coverage/lcov.info"), expect.stringMatching(/^(?:TN:\n)?SF:src\/double\.ts\n(?![\s\S]*SF:)/u)],
 			[

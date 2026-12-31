@@ -8,7 +8,7 @@ export const USAGE = `Usage:
   quality baseline prune [--config <file>]
   quality hooks pre-commit [--config <file>]
 
-ci                Check pnpm peers, then run the application scripts lint, typecheck, build and test. Runs every step, then lists the ones that failed and exits 1.
+ci                Check pnpm peers and run the application scripts lint, typecheck and build together, then test. Runs every step, then lists the ones that failed and exits 1.
 setup             Install the git pre-commit hook, shared by every worktree, and the merge driver for quality-baseline.jsonl.
                   Keeps a hook that is not quality's. Does nothing in a folder without its own .git.
 lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_REMOTE is true or --full is given.
