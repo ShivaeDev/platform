@@ -1,4 +1,4 @@
-import { type Context, Effect, Layer } from "effect";
+import { type Context, Effect, Layer, Option } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -94,6 +94,8 @@ export const openPage = Effect.fnUntraced(function* (device: Device, url: string
 		closesView: (view: View) => Effect.sync(() => stops.get(view)?.()),
 		commandRuns: Effect.sync(() => registry.get(runningCommands)),
 		device,
+		glimpses: (view: View) =>
+			Effect.map(startsOpening(view), () => Option.getOrElse(AsyncResult.value(registry.get(viewOf(view))), () => "nothing yet")),
 		journal,
 		// The updates as the wire carries them, where a bound client shows only the last.
 		listens: (question: Question) =>

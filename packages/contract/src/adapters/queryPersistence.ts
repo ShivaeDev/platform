@@ -51,8 +51,9 @@ export const queryPersistence = Atom.keepAlive(
 			Effect.runFork(
 				storageQueue(storage)(
 					Effect.all([
-						entries.length === 0 ? Effect.void : storageOperation(() => storage.setItems(user, entries)),
+						// First, because a full device refuses the save, and what a person may no longer see must go all the same.
 						keys.length === 0 ? Effect.void : storageOperation(() => storage.removeItems(user, keys)),
+						entries.length === 0 ? Effect.void : storageOperation(() => storage.setItems(user, entries)),
 					]),
 				).pipe(Effect.catchTag("QueryStorageUnavailable", () => Effect.void)),
 			);

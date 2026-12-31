@@ -82,6 +82,28 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a view bob goes back to starts with what it showed, unless he lost access to it",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ alice, bob, theServer }) {
+		yield* bob.opens("alice's notes");
+		yield* bob.closesView("alice's notes");
+		yield* bob.waits("1 second");
+		const allowed = yield* bob.glimpses("alice's notes");
+
+		yield* theServer.takesAccessFrom("bob", "alice");
+		yield* alice.writes("Order the cake");
+		yield* bob.untilShows("alice's notes", ended);
+		yield* bob.closesView("alice's notes");
+		yield* bob.waits("1 second");
+
+		yield* outcomes([
+			["while he may read them", allowed, "Buy milk"],
+			["after he lost access", () => bob.glimpses("alice's notes"), "nothing yet"],
+		]);
+	},
+);
+
+notesApp.it(
 	"bob's ended view shows alice's notes again with her next change once he may read them again",
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ alice, bob, theServer }) {
