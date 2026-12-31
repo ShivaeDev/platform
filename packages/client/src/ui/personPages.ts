@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { type PersonServices, personLayer } from "#ui/personLayer.ts";
 import { Session } from "#ui/Session.ts";
+import { SignOut } from "#ui/SignOut.ts";
 import type { shownPage } from "#ui/shownPage.ts";
 
 export type Shell = (h: Html.H<never>, page: View.Content<never>) => View.Content<never>;
@@ -36,5 +37,7 @@ export function personPages(ShownPage: ReturnType<typeof shownPage>, services: P
 		},
 	});
 	const WithSession = Component.provide(Person, [{ props: ({ session }) => ({ session }), provider: Session }]);
-	return Component.provide(WithSession, ({ session }) => Layer.provideMerge(Ready.layer, personLayer(services, session.user.id)));
+	return Component.provide(WithSession, ({ session }) =>
+		Layer.provideMerge(Layer.merge(Ready.layer, SignOut.for(services.auth, services.parts)), personLayer(services, session.user.id)),
+	);
 }

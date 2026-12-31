@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
@@ -13,6 +12,7 @@ import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
+import type { AppPart } from "#ui/AppPart.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
 import { PageRegistry, refusedSession, type VisitorAuth } from "#ui/visitor.ts";
@@ -21,7 +21,7 @@ export interface PersonServices {
 	readonly auth: VisitorAuth;
 	readonly client: AppClient;
 	readonly onConnect?: ((registry: AtomRegistry.AtomRegistry) => void) | undefined;
-	readonly warm: readonly Atom.Atom<unknown>[];
+	readonly parts: readonly AppPart[];
 }
 
 function connects({ client }: PersonServices, registry: AtomRegistry.AtomRegistry, person: string) {
@@ -69,7 +69,7 @@ export function personLayer(
 	services: PersonServices,
 	person: string,
 ): Layer.Layer<AtomRegistry.AtomRegistry | ContractsClient | Reactivity.Reactivity, never, PageRegistry> {
-	const { client, onConnect, warm } = services;
+	const { client, onConnect, parts } = services;
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const page = yield* PageRegistry;
@@ -90,7 +90,7 @@ export function personLayer(
 			registry.mount(queryPersistence);
 			registry.subscribe(pageHidden, (hidden) => hidden && registry.get(queryPersistence)?.flush());
 			registry.mount(client.hostPage);
-			for (const query of warm) {
+			for (const query of parts.flatMap(({ warm }) => warm ?? [])) {
 				registry.mount(query);
 			}
 			const context = yield* AtomRegistry.getResult(registry, client.runtime);
