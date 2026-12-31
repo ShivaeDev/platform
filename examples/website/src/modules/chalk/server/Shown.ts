@@ -1,5 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { serverNow } from "#modules/chalk/server/now.ts";
 import { NoteRows } from "#modules/chalk/server/repositories.ts";
 import { seen } from "#modules/chalk/server/seen.ts";
@@ -10,7 +11,7 @@ export const Shown = query("shown", {
 	readPolicy: () => Effect.succeed(true),
 	*run({ block }) {
 		const justNow = DateTime.subtract(yield* DateTime.now, { seconds: 6 });
-		const rows = yield* (yield* NoteRows).findMany({ orderBy: { direction: "desc", field: "id" }, where: { block } });
+		const rows = yield* (yield* NoteRows).findMany({ orderBy: { direction: "desc", field: "id" }, where: { block, userId: anyone } });
 		const notes = yield* seen(rows.filter(({ endedAt }) => endedAt === null || DateTime.isGreaterThanOrEqualTo(endedAt, justNow)));
 		return { notes, ...(yield* serverNow) };
 	},

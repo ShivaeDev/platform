@@ -1,7 +1,8 @@
 import type { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import type { FindManyFilter, OrderedValue } from "#repositoryFilter.ts";
+import type { OrderedValue } from "#repositoryFilter.ts";
+import type { Where } from "#WhoseRows.ts";
 
 type Row<T extends Model.Any> = Schema.Struct.Type<T["fields"]>;
 type Key<T extends Model.Any> = Extract<keyof T["fields"] & keyof Row<T>, string>;
@@ -27,13 +28,12 @@ type AggregateValue<T extends Model.Any, TExpression> = TExpression extends { re
 			: never
 		: never;
 
-export interface AggregateQuery<T extends Model.Any, TGroup extends readonly Key<T>[], TAggregates> {
+export type AggregateQuery<T extends Model.Any, TGroup extends readonly Key<T>[], TAggregates> = Where<T> & {
 	readonly aggregates: TAggregates & Readonly<Partial<Record<TGroup[number], never>>>;
 	readonly groupBy: TGroup;
 	readonly limit?: number;
 	readonly orderBy?: readonly { readonly field: TGroup[number] | Extract<keyof TAggregates, string>; readonly direction: "asc" | "desc" }[];
-	readonly where?: FindManyFilter<T>;
-}
+};
 
 export type Aggregate<T extends Model.Any> = <
 	const TGroup extends readonly [Key<T>, ...Key<T>[]],

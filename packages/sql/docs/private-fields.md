@@ -1,6 +1,6 @@
 # Private fields
 
-Three marks for columns that hold more than ordinary data: a value that must not leave the server, a value that must not be readable in the database, and the person a row belongs to.
+Two marks for columns that hold more than ordinary data: a value that must not leave the server, and a value that must not be readable in the database.
 
 ```ts
 import { Schema } from "effect";
@@ -46,11 +46,3 @@ Return your own object from an operation, not the row, and the question of what 
 You cannot filter by such a field, because the same value is stored differently each time. To encrypt a column that already holds plain values, add a new column, write each value again through the repository, and drop the old one.
 
 Outside an app host, provide `ColumnKey.fromConfig` from `@shivaedev/sql/ColumnKey.ts` and `NodeCrypto.layer`. In a test, use [`columnKeyTestLayer`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme).
-
-## Say whose row it is
-
-`owner` marks the column that holds a person's user id. [Export and erasure](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) of an account find the rows by this mark, so a new table is covered as soon as its model has one. A model has one owner at most, and it may be empty.
-
-It gives nobody access and takes none away. Which rows a person may read is still up to your `where`.
-
-When only that person may touch a row, put the column into the key with `idColumn: ["id", "userId"]`. `findById({ id, userId })`, `update` and `delete` then need the person's id too, so code that takes an id from the browser and forgets whose row it is does not compile. The database's own key can stay `id`.

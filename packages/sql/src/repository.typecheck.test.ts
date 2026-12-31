@@ -118,7 +118,8 @@ const program = Effect.gen(function* () {
 	plain.delete(1);
 	// @ts-expect-error Unversioned delete retains its one-argument signature.
 	plain.delete(1, 0);
-	expectTypeOf<Effect.Error<ReturnType<typeof plain.update>>>().toEqualTypeOf<SqlError | Schema.SchemaError>();
+	const updated = plain.update(input);
+	expectTypeOf<Effect.Error<typeof updated>>().toEqualTypeOf<SqlError | Schema.SchemaError>();
 	const missingResult = plain.update(input, { onMissing: "fail" });
 	expectTypeOf<Effect.Error<typeof missingResult>>().toEqualTypeOf<SqlError | Schema.SchemaError | Cause.NoSuchElementError>();
 	expectTypeOf<Effect.Success<typeof missingResult>>().toEqualTypeOf<Document>();

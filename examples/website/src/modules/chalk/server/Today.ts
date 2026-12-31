@@ -1,5 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { NoteRows, RubRows } from "#modules/chalk/server/repositories.ts";
 import { rubbed } from "#modules/chalk/server/rubbed.ts";
 import { seen } from "#modules/chalk/server/seen.ts";
@@ -12,7 +13,7 @@ export const Today = query("today", {
 		const rows = yield* (yield* NoteRows).findMany({
 			limit: 60,
 			orderBy: { direction: "desc", field: "id" },
-			where: { createdAt: { gte: yesterday }, stage: { in: ["live", "swept"] } },
+			where: { createdAt: { gte: yesterday }, stage: { in: ["live", "swept"] }, userId: anyone },
 		});
 		const rubs = yield* (yield* RubRows).findMany({
 			limit: 2000,

@@ -1,5 +1,4 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { allRows } from "#allRows.ts";
 import { BY_ID } from "#test/Generated.ts";
 import { attempt } from "#test/outcome.ts";
 import { fourPayments, LedgerEntry, queries, threeSamples } from "#test/queries.ts";
@@ -28,19 +27,21 @@ queries.it("a delete by condition removes and announces exactly the rows that ma
 	]);
 });
 
-const REFUSED = "failed with schema error: A delete filter needs at least one defined entry; pass allRows to delete every row";
+const REFUSED = "failed with schema error: A delete filter needs at least one entry";
 
 queries.it(
-	"a delete whose conditions are all missing is refused, and only allRows empties the table",
+	"a delete without a condition, or with one that got lost, is refused",
 	[fourPayments],
 	function* ({ payments: { count, delete: remove } }) {
 		yield* outcomes([
 			["no condition", () => attempt(unchecked(remove)({})), REFUSED],
-			["an undefined condition", () => attempt(unchecked(remove)({ note: undefined })), REFUSED],
-			["two undefined conditions", () => attempt(unchecked(remove)({ note: undefined, sequence: undefined })), REFUSED],
+			["an undefined condition", () => attempt(unchecked(remove)({ note: undefined })), "failed with schema error at where.note"],
+			[
+				"one undefined condition of two",
+				() => attempt(unchecked(remove)({ note: "Rent", sequence: undefined })),
+				"failed with schema error at where.sequence",
+			],
 			["payments afterwards", () => count({}), 4],
-			["allRows", () => remove(allRows), undefined],
-			["payments after allRows", () => count({}), 0],
 		]);
 	},
 );

@@ -56,6 +56,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
@@ -68,7 +69,6 @@
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/command": "workspace:*",
-		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
@@ -95,7 +95,6 @@
 		"@better-auth/oauth-provider": "catalog:",
 		"@effect/atom-react": "catalog:",
 		"@shivaedev/client": "workspace:*",
-		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
@@ -112,9 +111,6 @@
 			"optional": true
 		},
 		"@shivaedev/client": {
-			"optional": true
-		},
-		"@shivaedev/contract": {
 			"optional": true
 		},
 		"@shivaedev/form": {

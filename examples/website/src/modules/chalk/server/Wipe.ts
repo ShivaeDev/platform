@@ -1,5 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { begunAt } from "#modules/chalk/server/begunAt.ts";
 import { ownCreature } from "#modules/chalk/server/ownCreature.ts";
@@ -9,8 +10,8 @@ import { Rub } from "#modules/chalk/shapes.ts";
 
 const ends = Effect.fn("Chalk.ends")(function* (gone: readonly number[], now: DateTime.Utc) {
 	const rows = yield* NoteRows;
-	const notes = yield* rows.findMany({ orderBy: { direction: "asc", field: "id" }, where: { id: { in: gone }, stage: "live" } });
-	yield* Effect.forEach(notes, ({ id }) => rows.updateVoid({ endedAt: now, id, stage: "wiped" }, { columns: ["endedAt", "stage"] }), {
+	const notes = yield* rows.findMany({ orderBy: { direction: "asc", field: "id" }, where: { id: { in: gone }, stage: "live", userId: anyone } });
+	yield* Effect.forEach(notes, ({ id, userId }) => rows.updateVoid({ endedAt: now, id, stage: "wiped", userId }, { columns: ["endedAt", "stage"] }), {
 		discard: true,
 	});
 });

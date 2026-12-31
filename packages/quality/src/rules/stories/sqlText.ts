@@ -19,7 +19,7 @@ export interface SqlText {
 }
 
 const SQL_START =
-	/^\s*(?:select|with|insert\s+into|update\s+\S+\s+set|delete\s+from|truncate|(?:alter|create|drop)\s+(?:unique\s+)?(?:index|table))\b/iu;
+	/^[\s(]*(?:select|with|insert\s+into|update\s+\S+\s+set|delete\s+from|truncate|(?:alter|create|drop)\s+(?:unique\s+)?(?:index|table))\b/iu;
 const SQL_TAG = /^sql(?:\.unsafe)?$/u;
 
 function wordsOf(node: Node): string | undefined {

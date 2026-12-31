@@ -1,8 +1,11 @@
 import { Effect, Schema, SchemaIssue } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { anyone } from "#anyone.ts";
+import { checkWhose } from "#checkWhose.ts";
 import type { Filterable } from "#encryptedKeys.ts";
-import type { Listed, NotNull, Pattern, Without } from "#filterOperators.ts";
+import { isNotNull, type Listed, type NotNull, type Pattern, type Without } from "#filterOperators.ts";
+import { keeperColumns } from "#markedColumns.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
 import { type TupleFilter, tuplePredicate } from "#tupleIn.ts";
 import { unexpectedKey } from "#unexpectedKey.ts";
@@ -26,9 +29,6 @@ export type FindManyFilter<TModel extends Model.Any> = Partial<TupleFilter<TMode
 const operators = { gt: ">", gte: ">=", like: "like", lt: "<", lte: "<=" } as const;
 function isOperator(key: string): key is keyof typeof operators {
 	return Object.hasOwn(operators, key);
-}
-function isNotNull(value: object) {
-	return "not" in value && value.not === null && Object.keys(value).length === 1;
 }
 
 export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>(model: TModel, references?: { readonly tableName: string }) {
@@ -126,10 +126,11 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 			return compared(key, field, value, acceptsValue) ?? listed(key, value, encode) ?? equality();
 		});
 	}
+	const keepers = keeperColumns(model.fields);
 	function where(input: Readonly<Record<string, unknown>> & Partial<TupleFilter<Model.Any>> = {}) {
 		return Effect.gen(function* () {
 			const predicates = yield* Effect.forEach(
-				Object.entries(input).filter(([, value]) => value !== undefined),
+				Object.entries(input).filter(([key, value]) => value !== undefined && !(value === anyone && keepers.includes(key))),
 				([key, value]) => predicate(key, value),
 			);
 			const tuple = yield* tuplePredicate(input, fieldAt).pipe(Effect.provideService(SqlClient.SqlClient, sql));
@@ -139,5 +140,9 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 			return sql.and(predicates);
 		});
 	}
-	return { fieldAt, where };
+	const saysWhose = checkWhose(model.fields);
+	function rowsOf(input: Parameters<typeof where>[0] = {}) {
+		return Effect.andThen(saysWhose(input), where(input));
+	}
+	return { fieldAt, rowsOf, where };
 });
