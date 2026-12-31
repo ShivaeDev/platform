@@ -164,15 +164,13 @@ The screen then gets `ServiceUnavailable` in [the words that your app chose](htt
 
 ## The server's module list
 
-You do not keep a list of modules. Every exported registration that is written `satisfies AppModule` joins `src/generated/server/modules.ts`:
+You do not keep a list of modules. Every module that a file exports is served. What else a feature brings, such as services, jobs and migrations, stands in an exported registration that is written `satisfies AppModule`. Both join `src/generated/server/modules.ts`:
 
 ```ts
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
-import { Notes } from "#modules/notes/Notes.ts";
 import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 export const notesRegistration = {
-	module: Notes,
 	services: NotesRepository.layer,
 } satisfies AppModule;
 ```
@@ -193,7 +191,7 @@ export const app = {
 
 `foundation` stands for what belongs to no module. It is a function that returns its registration, so the list does not find it a second time.
 
-The order is that of the files' paths. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
+A registration names only modules of packages, such as `module: Account`. The order is that of the files' paths, registrations first. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
 
 ## The list of pages
 

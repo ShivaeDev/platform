@@ -108,7 +108,7 @@ List(h, "Account", { description: "Only you see this." }).children(
 Card(h, "Flaky tests", { action: Button(h, "Refresh"), description: "This week" }).children( … );
 ```
 
-`List` holds rows that somebody presses or switches. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `Row(h).children(h.p("Milk"), Button(h, "Bring back"))`.
+`List` holds rows that somebody presses or switches. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `ListItem(h, "Milk").children(Button(h, "Bring back"))`, which says "Milk" before the button to somebody who cannot see the row.
 
 ## Set it up
 

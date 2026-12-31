@@ -45,14 +45,18 @@ function faultOf({ address, name, title, who }: WrittenPage): string | undefined
 	if (replaced !== undefined && !who.some((part) => typeof part !== "string" && part.imported === replaced.who)) {
 		return `stands at the address of a ready page; give it another address, or who: ${replaced.who} to take its place`;
 	}
-	return title === undefined && !address.includes("/:")
-		? 'stands in the admin menu by its title; write it as text, such as title: "Statistics"'
+	return title || /\/[:*]/u.test(address) ? undefined : 'stands in the admin menu by its title; write it as text, such as title: "Statistics"';
+}
+
+function faultWithoutRoles({ address }: WrittenPage): string | undefined {
+	return address === "/admin" || address.startsWith("/admin/")
+		? "is an admin page, and nobody can open one until accounts have roles; list yours with roleSet from @shivaedev/access/roleSet.ts, or give it another address"
 		: undefined;
 }
 
-export function adminFaults(pages: readonly WrittenPage[], place: (file: string) => string): readonly string[] {
+export function adminFaults(pages: readonly WrittenPage[], place: (file: string) => string, hasRoles: boolean): readonly string[] {
 	return pages.flatMap((page) => {
-		const fault = faultOf(page);
+		const fault = hasRoles ? faultOf(page) : faultWithoutRoles(page);
 		return fault === undefined ? [] : [`${place(page.file)}: ${page.name} ${fault}`];
 	});
 }

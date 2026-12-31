@@ -20,6 +20,7 @@ export const ShelfRoute = Router.navigable(
 			CrashingQueriesPage: Route.make("/crashes/queries"),
 			CrashingTitlePage: Route.make("/crashes/title"),
 			DayPage: Route.make("/days/:day", { params: { day: Schema.DateFromString } }),
+			DeskPage: Route.make("/desk"),
 			FilePage: Route.make("/files/*"),
 			HomePage: Route.make("/", Found),
 			JoinPage: Route.make("/join/:code", { params: { code: Schema.String } }),

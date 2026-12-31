@@ -1,5 +1,6 @@
 import { type Expression, isIdentifier, isObjectLiteralExpression, isStringLiteral, type ObjectLiteralExpression } from "typescript/ast";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
+import { keyOf } from "#contractsFile.ts";
 import { initializerOf, moduleCalls, propertyOf } from "#moduleCalls.ts";
 
 interface Named {
@@ -27,7 +28,7 @@ function modulesIn({ file, tree }: SourceTree): readonly Named[] {
 }
 
 function faultOf({ middleware, name }: Named) {
-	if (READY_MODULES.includes(name)) {
+	if (READY_MODULES.some((ready) => keyOf(ready) === keyOf(name))) {
 		return `has the name of the module behind a ready admin page, ${name}; give it another, such as admin.invites`;
 	}
 	return name.startsWith("admin.") && (middleware === undefined || middleware.getText() === "AuthenticatedUser")
@@ -39,11 +40,11 @@ function faultOf({ middleware, name }: Named) {
 // generated file, without the module's name.
 export function moduleFaults(trees: readonly SourceTree[], place: (file: string) => string): readonly string[] {
 	const modules = trees.flatMap(modulesIn);
-	const twice = [...Map.groupBy(modules, ({ name }) => name).values()].filter(({ length }) => length > 1);
+	const twice = [...Map.groupBy(modules, ({ name }) => keyOf(name)).values()].filter(({ length }) => length > 1);
 	return [
 		...twice.map((group) => {
 			const all = group.map(({ file, variable }) => `${variable} (${place(file)})`).join(" and ");
-			return `${all} are both named "${group[0]?.name}"; give one another name`;
+			return `${all} are both api.${keyOf(group[0]?.name ?? "")} in the browser; give one another name`;
 		}),
 		...modules.flatMap((module) => {
 			const fault = faultOf(module);

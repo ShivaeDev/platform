@@ -29,7 +29,7 @@ src/modules/books/
 		Repository.ts         reads and writes the table
 		List.ts               one operation
 		Create.ts             another one
-		registration.ts       tells the server about the module
+		registration.ts       gives the module its services and its table
 		lifecycle.spec.ts     the server's stories
 	client/
 		Page.ts               the page: its address, what it reads and what it shows

@@ -67,16 +67,19 @@ export function adminFrame({ menu }: { readonly menu: (session: PermissionSessio
 		onPropsChange: (now, before) => (now.path === before.path ? undefined : Message.Opened()),
 		update: { Opened: ($) => $.run(showsOpenPage($.props.path)) },
 		view: (h) => {
-			const { path } = h.props;
+			const { below, path, title } = h.props;
+			const links = menu(h.reads.here.session);
+			// Whoever may open a row but not the list it is from has no way back to that list.
+			const back = links.some((link) => link.path === path) ? below : null;
 			return h.div
 				.class("mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] content-start lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 lg:px-8")
 				.children(
 					h.aside
 						.class("border-b px-4 pt-3 lg:sticky lg:top-0 lg:self-start lg:border-b-0 lg:px-0 lg:pt-8")
-						.children(backLink(h, "/", "Back to the app").class("min-h-10"), menuOf(h, menu(h.reads.here.session), path, h.props.below !== null)),
+						.children(backLink(h, "/", "Back to the app").class("min-h-10"), menuOf(h, links, path, below !== null)),
 					h.main
 						.class("flex min-w-0 flex-col gap-6 px-4 wrap-break-word [--kit-beside:start] [--table-on:var(--background)] pt-6 pb-12 lg:px-0 lg:pt-8")
-						.children(headingOf(h, h.props), h.slots.page),
+						.children(headingOf(h, { below: back, path, title }), h.slots.page),
 				);
 		},
 	});

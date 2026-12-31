@@ -63,14 +63,7 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    });
    ```
 
-   Name the module in the feature's server registration:
-
-   ```ts
-   export const notesRegistration = {
-   	admin: [Statistics],
-   	// what the feature already has
-   } satisfies AppModule;
-   ```
+   Export it and it is served.
 
 3. Show it in `client/admin/StatisticsView.tsx`. The generated `Statistics` is the one that the browser can load:
 
@@ -264,42 +257,14 @@ export function AdminLink() {
 
 ## Use the area on Effect UI
 
-An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) writes an admin page like every other [page](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md). Its address starts with `/admin/`, and its `who` is a permission:
+An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) sets up nothing. Once it has roles in a `roleSet`, `pnpm generate` adds the ready pages, their addresses and their contracts to its own. [Admin pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages) shows how to add a page and how to say more on a ready one.
 
-```ts
-export const StatisticsPage = page("/admin/notes", {
-	queries: () => ({ statistics: api.statistics.read.query() }),
-	title: "Note statistics",
-	view: (h, { statistics }) => h.p(`${statistics.notes} notes`),
-	who: ReadStatistics,
-});
-```
-
-The area brings its routes, its contracts and its ready pages, and `withAdmin` puts everything under `/admin` into one frame with one menu:
-
-```ts
-import { Route, Router } from "effect/ui";
-import { adminContracts } from "@shivaedev/admin/adminContracts.ts";
-import { adminRoutes } from "@shivaedev/admin/adminRoutes.ts";
-import { withAdmin } from "@shivaedev/admin/client/ui/withAdmin.ts";
-
-export const AppRoute = Router.navigable(Route.union({ ...adminRoutes, ...routes }));
-export const { api, client } = connect({ ...adminContracts, notes: Notes, statistics: Statistics });
-
-// the pages of sessionApp
-pages: withAdmin(api, { ListPage, MissingPage, SignInPage, StatisticsPage }),
-```
-
-The Overview, People, Errors, Jobs and Sessions are ready. Their charts and tables need two more stylesheets beside the one of `@shivaedev/kit`:
+The charts and tables of the ready pages need two stylesheets beside the one of `@shivaedev/kit`:
 
 ```css
 @import "@shivaedev/chart/chart.css";
 @import "@shivaedev/table/table.css";
 ```
-
-The frame draws the `main`, the heading and the menu, so the page draws neither. The menu starts with Overview and People, goes on with your pages by their address, and ends with Errors, Jobs and Sessions. A page with a parameter, such as `/admin/notes/:id`, has no place in it and leads back to `/admin/notes` instead.
-
-A page of yours at the address of a ready one, such as `/admin/jobs`, takes its place. A link to the area is `pageLink(h, AppRoute.AdminPage)`, which is there only for whoever may open one of its pages. As a third argument `withAdmin` takes `roleNames: { support: "Support team" }`, which gives the roles other names than their keys. What people wrote about an error stands under it once `feedbackPages` of `@shivaedev/feedback` are among the pages.
 
 ## When somebody may not open a page
 

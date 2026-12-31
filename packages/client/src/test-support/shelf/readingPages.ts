@@ -8,6 +8,7 @@ import { frame } from "#ui/frame.ts";
 import { onDemand } from "#ui/onDemand.ts";
 import { page } from "#ui/page.ts";
 import { pageLink } from "#ui/pageLink.ts";
+import { queryView } from "#ui/queryView.ts";
 
 interface OnShelf {
 	readonly params: { readonly shelf: string };
@@ -25,6 +26,18 @@ const shelfFrame = frame((h, inside, { params }: OnShelf) =>
 export function readingPages(server: ShelfServer) {
 	const { code, reads } = server;
 	const DeleteBook = deleteBook(server);
+	const Loans = queryView({
+		name: "Loans",
+		queries: () => ({ words: reads("loans") }),
+		view: (h, { words }) => h.p(words),
+		who: ReadLoans,
+	});
+	const Late = queryView({
+		name: "Late",
+		queries: () => ({ words: reads("late books") }),
+		view: (h, { words }) => h.p(words),
+		who: ReadLoans,
+	});
 	const shelf = { params: { shelf: Schema.String } };
 	return {
 		BookPage: page("/books/:name", {
@@ -41,6 +54,11 @@ export function readingPages(server: ShelfServer) {
 					backLink(h, ShelfRoute.BooksPage).children("Back to the books"),
 					...["one", "two", "three", "lost"].map((name) => h.a.attr("href", ShelfRoute.BookPage.href({ params: { name } })).children(`Book ${name}`)),
 				),
+			who: "signedIn",
+		}),
+		DeskPage: page("/desk", {
+			title: "Your desk",
+			view: (h, { title }) => [h.h1(title), Loans(h, {}), Late(h, {}), h.input.attr("aria-label", "Note")],
 			who: "signedIn",
 		}),
 		HomePage: page("/", {

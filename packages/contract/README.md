@@ -162,13 +162,13 @@ src/modules/notes/
 	model.ts                  payloads and errors, for both sides
 	server/List.ts            one operation
 	server/Rename.ts
-	server/registration.ts    the module, its services and its migrations
+	server/registration.ts    its services and its migrations
 src/generated/modules/notes/Notes.ts
 ```
 
 - `middleware: AuthenticatedUser` gives `run` the `SessionUser` and answers `Unauthorized` to everybody who is not signed in.
 - `wire` comes from the generated file. It holds the schemas that travel between server and browser, written from the types of `run`. **Never edit it, and never write it by hand.**
-- You list the module nowhere. [The build finds its registration](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list), which also gives it its services; when one is missing, the server does not compile.
+- Export the module and it is served. [Its registration](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) gives it its services; when one is missing, the server does not compile.
 
 The dev server and `pnpm lint` write the generated file. After you change an operation, the compiler can say that it is stale:
 

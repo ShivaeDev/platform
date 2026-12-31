@@ -14,7 +14,7 @@ export const openShelf = Effect.gen(function* () {
 	const server = shelfServer();
 	const work = yield* componentWork;
 	const signedIn: { as: VerifiedSession | null } = { as: null };
-	const session = authSession(Effect.sync(() => signedIn.as));
+	const session = authSession(Effect.promise(async () => signedIn.as));
 	const page: { container?: HTMLElement; go?: (steps: number) => void; href?: () => string; registry?: AtomRegistry } = {};
 	const atom = Atom.transform(session.atom, (get) => {
 		page.registry = get.registry;

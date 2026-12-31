@@ -34,6 +34,7 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 		described: (name: string) => named(name).map((each) => computeAccessibleDescription(each)),
 		element: (selector: string) => root.querySelector(selector),
 		exists: (selector: string) => root.querySelector(selector) !== null,
+		facts: () => [...root.querySelectorAll("dt")].map((name) => [name.textContent, name.nextElementSibling?.textContent]),
 		focused: () => {
 			const at = document.activeElement;
 			return at === null || at === document.body ? "nothing" : computeAccessibleName(at);
@@ -58,6 +59,7 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 					control.click();
 				}
 			}),
+		rowsWith: (name: string) => named(name).map((each) => computeAccessibleName(each.closest("[role=group]") ?? each)),
 		scrolls: () => document.body.style.overflow === "",
 		statuses: () => [...root.querySelectorAll("[role=status]")].map(({ textContent }) => textContent).filter((words) => words !== ""),
 		told: () => root.querySelector("output")?.textContent ?? "",

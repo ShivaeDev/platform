@@ -777,6 +777,7 @@
 		margin: 0;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
+		overflow-wrap: anywhere;
 
 		& > div {
 			display: grid;
@@ -798,7 +799,6 @@
 		}
 		& dd {
 			margin: 0;
-			overflow-wrap: anywhere;
 		}
 	}
 

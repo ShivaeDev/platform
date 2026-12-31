@@ -37,6 +37,11 @@ const MISTAKES = [
 		"LoansPage stands where /admin leads each person to the first page they may open; give it a name and an address of its own, such as /admin/statistics",
 	],
 	[
+		PAGE,
+		adminPage("LoansPage", "/admin/loans", 'title: "", who: ReadLoans'),
+		'LoansPage stands in the admin menu by its title; write it as text, such as title: "Statistics"',
+	],
+	[
 		MODULE,
 		adminModule("Loans", "admin.loans", ""),
 		"Loans is an admin module; say who may call it, such as middleware: permissionMiddleware(ReadStatistics)",
@@ -97,8 +102,13 @@ project.it(
 		expect((yield* generates()).problems).toStrictEqual(
 			expect.arrayContaining([
 				`LatePage (src/modules/loans/client/admin/LatePage.ts) and LoansPage (${PAGE}) have the same address /admin/loans; change one`,
-				`Late (src/modules/loans/admin/Late.ts) and Loans (${MODULE}) are both named "admin.loans"; give one another name`,
+				`Late (src/modules/loans/admin/Late.ts) and Loans (${MODULE}) are both api.adminLoans in the browser; give one another name`,
 			]),
+		);
+
+		yield* writes({ "src/roles.ts": "export const roles = [];\n" });
+		expect((yield* generates()).problems).toContain(
+			`${PAGE}: LoansPage is an admin page, and nobody can open one until accounts have roles; list yours with roleSet from @shivaedev/access/roleSet.ts, or give it another address`,
 		);
 	},
 );

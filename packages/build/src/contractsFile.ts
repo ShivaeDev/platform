@@ -9,7 +9,8 @@ import { ADMIN_CONTRACTS } from "#pages/adminArea.ts";
 import { headerFor } from "#pages/copied.ts";
 import { specifierFor } from "#specifiers.ts";
 
-function keyOf(name: string): string {
+// What the browser calls a module by: `admin.spaces` is `api.adminSpaces`.
+export function keyOf(name: string): string {
 	return name.replaceAll(/[^A-Za-z0-9]+(?<next>[A-Za-z0-9])/gu, (_, next: string) => next.toUpperCase());
 }
 

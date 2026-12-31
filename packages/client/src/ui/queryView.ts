@@ -72,6 +72,6 @@ export function queryView({ who, ...definition }: AnyDefinition): QueryView<obje
 	const Answers = answersView({ events: Schema.Never, ...definition, props: Given });
 	return <Msg>(h: Html.H<Msg>, { props = {}, ...placed }: Placed<object | undefined, Tagged, Msg>) => {
 		const part = Answers(h, { ...placed, props });
-		return who === undefined ? part : Permitted(h, { key: placed.key, part, permission: who });
+		return who === undefined ? part : Permitted(h, { key: `${definition.name} ${placed.key ?? ""}`, part, permission: who });
 	};
 }

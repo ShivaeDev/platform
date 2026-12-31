@@ -1,6 +1,6 @@
 # Feedback on Effect UI
 
-An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) names two contracts, one part and the pages of the inbox. The server's side is [the same registration](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) as for React.
+An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) names two contracts and one part, and has a page for the inbox. The server's side is [the same registration](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) as for React.
 
 ```ts
 // src/client/api.ts
@@ -12,20 +12,36 @@ export const { api, client } = connect({ feedback: Feedback, inbox: Inbox, notes
 
 ```ts
 // src/client/app.ts
-import { feedbackPages } from "@shivaedev/feedback/client/ui/admin/feedbackPages.ts";
 import { feedbackPart } from "@shivaedev/feedback/client/ui/feedbackPart.ts";
 
 export const app = sessionApp(AppRoute, {
 	auth,
 	client,
-	pages: withAdmin(api, { ...feedbackPages, Home, Missing, SignIn }),
+	pages,
 	parts: [feedbackPart],
 });
 ```
 
-Add `...feedbackRoutes` from `@shivaedev/feedback/client/ui/admin/feedbackRoutes.ts` to your `Route.union`.
+The inbox is a page of the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages), and what people wrote about an error stands beside it on the Errors page:
 
-`feedbackPart` asks by itself: below a page that broke, and once when somebody presses something four times and nothing happens. **Without it the app compiles, and nobody is asked.** `feedbackPages` brings the inbox at `/admin/feedback`, and shows on the Errors page what people wrote about each error.
+```ts
+// src/client/admin/FeedbackPage.ts
+import { FeedbackInbox } from "@shivaedev/feedback/client/ui/admin/FeedbackInbox.ts";
+
+export const FeedbackPage = page("/admin/feedback", { title: "Feedback", view: (h) => FeedbackInbox(h), who: ReadErrors });
+
+// src/client/admin/ErrorsPage.ts
+import { ErrorList } from "@shivaedev/admin/client/ui/ErrorList.ts";
+import { AboutError } from "@shivaedev/feedback/client/ui/admin/AboutError.ts";
+
+export const ErrorsPage = page("/admin/errors", {
+	title: "Errors",
+	view: (h) => ErrorList(h, { beside: AboutError }),
+	who: ReadErrors,
+});
+```
+
+`feedbackPart` asks by itself: below a page that broke, and once when somebody presses something four times and nothing happens. **Without it the app compiles, and nobody is asked.**
 
 ## Place the button
 

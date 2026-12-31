@@ -4,6 +4,9 @@ import type * as Atom from "effect/reactivity/Atom";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
+import type { ContractQuery } from "@shivaedev/contract/Bound.ts";
+import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
+import { ReadLoans } from "#test/shelf/ReadLoans.ts";
 import { page } from "#ui/page.ts";
 import { queryView } from "#ui/queryView.ts";
 
@@ -50,3 +53,12 @@ export function deaf(h: Html.H<string>) {
 	// @ts-expect-error Nobody takes what the view tells.
 	return Picker(h, {});
 }
+
+declare const loans: ContractQuery<number, never, PermissionCheck<"loans.read", "own">>;
+const Loans = queryView({ name: "Loans", queries: () => ({ loans }), view: (h, values) => h.p(`${values.loans}`) });
+const LoansForSome = queryView({ name: "LoansForSome", queries: () => ({ count }), view: (h) => Loans(h, {}), who: ReadLoans });
+
+export const forKeepers = page("/loans", { title: "Loans", view: (h) => Loans(h, {}), who: ReadLoans });
+export const forSome = page("/desk", { title: "Desk", view: (h) => LoansForSome(h, {}), who: "signedIn" });
+// @ts-expect-error The part reads what only the keepers of the loans may read.
+export const forAll = page("/desk", { title: "Desk", view: (h) => Loans(h, {}), who: "signedIn" });

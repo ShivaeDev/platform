@@ -25,6 +25,10 @@ const inMenu = Order.combine(
 	Order.mapInput(Order.String, ({ path, title = path }: Placed) => title),
 );
 
+function isOfRow({ path }: Placed) {
+	return /[:*]/u.test(path);
+}
+
 function isAdmin({ path }: Placed) {
 	return path.startsWith(`${ADMIN_INDEX}/`);
 }
@@ -32,7 +36,7 @@ function isAdmin({ path }: Placed) {
 // One frame with one menu for everything under /admin.
 export function adminArea(pages: readonly Placed[]) {
 	const listed = Arr.sort(
-		pages.filter((each) => isAdmin(each) && !each.path.includes(":")),
+		pages.filter((each) => isAdmin(each) && !isOfRow(each)),
 		inMenu,
 	);
 	function menu(session: PermissionSession | null) {
@@ -45,7 +49,7 @@ export function adminArea(pages: readonly Placed[]) {
 		if (!isAdmin(page)) {
 			return page;
 		}
-		const above = page.path.includes(":") ? listed.find(({ path }) => path === page.path.split("/:")[0]) : undefined;
+		const above = isOfRow(page) ? listed.find(({ path }) => path === page.path.split(/\/[:*]/u)[0]) : undefined;
 		return {
 			...page,
 			around: (h, shown, _, title) =>

@@ -39,7 +39,7 @@ export const clientFiles = Effect.fn("Build.clientFiles")(function* (
 				...found.flatMap((each) => each.refusals.map((refusal) => `${place(each.file)}: ${refusal}`)),
 				...sharedAddresses(pages, place),
 				...moduleFaults(own, place),
-				...(hasAdmin ? adminFaults(pages, place) : []),
+				...adminFaults(pages, place, hasAdmin),
 			]
 		: [];
 	if (!isApp || refusals.length > 0) {
