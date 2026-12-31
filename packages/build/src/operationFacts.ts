@@ -7,12 +7,12 @@ import {
 	type Node,
 	type ObjectLiteralExpression,
 } from "typescript/ast";
-import { type Checker, SymbolFlags, type Type, TypeFlags } from "typescript/sync";
+import { type Checker, type Type, TypeFlags } from "typescript/sync";
 import { copiedCode } from "#copiedCode.ts";
 import type { Failure, OperationFacts } from "#facts.ts";
 import { failuresOf } from "#failuresOf.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";
-import { type TypeReading, typeArguments } from "#typeReading.ts";
+import { type TypeReading, typeArguments, unaliased } from "#typeReading.ts";
 import { DECODE_IT, wireForm } from "#wireForm.ts";
 
 export interface OperationReading {
@@ -23,8 +23,7 @@ export interface OperationReading {
 
 function declarationOf(checker: Checker, element: Expression) {
 	const symbol = checker.getSymbolAtLocation(element);
-	const target = symbol !== undefined && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-	const declaration = target?.valueDeclaration?.resolve();
+	const declaration = symbol === undefined ? undefined : unaliased(checker, symbol).valueDeclaration?.resolve();
 	const call = declaration !== undefined && isVariableDeclaration(declaration) ? declaration.initializer : undefined;
 	const literal = call !== undefined && isCallExpression(call) ? call.arguments[1] : undefined;
 	return declaration === undefined || literal === undefined || !isObjectLiteralExpression(literal) ? undefined : { declaration, literal };

@@ -59,6 +59,7 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 			),
 		),
 	);
+	const first = yield* Effect.cached(run);
 	const settled = serial.withPermits(1)(Ref.getAndUpdate(unseen, ({ refusal }) => ({ changed: [], refusal })));
 	const mayAdd = Effect.fn("Build.mayAdd")(function* (file: string) {
 		if (!file.startsWith(sources) || file.startsWith(generated)) {
@@ -77,7 +78,7 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 		const known = (yield* Ref.get(last)).inputs.has(real);
 		return known || (yield* mayAdd(real)) ? Option.some(yield* run) : Option.none<GenerateRound>();
 	});
-	return { changed, run, settled, sources: path.join(root, "src") };
+	return { changed, first, settled, sources: path.join(root, "src") };
 });
 
 export type WatchedGeneration = Effect.Success<ReturnType<typeof watchedGeneration>>;

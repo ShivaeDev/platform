@@ -1,9 +1,8 @@
-import { type Codegen, Effect, Option, Path } from "effect";
+import { type Codegen, Effect, Path } from "effect";
 import { byText } from "#byText.ts";
 import type { PlannedModule, PlannedOperation } from "#emit.ts";
 import type { CodePart, DeclaredClass, ModuleFacts, OperationFacts, WireForm } from "#facts.ts";
 import { importOf } from "#importOf.ts";
-import { packageScopeOf } from "#packageScope.ts";
 import { rejectionsOf } from "#rejections.ts";
 import { specifierFor } from "#specifiers.ts";
 
@@ -38,12 +37,6 @@ function classesIn(form: WireForm | undefined): readonly DeclaredClass[] {
 	}
 }
 
-const classRef = Effect.fn("Build.classRef")(function* (placement: Placement, declared: DeclaredClass) {
-	const specifier = yield* specifierFor(placement.root, placement.output, declared.file);
-	const name = declared.exportName ?? declared.className;
-	return specifier === undefined ? undefined : importOf(specifier, name);
-});
-
 const codeOf = Effect.fn("Build.codeOf")(function* (placement: Placement, parts: readonly CodePart[]) {
 	const path = yield* Path.Path;
 	return yield* Effect.forEach(parts, (part) =>
@@ -71,37 +64,28 @@ const operationPlan = Effect.fn("Build.operationPlan")(function* (
 	operation: OperationFacts,
 	refuse: (message: string) => void,
 ) {
-	const packages = new Map<string, string | undefined>();
-	for (const failure of operation.failures) {
-		if (failure.kind === "class" && !packages.has(failure.declared.file)) {
-			const scope = yield* packageScopeOf(failure.declared.file);
-			packages.set(failure.declared.file, Option.getOrUndefined(Option.map(scope, ({ manifest }) => manifest.name)));
-		}
-	}
-	const { refusals, rejections } = rejectionsOf(label, operation.failures, (file) => packages.get(file));
-	for (const refusal of refusals) {
-		refuse(refusal);
-	}
-	const refs = new Map<string, Codegen.Import>();
+	const { refusals, rejections } = yield* rejectionsOf(label, operation.failures);
+	refusals.forEach(refuse);
+	const classes = new Map<DeclaredClass, Codegen.Import>();
 	for (const declared of [...classesIn(operation.success), ...rejections.map((rejection) => rejection.declared)]) {
-		const ref = yield* classRef(placement, declared);
-		if (ref === undefined) {
+		const specifier = yield* specifierFor(placement.root, placement.output, declared.file);
+		if (specifier === undefined) {
 			refuse(
 				`${label}: ${declared.className} in ${declared.file} cannot be imported by the generated file; export it from a module its package exports`,
 			);
 		} else {
-			refs.set(`${declared.file}\u0000${declared.className}`, ref);
+			classes.set(declared, importOf(specifier, declared.exportName));
 		}
 	}
-	function refOf(declared: DeclaredClass): Codegen.Import {
-		return refs.get(`${declared.file}\u0000${declared.className}`) ?? importOf(declared.file, declared.className);
-	}
 	const planned: PlannedOperation = {
-		classes: new Map(classesIn(operation.success).map((declared) => [declared, refOf(declared)])),
+		classes,
 		kind: operation.kind,
 		name: operation.name,
 		payload: yield* copiedOf(placement, operation.payload),
-		rejections: rejections.map(({ declared, tag }) => [tag, refOf(declared)] as const),
+		rejections: rejections.flatMap(({ declared, tag }) => {
+			const imported = classes.get(declared);
+			return imported === undefined ? [] : [[tag, imported] as const];
+		}),
 		success: operation.success,
 	};
 	return planned;

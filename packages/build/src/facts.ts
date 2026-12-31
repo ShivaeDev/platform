@@ -14,7 +14,7 @@ export type CodePart = string | ImportFact;
 
 export interface DeclaredClass {
 	readonly className: string;
-	readonly exportName: string | undefined;
+	readonly exportName: string;
 	readonly file: string;
 }
 

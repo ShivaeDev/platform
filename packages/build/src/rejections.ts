@@ -1,13 +1,15 @@
+import { Effect, Option } from "effect";
 import { byText } from "#byText.ts";
 import type { DeclaredClass, Failure } from "#facts.ts";
+import { packageScopeOf } from "#packageScope.ts";
 import { MISSING_IMPORT } from "#wireForm.ts";
 
 // Never rejections: the wire adds the automatic two to every operation, and the others are infrastructure or policy outcomes.
-const NOT_REJECTIONS: ReadonlySet<string> = new Set([
-	"@shivaedev/contract QueryReadDenied",
-	"@shivaedev/errors InternalServerError",
-	"@shivaedev/errors ServiceUnavailable",
-	"effect SchemaError",
+const NOT_REJECTIONS: ReadonlyMap<string, string> = new Map([
+	["InternalServerError", "@shivaedev/errors"],
+	["QueryReadDenied", "@shivaedev/contract"],
+	["SchemaError", "effect"],
+	["ServiceUnavailable", "@shivaedev/errors"],
 ]);
 
 // The types that TypeScript gives to what it cannot resolve.
@@ -18,9 +20,10 @@ export interface Rejection {
 	readonly tag: string;
 }
 
-function isRejection(packageName: string | undefined, declared: DeclaredClass): boolean {
-	return !NOT_REJECTIONS.has(`${packageName ?? ""} ${declared.className}`);
-}
+const isRejection = Effect.fn("Build.isRejection")(function* ({ className, file }: DeclaredClass) {
+	const owner = NOT_REJECTIONS.get(className);
+	return owner === undefined || !Option.exists(yield* packageScopeOf(file), ({ manifest }) => manifest.name === owner);
+});
 
 function refusalOf(label: string, failure: Failure): string | undefined {
 	if ((failure.kind === "unexported" || (failure.kind === "class" && !failure.schema)) && failure.fromPackage) {
@@ -42,16 +45,18 @@ function refusalOf(label: string, failure: Failure): string | undefined {
 	}
 }
 
-export function rejectionsOf(label: string, failures: readonly Failure[], packageOf: (file: string) => string | undefined) {
+export const rejectionsOf = Effect.fn("Build.rejectionsOf")(function* (label: string, failures: readonly Failure[]) {
 	const refusals: string[] = [];
 	const byTag = new Map<string, Rejection>();
 	for (const failure of failures) {
-		const rejection = failure.kind !== "class" || isRejection(packageOf(failure.declared.file), failure.declared);
-		const refusal = rejection ? refusalOf(label, failure) : undefined;
+		if (failure.kind === "class" && !(yield* isRejection(failure.declared))) {
+			continue;
+		}
+		const refusal = refusalOf(label, failure);
 		if (refusal !== undefined) {
 			refusals.push(refusal);
 		}
-		if (failure.kind !== "class" || !rejection) {
+		if (failure.kind !== "class") {
 			continue;
 		}
 		const known = byTag.get(failure.tag);
@@ -64,4 +69,4 @@ export function rejectionsOf(label: string, failures: readonly Failure[], packag
 	}
 	const rejections = [...byTag.values()].sort((left, right) => byText(left.tag, right.tag));
 	return { refusals, rejections };
-}
+});

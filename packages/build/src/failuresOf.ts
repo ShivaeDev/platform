@@ -22,7 +22,7 @@ function failureOf(reading: TypeReading, member: Type): Failure | undefined {
 	const symbol = parts.map((part) => part.getSymbol()).find((candidate) => candidate !== undefined && candidate.flags & SymbolFlags.Class);
 	const fromPackage = parts.some((part) => part.getSymbol()?.declarations.some(({ path }) => IN_A_PACKAGE.test(path)) === true);
 	const declared = symbol === undefined ? undefined : declaredClass(reading, symbol);
-	if (symbol === undefined || declared?.exportName === undefined) {
+	if (symbol === undefined || declared === undefined) {
 		return { fromPackage, kind: "unexported", tag: tag.value, text };
 	}
 	return { declared, fromPackage, kind: "class", schema: isSchemaClass(reading, symbol), tag: tag.value };
