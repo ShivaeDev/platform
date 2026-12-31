@@ -1,5 +1,5 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import { Cause, type DateTime, Effect, Fiber, Layer, Predicate, Record } from "effect";
+import { Cause, type DateTime, Effect, Fiber, Layer } from "effect";
 import * as TestClock from "effect/testing/TestClock";
 import { columnKeyTestLayer } from "@shivaedev/test-kits/sql/columnKeyTestLayer.ts";
 import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
@@ -29,29 +29,6 @@ export function onOwnDatabase(client: Partial<PostgresOptions> = {}) {
 
 type Services = Layer.Success<ReturnType<typeof onOwnDatabase>["layer"]>;
 
-function shortened(value: unknown): unknown {
-	if (Array.isArray(value)) {
-		return value.length > 5 ? `${value.length} values` : value.map(shortened);
-	}
-	return Predicate.isObject(value) && Object.getPrototypeOf(value) === Object.prototype ? Record.map(value, shortened) : value;
-}
-
-// Each call to a member, or to a member's member, becomes a line of the story's narration.
-function narrated<T extends object>(members: T, tell: (line: string) => void, prefix = ""): T {
-	return new Proxy(members, {
-		get(target, key) {
-			const member: unknown = Reflect.get(target, key);
-			if (typeof member !== "function") {
-				return Predicate.isObject(member) ? narrated(member, tell, `${prefix}${String(key)}.`) : member;
-			}
-			return (...input: readonly unknown[]): unknown => {
-				tell(`${prefix}${String(key)}(${input.map((each) => toJson(shortened(each))).join(", ")})`.slice(0, 300));
-				return Reflect.apply(member, target, input);
-			};
-		},
-	});
-}
-
 export interface SqlStory<TRepositories, TVerbs> {
 	readonly client?: Partial<PostgresOptions>;
 	readonly name: string;
@@ -77,13 +54,10 @@ export function sqlStory<TRepositories extends object, TVerbs extends object>({
 		name,
 		stages: ["rows"],
 		verbs: ({ announced, logs, repositories: built, sql, statements }, { tell }) => ({
-			...narrated(built, tell),
-			...narrated(verbs, tell),
+			...built,
+			...verbs,
 			announced: () => Effect.sync(() => announced.splice(0)),
-			clockAt: (at: DateTime.DateTime) => {
-				tell(`the clock reads ${toJson(at)}`);
-				return TestClock.setTime(at.epochMilliseconds);
-			},
+			clockAt: (at: DateTime.DateTime) => TestClock.setTime(at.epochMilliseconds),
 			errors: () =>
 				Effect.sync(() =>
 					logs

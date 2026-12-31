@@ -1,4 +1,7 @@
-import { type Cause, type Effect, Exit, Predicate } from "effect";
+import type * as Cause from "effect/Cause";
+import type * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Predicate from "effect/Predicate";
 import { captureOutcome, renderOutcome } from "#server/captureOutcome.ts";
 
 export function words(name: string): string {

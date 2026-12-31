@@ -96,7 +96,6 @@ export const bakery = storyKit({
 	verbs: (state, story) => ({
 		baker: {
 			kneads: (count: number) => {
-				story.tell(`the baker kneads ${count} balls of dough`);
 				state.dough += count;
 			},
 		},

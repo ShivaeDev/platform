@@ -19,7 +19,8 @@ bakery.it(
 		expect(oven.minutes()).toBe(2);
 		expect(story.lines).toStrictEqual([
 			"the oven is lit",
-			"the baker kneads 2 balls of dough",
+			"oven bakes everything 0",
+			"baker kneads 2",
 			"1m a loaf comes out of the oven",
 			"2m a loaf comes out of the oven",
 		]);

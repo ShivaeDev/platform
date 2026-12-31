@@ -29,15 +29,11 @@ export function failureReport(narration: Narration, subject: TakenSubject, test:
 }
 
 export function failedLine(narration: Narration, test: FailedTest): string | undefined {
-	return narration.refused === undefined
-		? (locate(test.stack, test.file) ?? narration.at)
-		: locate(narration.sites[narration.refused.index], test.file);
+	return narration.refused === undefined ? (locate(test.stack, test.file) ?? narration.at) : locate(narration.refused.line.site, test.file);
 }
 
 function storyRows(narration: Narration): string[] {
-	const rows = narration.lines.map(
-		(line, index) => `${narration.refused?.index === index ? "✗" : " "} ${index < narration.given ? "given" : "     "}  ${line}`,
-	);
+	const rows = narration.lines.map((line) => `${narration.refused?.line === line ? "✗" : " "} ${line.given ? "given" : "     "}  ${line.text}`);
 	if (narration.refused !== undefined) {
 		return rows;
 	}

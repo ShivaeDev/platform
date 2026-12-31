@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { broken, cannotRun, unfinished } from "#server/errors.ts";
-import { type AnyEffect, type Hook, hooked } from "#server/hooked.ts";
+import { type AnyEffect, type EffectHook, type Hook, hooked } from "#server/hooked.ts";
 import type { RunUntilOptions } from "#server/storyKit.ts";
 
 export interface LooseRunHooks<TEngine> {
@@ -19,7 +19,7 @@ export interface Running<TEngine> {
 
 export const runUntil = Effect.fnUntraced(function* <TEngine>(
 	{ engine, name, run, tell }: Running<TEngine>,
-	until: Hook<[engine: TEngine], AnyEffect, boolean>,
+	until: EffectHook<[engine: TEngine], AnyEffect, boolean>,
 	options: RunUntilOptions | undefined,
 ) {
 	if (run === undefined) {

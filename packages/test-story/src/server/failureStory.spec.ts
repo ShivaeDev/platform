@@ -52,6 +52,7 @@ storyRunner.it(
 					"      failure shows the setup and steps that led here.",
 					"",
 					"  given  the baker has 1 balls of dough",
+					"         oven bakes everything",
 					"✗        the test failed after the line above",
 					"",
 					"The bakery when the test failed:",
@@ -96,7 +97,7 @@ storyRunner.it("a kit without an inspect hook prints a short summary of its engi
 
 	const failure = yield* outcome("Uninspected Mill Story: fails with services and large collections");
 	expect(failure).toContain("expected 2 to be 3");
-	expect(failure).toContain("the miller grinds 2 sacks");
+	expect(failure).toContain("         grind 2\n");
 	expect(failure).toContain("The uninspected mill when the test failed:\n{\n  context:");
 	expect(failure).toContain("help: define an inspect hook");
 	expect(failure.length).toBeLessThan(3500);
