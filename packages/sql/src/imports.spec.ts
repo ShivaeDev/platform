@@ -115,6 +115,7 @@ imports.it("a meter reading with a two-part key is read, changed and deleted alo
 		],
 		["update", () => readings.updateVoid(first), undefined],
 		["delete", () => readings.delete({ sequence: 3, source: "meter" }), undefined],
+		["delete if it has another label", () => readings.delete({ label: "original", sequence: 1, source: "meter" }), undefined],
 		[
 			"readings",
 			() =>

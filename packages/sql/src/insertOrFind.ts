@@ -1,10 +1,9 @@
 import { type Cause, Effect, Option, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import type { PrimaryKey } from "#compositeRepository.ts";
+import type { KeyColumn, PrimaryKey } from "#PrimaryKey.ts";
 import { keyOf } from "#rowKey.ts";
 import type { UpsertRow } from "#upsertResult.ts";
-import type { KeyColumn } from "#versionedRepository.ts";
 import type { WriteInput } from "#WriteInput.ts";
 
 export interface InsertOrFindWrite<TModel extends Model.Any, TKey extends keyof TModel["fields"]> {

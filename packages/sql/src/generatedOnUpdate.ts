@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaAST } from "effect";
 import type { Model } from "effect/schema";
-import { encodeGenerated, generatedValues } from "#generatedValues.ts";
+import { encodeGenerated } from "#generatedValues.ts";
 import { valuesOf } from "#rowKey.ts";
 
 interface Defaulted {
@@ -26,13 +26,6 @@ export function generatedOnUpdate(model: Model.Any) {
 		const generated = constructorDefault({ ast: field.type });
 		return generated !== undefined && generated !== constructorDefault(model.fields[String(field.name)]);
 	});
-}
-
-export function wholeRowValues(model: Model.Any) {
-	const fill = generatedValues(model.update);
-	const generated = new Set(generatedOnUpdate(model).map((field) => String(field.name)));
-	return (input: unknown) =>
-		Effect.flatMap(valuesOf(input), (row) => fill(Object.fromEntries(Object.entries(row).filter(([column]) => !generated.has(column)))));
 }
 
 export function freshValues(model: Model.Any) {

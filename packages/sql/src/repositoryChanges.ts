@@ -4,35 +4,13 @@ import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
 import { compositeId, invalidationKeys, type Key, recordKey } from "@shivaedev/changes/keys.ts";
-import { withDeleted } from "#deletedRows.ts";
-import { declaredOwner } from "#owner.ts";
-import { RepositoryModels } from "#RepositoryModels.ts";
-import { sqlNameTransforms } from "#sqlNameTransforms.ts";
 import { announceNames, transact } from "#transact.ts";
 
 export type RepositoryChanges = Effect.Success<ReturnType<typeof repositoryChanges>>;
 
-export const repositoryChanges = Effect.fnUntraced(function* (
-	model: Model.Any,
-	table: string,
-	columns: readonly string[],
-	{ keepsDeleted }: { readonly keepsDeleted: boolean },
-) {
+export const repositoryChanges = Effect.fnUntraced(function* (model: Model.Any, table: string, columns: readonly string[]) {
 	const sql = yield* SqlClient.SqlClient;
-	const { fields } = model;
-	// Every repository builds its changes once here, so this is where the host learns the model it is built on.
-	const mark = yield* declaredOwner(table, fields);
-	const names = yield* sqlNameTransforms;
-	function storedName(name: string) {
-		return names?.transformQueryNames?.(name) ?? name;
-	}
-	yield* (yield* RepositoryModels).declare({
-		model,
-		owner: mark === undefined ? undefined : { ...mark, column: storedName(mark.field) },
-		// A person's deleted rows are theirs as well, so their copy holds them and erasing the account takes them along.
-		table: storedName(keepsDeleted ? withDeleted(table) : table),
-	});
-	const buckets = declaredBuckets(fields).map(({ decode, field }, index) => ({ decode, field, old: `shivaeOldBucket${index}` }));
+	const buckets = declaredBuckets(model.fields).map(({ decode, field }, index) => ({ decode, field, old: `shivaeOldBucket${index}` }));
 	const bucketKeys = Effect.fnUntraced(function* (row: Readonly<Record<string, unknown>>) {
 		const keys: Key[] = [];
 		for (const { decode, field, old } of buckets) {
