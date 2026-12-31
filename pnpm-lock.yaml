@@ -831,6 +831,10 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/chart: {}
+
+  packages/chat: {}
+
   packages/client:
     dependencies:
       '@shivaedev/access':
@@ -1434,6 +1438,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/icon: {}
+
   packages/identity:
     dependencies:
       '@shivaedev/access':
@@ -1558,6 +1564,8 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/kit: {}
 
   packages/local-postgres:
     dependencies:
@@ -1943,6 +1951,12 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/chart':
+        specifier: workspace:*
+        version: link:../chart
+      '@shivaedev/chat':
+        specifier: workspace:*
+        version: link:../chat
       '@shivaedev/client':
         specifier: workspace:*
         version: link:../client
@@ -1979,12 +1993,18 @@ importers:
       '@shivaedev/http':
         specifier: workspace:*
         version: link:../http
+      '@shivaedev/icon':
+        specifier: workspace:*
+        version: link:../icon
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/local-postgres':
         specifier: workspace:*
         version: link:../local-postgres
@@ -2018,6 +2038,9 @@ importers:
       '@shivaedev/sql':
         specifier: workspace:*
         version: link:../sql
+      '@shivaedev/table':
+        specifier: workspace:*
+        version: link:../table
       '@shivaedev/webhooks':
         specifier: workspace:*
         version: link:../webhooks
@@ -2581,6 +2604,8 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/table: {}
 
   packages/test-kits:
     dependencies:
