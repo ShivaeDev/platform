@@ -72,6 +72,19 @@ consentStory.it(
 );
 
 consentStory.it(
+	"when her browser refuses to copy the token, Ada reads that she can select it and copy it herself",
+	[],
+	function* ({ browserRefusesToCopy, makesToken, notice, presses }) {
+		yield* makesToken("Morning briefing");
+		yield* browserRefusesToCopy();
+
+		yield* presses("Copy");
+
+		expect(yield* notice()).toBe("Could not copy. Select the text and copy it yourself.");
+	},
+);
+
+consentStory.it(
 	"Ada makes a token for a program that cannot sign in, reads it once, and removes it from her list",
 	[],
 	function* ({ asksWithToken, makesToken, presses, reopensTokens }) {

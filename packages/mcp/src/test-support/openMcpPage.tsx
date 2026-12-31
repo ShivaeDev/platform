@@ -7,6 +7,7 @@ import { PersonalTokens } from "@shivaedev/identity/generated/PersonalTokens.ts"
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
+import { NoticeHost } from "@shivaedev/react/client/notices.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { render } from "@shivaedev/test-story/client/adapters/react.ts";
@@ -44,6 +45,7 @@ export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: M
 			app={tracked.app}
 			auth={{ signOut: Atom.fn<void>()(() => Effect.void) }}
 			history={createMemoryHistory({ initialEntries: [address] })}
+			notices={NoticeHost}
 			session={session}
 		/>,
 	);
