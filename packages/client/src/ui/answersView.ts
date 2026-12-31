@@ -111,7 +111,8 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			}
 			return Asks.match(message, {
 				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make(to)),
-				QueryAsked: () => $.evolve({ asked: true }).run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
+				QueryAsked: () =>
+					$.evolve({ asked: $.reads.answers._tag === "Read" }).run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
 				QueryChanged: () => ($.reads.answers._tag === "Read" ? $.set({ asked: false, before: $.reads.answers.values }) : $.model),
 				QueryTook: () => $.run(Taken.set(undefined)),
 			});
