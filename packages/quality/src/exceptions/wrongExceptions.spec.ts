@@ -25,7 +25,7 @@ const exceptions = [
 const LEGACY_OFF = { includes: ["src/legacy.ts"], linter: { rules: { suspicious: { noExplicitAny: "off" } } } };
 
 repositoryStory.it(
-	"lint prints the exception that would allow a finding, and refuses exceptions that cover nothing, cover a rule without exceptions or stand in biome.json",
+	"lint refuses exceptions that cover nothing, cover a rule without exceptions or stand in biome.json, and a rule checked alone prints the exception that would allow its finding",
 	[
 		qualityInstalled(),
 		repositoryHas(
@@ -40,15 +40,9 @@ repositoryStory.it(
 	function* ({ outcome, runs, stdout }) {
 		yield* runs("lint", "--config", "custom.config.ts");
 
-		yield* withMatchers((expect) => {
-			function suggests(rule: string, path: string) {
-				const entry = { files: [path], reason: "Explain why this exception is permanent.", rules: [rule] };
-				return expect.stringContaining(`add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`);
-			}
-			return outcomes([
+		yield* withMatchers((expect) =>
+			outcomes([
 				["lint", () => outcome(), "rejected"],
-				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc", LEGACY.path)],
-				["exception for a Biome finding", () => stdout(), suggests(ANY, PARSER.path)],
 				["Quality exception for a missing file", () => stdout(), expect.stringContaining("comments/no-jsdoc src/missing.ts matches no violation")],
 				["Biome exception for a missing file", () => stdout(), expect.stringContaining("This Biome exception names a missing file")],
 				["exception for what Quality accepts", () => stdout(), expect.stringContaining(`${SHADOW} src/items.ts matches no finding.`)],
@@ -59,6 +53,19 @@ repositoryStory.it(
 				],
 				["exception for an unknown rule", () => stdout(), expect.stringContaining("local/typo src/parse.ts names no known rule")],
 				["rule weakened in biome.json", () => stdout(), expect.stringContaining('Weakens "lint/suspicious/noExplicitAny"')],
+			]),
+		);
+
+		yield* runs("lint", "--config", "custom.config.ts", "--rule", "comments/no-jsdoc", "--rule", "biome");
+
+		yield* withMatchers((expect) => {
+			function suggests(rule: string, path: string) {
+				const entry = { files: [path], reason: "Explain why this exception is permanent.", rules: [rule] };
+				return expect.stringContaining(`add to exceptions in custom.config.ts: ${JSON.stringify(entry)}`);
+			}
+			return outcomes([
+				["exception for a Quality finding", () => stdout(), suggests("comments/no-jsdoc", LEGACY.path)],
+				["exception for a Biome finding", () => stdout(), suggests(ANY, PARSER.path)],
 			]);
 		});
 	},

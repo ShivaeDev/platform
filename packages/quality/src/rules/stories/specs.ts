@@ -52,6 +52,6 @@ export const storySpecs = defineRule({
 		});
 	}),
 	description:
-		"Every package tests its real engine through its own test-story kit, and a plain test lives only in a .unit file. A .unit test calls code with values and reads the result. It may run an Effect that needs no service, and it may import authored content as a module. It reads no file, moves no clock, mocks and spies nothing, and draws no component. A .typecheck file holds its checks at the top level, without a test around them. The test-story, test and types packages are exempt.",
+		"Every package tests its real engine through its own test-story kit, and a plain test of pure code lives in a .unit file.\n\nA .unit test calls code with values and reads the result. It may run an Effect that needs no service, and it may import authored content as a module. It reads no file, moves no clock, mocks and spies nothing, and draws no component. A .typecheck file holds its checks at the top level, without a test around them. The test-story, test and types packages are exempt.",
 	id: "tests/story-specs",
 });
