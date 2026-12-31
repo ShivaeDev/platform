@@ -10,7 +10,6 @@ import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import type { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, ping, pingHandlers } from "#test/app-host/ping.ts";
-import { logWords } from "#test/app-host/traceVerbs.ts";
 
 interface MigrationHost {
 	readonly lifecycle: string[];
@@ -86,7 +85,10 @@ export const bootMigrations = Effect.fn("MigrationStory.bootMigrations")(functio
 	return {
 		exit: Fiber.await(fiber),
 		fiber,
-		migrationLogs: () => recorder.logs.map(logWords).filter(({ message }) => message.toLowerCase().includes("database migrations")),
+		migrationLogs: () =>
+			recorder.logs
+				.map(({ annotations, message }) => ({ annotations, message: String(message) }))
+				.filter(({ message }) => message.toLowerCase().includes("database migrations")),
 		next,
 		ping: Effect.gen(function* () {
 			const context = yield* Effect.raceFirst(Deferred.await(ready), Fiber.join(fiber));

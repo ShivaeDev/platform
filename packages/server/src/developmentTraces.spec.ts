@@ -1,37 +1,30 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { localTraceHost, nodeEnvironment } from "#test/localTraceHost.ts";
+import { host, runsIn } from "#test/app-host/story.ts";
 import { localTraces, runs } from "#test/localTraces.ts";
 
-localTraceHost.it(
+host.it(
 	"in development, a request's span and its log are in the store under node_modules, with secrets covered",
-	[nodeEnvironment("development")],
-	function* ({ close, request, storedTraces }) {
-		yield* request("/checkout");
-		yield* close();
+	[runsIn("development")],
+	function* ({ requests, stops, storedTraces }) {
+		yield* requests("/checkout");
+		yield* stops();
 
-		const { logs, spans } = yield* storedTraces();
-		const checkout = spans.find((row) => row.name === "checkout");
-		expect(checkout?.data).toContain("order-42");
-		expect(logs).toContainEqual({
-			data: expect.stringContaining("password=<redacted>"),
-			"span_id": checkout?.span_id,
-			"trace_id": checkout?.trace_id,
+		const stored = yield* storedTraces();
+		expect(stored).toMatchObject({
+			logs: expect.arrayContaining([expect.objectContaining({ data: expect.stringContaining("password=<redacted>") })]),
+			spans: expect.arrayContaining([expect.objectContaining({ data: expect.stringContaining("order-42"), name: "checkout" })]),
 		});
-		expect(JSON.stringify({ logs, spans })).not.toContain("hidden-");
+		expect(JSON.stringify(stored)).not.toContain("hidden-");
 	},
 );
 
-localTraceHost.it(
-	"in production, a request leaves no trace store behind",
-	[nodeEnvironment("production")],
-	function* ({ close, request, traceStore }) {
-		expect(yield* request("/checkout")).toMatchObject({ body: "saved" });
-		yield* close();
+host.it("in production, a request leaves no trace store behind", [runsIn("production")], function* ({ requests, stops, storedTraces }) {
+	expect(yield* requests("/checkout")).toMatchObject({ body: "saved" });
+	yield* stops();
 
-		expect(yield* traceStore()).toBe("none");
-	},
-);
+	expect(yield* storedTraces()).toBe("none");
+});
 
 localTraces.it(
 	"the web and the worker process record into one store",

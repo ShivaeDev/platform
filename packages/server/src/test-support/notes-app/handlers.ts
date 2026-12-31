@@ -55,6 +55,17 @@ const written = Layer.unwrap(
 							sql<{ text: string }>`select n.text from notes n join lists l on n.list_id = l.id where l.owner = ${id} order by n.id`.stream,
 					),
 				).pipe(Stream.map(({ text }) => text)),
+			"notes.follow": () =>
+				Stream.unwrap(
+					Effect.map(Effect.all([Ledger, SqlClient.SqlClient]), ([ledger, sql]) => {
+						const farewell = sql`select 1`.pipe(
+							Effect.andThen(Effect.sync(() => ledger.push("the page was told goodbye"))),
+							Effect.withSpan("goodbye"),
+							Effect.ignore,
+						);
+						return Stream.concat(Stream.succeed("following"), Stream.never).pipe(Stream.ensuring(farewell));
+					}),
+				),
 			"notes.own": ownLists,
 			"notes.write": ({ list, text }) =>
 				Effect.gen(function* () {

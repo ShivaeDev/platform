@@ -5,62 +5,56 @@ import type * as Atom from "effect/reactivity/Atom";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import type { Page } from "#test/notes-app/page.ts";
 
-export type Question =
-	"diary" | "every note" | "forecast" | "journal" | "notes" | "published notes" | "statistics" | "theme" | "unguarded notes" | "visit";
-
 export interface Asked {
 	readonly of: string;
 	readonly subject?: string;
 }
 
-export function ask(page: Page, question: Question, asked: Asked): Effect.Effect<string, unknown> {
-	const options = { headers: withSubject(Headers.empty, asked.subject) ?? {} };
-	switch (question) {
-		case "diary":
-			return page.call((client) => client("coaching.diary", undefined, options));
-		case "every note":
-			return page.call((client) => client("notes.all", undefined, options));
-		case "forecast":
-			return page.call((client) => client("forecast.today", undefined, options));
-		case "journal":
-			return page.call((client) => client("coaching.note", undefined, options));
-		case "notes":
-			return page.call((client) => client("notes.own", { owner: asked.of }, options));
-		case "published notes":
-			return page.call((client) => client("published.own", { owner: asked.of }, options));
-		case "statistics":
-			return page.call((client) => client("admin.statistics.titles", undefined, options));
-		case "theme":
-			return page.call((client) => client("theme.current", {}, options));
-		case "unguarded notes":
-			return page.call((client) => client("unguarded.everything", {}, options));
-		case "visit":
-			return page.call((client) => client("visits.read", { together: false }, options));
-	}
+type View = Atom.Atom<AsyncResult.AsyncResult<string, unknown>>;
+type Client = Parameters<Parameters<Page["call"]>[0]>[0];
+interface Options {
+	readonly headers: Headers.Input;
+}
+interface Viewed {
+	readonly subject?: string;
 }
 
-export function live({ api }: Page, question: Question, { of, subject }: Asked): Atom.Atom<AsyncResult.AsyncResult<string, unknown>> {
-	const options = subject === undefined ? {} : { subject };
-	switch (question) {
-		case "diary":
-			return api.coaching.diary.query(undefined, options);
-		case "every note":
-			return api.notes.all.query(undefined, options);
-		case "forecast":
-			return api.forecast.today.query(undefined, options);
-		case "journal":
-			return api.coaching.note.query(undefined, options);
-		case "notes":
-			return api.notes.own.query({ owner: of }, options);
-		case "published notes":
-			return api.published.own.query({ owner: of }, options);
-		case "statistics":
-			return api.statistics.titles.query(undefined, options);
-		case "theme":
-			return api.theme.current.query({}, options);
-		case "unguarded notes":
-			return api.unguarded.everything.query({}, options);
-		case "visit":
-			return api.visits.read.query({ together: false }, options);
-	}
+// What a person can ask the app: once, with a call, or for as long as a page is open, with a live view.
+const QUESTIONS = {
+	diary: [(client, options) => client("coaching.diary", undefined, options), (api, options) => api.coaching.diary.query(undefined, options)],
+	"every note": [(client, options) => client("notes.all", undefined, options), (api, options) => api.notes.all.query(undefined, options)],
+	forecast: [(client, options) => client("forecast.today", undefined, options), (api, options) => api.forecast.today.query(undefined, options)],
+	journal: [(client, options) => client("coaching.note", undefined, options), (api, options) => api.coaching.note.query(undefined, options)],
+	notes: [(client, options, owner) => client("notes.own", { owner }, options), (api, options, owner) => api.notes.own.query({ owner }, options)],
+	"published notes": [
+		(client, options, owner) => client("published.own", { owner }, options),
+		(api, options, owner) => api.published.own.query({ owner }, options),
+	],
+	theme: [(client, options) => client("theme.current", {}, options), (api, options) => api.theme.current.query({}, options)],
+	"unguarded notes": [
+		(client, options) => client("unguarded.everything", {}, options),
+		(api, options) => api.unguarded.everything.query({}, options),
+	],
+	visit: [
+		(client, options) => client("visits.read", { together: false }, options),
+		(api, options) => api.visits.read.query({ together: false }, options),
+	],
+} satisfies Record<
+	string,
+	readonly [
+		once: (client: Client, options: Options, owner: string) => Effect.Effect<string, unknown>,
+		live: (api: Page["api"], options: Viewed, owner: string) => View,
+	]
+>;
+
+export type Question = keyof typeof QUESTIONS;
+
+export function ask(page: Page, question: Question, { of, subject }: Asked): Effect.Effect<string, unknown> {
+	const [once] = QUESTIONS[question];
+	return page.call((client) => once(client, { headers: withSubject(Headers.empty, subject) ?? {} }, of));
+}
+
+export function live({ api }: Page, question: Question, { of, subject }: Asked): View {
+	const [, view] = QUESTIONS[question];
+	return view(api, subject === undefined ? {} : { subject }, of);
 }

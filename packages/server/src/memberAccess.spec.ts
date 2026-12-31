@@ -76,8 +76,8 @@ notesApp.it("alice sees which account she signs in with, and a visitor sees none
 	]);
 });
 
-notesApp.it("a visit whose message names bob's account is still alice's own", [signedIn("alice", "bob")], function* ({ claims }) {
-	expect(yield* claims("alice", "bob", "visit")).toBe("alice visits alice as alice");
+notesApp.it("a visit whose message names bob's account is still alice's own", [signedIn("alice", "bob")], function* ({ reads }) {
+	expect(yield* reads("alice", "visit", "bob")).toBe("alice visits alice as alice");
 });
 
 notesApp.it(

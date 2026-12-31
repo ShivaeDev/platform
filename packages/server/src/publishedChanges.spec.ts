@@ -51,13 +51,15 @@ notesApp.it(
 notesApp.it(
 	"a theme saved under a name too long to announce stays saved once, and the log says that open pages were not told",
 	[signedIn("alice")],
-	function* ({ publicationErrors, savesLongTheme, storedThemes, themeSaves }) {
-		expect(yield* savesLongTheme("alice")).toBe("saved");
+	function* ({ logs, reads, savesTheme, themeSaves }) {
+		// PostgreSQL announces at most 8,000 bytes at once.
+		const theme = "dark ".repeat(1600);
+		expect(yield* savesTheme("alice", theme)).toBe("saved");
 
 		yield* outcomes([
 			["saves", () => themeSaves(), ["alice saved a theme"]],
-			["stored", () => storedThemes(), ["alice"]],
-			["logged", () => publicationErrors(), ["A command is saved, but open pages were not told"]],
+			["stored", () => reads("alice", "theme"), `alice's theme is ${theme}`],
+			["logged", () => logs({ level: "Error" }), [{ message: expect.stringMatching(/^A command is saved, but open pages were not told/u) }]],
 		]);
 	},
 );

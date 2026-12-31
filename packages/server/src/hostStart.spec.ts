@@ -26,7 +26,7 @@ notesApp.it(
 notesApp.it(
 	"wrong settings stop a start before it opens the database, with the password and the workspace masked in its log, and a missing migration stops it before its services open",
 	[],
-	function* ({ countsFromNow, noticed, openings, stagedLog, stagedStarts }) {
+	function* ({ countsFromNow, noticed, openings, stagedLeaks, stagedLogs, stagedStarts }) {
 		yield* countsFromNow();
 
 		expect(yield* stagedStarts("")).toBe("No workspace at postgres://notes:hidden-password@localhost/notes");
@@ -34,9 +34,15 @@ notesApp.it(
 			["steps", () => noticed(), ["settings read"]],
 			[
 				"log",
-				() => stagedLog("postgres://<redacted>@localhost/notes"),
-				{ annotations: { app: "notes", password: "<redacted>", workspace: "<redacted>" }, secrets: [] },
+				() => stagedLogs({ message: "Settings are wrong" }),
+				[
+					{
+						annotations: { app: "notes", password: "<redacted>", workspace: "<redacted>" },
+						details: { message: "No workspace at postgres://<redacted>@localhost/notes" },
+					},
+				],
 			],
+			["secrets in the log", () => stagedLeaks("hidden-"), []],
 		]);
 
 		yield* countsFromNow();

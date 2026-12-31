@@ -2,17 +2,18 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { traced } from "#test/notes-app/traced.ts";
-import { servesSite, signedIn, trustsProxy } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn, traced, trustsProxy } from "#test/notes-app/traits.ts";
 
 const ACCEPTED = { status: HttpStatus.fromLiteral("Accepted") };
-const NAMELESS = { attributes: expect.not.objectContaining({ "user.id": expect.anything() }) };
+const ERROR = "Browser error";
+const NOBODY = expect.not.objectContaining({ "user.id": expect.anything() });
+const NAMELESS = { attributes: NOBODY };
 const PROBLEM = "application/problem+json";
 
 notesApp.it(
 	"an error on alice's page reaches the trace and the log without what she typed, the secrets in it, or her note's id",
 	[signedIn("alice"), traced()],
-	function* ({ exportMentions, logMentions, pageErrorLogs, pageErrorSpans, postsPageError, stops }) {
+	function* ({ leaks, logs, postsPageError, saidIn, spans, stops }) {
 		const message = `Unexpected token '<redacted>', "<redacted>" is not valid JSON`;
 		const stack = expect.stringContaining("pageFrame (https://www.notes.example/main.js?password=<redacted>");
 		const secrets = ["yes, maybe later", "hidden-", "12345"];
@@ -27,14 +28,12 @@ notesApp.it(
 			["answer", answer, ACCEPTED],
 			[
 				"trace",
-				() => pageErrorSpans(),
-				[{ attributes: { "error.severity": "Error" }, exceptions: [{ "exception.message": message, "exception.stacktrace": stack }] }],
+				() => spans("effect.error"),
+				[{ attributes: { "error.severity": "Error" }, events: [{ attributes: { "exception.message": message, "exception.stacktrace": stack } }] }],
 			],
-			["log", () => pageErrorLogs(), [{ level: "Error", text: expect.stringContaining(message) }]],
-			["page address in the trace", () => exportMentions(address), [address]],
-			["page address in the log", () => logMentions(address), [address]],
-			["leaked into the trace", () => exportMentions(...secrets), []],
-			["leaked into the log", () => logMentions(...secrets), []],
+			["log", () => logs({ message: ERROR }), [{ level: "Error", reason: expect.stringContaining(message) }]],
+			["the page's address", () => saidIn(address), ["log", "trace"]],
+			["leaks", () => leaks(...secrets), []],
 		]);
 	},
 );
@@ -42,7 +41,7 @@ notesApp.it(
 notesApp.it(
 	"an error in alice's page names the source file and line of the app's own script, and a script of an older release keeps its address",
 	[signedIn("alice"), servesSite],
-	function* ({ pageErrorLogs, postsPageError }) {
+	function* ({ logs, postsPageError }) {
 		const scripts = "https://www.notes.example/assets";
 		const stack = `TypeError: Cannot open the note\n    at t (${scripts}/app-a1b2c3d4.js:1:9)\nopens@${scripts}/app-a1b2c3d4.js:1:9\n    at n (${scripts}/app-0ld5cr1pt.js:1:9)`;
 		yield* postsPageError("alice", "Cannot open the note", { stack });
@@ -50,10 +49,10 @@ notesApp.it(
 		yield* outcomes([
 			[
 				"log",
-				() => pageErrorLogs(),
+				() => logs({ message: ERROR }),
 				[
 					{
-						text: expect.stringMatching(
+						reason: expect.stringMatching(
 							/at t \(src\/client\/NoteCard\.tsx:3:5\)\n\s*opens@src\/client\/NoteCard\.tsx:3:5\n\s*at n \(https:\/\/www\.notes\.example\/assets\/app-0ld5cr1pt\.js:1:9\)/u,
 						),
 					},
@@ -66,7 +65,7 @@ notesApp.it(
 notesApp.it(
 	"alice's error names her in the trace, the log and its request, and a visitor's names nobody",
 	[signedIn("alice"), traced()],
-	function* ({ pageErrorLogs, pageErrorSpans, postsPageError, serverSpan, stops }) {
+	function* ({ logs, postsPageError, spans, stops }) {
 		yield* outcomes([
 			["alice's", () => postsPageError("alice", "Cannot open the note"), ACCEPTED],
 			["a visitor's", () => postsPageError("a visitor", "Cannot sign in"), ACCEPTED],
@@ -74,9 +73,9 @@ notesApp.it(
 		yield* stops();
 
 		yield* outcomes([
-			["errors", () => pageErrorSpans(), [{ attributes: { "user.id": "alice" } }, NAMELESS]],
-			["log", () => pageErrorLogs(), [{ user: "alice" }, { user: undefined }]],
-			["alice's request", () => serverSpan("POST /_platform/errors"), { attributes: { "user.id": "alice" } }],
+			["errors", () => spans("effect.error"), [{ attributes: { "user.id": "alice" } }, NAMELESS]],
+			["log", () => logs({ message: ERROR }), [{ annotations: { "user.id": "alice" } }, { annotations: NOBODY }]],
+			["requests", () => spans("POST /_platform/errors"), [{ attributes: { "user.id": "alice" } }, NAMELESS]],
 		]);
 	},
 );
@@ -96,7 +95,7 @@ notesApp.it(
 notesApp.it(
 	"a report from another site, of a kind the app does not know or too long to be an error is refused and recorded nowhere",
 	[traced(), trustsProxy("127.0.0.1")],
-	function* ({ exportMentions, pageErrorLogs, pageErrorSpans, pagePosts, postsPageError, stops }) {
+	function* ({ logs, pagePosts, postsPageError, saidIn, spans, stops }) {
 		const foreign = { allowedOrigin: undefined, status: HttpStatus.fromLiteral("Forbidden") };
 		const malformed = {
 			body: expect.stringContaining("The body is not a browser error report"),
@@ -113,9 +112,9 @@ notesApp.it(
 		yield* stops();
 
 		yield* outcomes([
-			["errors in the trace", () => pageErrorSpans(), []],
-			["errors in the log", () => pageErrorLogs(), []],
-			["collected page traces", () => exportMentions("nested render"), []],
+			["errors in the trace", () => spans("effect.error"), []],
+			["errors in the log", () => logs({ message: ERROR }), []],
+			["collected page traces", () => saidIn("nested render"), []],
 		]);
 	},
 );
@@ -123,7 +122,7 @@ notesApp.it(
 notesApp.it(
 	"the pages inside the iPhone and the Android app may post their errors and traces through the proxy, and both are recorded",
 	[traced(), trustsProxy("127.0.0.1")],
-	function* ({ exportMentions, pageAsksToPost, pageErrorLogs, pagePosts }) {
+	function* ({ logs, pageAsksToPost, pagePosts, saidIn }) {
 		const [iPhone, android] = ["capacitor://localhost", "https://localhost"];
 		const shared = { allowedHeaders: "content-type", credentials: undefined, status: HttpStatus.fromLiteral("NoContent") };
 
@@ -135,8 +134,8 @@ notesApp.it(
 			["the Android phone asks to post its error", () => pageAsksToPost("error", android), { ...shared, allowedOrigin: android }],
 			["the Android phone's error", () => pagePosts("error", android), { ...ACCEPTED, allowedOrigin: android }],
 			["the Android phone's trace", () => pagePosts("trace", android), { allowedOrigin: android, status: HttpStatus.fromLiteral("OK") }],
-			["log", () => pageErrorLogs(), Array.from({ length: 2 }, () => ({ text: expect.stringContaining("Cannot open the note") }))],
-			["collected traces", () => exportMentions("nested render"), ["nested render"]],
+			["log", () => logs({ message: ERROR }), Array.from({ length: 2 }, () => ({ reason: expect.stringContaining("Cannot open the note") }))],
+			["collected traces", () => saidIn("nested render"), ["trace"]],
 		]);
 	},
 );

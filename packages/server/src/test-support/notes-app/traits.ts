@@ -1,16 +1,14 @@
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
-import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
-import { databaseOf } from "#test/app-host/state.ts";
+import { type CollectorOptions, collectsTraces } from "#test/app-host/collector.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { forecastModule } from "#test/notes-app/forecast.ts";
 import { PUBLIC_URL } from "#test/notes-app/host.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
-import { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
+import { publishedByFake } from "#test/notes-app/published.ts";
 import { siteFiles } from "#test/notes-app/siteFiles.ts";
 import { siteRoutes } from "#test/notes-app/siteRoutes.ts";
-import { statisticsModule } from "#test/notes-app/statistics.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 
 export function signedIn(...devices: readonly string[]) {
@@ -48,29 +46,6 @@ export function forecastAnswers(status: number, body: unknown) {
 	});
 }
 
-export const publishedServedByHand = notesApp.trait(
-	"configured",
-	"the app serves its published module through hand-written handlers",
-	({ first, modules }) => {
-		modules.published = publishedByHand;
-		first.expectBootFailure = true;
-	},
-);
-
-const Digest = defineQueue({ name: "notes.digest", schema: Schema.Struct({}) });
-
-export const queueDeclaredTwice = notesApp.trait(
-	"configured",
-	"the published module and the registration of the statistics page both declare the queue notes.digest",
-	({ first, modules }) => {
-		const jobs = [Digest.handle(() => Effect.void)];
-		const published = { ...publishedModule, jobs };
-		const statistics = { ...statisticsModule, jobs };
-		Object.assign(modules, { published, statistics });
-		first.expectBootFailure = true;
-	},
-);
-
 export const publishedServedByFake = notesApp.trait("configured", "a test's fake replaces the published module's handlers", ({ modules }) => {
 	modules.published = publishedByFake;
 });
@@ -83,12 +58,27 @@ export const withoutDatabase = notesApp.trait("configured", "the app has no data
 	app.without = "a database";
 });
 
-export const throughProxy = notesApp.trait("configured", "the app reaches its database over a connection that can break", function* ({ first }) {
-	const database = databaseOf(first);
-	const proxy = yield* disconnectProxy(Redacted.value(database.url));
-	first.proxy = proxy;
-	first.env.DATABASE_URL = proxy.url;
+export const throughProxy = notesApp.trait("configured", "the app reaches its database over a connection that can break", function* (app) {
+	app.proxy = yield* disconnectProxy(Redacted.value(app.database.url));
+	app.env.DATABASE_URL = app.proxy.url;
 });
+
+export const addressInParameters = notesApp.trait(
+	"configured",
+	"DATABASE_URL names a server that does not exist, and its parameters name the real one",
+	({ database, env }) => {
+		const url = new URL(Redacted.value(database.url));
+		url.searchParams.set("host", url.hostname);
+		url.searchParams.set("port", url.port);
+		url.hostname = "unused.invalid";
+		url.port = "1";
+		env.DATABASE_URL = url.toString();
+	},
+);
+
+export function traced(options?: CollectorOptions) {
+	return notesApp.trait("configured", "a collector receives the app's traces", ({ first }) => collectsTraces(first, options));
+}
 
 export function trustsProxy(addresses: string) {
 	return notesApp.trait("configured", `the app trusts a proxy at ${addresses}`, ({ env }) => {

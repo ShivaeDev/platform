@@ -1,8 +1,7 @@
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { collector } from "#test/app-host/collector.ts";
-import { host } from "#test/app-host/story.ts";
+import { collector, collectorIsAway, host } from "#test/app-host/story.ts";
 
 const described = {
 	"OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=collector%20secret",
@@ -18,115 +17,117 @@ for (const { contentType, name, protocol } of [
 	host.it(
 		`within five seconds the collector receives a running host's spans as ${name}, with its header and the service's name and version`,
 		[collector({ env: { ...described, ...protocol } })],
-		function* ({ exportArrives, exportedResource, exportIntervalPasses, exports, ping }) {
-			yield* ping();
+		function* ({ calls, collected, spans, tracesWithin }) {
+			yield* calls(({ echo }) => echo({ text: "hello" }));
 
-			yield* exportIntervalPasses("5 seconds");
-			yield* exportArrives("POST /rpc");
+			yield* tracesWithin("5 seconds");
 
 			yield* outcomes([
-				["exports", () => exports(), [{ contentType, path: "/base/v1/traces", token: "collector secret" }]],
-				["service", () => exportedResource(), { "deployment.environment": "local", "service.name": "host-test", "service.version": "1.2.3" }],
+				[
+					"export",
+					() => collected(),
+					[{ headers: { "content-type": contentType, "x-collector-token": "collector secret" }, path: "/base/v1/traces" }],
+				],
+				[
+					"service",
+					() => spans("POST /rpc"),
+					[{ resource: { "deployment.environment": "local", "service.name": "host-test", "service.version": "1.2.3" } }],
+				],
 			]);
 		},
 	);
 }
 
-host.it("a request answered just before shutdown still reaches the collector", [collector()], function* ({ close, exportedSpanNames, ping }) {
-	yield* ping();
+host.it("a request answered just before shutdown still reaches the collector", [collector()], function* ({ calls, spans, stops }) {
+	yield* calls(({ echo }) => echo({ text: "hello" }));
 
-	yield* close();
+	yield* stops();
 
-	expect(yield* exportedSpanNames()).toContain("POST /rpc");
+	yield* outcomes([["span", () => spans("POST /rpc"), [{ kind: "server" }]]]);
 });
 
-const accepted = HttpStatus.fromLiteral("OK");
-const refused = HttpStatus.fromLiteral("BadRequest");
-const refusal = {
-	annotations: { "otlp.response": "Unsupported content type; token=<redacted>", "otlp.status": refused },
-	message: "OTLP trace export failed",
-};
-const secretHeader = { "OTEL_EXPORTER_OTLP_HEADERS": "authorization=hidden-exporter-secret" };
+const [accepted, refused] = [HttpStatus.fromLiteral("OK"), HttpStatus.fromLiteral("BadRequest")];
 
 host.it(
 	"a collector that refuses exports costs no request its answer, and is logged once until it recovers, without secrets",
 	[
 		collector({
 			answer: "Unsupported content type; token=hidden-collector-token",
-			env: secretHeader,
+			env: { "OTEL_EXPORTER_OTLP_HEADERS": "authorization=hidden-exporter-secret" },
 			status: (attempt) => [refused, refused, accepted, refused][attempt - 1],
 		}),
 	],
-	function* ({ collectorAnswers, exporterPausePasses, warnings, flushedPing, logMentions }) {
-		const first = yield* flushedPing();
-		yield* exporterPausePasses();
-		const second = yield* flushedPing();
-		expect([first, second]).toStrictEqual(["pong", "pong"]);
+	function* ({ calls, collected, flushes, leaks, logs, passes }) {
+		const refusal = {
+			annotations: { "otlp.response": "Unsupported content type; token=<redacted>", "otlp.status": refused },
+			message: "OTLP trace export failed",
+		};
+		const exported = { path: "/base/v1/traces" };
+		for (const text of ["first", "second"]) {
+			expect(yield* calls(({ echo }) => echo({ text }))).toBe(text);
+			yield* flushes();
+			yield* passes("1 minute");
+		}
 		yield* outcomes([
-			["collector answers", () => collectorAnswers(), [refused, refused]],
-			["warnings", () => warnings(), [refusal]],
+			["exports", () => collected(), [exported, exported]],
+			["warnings", () => logs({ level: "Warn" }), [refusal]],
 		]);
 
-		yield* exporterPausePasses();
-		yield* flushedPing();
-		yield* flushedPing();
+		for (const text of ["third", "fourth"]) {
+			yield* calls(({ echo }) => echo({ text }));
+			yield* flushes();
+		}
 		yield* outcomes([
-			["collector answers", () => collectorAnswers(), [refused, refused, accepted, refused]],
-			["warnings", () => warnings(), [refusal, refusal]],
-			["logged secrets", () => logMentions("hidden-exporter-secret", "hidden-collector-token"), []],
+			["exports", () => collected(), [exported, exported, exported, exported]],
+			["warnings", () => logs({ level: "Warn" }), [refusal, refusal]],
+			["secrets", () => leaks("hidden-"), []],
 		]);
 	},
 );
 
 host.it(
-	"a collector that drops each connection costs no request its answer and is logged once, without secrets",
-	[collector({ drops: true, env: secretHeader })],
-	function* ({ exporterPausePasses, warnings, flushedPing, logMentions }) {
-		const first = yield* flushedPing();
-		yield* exporterPausePasses();
-		const second = yield* flushedPing();
+	"a collector that is away costs no request its answer and is logged once, without secrets",
+	[collectorIsAway],
+	function* ({ calls, flushes, leaks, logs, passes }) {
+		for (const text of ["first", "second"]) {
+			expect(yield* calls(({ echo }) => echo({ text }))).toBe(text);
+			yield* flushes();
+			yield* passes("1 minute");
+		}
 
-		expect([first, second]).toStrictEqual(["pong", "pong"]);
 		yield* outcomes([
-			["warnings", () => warnings(), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
-			["logged secrets", () => logMentions("hidden-exporter-secret"), []],
+			["warnings", () => logs({ level: "Warn" }), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
+			["secrets", () => leaks("hidden-"), []],
 		]);
 	},
 );
 
-const stalledCollector = collector({
-	env: {
-		"OTEL_BSP_EXPORT_TIMEOUT": "2000",
-		"OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1",
-		"OTEL_EXPORTER_OTLP_TIMEOUT": "4000",
-	},
+const silentCollector = collector({
+	env: { "OTEL_BSP_EXPORT_TIMEOUT": "2000", "OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "1", "OTEL_EXPORTER_OTLP_TIMEOUT": "4000" },
 	status: () => undefined,
 });
 
 host.it(
 	"a collector that never answers holds up no request, and the host logs the timeout once",
-	[stalledCollector],
-	function* ({ warnings, firstExportArrives, ping, exportTimeoutPasses }) {
-		yield* ping();
-		yield* firstExportArrives();
+	[silentCollector],
+	function* ({ calls, collectorTimesOut, logs }) {
+		yield* calls(({ echo }) => echo({ text: "first" }));
 
-		expect(yield* ping()).toBe("pong");
-		yield* exportTimeoutPasses("4 seconds");
+		yield* collectorTimesOut("4 seconds");
 
-		expect(yield* warnings()).toMatchObject([{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]);
+		yield* outcomes([
+			["the next call", () => calls(({ echo }) => echo({ text: "second" })), "second"],
+			["warnings", () => logs({ level: "Warn" }), [{ annotations: { "otlp.failure": "TransportError" }, message: "OTLP trace export failed" }]],
+		]);
 	},
 );
 
 host.it(
 	"a collector that never answers holds up shutdown only until the export timeout passes",
-	[stalledCollector],
-	function* ({ ping, shutdownBegins, shutdownProgress, shutdownTimeoutPasses }) {
-		yield* ping();
-		yield* shutdownBegins();
-		expect(yield* shutdownProgress()).toBe("still shutting down");
+	[silentCollector],
+	function* ({ calls, stopsWhileCollectorIsSilent }) {
+		yield* calls(({ echo }) => echo({ text: "hello" }));
 
-		yield* shutdownTimeoutPasses("2 seconds");
-
-		expect(yield* shutdownProgress()).toBe("shut down");
+		expect(yield* stopsWhileCollectorIsSilent("2 seconds")).toStrictEqual(["still stopping", "stopped"]);
 	},
 );
