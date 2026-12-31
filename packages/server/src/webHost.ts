@@ -1,37 +1,16 @@
 import { Effect, Layer, type Scope } from "effect";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import { type Rpc, RpcGroup } from "effect/rpc";
 import type { ReadPolicyGuard } from "@shivaedev/contract/ReadPolicyGuard.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import type { AppJob } from "#AppJob.ts";
-import { servedHost } from "#appHostHttp.ts";
-import { announcedRelease } from "#appRelease.ts";
-import { describedDatabase } from "#describedDatabase.ts";
-import { describedJobs } from "#describedJobs.ts";
-import type {
-	JobsDescribed,
-	LayerPart,
-	ModulesOf,
-	Part,
-	ProcessErrors,
-	ProcessServices,
-	RunningErrors,
-	RunningServices,
-	Served,
-} from "#describedProcess.ts";
-import { describedModules, describedServices } from "#describedServices.ts";
-import { errorLines } from "#errorLines.ts";
-import { hostModels } from "#HostModels.ts";
-import { hostCrypto } from "#hostCrypto.ts";
-import type { HostRouteRequirements } from "#hostOptions.ts";
-import { hostPreflight } from "#hostPreflight.ts";
-import { hostSensitiveKeys } from "#hostSensitiveKeys.ts";
+import { describedHost } from "#describedHost.ts";
+import type { JobsDescribed, ModulesOf, ProcessErrors, ProcessServices, RunningErrors, RunningServices, Served } from "#describedProcess.ts";
 import { hostTransport } from "#hostTransport.ts";
-import { joinedGroups } from "#joinedGroups.ts";
+import type { LayerPart, Part } from "#ModuleLayer.ts";
 import { phoneCounts } from "#phoneCounts.ts";
 import type { ReadyPages } from "#readyPages.ts";
-import { redactedHost } from "#redactedHost.ts";
-import { waitingUses } from "#WaitingUses.ts";
+import { servedHost } from "#servedHost.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
@@ -39,21 +18,9 @@ type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<P
 type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
 type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
 type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
-type Routes<TWeb> = LayerPart<TWeb, "routes">;
 type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
 type ServedApp<TApp, TWeb> = ReturnType<
-	typeof servedHost<
-		Rpcs<TApp, TWeb>,
-		Layer.Success<Handlers<TApp, TWeb>>,
-		Layer.Error<Handlers<TApp, TWeb>>,
-		Layer.Services<Handlers<TApp, TWeb>>,
-		Layer.Success<WebServices<TApp, TWeb>>,
-		Layer.Error<WebServices<TApp, TWeb>>,
-		Layer.Services<WebServices<TApp, TWeb>>,
-		Layer.Error<Routes<TWeb>>,
-		[Routes<TWeb>] extends [never] ? HostRouteRequirements : Layer.Services<Routes<TWeb>>,
-		Sessions<TWeb>
-	>
+	typeof servedHost<RpcGroup.RpcGroup<Rpcs<TApp, TWeb>>, Handlers<TApp, TWeb>, WebServices<TApp, TWeb>, LayerPart<TWeb, "routes">, Sessions<TWeb>>
 >;
 type RunsJobs<TApp> = "web" extends Part<Part<TApp, "jobs">, "runIn"> ? TApp : never;
 
@@ -86,63 +53,37 @@ export function webHost<const TApp extends AppDescription, TWeb extends WebOptio
 	web: Effect.Effect<TWeb & Guarded<TApp, TWeb>, E, R>,
 ): WebHost<TApp, TWeb, E, R>;
 export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unknown, unknown>): Layer.Layer<never, unknown, unknown> {
-	const masked = { config: { sensitiveKeys: app.sensitiveKeys ?? [] } };
-	return redactedHost(masked, (sensitive) =>
-		Layer.unwrap(
-			Effect.gen(function* () {
-				// The web options need the opened services, so an address or a proxy setting that refuses the start is read here first.
-				yield* hostTransport({});
-				const release = app.jobs?.runIn === "web" ? yield* announcedRelease : undefined;
-				const modules = yield* describedModules(app);
-				const jobs = yield* describedJobs(app, modules);
-				if (app.jobs?.runIn === "worker") {
-					yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
+	return describedHost(app, "web", ({ jobs, modules, sensitive }) =>
+		Effect.gen(function* () {
+			// The web options need the opened services, so an address or a proxy setting that refuses the start is read here first.
+			yield* hostTransport({});
+			if (app.jobs?.runIn === "worker") {
+				yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
+			}
+			const served = Effect.gen(function* () {
+				const { maxBodySize, policy, services = Layer.empty, sessions, ...options } = yield* web;
+				const pages = sessions === undefined ? NO_PAGES : yield* pagesFor(app, modules, jobs);
+				const shared = {
+					...options,
+					config: { maxBodySize },
+					services: Layer.mergeAll(pages.services, services, sessions?.accountDeletion ?? Layer.empty),
+				};
+				if (sessions === undefined && policy === undefined) {
+					return servedHost(shared, sensitive);
 				}
-				const served = Effect.gen(function* () {
-					const { sessions, ...options } = yield* web;
-					const pages = sessions === undefined ? undefined : yield* pagesFor(app, modules, jobs);
-					const group = joinedGroups(modules?.group, pages?.group);
-					yield* sensitive.serve({ group });
-					const signIn = sessions && {
-						services: Layer.merge(options.services ?? Layer.empty, sessions.accountDeletion ?? Layer.empty),
-						sessions: Layer.succeed(SessionPolicy, sessions),
-					};
-					return servedHost(webOptions({ ...options, ...signIn }, group, modules, pages), sensitive);
-				});
-				return Layer.unwrap(served).pipe(
-					Layer.provideMerge(yield* describedServices(app, modules, jobs, "web")),
-					Layer.provideMerge(yield* describedDatabase(app, modules, "web", release)),
-				);
-			}),
-		),
-	).pipe(
-		Layer.provideMerge(hostPreflight(app.preflight, hostSensitiveKeys(masked))),
-		Layer.provide(Layer.mergeAll(errorLines(app), phoneCounts.pipe(Layer.provideMerge(waitingUses(app))), hostCrypto, hostModels())),
+				const groups: readonly RpcGroup.Any[] = [pages.group, modules.group];
+				const calls = { group: RpcGroup.make().merge(...groups), handlers: Layer.mergeAll(pages.handlers, modules.handlers) };
+				const callers = sessions === undefined ? { policy: "loopback" as const } : { sessions: Layer.succeed(SessionPolicy, sessions) };
+				return servedHost({ ...shared, ...calls, ...callers }, sensitive);
+			});
+			return Layer.unwrap(served).pipe(Layer.provide(phoneCounts));
+		}),
 	);
 }
 
-const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules | undefined, jobs: readonly AppJob[]) {
-	// Without sessions or roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth?.roles === undefined ? undefined : yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(modules, jobs);
-});
+const NO_PAGES = { group: RpcGroup.make(), handlers: Layer.empty, services: Layer.empty };
 
-function webOptions(
-	{ maxBodySize, policy, services, sessions, ...web }: Omit<WebOptions, "sessions"> & { readonly sessions?: Layer.Layer<SessionPolicy> },
-	group: ReturnType<typeof joinedGroups>,
-	modules: DescribedModules | undefined,
-	pages: Effect.Success<ReturnType<typeof pagesFor>>,
-) {
-	const shared = {
-		...web,
-		config: maxBodySize === undefined ? {} : { maxBodySize },
-		services: Layer.mergeAll(pages?.services ?? Layer.empty, services ?? Layer.empty),
-	};
-	const served = {
-		group,
-		handlers: Layer.mergeAll(pages?.handlers ?? Layer.empty, modules?.handlers ?? Layer.empty),
-	};
-	if (sessions !== undefined) {
-		return { ...shared, ...served, sessions };
-	}
-	return policy === undefined ? shared : { ...shared, ...served, policy };
-}
+const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules, jobs: readonly AppJob[]) {
+	// Without roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
+	return auth?.roles === undefined ? NO_PAGES : yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(modules, jobs);
+});

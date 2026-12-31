@@ -8,7 +8,7 @@ interface Options {
 	readonly config?: {
 		readonly host?: string;
 		readonly port?: number;
-		readonly maxBodySize?: number;
+		readonly maxBodySize?: number | undefined;
 	};
 	readonly policy?: "loopback" | undefined;
 }

@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import type { Rpc } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
@@ -12,67 +12,21 @@ import { healthRoute } from "#healthRoute.ts";
 import { hostApplicationRoutes } from "#hostApplicationRoutes.ts";
 import { hostCors } from "#hostCors.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
-import type { HostOptions, HostRouteRequirements, HostSessions } from "#hostOptions.ts";
+import type { HostOptions } from "#hostOptions.ts";
 import { hostRpcRoutes } from "#hostRpcRoutes.ts";
+import type { HostSensitivePolicy } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
+import type { ModuleLayer } from "#ModuleLayer.ts";
 import { nodeHttpServer } from "#nodeHttpServer.ts";
-import { type HostSensitivePolicy, redactedHost } from "#redactedHost.ts";
 
-export function appHostHttp<
-	TRpcs extends Rpc.Any,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TSessions extends SessionPolicy = never,
->(
-	options: HostOptions<
-		TRpcs,
-		THandlers,
-		THandlerError,
-		THandlerRequirements,
-		TServices,
-		TServiceError,
-		TServiceRequirements,
-		TRouteError,
-		TRouteRequirements
-	> &
-		HostSessions<TSessions>,
-) {
-	return redactedHost(options, (sensitive) => servedHost(options, sensitive));
-}
-
-// The host inside a redaction policy that its caller already holds, such as one the options of a described web server are read in.
 export function servedHost<
-	TRpcs extends Rpc.Any,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TSessions extends SessionPolicy = never,
->(
-	options: HostOptions<
-		TRpcs,
-		THandlers,
-		THandlerError,
-		THandlerRequirements,
-		TServices,
-		TServiceError,
-		TServiceRequirements,
-		TRouteError,
-		TRouteRequirements
-	> &
-		HostSessions<TSessions>,
-	sensitive: HostSensitivePolicy,
-) {
+	TGroup extends RpcGroup.Any,
+	THandlers extends ModuleLayer,
+	TServices extends ModuleLayer,
+	TRoutes extends ModuleLayer,
+	TSessions extends SessionPolicy,
+>(options: HostOptions<TGroup, THandlers, TServices, TRoutes, TSessions>, sensitive: HostSensitivePolicy) {
+	const { group, handlers } = options;
 	const assets = options.assets === undefined ? Layer.empty : assetRoutes(options.assets);
 	return Layer.unwrap(
 		Effect.gen(function* () {
@@ -80,17 +34,15 @@ export function servedHost<
 			const { bodySize, client, host, port, trustedProxy } = transport;
 			const aliased = options.aliasHosts === undefined ? undefined : yield* aliasRedirect(options.aliasHosts, trustedProxy);
 			const application = Layer.mergeAll(options.services ?? Layer.empty);
-			const given = options.sessions === undefined ? [] : [options.sessions];
-			const rpcGiven: readonly Layer.Layer<SessionPolicy>[] = given;
-			const rpcSessions = Layer.mergeAll(Layer.empty, ...rpcGiven);
-			const sessions: readonly Layer.Layer<TSessions>[] = given;
-			const routes =
-				options.group === undefined
-					? Layer.empty
-					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
+			const sessions = options.sessions === undefined ? [] : [options.sessions];
+			if (group !== undefined) {
+				yield* sensitive.serve(group);
+			}
+			const calls =
+				group === undefined || handlers === undefined ? Layer.empty : hostRpcRoutes({ ...options, group, handlers }, transport, sensitive);
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
-			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, options.assets);
-			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.assets), browserTraceRoute, assets, applicationRoutes).pipe(
+			const applicationRoutes = hostApplicationRoutes(Layer.mergeAll(options.routes ?? Layer.empty), bodySize, options.assets);
+			const httpRoutes = Layer.mergeAll(calls, healthRoute, browserErrorRoute(options.assets), browserTraceRoute, assets, applicationRoutes).pipe(
 				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),

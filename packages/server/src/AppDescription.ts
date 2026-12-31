@@ -3,9 +3,9 @@ import type { RpcGroup } from "effect/rpc";
 import type { AuthSchemaDeclaration, RoleTables } from "@shivaedev/identity/server/better-auth/define.ts";
 import type { PostgresSettings } from "@shivaedev/sql/postgresSettings.ts";
 import type { AppJob } from "#AppJob.ts";
-import type { ModuleLayer } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
+import type { ModuleLayer } from "#ModuleLayer.ts";
 
 export interface AppDescription {
 	readonly auth?: DescribedAuth;

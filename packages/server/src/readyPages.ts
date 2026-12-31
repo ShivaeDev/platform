@@ -15,12 +15,12 @@ import { isCounted } from "#isCounted.ts";
 
 export type ReadyPages<TAuth> = TAuth extends { readonly roles: object } ? Effect.Success<ReturnType<typeof readyPages>> : never;
 
-export function readyPages(modules: DescribedModules | undefined, jobs: readonly AppJob[]) {
+export function readyPages(modules: DescribedModules, jobs: readonly AppJob[]) {
 	const queues = Layer.succeed(
 		AppQueues,
 		jobs.map(({ queue }) => queue),
 	);
-	const own = RpcGroup.make().merge(...(modules === undefined ? [] : [modules.group])).requests;
+	const own = RpcGroup.make().merge(modules.group).requests;
 	const operations = Layer.succeed(
 		AppOperations,
 		[...own.keys()].filter((tag) => isCounted(tag) && !tag.endsWith(".$changes")),

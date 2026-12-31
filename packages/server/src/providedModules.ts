@@ -9,6 +9,7 @@ import type { AppModule } from "#AppModule.ts";
 import type { appDatabase } from "#appDatabase.ts";
 import type { hostCrypto } from "#hostCrypto.ts";
 import type { hostHttpServices } from "#hostHttpServices.ts";
+import type { Part } from "#ModuleLayer.ts";
 
 export interface OperationServicesNotProvided<TModule extends string, TOperation extends PropertyKey, TMissing> {
 	readonly missingServices: TMissing;
@@ -19,10 +20,8 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 
 type SignInServices = AccountDeletion | OauthGrants | SessionPolicy | UserDirectory;
 type HostServices = SignInServices | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto | typeof hostHttpServices>;
-type Field<TModule, TKey extends PropertyKey> = TModule extends unknown ? (TKey extends keyof TModule ? TModule[TKey] : never) : never;
-type Provided<TModules extends readonly AppModule[]> =
-	Layer.Success<Extract<Field<TModules[number], "services" | "ports">, Layer.Any>> | HostServices;
-type Queues<TModules extends readonly AppModule[]> = RegisteredQueues<Extract<Field<TModules[number], "jobs">, readonly JobRegistration[]>[number]>;
+type Provided<TModules extends readonly AppModule[]> = Layer.Success<Extract<Part<TModules[number], "services" | "ports">, Layer.Any>> | HostServices;
+type Queues<TModules extends readonly AppModule[]> = RegisteredQueues<Extract<Part<TModules[number], "jobs">, readonly JobRegistration[]>[number]>;
 type Missing<TRequired, TProvided, TQueues> = Exclude<Exclude<TRequired, TProvided>, TQueues>;
 type Unprovided<TDefined extends AnyModule, TProvided, TQueues> = {
 	readonly [TOperation in keyof TDefined["~requires"]]: [Missing<TDefined["~requires"][TOperation], TProvided, TQueues>] extends [never]

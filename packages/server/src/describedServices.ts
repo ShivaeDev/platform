@@ -1,21 +1,23 @@
 import { Effect, Layer } from "effect";
 import type { JobRegistration } from "@shivaedev/jobs/server/definition.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
+import { appModules } from "#appModules.ts";
+import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { ModuleReplacements } from "#ModuleReplacements.ts";
 
-export function describedModules({ modules, replacements }: AppDescription) {
-	return modules === undefined ? Effect.undefined : Effect.provideService(modules, ModuleReplacements, { layer: replacements ?? Layer.empty });
+export function describedModules({ modules = appModules([]), replacements }: AppDescription): Effect.Effect<DescribedModules, DuplicateModuleQueue> {
+	return Effect.provideService(modules, ModuleReplacements, { layer: replacements ?? Layer.empty });
 }
 
 export const describedServices = Effect.fnUntraced(function* (
 	app: AppDescription,
-	modules: DescribedModules | undefined,
+	modules: DescribedModules,
 	jobs: readonly JobRegistration[],
 	process: "web" | "worker",
 ) {
 	const replacements = Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty);
 	const opened = Layer.mergeAll(yield* queuesOf(app, jobs), yield* directoryOf(app)).pipe(Layer.provideMerge(replacements));
-	const services = Layer.mergeAll(Layer.empty, modules?.services ?? Layer.empty).pipe(
+	const services = Layer.mergeAll(Layer.empty, modules.services).pipe(
 		// Below the services, so what they log and count while they stop is still written.
 		Layer.provideMerge(Layer.provideMerge(Layer.mergeAll(yield* errorsOf(app), yield* usageOf(app)), opened)),
 		Layer.merge(replacements),
@@ -24,7 +26,7 @@ export const describedServices = Effect.fnUntraced(function* (
 		return services;
 	}
 	const { workerLayer } = yield* Effect.promise(() => import("@shivaedev/jobs/server/workerLayer.ts"));
-	return workerLayer(jobs, { retired: modules?.retiredJobs ?? [] }).pipe(
+	return workerLayer(jobs, { retired: modules.retiredJobs }).pipe(
 		Layer.provide(Layer.mergeAll(Layer.empty, app.jobs.services ?? Layer.empty, replacements)),
 		Layer.provideMerge(services),
 	);
