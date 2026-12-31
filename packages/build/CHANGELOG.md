@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.21 - 2026-12-31
+
+### Changed
+
+- When `generate` refuses a module, it now also prints the compile errors in the files behind it, and tells you when an operation's `run` is an arrow instead of a generator method.
+
 ## 0.32.20 - 2026-12-31
 
 ### Changed

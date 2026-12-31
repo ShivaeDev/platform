@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.66.0 - 2026-12-31
+
+### Added
+
+- A new app takes no version of a package before it is 7 days old, to be safe from hacked releases. `create-app update` adds the same `minimumReleaseAge` to your app if it has none, and replaces younger versions in its lockfile with older ones that it names. Packages of `@shivaedev` and TypeScript are exempt.
+- `create-app update` also works in an app that create-app did not make: it raises the packages, runs the checks and lists the breaking changes that concern the app.
+- `create-app update` raises the libraries that you added for a package of the framework, such as `@better-auth/oauth-provider` or a Capacitor plugin, to the version that the package asks for.
+
+### Changed
+
+- A new app's story about the Administration link no longer fails when you add a page to the menu, and `create-app` no longer prints git's list of files.
+- `create-app resource` writes a test kit of 33 lines instead of 86, and two stories about who may read what instead of five.
+- After a typecheck that finds more than 30 errors, `create-app update` prints only those that can cause the others.
+- A failed typecheck in `create-app update` shows one line per error and at most 30.
+
 ## 0.65.13 - 2026-12-31
 
 ### Changed
