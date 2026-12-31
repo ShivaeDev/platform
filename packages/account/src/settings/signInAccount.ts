@@ -1,7 +1,7 @@
 import { form } from "@shivaedev/form/ui/form.ts";
 import type { AccountClient, SignInAccount } from "#Profile.ts";
 import { destructive } from "#settings/destructive.ts";
-import { settingRow } from "#settings/settingRow.ts";
+import { settingRow } from "#settings/row.ts";
 
 interface Shown {
 	readonly account: SignInAccount;

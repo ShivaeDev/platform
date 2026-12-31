@@ -7,7 +7,7 @@ import type { AccountAuth } from "#AccountAuth.ts";
 import type { AccountClient, Profile } from "#Profile.ts";
 import { destructive } from "#settings/destructive.ts";
 import { CurrentPassword, Email } from "#settings/fields.ts";
-import { type Content, settingRow } from "#settings/settingRow.ts";
+import { type Content, settingRow } from "#settings/row.ts";
 import { signInAgain } from "#ways/signInAgain.ts";
 
 const HASH = "delete-account";

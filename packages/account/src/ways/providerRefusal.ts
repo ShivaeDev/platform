@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html";
-import { pageAddress } from "#adapters/pageAddress.ts";
+import { pageAddress } from "#pageAddress.ts";
 
 const OTHER = "That did not work. Try again.";
 const WORDS = new Map([

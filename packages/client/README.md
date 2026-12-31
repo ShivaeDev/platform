@@ -144,6 +144,13 @@ Deleted: ($, { id }) => $.run(remove({ id })),
 
 Notices also stand on the pages of a visitor, whose browser connects to your server only once a page of theirs reads or sends something. The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to hear of the answer in the component, and `silent: true` when the component shows every failure itself. Once the component has gone, a silent failure is told in the corner after all, because nobody else would.
 
+Something else than the sign-out can end a session, such as a page that deletes the account. Put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around what the command runs. The person lands on `/`, and a notice there shows the words you give:
+
+```ts
+const { name, run } = api.account.delete;
+const remove = sends({ name, run: (proof: Parameters<typeof run>[0]) => endsSession(auth, run(proof), "Your account is deleted.") });
+```
+
 `notices` on `sessionApp` says how they look and where they are. Each part takes the element you draw:
 
 ```ts

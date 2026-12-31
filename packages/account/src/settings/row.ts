@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import type { Send } from "@shivaedev/client/ui/Send.ts";
 import { Dialog } from "@shivaedev/kit/Dialog.ts";
 import { SettingsRow, type SettingsRowOptions } from "@shivaedev/kit/SettingsRow.ts";
-import { pageAddress } from "#adapters/pageAddress.ts";
+import { pageAddress } from "#pageAddress.ts";
 
 const Message = UiSchema.TaggedEnum({ Asked: {}, Closed: {}, Done: { words: Schema.NullOr(Schema.String) } });
 type Message = typeof Message.Type;

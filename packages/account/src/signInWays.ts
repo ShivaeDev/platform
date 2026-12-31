@@ -3,8 +3,8 @@ import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { lastSignIn } from "@shivaedev/client/ways/lastSignIn.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pageAddress } from "#adapters/pageAddress.ts";
-import { offersOf } from "#ways/offers.ts";
+import { pageAddress } from "#pageAddress.ts";
+import { offersOf } from "#ways/offersOf.ts";
 import { providerButton } from "#ways/providerButton.ts";
 import { providerRefusal } from "#ways/providerRefusal.ts";
 

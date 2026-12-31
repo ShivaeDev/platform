@@ -5,7 +5,7 @@ import { form } from "@shivaedev/form/ui/form.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
 import type { Profile } from "#Profile.ts";
 import { Name } from "#settings/fields.ts";
-import { settingRow } from "#settings/settingRow.ts";
+import { settingRow } from "#settings/row.ts";
 
 export function nameSetting({ actions: { changeName }, session }: AccountAuth) {
 	if (changeName === undefined) {

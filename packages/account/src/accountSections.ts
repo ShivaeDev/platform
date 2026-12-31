@@ -5,14 +5,14 @@ import { Stack } from "@shivaedev/kit/Stack.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
 import type { AccountClient } from "#Profile.ts";
 import { deletionSetting } from "#settings/deletion.ts";
-import { downloadRow } from "#settings/download.ts";
+import { downloadRow } from "#settings/downloadRow.ts";
 import { emailSetting } from "#settings/email.ts";
 import { nameSetting } from "#settings/name.ts";
 import { newSignInAccountSetting } from "#settings/newSignInAccount.ts";
 import { firstPasswordSetting, passwordSetting } from "#settings/password.ts";
 import { signInAccountSetting } from "#settings/signInAccount.ts";
-import { unconfirmedNote } from "#settings/unconfirmed.ts";
-import { offersOf } from "#ways/offers.ts";
+import { unconfirmedNote } from "#settings/unconfirmedNote.ts";
+import { offersOf } from "#ways/offersOf.ts";
 import { providerRefusal } from "#ways/providerRefusal.ts";
 
 export interface AccountSectionsOptions {
@@ -43,6 +43,8 @@ export function accountSections({ account, auth, goes }: AccountSectionsOptions)
 		view: (h, { offers: offered, profile }) => {
 			const { email, emailVerified, hasPassword, isGuest, signIns } = profile;
 			const last = !hasPassword && signIns.length === 1;
+			// The server lets only a confirmed address add one.
+			const addable = emailVerified ? offered.providers : [];
 			return (
 				!isGuest
 				&& Stack(h).children(
@@ -55,9 +57,7 @@ export function accountSections({ account, auth, goes }: AccountSectionsOptions)
 						SettingsGroup(h).children(
 							hasPassword ? Password?.(h, { props: profile }) : offered.password && FirstPassword?.(h, { props: profile }),
 							signIns.map((own) => SignInAccount(h, { key: own.id, props: { account: own, last } })),
-							// The server lets only a confirmed address add one.
-							emailVerified
-								&& offered.providers.map((provider) => NewSignInAccount?.(h, { key: provider.id, props: { offers: offered, profile, provider } })),
+							addable.map((provider) => NewSignInAccount?.(h, { key: provider.id, props: { offers: offered, profile, provider } })),
 						),
 					),
 				)

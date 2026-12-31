@@ -2,13 +2,19 @@ import { Effect, Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pagePath } from "#adapters/pageAddress.ts";
 import type { Profile } from "#Profile.ts";
+import { pagePath } from "#pageAddress.ts";
 import { CurrentPassword, Email } from "#settings/fields.ts";
-import { settingRow } from "#settings/settingRow.ts";
+import { settingRow } from "#settings/row.ts";
 
 interface Words {
 	readonly verified: boolean;
+}
+
+function sentWords({ email, emailVerified }: Profile, newEmail: string) {
+	return emailVerified
+		? `We sent a link to ${email}. Approve the change there, then confirm ${newEmail} from its inbox.`
+		: `We sent a link to ${newEmail}. Your email changes when you open it.`;
 }
 
 export function emailSetting({ actions: { changeEmail } }: AccountAuth) {
@@ -35,17 +41,10 @@ export function emailSetting({ actions: { changeEmail } }: AccountAuth) {
 		],
 	);
 	return settingRow<Profile>({
-		content: (h, { email, emailVerified: verified }, { done }) => [
+		content: (h, profile, { done }) => [
 			EmailForm(h, {
-				onEmit: {
-					Saved: ({ value: newEmail }) =>
-						done(
-							verified
-								? `We sent a link to ${email}. Approve the change there, then confirm ${newEmail} from its inbox.`
-								: `We sent a link to ${newEmail}. Your email changes when you open it.`,
-						),
-				},
-				props: { email, verified },
+				onEmit: { Saved: ({ value: newEmail }) => done(sentWords(profile, newEmail)) },
+				props: { email: profile.email, verified: profile.emailVerified },
 			}),
 		],
 		description: ({ email, emailVerified }) =>

@@ -6,7 +6,7 @@ import { pageForRefusal } from "@shivaedev/client/ways/pageForRefusal.ts";
 import { Badge } from "@shivaedev/kit/Badge.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pageAddress } from "#adapters/pageAddress.ts";
+import { pageAddress } from "#pageAddress.ts";
 import { providerMark } from "#ways/providerMark.ts";
 
 const Message = UiSchema.TaggedEnum({ Pressed: {}, Stayed: {} });

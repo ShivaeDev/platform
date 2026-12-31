@@ -584,9 +584,6 @@ importers:
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
-      '@shivaedev/test-sql':
-        specifier: workspace:*
-        version: link:../test-sql
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -596,9 +593,6 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.32(@opentelemetry/api@1.10.0)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
-      dom-accessibility-api:
-        specifier: 'catalog:'
-        version: 0.7.1
       effect:
         specifier: 'catalog:'
         version: 4.2.2
@@ -2088,6 +2082,9 @@ importers:
       '@shivaedev/access':
         specifier: workspace:*
         version: link:../access
+      '@shivaedev/account':
+        specifier: workspace:*
+        version: link:../account
       '@shivaedev/admin':
         specifier: workspace:*
         version: link:../admin

@@ -10,6 +10,7 @@ import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { afterRead } from "#adapters/afterRead.ts";
 import { draftSession } from "#adapters/draftSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
@@ -32,16 +33,29 @@ function sessionNow({ auth: { session } }: PersonServices, page: AtomRegistry.At
 	return Option.getOrNull(AsyncResult.value(page.get(session.atom)));
 }
 
-// The server knows an open connection by the session it began with, so a new session of the same person needs a new connection.
-function followsSession(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {
-	let known = sessionNow(services, page)?.session.id;
-	return page.subscribe(services.auth.session.atom, () => {
-		const now = sessionNow(services, page);
-		if (now?.user.id === person && now.session.id !== known) {
+// The server knows an open connection by the session it began with, so a new session of the same person needs a new connection. The
+// session that the device remembers does not count, because the cookie may already be another one.
+function followsSession(
+	{ auth: { session }, client }: PersonServices,
+	registry: AtomRegistry.AtomRegistry,
+	page: AtomRegistry.AtomRegistry,
+	person: string,
+) {
+	let known: string | undefined;
+	return page.subscribe(
+		session.atom,
+		(check) => {
+			const now = check.waiting ? null : Option.getOrNull(AsyncResult.value(check));
+			if (now?.user.id !== person) {
+				return;
+			}
+			if (known !== undefined && known !== now.session.id) {
+				afterRead(renewConnection(client, registry));
+			}
 			known = now.session.id;
-			Effect.runFork(Effect.ignore(renewConnection(services.client, registry)));
-		}
-	});
+		},
+		{ immediate: true },
+	);
 }
 
 function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {

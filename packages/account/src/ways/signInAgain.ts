@@ -2,8 +2,8 @@ import type { Html } from "effect/ui/html";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pageAddress } from "#adapters/pageAddress.ts";
 import type { Profile } from "#Profile.ts";
+import { pageAddress } from "#pageAddress.ts";
 import { providerButton } from "#ways/providerButton.ts";
 
 interface Asked {

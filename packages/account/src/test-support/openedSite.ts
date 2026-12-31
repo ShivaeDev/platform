@@ -1,5 +1,5 @@
-import { Effect, type Layer } from "effect";
-import type { RpcClient } from "effect/rpc";
+import { Effect, Layer } from "effect";
+import type * as Socket from "effect/socket/Socket";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
@@ -10,9 +10,9 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { site } from "#test/site.ts";
 
 export interface SiteBrowser {
-	readonly protocol: Layer.Layer<RpcClient.Protocol>;
 	readonly request: (path: string, init?: VisitorRequest) => Effect.Effect<Response, unknown>;
 	readonly tell: (line: string) => void;
+	readonly webSocketConstructor: Layer.Layer<Socket.WebSocketConstructor>;
 }
 
 // A dialog takes the focus and gives it back some painted frames after it opens or closes.
@@ -21,7 +21,7 @@ function isDialogMoving(container: HTMLElement) {
 	return dialog !== null && (dialog.matches("[data-closed]") || !dialog.contains(document.activeElement));
 }
 
-export const openedSite = Effect.fnUntraced(function* (origin: string, { protocol, request, tell }: SiteBrowser, path: string) {
+export const openedSite = Effect.fnUntraced(function* (origin: string, { request, tell, webSocketConstructor }: SiteBrowser, path: string) {
 	const send = Effect.runPromiseWith(yield* Effect.context());
 	const fetch = yield* domFetch(origin, {
 		fetch: (input, init) => {
@@ -31,7 +31,9 @@ export const openedSite = Effect.fnUntraced(function* (origin: string, { protoco
 		location: window.location,
 	});
 	yield* Effect.addFinalizer(() => forgetSession);
-	const { app, client } = site({ protocol, url: `${origin}/rpc` }, { fetch }, (registry) => tracked.app.connect(undefined, registry));
+	const { app, client } = site({ url: `${origin}/rpc`, webSocketConstructor: Layer.fresh(webSocketConstructor) }, { fetch }, (registry) =>
+		tracked.app.connect(undefined, registry),
+	);
 	const tracked = yield* connectionActivity({ connect: (_: undefined) => client });
 	const { container, history, unmount } = yield* mountedApp(app, path);
 	const driver = screenDriver({

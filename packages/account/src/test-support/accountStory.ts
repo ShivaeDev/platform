@@ -48,7 +48,11 @@ export const account = storyKit({
 		const { google, host, mail, open } = engine;
 		const visits = Effect.fnUntraced(function* (browser: Effect.Success<ReturnType<typeof host.visitor>>, path: string) {
 			yield* open.site?.unmount ?? Effect.void;
-			open.site = yield* openedSite(host.origin, { protocol: browser.protocol, request: google.browses(browser), tell: story.tell }, path);
+			open.site = yield* openedSite(
+				host.origin,
+				{ request: google.browses(browser), tell: story.tell, webSocketConstructor: browser.webSocketConstructor },
+				path,
+			);
 		});
 		const browsers = new Map<Person, Effect.Success<ReturnType<typeof host.visitor>>>();
 		const browserOf = Effect.fnUntraced(function* (person: Person) {

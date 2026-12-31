@@ -3,10 +3,10 @@ import { pageForRefusal } from "@shivaedev/client/ways/pageForRefusal.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pageAddress } from "#adapters/pageAddress.ts";
 import type { Profile } from "#Profile.ts";
+import { pageAddress } from "#pageAddress.ts";
 import { CurrentPassword } from "#settings/fields.ts";
-import { settingRow } from "#settings/settingRow.ts";
+import { settingRow } from "#settings/row.ts";
 import { signInAgain } from "#ways/signInAgain.ts";
 
 interface Offered {

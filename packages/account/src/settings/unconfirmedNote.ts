@@ -6,7 +6,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import { SettingsNote } from "@shivaedev/kit/SettingsNote.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
-import { pagePath } from "#adapters/pageAddress.ts";
+import { pagePath } from "#pageAddress.ts";
 
 const Message = UiSchema.TaggedEnum({ Failed: {}, Pressed: {}, Sent: {} });
 
@@ -33,17 +33,19 @@ export function unconfirmedNote({ actions: { sendConfirmation } }: AccountAuth) 
 			Pressed: ($) => ($.model.link === "asked" ? $.model : $.set({ link: "asked" }).run(confirms({ email: $.props.email }))),
 			Sent: ($) => $.set({ link: "sent" }),
 		},
-		view: (h, { link }) =>
-			SettingsNote(h).children(
-				link === "sent"
-					? h.p.attr("role", "status").children(`We sent a confirmation link to ${h.props.email}.`)
-					: Row(h).children(
-							h.p.children("Your email isn't confirmed yet. Confirm it so you can reset your password if you forget it."),
-							Button(h, { variant: "outline" })
-								.attr("aria-disabled", link === "asked" ? "true" : undefined)
-								.on("click", Message.Pressed())
-								.children("Send confirmation link"),
-						),
-			),
+		view: (h, { link }) => {
+			if (link === "sent") {
+				return SettingsNote(h).children(h.p.attr("role", "status").children(`We sent a confirmation link to ${h.props.email}.`));
+			}
+			const asks = Button(h, { variant: "outline" })
+				.attr("aria-disabled", link === "asked" ? "true" : undefined)
+				.on("click", Message.Pressed());
+			return SettingsNote(h).children(
+				Row(h).children(
+					h.p.children("Your email isn't confirmed yet. Confirm it so you can reset your password if you forget it."),
+					asks.children("Send confirmation link"),
+				),
+			);
+		},
 	});
 }

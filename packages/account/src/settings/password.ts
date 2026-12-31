@@ -1,16 +1,29 @@
-import { Schema } from "effect";
+import { Effect, type Redacted, Schema } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { PageRegistry } from "@shivaedev/client/ui/visitor.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
 import type { Profile } from "#Profile.ts";
 import { CurrentPassword, NewPassword } from "#settings/fields.ts";
-import { settingRow } from "#settings/settingRow.ts";
+import { settingRow } from "#settings/row.ts";
 
-export function passwordSetting({ actions: { changePassword } }: AccountAuth) {
+interface Passwords {
+	readonly currentPassword: Redacted.Redacted;
+	readonly newPassword: Redacted.Redacted;
+}
+
+export function passwordSetting({ actions: { changePassword }, session }: AccountAuth) {
 	if (changePassword === undefined) {
 		return;
 	}
+	const { name, run } = changePassword;
+	// A new password brings this browser a new session, and what the person does next needs the page to know it.
+	const change = Effect.fnUntraced(function* (passwords: Passwords) {
+		yield* run(passwords);
+		yield* Effect.ignore(Effect.provideService(session.refresh, AtomRegistry.AtomRegistry, yield* PageRegistry));
+	});
 	const PasswordForm = form(
-		{ ...changePassword, payload: Schema.Struct({ currentPassword: CurrentPassword, newPassword: NewPassword }) },
+		{ name, payload: Schema.Struct({ currentPassword: CurrentPassword, newPassword: NewPassword }), run: change },
 		(own, { save }) => [
 			own.currentPassword("Current password", { autocomplete: "current-password" }),
 			own.newPassword("New password", { autocomplete: "new-password" }),

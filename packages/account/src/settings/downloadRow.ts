@@ -4,8 +4,8 @@ import { Html } from "effect/ui/html";
 import { hostOrigin } from "@shivaedev/client/hostOrigin.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import { SettingsRow } from "@shivaedev/kit/SettingsRow.ts";
-import { downloadsFrom } from "#adapters/pageAddress.ts";
 import type { AccountClient } from "#Profile.ts";
+import { downloadsFrom } from "#pageAddress.ts";
 
 const Message = UiSchema.TaggedEnum({ Ended: {}, Pressed: {} });
 
