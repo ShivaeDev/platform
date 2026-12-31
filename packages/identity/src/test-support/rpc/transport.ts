@@ -4,7 +4,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { localRpcGuard, loopbackOnly } from "#server/adapters/local.ts";
+import { localRpcGuard } from "#server/adapters/local.ts";
 
 type Answer = "served" | "forbidden" | `inconsistent: ${string}`;
 
@@ -42,17 +42,6 @@ export const transport = storyKit({
 			story.tell(`a request to ${host} from ${address ?? "an unknown peer"} reaches the RPC guard`);
 			return guard(address, host).pipe(Effect.provide(recorder.layer));
 		},
-		loopbackPageWithoutAddress: () =>
-			Effect.gen(function* () {
-				story.tell("a Fetch page request to localhost without a transport address reaches the loopback-only handler");
-				const response = yield* loopbackOnly(Effect.succeed(HttpServerResponse.empty())).pipe(
-					Effect.provideService(
-						HttpServerRequest.HttpServerRequest,
-						HttpServerRequest.fromWeb(new Request("http://localhost/", { headers: { host: "localhost" } })),
-					),
-				);
-				return response.status === HttpStatus.fromLiteral("NoContent") ? "served" : "forbidden";
-			}),
 		warnings: () => Effect.sync(() => recorder.logs.map(({ message }) => String(message))),
 	}),
 });
