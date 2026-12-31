@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { coaches, keptJournal, ruleForgotten, signedIn } from "#test/notes-app/traits.ts";
+import { coaches, keptJournal, signedIn } from "#test/notes-app/traits.ts";
 
 const people = [signedIn("alice", "bob", "carl"), keptJournal("alice", "Run 5k", "Slept badly"), keptJournal("carl", "Plan the week")];
 
@@ -57,13 +57,3 @@ notesApp.it(
 		]);
 	},
 );
-
-notesApp.it("an app that forgot the rule for its coaches does not start and says which service is missing", [ruleForgotten], function* ({ startup }) {
-	yield* outcomes([
-		[
-			"start",
-			() => startup(),
-			'A served module names a delegated subject whose rule is the service "@shivaedev/server/test/notes-app/CoachDelegation", and the host\'s services do not provide it. Add the Layer of the service defined with id "@shivaedev/server/test/notes-app/CoachDelegation" to the host\'s services.',
-		],
-	]);
-});

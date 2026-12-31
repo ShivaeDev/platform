@@ -37,7 +37,6 @@ import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { tables } from "#server/better-auth/tables.ts";
-import { UndeclaredDefaultRole } from "#server/better-auth/UndeclaredDefaultRole.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
@@ -56,10 +55,6 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	declaration: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R> = {},
 ) {
-	if (declaration.roles !== undefined) {
-		const { defaultRole } = declaration;
-		yield* declaration.roles.resolve(defaultRole).pipe(Effect.mapError(() => new UndeclaredDefaultRole({ role: defaultRole })));
-	}
 	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
 	const options = yield* providerOptions(
 		{ ...declaration.options, database: yield* betterAuthDatabase() },

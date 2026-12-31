@@ -7,7 +7,7 @@ import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SignInProvider } from "#server/better-auth/providerKeys.ts";
 import type { SessionShape } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
-import { type AppOptions, DEFAULT_ROLE } from "#test/app/database.ts";
+import type { AppOptions } from "#test/app/database.ts";
 import type { Membership } from "#test/app/membership.ts";
 import { Roles } from "#test/app/roles.ts";
 
@@ -16,7 +16,6 @@ type SeedFailure = Effect.Error<ReturnType<typeof accountRoleSeed>>;
 export interface AppSettings {
 	readonly base: AppOptions;
 	dayStart: number | undefined;
-	defaultRole: string;
 	// The mount and the host read this one environment at request time too, so a story changes it while the app runs.
 	readonly env: Record<string, string | undefined>;
 	guests: Guests<typeof Roles.Role.Type> | undefined;
@@ -40,7 +39,6 @@ export function appSettings(base: AppOptions): AppSettings {
 	return {
 		base,
 		dayStart: undefined,
-		defaultRole: DEFAULT_ROLE,
 		env: { "BETTER_AUTH_SECRET": "story-auth-secret-with-at-least-32-characters" },
 		guests: undefined,
 		handOvers: Layer.empty,

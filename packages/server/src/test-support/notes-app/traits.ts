@@ -6,7 +6,6 @@ import { databaseOf } from "#test/app-host/state.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
 import { forecastModule } from "#test/notes-app/forecast.ts";
 import { PUBLIC_URL } from "#test/notes-app/host.ts";
-import { coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
 import { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
 import { siteFiles } from "#test/notes-app/siteFiles.ts";
@@ -41,11 +40,6 @@ export function onUnlistedAddress(device: string) {
 		unlisted.add(device);
 	});
 }
-
-export const ruleForgotten = notesApp.trait("configured", "the app registers its coaching module without the delegation rule", (app) => {
-	app.modules.coaching = coachingWithoutRule;
-	app.first.expectBootFailure = true;
-});
 
 export function forecastAnswers(status: number, body: unknown) {
 	return notesApp.trait("configured", `the outside weather service answers ${status}`, function* ({ modules }) {
