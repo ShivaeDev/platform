@@ -1,7 +1,8 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
+import { accountSyncQueue, sync } from "#test/accountSyncQueue.ts";
 import { database } from "#test/postgres/database.ts";
 import { enqueued, reached, running, storedTogether } from "#test/postgres/traits.ts";
 import { worker } from "#test/workers.ts";
@@ -57,6 +58,25 @@ database.it(
 			["report 42 before the commit", () => seenBeforeCommit(), "missing"],
 			["stored jobs", () => storedStates("reports"), { "report 42": "created" }],
 		]);
+	},
+);
+
+const Syncs = accountSyncQueue("stately");
+
+database.it(
+	"alice's waiting sync, which stands in for the one that her unsaved change asks for, starts only once the change is saved",
+	[running("web", [Syncs]), enqueued(Syncs, sync("alice"), { as: "alice's waiting sync", by: "web" })],
+	function* ({ attempts, enqueue, enqueueWhile, start, untilJob }) {
+		const workerIsBusy = Effect.gen(function* () {
+			yield* start("worker", [worker(Syncs, "succeeds")]);
+			yield* enqueue("web", Syncs, sync("bob"), { as: "bob's sync" });
+			yield* untilJob("bob's sync", "completed");
+			expect(yield* attempts(Syncs)).toStrictEqual(["bob's sync"]);
+		});
+		yield* enqueueWhile("web", Syncs, sync("alice"), { as: "alice's second sync" }, workerIsBusy);
+
+		yield* untilJob("alice's waiting sync", "completed");
+		expect(yield* attempts(Syncs)).toStrictEqual(["bob's sync", "alice's waiting sync"]);
 	},
 );
 

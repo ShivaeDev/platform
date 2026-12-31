@@ -1,4 +1,4 @@
-import { Deferred, Effect, Option, type Schema, type Scope } from "effect";
+import { Deferred, Effect, Fiber, Option, type Schema, type Scope } from "effect";
 import { SqlClient } from "effect/sql";
 import type { JobWithMetadata, SendOptions } from "pg-boss";
 import { transact } from "@shivaedev/sql/transact.ts";
@@ -157,6 +157,31 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 				Effect.andThen(ending === "commits" ? Effect.void : Effect.fail("rolled back")),
 			);
 			return transact(body).pipe(Effect.provideService(SqlClient.SqlClient, engine.sql), Effect.ignore);
+		},
+		enqueueWhile: <const TPayload extends StoryPayload, E, R>(
+			name: string,
+			queue: QueueDefinition<string, TPayload>,
+			payload: Schema.Schema.Type<TPayload>,
+			options: Enqueue,
+			meanwhile: Effect.Effect<unknown, E, R>,
+		) => {
+			tell(`${name} enqueues ${options.as} inside a SQL transaction that commits later`);
+			return Effect.gen(function* () {
+				const sent = yield* Deferred.make<void>();
+				const commits = yield* Deferred.make<void>();
+				const saving = yield* enqueueAs(engine, name, queue, payload, options).pipe(
+					Effect.andThen(Deferred.succeed(sent, undefined)),
+					Effect.andThen(Deferred.await(commits)),
+					transact(),
+					Effect.provideService(SqlClient.SqlClient, engine.sql),
+					Effect.forkScoped,
+				);
+				yield* Deferred.await(sent);
+				yield* meanwhile;
+				tell("the transaction commits");
+				yield* Deferred.succeed(commits, undefined);
+				yield* Fiber.join(saving);
+			});
 		},
 		failsAsAnOlderWriter: (as: string, output: object) => {
 			tell(`an older pg-boss writer fails ${as} with its own failure output`);
