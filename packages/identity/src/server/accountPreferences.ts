@@ -14,6 +14,7 @@ export function accountPreferences({ dayStart = 0 }: AccountPreferencesOptions =
 	return {
 		migrations: { components: [accountPreferenceTables], loader: Effect.succeed([]) },
 		module: AccountPreferences,
-		services: AccountClock.layer.pipe(Layer.provide(Layer.succeed(AccountDayStart, dayStart)), Layer.provideMerge(accountPreferencesStore)),
+		// Ports, because the ports of other modules may ask which day it is, and one module's services cannot use another's.
+		ports: AccountClock.layer.pipe(Layer.provide(Layer.succeed(AccountDayStart, dayStart)), Layer.provideMerge(accountPreferencesStore)),
 	};
 }
