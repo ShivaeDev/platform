@@ -1,5 +1,6 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { appliedMigrations } from "#appliedMigrations.ts";
 import type { PostgresMigrationOptions } from "#migrations.ts";
 import { runSchemaComponent } from "#SchemaComponent.ts";
 import { tableExists } from "#tableExists.ts";
@@ -14,21 +15,10 @@ export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigration
 	components = [],
 	table = "effect_sql_migrations",
 }: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components">) {
+	const sql = yield* SqlClient.SqlClient;
 	const expected = yield* loader;
-	const migrations: { id: number; name: string }[] = [];
-	if (expected.length > 0) {
-		const sql = yield* SqlClient.SqlClient;
-		const applied = (yield* tableExists(sql`${sql(table)}`))
-			? yield* sql`select migration_id as id, name from ${sql(table)}`.withoutTransform.pipe(
-					Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })))),
-				)
-			: [];
-		for (const [id, name] of expected) {
-			if (!applied.some((row) => row.id === id && row.name === name)) {
-				migrations.push({ id, name });
-			}
-		}
-	}
+	const applied = expected.length > 0 && (yield* tableExists(sql`${sql(table)}`)) ? yield* appliedMigrations(table) : new Map<number, string>();
+	const migrations = expected.flatMap(([id, name]) => (applied.get(id) === name ? [] : [{ id, name }]));
 	const pendingComponents: { name: string; detail: string }[] = [];
 	for (const { name, pending } of components) {
 		const detail = yield* runSchemaComponent(name, pending);
