@@ -50,6 +50,9 @@ const diaryTables = Effect.gen(function* () {
 		title text not null references entries (title) on delete cascade,
 		photo_id uuid not null references photos (id) on delete cascade
 	)`;
+	yield* sql`create index on entries (writer)`;
+	yield* sql`create index on entry_photos (title)`;
+	yield* sql`create index on entry_photos (photo_id)`;
 });
 
 // Everybody who is signed in sees every photo of an entry.

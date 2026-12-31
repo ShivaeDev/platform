@@ -36,6 +36,8 @@ A package that is no app takes its database from [`@shivaedev/test-sql`](https:/
 
 `appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. Spread the result into a story kit. The [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows it, and what to do when a story starts on an empty database.
 
+It also stops at a table whose rows are deleted along with another row, such as a person's notes, when no index starts with that column. The message has the `create index` line for a new migration. Without the index a list of one person's notes reads the notes of everybody.
+
 ## The running app
 
 `startedHost` starts your app from its description, as [`webHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) composes it, on the story's database and a free port. It stops with the story:
