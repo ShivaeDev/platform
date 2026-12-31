@@ -64,11 +64,11 @@ const testFlight = Effect.fn("ReleaseStory.testFlight")(function* (world: World,
 });
 
 // What Capacitor's command writes into a project that a release or its fake tools read. The stories of `sync` run the real one.
-const linked = Effect.fn("ReleaseStory.linked")(function* ({ app, root }: World, call: ToolCall) {
+const linked = Effect.fn("ReleaseStory.linked")(function* ({ root }: World, call: ToolCall) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const [folder, platform] = call.args.at(-1) === "ios" ? (["ios/App/App", "ios"] as const) : (["android/app/src/main/assets", "android"] as const);
-	const { plugins } = yield* readInstalled(root, app, [platform]);
+	const folder = call.args.at(-1) === "ios" ? "ios/App/App" : "android/app/src/main/assets";
+	const { plugins } = yield* readInstalled(root);
 	yield* writeFiles(path.join(root, folder), {
 		"capacitor.config.json": yield* fs.readFileString(path.join(root, "capacitor.config.json")),
 		"capacitor.plugins.json": JSON.stringify(

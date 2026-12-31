@@ -1,9 +1,5 @@
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
-import type { NativeApp } from "#NativeApp.ts";
-import packageInfo from "#package.json" with { type: "json" };
-import { COMMAND_LINE, packagesFor } from "#packagesFor.ts";
-import { omittedParts } from "#projects/optionalParts.ts";
-import type { Platform } from "#projects/platform.ts";
+import { COMMAND_LINE } from "#packagesFor.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
 const Names = Schema.Record(Schema.String, Schema.String);
@@ -52,51 +48,28 @@ const findPackage = Effect.fn("Native.findPackage")(function* (root: string, nam
 	}
 });
 
-export const installedVite = Effect.fn("Native.installedVite")(function* (root: string) {
-	const vite = yield* findPackage(root, "vite");
-	if (Option.isNone(vite)) {
-		return yield* new SyncFailed({ message: "The phone app shows the page Vite builds, and this application has no vite" });
+const installed = Effect.fn("Native.installed")(function* (root: string, name: string) {
+	const found = yield* findPackage(root, name);
+	if (Option.isNone(found)) {
+		return yield* new SyncFailed({ message: `The phone app is built with ${name}, and this application does not have it` });
 	}
-	return vite.value;
+	return found.value;
 });
 
-const peers = new Map(Object.entries(packageInfo.peerDependencies));
-
-function addCommand(flags: readonly string[], names: readonly string[]): readonly string[] {
-	return names.length === 0 ? [] : [["pnpm add", ...flags, ...names.map((name) => `${name}@${peers.get(name)}`)].join(" ")];
+export function installedVite(root: string) {
+	return installed(root, "vite");
 }
 
-function unlisted(names: readonly string[], found: readonly Installed[]): readonly string[] {
-	return names.filter((name) => !found.some((each) => each.name === name));
-}
-
-// The packages the projects are made from: Capacitor, the plugin of each declared part, and whatever native plugins the
-// application added itself. Capacitor links what the application's own package.json lists, so a package counts only there.
-export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: string, app: NativeApp, platforms: readonly Platform[]) {
+// The packages that the application's own package.json lists and node_modules holds. Capacitor links only those.
+export const listedPackages = Effect.fn("Native.listedPackages")(function* (root: string) {
 	const { dependencies, devDependencies } = yield* readManifest(root);
-	const listed = Object.keys({ ...dependencies, ...devDependencies });
-	const undeclared = omittedParts(app).filter((part) => part.plugins.some((plugin) => listed.includes(plugin)));
-	if (undeclared.length > 0) {
-		const plugins = undeclared.flatMap((part) => part.plugins);
-		const parts = undeclared.map(({ declared }) => declared);
-		return yield* new SyncFailed({
-			message: `src/nativeApp.ts does not name the parts that ${plugins.join(" and ")} belong to, and Capacitor would link the plugins anyway, so nothing was written. Add ${parts.join(", ")} to its parts, or run: pnpm remove ${plugins.join(" ")}`,
-		});
-	}
-	const found = (yield* Effect.forEach(listed, (name) => findPackage(root, name))).flatMap(Option.toArray);
-	const hasCatalog = Object.values({ ...dependencies, ...devDependencies }).some((range) => range.startsWith("catalog:"));
-	const saved = hasCatalog ? ["--save-catalog"] : [];
-	const commands = [
-		...addCommand(saved, unlisted(packagesFor(app, platforms), found)),
-		...addCommand(["--save-dev", ...saved], unlisted([COMMAND_LINE], found)),
-	];
-	const capacitor = found.find(({ name }) => name === COMMAND_LINE);
-	if (commands.length > 0 || capacitor === undefined) {
-		return yield* new SyncFailed({ message: `The phone app needs packages this application does not have. Run: ${commands.join(" && ")}` });
-	}
-	const vite = yield* installedVite(root);
-	const plugins = found.filter(({ manifest }) => manifest.capacitor !== undefined || manifest.cordova !== undefined);
-	return { capacitor, plugins, vite };
+	const found = yield* Effect.forEach(Object.keys({ ...dependencies, ...devDependencies }), (name) => findPackage(root, name));
+	return found.flatMap(Option.toArray);
+});
+
+export const readInstalled = Effect.fn("Native.readInstalled")(function* (root: string) {
+	const plugins = (yield* listedPackages(root)).filter(({ manifest }) => manifest.capacitor !== undefined || manifest.cordova !== undefined);
+	return { capacitor: yield* installed(root, COMMAND_LINE), plugins, vite: yield* installedVite(root) };
 });
 
 export const binOf = Effect.fn("Native.binOf")(function* ({ folder, manifest, name }: Installed, command: string) {

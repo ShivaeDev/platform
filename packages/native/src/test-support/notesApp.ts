@@ -21,6 +21,10 @@ const DEPENDENCIES = {
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
 
+function manifestOf(name: string): string {
+	return createRequire(import.meta.url).resolve(`${name}/package.json`);
+}
+
 const HOISTED_BY_PLATFORM = {
 	"@shivaedev/contract": join(import.meta.dirname, "../../../contract/package.json"),
 	"@shivaedev/native": join(import.meta.dirname, "../../package.json"),
@@ -37,7 +41,7 @@ export const PART_PLUGINS: Readonly<Record<PartName, string>> = {
 function packagesOf({ parts = {} }: NativeApp): Readonly<Record<string, string>> {
 	const names: readonly PartName[] = ["haptics", "push", "storeUpdates", "tabBar", "updates"];
 	const plugins = names.filter((name) => parts[name] !== undefined).map((name) => PART_PLUGINS[name]);
-	return { ...DEPENDENCIES, ...Object.fromEntries(plugins.map((name) => [name, createRequire(import.meta.url).resolve(`${name}/package.json`)])) };
+	return { ...DEPENDENCIES, ...Object.fromEntries(plugins.map((name) => [name, manifestOf(name)])) };
 }
 
 export const PAGE = `<!doctype html>
@@ -93,28 +97,38 @@ export const writeFiles = Effect.fn("NativeStory.writeFiles")(function* (root: s
 	}
 });
 
-export const writePackages = Effect.fn("NativeStory.writePackages")(function* (root: string, app: NativeApp) {
+const link = Effect.fn("NativeStory.link")(function* (root: string, name: string, manifest: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
+	const place = path.join(root, "node_modules", name);
+	if (yield* fs.exists(place)) {
+		return;
+	}
+	yield* fs.makeDirectory(path.dirname(place), { recursive: true });
+	// Capacitor writes into a plugin, so every application has its own, where pnpm would put it.
+	const own = path.join(root, "node_modules/.pnpm", name.replace("/", "+"), "node_modules", name);
+	const isPlugin = yield* fs.exists(path.join(path.dirname(manifest), "Package.swift"));
+	if (isPlugin) {
+		yield* fs.copy(path.dirname(manifest), own);
+	}
+	yield* fs.symlink(isPlugin ? own : path.dirname(manifest), place);
+});
+
+export const writePackages = Effect.fn("NativeStory.writePackages")(function* (root: string, app: NativeApp) {
 	const packages = packagesOf(app);
 	const dependencies = Object.fromEntries(Object.keys(packages).map((name) => [name, "*"]));
 	yield* writeFiles(root, {
 		"package.json": `${JSON.stringify({ dependencies, name: "notes", private: true, scripts: { build: "vite build" }, type: "module" }, undefined, "\t")}\n`,
 	});
-	for (const [name, manifest] of Object.entries({ ...packages, ...HOISTED_BY_PLATFORM })) {
-		const link = path.join(root, "node_modules", name);
-		if (yield* fs.exists(link)) {
-			continue;
-		}
-		yield* fs.makeDirectory(path.dirname(link), { recursive: true });
-		// Capacitor writes into a plugin, so every application has its own, where pnpm would put it.
-		const own = path.join(root, "node_modules/.pnpm", name.replace("/", "+"), "node_modules", name);
-		const isPlugin = yield* fs.exists(path.join(path.dirname(manifest), "Package.swift"));
-		if (isPlugin) {
-			yield* fs.copy(path.dirname(manifest), own);
-		}
-		yield* fs.symlink(isPlugin ? own : path.dirname(manifest), link);
-	}
+	yield* Effect.forEach(Object.entries({ ...packages, ...HOISTED_BY_PLATFORM }), ([name, manifest]) => link(root, name, manifest), { discard: true });
+});
+
+export const addPackage = Effect.fn("NativeStory.addPackage")(function* (root: string, name: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const file = path.join(root, "package.json");
+	yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replace('"dependencies": {', `"dependencies": {\n\t\t"${name}": "*",`));
+	yield* link(root, name, manifestOf(name));
 });
 
 export const putStandInVite = Effect.fn("NativeStory.putStandInVite")(function* (root: string) {

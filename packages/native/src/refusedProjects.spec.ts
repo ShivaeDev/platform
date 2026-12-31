@@ -101,19 +101,39 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
-	"sync gives the one command that adds the packages an app needs, in its catalog if it has one, or removes the plugins it does not",
-	[withoutPackage("@capacitor/app"), withoutPackage("@capacitor/cli")],
-	function* ({ declares, declaresAlone, keepsVersionsInCatalog, syncs }) {
-		yield* declaresAlone("has two parts", { ...notes.app, parts: { haptics: true, storeUpdates: true } });
-		expect(yield* syncs()).toMatch(
-			/Run: pnpm add @capacitor\/app@\S+ @capacitor\/haptics@\S+ @capawesome\/capacitor-app-update@\S+ && pnpm add --save-dev @capacitor\/cli@\S+$/u,
-		);
-		yield* keepsVersionsInCatalog();
-		expect(yield* syncs()).toMatch(
-			/Run: pnpm add --save-catalog @capacitor\/app@\S+ @capacitor\/haptics@\S+ @capawesome\/capacitor-app-update@\S+ && pnpm add --save-dev --save-catalog @capacitor\/cli@\S+$/u,
-		);
+	"sync adds the packages that the declaration needs and the app lacks, and refuses the plugins of a part that is not declared",
+	[withoutPackage("@aparajita/capacitor-secure-storage"), withoutPackage("@capacitor/app"), withoutPackage("@capacitor/cli")],
+	function* ({ declaresAlone, pnpmAsked, pnpmIsOffline, syncs }) {
+		yield* pnpmIsOffline(true);
+		expect(yield* syncs()).toMatch(/^refused: pnpm add --save-catalog [\s\S]* failed:\nERR_PNPM_META_FETCH_FAIL$/u);
+		yield* pnpmIsOffline(false);
+		yield* pnpmAsked();
+		yield* outcomes([
+			[
+				"the packages of every app",
+				() => syncs(),
+				["Added to package.json: @aparajita/capacitor-secure-storage, @capacitor/app, @capacitor/cli", "android/: written", "ios/: written"],
+			],
+			[
+				"one Capacitor for all of them",
+				() => pnpmAsked(),
+				[
+					expect.stringMatching(/^add --save-catalog @aparajita\/capacitor-secure-storage@\S+ @capacitor\/app@\S+$/u),
+					'config set --location=project --json overrides["@aparajita/capacitor-secure-storage>@capacitor/*"] "catalog:"',
+					expect.stringMatching(/^add --save-dev --save-catalog @capacitor\/cli@\S+$/u),
+				],
+			],
+		]);
 
-		yield* declares("has a tab bar and haptics", { ...notes.app, parts: { haptics: true, tabBar: notes.parts.tabBar } });
+		yield* declaresAlone("has a tab bar and haptics", { ...notes.app, parts: { haptics: true, tabBar: notes.parts.tabBar } });
+		yield* syncs();
+		yield* outcomes([
+			[
+				"the packages of the parts alone",
+				() => pnpmAsked(),
+				[expect.stringMatching(/^add --save-catalog @capacitor\/haptics@\S+ @capgo\/capacitor-native-navigation@\S+$/u)],
+			],
+		]);
 		yield* declaresAlone("has no part", notes.app);
 		expect(yield* syncs()).toMatch(
 			/Add haptics: true, tabBar with its dark and light colors to its parts, or run: pnpm remove @capacitor\/haptics @capgo\/capacitor-native-navigation$/u,

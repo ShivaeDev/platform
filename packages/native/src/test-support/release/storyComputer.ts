@@ -1,32 +1,14 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Path, PlatformError, Predicate, Sink, Stream } from "effect";
+import { Effect, FileSystem, Layer, Path, PlatformError, Predicate, Stream } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
+import { finished } from "#test/finished.ts";
 import { answerStore, answerTool } from "#test/release/answers.ts";
-import type { ToolAnswer, World } from "#test/release/World.ts";
+import type { World } from "#test/release/World.ts";
 
 const REAL = new Set(["git", "tar", "unzip"]);
 
 type Started = Extract<Parameters<ChildProcessSpawner.ChildProcessSpawner["Service"]["spawn"]>[0], { readonly command: string }>;
-
-function finished({ exitCode, stderr, stdout }: ToolAnswer) {
-	const [err, out] = [stderr, stdout].map((text) => Stream.make(new TextEncoder().encode(text)));
-	const code = ChildProcessSpawner.ExitCode(exitCode);
-	return ChildProcessSpawner.makeHandle({
-		all: Stream.concat(out ?? Stream.empty, err ?? Stream.empty),
-		exitCode: Effect.succeed(code),
-		exitStatus: Effect.succeed({ _tag: "Exited", code } as const),
-		getInputFd: () => Sink.drain,
-		getOutputFd: () => Stream.empty,
-		isRunning: Effect.succeed(false),
-		kill: () => Effect.void,
-		pid: ChildProcessSpawner.ProcessId(1),
-		stderr: err ?? Stream.empty,
-		stdin: Sink.drain,
-		stdout: out ?? Stream.empty,
-		unref: Effect.succeed(Effect.void),
-	});
-}
 
 const started = Effect.fn("ReleaseStory.started")(function* (world: World, { args, command, options }: Started) {
 	const path = yield* Path.Path;

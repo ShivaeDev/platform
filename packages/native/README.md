@@ -6,18 +6,18 @@ Your web application as an installed app on Android and iPhone. You declare the 
 import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";
 
 export const nativeApp = defineNativeApp({
-	id: "com.example.notes",
-	name: "Notes",
-	origin: "https://notes.example.com",
-	background: "#0d1117",
-	icon: "native/icon.png",
-	mark: "native/mark.png",
-	collects: ["Name", "EmailAddress", "UserID"],
 	association: {
 		appleTeam: "ABCDE12345",
 		links: ["/join/*", "/reset-password"],
 		playCertificates: [],
 	},
+	background: "#0d1117",
+	collects: ["Name", "EmailAddress", "UserID"],
+	icon: "native/icon.png",
+	id: "com.example.notes",
+	mark: "native/mark.png",
+	name: "Notes",
+	origin: "https://notes.example.com",
 });
 ```
 
@@ -141,7 +141,7 @@ The rest needs a hand from your pages:
 pnpm shivaedev-native sync
 ```
 
-`sync` builds the page and writes `android/` and `ios/`, which git ignores. Open them in Android Studio or Xcode and run the app. Run `sync` again after a change to the page, the declaration or a plugin.
+`sync` adds the packages the app lacks, builds the page and writes `android/` and `ios/`, which git ignores. Open them in Android Studio or Xcode and run the app. Run `sync` again after a change to the page, the declaration or a plugin.
 
 Never edit the projects, because the next `sync` puts them back, and never run Capacitor's own `cap`. Native code of your own goes into [a plugin](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/own-plugins.md).
 
@@ -167,7 +167,7 @@ Five parts each bring a plugin of the phone. An app ships only those it names:
 | `updates`      | [A fix the hour you deploy it](#update-the-page-without-a-store-release), without a store review                                  |
 
 1. Name it in the declaration: `parts: { haptics: true, storeUpdates: true }`.
-2. Run `sync`, then the `pnpm add` command it prints, then `sync` again.
+2. Run `sync`, which adds the plugin to your `package.json` too.
 3. Hand it to `startNative` in `startPhone.tsx`, the only file that imports it:
 
 ```tsx
@@ -248,14 +248,7 @@ Stories run your real app on `installedPhone` from [`@shivaedev/test-kits`](http
 
 ## Install
 
-An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: run `pnpm shivaedev-native sync`, and it prints the `pnpm add` command for everything that is missing.
-
-The storage plugin still asks for Capacitor 8 and works with 9. This override in `pnpm-workspace.yaml` needs pnpm 12.30 and keeps one copy of Capacitor in the app. Without it `pnpm peers check` fails:
-
-```yaml
-overrides:
-  "@aparajita/capacitor-secure-storage>@capacitor/*": "catalog:"
-```
+An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: `pnpm shivaedev-native sync` adds everything that is missing to `package.json` and `pnpm-workspace.yaml`. Commit both. It needs pnpm 12.30.
 
 A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
 
