@@ -6,6 +6,7 @@
 @import "#client/look/manner.css" layer(page);
 @import "#client/look/companion.css" layer(page);
 @import "#client/look/toolbar.css" layer(page);
+@import "#client/look/belt.css" layer(page);
 @import "#client/look/dock.css" layer(page);
 @import "#client/look/notices.css" layer(page);
 

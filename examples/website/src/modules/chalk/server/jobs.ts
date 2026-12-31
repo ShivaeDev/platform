@@ -1,8 +1,8 @@
 import { DateTime, Effect, Option, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/janitor.ts";
 import { isFine } from "#modules/chalk/server/isFine.ts";
-import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/server/janitor.ts";
 import { NoteRows } from "#modules/chalk/server/repositories.ts";
 
 const NoteId = Schema.Struct({ id: Schema.Int });

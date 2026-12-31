@@ -140,7 +140,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 							: joinButton(h, joining, Message.PressedJoin()),
 					),
 					replaying ? Replay(h, { onEmit: { Ended: () => Message.LeftReplay() } }) : wall,
-					h.lazy(dock, now, newest, openedAt, isGuest ? bucket : undefined, tookMs),
+					h.lazy(dock, now, newest, isGuest ? bucket : undefined, tookMs),
 				);
 		},
 	});
