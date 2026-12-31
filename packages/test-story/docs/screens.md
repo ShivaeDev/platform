@@ -26,6 +26,8 @@ yield* screen.settle();
 expect(screen.text({ name: "Notes", role: "list" })).toBe("Buy milk");
 ```
 
+A checkbox and a radio button are fields too: `screen.click({ label: "Read" })` ticks one. `focus`, `blur`, `hover` and `pressKey` take anything on the page, such as the slider that a [chart](../../chart/README.md) is.
+
 `pressKey` sends only the key events. It types no text and does not do what a browser does by itself, such as moving on Tab.
 
 Every story starts in a window as large as a phone's, 390 by 844. `yield* screen.atComputer()` makes it 1440 by 900 until the story ends, so a page that asks for the width or uses [`useComputer`](https://github.com/ShivaeDev/platform/tree/main/packages/react#at-a-computer) shows its other shape. All pages of a story share the window.

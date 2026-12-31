@@ -47,8 +47,12 @@ form(update, (note, { hint }, { title }: { readonly title: number }) => [note.ti
 
 const Titled = form(update, (note, { save }) => [note.title("Title"), save("Save")]);
 Titled(h, { props: { body: "", id: 1 } });
+// A record may lack what the form asks for.
+Titled(h, { props: { body: "", id: 1, title: null } });
 // @ts-expect-error The page hands in what the form doesn't ask.
 Titled(h, { props: { id: 1 } });
+// @ts-expect-error What the form doesn't ask for cannot be missing in the record.
+Titled(h, { props: { body: null, id: 1 } });
 
 const Sometimes = form(update, (note, { dirty, row }) => [note.body("Text"), row(dirty && note.title("Title"))]);
 // @ts-expect-error A field that the form only sometimes shows comes from the page too.

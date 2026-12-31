@@ -38,6 +38,8 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 		},
 		onOpen: (registry) => {
 			page = registry;
+			// A page for visitors reads with this registry, before anybody has signed in.
+			tracked.app.connect(undefined, registry);
 		},
 	});
 	const { announced, container, history, unmount } = yield* Effect.provide(opened, work.services);
