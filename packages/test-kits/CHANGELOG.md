@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.62.0 - 2026-12-31
+
+### Added
+
+- `openedApp({ App, host, modules, route, visitor })` from `@shivaedev/test-kits/react/adapters/openedApp.ts` opens the whole app in a story as one visitor's browser, with a driver that settles and syncs, and with replies that the story can hold. Delete the kit code that connects `domFetch`, `makeAuth`, `clientApp`, `connectionActivity` and `render`. The page's timers follow the story's clock, so a story that waited in real time for a search box or a retry now lets the time pass with `TestClock.adjust`.
+- `startedHost` opens few database connections and takes `replacements`. Delete the copy of your app with a lower `maxConnections` and the code that puts the replacements in.
+- `startedWorker(app, { env, replacements })` from `@shivaedev/test-kits/host/startedWorker.ts` starts the app's worker in a story. With `replacements: mail.mailerLayer` from `inbox()` it sends its emails to the story, so a story no longer builds a worker by hand or acts as a deployment to read them.
+- `untilLogged` of a started host or worker waits for something it logs.
+
+### Breaking
+
+- `startedHost` takes the app and its web options instead of a composed host, and reads the sign-in from the app. Write `startedHost(app, web, { behindProxy, env })` for `startedHost(webHost(app, web), { auth, behindProxy, env })`. A host that migrated its database as it started runs `storyMigration(app, url)` from `@shivaedev/test-kits/host/storyMigration.ts` first, or uses `appTestDatabase(app)`.
+
 ## 0.61.1 - 2026-12-31
 
 ### Changed

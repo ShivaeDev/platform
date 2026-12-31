@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.84.0 to 0.84.1.
+- Update `@shivaedev/identity` from 0.78.0 to 0.78.1.
+
 ## 0.8.2 - 2026-12-31
 
 ### Changed

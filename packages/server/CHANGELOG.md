@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.80.10 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.2 to 0.54.3.
+- Update `@shivaedev/contract` from 0.84.0 to 0.84.1.
+- Update `@shivaedev/email` from 0.19.8 to 0.19.9.
+- Update `@shivaedev/identity` from 0.78.0 to 0.78.1.
+
 ## 0.80.9 - 2026-12-31
 
 ### Changed
