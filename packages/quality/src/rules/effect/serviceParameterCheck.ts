@@ -1,10 +1,12 @@
 import { Effect } from "effect";
-import type { SourceFile } from "#rule.ts";
+import { inNonEffectFolder } from "#config/nonEffectFolders.ts";
+import { isTestSupport } from "#naming/testName.ts";
+import type { RuleInputs, SourceFile } from "#rule.ts";
 import { serviceFindings } from "#rules/effect/serviceFindings.ts";
 
-export function serviceParameterCheck() {
+export function serviceParameterCheck({ nonEffectFolders = [] }: RuleInputs) {
 	return Effect.succeed({
-		checks: (file: SourceFile) => !/(?:^|\/)test-support\//u.test(file.path),
+		checks: ({ path }: SourceFile) => !(isTestSupport(path) || inNonEffectFolder(path, nonEffectFolders)),
 		findings: serviceFindings,
 	});
 }

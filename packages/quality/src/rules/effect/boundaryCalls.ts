@@ -1,29 +1,20 @@
 import {
 	type CallExpression,
-	type ConciseBody,
-	type Expression,
 	findAncestor,
-	isArrowFunction,
 	isCallExpression,
-	isFunctionDeclaration,
-	isFunctionExpression,
-	isIdentifier,
 	isMethodDeclaration,
 	isObjectLiteralExpression,
-	isPrivateIdentifier,
-	isPropertyAccessExpression,
 	isPropertyAssignment,
 	isThrowStatement,
-	isVariableDeclaration,
 	type Node,
-	SyntaxKind,
 } from "typescript/ast";
 import type { Checker } from "typescript/sync";
-import { declarationsAt, isFunctionLike } from "#compiler/nodes.ts";
-import { symbolAt, targetOf } from "#compiler/symbols.ts";
+import { isFunctionLike } from "#compiler/nodes.ts";
 import { inAdaptersOrTestSupport } from "#naming/unsafeFolders.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
+import { functionBody } from "#rules/effect/functionBody.ts";
 import { runnerReference } from "#rules/effect/runnerReference.ts";
+import { lastName } from "#rules/stories/lastName.ts";
 
 function synchronousIo(reference: string): boolean {
 	return /^(?:node:)?fs\.[^.]+Sync$/u.test(reference) || /^(?:node:)?child_process\.(?:execSync|execFileSync|spawnSync)$/u.test(reference);
@@ -37,40 +28,7 @@ function knownThrowing(reference: string): boolean {
 	);
 }
 
-function immediateBody(node: Node): ConciseBody | undefined {
-	if (!(isFunctionDeclaration(node) || isMethodDeclaration(node) || isArrowFunction(node) || isFunctionExpression(node))) {
-		return undefined;
-	}
-	if (
-		node.modifiers?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword)
-		|| ("asteriskToken" in node && node.asteriskToken !== undefined)
-	) {
-		return undefined;
-	}
-	return node.body;
-}
-
-const OUTSIDE = /\/node_modules\/|\.d\.[cm]?ts$/u;
-
-function functionBody(checker: Checker, expression: Expression, follows: boolean): ConciseBody | undefined {
-	if (isArrowFunction(expression) || isFunctionExpression(expression)) {
-		return immediateBody(expression);
-	}
-	const name = isPropertyAccessExpression(expression) ? expression.name : expression;
-	const symbol = isIdentifier(name) || isPrivateIdentifier(name) ? symbolAt(checker, name) : undefined;
-	const target = symbol !== undefined && follows ? targetOf(checker, symbol) : symbol;
-	const own = expression.getSourceFile().path;
-	for (const declaration of declarationsAt(target, (path) => (follows ? !OUTSIDE.test(path) : path === own))) {
-		if (isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
-			return functionBody(checker, declaration.initializer, follows);
-		}
-		const body = immediateBody(declaration);
-		if (body !== undefined) {
-			return body;
-		}
-	}
-	return undefined;
-}
+const SYNC = /^effect(?:\.Effect|\/Effect)\.sync$/u;
 
 // `Effect.try(() => parse(text))` or `Effect.try({ catch, try: () => parse(text) })`, which turns the throw into a typed failure
 function triedByEffect(checker: Checker, node: Node): boolean {
@@ -134,7 +92,7 @@ export function boundaryCalls(checker: Checker) {
 		if (!isCallExpression(node)) {
 			return undefined;
 		}
-		if (/^effect(?:\.Effect|\/Effect)\.sync$/u.test(boundaryReference(checker, node.expression) ?? "") && unsafeSync(node, follows)) {
+		if (lastName(node.expression) === "sync" && SYNC.test(boundaryReference(checker, node.expression) ?? "") && unsafeSync(node, follows)) {
 			return "Effect.sync with a throwing body";
 		}
 		return guard(node, follows) && !triedByEffect(checker, node) ? `throwing helper call (${node.expression.getText()})` : undefined;
