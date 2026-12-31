@@ -152,6 +152,10 @@ it('stays broken', () => {
 	);
 }
 
+export function passing() {
+	return specFile("passing.spec.ts", "passes in every attempt", "\nit('passes', () => {});\n");
+}
+
 export function flaky() {
 	return specFile(
 		"flaky.spec.ts",
@@ -214,6 +218,10 @@ export function callerSets(variables: Readonly<Record<string, string>>) {
 
 export function inCi() {
 	return callerSets({ "CI": "true" });
+}
+
+export function agentReads() {
+	return callerSets({ "AI_AGENT": "claude" });
 }
 
 export function staleReports() {

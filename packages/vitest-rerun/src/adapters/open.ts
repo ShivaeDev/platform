@@ -5,6 +5,7 @@ import { dropRepeatedExcludes } from "#dropRepeatedExcludes.ts";
 import { failWith } from "#error.ts";
 import { junitClassname } from "#junitClassname.ts";
 import type { AttemptResult } from "#mergeAttempt.ts";
+import { printing } from "#printing.ts";
 import type { Files } from "#tasks.ts";
 
 function promise<A>(message: string, run: () => Promise<A>) {
@@ -37,7 +38,7 @@ export const open = Effect.fn("VitestRerun.open")(function* (vitestArgs: readonl
 				// The Vitest CLI turns this on for a filter that names a line before it calls createVitest.
 				...(filter.some((item) => item.includes(":")) ? { includeTaskLocation: true } : {}),
 				...(isRerun || shard === undefined ? {} : { shard }),
-				reporters: ["default", attempt],
+				reporters: [printing, attempt],
 				retry: 0,
 				watch: false,
 			}),
