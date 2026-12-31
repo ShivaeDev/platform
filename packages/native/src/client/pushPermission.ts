@@ -21,4 +21,6 @@ export const offerPush = offered.offer;
 // below lets the phone ask the person.
 export const pushPermission: Atom.Atom<PushPermission> = offered.atom;
 
-export const askForPush = Atom.fn<void>()(() => offered.act);
+export const askedForPush = offered.act;
+
+export const askForPush = Atom.fn<void>()(() => askedForPush);

@@ -61,12 +61,17 @@ function construct(node: Node): string | undefined {
 		return ".then(...)";
 	}
 	if (isTryStatement(node)) {
-		return "try statement";
+		return TRY;
 	}
 	return isThrowStatement(node) ? "throw statement" : asyncConstruct(node);
 }
 
+const TRY = "try statement";
+
 export function boundaryGuidance(name: string): string {
+	if (name === TRY) {
+		return `Uses ${name}. A failed Effect does not throw, so catch never sees it: handle its failure by name with Effect.catchTag, and clean up with Effect.ensuring. Wrap a call that throws in Effect.try with a tagged error. When a library forces a try, move that code into a module under adapters/ that returns an Effect.`;
+	}
 	return `Uses ${name}. Model the work with Effect; fail with a tagged error (or Effect.die for a defect). When a library forces it, move that code into a module under adapters/ that returns an Effect.`;
 }
 

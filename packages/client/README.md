@@ -257,7 +257,7 @@ loading: (h) => h.p.attr("role", "status").children("One moment…"),
 
 There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
 
-A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
+A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
 
 ## Install
 

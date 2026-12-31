@@ -745,6 +745,7 @@
 		}
 		/* A fast answer comes before anybody sees this. */
 		&[aria-busy="true"]::after {
+			box-sizing: border-box;
 			inline-size: 1rem;
 			block-size: 1rem;
 			margin-inline-start: -1.75rem;
@@ -801,12 +802,47 @@
 			inline-size: auto;
 		}
 	}
+	.kit-list-rows .kit-list-below .kit-list-row {
+		min-block-size: 2.75rem;
+		padding-block: 0.5rem;
+	}
 	/* In a dialog the rows reach its edges, as they do in a list. */
 	.kit-popup-content .kit-list-row:not([role$="dialog"] .kit-list-rows *) {
 		--kit-row: var(--popover, var(--card));
 		inline-size: auto;
 		padding-inline: 1.25rem;
 		margin-inline: -1.25rem;
+	}
+	/* A select in a list is a row: its words lead, and what is chosen stands at the end. */
+	.kit-list-rows .kit-field:has(> * > select):not(.kit-list-rows [role$="dialog"] *) {
+		position: relative;
+		gap: 0;
+		justify-content: center;
+		min-block-size: 3.5rem;
+		padding-block: 0.75rem;
+		padding-inline: 1rem 8.5rem;
+		background: var(--card);
+
+		& > label {
+			font-size: inherit;
+			line-height: inherit;
+		}
+		& > :has(> select) {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: 0.25rem;
+			inline-size: auto;
+		}
+		& select {
+			block-size: 100%;
+			padding-inline: 1rem 2.25rem;
+			font-size: 0.875rem;
+			color: var(--muted-foreground);
+			text-align-last: end;
+			background: none;
+			border-color: transparent;
+			box-shadow: none;
+		}
 	}
 	.kit-list-rows .kit-field:has(> label > input):not(.kit-list-rows [role$="dialog"] *) {
 		position: relative;
@@ -905,6 +941,17 @@
 	}
 	.kit-list-value {
 		font-size: 0.75rem;
+	}
+	/* What belongs to the row above stands in from it, with no line between the two. */
+	.kit-list-rows .kit-list-below {
+		padding: 0;
+		padding-inline-start: 1rem;
+		margin-block-start: -1px;
+		background: var(--card);
+	}
+	.kit-list-rows .kit-list-below .kit-list-label {
+		font-weight: 400;
+		color: var(--muted-foreground);
 	}
 
 	.kit-badge {

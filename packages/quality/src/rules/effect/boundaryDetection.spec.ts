@@ -76,7 +76,7 @@ export const pending = new Promise((resolve) => resolve(1)); // reported: new Pr
 export const chained = Promise.resolve(1).then(String); // reported: .then(...)
 export const chainedByKey = Promise.resolve(1)["then"](String); // reported: .then(...)
 export function attempt() {
-	try { // reported: Uses try statement. Model the work with Effect; fail with a tagged error (or Effect.die for a defect). When a library forces it, move that code into a module under adapters/ that returns an Effect.
+	try { // reported: Uses try statement. A failed Effect does not throw, so catch never sees it
 		return 1;
 	} finally {
 		String(2);

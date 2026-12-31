@@ -46,7 +46,6 @@ export const webBundle = storyKit({
 	stages: ["application", "started"],
 	verbs: ({ app, root }, story) => ({
 		builds: Effect.fn("NativeStory.builds")(function* (mode: "native" | "production") {
-			story.tell(`the application runs vite build --mode ${mode}`);
 			const path = yield* Path.Path;
 			const vite = path.join(root, "node_modules/vite/bin/vite.js");
 			const { exitCode, stderr } = yield* runCommand("node", [vite, "build", "--mode", mode, "--outDir", mode], { cwd: root, extendEnv: true });
@@ -70,7 +69,6 @@ export const webBundle = storyKit({
 			return PHONE_CODE.filter((name) => contents.some((content) => content.includes(name)));
 		}),
 		startsNoPart: Effect.fn("NativeStory.startsNoPart")(function* () {
-			story.tell("the application no longer declares or starts a part, and still lists the plugins");
 			yield* writeStartedApp(root, notes.app);
 			yield* writePackages(root, { ...app, parts: notes.parts });
 		}),

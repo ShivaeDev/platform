@@ -43,6 +43,6 @@ export const showPhoto = Effect.fn("Photos.showPhoto")(function* <E, R, EOpen, R
 	}
 	return HttpServerResponse.uint8Array(bytes, {
 		contentType: "image/jpeg",
-		headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+		headers: { "cache-control": "no-store" },
 	});
 });

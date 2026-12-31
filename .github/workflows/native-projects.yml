@@ -55,13 +55,10 @@ jobs:
         working-directory: packages/native/.compile/everything/android
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          export ANDROID_SIGNING_KEY_ALIAS=upload ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/upload.jks"
-          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$ANDROID_SIGNING_STORE_FILE" -alias upload -storepass not-secret -keyalg RSA -dname CN=Notes
-          # Stands in for the login Keychain of a Mac, which the build asks for the password.
-          mkdir "$RUNNER_TEMP/keychain"
-          printf '#!/bin/sh\necho not-secret\n' > "$RUNNER_TEMP/keychain/security"
-          chmod +x "$RUNNER_TEMP/keychain/security"
-          PATH="$RUNNER_TEMP/keychain:$PATH" ./gradlew --no-daemon assembleRelease
+          export ANDROID_SIGNING_KEY_ALIAS=upload ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/upload.jks" ANDROID_SIGNING_PASSWORD_FILE="$RUNNER_TEMP/upload.password"
+          echo not-secret > "$ANDROID_SIGNING_PASSWORD_FILE"
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$ANDROID_SIGNING_STORE_FILE" -alias upload -storepass:file "$ANDROID_SIGNING_PASSWORD_FILE" -keyalg RSA -dname CN=Notes
+          ./gradlew --no-daemon assembleRelease
           # An app whose WorkManager cannot create its database closes as it opens, and only in a release.
           grep -F "androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()" app/build/outputs/mapping/release/seeds.txt
       - name: Compile a development build

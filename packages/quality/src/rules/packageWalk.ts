@@ -7,6 +7,7 @@ import { messageOf } from "#messageOf.ts";
 import type { Finding, RuleInputs, SourceFile } from "#rule.ts";
 import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
+import { swallowedStorageCheck } from "#rules/effect/swallowedStorageCheck.ts";
 import type { PackageCheck } from "#rules/PackageCheck.ts";
 import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
 import { serviceModelCheck } from "#serviceModelCheck.ts";
@@ -14,6 +15,7 @@ import { serviceModelCheck } from "#serviceModelCheck.ts";
 const CHECKS = [
 	{ id: "effect/boundary", prepare: boundaryCheck },
 	{ id: "effect/context-capture", prepare: contextCaptureCheck },
+	{ id: "effect/failure-honesty", prepare: swallowedStorageCheck },
 	{ id: "effect/service-model", prepare: serviceModelCheck },
 	{ id: "effect/service-parameters", prepare: serviceParameterCheck },
 	{ id: "suppressions/hidden-casts", prepare: typedCastCheck },

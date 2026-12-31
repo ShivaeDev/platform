@@ -136,7 +136,7 @@ import { modules } from "#generated/client/modules.ts";
 export const appModules = [...modules, phonesModule, adminApp({ screens: adminScreens })] as const;
 ```
 
-An app on Effect UI passes `parts: [phonesPart(api.phones, client)]` to `sessionApp` instead, from `@shivaedev/native/client/phonesPart.ts`.
+An app on Effect UI adds nothing here: handing `push` to `startNative` is enough. Its settings, offers and questions stand in [Notifications on Effect UI](effect-ui.md).
 
 Once the person has allowed notifications, it registers the phone for whoever is signed in: at each start, after each sign-in and when the phone changes its address. A sign-out with [`useSignOut`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) forgets the phone first, so the next person does not see somebody else's messages. On the web the module does nothing.
 

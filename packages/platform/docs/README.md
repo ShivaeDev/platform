@@ -2,7 +2,7 @@
 
 Platform gives an app written in Effect one way to do each job: store data, answer a request, show the answer on a screen, run work later, test all of it. You write what is special about your app. The wiring between the parts is there already, and it stays plain Effect: your services, errors and scopes work as Effect's own guide describes them.
 
-Start with [your first app](./quickstart.md), then [add a feature](./add-a-feature.md) to it. This page shows the parts and names the package that owns each job.
+Start with [your first app](./quickstart.md), then [add a feature](./add-a-feature.md) to it. When several people share something, read [share with a group](./share-with-a-group.md) as well. This page shows the parts and names the package that owns each job.
 
 ## The way of a request
 
@@ -79,6 +79,19 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [calendar](../../calendar/README.md) | A person's Google Calendar: when they are busy, and your events in it. |
 | [command](../../command/README.md)   | Other programs on the same machine, stopped when your code stops.      |
 
+### Nobody has asked for it yet
+
+These jobs have no package, because no app needed them so far. None of them is hard. Build the small version in your app, and tell us at [the issues](https://github.com/ShivaeDev/platform/issues) that you need it, so that the next app finds it ready.
+
+| Job                                | Until then                                                                                                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take payments                      | Send people to Stripe's own page with `http`. A route of your own checks the signature of Stripe's answer and puts a job into the queue.                          |
+| Search in long texts               | PostgreSQL does it: a `tsvector` column with an index in a migration, and [SQL of your own](../../sql/README.md#write-the-sql-yourself) that names what it reads. |
+| Attach any file to a row           | `files` stores it, and a route of your own takes it and gives it back to those who may see it. For pictures there is `photos`.                                    |
+| Sign in with a link from a mail    | A password, Google or another provider.                                                                                                                           |
+| The ready pages in other languages | Your own texts are yours. The pages of `account` and `admin` speak English.                                                                                       |
+| Change something without a network | What somebody typed into a form survives. Everything else needs the network.                                                                                      |
+
 ### Building, testing and running it
 
 An app takes these for itself, most of them as development dependencies. The starter has them set up.
@@ -108,7 +121,7 @@ The screens above are drawn with [Effect UI](https://effect.website). An app tha
 
 ## What stays yours
 
-Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.
+[What is safe, and what stays yours](./security.md) says what the app is protected against and what you have to look at yourself. Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.
 
 ## More about one topic
 

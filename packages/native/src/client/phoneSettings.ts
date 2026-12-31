@@ -22,7 +22,9 @@ const shown = pageValue<PhoneSettings | undefined>(undefined);
 // it could open them.
 export const phoneSettings = shown.atom;
 
-export const openPhoneSettings = Atom.fn<void>()(() => shown.get()?.open ?? Effect.void);
+export const openedPhoneSettings = Effect.suspend(() => shown.get()?.open ?? Effect.void);
+
+export const openPhoneSettings = Atom.fn<void>()(() => openedPhoneSettings);
 
 export const offerPhoneSettings = Effect.fnUntraced(function* ({ listKinds, open }: PhoneSettings) {
 	const clock = yield* Clock.Clock;

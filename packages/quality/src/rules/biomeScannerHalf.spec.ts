@@ -38,7 +38,7 @@ repositoryStory.it(
 
 		yield* outcomes([
 			["fast report", fast.stdout, expect.not.stringContaining("noFloatingPromises")],
-			["fast closing line", fast.stdout, expect.stringContaining("left 5 slow checks to CI")],
+			["fast closing line", fast.stdout, expect.stringContaining("left 6 slow checks to CI")],
 			["full report", full.stdout, expect.stringContaining("error biome/lint/nursery/noFloatingPromises (1)\n  src/adapters/load.ts:6")],
 			["baseline", baseline, expect.stringContaining('{"path":"src/adapters/load.ts","rule":"biome/lint/nursery/noFloatingPromises","count":1}\n')],
 			["fast lint of a baselined finding", baselined.outcome, "passed"],
