@@ -21,6 +21,8 @@ export function ordersOf(length: number): readonly (readonly Move[])[] {
 export function lived(moves: readonly Move[]) {
 	let server: typeof Row.Type = { id: 1, title: "A", version: 1 };
 	let unsaved: string | undefined;
+	// The title that the form shows while she leaves it alone. Typing just that is no change.
+	let untouched = server.title;
 	const story = Story.start(Form, propsOf(server));
 	function shown() {
 		return Story.parts(Form, story.current);
@@ -37,7 +39,12 @@ export function lived(moves: readonly Move[]) {
 			return;
 		}
 		unsaved = unsaved?.trim() === sent.title ? undefined : unsaved;
+		untouched = sent.title;
 		story.resolve(SendCommand, saved).emitted(FormEvents.Saved({ value: saved }));
+	}
+	function types(value: string) {
+		unsaved = value === untouched && sentNow() === undefined ? undefined : value;
+		story.send(FormMessage.Changed({ also: {}, at: null, done: false, path: "title", value }));
 	}
 	function happens(move: Exclude<Move, "answered" | "answer lost" | "refused">) {
 		if (move === "saves") {
@@ -47,9 +54,9 @@ export function lived(moves: readonly Move[]) {
 		} else if (move === "row arrives") {
 			story.props(propsOf(server));
 			unsaved = unsaved === server.title ? undefined : unsaved;
+			untouched = server.title;
 		} else {
-			unsaved = move === "types" ? "Buy " : "Buy milk";
-			story.send(FormMessage.Changed({ also: {}, at: null, done: false, path: "title", value: unsaved }));
+			types(move === "types" ? "Buy " : "Buy milk");
 		}
 	}
 	const lost: string[] = [];
