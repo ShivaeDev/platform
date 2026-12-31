@@ -1,6 +1,7 @@
 import { DateTime, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { transact } from "@shivaedev/sql/transact.ts";
+import type { KindOf } from "#Kind.ts";
 import { Phones } from "#Phones.ts";
 import { ANSWER_LIFETIME, composed } from "#server/composed.ts";
 import { deliver } from "#server/deliver.ts";
@@ -77,7 +78,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, ANSWER_LIFETIME));
 	});
 
-	const send = Effect.fn("Push.send")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
+	const send = Effect.fn("Push.send")(function* <TKind extends KindOf<TNews>>(owner: string, kind: TKind, about: TNews[TKind]) {
 		const { label, message: messageOf, sound, startsOff = false, urgency } = news[kind];
 		const message = messageOf(about);
 		const choice = (yield* (yield* PushChoices).ofOwner(owner)).get(kind);
@@ -95,7 +96,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		return { devices: devices.length, id };
 	});
 
-	const update = Effect.fn("Push.update")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
+	const update = Effect.fn("Push.update")(function* <TKind extends KindOf<TNews>>(owner: string, kind: TKind, about: TNews[TKind]) {
 		const { label, message: messageOf, sound, urgency } = news[kind];
 		const message = messageOf(about);
 		if (message.stays === undefined) {
@@ -138,6 +139,6 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		},
 		send,
 		update,
-		withdraw: (owner: string, kind: keyof TNews & string) => withdraw(owner, kind),
+		withdraw: (owner: string, kind: KindOf<TNews>) => withdraw(owner, kind),
 	};
 }

@@ -91,6 +91,7 @@
 		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
@@ -128,6 +129,7 @@
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/client": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"effect": "catalog:",
 		"react": "catalog:"
@@ -176,6 +178,9 @@
 			"optional": true
 		},
 		"@shivaedev/client": {
+			"optional": true
+		},
+		"@shivaedev/kit": {
 			"optional": true
 		},
 		"@shivaedev/react": {

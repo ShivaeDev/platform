@@ -48,8 +48,10 @@ const pushScreens = files(
 	"packages/native/src/client/news/PhoneSettingsRow.tsx",
 	"packages/native/src/client/phonesModule.ts",
 	"packages/native/src/client/phonesPart.ts",
+	"packages/native/src/client/parts/push.ts",
 	"packages/native/src/client/useNotificationOffer.ts",
 );
+const pushScreensByEffect = folders("packages/native/src/client/ui");
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
 const partPlugins = modules(
 	"@capacitor/haptics",
@@ -70,7 +72,7 @@ export default [
 		}),
 	fence("native-client-never-imports-the-projects")
 		.because("The phone's page ships what the client reaches, so it reaches no code that generates the projects and nothing of the host.")
-		.from(folders("packages/native/src/client").except(pushScreens))
+		.from(folders("packages/native/src/client").except(pushScreens, pushScreensByEffect))
 		.mayNotReach(
 			anything.except(
 				folders("packages/native/src/client"),

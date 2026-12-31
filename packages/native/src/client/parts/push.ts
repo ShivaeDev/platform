@@ -1,4 +1,6 @@
 import { Deferred, Effect, Equal, Queue } from "effect";
+import { bringPart } from "@shivaedev/client/ui/deviceParts.ts";
+import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import type { PushRegistration } from "@shivaedev/push/wire.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import type { PhonePart, PhoneShell } from "#client/PhonePart.ts";
@@ -7,18 +9,23 @@ import { failureReports } from "#client/parts/failureReports.ts";
 import type { KeptPush } from "#client/parts/PushPlugins.ts";
 import { resumes } from "#client/parts/resumes.ts";
 import { offerPhoneSettings } from "#client/phoneSettings.ts";
+import { phonesPart } from "#client/phonesPart.ts";
 import { offerPush, type PushPermission } from "#client/pushPermission.ts";
 
 const TOKEN_LIMIT = "20 seconds";
 
 const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
+	yield* bringPart((client) => {
+		const phones = client.clientFor(Phones);
+		return phones && phonesPart(phones, client);
+	});
 	const phone = yield* phonePush;
 	const report = yield* failureReports;
 	const news = yield* phone.news;
 	// The key stands here only while the person allows notifications, so a token that comes without it changes nothing.
 	let kept: KeptPush | undefined;
 	let shown: PushPermission = { status: "unavailable" };
-	let waiting: Deferred.Deferred<PushRegistration, NativeFailed> | undefined;
+	const waiting = new Set<Deferred.Deferred<PushRegistration, NativeFailed>>();
 
 	const ask = Effect.gen(function* () {
 		if (!(yield* phone.ask)) {
@@ -28,13 +35,14 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 		}
 		kept = yield* phone.makeKey;
 		const told = yield* Deferred.make<PushRegistration, NativeFailed>();
-		waiting = told;
+		waiting.add(told);
 		yield* phone.register;
 		return yield* Deferred.await(told).pipe(
 			Effect.timeoutOrElse({
 				duration: TOKEN_LIMIT,
 				orElse: () => Effect.fail(new NativeFailed({ message: "The phone got no address for notifications, which needs a connection" })),
 			}),
+			Effect.ensuring(Effect.sync(() => waiting.delete(told))),
 		);
 	}).pipe(Effect.tapError(report));
 	const show = yield* offerPush(ask);
@@ -57,12 +65,15 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 				kept = yield* phone.readKey;
 				const registration = yield* phone.registration(kept, heard.token);
 				change({ registration, status: "on" });
-				if (waiting !== undefined) {
-					yield* Deferred.succeed(waiting, registration);
-				}
+				yield* Effect.forEach(waiting, (told) => Deferred.succeed(told, registration), { discard: true });
 			}
 		},
-		Effect.catchTag("NativeFailed", (failed) => Effect.andThen(waiting === undefined ? Effect.void : Deferred.fail(waiting, failed), report(failed))),
+		Effect.catchTag("NativeFailed", (failed) =>
+			Effect.andThen(
+				Effect.forEach(waiting, (told) => Deferred.fail(told, failed), { discard: true }),
+				report(failed),
+			),
+		),
 	);
 	const check = Effect.gen(function* () {
 		const permission = yield* phone.permission;
@@ -75,11 +86,11 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 			kept = undefined;
 			return change({ status: "denied" });
 		}
-		// Older Androids allow every app to send, so only the key says that this app has asked.
-		if (found.key === undefined) {
+		// Older Androids allow every app to send before it has asked. Everywhere else, and after a no, only the person can have allowed it.
+		if (found.key === undefined && phone.allowsUnasked && shown.status !== "denied") {
 			return change({ status: "off" });
 		}
-		kept = found;
+		kept = found.key === undefined ? yield* phone.makeKey : found;
 		return yield* phone.register;
 	}).pipe(Effect.catchTag("NativeFailed", report));
 
