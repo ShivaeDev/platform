@@ -60,7 +60,7 @@ A text that is too long for Apple and Google, from about 3 KB, arrives shortened
 
 ## Remind of something still to do
 
-A message with `stays` is an open task and not news. An Android phone keeps it when the person clears their notifications and when they tap it, until its `lifetime` ends or you take it back. It needs a `lifetime`, because a phone may miss that you took it back:
+A message with `stays` is an open task and not news. It stands on the phone until its `lifetime` ends or you take it back, also when the person taps it. It needs a `lifetime`, because a phone may miss that you took it back:
 
 ```ts
 harvest: {
@@ -75,11 +75,18 @@ harvest: {
 },
 ```
 
-`Push.withdraw("ada", "harvest")` takes every notification of that kind that you sent her until now off her Android phones. Inside a `transact` it belongs to your transaction, like `send`.
+`Push.withdraw("ada", "harvest")` takes every notification of that kind that you sent her until now off her phones. Inside a `transact` it belongs to your transaction, like `send`.
 
-With a `chip`, Android 16 and later may show that word beside the camera. Keep it under seven characters, because a longer one can be cut. The phone's maker decides whether it shows there, and the person can swipe one such notification away by itself.
+The `chip` is the word beside the camera. Keep it under seven characters, because a longer one can be cut.
 
-**On an iPhone it is a message like any other**: nothing takes it back, and it goes when the person clears it.
+| Phone                | How it stands                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Android              | A notification that stays when the person clears the others                                                                          |
+| Android 16 and later | With a `chip`, also beside the camera, where the phone's maker allows it. The person can swipe such a one away by itself             |
+| iPhone with iOS 18   | A Live Activity on the lock screen and, where the iPhone has one, in the Dynamic Island. **It goes after eight hours at the latest** |
+| Any other iPhone     | A message like any other: nothing takes it back, and it goes when the person clears it                                               |
+
+An iPhone also gets the ordinary message when the person turned Live Activities off for the app, when Apple gives the app no channel, or when the installed app is from before `@shivaedev/native` could show one. Apple gives an app 10,000 channels, and each reminder that stands on an iPhone takes one until its time is over.
 
 ## Add it to the app
 
@@ -141,7 +148,7 @@ Sending is a job in the queue `push.deliveries`, so a failed one is on the [Jobs
 
 ## What stays private
 
-Apple, Google, the job queue and the logs see the placeholder and sealed text. **Your database does not hide the messages from somebody who can read it**: it holds the phones' keys and the `data` of each answer in plain text. The owner's id is not sealed either.
+Apple, Google, the job queue and the logs see the placeholder and sealed text, also of a reminder that stays. **Your database does not hide the messages from somebody who can read it**: it holds the phones' keys and the `data` of each answer in plain text. The owner's id is not sealed either.
 
 [The wire format](https://github.com/ShivaeDev/platform/blob/main/packages/push/docs/wire-format.md) is for you if you write another app that reads these messages.
 
@@ -167,7 +174,7 @@ const shown = yield* phones.nextPush("Ada's phone");
 const answered = yield* phones.answer(appUrl, shown, "log").pipe(Effect.provide(FetchHttpClient.layer));
 ```
 
-`shown` is the notification as the phone shows it, and `showing` lists what still stands there after a withdrawal. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
+`shown` is the notification as the phone shows it, and `showing` lists what still stands there after a withdrawal. An iPhone keeps a reminder in sight unless you call `allowsNoLiveActivities`. `uninstall`, `renewKey` and `renewToken` let a phone change on the way.
 
 ## Install
 

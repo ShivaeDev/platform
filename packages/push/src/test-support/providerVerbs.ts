@@ -27,6 +27,10 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			tell(`Apple will close the stream of the next notification for ${phone} before it answers`);
 			return appleAnswers(phone, [{ kind: "close" }]);
 		},
+		appleRefusesChannels: (reason: string) => {
+			tell(`Apple gives the app no channel: ${reason}`);
+			return sandbox.answers("/1/apps/com.example.notes/channels", [{ kind: "answer", reason, status: 400 }]);
+		},
 		appleRequests: (phone: string) =>
 			Effect.gen(function* () {
 				const { token } = yield* engine.phones.registration(phone);
@@ -35,6 +39,19 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 					...(yield* sandbox.requests()).map((request) => ({ ...request, host: "sandbox" })),
 				];
 				return requests.filter((request) => request.token === token);
+			}),
+		// What Apple was asked to keep in sight on iPhones and to take away again, in the order of the requests.
+		appleStanding: () =>
+			Effect.map(sandbox.requests(), (requests) =>
+				requests
+					.filter(({ headers, path }) => path.endsWith("/channels") || headers["apns-push-type"] === "liveactivity")
+					.map(({ body, headers, method, path, sealed }) => ({ asks: `${method} ${path}`, body, headers, sealed })),
+			),
+		appleStartsNothing: (phone: string, status: number, reason: string) =>
+			Effect.gen(function* () {
+				tell(`Apple will answer ${status} ${reason} when something is to stand on ${phone}`);
+				const registration = yield* engine.phones.registration(phone);
+				yield* sandbox.answers(registration.platform === "ios" ? (registration.starts ?? "") : "", [{ kind: "answer", reason, status }]);
 			}),
 		appleToken: (authorization: string | undefined) => readJwt((authorization ?? "").replace(/^bearer /u, ""), engine.keys.apnsPublicKey),
 		deliverWhileAppleHangs: (phone: string) =>

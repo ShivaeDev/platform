@@ -13,6 +13,7 @@ export const pushTables = packageTables({
 			key text not null,
 			check ((platform = 'ios') = (apns is not null))
 		)`;
+		yield* sql`alter table push_devices add column if not exists starts text`;
 		yield* sql`create index if not exists push_devices_owner on push_devices (owner)`;
 		yield* sql`create table if not exists push_answers (
 			id text primary key,
@@ -28,7 +29,16 @@ export const pushTables = packageTables({
 			wanted boolean not null,
 			primary key (owner, kind)
 		)`;
+		yield* sql`create table if not exists push_standing (
+			id text primary key,
+			owner text not null,
+			kind text not null,
+			apns text not null check (apns in ('development', 'production')),
+			channel text,
+			withdrawn boolean not null default false
+		)`;
+		yield* sql`create index if not exists push_standing_owner_kind on push_standing (owner, kind)`;
 	}),
-	lastTable: "push_choices",
+	lastTable: "push_standing",
 	name: "push",
 });

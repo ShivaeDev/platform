@@ -96,6 +96,11 @@ push.it(
 	"every push table marks its owner column, so identity's export and erasure find them, and the phones count as devices, so a new password removes them",
 	[],
 	function* ({ ownedTables }) {
-		expect((yield* ownedTables()).sort()).toStrictEqual(["push_answers.owner", "push_choices.owner", "push_devices.owner of a device"]);
+		expect((yield* ownedTables()).sort()).toStrictEqual([
+			"push_answers.owner",
+			"push_choices.owner",
+			"push_devices.owner of a device",
+			"push_standing.owner",
+		]);
 	},
 );

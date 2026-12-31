@@ -1,10 +1,6 @@
-import { type ClientHttp2Session, connect, constants } from "node:http2";
+import { type ClientHttp2Session, connect } from "node:http2";
 import { Effect } from "effect";
-
-export interface ApnsExchange {
-	readonly body: string;
-	readonly status: number;
-}
+import { type ApnsRequest, apnsExchange } from "#server/adapters/apnsExchange.ts";
 
 function close(session: ClientHttp2Session) {
 	return Effect.callback<void>((resume) => {
@@ -48,41 +44,7 @@ export const apnsConnections = Effect.acquireRelease(
 					sessions.delete(origin);
 					session?.destroy();
 				}),
-			post: (origin: string, path: string, headers: Readonly<Record<string, string>>, body: string) =>
-				Effect.callback<ApnsExchange, Error>((resume) => {
-					const stream = sessionFor(origin).request({ ...headers, ":method": "POST", ":path": path });
-					let status: number | undefined;
-					let answer = "";
-					let settled = false;
-					function settle(outcome: Effect.Effect<ApnsExchange, Error>) {
-						if (!settled) {
-							settled = true;
-							resume(outcome);
-						}
-					}
-					function finish() {
-						settle(
-							status === undefined ? Effect.fail(new Error("APNs closed the stream before it answered")) : Effect.succeed({ body: answer, status }),
-						);
-					}
-					stream.setEncoding("utf8");
-					stream.on("response", (response) => {
-						status = Number(response[":status"]);
-					});
-					stream.on("data", (chunk: string) => {
-						answer += chunk;
-					});
-					stream.on("end", finish);
-					stream.on("close", finish);
-					stream.on("error", (cause) => settle(Effect.fail(cause)));
-					stream.end(body);
-					return Effect.sync(() => {
-						settled = true;
-						if (!stream.closed) {
-							stream.close(constants.NGHTTP2_CANCEL);
-						}
-					});
-				}),
+			send: (origin: string, request: ApnsRequest) => Effect.suspend(() => apnsExchange(sessionFor(origin), request)),
 		};
 	}),
 );

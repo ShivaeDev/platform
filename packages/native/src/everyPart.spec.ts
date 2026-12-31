@@ -41,7 +41,15 @@ everyPart.it(
 						["aps-environment", "$(APS_ENVIRONMENT)"],
 						["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
 					],
-					extensions: { Push: { code: "ios/App/Push/Code", id: "com.example.notes.push", runs: "com.apple.usernotifications.service" } },
+					extensions: {
+						Push: { code: "ios/App/Push/Code", id: "com.example.notes.push", runs: "com.apple.usernotifications.service" },
+						Standing: {
+							code: "ios/App/Standing/Code",
+							id: "com.example.notes.standing",
+							keychain: ["$(AppIdentifierPrefix)com.example.notes.push"],
+							runs: "com.apple.widgetkit-extension",
+						},
+					},
 					plugins: [
 						"AparajitaCapacitorSecureStorage",
 						"CapacitorApp",
@@ -110,7 +118,13 @@ everyPart.it(
 						environments: ["development", "production"],
 						extensionGroups: ["$(AppIdentifierPrefix)com.example.notes.push"],
 						extensionVersion: ["$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"],
+						groups: ["message.k"],
 						keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"],
+						standing: {
+							allowed: true,
+							answersAt: ["https://notes.example.com/push/answer"],
+							buttons: ['"log", opens: false, title: "Log it"', '"other", opens: true, title: "Something else"'],
+						},
 					},
 				},
 			],

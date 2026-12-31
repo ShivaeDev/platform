@@ -1,4 +1,5 @@
 import { DateTime, Effect, Option, Redacted, type Schema } from "effect";
+import { deliverStanding } from "#server/deliverStanding.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import { PushTransport } from "#server/PushTransport.ts";
@@ -23,13 +24,15 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		yield* Effect.logInfo("The phone was registered again after the message was queued, so the message is dropped");
 		return;
 	}
+	const message = { expiresAt: delivery.expiresAt, placeholder, sealed: delivery.sealed };
+	if (delivery.standing !== undefined && (yield* deliverStanding({ ...message, device, id: delivery.standing }))) {
+		return;
+	}
 	const transport = yield* PushTransport;
 	const outcome = yield* transport.deliver({
+		...message,
 		collapseId: delivery.collapseId,
 		device,
-		expiresAt: delivery.expiresAt,
-		placeholder,
-		sealed: delivery.sealed,
 		withdraws: delivery.withdraws ?? false,
 	});
 	if (outcome === "gone") {

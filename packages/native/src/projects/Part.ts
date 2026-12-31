@@ -71,7 +71,7 @@ export interface ProjectPart {
 		readonly accessReasons?: Files;
 		readonly edits?: Readonly<Record<string, readonly TemplateEdit[]>>;
 		readonly entitlements?: PlistDict;
-		readonly extension?: AppExtension;
+		readonly extensions?: readonly AppExtension[];
 		readonly extensionInfo?: PlistDict;
 		readonly files?: Files;
 		readonly info?: PlistDict;

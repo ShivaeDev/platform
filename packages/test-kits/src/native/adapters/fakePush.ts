@@ -13,6 +13,14 @@ export interface FakePushOptions {
 
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
+interface Phone {
+	allowed: Permission;
+	key: boolean;
+	refusal: string;
+	starts?: string | null;
+	token: string;
+}
+
 interface Waiting {
 	readonly answer: (status: PermissionStatus) => void;
 }
@@ -25,7 +33,7 @@ function statusOf(permission: Permission): PermissionStatus {
 // one of its parts. A permission that is granted or denied from the start is one that the person gave the app at an earlier start.
 export function fakePush({ asksPerson = true, permission = "unasked" }: FakePushOptions = {}) {
 	const listeners = new Map<string, Set<(event: never) => void>>();
-	const phone = { allowed: permission, key: permission === "granted", refusal: "", token: "phone-token-1" };
+	const phone: Phone = { allowed: permission, key: permission === "granted", refusal: "", token: "phone-token-1" };
 	const addresses: string[] = [];
 	const questions: ("allows" | "refuses" | "waits")[] = [];
 	let waiting: Waiting | undefined;
@@ -74,7 +82,7 @@ export function fakePush({ asksPerson = true, permission = "unasked" }: FakePush
 		return {
 			allowed: system === "iOS" || phone.allowed !== "denied",
 			...(phone.key ? { key: KEY } : {}),
-			...(system === "iOS" ? { apns: "production" } : {}),
+			...(system === "iOS" ? { apns: "production", ...(phone.starts === undefined ? {} : { starts: phone.starts }) } : {}),
 		};
 	}
 	return {
@@ -87,6 +95,11 @@ export function fakePush({ asksPerson = true, permission = "unasked" }: FakePush
 		givesNoToken: (reason: string) =>
 			Effect.sync(() => {
 				phone.refusal = reason;
+			}),
+		knowsStarts: (starts: string | null) =>
+			Effect.sync(() => {
+				phone.starts = starts;
+				tell("registration", { value: phone.token });
 			}),
 		layer: (system: PhoneSystem) =>
 			Layer.succeed(PushPlugins, {

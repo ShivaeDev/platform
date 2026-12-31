@@ -30,7 +30,7 @@ export const checkApp = Effect.fn("Native.checkApp")(function* (request: Release
 	yield* unpack(file, folder);
 	const bundle = path.join(folder, "Payload/App.app");
 	const signed = yield* readSigned(bundle);
-	const extensions = partsOf(app).flatMap(({ ios }) => ios?.extension ?? []);
+	const extensions = partsOf(app).flatMap(({ ios }) => ios?.extensions ?? []);
 	const inside = yield* Effect.forEach(extensions, (extension) => checkExtension(extension, request, bundle, team));
 	const expected = partsOf(app).flatMap(({ ios }) => permissionsIn(ios?.info ?? {}));
 	const permissions = permissionsIn(signed.properties);

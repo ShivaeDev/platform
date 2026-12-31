@@ -1,3 +1,5 @@
+import { longestStandingPayload } from "#server/standingPayloads.ts";
+
 export interface Placeholder {
 	readonly body: string;
 	readonly title: string;
@@ -27,7 +29,8 @@ function bytes(value: unknown) {
 }
 
 // APNs counts the whole JSON body and FCM the data it carries; a message must fit both, because the owner's devices may be either.
-export function payloadBytes(sealedLength: number, placeholder: Placeholder) {
+export function payloadBytes(sealedLength: number, placeholder: Placeholder, stays: boolean) {
 	const sealed = "A".repeat(sealedLength);
-	return Math.max(bytes(apnsPayload(sealed, placeholder)), bytes(fcmData(sealed, placeholder)));
+	const standing = stays ? bytes(longestStandingPayload(sealed, placeholder)) : 0;
+	return Math.max(bytes(apnsPayload(sealed, placeholder)), bytes(fcmData(sealed, placeholder)), standing);
 }

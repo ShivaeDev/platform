@@ -15,8 +15,8 @@ For Android:
 
 For the iPhone, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
 
-1. Under **Identifiers**, tick **Push Notifications** on the App ID of your `id`.
-2. Register a second App ID with `.push` behind your `id`, such as `com.example.notes.push`. It belongs to the extension that opens the messages and needs no capability.
+1. Under **Identifiers**, tick **Push Notifications** on the App ID of your `id`, and there **Broadcast Capability**. Reminders that stay need it. Do not turn it off later, because that cannot be undone.
+2. Register two more App IDs, which need no capability: one with `.push` behind your `id`, such as `com.example.notes.push`, for the extension that opens the messages, and one with `.standing` behind it for the extension that draws reminders that stay.
 3. Under **Keys**, make a key with **Apple Push Notifications service (APNs)** for both the sandbox and the production environment. Apple offers its `.p8` file for download once. It is not the key that `release` uses.
 4. Set your host's variables: `APNS_KEY` to the content of that file, `APNS_KEY_ID` to its Key ID, `APNS_TEAM_ID` to your team id and `APNS_TOPIC` to your `id`.
 
@@ -107,6 +107,10 @@ export const appModules = [...modules, phonesModule, adminApp({ screens: adminSc
 ```
 
 Once the person has allowed notifications, it registers the phone for whoever is signed in: at each start, after each sign-in and when the phone changes its address. A sign-out with [`useSignOut`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-out) forgets the phone first, so the next person does not see somebody else's messages. On the web the module does nothing.
+
+## What an iPhone shows
+
+The notifications of one kind of news lie in one stack. A message that [stays](https://github.com/ShivaeDev/platform/tree/main/packages/push#remind-of-something-still-to-do) stands on the lock screen and in the Dynamic Island with its title, its text and its buttons, on iOS 18 and later. `sync` makes the extension that draws it. It stands beside your own [widgets](widgets.md), which stay as they are.
 
 ## What a tap does
 

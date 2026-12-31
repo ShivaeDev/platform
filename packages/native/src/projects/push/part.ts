@@ -13,17 +13,24 @@ import { javaNotices } from "#projects/push/java/notices.ts";
 import { javaPlugin } from "#projects/push/java/plugin.ts";
 import { javaSeal } from "#projects/push/java/seal.ts";
 import { javaService } from "#projects/push/java/service.ts";
-import { swiftAnswer } from "#projects/push/swift/answer.ts";
+import { SWIFT_ANSWER } from "#projects/push/swift/answer.ts";
 import { swiftCenter } from "#projects/push/swift/center.ts";
+import { swiftHost } from "#projects/push/swift/host.ts";
 import { swiftKey } from "#projects/push/swift/key.ts";
 import { swiftPlugin } from "#projects/push/swift/plugin.ts";
 import { SWIFT_SEAL } from "#projects/push/swift/seal.ts";
 import { SWIFT_SERVICE } from "#projects/push/swift/service.ts";
+import { swiftStanding } from "#projects/push/swift/standing.ts";
+import { standingWidgets } from "#projects/push/swift/standingWidgets.ts";
 import { xcodeEdits } from "#projects/push/xcodeEdits.ts";
 
 const LAUNCHED = "        return true\n";
 
 const CODE = "Push/Code";
+
+const STANDING_CODE = "Standing/Code";
+
+const STANDING_IMPORTS = "import ActivityKit\nimport AppIntents\n";
 
 const KEYCHAIN = "keychain-access-groups";
 
@@ -64,26 +71,42 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				"aps-environment": "$(APS_ENVIRONMENT)",
 				[KEYCHAIN]: [keychainGroup(app.id), keychainGroup(own)],
 			},
-			extension: {
-				code: CODE,
-				entitlements: { [KEYCHAIN]: [keychainGroup(own)] },
-				id: own,
-				name: "Push",
-				point: "com.apple.usernotifications.service",
-				principal: "NotificationService",
-			},
+			extensions: [
+				{
+					code: CODE,
+					entitlements: { [KEYCHAIN]: [keychainGroup(own)] },
+					id: own,
+					name: "Push",
+					point: "com.apple.usernotifications.service",
+					principal: "NotificationService",
+				},
+				{
+					code: STANDING_CODE,
+					entitlements: { [KEYCHAIN]: [keychainGroup(own)] },
+					id: `${app.id}.standing`,
+					name: "Standing",
+					point: "com.apple.widgetkit-extension",
+				},
+			],
 			files: {
 				"App/App/PushKey.swift": swiftKey(app.id),
 				"App/App/PushNotifications.swift": [
-					"import Capacitor\nimport UIKit\nimport UserNotifications\n",
-					swiftCenter(app, push),
-					swiftAnswer(host),
+					`${STANDING_IMPORTS}import Capacitor\nimport UIKit\nimport UserNotifications\n`,
+					swiftCenter(push),
+					SWIFT_ANSWER,
+					swiftHost(app, host),
+					swiftStanding(),
 					swiftPlugin(),
 				].join("\n"),
 				[`App/${CODE}/NotificationService.swift`]: SWIFT_SERVICE,
 				[`App/${CODE}/PushKey.swift`]: swiftKey(app.id),
 				[`App/${CODE}/PushSeal.swift`]: SWIFT_SEAL,
+				[`App/${STANDING_CODE}/PushKey.swift`]: swiftKey(app.id),
+				[`App/${STANDING_CODE}/PushSeal.swift`]: SWIFT_SEAL,
+				[`App/${STANDING_CODE}/StandingNotice.swift`]: [STANDING_IMPORTS, swiftHost(app, host), swiftStanding()].join("\n"),
+				[`App/${STANDING_CODE}/StandingWidgets.swift`]: standingWidgets(push),
 			},
+			info: { "NSSupportsLiveActivities": true },
 			pagePlugins: [NATIVE_PUSH],
 		},
 	};

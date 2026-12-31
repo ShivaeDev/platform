@@ -49,7 +49,7 @@ function entitlementsOf(parts: readonly ProjectPart[]): PlistDict {
 }
 
 function extensionsOf(parts: readonly ProjectPart[]): readonly AppExtension[] {
-	return parts.flatMap(({ ios }) => ios?.extension ?? []);
+	return parts.flatMap(({ ios }) => ios?.extensions ?? []);
 }
 
 function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {

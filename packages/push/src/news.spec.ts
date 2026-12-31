@@ -30,11 +30,13 @@ push.it(
 );
 
 push.it(
-	"a reminder that stays leaves alice's Android phones once the app takes it back, although she turned its kind off, and nothing else leaves",
+	"a reminder that stays leaves alice's phones once the app takes it back, although she turned its kind off, and nothing else leaves",
 	[],
-	function* ({ deliver, register, send, showing, tellsOfHarvest, turns, withdrawsHarvest }) {
+	function* ({ allowsNoLiveActivities, deliver, register, send, showing, tellsOfHarvest, turns, withdrawsHarvest }) {
 		yield* register("alice", "alice's Android", { platform: "android" });
 		yield* register("alice", "alice's iPhone");
+		yield* register("alice", "alice's old iPhone");
+		yield* allowsNoLiveActivities("alice", "alice's old iPhone");
 		yield* register("bob", "bob's Android", { platform: "android" });
 		yield* tellsOfHarvest("alice", "plums");
 		yield* tellsOfHarvest("bob", "pears");
@@ -50,7 +52,8 @@ push.it(
 		yield* outcomes([
 			["alice's Android before", before, [plums, REMINDER]],
 			["alice's Android", () => showing("alice's Android"), [REMINDER]],
-			["alice's iPhone", () => showing("alice's iPhone"), [plums, REMINDER]],
+			["alice's iPhone", () => showing("alice's iPhone"), [REMINDER]],
+			["alice's iPhone without Live Activities", () => showing("alice's old iPhone"), [plums, REMINDER]],
 			["bob's Android", () => showing("bob's Android"), [{ title: "Pick the pears" }]],
 		]);
 	},

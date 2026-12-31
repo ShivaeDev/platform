@@ -5,12 +5,14 @@ import { FetchHttpClient } from "effect/http";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { Phones } from "#Phones.ts";
 import { deliver } from "#server/deliver.ts";
+import { endStanding } from "#server/deliverStanding.ts";
 import { enqueueSealed } from "#server/enqueueSealed.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import { type PushMessage, sealedMessageOf } from "#server/PushMessage.ts";
 import { PushNews } from "#server/PushNews.ts";
+import { PushStanding } from "#server/PushStanding.ts";
 import { type Placeholder, payloadBytes } from "#server/payloads.ts";
 import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
@@ -19,6 +21,7 @@ import { pushTables } from "#server/pushTables.ts";
 import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { sealedLength, sealedPlaintext } from "#server/seal.ts";
 import { shortened } from "#server/shortened.ts";
+import { standingEnds } from "#server/standingEnds.ts";
 import { withdraw } from "#server/withdraw.ts";
 import { type AnswerReply, PAYLOAD_LIMIT } from "#wire.ts";
 
@@ -47,7 +50,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	const { news, placeholder } = options;
 	const answerSchema = options.answers?.schema;
 	const answerJson = answerSchema === undefined ? undefined : Schema.fromJsonString(answerSchema);
-	const worker = pushDeliveries.handle((delivery) => deliver(placeholder, delivery));
+	const workers = [pushDeliveries.handle((delivery) => deliver(placeholder, delivery)), standingEnds.handle(endStanding)] as const;
 
 	const send = Effect.fn("Push.send")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
 		const { label, message: messageOf, startsOff = false } = news[kind];
@@ -62,7 +65,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 			return sealedPlaintext(sealedMessageOf({ ...message, ...text }, { answerToken, expiresAt, id, kind, label, sentAt: now }));
 		}
 		function fits(text: { readonly body: string; readonly title: string }) {
-			return payloadBytes(sealedLength(plaintextOf(text).length), placeholder) <= PAYLOAD_LIMIT;
+			return payloadBytes(sealedLength(plaintextOf(text).length), placeholder, message.stays ?? false) <= PAYLOAD_LIMIT;
 		}
 		const body = shortened(message.body, (shorter) => fits({ body: shorter, title: message.title }));
 		const title = shortened(message.title, (shorter) => fits({ body, title: shorter }));
@@ -84,7 +87,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 				const data = yield* Schema.encodeEffect(answerJson)(message.actions.data);
 				yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, ANSWER_LIFETIME));
 			}
-			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext });
+			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext, stays: message.stays === undefined ? undefined : kind });
 		}).pipe(transact());
 		return { devices: devices.length, id };
 	});
@@ -102,6 +105,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	const storage = Layer.mergeAll(
 		PushDevices.layer,
 		PushChoices.layer,
+		PushStanding.layer,
 		Layer.succeed(PushNews, listed),
 		PushAnswers.layer.pipe(Layer.provide(pushCrypto)),
 	);
@@ -111,9 +115,9 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 			migrations: { components: [pushTables], loader: Effect.succeed([]) },
 			module: Phones,
 			ports: pushTransportLayer().pipe(Layer.provide(FetchHttpClient.layer)),
-			queues: [pushDeliveries],
-			services: Layer.mergeAll(PushJobs.layer({ jobs: [pushDeliveries] }), storage, pushCrypto),
-			workers: PushJobs.layer({ jobs: [worker] }).pipe(Layer.provide(PushDevices.layer), Layer.provide(pushCrypto)),
+			queues: [pushDeliveries, standingEnds],
+			services: Layer.mergeAll(PushJobs.layer({ jobs: [pushDeliveries, standingEnds] }), storage, pushCrypto),
+			workers: PushJobs.layer({ jobs: workers }).pipe(Layer.provide(PushDevices.layer), Layer.provide(PushStanding.layer), Layer.provide(pushCrypto)),
 		},
 		send,
 		withdraw: (owner: string, kind: keyof TNews & string) => withdraw(owner, kind),

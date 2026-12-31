@@ -56,6 +56,8 @@ export const pushPhone = storyKit({
 					Effect.andThen(engine.push.personSets(allowed), phoneOf(engine).resumes()),
 				),
 			phoneChangesToken: (token: string) => happens("the phone gets another address", () => engine.push.changesToken(token)),
+			phoneKnowsStarts: (starts: string | null) =>
+				happens(`the iPhone says that a Live Activity starts at ${starts ?? "no address"}`, () => engine.push.knowsStarts(starts)),
 			problem: () => Effect.sync(() => document.querySelector('[role="status"]')?.textContent),
 			questions: () => Effect.sync(() => engine.push.questions()),
 			received: () =>

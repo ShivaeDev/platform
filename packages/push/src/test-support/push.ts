@@ -17,6 +17,7 @@ import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import type { PushMessage } from "#server/PushMessage.ts";
+import { PushStanding } from "#server/PushStanding.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushPhones } from "#server/pushPhones.ts";
@@ -31,6 +32,10 @@ import { providerVerbs } from "#test/providerVerbs.ts";
 import { type NoteAnswer, type PushEngine, serveAnswers } from "#test/pushEngine.ts";
 
 const keys = providerKeys();
+
+function appleHost(url: string) {
+	return { channels: url, messages: url };
+}
 
 export const push = storyKit({
 	around: (effect) => withIsolatedDatabase(effect, { template: "migrated" }),
@@ -90,7 +95,9 @@ export const push = storyKit({
 				? engine.phones.layer
 				: pushTransportLayer().pipe(
 						Layer.provide(FetchHttpClient.layer),
-						Layer.provide(Layer.succeed(ApnsHosts, { development: engine.apns.sandbox.url, production: engine.apns.production.url })),
+						Layer.provide(
+							Layer.succeed(ApnsHosts, { development: appleHost(engine.apns.sandbox.url), production: appleHost(engine.apns.production.url) }),
+						),
 						Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(environment))),
 					);
 		}
@@ -148,7 +155,7 @@ export const push = storyKit({
 					return owned.map(({ owner, table }) => `${table}.${owner.column}${owner.device ? " of a device" : ""}`);
 				}).pipe(
 					Effect.provide(
-						Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushAnswers.layer).pipe(
+						Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushAnswers.layer, PushStanding.layer).pipe(
 							Layer.provide(pushCrypto),
 							Layer.provideMerge(collectRepositoryModels),
 						),

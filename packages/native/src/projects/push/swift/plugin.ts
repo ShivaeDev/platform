@@ -1,3 +1,4 @@
+import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
 import { NATIVE_PUSH } from "#nativePush.ts";
 
 // The plugin that the page calls, and Capacitor's names for what iOS tells the app of its address.
@@ -47,7 +48,17 @@ class ${NATIVE_PUSH}: CAPPlugin, CAPBridgedPlugin {
         #else
         let apns = "production"
         #endif
-        return ["allowed": true, "apns": apns].merging(key.map { ["key": $0.base64EncodedString()] } ?? [:]) { _, new in new }
+        return ["allowed": true, "apns": apns]
+            .merging(key.map { ["key": $0.base64EncodedString()] } ?? [:]) { _, new in new }
+            .merging(starts()) { _, new in new }
+    }
+
+    // Nothing at all while iOS has not said it yet, so that the server keeps what it knows.
+    private static func starts() -> [String: Any] {
+        guard #available(iOS 18.0, *), ActivityAuthorizationInfo().areActivitiesEnabled else {
+            return ["starts": NSNull()]
+        }
+        return Activity<${STANDING_TYPE}>.pushToStartToken.map { ["starts": $0.map { String(format: "%02x", $0) }.joined()] } ?? [:]
     }
 }
 `;

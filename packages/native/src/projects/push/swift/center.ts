@@ -1,7 +1,6 @@
-import type { NativeApp } from "#NativeApp.ts";
+import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
 import type { Push } from "#Push.ts";
 import { quoted } from "#projects/push/quoted.ts";
-import { pushLink } from "#pushLink.ts";
 
 function categories(actions: NonNullable<Push["actions"]>): string {
 	return Object.entries(actions)
@@ -24,7 +23,7 @@ function answered(actions: NonNullable<Push["actions"]>): string {
 
 // Capacitor's router knows a notification by the server it came from, which one that the app put back no longer has. So the app and not the
 // router decides whose it is.
-export function swiftCenter(app: NativeApp, { actions = {} }: Push): string {
+export function swiftCenter({ actions = {} }: Push): string {
 	return `final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = PushCenter()
 
@@ -42,6 +41,19 @@ ${categories(actions)}
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(Self.categories)
+        if #available(iOS 18.0, *) {
+            tellStarts()
+        }
+    }
+
+    // iOS says where something can stand on this phone after the launch and whenever it changes. The page reads it with each registration.
+    @available(iOS 18.0, *)
+    private func tellStarts() {
+        Task { @MainActor in
+            for await _ in Activity<${STANDING_TYPE}>.pushToStartTokenUpdates where PushKey.read() != nil {
+                UIApplication.shared.registerForRemoteNotifications()
+            }
+        }
     }
 
     // Capacitor's router took the notifications when the page's bridge was made.
@@ -76,7 +88,7 @@ ${categories(actions)}
             answer(response, message, done)
             return
         }
-        if let route = message?["r"], response.actionIdentifier != UNNotificationDismissActionIdentifier, let link = Self.link(to: route) {
+        if let route = message?["r"], response.actionIdentifier != UNNotificationDismissActionIdentifier, let link = PushHost.link(to: route) {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: link)
         }
         forward(response)
@@ -97,11 +109,6 @@ ${categories(actions)}
 
     private static func message(in notification: UNNotification) -> [String: String]? {
         notification.request.content.userInfo["push"] as? [String: String]
-    }
-
-    private static func link(to route: String) -> URL? {
-        let text = ${quoted(pushLink(app, ""))} + route
-        return URL(string: text) ?? text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap(URL.init(string:))
     }
 }
 `;
