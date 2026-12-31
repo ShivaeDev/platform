@@ -86,11 +86,11 @@ const derivedModule = Effect.fn("Build.derivedModule")(function* (project: Proje
 		inputs,
 		refusals: refused
 			? [
-					...refusals,
 					...compileErrors(
 						opened,
 						reached.filter((each) => each !== file.module),
 					),
+					...refusals,
 				]
 			: refusals,
 		unchanged: false,

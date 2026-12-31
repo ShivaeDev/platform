@@ -199,7 +199,7 @@ project.it(
 );
 
 project.it(
-	"generate shows the compile errors behind an operation it cannot read, and how to write one whose run is an arrow",
+	"generate shows the compile errors behind an operation it cannot read first, and how to write one whose run is an arrow",
 	[notesApplication()],
 	function* ({ generates, writes }) {
 		yield* writes({
@@ -239,6 +239,11 @@ export const List = query("list", {
 				"the mistake in the other operation",
 				problems.filter((problem) => problem.includes("TS2339")).map((problem) => problem.split(" on type")[0]),
 				["src/modules/notes/list.ts:9: error TS2339: Property 'everyNote' does not exist"],
+			],
+			[
+				"what follows from a mistake before the mistake",
+				problems.slice(problems.findIndex((problem) => problem.startsWith("notes."))).filter((problem) => problem.includes("error TS")),
+				[],
 			],
 		]);
 	},

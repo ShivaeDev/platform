@@ -78,6 +78,21 @@ export const reminderJobs = jobModule(makePgBoss("app/ReminderJobs").layer, { jo
 
 `DueTomorrow` is a mail like the invitation above. [Connect the jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app) to the registration of your module, and press **Run now** on the Jobs page of `/admin` to try it. All mails of a morning go into the queue together or not at all.
 
+This library is in one town, so everybody's morning is the same. When people live in different zones, let the schedule run every hour with `cron: "0 * * * *"` and without `tz`, and write only to those for whom it is nine:
+
+```ts
+import { DateTime, Effect } from "effect";
+import { AccountPreferencesStore } from "@shivaedev/identity/server/account-preferences/service.ts";
+
+const isNineFor = Effect.fnUntraced(function* (userId: string) {
+	const { timezone } = yield* (yield* AccountPreferencesStore).get(userId);
+	const theirs = DateTime.setZone(yield* DateTime.now, yield* DateTime.zoneMakeNamedEffect(timezone));
+	return DateTime.getPart(theirs, "hour") === 9;
+});
+```
+
+Which day it is for them says [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them). The same page has the line that registers both.
+
 ## Give your mails your app's look
 
 Every mail is the same card with your icon and name, the words, one button and the small print. Say once what is yours, and the account, error and feedback mails show it too:
