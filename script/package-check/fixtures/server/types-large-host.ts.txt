@@ -1,0 +1,10 @@
+import { Effect, type Layer } from "effect"
+import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
+import { webHost } from "@shivaedev/server/webHost.ts"
+import { modules } from "./types-large-modules.js"
+
+declare const sessions: SessionPolicy["Service"]
+
+export function largeHost(): Layer.Layer<never, unknown> {
+  return webHost({ database: {}, modules }, Effect.succeed({ sessions }))
+}
