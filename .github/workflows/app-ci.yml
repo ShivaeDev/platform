@@ -19,20 +19,6 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: app_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/app_test
     steps:
@@ -68,6 +54,10 @@ jobs:
           cache: false
           install: false
           node-version-file: false
+      # Not a service of the job: a service's port passes every statement through one more process, which made the tests about a sixth slower.
+      - name: Start PostgreSQL
+        if: ${{ steps.tested.outputs.run == '' }}
+        run: docker run --detach --quiet --network host --env POSTGRES_PASSWORD=postgres --env POSTGRES_DB=app_test postgres:18
       - run: pnpm install --frozen-lockfile
         if: ${{ steps.tested.outputs.run == '' }}
       - name: Lint, typecheck, build and test
