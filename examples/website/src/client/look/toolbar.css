@@ -86,7 +86,7 @@
 	border-radius: 50%;
 }
 /* A wiper is always as wide and takes more. */
-.wipes i {
+.felts i {
 	inline-size: 22px;
 	block-size: 14px;
 	background: #e4e1d6;

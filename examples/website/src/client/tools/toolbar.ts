@@ -45,7 +45,7 @@ function colours<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
 function strengths<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
 	return h.div
 		.key("strengths")
-		.class("strengths", hand.tool === "wiper" && "wipes")
+		.class("strengths", hand.tool === "wiper" && "felts")
 		.attrs({ "aria-label": "Strength", role: "group" })
 		.children(
 			STRENGTHS.map((strength) =>
