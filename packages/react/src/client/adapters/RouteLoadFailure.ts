@@ -4,13 +4,13 @@ import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
 import { rereadFailedQuery } from "@shivaedev/client/adapters/rereadFailedQuery.ts";
+import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { forgetCrash } from "#client/crashReports.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
-import type { FailureChoices } from "#client/failures.ts";
 import { useFailureLayout } from "#client/useFailureLayout.ts";
 
 function routeOptions(router: AnyRouter, routeId: string): unknown {

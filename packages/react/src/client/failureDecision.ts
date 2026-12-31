@@ -1,8 +1,9 @@
 import { Predicate } from "effect";
+import { chosenFailure, messageOf } from "@shivaedev/client/chosenFailure.ts";
+import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
-import type { FailureChoices } from "#client/failures.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 export type Decision<R = never> =
@@ -37,10 +38,6 @@ function outcome<R>(value: unknown): Decision<R> {
 	return isDescriptor<R>(value) ? { _tag: "notice", descriptor: value } : silent;
 }
 
-export function messageOf(error: unknown): string {
-	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : "";
-}
-
 // A rejection the app declared is the answer the server chose, so reading again brings the same one unless its class marks it transient,
 // and a row that is gone stays gone; any other failure may read differently.
 export function defaultRetry<A>(error: unknown, retry: A): A | undefined {
@@ -56,19 +53,12 @@ export function decide<R>(
 	choices: FailureChoices,
 	field?: (error: unknown) => FieldRejection<string> | undefined,
 ): Decision<R> {
-	if (choices.silent === true) {
-		return silent;
-	}
-	const tag = Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag) ? error._tag : undefined;
-	const choice = tag === undefined ? undefined : choices.failures?.[tag];
-	if (choice === "silent") {
-		return silent;
-	}
-	if (choice === "message") {
-		return { _tag: "notice", descriptor: { message: messageOf(error) } };
-	}
-	if (Predicate.isFunction(choice)) {
-		return outcome<R>(choice(error, input));
+	const chosen = chosenFailure(error, input, choices);
+	if (chosen !== undefined) {
+		if (chosen._tag === "silent") {
+			return silent;
+		}
+		return chosen._tag === "message" ? { _tag: "notice", descriptor: { message: chosen.message } } : outcome<R>(chosen.outcome);
 	}
 	const routed = field?.(error);
 	if (routed !== undefined) {

@@ -1,7 +1,7 @@
 import { type Cause, Option } from "effect";
 import { createElement, type ReactNode, useContext } from "react";
+import type { Unhandled } from "@shivaedev/client/failureChoices.ts";
 import { defaultRetry } from "#client/failureDecision.ts";
-import type { Unhandled } from "#client/failures.ts";
 import { QueryLookContext } from "#client/QueryLookContext.ts";
 import type { QueryState } from "#client/resultState.ts";
 import { useFailureLayout } from "#client/useFailureLayout.ts";

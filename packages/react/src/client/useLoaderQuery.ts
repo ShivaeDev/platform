@@ -1,7 +1,8 @@
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
+import type { FailureChoices, Unhandled } from "@shivaedev/client/failureChoices.ts";
 import { useLoaderHandoff } from "#adapters/useLoaderHandoff.ts";
-import type { FailureChoices, QueryFailuresOption, Unhandled } from "#client/failures.ts";
+import type { QueryFailuresOption } from "#client/failures.ts";
 import { type QueryState, useQueryState } from "#client/resultState.ts";
 import { loadedQuery } from "#loadedQuery.ts";
 

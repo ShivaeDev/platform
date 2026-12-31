@@ -89,7 +89,42 @@ export const Count = Html.component({
 });
 ```
 
-`sends` from `@shivaedev/client/adapters/sends.ts` turns a contract's command into the body of a component's `Command`, `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
+`Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
+
+A component sends a contract's command with `sends`:
+
+```ts
+import { sends } from "@shivaedev/client/ui/sends.ts";
+
+const remove = sends(api.notes.remove, {
+	says: (note) => ({
+		action: { label: "Undo", run: api.notes.restore.run({ note }) },
+		message: `Deleted ${note.title}`,
+	}),
+});
+
+// in update
+Deleted: ($, { id }) => $.run(remove({ id })),
+```
+
+`says` puts a notice in the corner of the page. A command that fails does so by itself, with Retry when the server was out of reach. A command that can fail with a rejection of your own compiles once `failures` says what each one shows: `"message"` for the server's words, `"silent"`, or a function that returns a `message`.
+
+The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to hear of the answer in the component, and `silent: true` when the component shows every failure itself.
+
+`notices` on `sessionApp` says how they look and where they are. Each part takes the element you draw:
+
+```ts
+notices: {
+	place: "notices",
+	view: (h, { action, answer, kind, message, parts }) =>
+		parts.root(h.div.class(kind)).children(
+			parts.message(h.p).children(message),
+			answer !== undefined && parts.answer(h.p).children(answer),
+			action !== undefined && parts.action(h.button).disabled(action.pending).on("click", action.press).children(action.label),
+			parts.dismiss(h.button).children("Dismiss"),
+		),
+},
+```
 
 A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. Such a component leaves its place empty, so give one that may fail a `fallback` where you draw it. Pass `failure` to `sessionApp` for words of your own:
 

@@ -35,6 +35,19 @@ for (const [failure, notices] of [
 	);
 }
 
+notesApp.it("Retry on a notice sends the same thing again and says that it worked", [milkIsOpen], function* ({ alice, theServer }) {
+	yield* theServer.fails("save", "AuthUnavailable");
+	yield* alice.presses("Clear text");
+	yield* theServer.answersAgain();
+
+	yield* alice.presses("Retry");
+
+	yield* outcomes([
+		["text", () => alice.field("Text"), ""],
+		["notices", () => alice.noticesInFull(), [["Cleared the text of Buy milk"]]],
+	]);
+});
+
 notesApp.it("the notice of a command that fails twice shows once and stays while others work", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.fails("save", "Conflict");
 	yield* alice.presses("Clear text");
