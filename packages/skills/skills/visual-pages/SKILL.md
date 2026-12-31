@@ -1,6 +1,6 @@
 ---
 name: visual-pages
-description: "Use this skill before creating, editing or reviewing a claude.ai Artifact or other HTML page that someone reads: a report, explainer, decision page, tracker, dashboard or replay. It decides what the page shows and how it reads, so the reader gets the answer from the figures in one look."
+description: "Use this skill before creating, editing or reviewing a claude.ai Artifact or other HTML page that someone reads: a report, explainer, decision page, tracker, dashboard or replay. It decides what the page shows and how it reads, so the reader gets the answer from the figures in one look. For a screen of an app, use design-a-screen."
 metadata:
   user-invocable: "true"
 ---

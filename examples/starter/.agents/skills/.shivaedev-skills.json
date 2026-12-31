@@ -1,7 +1,10 @@
 {
 	"skills": {
-		"story-testing": "7a38e79bbf4b8849455d966f4cc2cb0db98648a50d6f8e5189f8a9fa8de4a72f",
-		"worth-it": "b30e4728521622b7161d64da155111b5b48d3fde04eac5ea93b5800f3d74e6e4"
+		"build-an-app": "7d4ba9e0be573e5a788d84b790259e34f6925594424cf150555f59e763c3f0ca",
+		"design-a-screen": "37a4302c262212f003a9e601ad273e24d39f00da35d3146a66915a671bedebe2",
+		"look-into-production": "733b82e8d76c8198ee96a935e18cea58610ace5c8d59953046fd04d297ebe40c",
+		"story-testing": "977ea38164621e0d4850dd814788e6ec358f1dbd52c22f97e37a064ee94046d9",
+		"worth-it": "fed8fbbc2d53cef0485908a8973c32c3511f3bb955f731f32f9f9119928d26ee"
 	},
 	"version": "0.12.5"
 }
