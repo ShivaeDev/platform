@@ -22,7 +22,7 @@ export const NotePage = page("/notes/:noteId", {
 	title: "Edit note",
 	view: (h, { goTo, note, refresh, refreshing, title }) =>
 		h.main.class("mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6").children(
-			backLink(h, AppRoute.NotesPage).class("underline").children("Back"),
+			backLink(h, AppRoute.NotesPage).class("inline-block underline").children("Back"),
 			h.h1.class("text-3xl font-semibold tracking-tight").children(title),
 			Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),
 			h.div.class("bg-card rounded-lg border p-5 shadow-sm").children(EditNote(h, { props: note })),

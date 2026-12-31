@@ -12,6 +12,14 @@ import { ThemePicker } from "#client/ThemePicker.ts";
 
 const Message = UiSchema.TaggedEnum({ Resized: { computer: Schema.Boolean } });
 
+function phoneHeader<M>(h: Html.H<M>) {
+	return h.header
+		.class("bg-background sticky top-(--safe-top) z-10 mx-auto flex w-full max-w-2xl items-center px-4 py-3 sm:px-6")
+		.children(
+			Dialog(h, "Menu", { button: Button(h, "Menu", { icon: MenuIcon, variant: "outline" }), from: "left" }, () => [MainMenu(h), ThemePicker(h, {})]),
+		);
+}
+
 // The menu of whoever is signed in: at the left on a computer, behind a button on a phone.
 export const Shell = Html.component({
 	message: Message,
@@ -25,20 +33,16 @@ export const Shell = Html.component({
 	update: (_, { computer }) => ({ computer }),
 	view: (h, { computer }) => {
 		// The admin area brings a menu of its own.
-		const stands = computer && !h.reads.here.path.startsWith("/admin");
+		const isAdmin = h.reads.here.path.startsWith("/admin");
 		return h.div.children(
 			h.reads.opening && h.div.class("bg-primary fixed inset-x-0 top-(--safe-top) z-20 h-0.5 motion-safe:animate-pulse"),
-			stands
-				? h.aside
-						.class("fixed inset-y-0 left-0 flex w-56 flex-col justify-between overflow-y-auto border-r p-3")
-						.children(MainMenu(h), ThemePicker(h, {}))
-				: h.header
-						.class("bg-background sticky top-(--safe-top) z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-5 px-4 py-3 sm:px-6")
-						.children(
-							Dialog(h, "Menu", { button: Button(h, "Menu", { icon: MenuIcon, variant: "outline" }), from: "left" }, () => [MainMenu(h)]),
-							ThemePicker(h, {}),
-						),
-			h.div.class(stands && "pl-56").children(h.slots.page),
+			!computer && phoneHeader(h),
+			computer
+				&& !isAdmin
+				&& h.aside
+					.class("fixed inset-y-0 left-0 flex w-56 flex-col justify-between overflow-y-auto border-r p-3")
+					.children(MainMenu(h), ThemePicker(h, {})),
+			h.div.class(computer && !isAdmin && "pl-56").children(h.slots.page),
 		);
 	},
 });

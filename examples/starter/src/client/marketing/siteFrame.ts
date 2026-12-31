@@ -22,9 +22,9 @@ export const siteFrame = frame((h, page, { title }) =>
 						.children(
 							pageLink(h, AppRoute.SignIn).class("underline").children("Sign in"),
 							pageLink(h, AppRoute.SignUp).class("underline").children("Create account"),
-							ThemePicker(h, {}),
 						),
 				),
 			h.main.class("space-y-4").children(h.h1.class("text-3xl font-semibold").children(title), page),
+			h.footer.class("w-40").children(ThemePicker(h, {})),
 		),
 );
