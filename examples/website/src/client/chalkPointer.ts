@@ -1,9 +1,10 @@
-import { Effect, Queue, Stream } from "effect";
+import { DateTime, Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { keepsText } from "#client/keepsText.ts";
 import { nearestSheet } from "#client/nearestSheet.ts";
 
 export interface Touch {
+	readonly at: DateTime.Utc;
 	readonly phase: "away" | "down" | "leaves" | "lost" | "move" | "up";
 	readonly x: number;
 	readonly y: number;
@@ -14,7 +15,7 @@ const APART = 5;
 
 export const ON_A_CONTROL = "a, button, form, input, pre, .back, .slate";
 
-function touchOf(phase: Touch["phase"], { clientX, clientY }: PointerEvent, part: Element): Touch {
+function touchOf(phase: Touch["phase"], { clientX, clientY }: PointerEvent, part: Element): Omit<Touch, "at"> {
 	const { height, left, top, width } = part.getBoundingClientRect();
 	return {
 		phase,
@@ -29,11 +30,11 @@ function draws({ button, target }: PointerEvent) {
 }
 
 // A line that goes on to the next sheet ends there, and the easel of that sheet begins its own where the pointer was before.
-function listens(part: Element, wall: HTMLElement, report: (touch: Touch) => void) {
+function listens(part: Element, wall: HTMLElement, report: (touch: Omit<Touch, "at">) => void) {
 	const ended = new AbortController();
 	const { signal } = ended;
 	let before: PointerEvent | undefined;
-	let last: Touch | undefined;
+	let last: Omit<Touch, "at"> | undefined;
 	let crossed = false;
 	function ends(phase: "leaves" | "lost" | "up") {
 		return (event: PointerEvent) => {
@@ -99,7 +100,7 @@ function listens(part: Element, wall: HTMLElement, report: (touch: Touch) => voi
 
 // Where a finger or a mouse touches the page, for the sheet that it is on. The margins belong to the nearest sheet.
 export const chalkPointer = Mount.makeStream("ChalkPointer", {}, (node: Element) =>
-	Stream.callback<Touch>((queue) =>
+	Stream.callback<Omit<Touch, "at">>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const [part, wall] = [node.closest(".part"), node.closest<HTMLElement>(".wall")];
@@ -107,5 +108,5 @@ export const chalkPointer = Mount.makeStream("ChalkPointer", {}, (node: Element)
 			}),
 			(ended) => Effect.sync(() => ended.abort()),
 		),
-	),
+	).pipe(Stream.mapEffect((touch) => Effect.map(DateTime.now, (at): Touch => ({ ...touch, at })))),
 );

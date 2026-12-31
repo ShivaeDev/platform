@@ -1,3 +1,4 @@
+import { DateTime } from "effect";
 import { expect, it } from "vitest";
 import type { Touch } from "#client/chalkPointer.ts";
 import { answered, nextPiece, type Pen, RESTS, touched } from "#client/pen.ts";
@@ -5,7 +6,7 @@ import { answered, nextPiece, type Pen, RESTS, touched } from "#client/pen.ts";
 const CHALK = { colour: "blue", part: "hero" } as const;
 
 function after(pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
-	return touches.reduce((now, [phase, x, y]) => touched(now, CHALK, { phase, x, y, yInPart: y * 2 }), pen);
+	return touches.reduce((now, [phase, x, y]) => touched(now, CHALK, { at: DateTime.makeUnsafe(0), phase, x, y, yInPart: y * 2 }), pen);
 }
 
 function sent(pen: typeof Pen.Type) {
@@ -23,6 +24,7 @@ it("sends only the new points of a line while the chalk moves, and says when it 
 	const first = sent(after(RESTS, ["down", -100, 50], ["move", -110, 60], ["move", -90, 70]));
 	expect(first.piece).toStrictEqual({
 		...CHALK,
+		beganAt: DateTime.makeUnsafe(0),
 		done: false,
 		id: null,
 		piece: [

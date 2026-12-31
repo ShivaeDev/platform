@@ -5,8 +5,7 @@ import { creature } from "#client/creature.ts";
 import { diagram } from "#client/diagram.ts";
 import { hands } from "#client/hands.ts";
 import { parts } from "#client/parts.ts";
-import type { Rub } from "#client/rubsOn.ts";
-import { type Chalk, type Face, type PARTS, TOLD } from "#modules/chalk/shapes.ts";
+import { type Chalk, type Face, type PARTS, type Rubbed, TOLD } from "#modules/chalk/shapes.ts";
 
 type Part = (typeof PARTS)[number];
 type Told = (typeof TOLD)[number];
@@ -16,7 +15,7 @@ interface Sheet<M, R1, R2> extends Showing<M> {
 	readonly code?: ((part: Told) => View.Content<M, R1>) | undefined;
 	readonly flipped: Told | null;
 	readonly flips?: ((part: Told) => M) | undefined;
-	readonly newRubs?: readonly Rub[];
+	readonly newRubs?: readonly (typeof Rubbed.Type)[];
 	readonly notes: readonly Note[];
 	readonly over?: ((part: Part) => View.Content<M, R2> | false) | undefined;
 	readonly sleepers: readonly (typeof Face.Type)[];

@@ -3,6 +3,7 @@ import { command } from "@shivaedev/contract/operation.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { begunAt } from "#modules/chalk/server/begunAt.ts";
 import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/server/janitor.ts";
 import { Sweep } from "#modules/chalk/server/jobs.ts";
 import { putUp } from "#modules/chalk/server/putUp.ts";
@@ -10,10 +11,10 @@ import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
 import { takesToken } from "#modules/chalk/server/takesToken.ts";
 import { Drawn, MOST_PIECES } from "#modules/chalk/shapes.ts";
 
-const begin = Effect.fn("Chalk.begin")(function* ({ done, id: _id, piece, ...spot }: typeof Drawn.Type, now: DateTime.Utc) {
+const begin = Effect.fn("Chalk.begin")(function* ({ beganAt, done, id: _id, piece, ...spot }: typeof Drawn.Type, now: DateTime.Utc) {
 	const strokes = [piece];
 	const { id } = yield* putUp(spot, {
-		createdAt: now,
+		createdAt: begunAt(beganAt, now),
 		liveAt: done ? now : null,
 		stage: done ? "live" : "drawing",
 		strokes: done ? strokes : null,

@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { DateTime, Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { ON_A_CONTROL } from "#client/chalkPointer.ts";
 import { keepsText } from "#client/keepsText.ts";
@@ -9,6 +9,7 @@ type Spot = readonly [number, number];
 
 // Where the wiper is on a sheet, in thousandths of its width. `letters` are the middles of the letters under it, which only the browser knows.
 export interface Swipe {
+	readonly at: DateTime.Utc;
 	readonly letters: ReadonlyMap<number, readonly Spot[]>;
 	readonly part: (typeof PARTS)[number];
 	readonly size: number;
@@ -40,7 +41,7 @@ function middlesOf(words: SVGSVGElement, sheet: DOMRect): Spot[] {
 	);
 }
 
-function swipeOf(sheet: HTMLElement, spot: Spot): Swipe | undefined {
+function swipeOf(sheet: HTMLElement, spot: Spot): Omit<Swipe, "at"> | undefined {
 	const part = PARTS.find((each) => each === sheet.dataset.part);
 	const box = sheet.getBoundingClientRect();
 	const words = [...sheet.querySelectorAll<SVGSVGElement>(".words")].filter((each) => isUnder(each.getBoundingClientRect(), spot));
@@ -55,7 +56,7 @@ function swipeOf(sheet: HTMLElement, spot: Spot): Swipe | undefined {
 			};
 }
 
-function listens(wall: HTMLElement, report: (swipe: Swipe | undefined) => void) {
+function listens(wall: HTMLElement, report: (swipe: Omit<Swipe, "at"> | undefined) => void) {
 	const ended = new AbortController();
 	const { signal } = ended;
 	let last: Spot | undefined;
@@ -91,7 +92,7 @@ function listens(wall: HTMLElement, report: (swipe: Swipe | undefined) => void) 
 }
 
 export const wiperPointer = Mount.makeStream("WiperPointer", {}, (node: Element) =>
-	Stream.callback<Swipe | undefined>((queue) =>
+	Stream.callback<Omit<Swipe, "at"> | undefined>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const wall = node.closest<HTMLElement>(".wall");
@@ -99,5 +100,5 @@ export const wiperPointer = Mount.makeStream("WiperPointer", {}, (node: Element)
 			}),
 			(ended) => Effect.sync(() => ended.abort()),
 		),
-	),
+	).pipe(Stream.mapEffect((swipe) => Effect.map(DateTime.now, (at): Swipe | undefined => swipe && { ...swipe, at }))),
 );

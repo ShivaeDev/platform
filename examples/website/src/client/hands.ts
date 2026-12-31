@@ -1,10 +1,10 @@
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature.ts";
 import { INK } from "#client/ink.ts";
-import type { Rub } from "#client/rubsOn.ts";
-import type { Chalk, Face } from "#modules/chalk/shapes.ts";
+import type { Chalk, Face, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
+type Rub = typeof Rubbed.Type;
 
 interface Hand {
 	readonly at: number;
