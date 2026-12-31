@@ -2,7 +2,12 @@
 
 This page takes an app made with `pnpm create @shivaedev/app` from your machine to a public address. Its `.railway/project.ts` already describes everything that runs there: the web server, the worker and the PostgreSQL database.
 
-You need the app in a GitHub repository, a [Railway](https://railway.com) account with the [Railway CLI](https://docs.railway.com/guides/cli) 5.85.2 or newer, and a [Resend](https://resend.com) account with a verified domain for the app's mail.
+| Who        | What they do                                                                                                                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The person | Makes a [Railway](https://railway.com) account, signs in once with `railway login`, and lets Railway read the app's GitHub repository. For mails later, a [Resend](https://resend.com) account with a domain of their own. |
+| The agent  | Everything else on this page, with the [Railway CLI](https://docs.railway.com/guides/cli) 5.85.2 or newer. It shows the person the output of `railway config plan` before it applies it.                                   |
+
+The app needs no mail to go online. Until it has a Resend account, people sign up and sign in, but nobody can reset a password.
 
 ## 1. Make the project
 
@@ -21,12 +26,12 @@ In Railway's dashboard, add an empty service with the name `web`, without a sour
 
 Add these to the environment's shared variables:
 
-| Variable             | Value                                                                        |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET` | What `openssl rand -base64 32` prints. It protects every session.            |
-| `PUBLIC_URL`         | The address from the first step, with `https://`.                            |
-| `RESEND_API_KEY`     | Your key from Resend.                                                        |
-| `EMAIL_FROM`         | A sender on your verified domain, such as `Accounts <accounts@example.com>`. |
+| Variable             | Value                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | What `openssl rand -base64 32` prints. It protects every session.                                   |
+| `PUBLIC_URL`         | The address from the first step, with `https://`.                                                   |
+| `RESEND_API_KEY`     | Your key from Resend, or empty until you have one.                                                  |
+| `EMAIL_FROM`         | A sender on your verified domain, such as `Accounts <accounts@example.com>`, or empty like the key. |
 
 Set all four before you go on, because the description refers to them. The database's address and the settings for Railway's proxy come from the description itself.
 
