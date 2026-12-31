@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.4 - 2026-12-31
+
+### Changed
+
+- When a coding agent runs `vitest-rerun`, it reads only about the test files that failed, as it does with `vitest run`. People and CI still see every file.
+
+### Fixed
+
+- A test run in a container ends a second sooner. Vitest's helper process outlived it by a moment, and the run waited for the container to clean that up.
+
 ## 0.19.3 - 2026-12-23
 
 ### Fixed

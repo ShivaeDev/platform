@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.81.0 - 2026-12-31
+
+### Changed
+
+- The app's page asks who is signed in and opens its live connection while its code still loads, so a signed-in person's first visit shows its data two round trips earlier.
+- The workers of an app with `auth` in its description can use `OpenSessions`.
+
+### Breaking
+
+- A module of an app with sessions says who may call it, with a `middleware` or a `subject`. Without one its commands were open to everybody, and `webHost` is now a type error that names the calls. Add `middleware: AuthenticatedUser`, or `middleware: MaybeAuthenticated` where a visitor may call too. An app with `policy: "loopback"` changes nothing.
+
 ## 0.80.10 - 2026-12-31
 
 ### Changed

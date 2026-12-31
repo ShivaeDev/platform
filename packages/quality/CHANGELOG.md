@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.120.0 - 2026-12-31
+
+### Changed
+
+- `quality lint` prints one or two sentences per rule. `quality lint --rule <id>` prints everything that the rule accepts, and the entry for a permanent exception. Twelve findings of ten rules take 61 % fewer characters.
+- When a finding is Biome's own, the report ends with the command that repairs it.
+- In `defineRule`, what follows a blank line in `description` is printed only when the rule is checked alone.
+
+### Breaking
+
+- In `makeRuleStory`, `refusal(rule, entries)` takes the place of `checkOutcome` and `failureMessage`. It answers with the reason why a check could not run, or `"none"`.
+- `testing/assertThat.ts` is gone. Write `expect(yield* marked()).toEqual(SHOP)` instead of `yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP))`, and use the `expect` of Vitest instead of `withMatchers`.
+
 ## 0.119.0 - 2026-12-31
 
 ### Changed

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.112.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.4 to 0.10.5.
+- Update `@shivaedev/admin` from 0.54.3 to 0.54.4.
+- Update `@shivaedev/calendar` from 0.2.10 to 0.2.11.
+- Update `@shivaedev/changes` from 0.20.0 to 0.20.1.
+- Update `@shivaedev/command` from 0.4.1 to 0.4.2.
+- Update `@shivaedev/contract` from 0.84.1 to 0.84.2.
+- Update `@shivaedev/discord` from 0.12.2 to 0.12.3.
+- Update `@shivaedev/email` from 0.19.9 to 0.19.10.
+- Update `@shivaedev/environment` from 0.4.0 to 0.4.1.
+- Update `@shivaedev/errors` from 0.26.0 to 0.26.1.
+- Update `@shivaedev/feedback` from 0.3.13 to 0.3.14.
+- Update `@shivaedev/files` from 0.1.1 to 0.1.2.
+- Update `@shivaedev/form` from 0.31.1 to 0.31.2.
+- Update `@shivaedev/github` from 0.33.3 to 0.33.4.
+- Update `@shivaedev/http` from 0.26.1 to 0.26.2.
+- Update `@shivaedev/identity` from 0.78.1 to 0.79.0.
+- Update `@shivaedev/jobs` from 0.66.3 to 0.67.0.
+- Update `@shivaedev/local-postgres` from 0.21.0 to 0.21.1.
+- Update `@shivaedev/mcp` from 0.26.0 to 0.26.1.
+- Update `@shivaedev/native` from 0.24.2 to 0.24.3.
+- Update `@shivaedev/photos` from 0.3.6 to 0.3.7.
+- Update `@shivaedev/push` from 0.8.3 to 0.8.4.
+- Update `@shivaedev/rate-limit` from 0.11.4 to 0.11.5.
+- Update `@shivaedev/react` from 0.105.0 to 0.105.1.
+- Update `@shivaedev/server` from 0.80.10 to 0.81.0.
+- Update `@shivaedev/service` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/sql` from 0.77.0 to 0.77.1.
+- Update `@shivaedev/webhooks` from 0.18.5 to 0.18.6.
+
+### Breaking
+
+- `@shivaedev/server`: A module of an app with sessions says who may call it, with a `middleware` or a `subject`. Without one its commands were open to everybody, and `webHost` is now a type error that names the calls. Add `middleware: AuthenticatedUser`, or `middleware: MaybeAuthenticated` where a visitor may call too. An app with `policy: "loopback"` changes nothing.
+
 ## 0.111.0 - 2026-12-31
 
 ### Changed

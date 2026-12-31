@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.4 - 2026-12-31
+
+### Fixed
+
+- A phone gets no more notifications once its session has ended anywhere, such as on the Sessions page of the admin area. Phones registered before this version follow at the next start of the app.
+
 ## 0.8.3 - 2026-12-31
 
 ### Changed

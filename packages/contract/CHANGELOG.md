@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.2 - 2026-12-31
+
+### Changed
+
+- A client takes over the connection that the page has already opened.
+
 ## 0.84.1 - 2026-12-31
 
 ### Fixed
