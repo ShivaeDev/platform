@@ -1,4 +1,4 @@
-import type { Auth, AuthActions } from "@shivaedev/client/adapters/makeAuth.ts";
+import type { Auth, AuthActions } from "@shivaedev/client/Auth.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 import type { ClientApp } from "@shivaedev/react/client/app.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";

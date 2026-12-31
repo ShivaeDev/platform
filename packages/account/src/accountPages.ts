@@ -1,0 +1,42 @@
+import type { Route, View } from "effect/ui";
+import type { NeedsAuth } from "@shivaedev/client/ui/needs.ts";
+import { anybody, type Page, signedOut } from "@shivaedev/client/ui/pages.ts";
+import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { AccountRoutes, RouteOf } from "#accountRoutes.ts";
+import type { FittingRoutes } from "#FittingRoutes.ts";
+import { confirmEmailPage } from "#signed-out/confirmEmailPage.ts";
+import { resetPasswordPage } from "#signed-out/resetPasswordPage.ts";
+import { type AnyFrame, plainFrame, type SignedOutFrame, signedOutScreen } from "#signed-out/screen.ts";
+import { signInPage } from "#signed-out/signInPage.ts";
+import { signUpPage } from "#signed-out/signUpPage.ts";
+
+type AccountPages<TRoutes, R> = {
+	readonly [K in AccountRoutes["_tag"] & keyof TRoutes]: Page<RouteOf<K>, Exclude<R, Send> | NeedsAuth>;
+};
+
+interface Routes<TRoutes> {
+	readonly routes: TRoutes;
+}
+
+// A page for each of `accountRoutes` that the app has, in the look that `frame` gives them. What the server offers decides how
+// people sign in, and the routes decide where the pages lead.
+export function accountPages<TRoutes extends Record<string, Route.Any>>(app: FittingRoutes<TRoutes> & Routes<TRoutes>): AccountPages<TRoutes, never>;
+export function accountPages<TRoutes extends Record<string, Route.Any>, C extends View.Content<never, unknown>>(
+	app: FittingRoutes<TRoutes> & Routes<TRoutes>,
+	frame: SignedOutFrame<C>,
+): AccountPages<TRoutes, View.Requirements<C>>;
+export function accountPages({ routes }: Routes<Record<string, Route.Any>>, frame: AnyFrame = plainFrame): unknown {
+	const Screen = signedOutScreen(frame);
+	const ConfirmEmail = confirmEmailPage(Screen);
+	const ResetPassword = resetPasswordPage(Screen);
+	const SignIn = signInPage(Screen, { resets: "ResetPassword" in routes, signUp: "SignUp" in routes });
+	const SignUp = signUpPage(Screen);
+	const pages = {
+		// Whoever is signed in reaches the pages behind a mailed link too, or a person who came with a provider could never choose a password.
+		ConfirmEmail: anybody((h, { search }: RouteOf<"ConfirmEmail">) => ConfirmEmail(h, { props: search })),
+		ResetPassword: anybody((h, { search }: RouteOf<"ResetPassword">) => ResetPassword(h, { key: search.token ?? "asks", props: search })),
+		SignIn: signedOut((h, { search }: RouteOf<"SignIn">) => SignIn(h, { props: search })),
+		SignUp: signedOut((h, { search }: RouteOf<"SignUp">) => SignUp(h, { props: search })),
+	};
+	return Object.fromEntries(Object.entries(pages).filter(([name]) => name in routes));
+}

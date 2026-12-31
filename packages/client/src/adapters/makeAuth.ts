@@ -1,26 +1,13 @@
 import { type BetterAuthClientPlugin, createAuthClient } from "better-auth/client";
 import { Effect, type Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
-import { type AccountClient, accountClient } from "@shivaedev/identity/client/account.ts";
+import { accountClient } from "@shivaedev/identity/client/account.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/sessionCredentialPlugin.ts";
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
+import type { AuthActions } from "#Auth.ts";
 import { authSession } from "#authSession.ts";
 import { hostOrigin } from "#hostOrigin.ts";
-
-// Its answer comes once the app knows the new session, so a form stays busy until the person's own page replaces it.
-type Entering<TCommand extends AccountClient["signIn"] | AccountClient["signUp"]> = Omit<TCommand, "run"> & {
-	readonly run: (
-		...input: Parameters<TCommand["run"]>
-	) => Effect.Effect<Effect.Success<ReturnType<TCommand["run"]>>, Effect.Error<ReturnType<TCommand["run"]>>, AtomRegistry>;
-};
-
-export interface AuthActions extends Omit<AccountClient, "signIn" | "signOut" | "signUp"> {
-	readonly signIn: Entering<AccountClient["signIn"]>;
-	readonly signOut: Atom.AtomResultFn<void, unknown, Effect.Error<ReturnType<AccountClient["signOut"]["run"]>>>;
-	readonly signUp: Entering<AccountClient["signUp"]>;
-}
 
 // A plugin that only changes requests, such as the one for account preferences.
 interface RequestPlugin {
@@ -55,5 +42,3 @@ export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch
 	};
 	return { actions, client, session };
 }
-
-export type Auth = Pick<ReturnType<typeof makeAuth>, "actions" | "session">;

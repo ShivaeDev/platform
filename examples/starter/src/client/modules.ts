@@ -1,5 +1,5 @@
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
-import type { AuthActions } from "@shivaedev/client/adapters/makeAuth.ts";
+import type { AuthActions } from "@shivaedev/client/Auth.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
 import { confirmEmailPage } from "@shivaedev/react/client/confirmEmailPage.ts";

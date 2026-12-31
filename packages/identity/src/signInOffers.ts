@@ -1,9 +1,12 @@
 import { Schema } from "effect";
 
-// What a person can sign in with here. `password` says that the app has passwords and sends the link that sets one.
+// What a person can sign in with here. The app sends the link for another address where it `changesEmail`, and the one that sets a password
+// where it `resetsPassword`.
 export const SignInOffers = Schema.Struct({
+	changesEmail: Schema.Boolean,
 	password: Schema.Boolean,
 	providers: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+	resetsPassword: Schema.Boolean,
 });
 export type SignInOffers = typeof SignInOffers.Type;
 

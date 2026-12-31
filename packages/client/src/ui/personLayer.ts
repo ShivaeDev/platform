@@ -10,6 +10,7 @@ import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
+import type { Auth } from "#Auth.ts";
 import { afterRead } from "#adapters/afterRead.ts";
 import { draftSession } from "#adapters/draftSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
@@ -20,10 +21,11 @@ import type { AppClient } from "#ui/connect.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
-import { PageRegistry, refusedSession, type VisitorAuth } from "#ui/visitor.ts";
+import { runningApp } from "#ui/runningApp.ts";
+import { PageRegistry, refusedSession } from "#ui/visitor.ts";
 
 export interface PersonServices {
-	readonly auth: VisitorAuth;
+	readonly auth: Auth;
 	readonly client: AppClient;
 	readonly onConnect?: ((registry: AtomRegistry.AtomRegistry) => void) | undefined;
 	readonly parts: readonly AppPart[];
@@ -102,6 +104,7 @@ export function personLayer(
 					}),
 			);
 			registry.set(lookOfReads, look);
+			registry.set(runningApp, { auth: services.auth, client });
 			registry.set(socketIdentity, person);
 			registry.mount(client.runtime);
 			yield* Effect.acquireRelease(

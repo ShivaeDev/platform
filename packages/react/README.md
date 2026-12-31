@@ -451,7 +451,7 @@ Tell TypeScript about your app once, for typed links, a typed session and what `
 
 ```ts
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import type { AuthActions } from "@shivaedev/client/adapters/makeAuth.ts";
+import type { AuthActions } from "@shivaedev/client/Auth.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 
 declare module "@shivaedev/react/client/module.ts" {

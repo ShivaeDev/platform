@@ -58,7 +58,7 @@ function ChangePassword({ change }: { readonly change: SessionAuth["changePasswo
 function SetPassword({ offers, profile: { email } }: WaysProps & { readonly offers: Offers }) {
 	const { requestPasswordReset }: SessionAuth = useAuth();
 	const { data } = useQuery(offers);
-	if (requestPasswordReset === undefined || !Option.exists(data, ({ password }) => password)) {
+	if (requestPasswordReset === undefined || !Option.exists(data, ({ resetsPassword }) => resetsPassword)) {
 		return null;
 	}
 	return (

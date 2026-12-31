@@ -631,6 +631,9 @@
 	.kit-settings-label {
 		font-weight: 500;
 	}
+	.kit-settings-row[data-destructive] {
+		color: var(--destructive);
+	}
 	.kit-settings-detail,
 	.kit-settings-value {
 		color: var(--muted-foreground);
