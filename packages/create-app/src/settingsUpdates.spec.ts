@@ -7,6 +7,7 @@ import {
 	appCommits,
 	createdWith010,
 	installedChangelog,
+	installedSource,
 	lockfileHoldsYoung,
 	published010,
 	starterAt010,
@@ -71,6 +72,7 @@ const CHANGELOG = `# Changelog
 
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
 - \`@shivaedev/github\`: \`makeApiClient\` is gone.
+- \`@shivaedev/http\`: \`makeApiClient\` takes no \`retries\`.
 
 ## 1.1.0 - 2026-12-24
 
@@ -86,7 +88,7 @@ const CHANGELOG = `# Changelog
 `;
 
 updates.it(
-	"an update shows the breaking changes since my-app's version that name something my-app imports, with the files",
+	"an update shows the breaking changes since my-app's version that my-app has to change or read, with the files, and leaves out one that takes away a name my-app never used",
 	[
 		starterPins("previous", "1.0.0"),
 		createdWith010("--minimal"),
@@ -96,11 +98,13 @@ updates.it(
 	makeApiClient,
 } from "@shivaedev/http/apiClient.ts";
 import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
+export const weather = makeApiClient({ schema: Forecast });
 `,
 		}),
 		starterPins("current", "1.9.0"),
 		starterAt020("is unchanged", {}),
 		installedChangelog("@shivaedev/platform", CHANGELOG),
+		installedSource("@shivaedev/http", { after: "makeApiClient()", before: "makeApiClient({ retries, schema })" }),
 	],
 	function* ({ answer, update }) {
 		yield* update();
@@ -109,9 +113,11 @@ import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
 			[
 				"answer",
 				() => answer(),
-				expect.stringContaining(`2 of 3 breaking changes name something this app imports. Read them, because a typecheck does not find all:
+				expect.stringContaining(`1 of 4 breaking changes took away a name that this app still has. Start with these:
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
-  Imported in src/server/weather.ts
+  Used in src/server/weather.ts
+
+1 of 4 breaking changes are about something this app imports. Read them, because a typecheck does not find all:
 - \`@shivaedev/errors\`: \`taxonomy.ts\` is now \`failures.ts\`.
   Imported in src/server/weather.ts
 `),
@@ -139,7 +145,7 @@ updates.it(
 
 		yield* outcomes([
 			["platform's pin", () => Effect.map(frameworkPins(), (pinned) => pinned["@shivaedev/platform"]), "1.9.0"],
-			["breaking changes", () => answer(), expect.stringContaining("1 of 3 breaking changes name something this app imports.")],
+			["breaking changes", () => answer(), expect.stringContaining("2 of 4 breaking changes are about something this app imports.")],
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
 			[
 				"CI",

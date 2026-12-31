@@ -4,6 +4,7 @@ import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
+import { packageWords } from "#packageWords.ts";
 import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
 import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
@@ -80,6 +81,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	}
 	const current = yield* readTemplate(templatePath);
 	const workspace = yield* appWorkspace(target);
+	const installed = yield* packageWords(target);
 	const generated = yield* fs.exists(join(target, GENERATION_FILE));
 	const deletions = generated ? yield* mergeStarter(target, repository, current, version) : [];
 	if (!generated) {
@@ -93,7 +95,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 		yield* Console.log("pnpm now takes no version of a package before it is 7 days old: minimumReleaseAge in pnpm-workspace.yaml.");
 	}
 	const failures = yield* updateChecks(target);
-	yield* reportBreaking(target, workspace);
+	yield* reportBreaking(target, workspace, installed);
 	if (deletions.length > 0) {
 		failures.push(
 			`Starter deletions conflict with app changes:\n${deletions.join("\n")}\nKeep a file with git add -- <path>, or accept its deletion with git rm -- <path>.`,
