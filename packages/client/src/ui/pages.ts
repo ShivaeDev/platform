@@ -4,8 +4,9 @@ import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { Audience } from "#ui/decide.ts";
+import type { SignOut } from "#ui/SignOut.ts";
 
-export type PersonOnly = Component.Shared<"Session"> | ContractsClient | Reactivity;
+export type PersonOnly = Component.Shared<"Session"> | ContractsClient | Reactivity | SignOut;
 
 export interface Page<in TRoute, out R = never> {
 	readonly audience: Audience;

@@ -37,7 +37,7 @@ const updates = files(
 // How a page finds its open dialog and closes it, which uses the document alone.
 const dialogs = files("packages/contract/src/closeDialog.ts", "packages/contract/src/openDialog.ts");
 const pushWire = files("packages/push/src/wire.ts");
-// What talks to push over Platform's React client, which a page without that client leaves out.
+// What talks to push over Platform's client, which a page without that client leaves out.
 const pushScreens = files(
 	"packages/native/src/client/NotificationRow.ts",
 	"packages/native/src/client/NotificationSection.ts",
@@ -47,6 +47,7 @@ const pushScreens = files(
 	"packages/native/src/client/news/NotificationPanel.tsx",
 	"packages/native/src/client/news/PhoneSettingsRow.tsx",
 	"packages/native/src/client/phonesModule.ts",
+	"packages/native/src/client/phonesPart.ts",
 	"packages/native/src/client/useNotificationOffer.ts",
 );
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");

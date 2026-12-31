@@ -7,7 +7,6 @@ import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
 import { personPages } from "#ui/personPages.ts";
 import type { PagesOf, SessionAppNeeds, SessionAppOptions } from "#ui/SessionAppOptions.ts";
-import { SignOut } from "#ui/SignOut.ts";
 import { type AnyPages, shownPage } from "#ui/shownPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
 
@@ -17,13 +16,13 @@ type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
 const Message = UiSchema.TaggedEnum({ Learned: {}, Moved: { place: Place }, Retried: {} });
 
 function appOf(routes: Routes, missing: string, options: AnyOptions) {
-	const { auth, client, device = Layer.empty, onConnect, opening = openingWords, pages, shell, warm = [] } = options;
+	const { auth, client, device = Layer.empty, onConnect, opening = openingWords, pages, parts = [], shell } = options;
 	const visitor = UiAtom.share(visitorOf(auth), { name: "Visitor" });
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
 	const ShownPage = shownPage(pages);
-	const Person = personPages(ShownPage, { auth, client, onConnect, warm }, shell);
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, shell);
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
@@ -76,7 +75,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 				return ShownPage(h, { key: page, props: { as, route } });
 			},
 		})
-		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, Layer.provideMerge(SignOut.for(auth), pageRegistry(device)))));
+		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, pageRegistry(device))));
 }
 
 export interface SessionApp<out R> {

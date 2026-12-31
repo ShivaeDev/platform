@@ -1,12 +1,11 @@
 import type { Layer } from "effect";
-import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import type { AppPart } from "#ui/AppPart.ts";
 import type { AppClient } from "#ui/connect.ts";
 import type { Opening } from "#ui/openingWords.ts";
 import type { Page, PageServices, PersonOnly } from "#ui/pages.ts";
-import type { SignOut } from "#ui/SignOut.ts";
 import type { PageRegistry, VisitorAuth } from "#ui/visitor.ts";
 
 type RouteOf<TUnion, K> = TUnion extends { readonly Type: infer TRoute } ? Extract<TRoute, { readonly _tag: K }> : never;
@@ -22,11 +21,11 @@ export interface SessionAppOptions<TPages, TShell extends View.Content<never, un
 	// What stands there until the app knows who is there. It failed while the host is out of reach, and keeps trying by itself.
 	readonly opening?: <Msg>(h: Html.H<Msg>, opening: Opening<Msg>) => View.Content<Msg>;
 	readonly pages: TPages;
+	readonly parts?: readonly AppPart[];
 	readonly shell?: (h: Html.H<never>, page: View.Content<never>) => TShell;
-	readonly warm?: readonly Atom.Atom<unknown>[];
 }
 
 export type SessionAppNeeds<TPages, TShell> = Exclude<
 	PageServices<TPages> | Exclude<View.Requirements<TShell>, PersonOnly>,
-	AtomRegistry.AtomRegistry | PageRegistry | SignOut
+	AtomRegistry.AtomRegistry | PageRegistry
 >;

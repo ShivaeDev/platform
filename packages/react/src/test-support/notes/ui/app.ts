@@ -50,7 +50,7 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 			SignIn: signedOut((h) => SignInPage(h, { props: { heading: "Sign in", signsUp: false } })),
 			SignUp: signedOut((h, { search }) => SignInPage(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } })),
 		},
+		parts: parts.own.has("warm list") ? [{ warm: [api.notes.list.query()] }] : [],
 		shell: (h, page) => h.div(Menu(h, {}), page),
-		warm: parts.own.has("warm list") ? [api.notes.list.query()] : [],
 	});
 }

@@ -4,7 +4,8 @@ import { launchLink, listen } from "#client/adapters/phoneCalls.ts";
 import { linkPath } from "#client/linkPath.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
-// The page starts on the link that launched the app, and later links add a page to go back from. The router reads both from the history.
+// The page starts on the link that launched the app, and later links add a page to go back from. The router reads both from the history. The
+// browser tells nobody of an entry that a page adds itself, and Effect UI's router listens for `popstate` alone, so that event follows.
 export const openLinks = Effect.fn("Native.openLinks")(function* (app: NativeApp) {
 	let started = false;
 	function open(link: string) {
@@ -15,6 +16,7 @@ export const openLinks = Effect.fn("Native.openLinks")(function* (app: NativeApp
 		}
 		if (started) {
 			window.history.pushState(null, "", path);
+			window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
 		} else {
 			window.history.replaceState(null, "", path);
 		}

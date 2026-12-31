@@ -91,6 +91,8 @@ export const Count = Html.component({
 
 `sends` from `@shivaedev/client/adapters/sends.ts` turns a contract's command into the body of a component's `Command`, `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
 
+A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
+
 ## Install
 
 ```sh

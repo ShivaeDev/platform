@@ -78,6 +78,19 @@ void Effect.runPromise(start);
 - **`startWithRetry` keeps the app running.** When the phone's storage does not answer, the person reads that the app could not open and gets a Try again button, which starts it again.
 - **For a screen of your own**, pass a component as its second argument. It gets `retry`, which starts the app again, and `retrying`, which is `true` until that start has ended.
 
+An app on Effect UI opens with `openApp` on both. Its phone entry returns the app as a Layer, and `openWithRetry` runs it with the same message and button:
+
+```ts
+import { openApp } from "@shivaedev/client/ui/openApp.ts";
+import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
+
+export function startPhone() {
+	return Layer.unwrap(startNative(nativeApp, ({ credential }) => openApp(notesApp(makeAuth({ credential })))));
+}
+
+openWithRetry(startPhone()).pipe(Effect.runFork);
+```
+
 An app from `create-app` already has the rest of this step. In another app, `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
 
 ```css

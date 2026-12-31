@@ -5,11 +5,9 @@ import { namedHost } from "@shivaedev/contract/namedHost.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { pushTables } from "@shivaedev/push/server/pushTables.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
-import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
-import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
@@ -22,11 +20,10 @@ import { withLive } from "@shivaedev/test-story/server/withLive.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, type Shell, silenceOf } from "#test/shell/app.ts";
-import { notesClient } from "#test/shell/client/notes.tsx";
-import { keepsOpeningNotes, openNotes } from "#test/shell/client/openNotes.tsx";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
+import { notesPhone } from "#test/shell/notesPhone.ts";
 import { notificationVerbs } from "#test/shell/notificationVerbs.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
 
@@ -281,16 +278,18 @@ export function installed(
 				yield* host.register(account);
 			}
 			shell.push = fakePush({ opensSettings, permission: notifications });
-			shell.phone = yield* installedPhone({
-				app: DECLARED,
-				client: () => connectionActivity(notesClient),
-				host: host.url,
-				link,
-				login: login === undefined ? undefined : yield* host.credentialFor(login),
-				parts: [shell.push],
-				start: (client) => (retries ? keepsOpeningNotes(shell.app, client) : openNotes(shell.app, client)),
-				system,
-			});
+			shell.phone = yield* notesPhone(
+				{
+					app: DECLARED,
+					host: host.url,
+					link,
+					login: login === undefined ? undefined : yield* host.credentialFor(login),
+					parts: [shell.push],
+					system,
+				},
+				() => shell.app,
+				retries,
+			);
 			yield* olderWebView;
 			if (opened) {
 				yield* shell.phone.opens();
