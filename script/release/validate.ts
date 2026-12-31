@@ -4,7 +4,7 @@ import { checkReleaseCoverage } from "@shivaedev/releases/checkReleaseCoverage.t
 import { computePlan } from "@shivaedev/releases/planner.ts";
 import { readHistory } from "@shivaedev/releases/readHistory.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
-import { declarationDriftInput } from "#release/declarationDriftInput.ts";
+import { driftInput } from "#release/driftInput.ts";
 import { starterPinsInput } from "#release/starterPinsInput.ts";
 
 export const validateRelease = Effect.fn("Release.validateRelease")(function* (
@@ -16,14 +16,12 @@ export const validateRelease = Effect.fn("Release.validateRelease")(function* (
 	let before = yield* readHistory(root, reference);
 	yield* computePlan(after.packages, after.changesets, before.packages);
 	const initial = yield* planDiff(before, after);
-	if (
-		after.packages.some((pkg) =>
-			before.packages.some((old) => old.manifest.name === pkg.manifest.name && old.manifest.version !== pkg.manifest.version),
-		)
-	) {
-		const driftInput = yield* declarationDriftInput(root, before.packages, initial);
-		if (driftInput !== undefined) {
-			before = { ...before, changesets: [...before.changesets, driftInput] };
+	const versions = new Map(before.packages.map(({ manifest }) => [manifest.name, manifest.version]));
+	const raised = after.packages.map(({ manifest }) => manifest).filter(({ name, version }) => (versions.get(name) ?? version) !== version);
+	if (raised.length > 0) {
+		const drift = yield* driftInput(root, before.packages, initial, new Set(raised.map(({ name }) => name)));
+		if (drift !== undefined) {
+			before = { ...before, changesets: [...before.changesets, drift] };
 		}
 	}
 	const plan = yield* planDiff(before, after);

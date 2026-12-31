@@ -1,6 +1,6 @@
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpRouter, HttpServerRequest } from "effect/http";
-import { RpcGroup, RpcSerialization } from "effect/rpc";
+import { type Rpc, type RpcGroup, RpcSerialization } from "effect/rpc";
 import { validateReadPolicies } from "@shivaedev/contract/validateReadPolicies.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
@@ -23,20 +23,19 @@ import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
 
-interface RouteOptions<TGroup, THandlers> {
+interface RouteOptions<TRpcs extends Rpc.Any, THandlers> {
 	readonly assets?: AssetOptions;
-	readonly group: TGroup;
+	readonly group: RpcGroup.RpcGroup<TRpcs>;
 	readonly handlers: THandlers;
 	readonly sessions?: Layer.Layer<SessionPolicy>;
 }
 
-export function hostRpcRoutes<TGroup extends RpcGroup.Any, THandlers extends ModuleLayer>(
-	options: RouteOptions<TGroup, THandlers>,
+export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers extends ModuleLayer>(
+	options: RouteOptions<TRpcs, THandlers>,
 	{ bodySize, trustedProxy }: Effect.Success<ReturnType<typeof hostTransport>>,
 	sensitive: HostSensitivePolicy,
 ) {
-	const { assets, sessions } = options;
-	const group = RpcGroup.make().merge(options.group);
+	const { assets, group, sessions } = options;
 	const signedIn =
 		sessions === undefined
 			? Layer.empty

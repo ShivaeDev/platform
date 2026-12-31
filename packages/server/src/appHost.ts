@@ -1,6 +1,6 @@
 import { Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import type { RpcGroup } from "effect/rpc";
+import { RpcGroup } from "effect/rpc";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { HostOptions } from "#hostOptions.ts";
@@ -11,7 +11,7 @@ import type { WrongSetting } from "#WrongSetting.ts";
 
 type ServedApp<TOptions> = ReturnType<
 	typeof servedHost<
-		Extract<Part<TOptions, "group">, RpcGroup.Any>,
+		RpcGroup.Rpcs<Extract<Part<TOptions, "group">, RpcGroup.Any>>,
 		LayerPart<TOptions, "handlers">,
 		LayerPart<TOptions, "services">,
 		LayerPart<TOptions, "routes">,
@@ -31,5 +31,6 @@ export function appHost<TOptions extends HostOptions>(
 	Exclude<Layer.Services<ServedApp<TOptions>>, HostGiven | Live>
 >;
 export function appHost(options: HostOptions): Layer.Layer<never, unknown, unknown> {
-	return redactedHost(options.config?.sensitiveKeys, Layer.empty, (sensitive) => servedHost(options, sensitive)).pipe(Layer.provide(live));
+	const calls = options.group === undefined ? options : { ...options, group: RpcGroup.make().merge(options.group) };
+	return redactedHost(options.config?.sensitiveKeys, Layer.empty, (sensitive) => servedHost(calls, sensitive)).pipe(Layer.provide(live));
 }

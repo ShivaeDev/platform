@@ -33,7 +33,7 @@ The other headings are `### Changed`, `### Fixed`, `### Breaking` and `### Quali
 
 Versions and `CHANGELOG.md` files change in release pull requests only. You may edit or delete a changeset that has not been released. `pnpm lint` checks all of this through `pnpm changelog:check`.
 
-Some changesets write themselves. When a package's published dependencies or peers differ from what npm has, such as after an Effect update, the release gives it a patch. `@shivaedev/create-app` gets one when the versions that a new app starts with move. `@shivaedev/platform` repeats the Breaking entries of the packages it brings and gets a minor for them.
+Some changesets write themselves. When a package's published dependencies or peers differ from what npm has, such as after an Effect update, the release gives it a patch. It does the same for a package whose code changed without a changeset, because the other packages of the release are built against that code. `@shivaedev/create-app` gets one when the versions that a new app starts with move. `@shivaedev/platform` repeats the Breaking entries of the packages it brings and gets a minor for them.
 
 ## Add a package
 

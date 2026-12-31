@@ -20,7 +20,7 @@ type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "hand
 type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
 type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
 type ServedApp<TApp, TWeb> = ReturnType<
-	typeof servedHost<RpcGroup.RpcGroup<Rpcs<TApp, TWeb>>, Handlers<TApp, TWeb>, WebServices<TApp, TWeb>, LayerPart<TWeb, "routes">, Sessions<TWeb>>
+	typeof servedHost<Rpcs<TApp, TWeb>, Handlers<TApp, TWeb>, WebServices<TApp, TWeb>, LayerPart<TWeb, "routes">, Sessions<TWeb>>
 >;
 type RunsJobs<TApp> = "web" extends Part<Part<TApp, "jobs">, "runIn"> ? TApp : never;
 
