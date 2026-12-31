@@ -8,7 +8,7 @@ function textOf(parts: Copied | undefined): string {
 }
 
 // Two addresses with parameters at the same places are one.
-export function addressShape({ address }: WrittenPage): string {
+export function addressShape({ address }: Pick<WrittenPage, "address">): string {
 	return address.replaceAll(/:[^/]+/gu, ":");
 }
 
@@ -36,7 +36,7 @@ export function sharedAddresses(pages: readonly WrittenPage[], place: (file: str
 		...refused(
 			readersOf,
 			([page]) =>
-				`have the same address ${page?.address}; change one, or let one be for visitors with who: "anybody" and the other for people with who: "signedIn"`,
+				`have the same address ${page?.address}; change one${page?.address.startsWith("/admin/") ? "" : ', or let one be for visitors with who: "anybody" and the other for people with who: "signedIn"'}`,
 		),
 		...refused(addressShape, (group) =>
 			new Set(group.map(readingOf)).size < 2

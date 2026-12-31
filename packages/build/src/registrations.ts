@@ -12,8 +12,9 @@ import {
 	type TypeNode,
 } from "typescript/ast";
 import { type ExportedVariable, exportedVariables, exportsAnything } from "#exportedVariables.ts";
-import { type ImportedNames, importedNames } from "#importedNames.ts";
+import { type ImportedNames, importedFromProject, importedNames } from "#importedNames.ts";
 import { initializerOf, propertyOf } from "#moduleCalls.ts";
+import { ownModuleIn, servedAlready } from "#ownModuleIn.ts";
 
 const APP_MODULE = "@shivaedev/server/AppModule.ts";
 
@@ -73,12 +74,18 @@ type Found = { readonly refusal: string } | { readonly registration: string };
 interface Reading {
 	readonly inServerCode: boolean;
 	readonly names: ImportedNames;
+	readonly own: ReadonlySet<string>;
 }
 
-function foundIn({ name, variable }: ExportedVariable, { inServerCode, names }: Reading): readonly Found[] {
+function foundIn({ name, variable }: ExportedVariable, { inServerCode, names, own }: Reading): readonly Found[] {
 	const initializer = withoutParentheses(variable.initializer);
 	if (initializer !== undefined && isSatisfiesExpression(initializer)) {
-		return namesAppModule(initializer.type, names) ? [{ registration: name }] : [];
+		if (!namesAppModule(initializer.type, names)) {
+			return [];
+		}
+		const registered = registrationObject(initializer.expression);
+		const module = registered && ownModuleIn(registered, own);
+		return [module === undefined ? { registration: name } : { refusal: servedAlready(name, module) }];
 	}
 	const cast = initializer !== undefined && isAsExpression(initializer) && namesAppModule(initializer.type, names);
 	if (namesAppModule(variable.type, names) || cast) {
@@ -114,7 +121,11 @@ function isModuleRegistrationFile(file: string): boolean {
 }
 
 export function registrationsIn(file: string, source: SourceFile): Omit<FileRegistrations, "file"> {
-	const reading: Reading = { inServerCode: isServerPath(file), names: importedNames(source, APP_MODULE, "AppModule") };
+	const reading: Reading = {
+		inServerCode: isServerPath(file),
+		names: importedNames(source, APP_MODULE, "AppModule"),
+		own: importedFromProject(source),
+	};
 	const found = exportedVariables(source).flatMap((exported) => foundIn(exported, reading));
 	const refusals = found.flatMap((each) => ("refusal" in each ? [each.refusal] : []));
 	const registrations = found.flatMap((each) => ("registration" in each ? [each.registration] : []));

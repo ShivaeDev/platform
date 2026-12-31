@@ -32,7 +32,11 @@ type ServedHandlers<TModule> = TModule extends { readonly module: infer TDefined
 type WidenedModule<TModule> =
 	| (TModule extends { readonly module: infer TDefined } ? (TDefined extends AnyModule ? never : TModule) : never)
 	| (TModule extends { readonly admin: readonly (infer TServed)[] } ? (TServed extends AnyModule ? never : TModule) : never);
-type AdminPermissions<TModule> = TModule extends { readonly admin: readonly (infer TServed)[] } ? ChecksPermission<TServed> : unknown;
+type AdminPermissions<TModule> = TModule extends { readonly admin: readonly (infer TServed)[] }
+	? ChecksPermission<TServed>
+	: TModule extends { readonly module: infer TDefined extends { readonly declaration: { readonly name: `admin.${string}` } } }
+		? ChecksPermission<TDefined>
+		: unknown;
 type ExactModules<TModules extends readonly AppModule[]> = number extends TModules["length"]
 	? unknown
 	: {

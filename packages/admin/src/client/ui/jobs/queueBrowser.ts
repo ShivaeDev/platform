@@ -1,16 +1,16 @@
 import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { Permitted } from "@shivaedev/client/ui/Permitted.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
+import { Figures } from "@shivaedev/kit/Figures.ts";
 import { Select } from "@shivaedev/kit/Select.ts";
 import { failedJobs } from "#client/failedJobs.ts";
-import { queueTitle } from "#client/queueTitle.ts";
-import { figures } from "#client/ui/figures.ts";
+import { nameTitle } from "#client/nameTitle.ts";
 import { type JobsClient, RUN_FAILURES } from "#client/ui/jobs/queueFailures.ts";
 import { queueLists } from "#client/ui/jobs/queueLists.ts";
-import { Permitted } from "#client/ui/Permitted.ts";
 import { RegisteredQueue } from "#jobs/entry.ts";
 import { QueueHealth } from "#jobs/schemas.ts";
 import { RetryJobs } from "#permissions.ts";
@@ -29,13 +29,13 @@ function firstShown({ asked, health, queues }: typeof Props.Type) {
 }
 
 function queueWords(queue: string, failed: number) {
-	return `${queueTitle(queue)}${failed === 0 ? "" : ` (${failed} failed)`}`;
+	return `${nameTitle(queue)}${failed === 0 ? "" : ` (${failed} failed)`}`;
 }
 
 function queueCounts<M>(h: Html.H<M>, queue: string, counts: typeof QueueHealth.Type | undefined) {
 	const shown =
 		counts !== undefined
-		&& figures(h, [
+		&& Figures(h, [
 			["Active", counts.activeCount],
 			["Failed", failedJobs(counts)],
 			["Queued", counts.queuedCount],
@@ -43,7 +43,7 @@ function queueCounts<M>(h: Html.H<M>, queue: string, counts: typeof QueueHealth.
 	return h.section
 		.class("min-w-0 space-y-4")
 		.attr("aria-label", "Queue counts")
-		.children(h.h2.class("text-lg font-semibold wrap-anywhere").children(queueTitle(queue)), shown);
+		.children(h.h2.class("text-lg font-semibold wrap-anywhere").children(nameTitle(queue)), shown);
 }
 
 export function queueBrowser(jobs: JobsClient) {
@@ -57,7 +57,7 @@ export function queueBrowser(jobs: JobsClient) {
 			),
 			variant: "outline",
 		});
-		return Permitted(h, { props: { permission: RetryJobs }, slots: { otherwise: h.span, part } });
+		return Permitted(h, { part, permission: RetryJobs });
 	}
 	return Html.component({ message: Message, model: Model, name: "AdminQueues", props: Props }).make({
 		// The page stays on the queue it opened on, also when a retry leaves that one without a failure.

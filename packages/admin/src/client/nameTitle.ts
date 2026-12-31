@@ -1,4 +1,4 @@
-export function queueTitle(name: string): string {
+export function nameTitle(name: string): string {
 	const words = name
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
 		.split(/[^\p{L}\p{N}]+/u)

@@ -35,7 +35,6 @@ export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path:
 		{ actions: { signOut }, session: { atom, end, refresh: Effect.succeed(browser.session) } },
 		{ protocol: browser.protocol, runtime, url: "http://localhost/rpc" },
 		(registry) => tracked.app.connect(undefined, registry),
-		browser.roleNames,
 	);
 	const tracked = yield* connectionActivity({ connect: (_: undefined) => client });
 	const work = yield* componentWork;

@@ -22,7 +22,7 @@ function placeInMenu({ path }: Placed) {
 
 const inMenu = Order.combine(
 	Order.mapInput(Order.Number, placeInMenu),
-	Order.mapInput(Order.String, ({ path }: Placed) => path),
+	Order.mapInput(Order.String, ({ path, title = path }: Placed) => title),
 );
 
 function isAdmin({ path }: Placed) {
@@ -30,9 +30,9 @@ function isAdmin({ path }: Placed) {
 }
 
 // One frame with one menu for everything under /admin.
-export function adminArea(pages: ReadonlySet<Placed>) {
+export function adminArea(pages: readonly Placed[]) {
 	const listed = Arr.sort(
-		[...pages].filter((each) => isAdmin(each) && !each.path.includes(":")),
+		pages.filter((each) => isAdmin(each) && !each.path.includes(":")),
 		inMenu,
 	);
 	function menu(session: PermissionSession | null) {
@@ -45,7 +45,7 @@ export function adminArea(pages: ReadonlySet<Placed>) {
 		if (!isAdmin(page)) {
 			return page;
 		}
-		const above = page.path.includes(":") ? listed.find(({ path }) => page.path.startsWith(`${path}/`)) : undefined;
+		const above = page.path.includes(":") ? listed.find(({ path }) => path === page.path.split("/:")[0]) : undefined;
 		return {
 			...page,
 			around: (h, shown, _, title) =>

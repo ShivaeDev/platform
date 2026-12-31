@@ -21,6 +21,8 @@
 	/* Layout */
 
 	.kit-stack {
+		--kit-beside: start;
+
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
@@ -594,6 +596,8 @@
 	/* What a page is made of */
 
 	.kit-card {
+		--table-on: initial;
+
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
@@ -608,7 +612,7 @@
 	}
 	.kit-card-header {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 0.5rem;
 		align-items: start;
 		padding-inline: 1.5rem;
@@ -618,6 +622,7 @@
 		font-size: 1rem;
 		font-weight: 600;
 		line-height: 1.25rem;
+		overflow-wrap: anywhere;
 	}
 	.kit-card-header > .kit-hint {
 		grid-column: 1;
@@ -637,6 +642,72 @@
 
 		& > .kit-card-content {
 			padding-inline: 1rem;
+		}
+	}
+
+	.kit-figures {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin: 0;
+	}
+	/* Two stand beside each other on a phone. One whose value is longer takes the room of both before a number breaks. */
+	.kit-figure {
+		flex: 1 1 8.5rem;
+		max-inline-size: 100%;
+		padding-block: 0.75rem;
+		padding-inline: 1rem;
+		overflow-wrap: break-word;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+
+		& > dt {
+			font-size: 0.875rem;
+			line-height: 1.25rem;
+			color: var(--muted-foreground);
+		}
+		& > dd {
+			margin-block: 0.25rem 0;
+			margin-inline: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 2rem;
+		}
+	}
+
+	/* On a phone each is one line, its name before it. */
+	.kit-facts {
+		display: grid;
+		grid-template-columns: fit-content(45%) minmax(0, 1fr);
+		gap: 0.5rem 1rem;
+		min-inline-size: 0;
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+
+		& > div {
+			display: grid;
+			grid-template-columns: subgrid;
+			grid-column: span 2;
+			align-items: baseline;
+		}
+		@media (width >= 40rem) {
+			grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+			gap: 0.75rem;
+
+			& > div {
+				display: block;
+				grid-column: auto;
+			}
+		}
+		& dt {
+			color: var(--muted-foreground);
+		}
+		& dd {
+			margin: 0;
+			overflow-wrap: anywhere;
 		}
 	}
 
@@ -788,6 +859,9 @@
 		& > :first-child {
 			flex: 1;
 			min-inline-size: 0;
+		}
+		& > :first-child:not(.kit-list-row, .kit-check, .kit-contents) {
+			margin-block: 0.5rem;
 		}
 		/* What takes the tap reaches the edge itself. */
 		&:has(.kit-list-row),
@@ -1115,6 +1189,10 @@
 	}
 
 	.kit-popup {
+		/* It opens inside the row or the page that asked, whose places are not its own. */
+		--kit-beside: initial;
+		--table-on: initial;
+
 		position: relative;
 		display: flex;
 		flex-direction: column;

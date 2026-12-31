@@ -1,10 +1,13 @@
+import * as Atom from "effect/reactivity/Atom";
+import { contractView } from "@shivaedev/client/ui/contractView.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
-import { figures } from "#client/ui/figures.ts";
+import { Figures } from "@shivaedev/kit/Figures.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { queueBrowser } from "#client/ui/jobs/queueBrowser.ts";
 import { HEALTH_FAILURES, type JobsClient } from "#client/ui/jobs/queueFailures.ts";
+import { JobsPage } from "#jobs/Page.ts";
 
-export function jobsScreen(jobs: JobsClient) {
+function jobsScreen(jobs: JobsClient) {
 	const Queues = queueBrowser(jobs);
 	return queryView({
 		failures: HEALTH_FAILURES,
@@ -17,7 +20,7 @@ export function jobsScreen(jobs: JobsClient) {
 					.attr("aria-label", "Jobs health")
 					.children(
 						partHeading(h, "Health", reading),
-						figures(h, [
+						Figures(h, [
 							["Active", health.activeTotal],
 							["Failed", health.failedTotal + health.deadLetteredTotal],
 							["Queued", health.queuedTotal],
@@ -28,3 +31,8 @@ export function jobsScreen(jobs: JobsClient) {
 			),
 	});
 }
+
+const screenOf = Atom.family(jobsScreen);
+export const JobsScreen = contractView("AdminJobsScreen", JobsPage.contract, (h, api, given: { readonly asked: string | undefined }) =>
+	screenOf(api)(h, { props: given }),
+);

@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { Table } from "@shivaedev/table/Table.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { failureOf, reasonOf } from "#client/jobFailure.ts";
@@ -11,7 +12,6 @@ import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { type JobsClient, QUEUE_FAILURES } from "#client/ui/jobs/queueFailures.ts";
 import { jobRecord } from "#client/ui/jobs/record.ts";
 import { pager } from "#client/ui/pager.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 
 export const ListEvents = UiSchema.TaggedEnum({ Picked: { id: Schema.String }, WentBack: {}, WentOn: { cursor: Schema.String } });
@@ -36,7 +36,7 @@ function openButton<M>(h: Html.H<M>, at: DateTime.Utc, { onPick, picked }: { rea
 		.class("min-h-9 text-left whitespace-nowrap underline underline-offset-4")
 		.attrs({ "aria-current": picked ? "true" : undefined, type: "button" })
 		.on("click", onPick)
-		.children(timestamp(h, at));
+		.children(Timestamp(h, at));
 }
 
 function copyDetail<M>(h: Html.H<M>, copy: AdminJob) {

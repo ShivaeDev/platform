@@ -10,11 +10,12 @@ import type { Queries } from "#ui/answers.ts";
 import type { Audience, LeadsTo } from "#ui/decide.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 import type { Place } from "#ui/Here.ts";
-import type { ForSignedIn } from "#ui/needs.ts";
+import type { ForHolder, ForSignedIn } from "#ui/needs.ts";
 import type { SendCommand } from "#ui/SendCommand.ts";
 import type { SignOut } from "#ui/SignOut.ts";
 
-export type PersonOnly = Component.Shared<"Here"> | Component.Shared<"Session"> | ContractsClient | ForSignedIn | Reactivity | SendCommand | SignOut;
+export type PersonOnly =
+	Component.Shared<"Here"> | Component.Shared<"Session"> | ContractsClient | ForHolder<string> | ForSignedIn | Reactivity | SendCommand | SignOut;
 
 export interface Missing {
 	readonly message: string;

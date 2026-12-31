@@ -10,7 +10,7 @@ import { Answer } from "#test/Answer.ts";
 import type { Desk } from "#test/Desk.ts";
 import { Outage } from "#test/Outage.ts";
 
-export const Access = permission("admin.tools");
+export const Access = permission("tools.use");
 export const Roles = roleSet(role("admin", [Access.any]), role("user", []));
 
 class Refused extends Schema.TaggedError<Refused>()("Refused", { message: Schema.String }) {}

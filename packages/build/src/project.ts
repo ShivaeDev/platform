@@ -49,7 +49,8 @@ export const openProject = Effect.fn("Build.openProject")(function* (root: strin
 	return project;
 });
 
-const LISTED = /AppModule|adminScreen|clientModule|generated\/(?:client|server)\/|client\/ui\/(?:adminPage|page|pageSet)\.ts|\b(?:module|group)\s*:/u;
+const LISTED =
+	/AppModule|access\/roleSet\.ts|adminScreen|clientModule|generated\/(?:client|server)\/|client\/ui\/(?:adminPage|page|pageSet)\.ts|\b(?:module|group)\s*:/u;
 
 // Whether a source may hold a module, a registration, a client module, an admin screen or an import of a list, told by its text and its path under
 // the project alone, so a run knows without the compiler which files can change what it writes.

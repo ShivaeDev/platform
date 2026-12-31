@@ -34,6 +34,6 @@ export function readyPages(modules: DescribedModules, jobs: readonly AppJob[]) {
 	return repeated === undefined
 		? Effect.succeed(pages)
 		: Effect.die(
-				new Error(`Duplicate admin RPC tag: ${repeated}. The host serves this page itself, so take its module out of the app's registrations`),
+				new Error(`Duplicate admin RPC tag: ${repeated}. A ready page of the admin area has a module with this name; give yours another one`),
 			);
 }

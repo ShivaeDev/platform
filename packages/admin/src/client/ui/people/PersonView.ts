@@ -1,24 +1,28 @@
 import { Option } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import type { Html } from "effect/ui/html";
+import { contractView } from "@shivaedev/client/ui/contractView.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { Card } from "@shivaedev/kit/Card.ts";
+import { Facts } from "@shivaedev/kit/Facts.ts";
+import { Figures } from "@shivaedev/kit/Figures.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { amountText } from "#client/amountText.ts";
+import { nameTitle } from "#client/nameTitle.ts";
 import { dayChart } from "#client/ui/dayChart.ts";
-import { facts } from "#client/ui/facts.ts";
-import { figures } from "#client/ui/figures.ts";
 import { deletion } from "#client/ui/people/deletion.ts";
-import type { RoleName, UsersClient } from "#client/ui/people/list.ts";
+import type { UsersClient } from "#client/ui/people/list.ts";
 import { roleChoice } from "#client/ui/people/roleChoice.ts";
 import { operationShares } from "#client/ui/shares.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 import type { PersonActivity } from "#usage/schemas.ts";
 import type { PersonDetail } from "#users/List.ts";
+import { UsersPage } from "#users/Page.ts";
 
 function activityOf<M>(h: Html.H<M>, { activeDays, days, numbers, operations, uses }: PersonActivity) {
 	return h.div
 		.class("space-y-4")
 		.children(
-			figures(h, [
+			Figures(h, [
 				["Active days", activeDays],
 				["Uses", amountText(uses)],
 				...numbers.map(({ amount, name }) => [name, amountText(amount)] as const),
@@ -28,12 +32,12 @@ function activityOf<M>(h: Html.H<M>, { activeDays, days, numbers, operations, us
 		);
 }
 
-export function personView(users: UsersClient, roleName: RoleName) {
+function personView(users: UsersClient) {
 	const Deletion = deletion(users);
 	function account<M>(h: Html.H<M>, person: PersonDetail) {
 		const { activity, canChangeRoles, user } = person;
 		const lastActive = Option.map(activity, ({ lastActiveAt }) =>
-			Option.match(lastActiveAt, { onNone: () => "Not in 90 days", onSome: (at) => timestamp(h, at) }),
+			Option.match(lastActiveAt, { onNone: () => "Not in 90 days", onSome: (at) => Timestamp(h, at) }),
 		);
 		return h.section
 			.class("bg-card space-y-4 rounded-lg border p-4 sm:p-5")
@@ -44,9 +48,9 @@ export function personView(users: UsersClient, roleName: RoleName) {
 					user.username !== undefined && h.p.class("text-muted-foreground").children(h.span.class("sr-only").children("Username: "), user.username),
 					h.p.class("text-muted-foreground text-sm wrap-anywhere").children(user.email),
 				),
-				facts(h, [
-					["Role", canChangeRoles ? roleChoice(h, users, person, roleName) : roleName(user.role)],
-					["Joined", timestamp(h, user.createdAt)],
+				Facts(h, [
+					["Role", canChangeRoles ? roleChoice(h, users, person) : nameTitle(user.role)],
+					["Joined", Timestamp(h, user.createdAt)],
 					...Option.toArray(lastActive).map((shown) => ["Last active", shown] as const),
 				]),
 			);
@@ -64,3 +68,8 @@ export function personView(users: UsersClient, roleName: RoleName) {
 				),
 	});
 }
+
+const screenOf = Atom.family(personView);
+export const PersonView = contractView("AdminPersonView", UsersPage.contract, (h, api, given: { readonly userId: string }) =>
+	screenOf(api)(h, { props: given }),
+);

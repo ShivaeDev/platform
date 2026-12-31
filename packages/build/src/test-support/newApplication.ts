@@ -55,7 +55,7 @@ export const FIRST_MODULES: Readonly<Record<string, string>> = {
 	"src/server/admin.ts": "export const admin = { module: Admin } satisfies AdminRegistration;\n",
 	"src/server/local.ts": "const local = { module: Local, services: Local.layer };\n",
 	"src/server/usage.ts":
-		'import type { AppModule as Registration } from "@shivaedev/server/AppModule.ts";\nexport const usage = { admin: Usage.admin } satisfies Registration;\n',
+		'import type { AppModule as Registration } from "@shivaedev/server/AppModule.ts";\nexport const usage = { jobs: [Usage] } satisfies Registration;\n',
 };
 
 export const ADMIN_REGISTERS: Readonly<Record<string, string>> = {

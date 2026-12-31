@@ -14,9 +14,24 @@ export interface NeedsContract<out TName extends string> {
 	readonly "~@shivaedev/client/NeedsContract": TName;
 }
 
+export type NameOf<TContract> = TContract extends { readonly declaration: { readonly name: infer TName extends string } } ? TName : never;
+
 export interface ForSignedIn {
 	readonly "~@shivaedev/client/ForSignedIn": true;
 }
+
+export interface ForHolder<out TPermission extends string> {
+	readonly "~@shivaedev/client/ForHolder": TPermission;
+}
+
+type PermissionIn<TCheck> = TCheck extends PermissionCheck<infer N, infer S> ? `${N}:${S}` : never;
+export type PermissionsOf<TQueries> = PermissionIn<ChecksOf<TQueries[keyof TQueries]>>;
+export type Granted<TWho> = TWho extends { readonly name: infer N extends string; readonly strength: infer S extends string }
+	? S extends "any"
+		? `${N}:any` | `${N}:own`
+		: `${N}:${S}`
+	: never;
+export type HolderOf<TPermission extends string> = TPermission extends string ? ForHolder<TPermission> : never;
 
 export type SignInFor<TChecks> = [Extract<TChecks, AuthenticatedUser | PermissionCheck>] extends [never] ? never : ForSignedIn;
 

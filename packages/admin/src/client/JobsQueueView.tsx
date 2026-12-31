@@ -3,7 +3,7 @@ import { Figure, Figures } from "#client/Figures.tsx";
 import { failedJobs } from "#client/failedJobs.ts";
 import { JobList, type QueueJobs } from "#client/JobList.tsx";
 import type { JobListKind } from "#client/JobTable.tsx";
-import { queueTitle } from "#client/queueTitle.ts";
+import { nameTitle } from "#client/nameTitle.ts";
 import { RunningList } from "#client/RunningList.tsx";
 import type { QueueHealth } from "#jobs/schemas.ts";
 
@@ -36,7 +36,7 @@ export function JobsQueueView({ health, ...jobs }: QueueJobs & { readonly health
 	return (
 		<>
 			<section aria-label="Queue counts" className="min-w-0 space-y-4">
-				<h2 className="text-lg font-semibold wrap-anywhere">{queueTitle(queue)}</h2>
+				<h2 className="text-lg font-semibold wrap-anywhere">{nameTitle(queue)}</h2>
 				<QueueFigures health={health} />
 			</section>
 			<div aria-label="Job lists" className="flex gap-5 overflow-x-auto border-b" role="tablist">

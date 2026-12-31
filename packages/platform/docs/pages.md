@@ -45,6 +45,8 @@ Every function of a page gets one object. It starts with `params` and `search`, 
 
 Write every field in the call itself: `pnpm generate` refuses a spread, because it would hide who may see the page.
 
+A `view` that draws several things may return them as a list: `[Intro(h), Books(h, {})]`. What stands around the page or the part spaces them.
+
 A page of only words has no `queries`. A part of a page that has a state of its own stays an `Html.component`, and the view draws it: `AskForLink(h, {})`, or with props `DeleteBook(h, { props: { id: book.id } })`. Its `update` sends a command of a contract with `sends`:
 
 ```ts
@@ -73,7 +75,7 @@ A page that moved, or whose address you change, keeps its old one, for the links
 ```ts
 export const AppRoute = Router.navigable(
 	Route.union(
-		{ ...adminRoutes, ...routes },
+		routes,
 		Route.redirect("/b/:id", ({ id }): Page => AppRoute.BookPage({ params: { bookId: Number(id) } })),
 	),
 );
@@ -126,10 +128,67 @@ One screen at two addresses, such as a diary and a coach's view of it, is two pa
 
 ## Admin pages
 
-A page whose address starts with `/admin/` stands in the admin area: it gets the frame, the heading and a place in the admin menu by itself. One with a parameter stands under the entry it belongs to and gets a way back instead of an entry of its own. Its `who` is a permission. Name the permission once, in a file beside the app's roles, and use it here and in the contract.
+An app whose accounts have roles has an admin area at `/admin`, and nothing sets it up: an overview, the people, the errors, the jobs and the sessions, each for whoever holds its permission. The permissions are in `@shivaedev/admin/permissions.ts`, so a role opens a page by listing one: `role("operator", [ReadErrors, ReadJobs])`. `pageLink(h, AppRoute.AdminPage).children("Admin")` leads there and is only shown to somebody who may open a page. A role is shown by its name as words: `super_admin` is "Super admin".
+
+A page of your own stands in the area when its address starts with `/admin/`. It gets the frame, the heading and a place in the menu:
+
+```ts
+// src/modules/books/ReadShelves.ts, which a role in src/roles lists
+export const ReadShelves = permission("shelves.read");
+
+// src/modules/books/admin/Shelves.ts
+export const Shelves = defineModule({
+	middleware: permissionMiddleware(ReadShelves),
+	name: "admin.shelves",
+	operations: [List, Get],
+	wire: adminShelvesWire,
+});
+
+// src/modules/books/client/admin/ShelvesPage.ts
+export const ShelvesPage = page("/admin/shelves", {
+	queries: () => ({ shelves: api.adminShelves.list.query() }),
+	title: "Shelves",
+	view: (h, { shelves }) => [
+		Figures(h, [["Shelves", shelves.length]]),
+		List(h).children(shelves.map(({ id, name }) => ListLink(h, name, { href: AppRoute.ShelfPage.href({ params: { shelfId: id } }) }))),
+	],
+	who: ReadShelves,
+});
+```
+
+A module is served as soon as it is exported, so it stands in no registration. One named `admin.…` has to say who may call it, and what its queries answer is never kept on the device, because it is about other people. `/admin/shelves/:shelfId` is the page of one row: it has no entry in the menu and leads back to `/admin/shelves`.
+
+`Figures` from `@shivaedev/kit/Figures.ts` shows numbers. `Facts` says in words what is known about one thing, and `Timestamp` shows a `Date` or a `DateTime`:
+
+```ts
+Facts(h, [["Books", shelf.books.length], ["Added", Timestamp(h, shelf.addedAt)]]),
+```
+
+What there is several of stands in a `List`, also when each is only a sentence: ``List(h).children(said.map(({ id, text }) => h.p.key(`${id}`).children(text)))``. A row with buttons is ``ListItem(h, shelf.name).key(`${id}`).children(Button(…))``, which says the name before each button to somebody who cannot see the row.
+
+To show more on a ready page, write it yourself: a page at its address takes its place, and the ready list is a part that you draw in it. `PeopleList(h)` from `@shivaedev/admin/client/ui/PeopleList.ts` is everybody with an account, at `/admin/users`. `ErrorList(h, { beside })` from `@shivaedev/admin/client/ui/ErrorList.ts` can say more about each error:
+
+```ts
+export const ErrorsPage = page("/admin/errors", {
+	title: "Errors",
+	view: (h) => ErrorList(h, { beside: AboutError }),
+	who: ReadErrors,
+});
+
+// Drawn beside every error, so it asks once for all of them.
+export const AboutError = queryView({
+	name: "AboutError",
+	queries: (_: { readonly errorId: string }) => ({ complaints: api.adminComplaints.list.query() }),
+	view: (h, { complaints, errorId }) => {
+		const about = complaints.filter((each) => each.errorId === errorId);
+		return about.length > 0 && List(h, "What people said").children(about.map(({ id, text }) => h.p.key(id).children(text)));
+	},
+	who: ReadComplaints,
+});
+```
 
 ## Reading in a part of a page or a menu
 
-`queryView` reads for a part: `queryView({ name: "SpacesMenu", queries: () => ({…}), view: (h, { spaces }) => … })`, drawn with `SpacesMenu(h, {})`. With props, `queries: ({ bookId }: { readonly bookId: number }) => …` is drawn with `BookName(h, { props: { bookId } })`. A page waits for all of its `queries`, so what is slow and beside the point, such as a list of similar books, belongs in a `queryView`.
+`queryView` reads for a part: `queryView({ name: "SpacesMenu", queries: () => ({…}), view: (h, { spaces }) => … })`, drawn with `SpacesMenu(h, {})`. With props, `queries: ({ bookId }: { readonly bookId: number }) => …` is drawn with `BookName(h, { props: { bookId } })`. A page waits for all of its `queries`, so what is slow and beside the point, such as a list of similar books, belongs in a `queryView`. A part may return a list, as a page may, and its members then stand on the page with the same space between them.
 
-A part that only some may see is drawn after `can(session, ReadStatistics)` from `@shivaedev/client/can.ts`, so nobody else's page sends its query: `can(session, ReadStatistics) ? Statistics(h, {}) : ""`.
+A part that only some may see says `who`, like a page: `queryView({ …, who: ReadStatistics })`. Everybody else gets nothing there, and nothing is read for them. The browser draws the part, so its queries ask for the permission as well, or it does not compile. A part without `who` that reads what only some may read has to stand on a page whose `who` is that permission.

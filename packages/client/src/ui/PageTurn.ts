@@ -6,7 +6,8 @@ export const PageTurn = Schema.Struct({
 	// It could not be read, and a link led here from the same page with another search. Then nothing of that one stays under this one's name.
 	apart: Schema.Boolean,
 	before: Schema.NullOr(PageShown),
-	// Nobody went anywhere, as with the page the browser started with or another try. The router announces every other page that opens.
+	// Nobody went anywhere, as with the page the browser started with or another try. The router announces every other
+	// page that opens, but not another search of the same page.
 	quiet: Schema.Boolean,
 	said: Schema.Literals(["failed", "nothing", "opened", "opening"]),
 	visit: Schema.Int,
@@ -23,8 +24,8 @@ export function asksMore(turn: PageTurn, state: PageState): PageTurn {
 	return { ...turn, quiet: turn.quiet || !waiting, said: waiting && turn.before === null ? "nothing" : "opening", waiting };
 }
 
-function outcome({ quiet, said }: PageTurn, state: PageState) {
-	if (!quiet) {
+function outcome({ quiet, said }: PageTurn, state: PageState, isSamePage: boolean) {
+	if (!(quiet || (isSamePage && said === "opening"))) {
 		return "nothing";
 	}
 	if (state === "read" || state === "missing") {
@@ -36,5 +37,10 @@ function outcome({ quiet, said }: PageTurn, state: PageState) {
 export function arrives(turn: PageTurn, state: PageState, { href, page }: ShownProps): PageTurn {
 	const { before, waiting } = turn;
 	const isOtherSearch = before?.page === page && before.href !== href;
-	return { ...turn, apart: turn.apart || (state === "failed" && waiting && isOtherSearch), said: outcome(turn, state), waiting: false };
+	return {
+		...turn,
+		apart: turn.apart || (state === "failed" && waiting && isOtherSearch),
+		said: outcome(turn, state, before?.page === page),
+		waiting: false,
+	};
 }

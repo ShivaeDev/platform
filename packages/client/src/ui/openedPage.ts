@@ -11,13 +11,12 @@ import { Opening } from "#ui/Opening.ts";
 import { arrives, asksMore, isAsking, PageTurn } from "#ui/PageTurn.ts";
 import { type PageState, pageState } from "#ui/pageState.ts";
 import { type AnyPages, PageShown, type ShownProps, shownPage } from "#ui/shownPage.ts";
+import { UNSEEN } from "#ui/unseen.ts";
 import { Waiting } from "#ui/Waiting.ts";
 import { wholePage } from "#ui/wholePage.ts";
 import { unloadedPage } from "#unexpectedFailure.ts";
 
 const Message = UiSchema.TaggedEnum({ Asked: {}, Changed: {}, Loaded: {}, Moved: { from: PageShown }, Retried: {} });
-
-const SAID_UNSEEN = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
 
 // It yields, because Effect UI may run the first command of a component before what the component `reads` is connected.
 const Ask = Command.make("Ask", {}, () => Effect.as(Effect.yieldNow, Message.Asked()));
@@ -104,8 +103,13 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 				}
 				return ShownPage(h, { key: "page", props: found(state, h.props, apart) });
 			}
-			const words = { failed: "That did not work. Try again.", nothing: "", opened: title, opening: "Loading…" };
-			return h.div.attr("style", "display:contents").children(page(), h.p.attrs({ "aria-live": "polite", style: SAID_UNSEEN }).children(words[said]));
+			const words = {
+				failed: "That did not work. Try again.",
+				nothing: "",
+				opened: (state === "missing" && wholePage(pages[h.props.as])?.missing?.title) || title,
+				opening: "Loading…",
+			};
+			return h.div.attr("style", "display:contents").children(page(), h.p.attrs({ "aria-live": "polite", style: UNSEEN }).children(words[said]));
 		},
 	});
 }

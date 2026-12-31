@@ -16,10 +16,6 @@ const AdminRoute = Router.navigable(
 	Route.union({
 		...adminRoutes,
 		...own,
-		EveryErrorPage: Route.make("/admin/errors"),
-		EveryJobPage: Route.make("/admin/jobs"),
-		EveryNumberPage: Route.make("/admin/overview"),
-		EveryUserPage: Route.make("/admin/users"),
 		TaskPage: Route.make("/admin/tasks/:title", { params: { title: Schema.String } }),
 		TasksPage: Route.make("/admin/tasks"),
 	}),
@@ -35,9 +31,9 @@ const links = [
 
 // An app that draws every admin page itself, or has no admin area.
 export function standInSite(auth: VisitorAuth, hasArea: boolean) {
-	const { api, client } = connect(adminContracts, { url: "memory://admin-area" });
+	const { client } = connect(adminContracts, { url: "memory://admin-area" });
 	const others = { MissingPage, SignInPage };
 	return hasArea
-		? sessionApp(AdminRoute, { auth, client, pages: withAdmin(api, { ...others, ...standInPages, HomePage: homePage(links) }) })
+		? sessionApp(AdminRoute, { auth, client, pages: withAdmin({ ...others, ...standInPages, HomePage: homePage(links) }) })
 		: sessionApp(PlainRoute, { auth, client, pages: { ...others, HomePage: homePage([]) } });
 }

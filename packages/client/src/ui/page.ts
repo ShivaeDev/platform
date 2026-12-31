@@ -9,6 +9,7 @@ import { audienceOf, type Who } from "#ui/audienceOf.ts";
 import type { PageAt } from "#ui/needs.ts";
 import type { Complete, Finished, ForVisitors, OnlyKnown, RejectionsOf, WhoFor } from "#ui/pageChecks.ts";
 import type { Around, Drawn, Missing, Page, PageFrame, PersonOnly, Standing } from "#ui/pages.ts";
+import type { Shown } from "#ui/partsShown.ts";
 import type { ErrorIn, Values, Words } from "#ui/queryView.ts";
 import type { SendCommand } from "#ui/SendCommand.ts";
 
@@ -66,11 +67,10 @@ const AnyAt = Schema.Struct({ params: Schema.Record(Schema.String, Schema.Any), 
 type AnyAt = typeof AnyAt.Type;
 type Needed<C> = unknown extends View.Requirements<C> ? never : View.Requirements<C>;
 
-type AnyContent = View.Content<Asks> | false | string;
 type AnyShown = AnyAt & Reading & Titled & Values<Queries>;
-interface AnyDefinition extends Omit<Definition<string, Who, Fields, Fields, Queries, AnyContent, Drawn, false>, "prerendered" | "view"> {
+interface AnyDefinition extends Omit<Definition<string, Who, Fields, Fields, Queries, Shown<Asks>, Drawn, false>, "prerendered" | "view"> {
 	readonly prerendered?: boolean;
-	view?: (h: Html.H<Asks>, shown: AnyShown & WithSession<"signedIn">) => AnyContent;
+	view?: (h: Html.H<Asks>, shown: AnyShown & WithSession<"signedIn">) => Shown<Asks>;
 }
 
 function mayRead(shown: AnyShown & Pick<Standing, "session">, who: Who): shown is AnyShown & WithSession<"signedIn"> {
@@ -92,7 +92,7 @@ function placed(frame: AnyFrame): PageFrame<AnyAt> {
 export function page<
 	const TPath extends `/${string}`,
 	const TWho extends Who,
-	C extends View.Content<Asks, unknown> | false | string,
+	C extends View.Children<Asks, unknown> | View.Content<Asks, unknown> | false | string,
 	const P extends Fields = None,
 	const S extends Fields = None,
 	const TQueries extends Readonly<Record<string, unknown>> = None,
