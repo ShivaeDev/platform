@@ -44,13 +44,14 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 	if (registry === undefined) {
 		return yield* Effect.die(new Error("The app never asked who is signed in"));
 	}
+	const page = registry;
 	function noticesIn() {
 		return container.querySelector("[aria-label=Notifications]");
 	}
 	const drawn: Drawn = {
 		announced,
 		history,
-		isCornerBehind: () => Object.keys(persons?.get(openNotices) ?? {}).length !== (noticesIn()?.querySelectorAll(NOTICE).length ?? 0),
+		isCornerBehind: () => Object.keys((persons ?? page).get(openNotices)).length !== (noticesIn()?.querySelectorAll(NOTICE).length ?? 0),
 		noticesIn,
 		sent: undefined,
 		view: {

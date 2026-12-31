@@ -57,6 +57,7 @@ export class Notices extends Context.Service<
 			const registry = yield* AtomRegistry.AtomRegistry;
 			const scope = yield* Scope.Scope;
 			const toaster = yield* Toaster;
+			yield* Effect.addFinalizer(() => Effect.sync(() => registry.set(openNotices, {})));
 			function buttonOf(id: string) {
 				return registry.get(openNotices)[id]?.button;
 			}

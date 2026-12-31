@@ -11,12 +11,13 @@ import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { editPage } from "#test/notes/ui/editPage.ts";
 import { failureScreen, listFailure, listLoading } from "#test/notes/ui/failures.ts";
 import { findPage } from "#test/notes/ui/findPage.ts";
+import { helpPage } from "#test/notes/ui/helpPage.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
 import { menu } from "#test/notes/ui/menu.ts";
 import { noticeCard } from "#test/notes/ui/noticeCard.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { signInPage } from "#test/notes/ui/signInPage.ts";
-import { AccountPage, everythingPage, helpPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
+import { AccountPage, everythingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
 
 interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 	readonly auth: BrowserAuth;

@@ -1,12 +1,13 @@
 import { Cause, Effect, Fiber, Hash, Schema, Scope } from "effect";
 import { Command } from "effect/ui";
 import { reportBrowserError } from "#adapters/browserErrors.ts";
-import { withServices } from "#adapters/withServices.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import { Notices } from "#ui/Notices.ts";
 import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import { toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
+
+export type Serve = <A, E>(effect: Effect.Effect<A, E, SendServices>) => Effect.Effect<A, E>;
 
 interface Sender {
 	gone: boolean;
@@ -22,9 +23,8 @@ function settles({ command, input }: Sending, failed: Failed) {
 	return failed.command === command && (failed.unsentInput === undefined || failed.unsentInput === Hash.hash(input));
 }
 
-const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords) {
+const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, served: Serve) {
 	const notices = yield* Notices;
-	const served = yield* withServices<SendServices>();
 	const failures = new Map<string, Failed>();
 	let actions = 0;
 
@@ -85,11 +85,11 @@ export class Send extends Command.Service<Send>()("Send", {
 	error: Schema.Any,
 	success: Schema.Any,
 }) {
-	static readonly for = (words: UnexpectedWords) =>
+	static readonly for = <R>(words: UnexpectedWords, serve: Effect.Effect<Serve, never, R>) =>
 		this.toLayer(
 			Effect.gen(function* () {
 				const scope = yield* Scope.Scope;
-				const send = yield* makeSend(words);
+				const send = yield* makeSend(words, yield* serve);
 				return Effect.fnUntraced(function* ({ command, input, way }) {
 					const sending = { ...(yield* wayOf(way)), command, input };
 					const component: Sender = { gone: false };

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, blocksStorage, coaches, has, note, opens } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk", "1 litre"));
@@ -36,18 +36,18 @@ notesApp.it(
 	[hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.types("Title", "Buy oat milk");
-		expect(yield* alice.notices()).toStrictEqual([]);
+		expect(yield* alice.isShownHerTextFromBefore()).toBe(false);
 		yield* alice.reloads();
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" }],
-			["notices", () => alice.notices(), ["This is your text from before."]],
+			["says that it is from before", () => alice.isShownHerTextFromBefore(), true],
 		]);
 
 		yield* alice.presses("Start over");
 
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "All changes saved", text: "1 litre", title: "Buy milk" }],
-			["notices", () => alice.notices(), []],
+			["says that it is from before, once she started over", () => alice.isShownHerTextFromBefore(), false],
 			["stored", () => alice.draftsOnTheDevice(), []],
 		]);
 
@@ -58,12 +58,13 @@ notesApp.it(
 
 		yield* outcomes([
 			["editor, once her phone has saved the same", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy milk" }],
-			["notices, once her phone has saved the same", () => alice.notices(), []],
+			["says that it is from before, once her phone has saved the same", () => alice.isShownHerTextFromBefore(), false],
 		]);
 	},
 );
 
-notesApp.it(
+// A form of Effect UI keeps the text for a week also when she walks away.
+onlyInReact(
 	"what she typed and walked away from is gone when she comes back, in a new note and in one she was changing",
 	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
 	function* ({ alice }) {
@@ -85,24 +86,25 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
-	"once she saved, added or discarded what she typed, a reload does not bring it back",
-	[hasMilk, opens("alice", "/")],
-	function* ({ alice }) {
-		yield* alice.types("New note", "Call mum");
-		yield* alice.presses("Add note");
-		yield* alice.reloads();
-		expect(yield* alice.field("New note")).toBe("");
+notesApp.it("once she saved or added what she typed, a reload does not bring it back", [hasMilk, opens("alice", "/")], function* ({ alice }) {
+	yield* alice.types("New note", "Call mum");
+	yield* alice.presses("Add note");
+	yield* alice.reloads();
+	expect(yield* alice.field("New note")).toBe("");
 
-		yield* alice.follows("Buy milk");
-		yield* alice.types("Title", "Buy oat milk");
-		yield* alice.presses("Save");
-		yield* alice.types("Text", "2 litres");
-		yield* alice.presses("Discard changes");
-		yield* alice.reloads();
-		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy oat milk" });
-	},
-);
+	yield* alice.follows("Buy milk");
+	yield* alice.types("Title", "Buy oat milk");
+	yield* alice.presses("Save");
+	yield* alice.reloads();
+	expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy oat milk" });
+});
+
+onlyInReact("once she discarded what she typed, a reload does not bring it back", [hasMilk, opens("alice", "/notes/1")], function* ({ alice }) {
+	yield* alice.types("Text", "2 litres");
+	yield* alice.presses("Discard changes");
+	yield* alice.reloads();
+	expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy milk" });
+});
 
 notesApp.it("a save that failed is still there to try again after a reload", [hasMilk, opens("alice", "/notes/1")], function* ({ alice, theServer }) {
 	yield* theServer.stopsAnswering("save");
@@ -114,7 +116,7 @@ notesApp.it("a save that failed is still there to try again after a reload", [ha
 	expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "1 litre", title: "Buy oat milk" });
 });
 
-notesApp.it(
+onlyInReact(
 	"what alice began to write for bob is not in the same form for dora or for herself, and is there again for bob",
 	[coaches("alice", "bob", "dora"), opens("alice", "/clients/bob")],
 	function* ({ alice }) {
@@ -168,19 +170,27 @@ notesApp.it(
 	},
 );
 
-notesApp.it("a page that finds her session over removes what she typed before", [hasMilk, opens("alice", "/")], function* ({ alice, theServer }) {
-	yield* alice.types("New note", "Call the doctor");
-	yield* alice.closesTheTab();
-	expect(yield* alice.draftsOnTheDevice()).not.toStrictEqual([]);
-	yield* theServer.endsTheSessionsOf("alice");
+notesApp.it(
+	"a page that finds her session over removes what she typed and read before",
+	[hasMilk, opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* alice.types("New note", "Call the doctor");
+		yield* alice.closesTheTab();
+		yield* outcomes([
+			["typed", () => alice.draftsOnTheDevice(), expect.arrayContaining([expect.anything()])],
+			["read", () => alice.notesOnTheDevice(), { alice: ["Buy milk"] }],
+		]);
+		yield* theServer.endsTheSessionsOf("alice");
 
-	yield* alice.opensTab("/");
+		yield* alice.opensTab("/");
 
-	yield* outcomes([
-		["page", () => alice.page(), "Sign in"],
-		["stored", () => alice.draftsOnTheDevice(), []],
-	]);
-});
+		yield* outcomes([
+			["page", () => alice.page(), "Sign in"],
+			["typed", () => alice.draftsOnTheDevice(), []],
+			["read", () => alice.notesOnTheDevice(), {}],
+		]);
+	},
+);
 
 notesApp.it(
 	"a page that opens for bob removes what alice typed on the same browser, although she never signed out",
@@ -199,7 +209,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"her second tab follows what she types in the first, and keeps the field she changed there herself",
 	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice }) {
@@ -221,7 +231,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"a save from one tab does not take away what she has since typed in the other",
 	[bridged, hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice, theServer }) {

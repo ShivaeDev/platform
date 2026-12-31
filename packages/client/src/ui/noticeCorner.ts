@@ -34,6 +34,8 @@ function partsOf(toasts: Pick<ToastParts, "action" | "close" | "description" | "
 
 const Open = UiAtom.share(openNotices, { name: "OpenNotices" });
 
+export type NoticeCorner = ReturnType<typeof noticeCorner>;
+
 // The corner that tells what a command did or why it failed. Effect lists the newest notice first, and a screen reader reads them in the
 // order in which they came.
 export function noticeCorner(view: NoticeView, place: string | undefined) {
