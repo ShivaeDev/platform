@@ -131,8 +131,10 @@ notesApp.it(
 		yield* bob.listens("alice's notes");
 		yield* alice.sendsNumbered("One", 7);
 		const first = yield* alice.heard(3);
+		yield* bob.heard(2);
 		yield* theServer.holdsAnswers();
 		yield* alice.sendsNumbered("Two", 8);
+		yield* theServer.untilAnswerWaits();
 		yield* theServer.untilAnswerWaits();
 		yield* alice.sendsNumbered("Three", 9);
 		yield* theServer.letsAnswersGo();
@@ -140,7 +142,7 @@ notesApp.it(
 		yield* outcomes([
 			["alice hears", first, ["", "One", "confirmed 7"]],
 			["alice hears just before 9 is confirmed", () => Effect.map(alice.heardBeforeConfirmed(9), (updates) => updates.at(-1)), "One, Two, Three"],
-			["bob hears last", () => Effect.map(bob.heard(4), (updates) => updates.at(-1)), "One, Two, Three"],
+			["bob hears", () => bob.heard(4), ["", "One", "One, Two", "One, Two, Three"]],
 		]);
 	},
 );
