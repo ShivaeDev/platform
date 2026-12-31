@@ -77,7 +77,7 @@ A command changes something. It looks the same, and three things are different:
 
 **Several writes belong together.** End the work with `transact()`, as `Rename` does. Then either all of it is saved or nothing.
 
-**You decide who may do it.** Only queries have a read policy. A command checks in `run`: `ownedNote` finds only her own notes, and [`requirePermission`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) asks for a permission. In a module without `middleware`, a command runs for everybody, also for somebody who is not signed in.
+**You decide who may do it.** Only queries have a read policy. A command checks in `run`: `ownedNote` finds only her own notes, and [`requirePermission`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) asks for a permission. With `middleware: MaybeAuthenticated`, a command also runs for somebody who is not signed in.
 
 **Somebody else may have changed the record.** When the repository has a `versionColumn`, send the version back that the screen showed. A save on an old version then changes nothing, and she reads "This was changed or deleted since you loaded it. Refresh and try again." You write no code for that. To answer something else, catch `OptimisticConcurrencyError` in `run`.
 

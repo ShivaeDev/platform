@@ -1,12 +1,13 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { appCommands } from "#adapters/appCommands.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/defined-modules/sessions.ts";
 
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/commands-test/Outside") {}
-const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
+const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const modules = appModules([{ group, handlers: rpcHandlers(group, { read: () => Effect.succeed("ready") }), name: "read" }]);
 const working = appModules([{ name: "working", workers: Layer.effectDiscard(Outside) }]);
 const jobs = { runIn: "worker" as const };

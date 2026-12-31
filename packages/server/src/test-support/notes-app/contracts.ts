@@ -2,7 +2,7 @@ import { Effect, Option, Schema } from "effect";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query, stream } from "@shivaedev/contract/operation.ts";
 import { signedIn, type Viewer } from "@shivaedev/contract/readPolicy.ts";
-import { AuthenticatedUser, RequestTracing } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser, MaybeAuthenticated, RequestTracing } from "@shivaedev/identity/middleware.ts";
 import { permissionReadPolicy } from "@shivaedev/identity/server/permissionReadPolicy.ts";
 import { selfSubject } from "@shivaedev/identity/subject.ts";
 import { OwnSignIn, ReadNotes } from "#test/notes-app/access.ts";
@@ -57,6 +57,6 @@ export const Visits = contract("visits", {
 
 export const Unguarded = contract("unguarded", {
 	queries: [query("everything", { payload: {}, readPolicy: signedIn, reads: () => [notes.list], success: Schema.String })],
-});
+}).middleware(MaybeAuthenticated);
 
 export const Api = Theme.merge(Notes, Visits, Unguarded);

@@ -97,7 +97,8 @@ Sessions that have expired stay in the table until something removes them. With 
 | `middleware: AuthenticatedUser`  | `SessionUser`, `Identity`    | signed-in people                          |
 | `subject: selfSubject`           | `Subject`, and the two above | signed-in people, each for their own data |
 | `middleware: MaybeAuthenticated` | `OptionalIdentity`           | everybody; it is `None` for a visitor     |
-| neither                          | nothing about the caller     | everybody                                 |
+
+**A module declares one of them.** Without it, `webHost` is a type error that names the calls, because its commands would be open to everybody. Only an app with the loopback policy, which has no sessions, leaves it out.
 
 `SessionUser` has `id`, `name`, `email`, `emailVerified` and, in an app with roles, `role` and `permissions`. It is read from the database for each request, so a changed name or role counts at once.
 
