@@ -10,7 +10,7 @@ import { actions } from "#account.ts";
 import { askedPage, pageAddress } from "#pageAddress.ts";
 import { providerMark } from "#ways/providerMark.ts";
 
-const Message = UiSchema.TaggedEnum({ Pressed: {}, Stayed: {} });
+const Message = UiSchema.TaggedEnum({ Pressed: {}, Stayed: {}, Turned: { visible: Schema.Boolean } });
 
 interface Pages {
 	readonly provider: string;
@@ -32,7 +32,7 @@ const leaves = sends(
 // installed app the provider's page opens over this one, which the person may close.
 export const ProviderButton = Html.component({
 	message: Message,
-	model: Schema.Struct({ leaving: Schema.Boolean }),
+	model: Schema.Struct({ person: Schema.Literals(["here", "leaving", "away"]) }),
 	name: "ProviderButton",
 	props: Schema.Struct({
 		label: Schema.String,
@@ -41,15 +41,17 @@ export const ProviderButton = Html.component({
 		returnTo: Schema.optional(Schema.String),
 	}),
 }).make({
-	init: () => ({ leaving: false }),
-	// The browser's back button brings this page as it was left, busy.
-	subscriptions: ({ model }) => [model.leaving && HtmlSubscription.onVisibility((visible) => (visible ? Message.Stayed() : undefined))],
+	init: () => ({ person: "here" }),
+	// The browser's back button brings this page as it was left, busy. Right after the press the page is still visible.
+	subscriptions: ({ model }) => [model.person !== "here" && HtmlSubscription.onVisibility((visible) => Message.Turned({ visible }))],
 	update: {
-		Pressed: ($) => ($.model.leaving ? $.model : $.set({ leaving: true }).run(leaves({ provider: $.props.provider, returnTo: $.props.returnTo }))),
-		Stayed: ($) => $.set({ leaving: false }),
+		Pressed: ($) =>
+			$.model.person === "here" ? $.set({ person: "leaving" }).run(leaves({ provider: $.props.provider, returnTo: $.props.returnTo })) : $.model,
+		Stayed: ($) => $.set({ person: "here" }),
+		Turned: ($, { visible }) => (visible ? $.set({ person: $.model.person === "away" ? "here" : $.model.person }) : $.set({ person: "away" })),
 	},
-	view: (h, { leaving }) =>
-		Button(h, h.props.label, { disabled: leaving, icon: providerMark(h.props.provider), variant: "outline" })
+	view: (h, { person }) =>
+		Button(h, h.props.label, { disabled: person !== "here", icon: providerMark(h.props.provider), variant: "outline" })
 			.on("click", Message.Pressed())
 			.children(h.props.note !== undefined && Badge(h, h.props.note)),
 });
