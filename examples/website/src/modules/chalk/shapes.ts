@@ -28,10 +28,11 @@ export const Stage = Schema.Literals(["drawing", "waiting", "checking", "live", 
 
 export const Face = Schema.Struct({ ...Look.fields, id: Schema.Int });
 
-// Which letters of a text, or which points of a drawing, somebody has wiped away. The last one is where the wiper was last.
-export const Gone = Schema.Array(Schema.Int);
-
-export const Rub = Schema.Struct({ gone: Gone.check(Schema.isMaxLength(5000)), id: Schema.Int });
+export const MOST_RUBS = 300;
+// One pass of the wiper over a note, in the note's own units: thousandths of its part for a drawing, hundredths of an em for a text.
+const Pass = { key: Schema.String.check(Schema.isMaxLength(40)), points: Schema.Array(Schema.Tuple([Offset, Offset])), size: Schema.Int };
+export const Rubs = Schema.Array(Schema.Struct(Pass));
+export const Rub = Schema.Struct({ ...Pass, gone: Schema.Boolean, id: Schema.Int, points: Piece });
 
 const Moment = Schema.NullOr(Schema.DateTimeUtcFromString);
 
@@ -41,9 +42,9 @@ export const Chalk = Schema.Struct({
 	checkedAt: Moment,
 	createdAt: Schema.DateTimeUtcFromString,
 	endedAt: Moment,
-	gone: Gone,
 	id: Schema.Int,
 	liveAt: Moment,
+	rubs: Rubs,
 	stage: Stage,
 	strokes: Schema.NullOr(Strokes),
 	text: Schema.NullOr(Schema.String),

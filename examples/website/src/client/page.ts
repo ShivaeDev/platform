@@ -9,22 +9,22 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { belt } from "#client/belt.ts";
 import { codeOf } from "#client/codeOf.ts";
+import { PIECE_MS } from "#client/drawing.ts";
 import { easel } from "#client/easel.ts";
 import { INK } from "#client/ink.ts";
 import { Join } from "#client/Join.ts";
 import { numbers } from "#client/numbers.ts";
 import { ReadClock } from "#client/ReadClock.ts";
 import { replay } from "#client/replay.ts";
-import { rubbedBy } from "#client/rubbedBy.ts";
 import { sheet } from "#client/sheet.ts";
-import { arrived, Part, START, State, wipes } from "#client/state.ts";
+import { arrived, Part, START, State } from "#client/state.ts";
 import { Tool, tools } from "#client/tools.ts";
 import { heard, ownLines, wallNow } from "#client/wallNow.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
+import { swiped, unsent } from "#client/wiping.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { allOf } from "#modules/chalk/marks.ts";
-import { CHALKS, Rub } from "#modules/chalk/shapes.ts";
+import { CHALKS } from "#modules/chalk/shapes.ts";
 
 interface Api {
 	readonly board: ContractClient<typeof Board>;
@@ -42,7 +42,7 @@ const Message = UiSchema.TaggedEnum({
 	PressedJoin: {},
 	PressedPart: { part: Part },
 	PressedReplay: {},
-	Rubbed: { rubs: Schema.Array(Rub) },
+	PressedWipe: { id: Schema.Int },
 	SentRubs: {},
 	Swiped: { swipe: Schema.Any },
 	Took: { tool: Tool },
@@ -68,7 +68,8 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 		.make({
 			init: ($) => $.set(START).run(ReadClock.make().pipe(Command.map((at) => Message.Opened({ at })))),
 			subscriptions: ({ model }) => [
-				model.unsent.length > 0 && Subscription.make("wipes", Stream.tick("300 millis").pipe(Stream.as(Message.SentRubs()))),
+				model.passes.some(({ points, sent }) => points.length > sent)
+					&& Subscription.make("wipes", Stream.tick(PIECE_MS).pipe(Stream.as(Message.SentRubs()))),
 			],
 			update: {
 				Arrived: ($) => $.set(arrived($.model, heard($.reads))),
@@ -80,17 +81,21 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				PressedJoin: ($) => $.evolve({ joining: true }).run(Join.make().pipe(Command.map(() => Message.Joined()))),
 				PressedPart: ($, { part }) => $.evolve({ flipped: $.model.flipped === part ? null : part }),
 				PressedReplay: ($) => $.evolve({ flipped: null, replaying: true }),
-				Rubbed: ($, { rubs }) => $.set(wipes($.model, rubs)),
-				SentRubs: ($) => $.evolve({ unsent: [] }).run(wipe({ rubs: $.model.unsent })),
+				PressedWipe: ($, { id }) => $.run(wipe({ rubs: [{ gone: true, id, key: "all", points: [], size: 0 }] })),
+				SentRubs: ($) => {
+					const { passes } = $.model;
+					const rubs = unsent(passes, wallNow(heard($.reads), passes));
+					return $.evolve({ passes: passes.map((pass) => ({ ...pass, sent: pass.points.length })) }).run(wipe({ rubs }));
+				},
 				Swiped: ($, { swipe }) => {
-					const rubs = rubbedBy(wallNow(heard($.reads), $.model.rubbed), swipe);
-					return rubs.length === 0 ? $.model : $.set(wipes($.model, rubs));
+					const { openedAt, passes } = $.model;
+					return $.evolve({ passes: swiped(passes, wallNow(heard($.reads), passes), swipe, `${openedAt}`) });
 				},
 				Took: ($, { tool }) => $.evolve({ tool }),
 			},
-			view: (h, { colour, flipped, joining, made, newest, openedAt, replaying, rubbed, tookMs, tool: chosen }) => {
+			view: (h, { colour, flipped, joining, made, newest, openedAt, passes, replaying, tookMs, tool: chosen }) => {
 				const now = heard(h.reads);
-				const notes = wallNow(now, rubbed);
+				const notes = wallNow(now, passes);
 				const here = AsyncResult.getOrElse(h.reads.here, () => undefined);
 				const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
 				const tool = isGuest ? chosen : "none";
@@ -109,11 +114,11 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					flipped,
 					flips: (part) => Message.PressedPart({ part }),
 					isFresh: (note) => isNew(note) && !made.includes(note.id),
-					isWiped: ({ id, wipedAt }) => (wipedAt?.epochMilliseconds ?? 0) > openedAt && rubbed.every((rub) => rub.id !== id),
+					isWiped: ({ rubs, wipedAt }) => (wipedAt?.epochMilliseconds ?? 0) > openedAt && rubs.at(-1)?.key.startsWith(`${openedAt}`) === false,
 					notes: others,
 					over: easelOver,
 					sleepers: here?.creatures ?? [],
-					wipes: tool === "wiper" ? (note) => Message.Rubbed({ rubs: [{ gone: allOf(note), id: note.id }] }) : undefined,
+					wipes: tool === "wiper" ? ({ id }) => Message.PressedWipe({ id }) : undefined,
 				});
 				const wiper = h.span.key("wiper").onMount(wiperPointer().pipe(Mount.map((swipe) => Message.Swiped({ swipe }))));
 				const wall = h.div.key("wall").class("wall");

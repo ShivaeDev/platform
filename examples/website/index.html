@@ -10,6 +10,17 @@
 		<title>Platform</title>
 	</head>
 	<body>
+		<svg aria-hidden="true" height="0" style="position: absolute;" width="0">
+			<!-- What the wiper takes: soft edges, and five rubs of a fifth each, which leave 0.8^5 of the chalk, stretched until they leave nothing. -->
+			<filter color-interpolation-filters="sRGB" height="1" id="rubbed-line" width="1" x="0" y="0">
+				<feGaussianBlur stdDeviation="8" />
+				<feComponentTransfer><feFuncA slope="1.49" type="linear" /></feComponentTransfer>
+			</filter>
+			<filter color-interpolation-filters="sRGB" height="1" id="rubbed-text" width="1" x="0" y="0">
+				<feGaussianBlur stdDeviation="16" />
+				<feComponentTransfer><feFuncA slope="1.49" type="linear" /></feComponentTransfer>
+			</filter>
+		</svg>
 		<div id="root"></div>
 		<script src="/src/client/main.ts" type="module"></script>
 	</body>

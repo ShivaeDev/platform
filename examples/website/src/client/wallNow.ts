@@ -1,5 +1,6 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type { Chalk, Growing, Rub } from "#modules/chalk/shapes.ts";
+import type { Pass } from "#client/wiping.ts";
+import type { Chalk, Growing } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
@@ -12,14 +13,13 @@ export function heard({ growing, shown }: { readonly [K in keyof Heard]: AsyncRe
 	return { growing: AsyncResult.getOrElse(growing, () => undefined), shown: AsyncResult.getOrElse(shown, () => undefined) };
 }
 
-export function wallNow({ growing, shown }: Heard, rubbed: readonly (typeof Rub.Type)[]): readonly Note[] {
+export function wallNow({ growing, shown }: Heard, passes: readonly Pass[]): readonly Note[] {
 	const lines = new Map(growing?.lines.map(({ noteId, strokes }) => [noteId, strokes]));
-	const wiped = new Map(rubbed.map(({ gone, id }) => [id, gone]));
 	return (shown?.notes ?? []).map((note) => {
-		const gone = wiped.get(note.id);
+		const own = passes.filter(({ id }) => id === note.id);
 		const line = note.stage === "drawing" ? lines.get(note.id) : undefined;
 		const now = line === undefined ? note : { ...note, strokes: line };
-		return gone === undefined ? now : { ...now, gone: [...new Set([...note.gone, ...gone])] };
+		return own.length === 0 ? now : { ...now, rubs: [...note.rubs.filter(({ key }) => own.every((pass) => pass.key !== key)), ...own] };
 	});
 }
 

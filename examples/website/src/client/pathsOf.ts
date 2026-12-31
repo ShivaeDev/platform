@@ -6,15 +6,11 @@ function middle([x, y]: Point, [toX, toY]: Point) {
 	return `${(x + toX) / 2} ${(y + toY) / 2}`;
 }
 
-// One smooth path for each piece of a line, which goes on where the piece before it ended. The wiper leaves gaps.
-export function pathsOf(strokes: typeof Strokes.Type, gone: readonly number[]) {
+// One smooth path for each piece of a line, which goes on where the piece before it ended.
+export function pathsOf(strokes: typeof Strokes.Type) {
 	const points = strokes.flat();
-	const isGone = new Set(gone);
-	function at(index: number) {
-		return isGone.has(index) ? undefined : points[index];
-	}
 	function curve(index: number, isFirst: boolean) {
-		const [before, from, to, after] = [at(index - 2), at(index - 1), at(index), at(index + 1)];
+		const [before, from, to, after] = [points[index - 2], points[index - 1], points[index], points[index + 1]];
 		if (from === undefined || to === undefined) {
 			return "";
 		}

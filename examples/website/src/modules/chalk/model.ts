@@ -3,7 +3,7 @@ import { Model } from "effect/schema";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { jsonb } from "@shivaedev/sql/jsonb.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { Gone, Look, Spot, Stage, Strokes } from "#modules/chalk/shapes.ts";
+import { Look, Rubs, Spot, Stage, Strokes } from "#modules/chalk/shapes.ts";
 
 const Id = Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int });
 
@@ -25,9 +25,9 @@ export class Note extends Model.Class<Note>("Note")({
 	createdAt: Schema.DateTimeUtcFromDate,
 	creatureId: Schema.Int,
 	endedAt: Moment,
-	gone: json(Gone),
 	id: Id,
 	liveAt: Moment,
+	rubs: json(Rubs),
 	stage: Stage,
 	strokes: json(Schema.NullOr(Strokes)),
 	text: Schema.NullOr(Schema.String),
