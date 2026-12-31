@@ -25,7 +25,7 @@ import { ConnectedClients } from "@shivaedev/identity/generated/ConnectedClients
 export const { api, client } = connect({ connectedClients: ConnectedClients, lists: Lists });
 ```
 
-The lines of `can` stand under "It can", and the person reads them just before they allow it. Write one short line for each kind of thing your tools read or change, in the person's words. The name of the app is the one of `sessionApp`.
+The lines of `can` stand under "It can", and the person reads them just before they allow it. Write one short line for each kind of thing your tools read or change, in the person's words. The pages call the app by the `<title>` of your `index.html`.
 
 The server's side is the same as for React, so [set up the tools and the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app) first.
 
