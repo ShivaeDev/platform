@@ -7,6 +7,11 @@ import { platformShell } from "#quality/platformShell.ts";
 export default defineConfig({
 	exceptions: [
 		{
+			"files": ["packages/table/table.css"],
+			"reason": "Only the browser can place a list beside its button without measuring. One that cannot opens the list in the middle of the screen.",
+			"rules": ["biome/lint/suspicious/useBaseline"],
+		},
+		{
 			"files": ["packages/react/src/websiteBuild.dom.spec.ts"],
 			"reason": "A website is built on Node, where no window is, from pages with JSX, which only the tests with a page can load.",
 			"rules": ["comments/no-environment-pragma"],
