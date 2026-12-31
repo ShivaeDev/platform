@@ -23,7 +23,7 @@ One web process and one small PostgreSQL. With 30 windows open, the process took
 
 ## Where it runs
 
-It runs on Railway at <https://platform.shivae.dev>. A push to `main` that changes `examples/website` deploys it, with the packages as they are then. After a change in `.railway`, run `railway config plan` and `railway config apply` in this folder.
+It runs on Railway at <https://platform.shivae.dev>. A push to `main` that changes `examples/website` deploys it, with the packages as they are then. After a change in `.railway`, run `railway config plan` and then `railway config apply` in this folder, with `NODE_OPTIONS=--conditions=@shivaedev/source` so that the packages need no build.
 
 ## Fonts
 
