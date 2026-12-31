@@ -3,40 +3,34 @@ on:
   pull_request: {}
 permissions:
   contents: read
+  actions: read
 jobs:
-  setup:
-    name: ${{ matrix.variant }} ${{ matrix.rep }}
-    runs-on: ubuntu-latest
+  shard:
+    name: ${{ matrix.runner }} ${{ matrix.shard }} ${{ matrix.rep }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        variant: [ base, nobarrier, tmpfs, barriercommit ]
-        rep: [ 1, 2, 3, 4 ]
+        runner: [ ubuntu-latest, ubuntu-24.04-arm ]
+        shard: [ 1, 3, 4, 8 ]
+        rep: [ 1, 2, 3 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: disk
-        run: |
-          mount | grep -E ' / | /mnt | /var/lib'; free -g; docker info 2>/dev/null | grep -i -E 'driver|root dir'; docker --version
-      - name: nobarrier
-        if: matrix.variant == 'nobarrier' || matrix.variant == 'barriercommit'
-        run: sudo mount -o remount,nobarrier / && mount | grep ' / '
-      - name: commit
-        if: matrix.variant == 'barriercommit'
-        run: sudo sysctl -w vm.dirty_background_ratio=60 vm.dirty_ratio=80 vm.dirty_expire_centisecs=60000
-      - name: tmpfs
-        if: matrix.variant == 'tmpfs'
-        run: |
-          sudo systemctl stop docker.socket docker containerd
-          sudo mkdir -p /var/lib/docker /var/lib/containerd
-          sudo mount -t tmpfs tmpfs /var/lib/docker
-          sudo mount -t tmpfs tmpfs /var/lib/containerd
-          sudo systemctl start containerd docker
+          fetch-depth: 2
+      - name: machine
+        run: lscpu | grep -E 'Model name|^CPU\(s\)|MHz|L3'; free -g | head -2; mount | grep ' / '
       - uses: ./.github/actions/setup
         with:
           postgres: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52912301864
+          name: test-balancing
+          path: .ci/test-balancing
       - run: pnpm db:setup
-      - name: Start vitest once
-        run: pnpm --filter @shivaedev/create-app --filter @shivaedev/server test
+      - name: Test workspace shard
+        run: pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/8 --coverage
