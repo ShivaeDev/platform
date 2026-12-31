@@ -15,10 +15,15 @@ import {
 	starterPins,
 } from "#test/updateTraits.ts";
 
+function disk(name: string) {
+	return (project: string) => project.replace(/volume\("[^"]+"/u, `volume("${name}"`);
+}
+
 updates.it(
-	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
+	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, keeps the name of the database's disk, and keeps a dropped starter file that my-app's screen imports",
 	[
 		starterAt010("ships a switch that nothing uses and a slider that only its own page uses", {
+			".railway/project.ts": disk("postgres-data"),
 			"pnpm-workspace.copy.yaml": pins({ "railway": "3.0.0" }),
 			"src/client/ui/slider.tsx": "export const Slider = 1;\n",
 			"src/client/ui/switch.tsx": "export const Switch = 1;\n",
@@ -34,7 +39,8 @@ updates.it(
 			"pnpm-workspace.yaml": pins({ "fontsource-inter": "5.0.0" }),
 			"src/client/Lamp.ts": 'import { Switch } from "#client/ui/switch.tsx";\nexport const lamp = Switch;\n',
 		}),
-		starterAt020("raises a pin beside the font, adds a script beside my-app's, changes start and drops both components", {
+		starterAt020("raises a pin beside the font, adds a script beside my-app's, changes start, names the disk differently and drops both components", {
+			".railway/project.ts": disk("postgres-disk"),
 			"package.json": packageJson({ scripts: { "ship:check": "node check.ts", start: "node starter-start.ts" } }),
 			"pnpm-workspace.copy.yaml": pins({ "railway": "9.5.0" }),
 			"src/client/ui/slider.tsx": null,
@@ -52,6 +58,7 @@ updates.it(
 			["my-app's script", () => file("package.json"), expect.stringContaining('"ship": "node ship.ts"')],
 			["the starter's new script", () => file("package.json"), expect.stringContaining('"ship:check": "node check.ts"')],
 			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?railway"?: 9\.5\.0\n/u)],
+			["the database's disk", () => file(".railway/project.ts"), expect.stringContaining('volume("postgres-data")')],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
 		]);
