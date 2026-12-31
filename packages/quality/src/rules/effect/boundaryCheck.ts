@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { type CallExpression, isCallExpression, isIdentifier, isParameterDeclaration, type Node, type ParameterDeclaration } from "typescript/ast";
+import { type CallExpression, isCallExpression, isIdentifier, isParameterDeclaration, type Node } from "typescript/ast";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { askSymbols, askTypes } from "#compiler/symbols.ts";
@@ -14,16 +14,12 @@ import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
-// What an inferred parameter or a method is in a test takes the types of the whole story, and working those out took most of a full lint.
-function typedParameter(path: string, node: Node): node is ParameterDeclaration {
-	return isParameterDeclaration(node) && (node.type !== undefined || !TEST.test(path));
-}
-
+// What a test calls a method on often takes the types of its whole story, so there only a helper called by its own name is followed.
 function followed(path: string, node: Node): node is CallExpression {
 	return isCallExpression(node) && (isIdentifier(node.expression) || !TEST.test(path));
 }
 
-// The syntax half reads each module on its own; this check adds what a helper imported from another module, a parameter's type and a library's return type tell.
+// The syntax half reads each module on its own; this check adds what a helper imported from another module tells and, outside tests, a parameter's type and a library's return type.
 export const boundaryCheck = Effect.fn("Boundary.boundaryCheck")(function* (inputs: RuleInputs) {
 	const { checks, workspace } = yield* boundaryScope(inputs);
 	return {
@@ -32,16 +28,12 @@ export const boundaryCheck = Effect.fn("Boundary.boundaryCheck")(function* (inpu
 			const { checker } = compiled;
 			const { imported, local } = boundaryNames(checker, workspace);
 			const parameter = promiseParameter(checker);
+			const production = files.flatMap(({ path, tree }) => (TEST.test(path) ? [] : [tree]));
 			askTypes(
 				compiled,
-				files.flatMap(({ path, tree }) => nodesWhere(tree, (node) => typedParameter(path, node))),
+				production.flatMap((tree) => nodesWhere(tree, isParameterDeclaration)),
 			);
-			const promised = promiseCall(
-				compiled,
-				workspace,
-				inputs.root,
-				files.flatMap(({ path, tree }) => (TEST.test(path) ? [] : [tree])),
-			);
+			const promised = promiseCall(compiled, workspace, inputs.root, production);
 			askSymbols(
 				compiled,
 				files.flatMap(({ path, tree }) =>
@@ -51,7 +43,7 @@ export const boundaryCheck = Effect.fn("Boundary.boundaryCheck")(function* (inpu
 			return files.flatMap((file) => {
 				function typed(node: Node): string | undefined {
 					const helper = followed(file.path, node) ? imported(node) : undefined;
-					const name = helper ?? (typedParameter(file.path, node) ? parameter(node) : undefined);
+					const name = helper ?? (TEST.test(file.path) ? undefined : parameter(node));
 					return name === undefined || local(node, boundaryEntryPoint(file, checker)) !== undefined ? promised(node) : boundaryGuidance(name);
 				}
 				return nodesWhere(file.tree, () => true).flatMap((node) => {

@@ -4,11 +4,7 @@ import {
 	isBinaryExpression,
 	isCallExpression,
 	isConstructorDeclaration,
-	isDeleteExpression,
-	isElementAccessExpression,
 	isIdentifier,
-	isPostfixUnaryExpression,
-	isPrefixUnaryExpression,
 	isPropertyAccessExpression,
 	type Node,
 	SyntaxKind,
@@ -40,9 +36,11 @@ function scopeState(checker: Checker, target: Expression, key: string): boolean 
 
 function overwritten(checker: Checker, target: Expression, keys: readonly string[]): string | undefined {
 	const key = keys.find((name) => readonlyProperty(checker, target, name) || scopeState(checker, target, name));
-	return key === undefined
-		? undefined
-		: `Writes ${key} on ${checker.typeToString(typeAt(checker, target))}. Use the native constructor or copy API and preserve the declared readonly type; use Scope.close for Scope state.`;
+	return key === undefined ? undefined : written(checker, target, key);
+}
+
+function written(checker: Checker, target: Expression, key: string): string {
+	return `Writes ${key} on ${checker.typeToString(typeAt(checker, target))}. Use the native constructor or copy API and preserve the declared readonly type; use Scope.close for Scope state.`;
 }
 
 function assignedKeys(checker: Checker, source: Expression): readonly string[] {
@@ -51,25 +49,19 @@ function assignedKeys(checker: Checker, source: Expression): readonly string[] {
 		.map((property) => property.name);
 }
 
-function writeTarget(node: Node): Expression | undefined {
-	if (isBinaryExpression(node) && node.operatorToken.kind >= SyntaxKind.EqualsToken && node.operatorToken.kind <= SyntaxKind.CaretEqualsToken) {
-		return node.left;
-	}
-	if (
-		(isPrefixUnaryExpression(node) || isPostfixUnaryExpression(node))
-		&& (node.operator === SyntaxKind.PlusPlusToken || node.operator === SyntaxKind.MinusMinusToken)
-	) {
-		return node.operand;
-	}
-	return isDeleteExpression(node) ? node.expression : undefined;
+// TypeScript itself refuses to assign to a readonly field, but Scope declares its state as writable.
+function stateTarget(node: Node): Expression | undefined {
+	return isBinaryExpression(node)
+		&& node.operatorToken.kind === SyntaxKind.EqualsToken
+		&& isPropertyAccessExpression(node.left)
+		&& node.left.name.text === "state"
+		? node.left.expression
+		: undefined;
 }
 
 export function writeCandidate(node: Node): boolean {
-	const target = writeTarget(node);
 	return (
-		(target !== undefined
-			&& (isPropertyAccessExpression(target) || isElementAccessExpression(target))
-			&& !constructorInitialization(node, target.expression))
+		stateTarget(node) !== undefined
 		|| (isCallExpression(node)
 			&& isPropertyAccessExpression(node.expression)
 			&& isIdentifier(node.expression.expression)
@@ -78,8 +70,8 @@ export function writeCandidate(node: Node): boolean {
 	);
 }
 
-function constructorInitialization(node: Node, target: Expression | undefined): boolean {
-	if (target?.kind !== SyntaxKind.ThisKeyword) {
+function constructorInitialization(node: Node, target: Expression): boolean {
+	if (target.kind !== SyntaxKind.ThisKeyword) {
 		return false;
 	}
 	for (let parent = node.parent; parent !== undefined; parent = parent.parent) {
@@ -115,13 +107,6 @@ export function readonlyWrite(node: Node, checker: Checker): string | undefined 
 	if (isCallExpression(node)) {
 		return callWrite(node, checker);
 	}
-	const target = writeTarget(node);
-	if (target === undefined || !(isPropertyAccessExpression(target) || isElementAccessExpression(target))) {
-		return undefined;
-	}
-	if (constructorInitialization(node, target.expression)) {
-		return undefined;
-	}
-	const key = isPropertyAccessExpression(target) ? target.name.text : propertyName(target.argumentExpression, checker);
-	return key === undefined ? undefined : overwritten(checker, target.expression, [key]);
+	const target = stateTarget(node);
+	return target !== undefined && scopeState(checker, target, "state") ? written(checker, target, "state") : undefined;
 }

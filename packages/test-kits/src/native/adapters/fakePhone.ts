@@ -5,13 +5,13 @@ import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
 import { nativeOrigins } from "@shivaedev/native/nativeOrigins.ts";
 import { pageHost } from "@shivaedev/native/pageHost.ts";
 import { loginStorage } from "#native/adapters/loginStorage.ts";
-import { pageWindow } from "#native/adapters/pageWindow.ts";
 import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/adapters/phonePlugins.ts";
 import { silences } from "#native/adapters/silences.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
 import { newPhone } from "#native/newPhone.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
+import { pageWindow } from "#native/pageWindow.ts";
 import { webViewHistory } from "#native/webViewHistory.ts";
 
 export interface FakePhoneOptions {
