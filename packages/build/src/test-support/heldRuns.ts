@@ -1,11 +1,11 @@
 import { Deferred, Effect, Fiber, FileSystem, Path } from "effect";
 
-// Where a run stops until the story lets it continue: before it reads or removes a file it listed, once its draft of a file is
-// written and not yet renamed over it, or before it lists the folder that holds another run's draft of a file.
-export type HoldPoint =
-	| { readonly before: "reading" | "removing"; readonly file: string }
-	| { readonly before: "renaming its draft over"; readonly file: string }
-	| { readonly before: "listing the draft folder of"; readonly file: string };
+// Where a run stops until the story lets it continue: before it reads or removes a file it listed, or once its draft of a file is
+// written and not yet renamed over it.
+export interface HoldPoint {
+	readonly before: "reading" | "removing" | "renaming its draft over";
+	readonly file: string;
+}
 
 export interface HeldRun<A> {
 	readonly fiber: Fiber.Fiber<A, unknown>;
@@ -32,16 +32,11 @@ const holdingFileSystem = Effect.fn("BuildStory.holdingFileSystem")(function* (
 			return Effect.andThen(Deferred.succeed(reached, undefined), Deferred.await(release));
 		});
 	}
-	function isDraftFolder(folder: string) {
-		return path.dirname(folder) === path.dirname(target) && path.basename(folder).startsWith(`.${path.basename(target)}.`);
-	}
 	return FileSystem.FileSystem.of({
 		...fs,
-		readDirectoryEntries: (folder) =>
-			Effect.andThen(holdIf(point.before === "listing the draft folder of" && isDraftFolder(folder)), fs.readDirectoryEntries(folder)),
+		readFileString: (file, encoding) => Effect.andThen(holdIf(point.before === "reading" && file === target), fs.readFileString(file, encoding)),
 		remove: (file, options) => Effect.andThen(holdIf(point.before === "removing" && file === target), fs.remove(file, options)),
 		rename: (from, to) => Effect.andThen(holdIf(point.before === "renaming its draft over" && to === target), fs.rename(from, to)),
-		stat: (file) => Effect.andThen(holdIf(point.before === "reading" && file === target), fs.stat(file)),
 	});
 });
 

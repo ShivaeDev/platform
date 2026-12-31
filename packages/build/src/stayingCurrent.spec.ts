@@ -111,7 +111,7 @@ project.it(
 	[notesApplication(), generatedOnce()],
 	function* ({ cacheIsFromAnOlderGenerator, generatedFile, generatesAndCountsCompilers, removes }) {
 		const written = yield* generatedFile(NOTES_CLIENT);
-		yield* outcomes([["nothing changed", () => generatesAndCountsCompilers(), { compilers: 0, files: { [NOTES_CLIENT]: "unchanged" } }]]);
+		yield* outcomes([["nothing changed", () => generatesAndCountsCompilers(), { compilers: 0, files: { [NOTES_CLIENT]: "current" } }]]);
 
 		yield* removes(NOTES_CLIENT);
 		yield* outcomes([

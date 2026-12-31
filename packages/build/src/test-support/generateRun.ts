@@ -10,7 +10,7 @@ export interface GenerateOutcome {
 
 function outcomeOf(report: GenerateReport, failed: GenerateFailed | undefined): GenerateOutcome {
 	return {
-		files: Object.fromEntries([...report.modules, ...report.lists].map(({ output, status }) => [output, status])),
+		files: Object.fromEntries(report.files.map(({ output, status }) => [output, status])),
 		problems: failed?.problems ?? [],
 		result: failed === undefined ? "succeeded" : "failed",
 	};

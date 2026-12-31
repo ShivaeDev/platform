@@ -1,4 +1,4 @@
-import { Effect, Option, Path } from "effect";
+import { Effect, Path } from "effect";
 import { adminScreens } from "#adminScreens.ts";
 import { byText } from "#byText.ts";
 import { clientModulesIn } from "#clientModules.ts";
@@ -22,13 +22,6 @@ export interface ListSource {
 export interface ListEntry {
 	readonly file: string;
 	readonly name: string;
-}
-
-export interface ModuleList {
-	readonly content: Option.Option<string>;
-	readonly manifests: readonly string[];
-	readonly output: string;
-	readonly refusals: readonly string[];
 }
 
 function inPathOrder(found: readonly FileRegistrations[]): readonly ListEntry[] {
@@ -77,17 +70,15 @@ const moduleList = Effect.fn("Build.moduleList")(function* (
 		...(source.readsParts ? parts.unreadable : []),
 		...found.flatMap(({ file, refusals: refused }) => refused.map((refusal) => `${path.relative(root, file)}: ${refusal}`)),
 	];
-	const list: ModuleList = { content: Option.none(), manifests: yield* manifestsOf(found.map(({ file }) => file)), output, refusals };
-	if (refusals.length > 0) {
-		return [list];
-	}
-	if (found.length === 0 && !trees.some(({ text }) => text.includes(`generated/${source.list}`))) {
-		return [];
+	const manifests = yield* manifestsOf(found.map(({ file }) => file));
+	const isWanted = found.length > 0 || trees.some(({ text }) => text.includes(`generated/${source.list}`));
+	if (refusals.length > 0 || !isWanted) {
+		return { manifests, refusals, written: [] };
 	}
 	const items = yield* Effect.forEach(inPathOrder(found), ({ file, name }) =>
 		Effect.map(specifierFor(root, output, file), (specifier) => importOf(specifier ?? file, name)),
 	);
-	return [{ ...list, content: Option.some(emitList({ holds: source.holds, items, name: source.name })) }];
+	return { manifests, refusals, written: [{ content: emitList({ holds: source.holds, items, name: source.name }), output }] };
 });
 
 // Written from syntax alone, so it needs no program.
@@ -95,5 +86,9 @@ export const moduleLists = Effect.fn("Build.moduleLists")(function* (project: Pr
 	const path = yield* Path.Path;
 	const candidates = trees.filter(({ file }) => mayRegister(path.relative(project.root, file)));
 	const lists = yield* Effect.forEach(LIST_SOURCES, (source) => moduleList(project, source, parts, candidates));
-	return lists.flat();
+	return {
+		manifests: lists.flatMap(({ manifests }) => manifests),
+		refusals: lists.flatMap(({ refusals }) => refusals),
+		written: lists.flatMap(({ written }) => written),
+	};
 });

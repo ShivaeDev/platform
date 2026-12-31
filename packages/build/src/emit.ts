@@ -1,4 +1,4 @@
-import { Codegen } from "effect";
+import { Codegen, Option } from "effect";
 import type { DeclaredClass, WireForm } from "#facts.ts";
 import { formCode, SCHEMA } from "#formCode.ts";
 import { generatedFile } from "#generatedFile.ts";
@@ -34,8 +34,8 @@ export function headerOf(source: string): string {
 }
 
 // The module a file was generated from, read from its first line, so generate tells its own files from others under src/generated.
-export function generatedFrom(text: string): string | undefined {
-	return HEADER.exec(text.split("\n", 1)[0] ?? "")?.groups?.source;
+export function generatedFrom(text: string): Option.Option<string> {
+	return Option.fromUndefinedOr(HEADER.exec(text.split("\n", 1)[0] ?? "")?.groups?.source);
 }
 
 function identifierOf(name: string): string {

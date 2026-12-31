@@ -1,9 +1,9 @@
 import { Effect, FileSystem, Option, Path } from "effect";
 import { byText } from "#byText.ts";
-import { type DerivedRun, derivedRun, repeatedRun } from "#derivedRun.ts";
+import { type Derivation, derivedRun } from "#derivedRun.ts";
 import { generatorFingerprint } from "#inputs.ts";
-import { isCurrent, lastRun, recordRun } from "#lastRun.ts";
-import { GenerateFailed, type GenerateReport, type ListOutcome, type ModuleOutcome, problemOf } from "#report.ts";
+import { isCurrent, lastRun, type Run, recordRun } from "#lastRun.ts";
+import { type FileOutcome, GenerateFailed, type GenerateReport, problemOf } from "#report.ts";
 import { settle } from "#settle.ts";
 import { settleOrphans } from "#settleOrphans.ts";
 
@@ -12,18 +12,9 @@ export interface GenerateOptions {
 	readonly check: boolean;
 }
 
-const settled = Effect.fn("Build.settled")(function* (check: boolean, content: Option.Option<string>, output: string) {
-	return Option.isNone(content) ? "refused" : yield* settle(check, output, content.value);
-});
-
-const remember = Effect.fn("Build.remember")(function* (root: string, generator: string, run: DerivedRun) {
-	const { digests, folders, shared, sources } = run;
-	const modules = run.modules.flatMap(({ content, inputs, module, output }) =>
-		Option.toArray(Option.map(content, (text) => ({ content: text, inputs, module, output }))),
-	);
-	const lists = run.lists.flatMap(({ content, output }) => Option.toArray(Option.map(content, (text) => ({ content: text, output }))));
-	yield* recordRun(root, generator, { digests, folders, lists, modules, shared, sources });
-});
+function repeated(run: Run): Derivation {
+	return { awaitsFile: false, defined: run.modules.map(({ module }) => module), refusals: [], run };
+}
 
 export const generate = Effect.fn("Build.generate")(function* (directory: string, { check }: GenerateOptions) {
 	const fs = yield* FileSystem.FileSystem;
@@ -32,41 +23,18 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 	const generator = yield* generatorFingerprint();
 	const last = yield* lastRun(root, generator);
 	const current = Option.isSome(last) && (yield* isCurrent(root, last.value));
-	const run = current ? repeatedRun(last.value) : yield* derivedRun(root, last);
-	const modules = yield* Effect.forEach(run.modules, ({ content, module, output, unchanged }) =>
-		Effect.map(
-			settled(check, content, output),
-			(status): ModuleOutcome => ({
-				module: path.relative(root, module),
-				output: path.relative(root, output),
-				status: status === "current" && unchanged ? "unchanged" : status,
-			}),
-		),
+	const { awaitsFile, defined, refusals, run } = current ? repeated(last.value) : yield* derivedRun(root, last);
+	const settled = yield* Effect.forEach([...run.modules, ...run.lists], ({ content, output }) =>
+		Effect.map(settle(check, output, content), (status): FileOutcome => ({ output: path.relative(root, output), status })),
 	);
-	const orphans = yield* settleOrphans(root, new Set([...run.misplaced, ...run.modules.map(({ module }) => module)]), check);
-	const lists = yield* Effect.forEach(run.lists, ({ content, output }) =>
-		Effect.map(settled(check, content, output), (status): ListOutcome => ({ output: path.relative(root, output), status })),
-	);
-	const report: GenerateReport = {
-		awaitsFile: run.modules.some(({ awaitsFile }) => awaitsFile),
-		inputs: [...run.digests.keys()].sort(byText),
-		lists,
-		modules: [...modules, ...orphans],
-	};
-	const refusals = new Set([
-		...run.misplaced.map(
-			(module) => `${module}: defines a module outside src; move it under src, since its generated file goes to src/generated/<its path under src>`,
-		),
-		...run.modules.flatMap((module) => module.refusals),
-		...run.lists.flatMap((list) => list.refusals),
-	]);
-	if (refusals.size === 0 && !(check || current)) {
-		yield* remember(root, generator, run);
+	const files = [...settled, ...(yield* settleOrphans(root, new Set(defined), check))];
+	const report: GenerateReport = { awaitsFile, files, inputs: [...run.digests.keys()].sort(byText) };
+	if (refusals.length === 0 && !(check || current)) {
+		yield* recordRun(root, generator, run);
 	}
-	const lines = [...report.modules, ...lists].flatMap((outcome) => problemOf(outcome) ?? []);
-	if (refusals.size > 0 || lines.length > 0) {
-		const problems = [...refusals, ...lines].map((problem) => problem.replaceAll(`${root}${path.sep}`, ""));
-		return yield* new GenerateFailed({ problems, report });
+	const problems = [...refusals, ...files.flatMap((outcome) => problemOf(outcome) ?? [])];
+	if (problems.length > 0) {
+		return yield* new GenerateFailed({ problems: problems.map((problem) => problem.replaceAll(`${root}${path.sep}`, "")), report });
 	}
 	return report;
 });

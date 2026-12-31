@@ -1,4 +1,6 @@
-import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
+import { Array as Arr, Effect, Option, Path, Schema } from "effect";
+import { readIfPresent } from "#files.ts";
+import { foldersFrom } from "#foldersFrom.ts";
 
 const Manifest = Schema.Struct({
 	exports: Schema.optionalKey(Schema.Unknown),
@@ -20,22 +22,21 @@ interface FoundManifest extends PackageScope {
 // Every package.json above a file, nearest first, up to the first that names its package: that one decides how the file is
 // imported, while a nameless one below it only sets its folder's module type.
 const manifestsAbove = Effect.fn("Build.manifestsAbove")(function* (file: string) {
-	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const found: FoundManifest[] = [];
-	for (let directory = path.dirname(file); ; directory = path.dirname(directory)) {
+	for (const directory of yield* foldersFrom(path.dirname(file))) {
 		const manifestPath = path.join(directory, "package.json");
-		if (yield* fs.exists(manifestPath)) {
-			const manifest = yield* decodeManifest(yield* fs.readFileString(manifestPath));
-			found.push({ directory, file: manifestPath, manifest });
-			if (manifest.name !== undefined) {
-				return found;
-			}
+		const text = yield* readIfPresent(manifestPath);
+		if (Option.isNone(text)) {
+			continue;
 		}
-		if (path.dirname(directory) === directory) {
-			return found;
+		const manifest = yield* decodeManifest(text.value);
+		found.push({ directory, file: manifestPath, manifest });
+		if (manifest.name !== undefined) {
+			break;
 		}
 	}
+	return found;
 });
 
 export const packageScopeOf = Effect.fn("Build.packageScopeOf")(function* (file: string) {

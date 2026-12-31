@@ -16,14 +16,6 @@ project.it(
 			["the first run", () => heldGenerateContinues("one that writes"), { problems: [] }],
 		]);
 
-		yield* removes(NOTES_CLIENT);
-		yield* startsGeneratingHeld("one that writes", { before: "renaming its draft over", file: NOTES_CLIENT });
-		yield* startsGeneratingHeld("one that lists", { before: "listing the draft folder of", file: NOTES_CLIENT });
-		yield* outcomes([
-			["the first run renames its draft", () => heldGenerateContinues("one that writes"), { problems: [] }],
-			["the second run finds the draft's folder gone", () => heldGenerateContinues("one that lists"), { problems: [] }],
-		]);
-
 		for (const before of ["reading", "removing"] as const) {
 			yield* anEarlierRunLeft(GONE, GONE_SOURCE);
 			yield* startsGeneratingHeld("one that cleans up", { before, file: GONE });

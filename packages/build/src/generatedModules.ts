@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Path } from "effect";
+import { Array as Arr, Effect, Option, Path, Result } from "effect";
 import { compileErrors } from "#compileErrors.ts";
 import type { ModuleProgram } from "#compiler/moduleProgram.ts";
 import { Compiler } from "#compiler/service.ts";
@@ -13,17 +13,14 @@ import { plan } from "#plan.ts";
 import type { Project } from "#project.ts";
 import { reachedFiles } from "#reachedFiles.ts";
 
-interface ModuleFile {
-	readonly module: string;
-	readonly output: string;
-}
+type GeneratedModule = Run["modules"][number];
 
-export interface GeneratedModule extends ModuleFile {
+type ModuleFile = Pick<GeneratedModule, "module" | "output">;
+
+interface RefusedModule {
 	readonly awaitsFile: boolean;
-	readonly content: Option.Option<string>;
 	readonly inputs: readonly string[];
 	readonly refusals: readonly string[];
-	readonly unchanged: boolean;
 }
 
 export interface Before {
@@ -43,13 +40,13 @@ export const moduleFiles = Effect.fn("Build.moduleFiles")(function* ({ generated
 	};
 });
 
-function writtenBefore(file: ModuleFile, { digests, last }: Before): Option.Option<GeneratedModule> {
+function writtenBefore(file: ModuleFile, { digests, last }: Before) {
 	return Option.flatMap(last, (run) =>
 		Arr.findFirst(
 			run.modules,
 			({ inputs, module }) => module === file.module && inputs.every((input) => digests.get(input) === run.digests.get(input)),
 		),
-	).pipe(Option.map(({ content, inputs }) => ({ ...file, awaitsFile: false, content: Option.some(content), inputs, refusals: [], unchanged: true })));
+	);
 }
 
 const LISTS = ["generated/client/adminScreens.ts", "generated/client/modules.ts", "generated/server/modules.ts"];
@@ -73,39 +70,26 @@ const derivedModule = Effect.fn("Build.derivedModule")(function* (project: Proje
 		),
 	);
 	if (missing.length > 0) {
-		const waiting: GeneratedModule = { ...file, awaitsFile: true, content: Option.none(), inputs, refusals: missing, unchanged: false };
-		return waiting;
+		return Result.fail<RefusedModule>({ awaitsFile: true, inputs, refusals: missing });
 	}
 	const facts = yield* Effect.sync(() => moduleFacts(opened, file.module, reached));
 	const { planned, refusals } = yield* plan({ output: file.output, root: project.root }, facts);
-	const refused = refusals.length > 0;
-	const module: GeneratedModule = {
-		...file,
-		awaitsFile: false,
-		content: refused ? Option.none() : Option.some(emit(planned)),
-		inputs,
-		refusals: refused
-			? [
-					...compileErrors(
-						opened,
-						reached.filter((each) => each !== file.module),
-					),
-					...refusals,
-				]
-			: refusals,
-		unchanged: false,
-	};
-	return module;
+	if (refusals.length > 0) {
+		const behind = compileErrors(
+			opened,
+			reached.filter((each) => each !== file.module),
+		);
+		return Result.fail<RefusedModule>({ awaitsFile: false, inputs, refusals: [...behind, ...refusals] });
+	}
+	return Result.succeed<GeneratedModule>({ ...file, content: emit(planned), inputs });
 });
 
 // An import names its file with its ending and a run that misses one is never recorded, so a new file changes no recorded
 // module: one whose inputs are as they were keeps what the last run wrote, and only the others are derived.
 export const generatedModules = Effect.fn("Build.generatedModules")(function* (project: Project, files: readonly ModuleFile[], before: Before) {
-	const written = new Map(
-		files.flatMap((file) => Option.toArray(Option.map(writtenBefore(file, before), (module) => [file.module, module] as const))),
-	);
+	const written = new Map(files.flatMap((file) => Option.toArray(writtenBefore(file, before)).map((module) => [file.module, module])));
 	if (written.size === files.length) {
-		return { digests: before.digests, modules: [...written.values()] };
+		return { digests: before.digests, modules: [...written.values()], refused: [] };
 	}
 	const compiler = yield* Compiler;
 	const program = yield* compiler.moduleProgram(
@@ -115,12 +99,15 @@ export const generatedModules = Effect.fn("Build.generatedModules")(function* (p
 	const path = yield* Path.Path;
 	const own = files.map(({ output }) => path.relative(project.root, output).slice("src/".length));
 	const opened = { ...program, files: ignoringGeneratedFiles(program.files, [...own, ...LISTS]) };
-	const modules = yield* Effect.forEach(files, (file) => {
+	const derived = yield* Effect.forEach(files, (file) => {
 		const known = written.get(file.module);
-		return known === undefined ? derivedModule(project, opened, file) : Effect.succeed(known);
+		return known === undefined ? derivedModule(project, opened, file) : Effect.succeed(Result.succeed(known));
 	});
-	const manifests = yield* textsOf([...new Set(modules.flatMap(({ inputs }) => inputs.filter((input) => !opened.files.has(input))))]);
+	const [modules, refused] = Arr.separate(derived);
+	const manifests = yield* textsOf([
+		...new Set([...modules, ...refused].flatMap(({ inputs }) => inputs.filter((input) => !opened.files.has(input)))),
+	]);
 	const digests = yield* digestsOf([...[...opened.files].map(([file, { text }]) => [file, text] as const), ...manifests]);
 	// A file read before the program was built keeps the digest of what it held then, so a save in between leads to another run.
-	return { digests: new Map([...digests, ...before.digests]), modules };
+	return { digests: new Map([...digests, ...before.digests]), modules, refused };
 });
