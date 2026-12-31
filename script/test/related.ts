@@ -12,6 +12,7 @@ const READERS: readonly (readonly [files: RegExp, tests: readonly string[] | typ
 	[/^packages\/[^/]+\/quality\.fences\.config\.ts$/u, []],
 	[/^\.github\/workflows\/(?!ci\.yml$)/u, []],
 	[/^examples\/starter\//u, ["examples/starter", "packages/create-app"]],
+	[/^examples\/website\//u, ["examples/website"]],
 	[/^packages\/create-app\//u, ["packages/create-app", "script"]],
 	[/^packages\/skills\/skills\//u, ["packages/skills", "packages/create-app"]],
 	[/^script\/(?:package-check|quality|release|starter-published)\//u, ["script"]],

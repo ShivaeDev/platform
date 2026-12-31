@@ -1,7 +1,7 @@
 import { fence } from "@shivaedev/quality/imports/fence.ts";
 import { anyOf, packages, workspace } from "@shivaedev/quality/imports/fences/selectors.ts";
 
-const hosts = packages("server", "starter");
+const hosts = packages("server", "starter", "website");
 // Test kits compose the host for stories, so the fence treats them as it treats test-support folders.
 const testKits = packages("test-kits");
 

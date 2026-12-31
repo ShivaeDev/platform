@@ -26,9 +26,17 @@ const QUESTIONS = {
 	forecast: [(client, options) => client("forecast.today", undefined, options), (api, options) => api.forecast.today.query(undefined, options)],
 	journal: [(client, options) => client("coaching.note", undefined, options), (api, options) => api.coaching.note.query(undefined, options)],
 	notes: [(client, options, owner) => client("notes.own", { owner }, options), (api, options, owner) => api.notes.own.query({ owner }, options)],
+	"people here": [
+		(client, options) => client("activity.people", undefined, options),
+		(api, options) => api.activity.people.query(undefined, options),
+	],
 	"published notes": [
 		(client, options, owner) => client("published.own", { owner }, options),
 		(api, options, owner) => api.published.own.query({ owner }, options),
+	],
+	statements: [
+		(client, options) => client("activity.statements", undefined, options),
+		(api, options) => api.activity.statements.query(undefined, options),
 	],
 	theme: [(client, options) => client("theme.current", {}, options), (api, options) => api.theme.current.query({}, options)],
 	"unguarded notes": [

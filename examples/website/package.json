@@ -1,0 +1,46 @@
+{
+	"name": "@shivaedev/website",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#*": "./src/*",
+		"#railway": "./.railway/project.ts"
+	},
+	"scripts": {
+		"build": "vite build",
+		"db:setup": "node --conditions=@shivaedev/source src/server/main.ts setup",
+		"dev": "shivaedev-build dev",
+		"generate": "shivaedev-build generate",
+		"migrate": "node --conditions=@shivaedev/source src/server/main.ts migrate",
+		"start": "node --conditions=@shivaedev/source src/server/main.ts start",
+		"test": "heavy-lock -- vitest-rerun",
+		"typecheck": "pnpm generate && heavy-lock -- tsc --noEmit"
+	},
+	"dependencies": {
+		"@effect/platform-node": "catalog:",
+		"@effect/sql-pg": "catalog:",
+		"@shivaedev/deploy": "workspace:*",
+		"@shivaedev/platform": "workspace:*",
+		"better-auth": "catalog:",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@effect/vitest": "catalog:",
+		"@shivaedev/build": "workspace:*",
+		"@shivaedev/heavy-lock": "workspace:*",
+		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
+		"@shivaedev/vitest-rerun": "workspace:*",
+		"@types/node": "catalog:",
+		"happy-dom": "catalog:",
+		"railway": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

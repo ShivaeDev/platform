@@ -49,8 +49,8 @@ export default defineConfig({
 			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
 		{
-			"files": ["**", "!**/test-support/generated", "!**/test-support/*/generated", "!examples/starter"],
-			"reason": "Generated clients are not source. The starter has a nested Biome config and runs its own Quality gate.",
+			"files": ["**", "!**/test-support/generated", "!**/test-support/*/generated", "!examples/starter", "!examples/website"],
+			"reason": "Generated clients are not source. The starter and the website are applications with a Biome config and a Quality gate of their own.",
 			"rules": ["biome/files/includes"],
 		},
 		{

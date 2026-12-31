@@ -256,6 +256,16 @@ An open page shows what somebody else saves, also when they saved it through ano
 
 This needs one connection that stays open, so `DATABASE_URL` must lead to PostgreSQL itself or to a pooler in session mode. **With a pooler in transaction mode, such as PgBouncer, the app starts, but no page ever hears of a change and nothing reports it.** When the connection is lost, the server listens again within seconds and lets every open page read again.
 
+A query can also show who has the app open. It follows by itself when somebody comes or leaves:
+
+```ts
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
+
+const pages = yield* (yield* LiveServer).whoIsHere();
+```
+
+Each page has the `personId` of whoever is signed in there, and none for a visitor. It counts the pages of this process, so an app with several web servers sees only its own part.
+
 ## When somebody leaves in the middle
 
 If the browser goes away or stops a call, the server stops working on it: an open transaction is rolled back and its connection is free again. Once the transaction is committed, nothing is undone, and the browser may never hear that it worked. A command that also does something outside the database, such as a payment, must therefore notice when it is sent a second time. Not every proxy passes on that a browser has gone, so try it with yours.

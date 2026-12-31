@@ -1,0 +1,152 @@
+.dock {
+	position: fixed;
+	inset-block-end: 0;
+	inset-inline: 0;
+	z-index: 15;
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 0 40px;
+	padding-block: 10px 12px;
+	padding-inline: max(40px, calc(50vw - 620px));
+	background: #182023;
+	border-block-start: 1px solid #3a4d51;
+}
+.stations,
+.track {
+	position: relative;
+	block-size: 24px;
+}
+.stations span {
+	position: absolute;
+	font-size: 14px;
+	color: var(--muted-foreground);
+}
+.stations .waiting,
+.crate.waiting {
+	inset-inline-start: 0;
+}
+.stations .checking,
+.crate.checking {
+	inset-inline-start: 19%;
+}
+.stations .live {
+	inset-inline-start: 38%;
+}
+.stations .swept {
+	inset-inline-end: 0;
+}
+.track {
+	block-size: 46px;
+	padding: 0;
+	margin-block: 2px 0;
+	margin-inline: 0;
+	overflow: hidden;
+	list-style: none;
+	background: repeating-linear-gradient(90deg, #33474a 0 20px, #2a3a3e 20px 40px) 0 0 / 40px 100%;
+	border-radius: 9px;
+	animation: rolls 1.2s linear infinite;
+}
+.track:empty {
+	animation-play-state: paused;
+}
+@keyframes rolls {
+	to {
+		background-position: 40px 0;
+	}
+}
+.crate {
+	position: absolute;
+	inset-block-start: 5px;
+	inline-size: 40px;
+	block-size: 36px;
+	background: #46391f;
+	border: 2px solid var(--ink);
+	border-radius: 7px;
+	transition: inset-inline-start 0.7s ease-in-out;
+}
+.crate .creature {
+	inline-size: 100%;
+	block-size: 32px;
+}
+.crate.live {
+	animation: rides 900s var(--age) linear forwards;
+}
+.crate.refused {
+	inset-inline-start: 19%;
+	background: #6b2e25;
+	border-color: #e88d7c;
+	animation: drops 0.9s 0.7s ease-in forwards;
+}
+.crate.wiped,
+.crate.swept {
+	inset-inline-start: calc(100% - 44px);
+	animation: drops 0.8s ease-in forwards;
+}
+@keyframes rides {
+	from {
+		inset-inline-start: 38%;
+	}
+	to {
+		inset-inline-start: calc(100% - 44px);
+	}
+}
+@keyframes drops {
+	to {
+		opacity: 0;
+		transform: translateY(50px) rotate(25deg);
+	}
+}
+.numbers {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
+	align-items: start;
+	margin: 0;
+}
+.numbers div {
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: end;
+}
+.numbers dt {
+	font-size: 13px;
+	line-height: 1.25;
+	color: var(--muted-foreground);
+}
+.numbers dd {
+	margin: 0;
+	font-size: 25px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25;
+	white-space: nowrap;
+	animation: changes 0.9s ease-out;
+}
+@keyframes changes {
+	from {
+		color: var(--primary);
+	}
+}
+
+@media (width < 820px) {
+	.dock {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: 6px 8px;
+		padding-inline: 18px;
+	}
+	.stations span {
+		font-size: 12px;
+	}
+	.stations {
+		block-size: 19px;
+	}
+	.numbers {
+		margin-block-start: 6px;
+	}
+	.numbers dd {
+		font-size: 18px;
+	}
+	.numbers dt {
+		font-size: 11px;
+	}
+}

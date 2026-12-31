@@ -9,6 +9,7 @@ import { appHost } from "#appHost.ts";
 import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
 import { ownSignIn, Roles } from "#test/notes-app/access.ts";
+import { activityModule } from "#test/notes-app/activity.ts";
 import { Api, Visits } from "#test/notes-app/contracts.ts";
 import type { forecastModule } from "#test/notes-app/forecast.ts";
 import { handlers, visits } from "#test/notes-app/handlers.ts";
@@ -99,7 +100,9 @@ export interface Modules {
 export function notesDescription({ coaching, forecast, published, statistics }: Modules, ledger: string[], release: Release = {}) {
 	return {
 		database: {},
-		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, signInAccountsModule, release], { wording: APP_WORDS }),
+		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, signInAccountsModule, activityModule, release], {
+			wording: APP_WORDS,
+		}),
 	} satisfies AppDescription;
 }
 
