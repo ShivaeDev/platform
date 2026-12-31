@@ -1,4 +1,5 @@
 import { type Cause, Context, Effect, Logger, type LogLevel, References, Tracer } from "effect";
+import { noteLoggedError } from "#server/loggedErrors.ts";
 import { recordedSignals } from "#server/recordedSignals.ts";
 import { type UntilOptions, until } from "#server/until.ts";
 
@@ -24,7 +25,7 @@ export const logRecorder = Effect.gen(function* () {
 	const logger = Logger.make((options) => {
 		if (recording) {
 			const span = Context.getOrUndefined(options.fiber.context, Tracer.ParentSpan);
-			signals.push({
+			const log: RecordedLog = {
 				annotations: options.fiber.getRef(References.CurrentLogAnnotations),
 				cause: options.cause,
 				level: options.logLevel,
@@ -32,7 +33,9 @@ export const logRecorder = Effect.gen(function* () {
 				message: logged(options.message),
 				spanId: span?.spanId,
 				traceId: span?.traceId,
-			});
+			};
+			signals.push(log);
+			noteLoggedError(log);
 		}
 	});
 	yield* Effect.addFinalizer(() =>

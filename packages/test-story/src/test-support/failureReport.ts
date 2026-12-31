@@ -12,6 +12,8 @@ export const REFUSED_TRAIT_STORIES = fixture("refusedTraitStories");
 
 export const LIFECYCLE_STORIES = fixture("lifecycleFailureStories");
 
+export const LOGGED_ERROR_STORIES = fixture("loggedErrorStories");
+
 export const OUTCOME_STORIES = fixture("outcomeStories");
 
 export const PLAIN_VALUE_STORIES = fixture("plainValueStories");

@@ -4,6 +4,7 @@ import * as CommandLine from "effect/process/CommandLine";
 import * as Result from "effect/Result";
 import { locate } from "#server/adapters/callSite.ts";
 import { engineSnapshot } from "#server/engineSnapshot.ts";
+import { loggedErrors } from "#server/loggedErrors.ts";
 import type { Narration, TakenSubject } from "#server/narration.ts";
 import { describeValue } from "#server/render.ts";
 import { explained, WIDTH, wrap } from "#server/wrap.ts";
@@ -18,12 +19,14 @@ export function creationReport(name: string, test: FailedTest): string {
 	return `${explained(
 		`the story did not start, because create in the ${name} story kit failed`,
 		"follow the error above. It comes from what create starts, such as the app, or from create itself. If window is not defined, name the test file *.dom.spec.ts.",
-	)}\n\n${rerun(test)}`;
+	)}\n\n${[...loggedErrors(), rerun(test)].join("\n")}`;
 }
 
 export function failureReport(narration: Narration, subject: TakenSubject, test: FailedTest): string {
 	try {
-		return [...guide(subject.name), "", ...storyRows(narration, test), "", ...engineSnapshot(subject, test), "", rerun(test)].join("\n");
+		return [...guide(subject.name), "", ...storyRows(narration, test), "", ...loggedErrors(), ...engineSnapshot(subject, test), "", rerun(test)].join(
+			"\n",
+		);
 	} catch (error) {
 		return `test-story could not print the story of this ${subject.name}: ${describeValue(error)}`;
 	}
