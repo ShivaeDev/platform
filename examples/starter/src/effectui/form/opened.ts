@@ -7,6 +7,9 @@ import { ToastProvider } from "effect/ui/kit";
 export const label = HtmlLocator.label;
 export const button = (name: string) => HtmlLocator.role("button", { name });
 
+export const checkbox = (name: string) => HtmlLocator.role("checkbox", { name });
+export const radio = (name: string) => HtmlLocator.role("radio", { name });
+
 export function saving<P extends Schema.Top, A>(payload: P, answer: (input: P["Type"]) => A) {
 	const saved: P["Type"][] = [];
 	const command = {

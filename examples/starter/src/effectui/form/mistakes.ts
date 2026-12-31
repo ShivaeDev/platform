@@ -3,6 +3,7 @@ import { Command, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import type { NewExercise, Saves } from "#effectui/form/exercises.ts";
 import { form } from "#effectui/form/form.ts";
+import type { SignIn } from "#effectui/form/rating.ts";
 import { type Plate } from "#effectui/form/plate.ts";
 import type { NotesClient } from "#effectui/client.ts";
 
@@ -37,13 +38,9 @@ export const mounted: Layer.Layer<never, unknown, Provided> = BrowserHost.mount(
 type Provided = R<ReturnType<NotesClient["create"]["run"]>>;
 type R<T> = T extends Effect.Effect<infer _A, infer _E, infer S> ? S : never;
 
-// Not caught: `tracks` and `load` have defaults, so a view that leaves them out compiles and saves the default.
-export const defaulted = form(create, (exercise, { save }) => [
-	exercise.name("Name"),
-	exercise.perSide("Per side"),
-	exercise.restSeconds("Rest"),
-	save("Save"),
-]);
+// A choice with a default that nobody shows is a decision made for the person, so the page has to hand it in.
+export const defaulted = form(create, (exercise, { save }) => [exercise.name("Name"), exercise.perSide("Per side"), save("Save")])(h, {});
+export const behindCondition = form(notes.update, (note, { dirty }) => [dirty && note.title("Title")])(h, { props: { id: 1, version: 1 } });
 
 const plain = { day: "2026-12-31", loggedAt: new Date() };
 declare const eat: Saves<typeof Plate>;
@@ -62,3 +59,14 @@ export const halfGroup = form(move, (to) => [to.address.street("Street")])(h, {}
 export const wrongProp = form(eat, () => [])(h, { props: { ...plain, serving: { kind: "grams", grams: "1" } } });
 const Holed = form(notes.create, (note, { h }) => [h.div(note.title("Title")) as unknown as View.Element<never, any>]);
 export const anyHides = Holed(h, {});
+
+declare const enter: Saves<typeof SignIn>;
+export const unsaidPassword = form(enter, (who) => [who.email("Email"), who.password("Password")]);
+export const unboundOwn = form(eat, (plate, { h }) => [plate.note("Note", () => h.textarea)]);
+// What the view needs from the page is asked for where the form stands, beside the row.
+export const noPageData = form(notes.create, (note, { save }, { days }: { readonly days: number }) => [
+	note.title("Title"),
+	save(`For ${days} days`),
+])(h, {});
+export const fillsWrong = form(create, (exercise, { pick }) => [exercise.name("Name"), pick("Row", { nam: "Row" })]);
+export const wrongChoices = form(eat, (plate) => [plate.day("Day", [[3, "Three"]])]);

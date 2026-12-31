@@ -5,7 +5,7 @@ import { Locator, TestHost } from "effect/ui/testing";
 import { type Exercise, NewExercise, newExercise } from "#effectui/form/exercises.ts";
 import { Plate, plateForm } from "#effectui/form/plate.ts";
 import { form } from "#effectui/form/form.ts";
-import { button, label, opened, saving } from "#effectui/form/opened.ts";
+import { button, label, opened, radio, saving } from "#effectui/form/opened.ts";
 import { Bottle, bottleForm, goalForm, NewBottle, Settings, type Water } from "#effectui/form/water.ts";
 
 const ID = "7b0f4f0e-7a55-4a3e-9a58-0f1c8f1f3c11";
@@ -25,12 +25,12 @@ it.effect("an exercise saves what the schema says, and the next one gets a new i
 			const { command, saved } = saving(NewExercise, (input): Exercise => ({ ...input, version: 1 }));
 			const Form = newExercise(command);
 			const play = yield* opened((h) => Form(h, {}));
-			yield* play.type(label("Rest (seconds)"), "5");
+			yield* play.type(label("Rest (seconds, optional)"), "5");
 			yield* play.click(button("Save exercise"));
 			yield* play.expect(Locator.text("Enter 10 to 600 seconds")).toExist();
 			yield* play.type(label("Name"), " Row ");
-			yield* play.type(label("Rest (seconds)"), "90");
-			yield* play.click(button("Time"));
+			yield* play.type(label("Rest (seconds, optional)"), "90");
+			yield* play.click(radio("Time"));
 			yield* play.click(label("Per side"));
 			yield* play.click(button("Save exercise"));
 			yield* play.expect(label("Name")).toHaveValue("");
@@ -108,19 +108,19 @@ it.effect("a refused save always says why, and every kind of literal is a choice
 		Effect.gen(function* () {
 			const { command, saved } = saving(Odd, (input) => input);
 			const Form = form(command, (odd, { save }) => [
-				odd.mood("Mood", { bad: "Bad", good: "Good" }),
+				odd.mood("Mood", { bad: "Bad", good: "Good", null: "Not said" }),
 				odd.note("Note"),
 				odd.stars("Stars", { 1: "One", 2: "Two", 3: "Three" }),
 				save("Save"),
 			]);
 			const wrong = yield* opened((h) => Form(h, { props: { hidden: "1" } }));
-			yield* wrong.click(button("Two"));
+			yield* wrong.click(radio("Two"));
 			yield* wrong.click(button("Save"));
 			yield* wrong.expect(Locator.text("This does not look right")).toExist();
 			const right = yield* opened((h) => Form(h, { props: { hidden: ID } }));
-			yield* right.click(button("Two"));
-			yield* right.click(button("Good"));
-			yield* right.click(button("Good"));
+			yield* right.click(radio("Two"));
+			yield* right.click(radio("Good"));
+			yield* right.click(radio("Not said"));
 			yield* right.click(button("Save"));
 			expect(saved).toEqual([{ hidden: ID, mood: null, stars: 2 }]);
 		}),
@@ -139,7 +139,7 @@ it.effect("a newer row replaces what was not typed over, and is the version a sa
 				update: ($) => $.model + 1,
 				view: (h, version) => {
 					const props = { id: 1, title: `v${version}`, version };
-					return h.div(Form(h, { props, slots: { end: h.button.attr("type", "button").on("click", "next").children("Next") } }));
+					return h.div(Form(h, { props, slots: { end: h.button.on("click", "next").children("Next") } }));
 				},
 			});
 			const play = yield* opened((h) => Host(h, {}));
@@ -165,14 +165,14 @@ it.effect("one choice on a plate decides which fields are asked, and only those 
 			const Form = plateForm(command);
 			const loggedAt = new Date(0);
 			const play = yield* opened((h) => Form(h, { props: { loggedAt } }));
-			yield* play.click(button("Weight"));
+			yield* play.click(radio("Weight"));
 			yield* play.type(label("Weight (g)"), "many");
-			yield* play.click(button("Share"));
-			yield* play.click(button("Half"));
+			yield* play.click(radio("Share"));
+			yield* play.click(radio("Half"));
 			yield* play.click(button("Log plate"));
 			yield* play.expect(Locator.text("Pick a day")).toExist();
 			yield* play.type(label("Day"), "2026-12-31");
-			yield* play.type(label("Note"), "Good");
+			yield* play.type(label("Note (optional)"), "Good");
 			yield* play.click(button("Log plate"));
 			expect(saved).toMatchObject([{ day: "2026-12-31", loggedAt, note: "Good", serving: { kind: "share", share: 0.5 } }]);
 		}),
@@ -187,7 +187,7 @@ it.effect("a refusal that names a field stands beside it until that field change
 			const Form = form(
 				{
 					name: "taken",
-					payload: Schema.Struct({ email: Schema.String, name: Schema.String }),
+					payload: Schema.Struct({ email: Schema.NonEmptyString, name: Schema.NonEmptyString }),
 					run: () => Effect.fail(new Taken({ field: "email", message: "Already invited" })),
 				},
 				(person, { save }) => [person.email("Email"), person.name("Name"), save("Invite")],

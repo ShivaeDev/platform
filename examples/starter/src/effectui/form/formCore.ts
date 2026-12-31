@@ -1,47 +1,106 @@
-import { type Effect, Equal, Option, Redacted, Schema, SchemaParser } from "effect";
-import { Command, UiSchema } from "effect/ui";
-import type { View } from "effect/ui";
+import { Effect, Equal, Fiber, Option, Redacted, Schema, SchemaParser, Stream } from "effect";
+import { Command, Subscription, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
-import { defaultsOf, lower, type Plan, read, type Values } from "#effectui/form/lower.ts";
+import { Drafts, encodeKept, readKept, recordOf, settleKept, writeKept } from "#effectui/form/drafts.ts";
+import { defaultsOf, lower, type Plan, read, shownMoment, typedAs, type Values } from "#effectui/form/lower.ts";
+import { MoveFocus } from "#effectui/form/moveFocus.ts";
 import { refused, sends, settled, wordsOf } from "#effectui/platform.ts";
 import { rejectedField } from "@shivaedev/errors/rejectedField.ts";
 import { formatIssue } from "@shivaedev/form/formatIssue.ts";
 
 export const Record = Schema.Record(Schema.String, Schema.Unknown);
 const Message = UiSchema.TaggedEnum({
-	Changed: { at: Schema.NullOr(Schema.Number), path: Schema.String, value: Schema.Unknown },
+	Changed: { also: Record, at: Schema.NullOr(Schema.Number), path: Schema.String, save: Schema.Boolean, value: Schema.Unknown },
+	Filled: { save: Schema.Boolean, values: Record },
+	Left: { id: Schema.String, path: Schema.String },
+	Pressed: {},
 	ReceivedProps: {},
 	Refused: { field: Schema.NullOr(Schema.String), message: Schema.String },
+	Restored: { start: Record, typed: Record },
 	Saved: { value: Schema.Unknown },
-	Submitted: {},
+	StartedOver: {},
+	Submitted: { alone: Schema.Boolean },
 });
 export const Events = UiSchema.TaggedEnum({ Saved: { value: Schema.Unknown } });
-
-type Input<M> = View.Tags<Html.Elements, M>["input"];
-interface State {
-	readonly kept: Values;
-	readonly start: Values;
-	readonly typed: Values;
+export const OWN_KEY = "~key";
+export const GIVEN = "~given";
+export interface Given {
+	readonly live: Live;
+	readonly turn: number;
+	readonly values: Values;
+}
+export interface Live {
+	alone: boolean;
+	readonly names: Map<string, string>;
+}
+export interface More {
+	readonly sets?: ((value: unknown) => Values) | undefined;
 }
 
-export function formCore<R>(name: string, payload: Schema.Struct<Schema.Struct.Fields>, run: (input: Values) => Effect.Effect<unknown, unknown, R>) {
+const Told = Schema.Struct({ again: Schema.Boolean, id: Schema.String, what: Schema.Literals(["left", "refused", "saved"]) });
+const Model = Schema.Struct({
+	again: Schema.Boolean,
+	asked: Schema.Array(Schema.String),
+	before: Schema.Boolean,
+	byHand: Schema.Array(Schema.String),
+	kept: Record,
+	opened: Schema.Boolean,
+	refused: Schema.NullOr(Schema.Struct({ field: Schema.NullOr(Schema.String), message: Schema.String })),
+	saved: Schema.NullOr(Schema.Unknown),
+	sent: Schema.NullOr(Schema.Struct({ input: Record, newer: Schema.Boolean, typed: Record })),
+	start: Record,
+	submitted: Schema.Boolean,
+	told: Schema.NullOr(Told),
+	typed: Record,
+});
+const Root = Html.ref("FormRoot", "form");
+
+type Input<M> = View.Tags<Html.Elements, M>["input"];
+type State = Pick<typeof Model.Type, "kept" | "start" | "typed">;
+export interface CoreCommand<R> {
+	readonly name: string;
+	readonly payload: Schema.Struct<Schema.Struct.Fields>;
+	readonly run: (input: Values) => Effect.Effect<unknown, unknown, R>;
+	readonly subject?: string | undefined;
+}
+
+export function formCore<R>({ name, payload, run, subject }: CoreCommand<R>, shown: ReadonlySet<string>, focuses = true) {
 	const plan = lower(payload.ast);
 	const accepts = checked(payload);
+	const moves = (to: "first" | "wrong") => (focuses ? [MoveFocus.make({ ref: Root, to })] : []);
 	const starting = (): Values => defaultsOf(plan);
+	const keyOf = (props: Values) => [name, subject ?? "", recordOf(plan, props), props[OWN_KEY] ?? ""].join(" ");
+	const kept = ({ start, typed }: State) => encodeKept(plan, { start, typed }, starting());
 	function reading({ kept, start, typed }: State, props: Values) {
 		return read(plan, { base: { ...start, ...props, ...kept }, defaults: start, typed }, accepts);
 	}
 	function unsettled(state: State, props: Values): Values {
-		return Object.keys(state.typed).reduce((typed, path) => {
-			const { [path]: _, ...rest } = typed;
-			return same(reading({ ...state, typed }, props), reading({ ...state, typed: rest }, props)) ? rest : typed;
-		}, state.typed);
+		const boxes = reading(state, props).drafts;
+		const without = reading({ ...state, typed: {} }, props).drafts;
+		return Object.fromEntries(Object.entries(state.typed).filter(([path]) => !(path in boxes && Equal.equals(boxes[path], without[path]))));
 	}
-	class Save extends Command.Service<Save>()(`${name}/Save`, { args: { input: Record }, success: Message }) {
+	function savedInto(props: Values, input: Values, answer: unknown): Values {
+		const sent = Object.fromEntries(Object.entries(input).filter(([field]) => field in props));
+		const row = Schema.is(Record)(answer) ? Object.fromEntries(Object.entries(answer).filter(([field]) => field in props)) : {};
+		const both = { ...sent, ...row };
+		const state = { kept: both, start: starting(), typed: {} };
+		return recordOf(plan, both) === recordOf(plan, props) && Object.keys(reading(state, props).wrong).length === 0 ? both : sent;
+	}
+	class Save extends Command.Service<Save>()(`${name}/Save`, { args: { draft: Schema.String, input: Record, typed: Record }, success: Message }) {
 		static readonly layer = this.toLayer(
 			sends(
-				{ run: ({ input }: { readonly input: Values }) => run(input) },
+				{
+					// The save belongs to the person, not to the form: closing the form while it runs neither stops it nor leaves its draft behind.
+					run: Effect.fnUntraced(function* ({ draft, input, typed }: { readonly draft: string; readonly input: Values; readonly typed: Values }) {
+						const store = yield* Drafts;
+						const saving = yield* Effect.forkDetach(
+							Effect.tap(run(input), () => Effect.sync(() => store !== undefined && settleKept(store, draft, typed))),
+							{ startImmediately: true },
+						);
+						return yield* Fiber.join(saving);
+					}),
+				},
 				{
 					onFailure: (error) => Message.Refused(Option.getOrElse(rejectedField(error), () => ({ field: null, message: wordsOf(error) }))),
 					onSuccess: (value) => Message.Saved({ value }),
@@ -49,107 +108,277 @@ export function formCore<R>(name: string, payload: Schema.Struct<Schema.Struct.F
 			),
 		);
 	}
+	function sending<Step extends { readonly model: unknown }>(step: Step, props: Values, alone: boolean): Step {
+		const next = step as any;
+		const model = step.model as typeof Model.Type;
+		if (model.sent !== null) {
+			return alone && !Equal.equals(model.sent.typed, model.typed) ? next.evolve({ again: true }) : next;
+		}
+		const now = reading({ ...model, typed: seen(model, props) }, props);
+		if (alone && same(now, reading({ ...model, typed: {} }, props))) {
+			return next;
+		}
+		const tried = next.evolve({ refused: null, submitted: true, told: () => null });
+		const quiet = model.refused === null ? tried : tried.send(ToastProvider, settled(model.refused.message));
+		return Object.keys(now.wrong).length > 0
+			? quiet.evolve({ told: () => refusedAgain(model) }).run(...moves("wrong"))
+			: quiet
+					.evolve({ sent: { input: now.input, newer: false, typed: model.typed } })
+					.run(Save.make({ draft: keyOf(props), input: now.input, typed: kept(model).typed }));
+	}
 	const Form = Html.component({
 		events: Events,
 		message: Message,
-		model: Schema.Struct({
-			asked: Schema.Array(Schema.String),
-			// What was saved into a prop, until the page hands in the saved row.
-			kept: Record,
-			refused: Schema.NullOr(Schema.Struct({ field: Schema.NullOr(Schema.String), message: Schema.String })),
-			saved: Schema.NullOr(Schema.Unknown),
-			sent: Schema.NullOr(Schema.Struct({ input: Record, newer: Schema.Boolean, typed: Record })),
-			start: Record,
-			submitted: Schema.Boolean,
-			typed: Record,
-		}),
+		model: Model,
 		name,
 		props: Record,
+		restore: false,
 	}).make({
-		init: () => ({ asked: [], kept: {}, refused: null, saved: null, sent: null, start: starting(), submitted: false, typed: {} }),
-		onPropsChange: (props, previous) => (Equal.equals(props, previous) ? undefined : Message.ReceivedProps()),
+		init: () => ({
+			again: false,
+			asked: [],
+			before: false,
+			byHand: [],
+			kept: {},
+			opened: false,
+			refused: null,
+			saved: null,
+			sent: null,
+			start: starting(),
+			submitted: false,
+			told: null,
+			typed: {},
+		}),
+		onPropsChange: (props, previous) => {
+			const given = props[GIVEN] as Given | undefined;
+			if (given?.turn !== (previous[GIVEN] as Given | undefined)?.turn) {
+				return Message.Filled({ save: given?.live.alone === true, values: given?.values ?? {} });
+			}
+			return Equal.equals({ ...props, [GIVEN]: null }, { ...previous, [GIVEN]: null }) ? undefined : Message.ReceivedProps();
+		},
+		subscriptions: ({ model, props }) => {
+			const draft = keyOf(props);
+			if (!model.opened) {
+				return [
+					Subscription.make("open", draft, (key) =>
+						Stream.fromEffect(
+							Effect.map(Drafts, (store) => Message.Restored(store === undefined ? { start: {}, typed: {} } : readKept(plan, store, key, shown))),
+						),
+					),
+				];
+			}
+			return [
+				Subscription.make("keep", [draft, JSON.stringify(kept(model))], ([key]) =>
+					Stream.fromEffectDrain(Effect.map(Drafts, (store) => store !== undefined && writeKept(store, key, kept(model), shown))),
+				),
+			];
+		},
 		update: {
-			Changed: ($, { at, path, value }) => {
+			Changed: ($, { also, at, path, save, value }) => {
 				const boxes = at === null ? [] : (reading($.model, $.props).drafts[path] as readonly unknown[]);
 				const next =
 					at === null ? value : Array.from({ length: Math.max(boxes.length, at + 1) }, (_, index) => (index === at ? value : (boxes[index] ?? "")));
-				return $.evolve({
+				const filled = typedAs(plan, also);
+				const changed = $.evolve({
+					byHand: (byHand) => [...new Set([...byHand.filter((hand) => !(hand in filled)), path])].sort(),
 					refused: (refused) => (refused?.field === path ? { ...refused, field: null } : refused),
-					asked: (asked) => [...new Set([...asked, at === null ? path : `${path}.${at}`])].sort(),
-					typed: (typed) => ({ ...typed, [path]: next }),
+					told: () => null,
+					typed: (typed) => ({ ...typed, ...filled, [path]: next }),
 				});
+				return save ? sending(changed, $.props, true) : changed;
 			},
+			Filled: ($, { save, values }) => {
+				const given = typedAs(plan, values);
+				const filled = $.evolve({
+					byHand: (byHand) => byHand.filter((hand) => !(hand in given)),
+					typed: (typed) => ({ ...typed, ...given }),
+				});
+				return save ? sending(filled, $.props, true) : filled;
+			},
+			Left: ($, { id, path }) => {
+				const { asked, submitted, typed } = $.model;
+				if (submitted || asked.includes(id) || !(path in typed)) {
+					return $.model;
+				}
+				const next = $.evolve({ asked: () => [...asked, id].sort() });
+				return id in reading($.model, $.props).wrong ? next.evolve({ told: () => ({ again: false, id, what: "left" as const }) }) : next;
+			},
+			Pressed: ($) => $.model,
 			ReceivedProps: ($) =>
 				$.evolve({
 					kept: {},
 					sent: (sent) => (sent === null ? null : { ...sent, newer: true }),
 					typed: () => unsettled({ ...$.model, kept: {} }, $.props),
 				}),
-			Refused: ($, { field, message }) => $.evolve({ refused: { field, message }, sent: null }).send(ToastProvider, refused(message)),
-			// A field the page hands in keeps what was saved; any other starts over for the next record.
-			Saved: ($, { value }) => {
-				const { sent } = $.model;
-				const inProps = Object.entries(sent?.input ?? {}).filter(([name]) => name in $.props);
+			Refused: ($, { field, message }) => {
+				const next = $.evolve({ again: false, refused: () => ({ field, message }), sent: () => null });
+				return field === null
+					? next.send(ToastProvider, refused(message))
+					: next.evolve({ told: () => refusedAgain($.model) }).run(...moves("wrong"));
+			},
+			Restored: ($, { start, typed }) => {
+				const state = { ...$.model, start: { ...$.model.start, ...start }, typed: { ...typed, ...$.model.typed } };
+				const left = unsettled(state, $.props);
 				return $.evolve({
+					before: Object.keys(typed).some((path) => path in left && !(path in $.model.typed)),
+					opened: true,
+					start: () => state.start,
+					typed: () => left,
+				});
+			},
+			Saved: ($, { value }) => {
+				const { again, sent } = $.model;
+				const startsOver = Object.keys(sent?.typed ?? {}).some((path) => !((path.split(".")[0] ?? "") in $.props));
+				const alone = ($.props[GIVEN] as Given | undefined)?.live.alone === true;
+				const saved = $.evolve({
+					again: false,
 					asked: [],
-					kept: () => (sent?.newer === false ? Object.fromEntries(inProps) : {}),
+					before: false,
+					kept: () => (sent?.newer === false ? savedInto($.props, sent.input, value) : {}),
 					saved: () => value,
 					sent: null,
 					start: starting,
 					submitted: false,
+					told: () => ({ again: false, id: "", what: "saved" as const }),
 					typed: (typed) => Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sent?.typed[path]))),
 				}).emit(Events.Saved({ value }));
+				return again ? sending(saved, $.props, true) : startsOver && !alone ? saved.run(...moves("first")) : saved;
 			},
-			Submitted: ($) => {
-				if ($.model.sent !== null) {
-					return $.model;
-				}
-				const { input, wrong } = reading($.model, $.props);
-				const tried = $.evolve({ refused: null, submitted: true });
-				const next = $.model.refused === null ? tried : tried.send(ToastProvider, settled($.model.refused.message));
-				return Object.keys(wrong).length > 0 ? next : next.evolve({ sent: { input, newer: false, typed: $.model.typed } }).run(Save.make({ input }));
+			StartedOver: ($) =>
+				$.evolve({ asked: [], before: false, byHand: [], refused: null, start: starting, submitted: false, told: () => null, typed: () => ({}) }),
+			Submitted: ($, { alone }) => {
+				const typedStep = (input: Values) => $.evolve({}).run(Save.make({ draft: "", input, typed: {} }));
+				return sending($.evolve({}), $.props, alone) as ReturnType<typeof typedStep>;
 			},
 		},
 		parts: (p, model) => {
 			const now = reading(model, p.props);
 			const own = Object.entries(now.wrong).filter(([path]) => model.submitted || model.asked.includes(path));
 			const visible = model.refused?.field == null ? own : [...own, [model.refused.field, model.refused.message] as const];
-			return {
-				dirty: !same(now, reading({ ...model, typed: {} }, p.props)),
-				drafts: now.drafts,
-				flag: p.part("input", (b, path: string) =>
+			const dirty = !same(now, reading({ ...model, typed: {} }, p.props));
+			const wrongAt = (id: string) => visible.some(([wrong]) => wrong === id);
+			const described = (...ids: readonly string[]) => {
+				const wrong = ids.filter(wrongAt);
+				return {
+					"aria-describedby": wrong.length > 0 ? wrong.map((id) => `${p.id(id)}-error`).join(" ") : undefined,
+					"aria-invalid": `${wrong.length > 0}` as const,
+				};
+			};
+			const picks = (path: string, value: unknown) => Equal.equals(now.drafts[path] ?? null, value);
+			const has = (path: string, value: unknown) => ((now.drafts[path] ?? []) as readonly unknown[]).some((each) => Equal.equals(each, value));
+			const changed = (path: string, live: Live, value: unknown, more: More = {}) =>
+				Message.Changed({ also: more.sets?.(value) ?? {}, at: null, path, save: live.alone, value });
+			const option = p.part(
+				"input",
+				(b, path: string, value: unknown, name: string, live: Live, among: readonly unknown[] | undefined, more: More = {}) =>
 					b
-						.attrs({ id: p.id(path), type: "checkbox" })
+						.attrs({
+							"aria-describedby": wrongAt(path) ? `${p.id(path)}-error` : undefined,
+							"aria-label": name,
+							name: p.id(path),
+							type: among === undefined ? "radio" : "checkbox",
+						})
+						.class("peer sr-only")
+						.checked(among === undefined ? picks(path, value) : has(path, value))
+						.on(
+							"change",
+							changed(path, live, among === undefined ? value : among.filter((one) => has(path, one) !== Equal.equals(one, value)), more),
+						),
+			);
+			return {
+				before: model.before && dirty,
+				dirty,
+				drafts: now.drafts,
+				errorId: (id: string) => `${p.id(id)}-error`,
+				flag: p.part("input", (b, path: string, live: Live, more: More = {}) =>
+					b
+						.attrs({ ...described(path), id: p.id(path), type: "checkbox" })
 						.checked(now.drafts[path] === true)
-						.on("change", ({ checked }) => Message.Changed({ at: null, path, value: checked })),
+						.on("change", ({ checked }) => changed(path, live, checked, more)),
 				),
-				input: p.part(["input", "textarea"], (b, path: string, field: Plan, at: number | null = null) => {
+				input: p.part(["input", "textarea"], (b, path: string, field: Plan, at: number | null = null, more: More = {}) => {
 					const id = at === null ? path : `${path}.${at}`;
 					const text = field.kind === "list" ? field.item : field;
 					const draft = at === null ? now.drafts[path] : (now.drafts[path] as readonly string[])[at];
 					const secret = text.kind === "secret";
 					const box = b as Input<typeof Message.Type>;
 					return box
-						.attrs({ ...("attrs" in text && text.attrs), "aria-invalid": `${visible.some(([wrong]) => wrong === id)}`, id: p.id(id), name: id })
+						.attrs({ ...("attrs" in text && text.attrs), ...(at === null ? described(path) : described(id, path)), id: p.id(id), name: id })
 						.value(secret && Redacted.isRedacted(draft) ? String(Redacted.value(draft)) : String(draft ?? ""))
-						.on("input", ({ value }) => Message.Changed({ at, path, value: secret ? Redacted.make(value) : value }));
+						.on("blur", Message.Left({ id, path }))
+						.on("input", ({ value }) => {
+							const given = secret ? Redacted.make(value) : value;
+							const found = more.sets !== undefined && "read" in text ? text.read(given) : { wrong: "" };
+							return Message.Changed({ also: "value" in found ? (more.sets?.(found.value) ?? {}) : {}, at, path, save: false, value: given });
+						});
 				}),
 				label: p.part("label", (b, path: string) => b.attr("for", p.id(path))),
-				pick: p.part((b, path: string, value: unknown, mayClear: boolean) => {
-					const picked = Equal.equals(now.drafts[path], value);
+				legend: p.part("legend", (b, path: string) => b.attr("id", `${p.id(path)}-legend`)),
+				moment: p.part("input", (b, path: string, part: "date" | "time", zone: string) => {
+					const shown = shownMoment(now.drafts[path], zone);
 					return b
-						.attrs({ "aria-pressed": `${picked}`, type: "button" })
-						.on("click", Message.Changed({ at: null, path, value: picked && mayClear ? null : value }));
+						.attrs({ ...described(path), id: p.id(`${path}.${part}`), type: part })
+						.value(shown[part])
+						.on("input", ({ value }) => Message.Changed({ also: {}, at: null, path, save: false, value: { ...shown, [part]: value } }));
 				}),
+				over: p.part("button", (b) => b.attr("type", "button").on("click", Message.StartedOver())),
+				pick: p.part("label", (b, path: string, value: unknown, name: string, live: Live, among?: readonly unknown[], more: More = {}) =>
+					b.children(option(new Html.VoidElement("input") as unknown as Input<never>, path, value, name, live, among, more)),
+				),
+				picks: p.part("fieldset", (b, path: string, kind: "group" | "radiogroup", required: boolean) =>
+					b.attrs({
+						"aria-invalid": wrongAt(path) ? "true" : undefined,
+						"aria-labelledby": `${p.id(path)}-legend`,
+						"aria-required": required && kind === "radiogroup" ? "true" : undefined,
+						role: kind,
+					}),
+				),
 				plan,
-				root: p.part("form", (b) => b.attr("novalidate", "").on("submit", Message.Submitted())),
+				root: p.part("form", (b, live: Live) => {
+					const form = b
+						.ref(Root)
+						.attr("novalidate", "")
+						.on("submit", Message.Submitted({ alone: live.alone }));
+					return live.alone ? (form as unknown as Input<typeof Message.Type>).on("change", Message.Submitted({ alone: true })) : form;
+				}),
+				// Not the button's own `disabled`, which drops the focus of whoever pressed it. A press takes no focus either: the field being left
+				// would show its error and move the button away before the click lands.
+				save: p.part("button", (b) =>
+					b
+						.attrs({ "aria-disabled": model.sent === null ? undefined : "true", type: "submit" })
+						.on("mousedown", Message.Pressed(), { preventDefault: true }),
+				),
 				saved: model.saved,
 				saving: model.sent !== null,
+				select: p.part("select", (b, path: string, values: readonly unknown[], live: Live, more: More = {}) =>
+					b
+						.attrs({ ...described(path), id: p.id(path) })
+						.value(String(values.findIndex((value) => picks(path, value) || String(value) === now.drafts[path])))
+						.on("change", ({ value }) => changed(path, live, values[Number(value)], more)),
+				),
+				shows: (values: Values) => Object.entries(typedAs(plan, values)).every(([path, value]) => Equal.equals(now.drafts[path], value)),
+				told: model.told,
+				valueAt: (path: string) => valueAt(now, path),
 				wrong: visible,
 			};
 		},
 	});
-	return { Form, Message, Save };
+	return { Form, keyOf, Message, Save };
+}
+
+const refusedAgain = ({ told }: { readonly told: typeof Told.Type | null }) => ({ again: told?.again === false, id: "", what: "refused" as const });
+
+const covered = (names: ReadonlyMap<string, string>, path: string) => [...names.keys()].some((name) => path === name || path.startsWith(`${name}.`));
+
+function seen({ byHand, typed }: typeof Model.Type, props: Values): Values {
+	const names = (props[GIVEN] as Given | undefined)?.live.names;
+	return names === undefined ? typed : Object.fromEntries(Object.entries(typed).filter(([path]) => !byHand.includes(path) || covered(names, path)));
+}
+
+function valueAt({ input, wrong }: ReturnType<typeof read>, path: string): unknown {
+	return Object.keys(wrong).some((at) => at === path || at.startsWith(`${path}.`))
+		? undefined
+		: path.split(".").reduce<unknown>((from, name) => (from as Values | null | undefined)?.[name], input);
 }
 
 function same(one: ReturnType<typeof read>, other: ReturnType<typeof read>): boolean {

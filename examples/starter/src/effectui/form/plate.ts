@@ -17,13 +17,13 @@ export const Plate = Schema.Struct({
 });
 
 export const plateForm = (eat: Saves<typeof Plate, typeof Plate.Type>) =>
-	form(eat, (plate, { h, save }) => [
+	form(eat, (plate, { save }) => [
 		plate.serving("Measure by", {
 			grams: ["Weight", ({ grams }) => grams("Weight")],
 			portions: ["Portions", ({ portions }) => portions("Portions")],
 			share: ["Share", ({ share }) => share("Share", { 0.25: "A quarter", 0.5: "Half", 1: "All" })],
 		}),
 		plate.day("Day"),
-		plate.note((note) => note.input(h.textarea.attr("aria-label", "Note"))),
+		plate.note("Note"),
 		save("Log plate"),
 	]);

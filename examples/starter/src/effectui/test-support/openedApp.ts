@@ -42,7 +42,8 @@ export const appScreen = Effect.fn("EffectUi.appScreen")(function* ({
 		driver: (tell: (line: string) => void) =>
 			screenDriver({
 				activity,
-				pending: () => container.querySelector("[role=status]")?.textContent === "Checking your session…",
+				// Nothing is on the screen while the services of a signed-in person are still being built.
+				pending: () => container.querySelector("main") === null,
 				root: () => container,
 				sync,
 				tell,

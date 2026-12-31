@@ -1,4 +1,4 @@
-import { Effect, Redacted, Schema, SchemaAST, SchemaParser } from "effect";
+import { DateTime, Effect, Option, Redacted, Result, Schema, SchemaAST, SchemaParser } from "effect";
 import { formatIssue } from "@shivaedev/form/formatIssue.ts";
 import { NumberFromInput } from "@shivaedev/form/numberFromInput.ts";
 
@@ -14,6 +14,7 @@ interface Common {
 interface Text {
 	readonly attrs: Readonly<Record<string, string>>;
 	readonly kind: "secret" | "text";
+	readonly long: boolean;
 	readonly read: Read;
 	readonly unit: string | undefined;
 }
@@ -21,11 +22,13 @@ export type Plan = Common &
 	(
 		| Text
 		| { readonly cases: ReadonlyMap<string, Group>; readonly kind: "cases"; readonly read: Read; readonly tag: string }
-		| { readonly choices: readonly unknown[]; readonly kind: "choice"; readonly read: Read }
+		| { readonly ast: SchemaAST.AST; readonly choices: readonly unknown[]; readonly kind: "choice"; readonly read: Read }
 		| { readonly fields: Group; readonly kind: "group" }
-		| { readonly item: Text; readonly kind: "list"; readonly most: number }
+		| { readonly item: Text; readonly kind: "list"; readonly most: number; readonly read: Read }
+		| { readonly ast: SchemaAST.AST; readonly kind: "many"; readonly read: Read }
+		| { readonly ast: SchemaAST.AST; readonly kind: "moment"; readonly read: Read }
 		| { readonly kind: "constant"; readonly value: unknown }
-		| { readonly kind: "flag" | "own"; readonly read: Read }
+		| { readonly ast: SchemaAST.AST; readonly kind: "flag" | "own"; readonly read: Read }
 	);
 
 export function lower(ast: SchemaAST.Objects): Group {
@@ -45,21 +48,21 @@ function lowerField(ast: SchemaAST.AST): Plan {
 	if (first !== undefined && literals.length === real.length) {
 		return literals.length === 1 && !common.nullable
 			? { ...common, kind: "constant", value: literals[0] }
-			: { ...common, choices: literals, kind: "choice", read: reader(ast) };
+			: { ...common, ast, choices: literals, kind: "choice", read: picked(ast) };
 	}
 	const structs = real.flatMap((member) => (member._tag === "Objects" && member.indexSignatures.length === 0 ? [member] : []));
 	const always = !common.nullable && !common.optional;
-	if (always && real.length > 1 && structs.length === real.length) {
+	if (!common.optional && real.length > 1 && structs.length === real.length) {
 		return { ...common, ...casesOf(structs, ast) };
 	}
 	if (real.length > 1 && real.every((member) => isText(SchemaAST.toType(member)))) {
-		return { ...common, attrs: always ? { "aria-required": "true" } : {}, kind: "text", read: reader(ast), unit: undefined };
+		return { ...common, ...asked({}, reader(ast), !always), kind: "text", long: false, unit: undefined };
 	}
 	if (first === undefined || real.length > 1) {
-		return { ...common, kind: "own", read: reader(SchemaAST.toType(ast)) };
+		return { ...common, ast, kind: "own", read: reader(SchemaAST.toType(ast)) };
 	}
 	if (first._tag === "Boolean") {
-		return { ...common, kind: "flag", read: reader(SchemaAST.toType(ast)) };
+		return { ...common, ast, kind: "flag", read: reader(SchemaAST.toType(ast)) };
 	}
 	if (first._tag === "Objects" && structs.length === 1 && always) {
 		return { ...common, fields: lower(first), kind: "group" };
@@ -67,28 +70,70 @@ function lowerField(ast: SchemaAST.AST): Plan {
 	if (always && first._tag === "Arrays" && first.elements.length === 0 && first.rest[0] !== undefined) {
 		const item = textOf(first.rest[0]);
 		if (item !== undefined) {
-			return { ...common, item, kind: "list", most: Number(limit(first, "maxLength") ?? limit(first, "maximum") ?? Number.POSITIVE_INFINITY) };
+			return {
+				...common,
+				item,
+				kind: "list",
+				most: Number(limit(first, "maxLength") ?? limit(first, "maximum") ?? Number.POSITIVE_INFINITY),
+				read: reader(SchemaAST.toType(ast)),
+			};
 		}
+		return { ...common, ast, kind: "many", read: reader(SchemaAST.toType(ast)) };
 	}
-	return { ...common, ...(textOf(first, !always) ?? { kind: "own", read: reader(SchemaAST.toType(ast)) }) };
+	if (real.length === 1 && idOf(SchemaAST.toType(first)) === "effect/schema/Date") {
+		return { ...common, ast, kind: "moment", read: reader(SchemaAST.toType(ast)) };
+	}
+	return { ...common, ...(textOf(first, !always) ?? { ast, kind: "own", read: reader(SchemaAST.toType(ast)) }) };
 }
 
 function textOf(ast: SchemaAST.AST, mayBeBlank = false): Text | undefined {
-	const attrs = { ...attrsOf(ast), ...(mayBeBlank ? {} : { "aria-required": "true" }) };
+	const attrs = attrsOf(ast);
 	const unit = checksOf(ast)
 		.map((check) => check.annotations?.["unit"])
 		.find((found) => typeof found === "string");
 	const typed = SchemaAST.toType(ast);
 	if (typed._tag === "Number") {
 		const read = reader(Schema.make<Schema.Codec<unknown, number>>(typed), NumberFromInput);
-		return { attrs: { ...attrs, inputmode: "step" in attrs ? "numeric" : "decimal" }, kind: "text", read, unit };
+		const whole = "step" in attrs;
+		const reads: Read = whole ? read : (draft) => read(String(draft).replace(/,(?!\d{3}$)/u, "."));
+		return { ...asked({ ...attrs, inputmode: whole ? "numeric" : "decimal" }, reads, mayBeBlank), kind: "text", long: false, unit };
 	}
 	if (isText(typed)) {
-		// Only a transformation from text, such as Trim, can read what a person types; any other one is the wire's business.
-		return { attrs, kind: "text", read: reader(SchemaAST.toEncoded(ast)._tag === "String" ? ast : typed), unit };
+		const read = reader(SchemaAST.toEncoded(ast)._tag === "String" ? ast : typed);
+		return { ...asked(attrs, read, mayBeBlank), kind: "text", long: !("type" in attrs) && Number(attrs["maxlength"]) > ONE_LINE, unit };
 	}
-	const id = (ast.annotations?.["representation"] as { readonly id?: string } | undefined)?.id;
-	return id === "effect/schema/Redacted" ? { attrs: { ...attrs, type: "password" }, kind: "secret", read: reader(typed), unit } : undefined;
+	return idOf(ast) === "effect/schema/Redacted"
+		? { ...asked({ ...attrs, type: "password" }, secret(typed), mayBeBlank, Redacted.make("")), kind: "secret", long: false, unit }
+		: undefined;
+}
+
+function asked(attrs: Text["attrs"], read: Read, mayBeBlank: boolean, blank: unknown = "") {
+	const required = !mayBeBlank && (Redacted.isRedacted(blank) || "wrong" in read(blank));
+	return { attrs: { autocomplete: attrs["type"] === "email" ? "email" : "off", ...attrs, ...(required && { "aria-required": "true" }) }, read };
+}
+
+export function mayBeBlank(plan: Plan): boolean {
+	return "attrs" in plan ? !("aria-required" in plan.attrs) : plan.kind !== "flag" && (plan.nullable || plan.optional);
+}
+
+// Redacted hides why its text is refused, so the text inside is asked first.
+function secret(ast: SchemaAST.AST): Read {
+	const whole = reader(ast);
+	const inside = ast._tag === "Declaration" && ast.typeParameters[0] !== undefined ? reader(ast.typeParameters[0]) : undefined;
+	return (draft) => {
+		const text = inside !== undefined && Redacted.isRedacted(draft) ? inside(Redacted.value(draft)) : undefined;
+		return text !== undefined && "wrong" in text ? text : whole(draft);
+	};
+}
+
+function picked(ast: SchemaAST.AST): Read {
+	const read = reader(ast);
+	const own = ast.annotations?.["message"];
+	return (draft) => (draft === undefined ? { wrong: typeof own === "string" ? own : "Pick one" } : read(draft));
+}
+
+function idOf(ast: SchemaAST.AST): string | undefined {
+	return (ast.annotations?.["representation"] as { readonly id?: string } | undefined)?.id;
 }
 
 function casesOf(structs: readonly SchemaAST.Objects[], ast: SchemaAST.AST) {
@@ -98,10 +143,10 @@ function casesOf(structs: readonly SchemaAST.Objects[], ast: SchemaAST.AST) {
 		const values = tags.flatMap((tag) => (tag?._tag === "Literal" ? [String(tag.literal)] : []));
 		if (new Set(values).size === structs.length) {
 			const cases = new Map(structs.map((struct, index) => [values[index] ?? "", lower(struct)]));
-			return { cases, kind: "cases", read: reader(Schema.Literals(values).ast), tag: String(name) } as const;
+			return { cases, kind: "cases", read: picked(Schema.Literals(values).ast), tag: String(name) } as const;
 		}
 	}
-	return { kind: "own", read: reader(SchemaAST.toType(ast)) } as const;
+	return { ast, kind: "own", read: reader(SchemaAST.toType(ast)) } as const;
 }
 
 function isText(ast: SchemaAST.AST): boolean {
@@ -117,11 +162,13 @@ function reader(to: SchemaAST.AST | Schema.Codec<unknown, number>, from?: typeof
 	const codec = from === undefined ? schema : from.pipe(Schema.decodeTo(schema as Schema.Codec<unknown, number>));
 	const decode = SchemaParser.decodeUnknownResult(codec as Schema.Codec<unknown, unknown>);
 	return (draft) => {
-		const result = decode(draft);
+		const typed = decode(draft);
+		const result = typed._tag === "Failure" && typeof draft === "string" ? Result.orElse(decode(draft.trim()), () => typed) : typed;
 		return result._tag === "Success" ? { value: result.success } : { wrong: formatIssue(result.failure).issues[0]?.message ?? "" };
 	};
 }
 
+const ONE_LINE = 200;
 const FORMATS: Readonly<Record<string, string>> = { date: "date", email: "email", time: "time", uri: "url" };
 
 function attrsOf(ast: SchemaAST.AST): Readonly<Record<string, string>> {
@@ -162,6 +209,61 @@ export function defaultsOf(group: Group, prefix = ""): Values {
 	);
 }
 
+export function typedAs(group: Group, values: Values, prefix = ""): Values {
+	return Object.fromEntries(
+		group.flatMap(([name, plan]): readonly (readonly [string, unknown])[] => {
+			if (!(name in values)) {
+				return [];
+			}
+			const path = prefix + name;
+			const value = values[name];
+			switch (plan.kind) {
+				case "group":
+					return Object.entries(typedAs(plan.fields, value as Values, `${path}.`));
+				case "cases": {
+					if (value === null) {
+						return [[`${path}.${plan.tag}`, null]];
+					}
+					const chosen = value as Values;
+					const tag = chosen[plan.tag];
+					return [[`${path}.${plan.tag}`, tag], ...Object.entries(typedAs(plan.cases.get(String(tag)) ?? [], chosen, `${path}.`))];
+				}
+				case "list":
+					return [[path, (value as readonly unknown[]).map(String)]];
+				case "text":
+					return [[path, String(value ?? "")]];
+				default:
+					return [[path, value]];
+			}
+		}),
+	);
+}
+
+export interface TypedMoment {
+	readonly date: string;
+	readonly time: string;
+	readonly zone: string;
+}
+
+export function shownMoment(draft: unknown, zone: string): TypedMoment {
+	if (draft instanceof Date) {
+		const [date = "", time = ""] = DateTime.formatIsoZoned(DateTime.makeZonedUnsafe(draft, { timeZone: zone })).split("T");
+		return { date, time: time.slice(0, 5), zone };
+	}
+	return (draft as TypedMoment | undefined) ?? { date: "", time: "", zone };
+}
+
+function instantOf({ date, time, zone }: TypedMoment): ReturnType<Read> {
+	if (date === "" || time === "") {
+		return { wrong: date === "" ? "Pick a day" : "Pick a time" };
+	}
+	const at = DateTime.makeZoned(`${date}T${time}:00`, { adjustForTimeZone: true, disambiguation: "reject", timeZone: zone });
+	return Option.match(at, {
+		onNone: () => ({ wrong: "The clocks change then. Pick another time" }),
+		onSome: (found) => ({ value: DateTime.toDateUtc(found) }),
+	});
+}
+
 export interface Reading {
 	readonly drafts: Values;
 	readonly input: Values;
@@ -195,6 +297,9 @@ export function read(
 			return null;
 		}
 		const result = plan.read(drafts[path]);
+		if (blank && plan.kind === "secret" && !plan.optional) {
+			return settle(path, { wrong: "Required" });
+		}
 		return blank && plan.optional && "wrong" in result ? undefined : settle(path, result);
 	}
 	function field(path: string, plan: Plan, from: unknown): unknown {
@@ -209,8 +314,11 @@ export function read(
 			case "cases": {
 				const before = from as Values | null | undefined;
 				const at = `${path}.${plan.tag}`;
-				const tag = at in typed ? typed[at] : before?.[plan.tag];
+				const tag = at in typed ? typed[at] : before === null ? null : before?.[plan.tag];
 				drafts[at] = tag;
+				if (tag === null) {
+					return null;
+				}
 				const chosen = settle(at, plan.read(tag));
 				return chosen === undefined
 					? chosen
@@ -222,13 +330,38 @@ export function read(
 				if (!(path in typed) && from !== undefined) {
 					return from;
 				}
-				return boxes.flatMap((box, index) => (box.trim() === "" ? [] : [settle(`${path}.${index}`, plan.item.read(box))]));
+				const items = boxes.flatMap((box, index) => (box.trim() === "" ? [] : [settle(`${path}.${index}`, plan.item.read(box))]));
+				return boxes.some((_, index) => `${path}.${index}` in wrong) ? items : settle(path, plan.read(items));
+			}
+			case "moment": {
+				const draft = path in typed ? typed[path] : from;
+				drafts[path] = draft;
+				if (!(path in typed) && draft !== undefined) {
+					return from;
+				}
+				const { date, time } = (draft as TypedMoment | undefined) ?? { date: "", time: "" };
+				if (date === "" && time === "" && (plan.optional || plan.nullable)) {
+					return plan.nullable ? null : undefined;
+				}
+				if (draft instanceof Date) {
+					return settle(path, plan.read(draft));
+				}
+				const at = instantOf((draft as TypedMoment | undefined) ?? { date: "", time: "", zone: "UTC" });
+				return settle(path, "wrong" in at ? at : plan.read(at.value));
+			}
+			case "many": {
+				const value = path in typed ? typed[path] : (from ?? (plan.nullable ? null : []));
+				drafts[path] = value;
+				return settle(path, plan.read(value));
 			}
 			case "flag":
 			case "choice":
 			case "own": {
 				const value = path in typed ? typed[path] : from;
 				drafts[path] = value;
+				if (value === null && plan.optional && !plan.nullable) {
+					return;
+				}
 				if (value === undefined && (plan.kind === "flag" || plan.optional || plan.nullable)) {
 					return plan.optional ? undefined : plan.nullable ? null : false;
 				}
