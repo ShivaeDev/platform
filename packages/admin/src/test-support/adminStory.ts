@@ -17,7 +17,6 @@ import { Users as UsersClient } from "#generated/Users.ts";
 import { adminPages } from "#server/adminPages.ts";
 import { AdminHost } from "#test/AdminHost.ts";
 import { answered } from "#test/answers.ts";
-import { appAuth } from "#test/appAuth.ts";
 import { clientRuntime } from "#test/clientRuntime.ts";
 import { firstChange } from "#test/firstChange.ts";
 import { testDatabase } from "#test/postgresLayer.ts";
@@ -101,7 +100,7 @@ export const adminStory = storyKit({
 			},
 			servesItsOwnUsersPage: () => {
 				story.tell("the app also lists the Users page, which its host already serves");
-				return startOf(Effect.flatMap(appModules([{ admin: [Users], name: "own" }]), (modules) => readyPages(appAuth, modules)));
+				return startOf(Effect.flatMap(appModules([{ admin: [Users], name: "own" }]), (modules) => readyPages(modules, [])));
 			},
 			starts: (how: "with a page that needs no permission" | "with the tasks page twice") => {
 				story.tell(`the app starts ${how}`);

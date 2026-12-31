@@ -2,7 +2,7 @@ import { Context, Data, Deferred, Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
-import { webhookEvent, webhookJob } from "#server/registration.ts";
+import { webhookEvent } from "#server/registration.ts";
 import { issueQueue, Payload } from "#test/fixture.ts";
 
 export const LEDGER_KEY = "issue-ledger";
@@ -62,7 +62,7 @@ export const ledgerEvents = {
 		Effect.gen(function* () {
 			const ledger = yield* IssueLedger;
 			yield* ledger.record(issue.number);
-			return [webhookJob(issueQueue, { number: issue.number })];
+			return [issueQueue.enqueue({ number: issue.number })];
 		}),
 	),
 	"ledger_refused_issues": webhookEvent(Payload, ({ issue }) =>

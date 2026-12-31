@@ -8,7 +8,9 @@ import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
@@ -50,7 +52,8 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 	const jobs = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 	const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env: settings }));
 	const worker = yield* Layer.build(
-		AuthEmails.registration.workers.pipe(
+		workerLayer(AuthEmails.registration.jobs).pipe(
+			Layer.provideMerge(queueLayer(AuthEmails.registration.jobs)),
 			Layer.provide(mail.mailerLayer),
 			Layer.provide(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, jobs.clientFactory)),

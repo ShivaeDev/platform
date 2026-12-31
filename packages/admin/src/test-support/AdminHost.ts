@@ -7,13 +7,13 @@ import type { AuthDeclaration, DeclaredOptions, RoleAuthDeclaration } from "@shi
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
+import type { AppJob } from "@shivaedev/server/AppJob.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
 import { signedInUser, storyAuth } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
-import type { JobsEntry } from "#jobs/entry.ts";
 import type { Access } from "#test/Access.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { Departures, deskDeparture, notesDeparture } from "#test/departures.ts";
@@ -40,9 +40,9 @@ interface Office {
 	readonly tasks: Ref.Ref<readonly string[]>;
 }
 
-interface OfficeJobs {
+interface OfficeJobs<TJob extends AppJob = never> {
 	readonly jobs?: { readonly runIn: "web" | "worker"; readonly services?: Layer.Layer<never, Config.ConfigError> };
-	readonly queues: readonly JobsEntry[];
+	readonly registrations: readonly TJob[];
 	readonly replacements: Layer.Layer<never>;
 }
 
@@ -50,10 +50,10 @@ function mountedAuth<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) 
 	return { ...auth, options: { ...auth.options, plugins: [...(auth.options.plugins ?? []), twoFactor()] } };
 }
 
-function officeApp<TOptions extends DeclaredOptions>(
+function officeApp<TOptions extends DeclaredOptions, const TJob extends AppJob>(
 	auth: AppAuth<TOptions>,
 	office: Office,
-	{ jobs = { runIn: "worker" }, queues, replacements }: OfficeJobs,
+	{ jobs = { runIn: "worker" }, registrations, replacements }: OfficeJobs<TJob>,
 ) {
 	return {
 		auth,
@@ -62,12 +62,12 @@ function officeApp<TOptions extends DeclaredOptions>(
 		modules: appModules([
 			{
 				admin: [Tasks, Handover],
+				jobs: registrations,
 				migrations: {
 					loader: Migrator.fromRecord({ "0001_notes": notesTable, "0002_accounts": Effect.scoped(migrateBetterAuth(mountedAuth(auth))) }),
 				},
 				name: "office",
 				ports: Layer.succeed(Departures, office.departures),
-				queues,
 				services: Layer.mergeAll(Layer.succeed(OpenTasks, office.tasks), Notes.layer),
 			},
 			{ module: Invoices },
@@ -78,9 +78,9 @@ function officeApp<TOptions extends DeclaredOptions>(
 	} satisfies AppDescription;
 }
 
-export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
+export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredOptions, TJob extends AppJob = never>(
 	auth: AppAuth<TOptions>,
-	jobs: OfficeJobs = { queues: [], replacements: Layer.empty },
+	jobs: OfficeJobs<TJob> = { registrations: [], replacements: Layer.empty },
 ) {
 	const tasks = yield* Ref.make<readonly string[]>([]);
 	const departures: Departures["Service"] = { clearedDesks: [], deskLocked: false, notesGoTo: undefined };
@@ -115,7 +115,7 @@ export const startHost = Effect.fnUntraced(function* <TOptions extends DeclaredO
 	return { accounts, adapter, context, departures, join, logs, tasks, team, url, visit };
 });
 
-export type StartedHost = Effect.Success<ReturnType<typeof startHost>>;
+export type StartedHost = Effect.Success<ReturnType<typeof startHost<DeclaredOptions, never>>>;
 
 // One host serves every story of a file, because these stories read the same team and leave it as it is.
 export class AdminHost extends Context.Service<AdminHost, StartedHost>()("@shivaedev/admin/test/AdminHost") {

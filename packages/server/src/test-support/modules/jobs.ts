@@ -2,8 +2,6 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Migrator, SqlClient } from "effect/sql";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppModule } from "#AppModule.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 
@@ -14,8 +12,6 @@ export class Titles extends Context.Service<Titles, { readonly publish: (title: 
 
 export const Published = defineQueue({ name: "notes.publish", schema: Schema.Struct({ title: Schema.String }) });
 export const Indexed = defineQueue({ name: "tasks.index", schema: Published.schema });
-const NoteJobs = makePgBoss("test/modules/NoteJobs");
-const TaskJobs = makePgBoss("test/modules/TaskJobs");
 export const PublishingApi = RpcGroup.make(
 	Rpc.make("preview", { payload: { title: Schema.String }, success: Schema.String }),
 	Rpc.make("publish", { payload: { title: Schema.String }, success: Schema.String }),
@@ -30,38 +26,31 @@ const store = Effect.fnUntraced(function* (title: string) {
 	yield* sql`insert into published_titles (title) values (${result})`;
 });
 
-const noteJobs = jobModule(NoteJobs.layer, { jobs: [Published.handle(({ title }) => store(title))] });
-
 export const publishingModule = {
 	group: PublishingApi,
 	handlers: rpcHandlers(PublishingApi, {
-		index: ({ title }) => TaskJobs.use((jobs) => jobs.enqueue(Indexed, { title })).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
+		index: ({ title }) => Indexed.enqueue({ title }).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
 		preview: ({ title }) => Titles.use((titles) => titles.publish(title)),
-		publish: ({ title }) => NoteJobs.use((jobs) => jobs.enqueue(Published, { title })).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
+		publish: ({ title }) => Published.enqueue({ title }).pipe(Effect.orDie, Effect.map(Option.getOrThrow)),
 		published: () =>
 			SqlClient.SqlClient.use((sql) => sql<{ title: string }>`select title from published_titles order by title`).pipe(
 				Effect.orDie,
 				Effect.map((rows) => rows.map((row) => row.title)),
 			),
 	}),
+	jobs: [Published.handle(({ title }) => store(title))],
 	migrations: {
 		loader: Migrator.fromRecord({ "001_titles": SqlClient.SqlClient.use((sql) => sql`create table published_titles (title text not null)`) }),
 	},
 	name: "publishing",
 	ports: Layer.succeed(Publisher, (title) => Effect.succeed(`Published: ${title}`)),
-	queues: noteJobs.queues,
 	services: Layer.effect(
 		Titles,
 		Effect.map(Publisher, (publish) => ({ publish })),
-	).pipe(Layer.merge(noteJobs.producer)),
-	workers: noteJobs.workers,
+	),
 } satisfies AppModule;
 
-const taskJobs = jobModule(TaskJobs.layer, { jobs: [Indexed.handle(({ title }) => store(title))] });
-
 export const indexingModule = {
+	jobs: [Indexed.handle(({ title }) => store(title))],
 	name: "indexing",
-	queues: taskJobs.queues,
-	services: taskJobs.producer,
-	workers: taskJobs.workers,
 } satisfies AppModule;

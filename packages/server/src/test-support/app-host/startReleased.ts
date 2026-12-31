@@ -3,8 +3,10 @@ import { HttpServer } from "effect/http";
 import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appDatabase } from "#appDatabase.ts";
@@ -14,7 +16,6 @@ import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import type { disconnectProxy } from "#test/disconnectProxy.ts";
 
 export const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }) });
-export const HostJobs = makePgBoss("@shivaedev/server/test/HostJobs");
 export const RELEASE_CHECK = Duration.minutes(1);
 
 export interface Job {
@@ -79,7 +80,8 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 		group: Ping,
 		handlers: pingHandlers,
 		policy: "loopback",
-		services: HostJobs.layer({ jobs: options.runsJobs === false ? [Work] : [handler] }).pipe(
+		services: (options.runsJobs === false ? Layer.empty : workerLayer([handler])).pipe(
+			Layer.provideMerge(queueLayer([handler])),
 			Layer.provide(client),
 			Layer.provideMerge(
 				appDatabase({

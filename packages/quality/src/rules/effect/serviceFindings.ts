@@ -20,9 +20,13 @@ function serviceKey(type: Type): boolean {
 }
 
 // RpcMiddleware.AnyService and Context.Key<any, any> name no service, so a function can only declare them and never use what they stand for.
+// A key identified by a string, such as a job queue, is data of its own, and what it needs still shows in the requirements of its Effects.
 function namesService(checker: Checker, key: Type): boolean {
-	const identifier = propertyOf(key, "Identifier");
-	return identifier === undefined || (typeOf(checker, identifier).flags & TypeFlags.Any) === 0;
+	const property = propertyOf(key, "Identifier");
+	const identifier = property && typeOf(checker, property);
+	return (
+		identifier === undefined || ((checker.getBaseConstraintOfType(identifier) ?? identifier).flags & (TypeFlags.Any | TypeFlags.StringLike)) === 0
+	);
 }
 
 // A key is itself an Effect that yields its service, so it is decided before the computations.

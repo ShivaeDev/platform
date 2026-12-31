@@ -2,14 +2,15 @@ import { Context, Data, Deferred, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { startHost } from "#test/AdminHost.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { browserZone } from "#test/browserZone.ts";
-import { Mail, Private, queues, Sync, Weekly } from "#test/jobsPages.ts";
+import { Mail, Private, Sync, Weekly } from "#test/jobsPages.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
 import type { Member } from "#test/team.ts";
@@ -20,7 +21,6 @@ class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly id: n
 	}
 }
 
-const Jobs = makePgBoss("test/AdminJobs");
 export const MISSING_TABLE = 'relation "drafts" does not exist';
 export const HELD_MAIL = 99;
 export const BROWSER_ZONE = "Asia/Tokyo";
@@ -46,24 +46,19 @@ export const jobsEngine = Effect.gen(function* () {
 		boss.client = testing.clientFactory(options);
 		return boss.client;
 	});
-	const host = yield* startHost(appAuth, { queues, replacements: clientFactory });
+	const mail = Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id)));
+	const untaken = Sync.handle(() => Effect.void);
+	const cleanup = ScheduledWorker.run(cleansUp);
+	const host = yield* startHost(appAuth, { registrations: [mail, untaken, cleanup], replacements: clientFactory });
+	const worked = [mail, cleanup, Weekly.run(Effect.void)];
 	const context = yield* Layer.build(
-		Layer.merge(
-			PgBossInspection.layer,
-			Jobs.layer({
-				jobs: [
-					Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id))),
-					Sync,
-					Private,
-					ScheduledWorker.run(cleansUp),
-					Weekly.run(Effect.void),
-				],
-			}),
-		).pipe(Layer.provide(Layer.succeedContext(host.context))),
+		workerLayer(worked).pipe(
+			Layer.provideMerge(Layer.merge(PgBossInspection.layer, queueLayer([...worked, untaken, Private.handle(() => Effect.void)]))),
+			Layer.provide(Layer.succeedContext(host.context)),
+		),
 	);
 	// Finalizers run in reverse, so this releases a held delivery before the jobs Layer drains its workers.
 	yield* Effect.addFinalizer(() => Deferred.succeed(heldMail.released, undefined));
-	const jobs = Context.get(context, Jobs);
 	const proxy = yield* forwardingProxy(host.url);
 	yield* browserZone(BROWSER_ZONE);
 	const freshBrowser = httpVisitor(proxy.url, { baseUrl: host.url });
@@ -98,7 +93,6 @@ export const jobsEngine = Effect.gen(function* () {
 		heldMail,
 		ids: new Map<string, string>(),
 		inspection: Context.get(context, PgBossInspection),
-		jobs,
 		names: new Map<string, string>(),
 		network: {
 			drop: Effect.sync(() => {
@@ -110,6 +104,7 @@ export const jobsEngine = Effect.gen(function* () {
 		olderAppSends,
 		onClient,
 		open,
+		queues: Context.pick(Mail, Private)(context),
 		scheduledRuns,
 		stopJobs: onClient((client) => client.stop()),
 		team: host.team,

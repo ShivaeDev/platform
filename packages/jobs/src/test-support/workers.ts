@@ -1,9 +1,15 @@
-import { Clock, type Context, Data, DateTime, Deferred, Effect } from "effect";
-import type { JobContext, JobPayloadSchema, JobRegistration, QueueDefinition, ScheduleDefinition } from "#server/definition.ts";
+import { Clock, Data, DateTime, Deferred, Effect } from "effect";
+import type {
+	JobContext,
+	JobPayloadSchema,
+	JobRegistration,
+	QueueDefinition,
+	QueueWorker,
+	ScheduleDefinition,
+	ScheduledWorker,
+} from "#server/definition.ts";
 import { RetryAt } from "#server/definition.ts";
-import { makePgBoss, type PgBossService } from "#server/service.ts";
-
-export const Jobs = makePgBoss("@test/Jobs");
+import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
 
 export class WorkerRejected extends Data.TaggedError("WorkerRejected")<{ readonly message: string }> {}
 
@@ -19,7 +25,7 @@ export type Attempt =
 	| { readonly failsWithText: string }
 	| { readonly dies: string }
 	| { readonly defers: string; readonly until?: DeferralTime }
-	| { readonly enqueues: (jobs: PgBossService) => Effect.Effect<unknown, unknown> }
+	| { readonly enqueues: Effect.Effect<unknown, unknown, Services> }
 	| { readonly step: string; readonly next: Attempt }
 	| { readonly logs: unknown; readonly afterwards?: Attempt };
 
@@ -106,7 +112,8 @@ function deferralTime(until: DeferralTime | undefined) {
 	return Effect.map(Clock.currentTimeMillis, (now) => DateTime.makeUnsafe(now + after));
 }
 
-type Services = Context.Service.Identifier<typeof Jobs>;
+// Whatever a story's jobs enqueue into comes from the process they run in.
+type Services = string;
 
 function logged(attempt: Extract<Attempt, { readonly logs: unknown }>, log: WorkLog, job: JobContext) {
 	const line = Effect.logInfo(attempt.logs);
@@ -149,7 +156,7 @@ function run(attempt: Attempt, log: WorkLog, job: JobContext): Effect.Effect<unk
 	if ("step" in attempt) {
 		return run(attempt.next, log, job).pipe(Effect.withSpan(attempt.step));
 	}
-	return Effect.flatMap(Jobs, attempt.enqueues);
+	return attempt.enqueues;
 }
 
 function attemptOf(script: readonly Attempt[], index: number): Attempt {
@@ -225,8 +232,21 @@ export function scheduled<const TName extends string>(schedule: ScheduleDefiniti
 		);
 }
 
-export type Registration = JobRegistration<Services> | WorkerOf;
+type Unworked = QueueWorker<StoryPayload>["queue"] | ScheduledWorker["queue"];
 
-export function registrations(log: WorkLog, jobs: readonly Registration[]): readonly JobRegistration<Services>[] {
-	return jobs.map((job) => (typeof job === "function" ? job(log) : job));
+// A queue or schedule by itself is one that the process stores jobs for and leaves to another process to run.
+export type Registration = WorkerOf | JobRegistration<Services> | Unworked;
+
+function unworked(queue: Unworked): JobRegistration<Services> {
+	return "schema" in queue ? { _tag: "QueueWorker", handler: () => Effect.never, queue } : { _tag: "ScheduledWorker", effect: Effect.never, queue };
+}
+
+export function registrations(log: WorkLog, jobs: readonly Registration[]) {
+	const listed = jobs.map((job) => {
+		if ("queueOptions" in job) {
+			return { job: unworked(job), works: false };
+		}
+		return { job: typeof job === "function" ? job(log) : job, works: true };
+	});
+	return { all: listed.map(({ job }) => job), working: listed.filter(({ works }) => works).map(({ job }) => job) };
 }

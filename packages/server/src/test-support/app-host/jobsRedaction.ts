@@ -11,8 +11,10 @@ import { RegisteredQueues } from "@shivaedev/admin/server/RegisteredQueues.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -25,7 +27,6 @@ import { hostOptions } from "#test/app-host/story.ts";
 import { Names, nameHandlers, takeName } from "#test/app-host/takenNames.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
-const Jobs = makePgBoss("test/JobsRedaction");
 const Mail = defineQueue({ name: "mail", queue: { retryLimit: 0 }, schema: Schema.Struct({ recipient: Schema.String }) });
 const JobDetails = RpcGroup.make(Rpc.make("jobFailure", { error: JobsRow, success: Schema.Void }));
 const registration = adminPages(JobsModule);
@@ -55,13 +56,14 @@ export const registeredJobs = jobsRedaction.trait(
 		const database = yield* PostgresTestDatabase;
 		const sessions = { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } };
 		const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
-		const services = Jobs.layer({ jobs: [Mail.handle(() => Effect.fail(new Error("private job failure detail")))] }).pipe(
+		const jobs = [Mail.handle(() => Effect.fail(new Error("private job failure detail")))];
+		const services = workerLayer(jobs).pipe(
+			Layer.provideMerge(queueLayer(jobs)),
 			Layer.provideMerge(pgBossLayer({ connectionString: database.url })),
 			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
 		);
 		const context = yield* Layer.build(services);
-		const jobs = Context.get(context, Jobs);
-		const id = Option.getOrThrow(yield* jobs.enqueue(Mail, { recipient: "private-recipient@example.test" }));
+		const id = Option.getOrThrow(yield* Mail.enqueue({ recipient: "private-recipient@example.test" }).pipe(Effect.provideContext(context)));
 		yield* Effect.flip(testing.runUntilIdle());
 		const handlers = Layer.mergeAll(
 			registration.handlers,

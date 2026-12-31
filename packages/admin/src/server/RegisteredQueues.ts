@@ -1,11 +1,13 @@
 import { Context, Effect, Layer, Option, type Schema } from "effect";
 import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { retry } from "@shivaedev/jobs/server/adapters/retry.ts";
+import { runScheduleNow } from "@shivaedev/jobs/server/adapters/runScheduleNow.ts";
 import { decodeJob, decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import type { PgBossError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
 import type { ActiveJob, DeadLetteredJob, JobPage, JobPageOptions, JobsHealth, ListedJob } from "@shivaedev/jobs/server/health.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import type { Job } from "@shivaedev/jobs/server/job.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
+import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { jobsQueue, type RegisteredQueue, registeredQueue } from "#jobs/entry.ts";
 import { JobsNotFailed } from "#jobs/NotFailed.ts";
 import { type JobsPayloadInvalid, JobsQueueUnregistered, JobsUnavailable } from "#jobs/schemas.ts";
@@ -14,8 +16,6 @@ import { jobsFailures } from "#server/jobsFailures.ts";
 
 type Read = JobsUnavailable | JobsQueueUnregistered;
 type Listing = Read | JobsPayloadInvalid | BadRequest;
-
-const AdminJobs = makePgBoss("@shivaedev/admin/AdminJobs");
 
 export class RegisteredQueues extends Context.Service<
 	RegisteredQueues,
@@ -35,7 +35,7 @@ export class RegisteredQueues extends Context.Service<
 		RegisteredQueues,
 		Effect.gen(function* () {
 			const queues = yield* AppQueues;
-			const runtime = yield* AdminJobs;
+			const onClient = Effect.provideService(PgBoss, yield* PgBoss);
 			const inspection = yield* PgBossInspection;
 			function registered(name: string) {
 				const entry = queues.find((candidate) => candidate.name === name);
@@ -63,19 +63,19 @@ export class RegisteredQueues extends Context.Service<
 						if (Option.isNone(job) || job.value.state !== "failed") {
 							return yield* new JobsNotFailed({ id, queue });
 						}
-						yield* jobsFailures(runtime.retry(definition, id));
+						yield* jobsFailures(onClient(retry(definition, id)));
 					}),
 				runScheduleNow: (name) => {
 					const schedule = queues.find((candidate) => candidate.name === name && !("schema" in candidate));
 					if (schedule === undefined || "schema" in schedule) {
 						return Effect.fail(new JobsQueueUnregistered({ queue: name }));
 					}
-					return runtime.runScheduleNow(schedule).pipe(
+					return onClient(runScheduleNow(schedule)).pipe(
 						Effect.catchTag("PgBossNotFoundError", () => Effect.fail(new JobsQueueUnregistered({ queue: name }))),
 						Effect.catchTag("PgBossError", (error) => Effect.fail(new JobsUnavailable({ operation: error.operation }))),
 					);
 				},
 			});
 		}),
-	).pipe(Layer.provide(PgBossInspection.layer), Layer.provide(AdminJobs.layer({ jobs: [] })));
+	).pipe(Layer.provide(PgBossInspection.layer));
 }

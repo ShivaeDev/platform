@@ -22,7 +22,7 @@ const errorsEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 	const mail = yield* inbox();
 	const host = yield* startHost(appAuth, {
 		jobs: { runIn: "web", ...(sendsMail ? { services: mail.mailerLayer } : {}) },
-		queues: [],
+		registrations: [],
 		replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
 	});
 	const open: { page?: OpenPage } = {};

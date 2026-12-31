@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
+import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { appCommands } from "#adapters/appCommands.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
@@ -9,7 +10,7 @@ import { sessions } from "#test/defined-modules/sessions.ts";
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/commands-test/Outside") {}
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const modules = appModules([{ group, handlers: rpcHandlers(group, { read: () => Effect.succeed("ready") }), name: "read" }]);
-const working = appModules([{ name: "working", workers: Layer.effectDiscard(Outside) }]);
+const working = appModules([{ jobs: [defineQueue({ name: "send", schema: Schema.Struct({}) }).handle(() => Outside)], name: "working" }]);
 const jobs = { runIn: "worker" as const };
 
 // Each of these is what one import() of a main.ts gives.
@@ -33,7 +34,7 @@ export function mainFiles() {
 	appCommands({ app: works, web: plain });
 	// @ts-expect-error The web server needs a service that nothing provides.
 	appCommands({ app: reads, web: needsOutside });
-	// @ts-expect-error Modules with workers need jobs.
+	// @ts-expect-error Modules with jobs need the app to say where they run.
 	appCommands({ app: worksWithoutJobs, web: plain });
 	// @ts-expect-error Modules with RPCs need sessions.
 	appCommands({ app: reads, web: plain });

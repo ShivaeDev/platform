@@ -3,7 +3,9 @@ import { decodeJob } from "@shivaedev/jobs/server/decodeJobs.ts"
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts"
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts"
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts"
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts"
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts"
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts"
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts"
 
 class Mail extends Context.Service<Mail, { send(id: number): Effect.Effect<void> }>()("@consumer/Mail") {}
 
@@ -13,36 +15,32 @@ const Queue = defineQueue({
   schema: Schema.Struct({ id: Schema.NumberFromString }),
   worker: { localConcurrency: 5 },
 })
+const Other = defineQueue({ name: "other", schema: Schema.Struct({}) })
 // @ts-expect-error Durable payloads must be object schemas.
 defineQueue({ name: "primitive", schema: Schema.String })
 const Cleanup = defineSchedule({ name: "cleanup", cron: "0 * * * *" })
-const Jobs = makePgBoss("@consumer/Jobs")
-const layer = Jobs.layer({
-  jobs: [
-    Queue.handle(({ id }) => Effect.flatMap(Mail, (mail) => mail.send(id))),
-    Cleanup.run(Effect.void),
-  ],
-})
+const jobs = [
+  Queue.handle(({ id }) => Effect.flatMap(Mail, (mail) => Effect.andThen(mail.send(id), Queue.enqueue({ id })))),
+  Cleanup.run(Effect.void),
+]
 
 // @ts-expect-error Packed jobs connections must remain redacted.
 pgBossLayer({ connectionString: "postgresql://compile-only" })
 const app = pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })
-// @ts-expect-error Feature services require the app client Layer.
-Effect.runPromise(Effect.asVoid(Jobs).pipe(Effect.provide(Jobs.layer({ jobs: [] }))))
-const boot = Effect.asVoid(Jobs).pipe(Effect.provide(layer), Effect.provide(app))
+const stored = Queue.enqueue({ id: 1 })
+// @ts-expect-error Storing a job requires its queue.
+Effect.runPromise(stored)
+// @ts-expect-error Another queue's Layer leaves this queue unprovided through the packed package.
+Effect.runPromise(stored.pipe(Effect.provide(queueLayer([Other.handle(() => Effect.void)])), Effect.provide(app)))
+Effect.runPromise(stored.pipe(Effect.provide(queueLayer(jobs)), Effect.provide(app)))
+const boot = Layer.launch(workerLayer(jobs).pipe(Layer.provide(queueLayer(jobs)), Layer.provide(app)))
 // @ts-expect-error Worker dependencies remain required through the packed package.
 Effect.runPromise(boot)
 Effect.runPromise(boot.pipe(Effect.provideService(Mail, { send: () => Effect.void })))
 
-const OtherJobs = makePgBoss("@consumer/OtherJobs")
-const otherLayer = OtherJobs.layer({ jobs: [] }).pipe(Layer.provide(app))
-// @ts-expect-error A different jobs Layer leaves Jobs unprovided through the packed package.
-Effect.runPromise(Effect.asVoid(Jobs).pipe(Effect.provide(otherLayer)))
-
 const program = Effect.gen(function* () {
-  const jobs = yield* Jobs
-  yield* jobs.enqueue(Queue, { id: 1 })
-  yield* jobs.retry(Queue, "job-id")
+  yield* Queue.retry("job-id")
+  yield* Cleanup.runNow
   const inspection = yield* PgBossInspection
   yield* inspection.health([Queue])
   yield* inspection.counts(Queue)
@@ -55,19 +53,6 @@ const program = Effect.gen(function* () {
     void id
   }
   // @ts-expect-error Decoded payload fields remain strongly typed.
-  yield* jobs.enqueue(Queue, { id: "1" })
+  yield* Queue.enqueue({ id: "1" })
 })
 void program
-
-const followUp = Jobs.layer({
-  jobs: [Queue.handle(({ id }) => Effect.gen(function* () {
-    const jobs = yield* Jobs
-    const mail = yield* Mail
-    yield* mail.send(id)
-    yield* jobs.enqueue(Queue, { id })
-  }))],
-})
-const followUpBoot = Effect.asVoid(Jobs).pipe(Effect.provide(followUp), Effect.provide(app))
-// @ts-expect-error Follow-up handlers still require their domain services.
-Effect.runPromise(followUpBoot)
-Effect.runPromise(followUpBoot.pipe(Effect.provideService(Mail, { send: () => Effect.void })))

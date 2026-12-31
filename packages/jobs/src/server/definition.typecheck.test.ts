@@ -1,9 +1,12 @@
-import { Context, type DateTime, Effect, Layer, Redacted, Schema, SchemaGetter } from "effect";
+import { Context, type DateTime, Effect, Layer, type Option, Redacted, Schema, SchemaGetter } from "effect";
 import { expectTypeOf } from "vitest";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue, type JobRegistration } from "#server/definition.ts";
+import type { PgBossError, PgBossPayloadError } from "#server/error.ts";
 import type { PgBoss } from "#server/PgBoss.ts";
-import { makePgBoss, pgBossLayer } from "#server/service.ts";
+import { queueLayer } from "#server/queueLayer.ts";
+import { pgBossLayer } from "#server/service.ts";
+import { workerLayer } from "#server/workerLayer.ts";
 import { PullRequestJob } from "#test/singletonQueueOptions.ts";
 
 const Queue = defineQueue({
@@ -17,21 +20,24 @@ const Ordinary = defineQueue({ name: "ordinary", schema: Schema.Struct({}) });
 defineQueue({ name: "subjects", schema: Schema.Struct({ id: Schema.NumberFromString }), subject: [{ field: "id", label: "Message" }] });
 // @ts-expect-error Subject columns must name fields in the decoded payload schema.
 defineQueue({ name: "subjects", schema: Schema.Struct({ id: Schema.NumberFromString }), subject: [{ field: "missing", label: "Missing" }] });
-const Jobs = makePgBoss("@test/SingletonJobs");
 const program = Effect.gen(function* () {
-	const jobs = yield* Jobs;
-	yield* jobs.retry(Queue, "job-id");
-	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: 42 }, { startAfter: 1 });
-	yield* jobs.enqueue(Queue, { _tag: "Reconcile", pullRequestId: 42 });
+	yield* Queue.retry("job-id");
+	yield* Queue.enqueue({ _tag: "Refresh", pullRequestId: 42 }, { startAfter: 1 });
+	yield* Queue.enqueue({ _tag: "Reconcile", pullRequestId: 42 });
 	// @ts-expect-error Producers supply decoded payloads.
-	yield* jobs.enqueue(Queue, { _tag: "Refresh", pullRequestId: "42" });
+	yield* Queue.enqueue({ _tag: "Refresh", pullRequestId: "42" });
 	// @ts-expect-error Only declared tagged job kinds are accepted.
-	yield* jobs.enqueue(Queue, { _tag: "Unknown", pullRequestId: 42 });
+	yield* Queue.enqueue({ _tag: "Unknown", pullRequestId: 42 });
 	// @ts-expect-error The queue owns its deterministic id.
-	yield* jobs.enqueue(Identified, { _tag: "Refresh", pullRequestId: 42 }, { id: "override" });
-	yield* jobs.enqueue(Ordinary, {}, { id: "chosen" });
+	yield* Identified.enqueue({ _tag: "Refresh", pullRequestId: 42 }, { id: "override" });
+	yield* Ordinary.enqueue({}, { id: "chosen" });
 });
-void program;
+expectTypeOf(program).toEqualTypeOf<
+	Effect.Effect<void, PgBossError | PgBossPayloadError, "queue pull-request" | "queue identified" | "queue ordinary">
+>();
+expectTypeOf<Effect.Success<ReturnType<typeof Ordinary.enqueue>>>().toEqualTypeOf<Option.Option<string>>();
+// @ts-expect-error A job reaches nobody unless the app provides its queue, which it does for every worker it lists.
+Effect.runPromise(program);
 
 // @ts-expect-error A singleton queue must declare its key.
 defineQueue({ name: "missing-key", queue: { policy: "singleton" }, schema: PullRequestJob });
@@ -69,19 +75,22 @@ const ServiceQueue = defineQueue({
 });
 const OtherQueue = defineQueue({ name: "other", schema: Schema.Struct({ count: Schema.Number }) });
 const Schedule = defineSchedule({ cron: "0 * * * *", name: "scheduled" });
-const RegistrationJobs = makePgBoss("@test/RegistrationJobs");
 const registrations = [
 	ServiceQueue.handle(() => Handler),
 	OtherQueue.handle(() => Effect.void),
 	Schedule.run(Scheduler),
 ] satisfies readonly JobRegistration[];
-const layer = RegistrationJobs.layer({ jobs: registrations });
-expectTypeOf<Layer.Services<typeof layer>>().toEqualTypeOf<PgBoss | Handler | Decoder | Scheduler>();
+const queues = queueLayer(registrations);
+type Queues = "queue registration" | "queue other" | "schedule scheduled";
+expectTypeOf<Layer.Success<typeof queues>>().toEqualTypeOf<Queues>();
+expectTypeOf<Layer.Services<typeof queues>>().toEqualTypeOf<PgBoss>();
+const workers = workerLayer(registrations);
+expectTypeOf<Layer.Services<typeof workers>>().toEqualTypeOf<PgBoss | Queues | Handler | Decoder | Scheduler>();
 
 const collection: readonly JobRegistration<Handler | Decoder | Scheduler>[] = registrations;
-const collectionLayer = RegistrationJobs.layer({ jobs: collection });
-expectTypeOf<Layer.Services<typeof collectionLayer>>().toEqualTypeOf<PgBoss | Handler | Decoder | Scheduler>();
-const boot = Layer.build(collectionLayer.pipe(Layer.provide(pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })))).pipe(
+const collected = workerLayer(collection).pipe(Layer.provide(queueLayer(collection)));
+expectTypeOf<Layer.Services<typeof collected>>().toEqualTypeOf<PgBoss | Handler | Decoder | Scheduler>();
+const boot = Layer.build(collected.pipe(Layer.provide(pgBossLayer({ connectionString: Redacted.make("postgresql://compile-only") })))).pipe(
 	Effect.scoped,
 );
 // @ts-expect-error Worker and decoder services must be provided before the app runs.
@@ -89,11 +98,12 @@ Effect.runPromise(boot);
 Effect.runPromise(boot.pipe(Effect.provideService(Handler, 1), Effect.provideService(Decoder, 1), Effect.provideService(Scheduler, 1)));
 
 const widened: readonly JobRegistration[] = registrations;
-const widenedLayer = RegistrationJobs.layer({ jobs: widened });
-expectTypeOf<Layer.Services<typeof widenedLayer>>().toEqualTypeOf<unknown>();
+expectTypeOf<Layer.Services<ReturnType<typeof workerLayer<typeof widened>>>>().toEqualTypeOf<unknown>();
 
+// @ts-expect-error A queue without a handler would keep its jobs forever.
+queueLayer([OtherQueue]);
 // @ts-expect-error A schedule needs an effect before it can be registered.
-RegistrationJobs.layer({ jobs: [Schedule] });
+queueLayer([Schedule]);
 
 const Instants = Schema.Struct({ account: Schema.String, turnedOnAt: Schema.DateTimeUtc, zonedAt: Schema.DateTimeZoned });
 defineQueue({ id: ["account", "turnedOnAt", "zonedAt"], key: ["turnedOnAt"], name: "instants", queue: { policy: "exclusive" }, schema: Instants });

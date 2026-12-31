@@ -5,10 +5,7 @@ Work that runs after the request that asked for it, or at fixed times, kept in y
 ```ts
 import { Effect, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
-import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import { Mail } from "#modules/mail/server/Mail.ts";
-
-export const Jobs = makePgBoss("app/MailJobs");
 
 export const SendWelcome = defineQueue({ name: "send-welcome", schema: Schema.Struct({ userId: Schema.Number }) });
 
@@ -19,27 +16,25 @@ export const sendWelcome = SendWelcome.handle(({ userId }) =>
 	}),
 );
 
-export const signedUp = Effect.fn("Users.signedUp")(function* (userId: number) {
-	const jobs = yield* Jobs;
-	yield* jobs.enqueue(SendWelcome, { userId });
-});
+// In the command that signs somebody up:
+yield* SendWelcome.enqueue({ userId });
 ```
 
 **A handler can run twice for one job**: after a failure, and after a process that died half-way. Write it so that the second run does no harm.
 
 ## Put work in a queue
 
-`yield* jobs.enqueue(queue, payload)` stores the job, and a worker starts it at once. Inside a SQL transaction the job belongs to that transaction: it is stored when your rows are, and a rollback takes it back too. This needs the jobs and the app's `SqlClient` on the same database.
+`yield* SendWelcome.enqueue(payload)` stores the job, and a worker starts it at once. Inside a SQL transaction the job belongs to that transaction: it is stored when your rows are, and a rollback takes it back too. This needs the jobs and the app's `SqlClient` on the same database.
 
 The result is `Option.some(id)`, or `Option.none()` when the queue refused the job because the same work is [already there](#do-the-same-work-only-once).
 
 To start later, pass `startAfter` as seconds or a date:
 
 ```ts
-yield* jobs.enqueue(SendWelcome, { userId }, { startAfter: 3600 });
+yield* SendWelcome.enqueue({ userId }, { startAfter: 3600 });
 ```
 
-A handler can enqueue too: yield `Jobs` in it.
+A handler can enqueue too.
 
 To mail the person a job is about, put their id in the payload and look them up when it runs. The worker of an app with a sign-in brings the lookup:
 
@@ -65,23 +60,18 @@ A schedule runs wherever a worker lists it, so the worker you start on your own 
 
 ## Connect the jobs to the app
 
-A module lists each of its handlers and schedules once, with `jobModule`, and passes the result to its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+A module lists its handlers and schedules under `jobs` in its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
 
 ```ts
-import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
-const mailJobs = jobModule(Jobs.layer, { jobs: [sendWelcome, removeDrafts] });
-
 export const mailRegistration = {
-	ports: mailJobs.producer,
-	queues: mailJobs.queues,
+	jobs: [sendWelcome, removeDrafts],
 	services: Mail.layer,
-	workers: mailJobs.workers,
 } satisfies AppModule;
 ```
 
-`workers` run in the worker process. `producer` gives the rest of the app `Jobs` to enqueue with, for every queue in the list, and runs none of its handlers. To fill a queue that another worker handles, put the queue itself in the list, `SendWelcome` instead of `sendWelcome`.
+That one list does everything: the worker process runs the handlers, and the whole app can enqueue. A queue whose handler no module lists does not compile where the app starts; the compiler asks for the missing service `"queue send-welcome"`.
 
 The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says where the jobs run, and its host brings the connection and pg-boss's tables. Only your migration step creates or upgrades those tables, and without them no process starts. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
 
@@ -177,10 +167,11 @@ const ImportBook = defineQueue({
 Jobs stay in the database when you delete a queue from the code, and a removed schedule keeps filling its queue. List the old names, and the next worker to start deletes them **with every job still in them**:
 
 ```ts
-const mailJobs = jobModule(Jobs.layer, {
+export const mailRegistration = {
 	jobs: [sendWelcome],
-	retired: ["remove-drafts", "remove-drafts-dlq"],
-});
+	retiredJobs: ["remove-drafts", "remove-drafts-dlq"],
+	services: Mail.layer,
+} satisfies AppModule;
 ```
 
 What you set under `queue` can change with a release and applies to jobs enqueued from then on. When you delete a setting from the code, `retryLimit` and `retryBackoff` go back to their defaults, and every other one keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
@@ -211,8 +202,6 @@ export const SendWelcome = defineQueue({
 	subject: [{ field: "userId", label: "User" }],
 });
 ```
-
-The page shows every queue and schedule that a server registration lists under `queues`, and `jobModule` fills that list for you.
 
 To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 

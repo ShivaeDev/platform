@@ -1,9 +1,8 @@
 import { Effect, Option } from "effect";
-import type { ScheduleDefinition } from "#server/definition.ts";
 import { PgBossNotFoundError, toPgBossError } from "#server/error.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 
-export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(function* (schedule: Pick<ScheduleDefinition, "name">) {
+export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(function* (schedule: { readonly name: string }) {
 	const { client } = yield* PgBoss;
 	return yield* Effect.tryPromise({
 		catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("runScheduleNow", error, schedule.name)),

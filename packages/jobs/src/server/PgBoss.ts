@@ -1,4 +1,4 @@
 import { Context } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { JobsConnection } from "#server/JobsConnection.ts";
 
-export class PgBoss extends Context.Service<PgBoss, { readonly client: PgBossClient; readonly schema: string }>()("@shivaedev/jobs/PgBoss") {}
+export class PgBoss extends Context.Service<PgBoss, JobsConnection>()("@shivaedev/jobs/PgBoss") {}

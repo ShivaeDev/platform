@@ -14,7 +14,7 @@ import { appModules } from "#appModules.ts";
 import { migrateApp } from "#migrateApp.ts";
 import { collectsSpans, type SpanCollector } from "#test/collectsSpans.ts";
 import { indexingModule, Publisher, PublishingApi, publishingModule } from "#test/modules/jobs.ts";
-import { MemberCardsApi, memberCardsModule } from "#test/modules/memberCards.ts";
+import { MemberCardsApi, mailerStarted, memberCardsModule } from "#test/modules/memberCards.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { spanAttribute } from "#test/spanAttribute.ts";
 import { webHost } from "#webHost.ts";
@@ -44,7 +44,7 @@ export const moduleWorkers = storyKit({
 			function describedFor({ clientFactory }: ReturnType<typeof makePgBossTesting>) {
 				return {
 					database: {},
-					jobs: { runIn: "worker", ...(state.schema === undefined ? {} : { schema: state.schema }) },
+					jobs: { runIn: "worker", services: mailerStarted, ...(state.schema === undefined ? {} : { schema: state.schema }) },
 					modules: appModules([publishingModule, indexingModule, memberCardsModule]),
 					replacements: Layer.merge(
 						Layer.succeed(JobsClientFactory, clientFactory),

@@ -4,25 +4,22 @@ import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { PgBossClient } from "#server/adapters/client.ts";
-import type { JobRegistration } from "#server/definition.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
-import { queueOf } from "#server/queueOf.ts";
-import { makePgBoss, type PgBossOptions, pgBossLayer } from "#server/service.ts";
+import { queueLayer } from "#server/queueLayer.ts";
+import { type PgBossOptions, pgBossLayer } from "#server/service.ts";
+import { workerLayer } from "#server/workerLayer.ts";
 import { failureOf } from "#test/failureOf.ts";
 import { connectionStringFor } from "#test/postgres/connectionStringFor.ts";
 import type { DatabaseEngine, Runtime } from "#test/postgres/databaseEngine.ts";
 import { observed } from "#test/postgres/observed.ts";
 import { underRuntime } from "#test/postgres/runtimeLogs.ts";
-import { Jobs, type Registration, registrations } from "#test/workers.ts";
-
-const MoreJobs = makePgBoss("@test/MoreJobs");
+import { type Registration, registrations } from "#test/workers.ts";
 
 export type StartOptions = Omit<PgBossOptions, "connectionString"> & {
 	readonly retired?: readonly string[];
 	readonly controller?: "none";
 	readonly finalizesInParallel?: true;
-	readonly moreWorkers?: readonly Registration[];
 	readonly sslMode?: "require";
 	readonly startsUnderLogAnnotations?: Readonly<Record<string, string>>;
 };
@@ -37,30 +34,13 @@ export function provided<A, E, R>(engine: DatabaseEngine, runtime: string, effec
 	return release === undefined ? logged : Effect.provideService(logged, WorkerRelease, release);
 }
 
-function jobsLayer(
-	engine: DatabaseEngine,
-	jobs: readonly JobRegistration<Context.Service.Identifier<typeof Jobs>>[],
-	{ moreWorkers, retired }: StartOptions,
-) {
-	const layer = Jobs.layer({ jobs, ...(retired === undefined ? {} : { retired }) });
-	return moreWorkers === undefined ? layer : Layer.provideMerge(MoreJobs.layer({ jobs: registrations(engine.work, moreWorkers) }), layer);
-}
-
 export const startRuntime = Effect.fnUntraced(function* (
 	engine: DatabaseEngine,
 	name: string,
 	jobs: readonly Registration[],
 	options: StartOptions = {},
 ) {
-	const {
-		retired: _retired,
-		controller,
-		finalizesInParallel,
-		moreWorkers: _moreWorkers,
-		sslMode,
-		startsUnderLogAnnotations,
-		...layerOptions
-	} = options;
+	const { retired = [], controller, finalizesInParallel, sslMode, startsUnderLogAnnotations, ...layerOptions } = options;
 	const story = yield* Scope.Scope;
 	const scope = yield* Scope.fork(story, finalizesInParallel === true ? "parallel" : "sequential");
 	const testing = controller === "none" ? undefined : makePgBossTesting({});
@@ -75,7 +55,10 @@ export const startRuntime = Effect.fnUntraced(function* (
 			}),
 		),
 	);
-	const layer = Layer.mergeAll(jobsLayer(engine, registered, options), PgBossInspection.layer).pipe(Layer.provide(clientLayer));
+	const layer = Layer.mergeAll(
+		workerLayer(registered.working, { retired }).pipe(Layer.provideMerge(queueLayer(registered.all))),
+		PgBossInspection.layer,
+	).pipe(Layer.provideMerge(clientLayer));
 
 	const built = yield* provided(engine, name, Layer.buildWithScope(layer, scope)).pipe(
 		Effect.annotateLogs(startsUnderLogAnnotations ?? {}),
@@ -96,8 +79,8 @@ export const startRuntime = Effect.fnUntraced(function* (
 	engine.runtimes.set(name, {
 		client,
 		inspection: Context.get(built.value, PgBossInspection),
-		jobs: Context.get(built.value, Jobs),
-		queues: registered.map((registration) => queueOf(registration).name),
+		queues: registered.all.map(({ queue }) => queue.name),
+		services: built.value,
 		stop: provided(engine, name, Scope.close(scope, Exit.void)),
 		testing,
 	});

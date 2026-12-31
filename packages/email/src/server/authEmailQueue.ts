@@ -26,11 +26,12 @@ export function authEmailQueue({ copy, paths, ...windows }: AuthEmailQueueOption
 	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { name: authEmailJobs.name });
 	const emails = Effect.gen(function* () {
 		const { origin } = yield* publicOrigin;
-		const jobs = yield* queue.Jobs;
+		const client = yield* queue.queue;
 		return {
 			...windows,
 			deliver: (message) =>
-				jobs.enqueue(queue.queue, job(message)).pipe(
+				queue.enqueue(job(message)).pipe(
+					Effect.provideService(queue.queue, client),
 					Effect.asVoid,
 					Effect.mapError(() => ({ code: "EMAIL_UNAVAILABLE", message: "Could not queue the authentication email" })),
 				),

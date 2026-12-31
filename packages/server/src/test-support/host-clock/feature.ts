@@ -5,8 +5,10 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { defineQueue, RetryAt } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
-import { makePgBoss, pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -14,7 +16,6 @@ import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 
 const notes = collection("clock-notes", Schema.Number);
-const Jobs = makePgBoss("test/HostClockJobs");
 const Write = defineQueue({
 	name: "write-note",
 	schema: Schema.Struct({ notBefore: Schema.Number, title: Schema.String }),
@@ -42,19 +43,22 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 		lockTimeout: "5 seconds" as const,
 		release: "clock-story",
 	};
-	const services = Jobs.layer({
-		jobs: [
-			Write.handle(({ notBefore, title }) =>
-				Effect.gen(function* () {
-					const writtenAt = yield* Clock.currentTimeMillis;
-					if (writtenAt < notBefore) {
-						return yield* new RetryAt({ at: DateTime.makeUnsafe(notBefore), reason: "Waiting for publication" });
-					}
-					yield* SqlClient.SqlClient.use((sql) => sql`insert into notes (title, written_at) values (${title}, ${writtenAt})`);
-				}).pipe(Effect.andThen(invalidateOnCommit([notes.list])), transact()),
-			),
-		],
-	}).pipe(Layer.provide(pgBossLayer({ connectionString: database.url })), Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)));
+	const jobs = [
+		Write.handle(({ notBefore, title }) =>
+			Effect.gen(function* () {
+				const writtenAt = yield* Clock.currentTimeMillis;
+				if (writtenAt < notBefore) {
+					return yield* new RetryAt({ at: DateTime.makeUnsafe(notBefore), reason: "Waiting for publication" });
+				}
+				yield* SqlClient.SqlClient.use((sql) => sql`insert into notes (title, written_at) values (${title}, ${writtenAt})`);
+			}).pipe(Effect.andThen(invalidateOnCommit([notes.list])), transact()),
+		),
+	];
+	const services = workerLayer(jobs).pipe(
+		Layer.provideMerge(queueLayer(jobs)),
+		Layer.provide(pgBossLayer({ connectionString: database.url })),
+		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
+	);
 	return yield* Layer.build(
 		appHost({
 			config: { disablePreemptiveShutdown: true, host: "127.0.0.1", port: 0 },
@@ -63,7 +67,7 @@ export const openHost = Effect.fnUntraced(function* (testing: PgBossTesting) {
 				"clock.defer": ({ days, title }) =>
 					Effect.gen(function* () {
 						const notBefore = (yield* Clock.currentTimeMillis) + days * 86_400_000;
-						yield* Jobs.use((jobs) => jobs.enqueue(Write, { notBefore, title }));
+						yield* Write.enqueue({ notBefore, title });
 					}).pipe(Effect.orDie),
 				"clock.read": () =>
 					Effect.gen(function* () {

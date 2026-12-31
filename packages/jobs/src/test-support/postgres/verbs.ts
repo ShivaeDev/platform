@@ -3,17 +3,18 @@ import { SqlClient } from "effect/sql";
 import type { JobWithMetadata, SendOptions } from "pg-boss";
 import { transact } from "@shivaedev/sql/transact.ts";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
+import { retry } from "#server/adapters/retry.ts";
 import { decodeJob } from "#server/decodeJobs.ts";
 import type { QueueDefinition } from "#server/definition.ts";
 import type { EnqueueOptions } from "#server/enqueueOptions.ts";
 import type { PgBossError, PgBossPayloadError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
+import { PgBossInspection } from "#server/inspection/service.ts";
 import type { Job } from "#server/job.ts";
 import { failureOf } from "#test/failureOf.ts";
 import type { JobRequest } from "#test/JobRequest.ts";
 import type { DatabaseEngine, Runtime, StoryPayload } from "#test/postgres/databaseEngine.ts";
 import { admin, provided, runningIn, type StartOptions, startRuntime } from "#test/postgres/engine.ts";
-import { enqueuePayload } from "#test/postgres/enqueuePayload.ts";
 import { passTime } from "#test/postgres/timeVerbs.ts";
 import type { Registration } from "#test/workers.ts";
 
@@ -51,8 +52,7 @@ export const enqueueAs = Effect.fnUntraced(function* <const TPayload extends Sto
 ) {
 	// Submission order needs distinct millisecond timestamps even while the story clock is stopped.
 	yield* passTime(engine, 1);
-	const jobs = runningIn(engine, name).jobs;
-	const sending = enqueuePayload(jobs, queue, payload, options);
+	const sending = Effect.provideContext(queue.enqueue(payload, options), runningIn(engine, name).services);
 	const send = Effect.map(sending, (sent) => {
 		if (Option.isSome(sent)) {
 			engine.labels.set(sent.value, as);
@@ -114,6 +114,10 @@ export function testingOf(engine: DatabaseEngine, name: string): PgBossTesting {
 }
 
 export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
+	function ask<A, E>(name: string, request: string, call: JobRequest<A, E>) {
+		tell(`${name} asks to ${request}`);
+		return Effect.suspend(() => answer(engine, provided(engine, name, Effect.provideContext(call, runningIn(engine, name).services))));
+	}
 	return {
 		adminSends: (queue: string, data: object | null, { as, ...options }: SendOptions & Pick<Enqueue, "as">) => {
 			tell(`another producer sends ${as} to ${queue} through pg-boss directly`);
@@ -126,10 +130,9 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			});
 		},
 		answered: () => Effect.sync(() => engine.answered),
-		ask: <A, E>(name: string, request: string, call: JobRequest<A, E>) => {
-			tell(`${name} asks its jobs service to ${request}`);
-			return Effect.suspend(() => answer(engine, provided(engine, name, call(runningIn(engine, name).jobs, runningIn(engine, name).inspection))));
-		},
+		ask,
+		asksInspection: <A, E>(name: string, request: string, call: (inspection: Runtime["inspection"]) => Effect.Effect<A, E>) =>
+			ask(name, request, PgBossInspection.use(call)),
 		countsAsAbandoned: (as: string) => {
 			tell(`${as} counts as abandoned, as after a minute without the database`);
 			return Effect.flatMap(admin(engine), (client) => {
@@ -208,7 +211,7 @@ export function runtimeVerbs(engine: DatabaseEngine, tell: Tell) {
 			tell(`${name} retries ${as}`);
 			return Effect.suspend(() => {
 				const job = idOf(engine, as);
-				return answer(engine, provided(engine, name, runningIn(engine, name).jobs.retry(job.queue, job.id)));
+				return answer(engine, provided(engine, name, Effect.provideContext(retry(job.queue, job.id), runningIn(engine, name).services)));
 			});
 		},
 		start: (name: string, jobs: readonly Registration[], options?: StartOptions) => {

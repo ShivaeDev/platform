@@ -17,7 +17,7 @@ database.it(
 	"a payload reaches the worker as it was sent, and one that cannot be encoded is refused and never stored",
 	[running("app", [worker(Reports, "succeeds")])],
 	function* ({ answered, ask, enqueue, handled, storedJobCount, untilJob }) {
-		yield* ask("app", "enqueue a report without a finite id", (jobs) => jobs.enqueue(Reports, { id: Number.NaN }));
+		yield* ask("app", "enqueue a report without a finite id", Reports.enqueue({ id: Number.NaN }));
 		expect(yield* answered()).toBe('encode reports payload failed with Expected a finite number\n  at ["id"]');
 
 		yield* enqueue("app", Reports, { id: 42 }, { as: "report 42" });

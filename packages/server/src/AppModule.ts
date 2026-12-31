@@ -1,9 +1,9 @@
 import type { Effect, Layer, Pipeable } from "effect";
 import type { RpcGroup } from "effect/rpc";
-import type { JobsEntry } from "@shivaedev/admin/jobs/entry.ts";
 import type { AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
+import type { AppJob } from "#AppJob.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
 export type ModuleLayer = Layer.Any & Pipeable.Pipeable;
@@ -11,16 +11,15 @@ export type ModuleLayer = Layer.Any & Pipeable.Pipeable;
 interface ModuleParts {
 	readonly accountHandOver?: Effect.Effect<AccountHandOver, never, unknown>;
 	readonly admin?: readonly AdminModule[];
+	readonly jobs?: readonly AppJob[];
 	readonly migrations?: Pick<MigrationOptions<unknown, unknown>, "loader" | "components">;
 	readonly ports?: ModuleLayer;
-	readonly queues?: readonly JobsEntry[];
+	readonly retiredJobs?: readonly string[];
 	readonly services?: ModuleLayer;
-	readonly workers?: ModuleLayer;
 }
 
-// "~requires" exists only on a defined module, so the group form refuses one and it registers as `module:` instead.
-// A defined module already carries its name, so its registration takes none that could disagree with it.
-// A registration that serves no RPCs, such as one with only admin pages, queues or workers, names neither a group nor a module.
+// "~requires" exists only on a defined module, so the group form refuses one and it registers as `module:`, which already carries its name.
+// A registration that serves no RPCs, such as one with only admin pages or jobs, names neither a group nor a module.
 export type AppModule =
 	| (ModuleParts & {
 			readonly group: RpcGroup.Any & { readonly "~requires"?: never };

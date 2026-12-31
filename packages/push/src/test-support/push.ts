@@ -6,7 +6,9 @@ import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -48,7 +50,10 @@ export const push = storyKit({
 			Layer.provide(Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory)),
 		);
 		const producer = yield* Layer.build(
-			Layer.mergeAll(Notes.registration.services, PushDevices.layer).pipe(Layer.provide(producerJobs), Layer.provide(Layer.succeedContext(sql))),
+			Layer.merge(queueLayer(Notes.registration.jobs), Notes.registration.services).pipe(
+				Layer.provide(producerJobs),
+				Layer.provide(Layer.succeedContext(sql)),
+			),
 		);
 		const handled: NoteAnswer[] = [];
 		const answers = { failures: 0, handled };
@@ -105,7 +110,8 @@ export const push = storyKit({
 		}
 		const buildWorker = Effect.fnUntraced(function* (environment: PushEngine["environment"], { clientFactory }: PgBossTesting) {
 			return yield* Layer.build(
-				Notes.registration.workers.pipe(
+				workerLayer(Notes.registration.jobs).pipe(
+					Layer.provide(Layer.merge(queueLayer(Notes.registration.jobs), Notes.registration.services)),
 					Layer.provide(transport(environment)),
 					Layer.provide(pgBossLayer({ connectionString: (yield* PostgresTestDatabase).url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, clientFactory)),

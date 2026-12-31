@@ -4,7 +4,9 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { decodeJobs } from "@shivaedev/jobs/server/decodeJobs.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
+import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
+import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -35,7 +37,7 @@ export const email = storyKit({
 		const mail = yield* inbox();
 		const producer = makePgBossTesting({ clock });
 		const producerContext = yield* Layer.build(
-			Layer.merge(Emails.registration.services, PgBossInspection.layer).pipe(
+			Layer.merge(queueLayer(Emails.registration.jobs), PgBossInspection.layer).pipe(
 				Layer.provide(pgBossLayer({ connectionString: database.url })),
 				Layer.provide(Layer.succeed(JobsClientFactory, producer.clientFactory)),
 			),
@@ -64,7 +66,8 @@ export const email = storyKit({
 		// Traits set the mailer, the worker's configuration and its process environment on the engine, so the worker reads them only when it starts.
 		const buildWorker = Effect.suspend(() =>
 			Layer.build(
-				Emails.registration.workers.pipe(
+				workerLayer(Emails.registration.jobs).pipe(
+					Layer.provide(queueLayer(Emails.registration.jobs)),
 					Layer.provide(engine.mailer === "inbox" ? engine.mail.mailerLayer : mailerLayer(look)),
 					Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
 					Layer.provide(Layer.succeed(JobsClientFactory, engine.testing.clientFactory)),

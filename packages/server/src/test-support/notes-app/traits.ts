@@ -1,5 +1,6 @@
-import { Effect, Redacted } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { databaseOf } from "#test/app-host/state.ts";
 import { disconnectProxy } from "#test/disconnectProxy.ts";
@@ -62,13 +63,16 @@ export const publishedServedByHand = notesApp.trait(
 	},
 );
 
+const Digest = defineQueue({ name: "notes.digest", schema: Schema.Struct({}) });
+
 export const queueDeclaredTwice = notesApp.trait(
 	"configured",
 	"the published module and the registration of the statistics page both declare the queue notes.digest",
 	({ first, modules }) => {
-		const queues = [{ name: "notes.digest" }];
-		modules.published = { ...publishedModule, queues };
-		modules.statistics = { ...statisticsModule, queues };
+		const jobs = [Digest.handle(() => Effect.void)];
+		const published = { ...publishedModule, jobs };
+		const statistics = { ...statisticsModule, jobs };
+		Object.assign(modules, { published, statistics });
 		first.expectBootFailure = true;
 	},
 );

@@ -1,6 +1,11 @@
-import { type DateTime, type Effect, Schema } from "effect";
+import { type Context, type DateTime, type Effect, type Option, Schema } from "effect";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
-import type { WorkerJob } from "#server/job.ts";
+import { retry } from "#server/adapters/retry.ts";
+import { clientKey } from "#server/clientKey.ts";
+import type { EnqueueOptions, QueueEnqueueOptions } from "#server/enqueueOptions.ts";
+import { enqueuePayload } from "#server/enqueuePayload.ts";
+import type { PgBossError, PgBossNotFoundError, PgBossPayloadError } from "#server/error.ts";
+import type { JobsConnection } from "#server/JobsConnection.ts";
 import type { QueueOptions, QueuePolicy } from "#server/queueOptions.ts";
 import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
@@ -23,51 +28,73 @@ export interface JobContext {
 	readonly signal: AbortSignal;
 }
 
-export interface QueueDefinition<TName extends string = string, TPayload extends JobPayloadSchema = JobPayloadSchema> extends QueueDisplay {
-	readonly _tag: "QueueDefinition";
-	readonly handle: <E, R>(
-		handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>,
-	) => QueueWorker<TPayload, R>;
-	readonly id?: readonly string[] | undefined;
-	readonly key?: readonly string[] | undefined;
-	readonly name: TName;
+export type QueueIdentity = readonly string[] | undefined;
+
+export interface JobQueue<TPayload extends JobPayloadSchema = JobPayloadSchema> extends QueueDisplay {
+	readonly idParts: QueueIdentity;
+	readonly keyParts: QueueIdentity;
 	readonly queueOptions: QueueOptions;
 	readonly schema: TPayload;
 	readonly workerOptions: WorkerOptions;
 }
 
-export interface QueueWorker<TPayload extends JobPayloadSchema = JobPayloadSchema, TRequirements = unknown> {
-	readonly _tag: "QueueWorker";
-	readonly handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, unknown, TRequirements>;
-	readonly queue: QueueDefinition<string, TPayload>;
+export type QueueKey<TName extends string> = `queue ${TName}`;
+export type ScheduleKey<TName extends string> = `schedule ${TName}`;
+
+// A queue is the service its jobs are stored with, so code that enqueues compiles only in an app that lists the queue's worker.
+export interface QueueDefinition<
+	TName extends string = string,
+	TPayload extends JobPayloadSchema = JobPayloadSchema,
+	TId extends QueueIdentity = QueueIdentity,
+> extends JobQueue<TPayload>,
+		Context.Key<QueueKey<TName>, JobsConnection> {
+	readonly enqueue: (
+		payload: TPayload["Type"],
+		options?: QueueEnqueueOptions<TId>,
+	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, QueueKey<TName> | TPayload["EncodingServices"]>;
+	readonly handle: <E, R>(
+		handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>,
+	) => QueueWorker<TPayload, R, QueueKey<TName>>;
+	readonly name: TName;
+	readonly retry: (id: string) => Effect.Effect<void, PgBossError, QueueKey<TName>>;
 }
 
-export type JobRegistration<TRequirements = unknown> =
-	QueueDefinition | QueueWorker<JobPayloadSchema & { readonly DecodingServices: TRequirements }, TRequirements> | ScheduledWorker<TRequirements>;
+export interface QueueWorker<TPayload extends JobPayloadSchema = JobPayloadSchema, TRequirements = unknown, TKey extends string = string> {
+	readonly _tag: "QueueWorker";
+	readonly handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, unknown, TRequirements>;
+	readonly queue: JobQueue<TPayload> & Context.Key<TKey, JobsConnection>;
+}
 
-export interface ScheduleDefinition<TName extends string = string> extends QueueDisplay {
-	readonly _tag: "ScheduleDefinition";
+export interface JobSchedule extends QueueDisplay {
 	readonly cron: string;
-	readonly name: TName;
 	readonly queueOptions: QueueOptions;
-	readonly run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ScheduledWorker<R>;
 	readonly scheduleOptions: ScheduleOptions;
 	readonly workerOptions: WorkerOptions;
 }
 
-export interface ScheduledWorker<TRequirements = unknown> {
-	readonly _tag: "ScheduledWorker";
-	readonly effect: Effect.Effect<unknown, unknown, TRequirements>;
-	readonly schedule: ScheduleDefinition;
+export interface ScheduleDefinition<TName extends string = string> extends JobSchedule, Context.Key<ScheduleKey<TName>, JobsConnection> {
+	readonly name: TName;
+	readonly run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ScheduledWorker<R, ScheduleKey<TName>>;
+	readonly runNow: Effect.Effect<Option.Option<string>, PgBossError | PgBossNotFoundError, ScheduleKey<TName>>;
 }
 
-export type RegistrationRequirements<TRegistrations extends readonly JobRegistration[]> = TRegistrations[number] extends infer TRegistration
-	? TRegistration extends QueueWorker<infer TPayload, infer TRequirements>
+export interface ScheduledWorker<TRequirements = unknown, TKey extends string = string> {
+	readonly _tag: "ScheduledWorker";
+	readonly effect: Effect.Effect<unknown, unknown, TRequirements>;
+	readonly queue: JobSchedule & Context.Key<TKey, JobsConnection>;
+}
+
+export type JobRegistration<TRequirements = unknown> =
+	QueueWorker<JobPayloadSchema & { readonly DecodingServices: TRequirements }, TRequirements> | ScheduledWorker<TRequirements>;
+
+export type RegisteredQueues<TRegistration extends JobRegistration> = Context.Service.Identifier<TRegistration["queue"]>;
+
+export type RegistrationRequirements<TRegistration extends JobRegistration> =
+	TRegistration extends QueueWorker<infer TPayload, infer TRequirements>
 		? TRequirements | TPayload["DecodingServices"]
 		: TRegistration extends ScheduledWorker<infer TRequirements>
 			? TRequirements
-			: never
-	: never;
+			: never;
 
 type PayloadPart = string | number | boolean | null | DateTime.DateTime;
 
@@ -75,7 +102,6 @@ export type PayloadParts<TPayload extends JobPayloadSchema> = readonly {
 	[TField in Extract<keyof TPayload["Type"], string>]: TPayload["Type"][TField] extends PayloadPart ? TField : never;
 }[Extract<keyof TPayload["Type"], string>][];
 
-// These policies scope their uniqueness by singletonKey; a standard queue ignores it.
 type KeyedPolicy = Exclude<QueuePolicy, "standard">;
 
 export type DefineQueueOptions<TName extends string, TPayload extends JobPayloadSchema> = {
@@ -86,7 +112,7 @@ export type DefineQueueOptions<TName extends string, TPayload extends JobPayload
 	readonly worker?: WorkerOptions;
 } & (
 	| { readonly key: PayloadParts<NoInfer<TPayload>>; readonly queue: QueueOptions & { readonly policy: KeyedPolicy } }
-	// A keyless singleton queue would run one job at a time queue-wide.
+	// A key counts only for these policies, and a keyless singleton queue would run one job at a time queue-wide.
 	| { readonly key?: never; readonly queue?: QueueOptions & { readonly policy?: Exclude<QueuePolicy, "singleton"> } }
 );
 
@@ -94,35 +120,27 @@ export function defineQueue<
 	const TName extends string,
 	const TPayload extends JobPayloadSchema,
 	const TId extends readonly string[] | undefined = undefined,
->(options: DefineQueueOptions<TName, TPayload> & { readonly id?: TId }): QueueDefinition<TName, TPayload> & { readonly id?: TId };
+>(options: DefineQueueOptions<TName, TPayload> & { readonly id?: TId }): QueueDefinition<TName, TPayload, TId>;
 export function defineQueue<const TName extends string, const TPayload extends JobPayloadSchema>(
 	options: DefineQueueOptions<TName, TPayload>,
 ): QueueDefinition<TName, TPayload> {
-	const definition: QueueDefinition<TName, TPayload> = {
-		_tag: "QueueDefinition",
-		id: options.id === undefined ? undefined : Object.freeze([...options.id]),
-		...(options.key === undefined ? {} : { key: Object.freeze([...options.key]) }),
-		...(options.subject === undefined ? {} : { subject: Object.freeze(options.subject.map((column) => Object.freeze({ ...column }))) }),
-		handle: (handler) =>
-			Object.freeze({
-				_tag: "QueueWorker" as const,
-				handler,
-				queue: definition,
-			}),
+	const { key, onClient } = clientKey(`queue ${options.name}`);
+	const queue = Object.assign(key, {
+		idParts: options.id,
+		keyParts: options.key,
+		...(options.subject === undefined ? {} : { subject: options.subject }),
 		name: options.name,
-		queueOptions: Object.freeze({ ...options.queue }),
+		queueOptions: { ...options.queue },
 		schema: options.schema,
-		workerOptions: Object.freeze({ ...options.worker }),
-	};
-	return Object.freeze(definition);
-}
-
-export function jobContext(job: WorkerJob<unknown>): JobContext {
-	return {
-		expireInSeconds: job.expireInSeconds,
-		id: job.id,
-		name: job.name,
-		retryCount: job.retryCount,
-		signal: job.signal,
-	};
+		workerOptions: { ...options.worker },
+	});
+	return Object.assign(queue, {
+		enqueue: (payload: TPayload["Type"], enqueueOptions?: EnqueueOptions) => onClient(enqueuePayload(queue, payload, enqueueOptions)),
+		handle: <E, R>(handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>) => ({
+			_tag: "QueueWorker" as const,
+			handler,
+			queue,
+		}),
+		retry: (id: string) => onClient(retry(queue, id)),
+	});
 }
