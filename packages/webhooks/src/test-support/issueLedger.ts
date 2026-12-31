@@ -31,7 +31,7 @@ export const issueLedger = Layer.effect(
 		return {
 			record: (issue: number) =>
 				sql`insert into webhook_ledger (issue) values (${issue})`.pipe(
-					Effect.andThen(invalidateOnCommit([LEDGER_KEY])),
+					Effect.andThen(invalidateOnCommit([{ _tag: "List", collection: LEDGER_KEY }])),
 					transact({ onSqlError: () => new LedgerUnavailable() }),
 					Effect.provideService(SqlClient.SqlClient, sql),
 					Effect.provideService(Reactivity.Reactivity, reactivity),

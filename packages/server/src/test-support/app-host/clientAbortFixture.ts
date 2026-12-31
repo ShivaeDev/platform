@@ -69,7 +69,7 @@ export function abortHandlers(state: ClientAbortState) {
 			Effect.gen(function* () {
 				const sql = yield* SqlClient.SqlClient;
 				yield* sql`insert into ${sql(state.table)} values ('committed')`;
-				yield* invalidateOnCommit([CHANGED_KEY]);
+				yield* invalidateOnCommit([{ _tag: "List", collection: CHANGED_KEY }]);
 			}).pipe(transact(), Effect.orDie),
 		hold: () => transaction,
 		reject: () => Effect.fail("rejected"),

@@ -6,7 +6,7 @@ import { CommandPublication, CommandPublicationError, type CommandPublisher } fr
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
 import { listenForChanges } from "#listenForChanges.ts";
 import { encodeKeys, encodeSync } from "#notifyPayload.ts";
-import { BeforeCommit, CommittedSink, invalidateOnCommit, transact } from "#transact.ts";
+import { announceNames, BeforeCommit, CommittedSink, transact } from "#transact.ts";
 
 export interface PostgresNotification {
 	readonly payload: string;
@@ -57,7 +57,7 @@ export function postgresChanges(options: PostgresChangesOptions) {
 				const enclosed = Option.isSome(yield* Effect.serviceOption(options.client.transactionService));
 				const riding = keys.length > 0 && !enclosed ? token : undefined;
 				if (keys.length > 0) {
-					yield* invalidateOnCommit(keys).pipe(transact(), Effect.provideService(TrailingNotification, riding));
+					yield* announceNames(keys).pipe(transact(), Effect.provideService(TrailingNotification, riding));
 				}
 				if (token !== undefined && riding === undefined) {
 					yield* sendToken(token, enclosed);
