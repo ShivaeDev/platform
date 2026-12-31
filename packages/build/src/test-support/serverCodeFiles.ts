@@ -53,7 +53,7 @@ const WORKSPACE_PACKAGE = {
 	return module;
 }
 `,
-	"packages/accounts/node_modules/@shivaedev/contract/operation.ts": `export function query(name) {
+	"packages/accounts/node_modules/@shivaedev/contract/operation.ts": `export function command(name) {
 	return { name };
 }
 `,
@@ -75,9 +75,9 @@ const WORKSPACE_PACKAGE = {
 
 export const Accounts = defineModule({ name: "accounts", operations: [], wire: {} });
 `,
-	"packages/accounts/src/contract.ts": `import { query } from "@shivaedev/contract/operation.ts";
+	"packages/accounts/src/contract.ts": `import { command } from "@shivaedev/contract/operation.ts";
 
-export const Totals = query("totals");
+export const Totals = command("totals");
 `,
 	"packages/accounts/src/repository.ts": `import { SqlClient } from "effect/sql/SqlClient";
 

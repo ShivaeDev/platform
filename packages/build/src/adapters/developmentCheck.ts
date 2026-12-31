@@ -1,13 +1,12 @@
 import { Option } from "effect";
 import type { EnvironmentModuleNode, Plugin, Rollup } from "vite";
-import { takenBy } from "#adapters/bundleCheck.ts";
+import { takenFromOperation } from "#adapters/bundleCheck.ts";
 import { runNode } from "#adapters/runNode.ts";
 import { projectFolder } from "#project.ts";
-import { serverCodeIn } from "#serverCode.ts";
+import { type BundleModule, serverCodeIn } from "#serverCode.ts";
 
 const DEFINE_MODULE = "@shivaedev/contract/defineModule.ts";
 const OPERATION = "@shivaedev/contract/operation.ts";
-const MARKERS = { defineModule: new Set([DEFINE_MODULE]), sql: new Set<string>() };
 
 function importersOf(module: EnvironmentModuleNode | undefined): readonly string[] {
 	const chain = new Set<EnvironmentModuleNode>();
@@ -33,11 +32,9 @@ export function developmentCheck(): Plugin {
 			if (!(file.includes("/server/") || code.includes(DEFINE_MODULE) || code.includes(OPERATION))) {
 				return;
 			}
-			const imports = this.parse(code).body.flatMap((statement) =>
-				"source" in statement && statement.source ? [{ from: statement.source.value, names: takenBy(statement) }] : [],
-			);
-			const fromOperation = imports.filter(({ from }) => from === OPERATION).flatMap(({ names }) => names);
-			const modules = new Map([[file, { builtin: false, fromOperation, imports: imports.map(({ from }) => from) }]]);
+			const program = this.parse(code);
+			const imports = program.body.flatMap((statement) => ("source" in statement && statement.source ? [statement.source.value] : []));
+			const modules = new Map<string, BundleModule>([[file, { builtin: false, imports, taken: takenFromOperation(program) }]]);
 			let importers: readonly string[] = [];
 			if (this.environment.mode === "dev") {
 				// Vite transforms a file's imports before it records that file as their importer.
@@ -46,10 +43,10 @@ export function developmentCheck(): Plugin {
 			}
 			let entry = file;
 			for (const importer of importers) {
-				modules.set(importer, { builtin: false, fromOperation: [], imports: [entry] });
+				modules.set(importer, { builtin: false, imports: [entry], taken: undefined });
 				entry = importer;
 			}
-			const found = await runNode(serverCodeIn({ entries: [entry], modules }, MARKERS, await runNode(projectFolder(root))));
+			const found = await runNode(serverCodeIn({ entries: [entry], modules }, await runNode(projectFolder(root))));
 			if (Option.isSome(found)) {
 				this.error(found.value);
 			}
