@@ -7,6 +7,7 @@ import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import { unexpectedFailure } from "#unexpectedFailure.ts";
 
 export interface ReadFailure {
+	readonly gone: boolean;
 	readonly message: string;
 	readonly outdated: boolean;
 	readonly retries: boolean;
@@ -23,16 +24,17 @@ function canRetry(error: unknown) {
 
 export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords): ReadFailure {
 	const error = errorIn(cause);
+	const gone = isNotFound(error);
 	const retries = canRetry(error);
 	const chosen = chosenFailure(error, undefined, choices);
 	if (chosen !== undefined && chosen._tag !== "silent") {
-		return { message: chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome), outdated: false, retries };
+		return { gone, message: chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome), outdated: false, retries };
 	}
 	if (failureKind(error) !== "framework") {
-		return { message: messageOf(error), outdated: false, retries };
+		return { gone, message: messageOf(error), outdated: false, retries };
 	}
 	const failure = unexpectedFailure(cause);
-	return { message: words(failure), outdated: failure.kind === "outdated", retries };
+	return { gone, message: words(failure), outdated: failure.kind === "outdated", retries };
 }
 
 export function isDenied(cause: Cause.Cause<unknown>): boolean {

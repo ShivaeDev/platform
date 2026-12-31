@@ -8,6 +8,7 @@ import type { FailureChoices } from "#failureChoices.ts";
 import { lookOfReads } from "#ui/look.ts";
 import { Notices } from "#ui/Notices.ts";
 import { isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
+import { watchLeaving } from "#ui/watchLeaving.ts";
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 
@@ -51,21 +52,23 @@ const watch = Effect.gen(function* () {
 		});
 	}
 	// An outage fails every query of a page at once, so those that say the same share one notice, which goes with the last of them.
-	const settle = Effect.suspend(() => {
-		const messages = new Set([...failed.values()].map(({ message }) => message));
-		const gone = told.difference(messages);
+	const settle: Effect.Effect<void> = Effect.suspend(() => {
+		const heardNow = [...failed.values()].filter(({ gone, message }) => !(gone && isLeaving()) || told.has(message));
+		const messages = new Set(heardNow.map(({ message }) => message));
+		const ended = told.difference(messages);
 		const fresh = messages.difference(told);
-		for (const message of gone) {
+		for (const message of ended) {
 			told.delete(message);
 		}
 		for (const message of fresh) {
 			told.add(message);
 		}
 		return Effect.andThen(
-			Effect.forEach(gone, (message) => notices.close(`read: ${message}`), { discard: true }),
+			Effect.forEach(ended, (message) => notices.close(`read: ${message}`), { discard: true }),
 			Effect.forEach(fresh, tell, { discard: true }),
 		);
 	});
+	const isLeaving = yield* watchLeaving(settle);
 	const heard: RefreshWatch["heard"] = (query, cause, failures) => {
 		if (cause === undefined) {
 			failed.delete(query);

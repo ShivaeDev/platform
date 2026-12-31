@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { deleteBook } from "#test/shelf/deleteBook.ts";
 import { ReadLoans } from "#test/shelf/ReadLoans.ts";
 import { ShelfRoute, Words } from "#test/shelf/Route.ts";
 import type { ShelfServer } from "#test/shelf/server.ts";
@@ -21,7 +22,9 @@ const shelfFrame = frame((h, inside, { params }: OnShelf) =>
 	),
 );
 
-export function readingPages({ code, reads }: Pick<ShelfServer, "code" | "reads">) {
+export function readingPages(server: ShelfServer) {
+	const { code, reads } = server;
+	const DeleteBook = deleteBook(server);
 	const shelf = { params: { shelf: Schema.String } };
 	return {
 		BookPage: page("/books/:name", {
@@ -29,11 +32,12 @@ export function readingPages({ code, reads }: Pick<ShelfServer, "code" | "reads"
 			params: { name: Schema.String },
 			queries: ({ params }) => ({ words: reads(params.name) }),
 			title: ({ words }) => words,
-			view: (h, { refresh, title }) =>
+			view: (h, { goTo, params, refresh, title }) =>
 				h.main(
 					h.h1(title),
 					h.input.attr("aria-label", "Note"),
 					h.button.on("click", refresh).children("Refresh"),
+					DeleteBook(h, { onEmit: { Deleted: () => goTo(ShelfRoute.HomePage.href(), { instead: true }) }, props: params }),
 					backLink(h, ShelfRoute.BooksPage).children("Back to the books"),
 					...["one", "two", "three", "lost"].map((name) => h.a.attr("href", ShelfRoute.BookPage.href({ params: { name } })).children(`Book ${name}`)),
 				),

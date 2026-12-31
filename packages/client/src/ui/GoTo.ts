@@ -1,5 +1,6 @@
 import { Effect, Option, Schema, Semaphore, Stream } from "effect";
 import { Command, Router } from "effect/ui";
+import { commandRuns } from "@shivaedev/contract/runningCommands.ts";
 import { Behind } from "#ui/Behind.ts";
 
 function pathOf(url: string) {
@@ -41,7 +42,13 @@ export class GoTo extends Command.Service<GoTo>()("GoTo", {
 						return Effect.void;
 					}
 					return replace && own !== undefined && behind.address() === own ? back(index) : Effect.asVoid(router.navigate(href, { replace }));
-				}).pipe(inTurn.withPermits(1));
+				}).pipe(inTurn.withPermits(1), (goes) =>
+					Effect.acquireUseRelease(
+						Effect.sync(commandRuns),
+						() => goes,
+						(ends) => Effect.sync(ends),
+					),
+				);
 		}),
 	);
 }
