@@ -4,6 +4,8 @@
 	"private": true,
 	"type": "module",
 	"imports": {
+		"#jsx/jsx-dev-runtime": "./src/effectui/jsx/runtime.ts",
+		"#jsx/jsx-runtime": "./src/effectui/jsx/runtime.ts",
 		"#*": "./src/*",
 		"#railway": "./.railway/project.ts"
 	},
