@@ -71,7 +71,7 @@ ${categories(actions)}
         withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         if Self.message(in: notification) != nil || router == nil {
-            show([.banner, .list, .sound])
+            show(notification.request.content.interruptionLevel == .passive ? [.list] : [.banner, .list, .sound])
             return
         }
         router?.userNotificationCenter(center, willPresent: notification, withCompletionHandler: show)

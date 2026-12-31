@@ -8,6 +8,7 @@ import type { standingEnds } from "#server/standingEnds.ts";
 interface StandingDelivery extends Pick<PushDelivery, "expiresAt" | "placeholder" | "sealed"> {
 	readonly device: PushDevice;
 	readonly id: string;
+	readonly quiet: boolean;
 }
 
 // Answers whether the phone needs nothing more: it stands there, or the app took it back before it could.

@@ -6,6 +6,7 @@ import { keychainGroup } from "#projects/keychainGroup.ts";
 import type { ProjectPart } from "#projects/Part.ts";
 import { googleServices } from "#projects/push/googleServices.ts";
 import { javaAnswer } from "#projects/push/java/answer.ts";
+import { javaChannels } from "#projects/push/java/channels.ts";
 import { PLUGIN_SERVICE, PUSH_COMPONENTS, PUSH_GRADLE, PUSH_ICON } from "#projects/push/java/gradle.ts";
 import { javaKey } from "#projects/push/java/key.ts";
 import { javaMessage } from "#projects/push/java/message.ts";
@@ -19,7 +20,7 @@ import { swiftHost } from "#projects/push/swift/host.ts";
 import { swiftKey } from "#projects/push/swift/key.ts";
 import { swiftPlugin } from "#projects/push/swift/plugin.ts";
 import { SWIFT_SEAL } from "#projects/push/swift/seal.ts";
-import { SWIFT_SERVICE } from "#projects/push/swift/service.ts";
+import { swiftService } from "#projects/push/swift/service.ts";
 import { swiftStanding } from "#projects/push/swift/standing.ts";
 import { standingWidgets } from "#projects/push/swift/standingWidgets.ts";
 import { xcodeEdits } from "#projects/push/xcodeEdits.ts";
@@ -44,6 +45,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 			code: {
 				[NATIVE_PUSH]: javaPlugin(app.id),
 				PushAnswer: javaAnswer(app.id, host),
+				PushChannels: javaChannels(app.id, push),
 				PushKey: javaKey(app.id),
 				PushMessage: javaMessage(app.id),
 				PushNotices: javaNotices(app, push),
@@ -64,11 +66,12 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 		capacitor: () => ({ PushNotifications: { presentationOptions: ["banner", "list", "sound"] } }),
 		ios: {
 			edits: {
-				"App/App.xcodeproj/project.pbxproj": xcodeEdits,
+				"App/App.xcodeproj/project.pbxproj": xcodeEdits(push),
 				"App/App/AppDelegate.swift": [{ anchor: LAUNCHED, count: 1, replacement: `        PushCenter.shared.start()\n${LAUNCHED}` }],
 			},
 			entitlements: {
 				"aps-environment": "$(APS_ENVIRONMENT)",
+				"com.apple.developer.usernotifications.time-sensitive": true,
 				[KEYCHAIN]: [keychainGroup(app.id), keychainGroup(own)],
 			},
 			extensions: [
@@ -98,7 +101,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 					swiftStanding(),
 					swiftPlugin(),
 				].join("\n"),
-				[`App/${CODE}/NotificationService.swift`]: SWIFT_SERVICE,
+				[`App/${CODE}/NotificationService.swift`]: swiftService(),
 				[`App/${CODE}/PushKey.swift`]: swiftKey(app.id),
 				[`App/${CODE}/PushSeal.swift`]: SWIFT_SEAL,
 				[`App/${STANDING_CODE}/PushKey.swift`]: swiftKey(app.id),

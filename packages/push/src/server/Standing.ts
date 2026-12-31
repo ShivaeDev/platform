@@ -9,6 +9,7 @@ export interface StandingStart {
 	readonly channel: string;
 	readonly expiresAt?: DateTime.Utc | undefined;
 	readonly placeholder: Placeholder;
+	readonly quiet: boolean;
 	readonly sealed: string;
 	readonly starts: string;
 }

@@ -12,15 +12,15 @@ interface Sealed {
 	readonly expiresAt: DateTime.Utc | undefined;
 	readonly owner: string;
 	readonly plaintext: Uint8Array;
-	// The kind of a message that stays, which an iPhone keeps in sight where it can.
-	readonly stays?: string | undefined;
+	// Of a message that stays, which an iPhone keeps in sight where it can.
+	readonly stays?: { readonly kind: string; readonly quiet: boolean } | undefined;
 	readonly withdraws?: true;
 }
 
 // iOS ends what stands by itself after eight hours and leaves it on the lock screen for four more, so the server ends it before.
 const LONGEST = "8 hours";
 
-const standingOn = Effect.fnUntraced(function* (device: PushDevice, kind: string, expiresAt: DateTime.Utc) {
+const standingOn = Effect.fnUntraced(function* (device: PushDevice, { kind, quiet }: NonNullable<Sealed["stays"]>, expiresAt: DateTime.Utc) {
 	if (device.apns === null || device.starts === null) {
 		return {};
 	}
@@ -28,7 +28,7 @@ const standingOn = Effect.fnUntraced(function* (device: PushDevice, kind: string
 	yield* (yield* PushStanding).create({ apns: device.apns, id, kind, owner: device.owner });
 	const ends = DateTime.min(expiresAt, DateTime.addDuration(yield* DateTime.now, LONGEST));
 	yield* (yield* PushJobs).enqueue(standingEnds, { forgets: true, id }, { startAfter: DateTime.toDate(ends) });
-	return { standing: id };
+	return { standing: id, ...(quiet ? { quiet } : {}) };
 });
 
 export const enqueueSealed = Effect.fn("Push.enqueueSealed")(function* (

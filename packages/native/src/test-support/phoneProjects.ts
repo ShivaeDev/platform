@@ -14,6 +14,7 @@ import { projectReadings } from "#test/projectReadings.ts";
 import { type Decoder, decoderOf } from "#test/push/decoders.ts";
 import { type GoogleServices, placeGoogleServices } from "#test/push/googleServices.ts";
 import { runCommandLine } from "#test/runCommandLine.ts";
+import { wav } from "#test/wav.ts";
 
 const STORED = "stored-Package.swift";
 
@@ -96,6 +97,10 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			return yield* fs.readFileString(path.join(engine.root, file));
 		}),
+		records: (file: string, what: string, recorded: Parameters<typeof wav>[0]) => {
+			story.tell(`${file} is now ${what}`);
+			return writeFiles(engine.root, { [file]: wav(recorded) });
+		},
 		remembers: Effect.fn("NativeStory.remembers")(function* () {
 			engine.remembered = yield* contentsOf(engine.root);
 		}),

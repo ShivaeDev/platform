@@ -20,6 +20,9 @@ export type PushRegistration = typeof PushRegistration.Type;
 
 export const PushRoute = Schema.String.check(Schema.isStartingWith("/"));
 
+export const Urgency = Schema.Literals(["quiet", "urgent"]);
+export type Urgency = typeof Urgency.Type;
+
 export const SealedMessage = Schema.Struct({
 	a: Schema.optionalKey(Schema.String),
 	b: Schema.String,
@@ -29,9 +32,11 @@ export const SealedMessage = Schema.Struct({
 	i: Schema.String,
 	k: Schema.optionalKey(Schema.String),
 	n: Schema.optionalKey(Schema.String),
+	o: Schema.optionalKey(Schema.String),
 	r: Schema.optionalKey(PushRoute),
 	s: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	t: Schema.String,
+	u: Schema.optionalKey(Urgency),
 });
 export type SealedMessage = typeof SealedMessage.Type;
 

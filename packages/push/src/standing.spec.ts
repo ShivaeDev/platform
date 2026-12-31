@@ -116,3 +116,12 @@ push.it(
 		]);
 	},
 );
+
+push.it("a quiet reminder starts to stand on an iPhone without a sound", [providers], function* ({ appleStanding, deliver, register, tellsOfFrost }) {
+	yield* register("alice", "alice's iPhone");
+	yield* tellsOfFrost("alice", "lemon tree");
+	yield* deliver();
+
+	const [, started] = yield* appleStanding();
+	expect(started?.body).toHaveProperty("aps.alert", PLACEHOLDER);
+});

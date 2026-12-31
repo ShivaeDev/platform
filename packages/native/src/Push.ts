@@ -14,6 +14,12 @@ const Button = Schema.Struct({
 	title: line("the text on a button: one line without a space at either end"),
 });
 
+const Wav = Schema.String.check(
+	Schema.isPattern(/^[^/\\].*\.wav$/u, { expected: "the path of a WAV file from the application's folder, such as native/chime.wav" }),
+);
+
+const SOUND = /^[a-z][\d_a-z]*$/u;
+
 const MOST_BUTTONS = 3;
 
 // Android draws three buttons and leaves out the others without a word.
@@ -34,10 +40,17 @@ export const Push = Schema.Struct({
 		),
 	),
 	channel: line("the name of the notification channel that Android shows in its settings: one line without a space at either end"),
+	sounds: Schema.optionalKey(
+		keysOf(Wav, (name) =>
+			SOUND.test(name)
+				? undefined
+				: "Expected the name of a sound, such as chime: small letters, digits and _, first a letter, because Android takes no other",
+		),
+	),
 });
 
 export type Push = typeof Push.Type;
 
 export type PushButton = typeof Button.Type;
 
-export const PUSH_ENTITLEMENTS = ["aps-environment", "keychain-access-groups"] as const;
+export const PUSH_ENTITLEMENTS = ["aps-environment", "com.apple.developer.usernotifications.time-sensitive", "keychain-access-groups"] as const;

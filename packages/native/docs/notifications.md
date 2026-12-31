@@ -15,12 +15,12 @@ For Android:
 
 For the iPhone, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
 
-1. Under **Identifiers**, tick **Push Notifications** on the App ID of your `id`, and there **Broadcast Capability**. Reminders that stay need it. Do not turn it off later, because that cannot be undone.
+1. Under **Identifiers**, tick **Push Notifications** on the App ID of your `id`, and there **Broadcast Capability**. Reminders that stay need it. Do not turn it off later, because that cannot be undone. Tick **Time Sensitive Notifications** too, for urgent ones.
 2. Register two more App IDs, which need no capability: one with `.push` behind your `id`, such as `com.example.notes.push`, for the extension that opens the messages, and one with `.standing` behind it for the extension that draws reminders that stay.
 3. Under **Keys**, make a key with **Apple Push Notifications service (APNs)** for both the sandbox and the production environment. Apple offers its `.p8` file for download once. It is not the key that `release` uses.
 4. Set your host's variables: `APNS_KEY` to the content of that file, `APNS_KEY_ID` to its Key ID, `APNS_TEAM_ID` to your team id and `APNS_TOPIC` to your `id`.
 
-## Declare the channel and the buttons
+## Declare the channel, the buttons and the sounds
 
 ```ts
 parts: {
@@ -32,13 +32,16 @@ parts: {
 			],
 		},
 		channel: "Reminders",
+		sounds: { chime: "native/chime.wav" },
 	},
 },
 ```
 
 Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
 
-The phones know the buttons from the declaration, so a new or changed button needs a store release.
+`sounds` is optional and names the app's own sounds, which [a kind of news picks](https://github.com/ShivaeDev/platform/tree/main/packages/push#choose-how-a-kind-makes-itself-noticed). Each is a WAV file with 16-bit PCM, shorter than 30 seconds, because both phones play that.
+
+The phones know the buttons and the sounds from the declaration, so a new or changed one needs a store release. Until the person has it, their phone rings with its own sound.
 
 Hand `push` from `@shivaedev/native/client/parts/push.ts` to `startNative` [like every part](../README.md#choose-optional-parts).
 

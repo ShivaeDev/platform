@@ -8,6 +8,7 @@ const PushDelivery = Schema.Struct({
 	expiresAt: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	keyFingerprint: Schema.String,
 	owner: Schema.String,
+	quiet: Schema.optionalKey(Schema.Boolean),
 	sealed: Schema.String,
 	standing: Schema.optionalKey(Schema.String),
 	token: Schema.Redacted(Schema.String),

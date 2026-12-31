@@ -1,4 +1,5 @@
-import { DateTime } from "effect";
+import { DateTime, Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
@@ -55,6 +56,33 @@ push.it(
 			["alice's iPhone", () => showing("alice's iPhone"), [REMINDER]],
 			["alice's iPhone without Live Activities", () => showing("alice's old iPhone"), [plums, REMINDER]],
 			["bob's Android", () => showing("bob's Android"), [{ title: "Pick the pears" }]],
+		]);
+	},
+);
+
+push.it(
+	"each kind makes itself noticed in its own way, and one that says nothing rings as the phone does",
+	[],
+	function* ({ allowsNoLiveActivities, deliver, received, register, send, tellsOfFrost, tellsOfLeak }) {
+		yield* register("alice", "alice's Android", { platform: "android" });
+		yield* register("alice", "alice's iPhone");
+		yield* allowsNoLiveActivities("alice", "alice's iPhone");
+		yield* tellsOfFrost("alice", "lemon tree");
+		yield* tellsOfLeak("alice", "fern");
+		yield* send("alice", REMINDER);
+		yield* deliver();
+
+		function noticed(phone: string) {
+			return Effect.map(received(phone), (pushes) => pushes.map(({ kind, sound, urgency }) => ({ kind, sound, urgency })));
+		}
+		const kinds = expect.arrayContaining([
+			{ kind: "frost", sound: undefined, urgency: "quiet" },
+			{ kind: "leaks", sound: "drip", urgency: "urgent" },
+			{ kind: "notes", sound: undefined, urgency: undefined },
+		]);
+		yield* outcomes([
+			["Android", () => noticed("alice's Android"), kinds],
+			["iPhone", () => noticed("alice's iPhone"), kinds],
 		]);
 	},
 );

@@ -15,8 +15,10 @@ final class PushMessage {
     final String route;
     final long sentAt;
     final String set;
+    final String sound;
     final long staysUntil;
     final String title;
+    final String urgency;
 
     PushMessage(String json) throws JSONException {
         JSONObject message = new JSONObject(json);
@@ -30,8 +32,18 @@ final class PushMessage {
         route = message.optString("r", null);
         sentAt = message.optLong("s", System.currentTimeMillis());
         set = message.optString("c", null);
+        sound = message.optString("o", null);
         staysUntil = message.optLong("e", 0);
         title = message.getString("t");
+        urgency = message.optString("u", null);
+    }
+
+    boolean isQuiet() {
+        return "quiet".equals(urgency);
+    }
+
+    boolean isUrgent() {
+        return "urgent".equals(urgency);
     }
 }
 `;

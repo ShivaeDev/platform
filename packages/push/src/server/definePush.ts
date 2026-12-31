@@ -33,13 +33,21 @@ export interface PushOptions<TAnswer extends AnswerSchema, TNews> {
 	readonly placeholder: Placeholder;
 }
 
-export interface NewsKind<TAbout, TData> {
+// How a kind makes itself noticed. The sound is one that the app's push part declares, and without it the phone rings with its own.
+type Alerting =
+	| {
+			readonly sound?: string;
+			readonly urgency?: "urgent";
+	  }
+	| { readonly sound?: never; readonly urgency: "quiet" };
+
+export type NewsKind<TAbout, TData> = Alerting & {
 	readonly detail?: string;
 	readonly label: string;
 	readonly message: (about: TAbout) => PushMessage<TData>;
 	// The person hears nothing of this kind until they turn it on.
 	readonly startsOff?: true;
-}
+};
 
 const ANSWER_TOKEN_BYTES = 32;
 const ANSWER_LIFETIME = "7 days";
@@ -53,7 +61,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	const workers = [pushDeliveries.handle((delivery) => deliver(placeholder, delivery)), standingEnds.handle(endStanding)] as const;
 
 	const send = Effect.fn("Push.send")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
-		const { label, message: messageOf, startsOff = false } = news[kind];
+		const { label, message: messageOf, sound, startsOff = false, urgency } = news[kind];
 		const message = messageOf(about);
 		const random = yield* SecureRandom.SecureRandom;
 		const id = yield* random.uuidV4();
@@ -62,7 +70,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		const lifetime = message.lifetime ?? (message.actions === undefined ? undefined : ANSWER_LIFETIME);
 		const expiresAt = lifetime === undefined ? undefined : DateTime.addDuration(now, lifetime);
 		function plaintextOf(text: { readonly body: string; readonly title: string }) {
-			return sealedPlaintext(sealedMessageOf({ ...message, ...text }, { answerToken, expiresAt, id, kind, label, sentAt: now }));
+			return sealedPlaintext(sealedMessageOf({ ...message, ...text }, { answerToken, expiresAt, id, kind, label, sentAt: now, sound, urgency }));
 		}
 		function fits(text: { readonly body: string; readonly title: string }) {
 			return payloadBytes(sealedLength(plaintextOf(text).length), placeholder, message.stays ?? false) <= PAYLOAD_LIMIT;
@@ -87,7 +95,8 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 				const data = yield* Schema.encodeEffect(answerJson)(message.actions.data);
 				yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, ANSWER_LIFETIME));
 			}
-			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext, stays: message.stays === undefined ? undefined : kind });
+			const stays = message.stays === undefined ? undefined : { kind, quiet: urgency === "quiet" };
+			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext, stays });
 		}).pipe(transact());
 		return { devices: devices.length, id };
 	});

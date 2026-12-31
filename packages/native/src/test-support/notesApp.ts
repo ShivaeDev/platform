@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Effect, FileSystem, Path } from "effect";
 import type { NativeApp, PartName } from "#NativeApp.ts";
 import { png } from "#test/png.ts";
+import { wav } from "#test/wav.ts";
 
 // What the application lists itself, linked from this package's own install so it resolves as an application's packages do.
 const DEPENDENCIES = {
@@ -135,6 +136,7 @@ export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (r
 	yield* writePackages(root, app);
 	yield* writeFiles(root, {
 		"index.html": PAGE,
+		"native/chime.wav": wav({ seconds: 1 }),
 		"native/icon.png": png({ alpha: false }),
 		"native/mark.png": png({ alpha: true }),
 		"native/widgets/NotesWidgets.swift": WIDGETS,
