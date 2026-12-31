@@ -13,7 +13,8 @@ export function queryRuntime(query: Atom.Atom<unknown>): Atom.AtomRuntime<unknow
 }
 
 const unreachable = Predicate.isTagged("RpcClientError");
-const gone = Predicate.or(Predicate.isTagged("QueryReadDenied"), Predicate.isTagged("NotFound"));
+const denied = Predicate.isTagged("QueryReadDenied");
+const gone = Predicate.or(denied, Predicate.isTagged("NotFound"));
 
 export function retainQuery<A, E>(
 	runtime: Atom.AtomRuntime<unknown, unknown>,
@@ -47,6 +48,8 @@ export function retainQuery<A, E>(
 		function display(result: AsyncResult.AsyncResult<A, E>) {
 			if (AsyncResult.isSuccess(result) && !result.waiting) {
 				get.set(snapshot, Option.some(result));
+			} else if (AsyncResult.isFailure(result) && Option.exists(Cause.findErrorOption(result.cause), denied)) {
+				get.set(snapshot, Option.none());
 			}
 			persist(result);
 			// A query that starts while the connection is down fails before it has shown anything.

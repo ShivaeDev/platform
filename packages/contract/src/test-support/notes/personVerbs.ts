@@ -58,6 +58,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 			tell(`${person} closes ${view} and keeps the app open`);
 			return Effect.flatMap(page(), ({ closesView }) => closesView(view));
 		},
+		glimpses: (view: View) => {
+			tell(`${person} opens ${view} and looks before the server has answered`);
+			return Effect.flatMap(page(), ({ glimpses }) => glimpses(view));
+		},
 		// The server's note that it will confirm commands on this subscription is no news to a person.
 		heard: (count: number) =>
 			Effect.flatMap(subscription, ({ hints }) =>
