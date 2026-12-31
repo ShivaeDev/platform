@@ -50,4 +50,4 @@ Somebody without a password can have a link sent that sets one. To delete the ac
 
 [A list of who may sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md) counts for Google too, as `google:` and the number of the Google account.
 
-An installed phone app does not show the button. Google opens in a browser there, which cannot hand the sign-in back to the app.
+The app from [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) shows the same buttons, with the same keys and nothing more to write. Google opens in the phone's browser and leads back into the app, which alone gets the login.

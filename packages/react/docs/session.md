@@ -82,7 +82,7 @@ import { SignInWays } from "@shivaedev/react/client/SignInWays.ts";
 <SignInWays returnTo="/" />;
 ```
 
-`returnTo` is the page that she wanted. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md), and in an installed phone app, it shows nothing.
+`returnTo` is the page that she wanted. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md), it shows nothing.
 
 ## Confirm the email address
 

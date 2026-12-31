@@ -1,5 +1,6 @@
-import { Effect, type Layer } from "effect";
+import { Effect, type Layer, Option, Schema } from "effect";
 import { SessionCredential } from "#client/SessionCredential.ts";
+import { PhoneSignIn } from "#signInOnPhone.ts";
 
 // Structural copies of the Better Auth client plugin shapes: the client core must not reach the optional better-auth peer.
 interface CredentialRequest {
@@ -46,6 +47,10 @@ const send = Effect.fnUntraced(function* (request: CredentialRequest) {
 // credential clears none, because storage can take a while to clear and a locked iPhone reads its stored login as missing.
 const settle = Effect.fnUntraced(function* ({ data, request, response }: CredentialAnswer) {
 	const credential = yield* SessionCredential;
+	const started = Schema.decodeUnknownOption(PhoneSignIn)(data);
+	if (Option.isSome(started)) {
+		return yield* credential.openProvider(started.value);
+	}
 	const sent = request.headers.get("authorization");
 	if (bearerOf(yield* credential.read) !== sent) {
 		return;
