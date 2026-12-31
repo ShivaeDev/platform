@@ -18,6 +18,22 @@
 		clip-path: inset(50%);
 	}
 
+	/* Layout */
+
+	.kit-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		margin: 0;
+	}
+
+	.kit-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		align-items: start;
+	}
+
 	/* Buttons */
 
 	.kit-button {
@@ -50,6 +66,10 @@
 		border-radius: var(--kit-radius, 0.5rem);
 		transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
+		/* Beside the box of a field and not beside its label. */
+		.kit-row > & {
+			align-self: end;
+		}
 		& svg {
 			flex-shrink: 0;
 			inline-size: var(--icon);
@@ -190,6 +210,11 @@
 		padding: 0;
 		margin: 0;
 		border: 0;
+
+		.kit-row > & {
+			flex: 1 1 8rem;
+			inline-size: auto;
+		}
 	}
 
 	.kit-label {
@@ -215,6 +240,9 @@
 	}
 	.kit-error {
 		color: var(--destructive);
+	}
+	.kit-row > :is(.kit-hint, .kit-error) {
+		align-self: center;
 	}
 
 	.kit-input {
@@ -328,6 +356,9 @@
 		line-height: 1.25rem;
 		cursor: pointer;
 
+		.kit-row > & {
+			align-self: center;
+		}
 		&:has(:disabled) {
 			cursor: not-allowed;
 			opacity: 0.5;
@@ -448,6 +479,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+
+		& > .kit-input {
+			flex: 1 1 9rem;
+			inline-size: auto;
+		}
 
 		&[data-joined] {
 			gap: 0.25rem;

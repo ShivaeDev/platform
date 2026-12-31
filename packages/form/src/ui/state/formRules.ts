@@ -1,0 +1,80 @@
+import { Equal, type Schema } from "effect";
+import { defaultsOf } from "#adapters/defaultsOf.ts";
+import { asksForDates } from "#ui/schema/asksForDates.ts";
+import { casesAround } from "#ui/schema/casesAround.ts";
+import type { Values } from "#ui/schema/Plan.ts";
+import { planOf } from "#ui/schema/planOf.ts";
+import { type Reading, readPlan } from "#ui/schema/readPlan.ts";
+import { valuesIn } from "#ui/schema/valuesIn.ts";
+import { accepts } from "#ui/state/accepts.ts";
+import type { FormProps } from "#ui/state/FormProps.ts";
+import type { FormState } from "#ui/state/form.ts";
+import { stillOffered, unpicked } from "#ui/state/offered.ts";
+import { recordOf } from "#ui/state/recordOf.ts";
+
+export type Read = Pick<FormState, "kept" | "start" | "typed">;
+
+export interface FormCommand {
+	readonly name: string;
+	readonly payload: Schema.Struct<Schema.Struct.Fields>;
+	readonly subject?: string | undefined;
+}
+
+export function sameReading(one: Reading, other: Reading): boolean {
+	return Equal.equals(one.input, other.input) && Equal.equals(one.wrong, other.wrong);
+}
+
+export type FormRules = ReturnType<typeof formRules>;
+
+export function formRules({ name, payload, subject = "" }: FormCommand) {
+	const plan = planOf(payload.ast);
+	const check = accepts(payload);
+
+	function read({ kept, start, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
+		return readPlan(plan, { base: { ...start, ...row, ...kept }, defaults: start, typed }, check);
+	}
+	function reading(state: Read, props: FormProps): Reading {
+		const { drawn } = props;
+		if (drawn.offers.size === 0) {
+			return read(state, props);
+		}
+		const now = read({ ...state, typed: stillOffered(state.typed, drawn, read({ ...state, typed: {} }, props).drafts) }, props);
+		return { ...now, wrong: { ...unpicked(drawn, now.drafts), ...now.wrong } };
+	}
+	function rowOf({ row }: FormProps): Values {
+		return Object.fromEntries(plan.flatMap(([field]) => (field in row ? [[field, row[field]]] : [])));
+	}
+	function isGiven({ row }: FormProps, field: string): boolean {
+		const whole = plan.every(([given, { kind, optional }]) => given in row || optional || kind === "constant");
+		return field in row || (whole && plan.some(([given]) => given === field));
+	}
+	// Typed text goes once the page's record says the same. The choice around it stays, or a later record with another one would hide it.
+	function unsettled(state: Read, props: FormProps): Values {
+		const { drafts } = read(state, props);
+		const without = read({ ...state, typed: {} }, props).drafts;
+		const left = Object.fromEntries(Object.entries(state.typed).filter(([path]) => !(path in drafts && Equal.equals(drafts[path], without[path]))));
+		return Object.assign({}, ...Object.keys(left).map((path) => casesAround(plan, path, drafts)), left);
+	}
+	// Between the save and the page's new record the form shows what the server answered where that is this record, else what was sent.
+	function savedInto(props: FormProps, input: Values, answer: unknown): Values {
+		function given(values: Values) {
+			return Object.fromEntries(Object.entries(values).filter(([field]) => isGiven(props, field)));
+		}
+		const sent = { ...Object.fromEntries(plan.filter(([field]) => isGiven(props, field)).map(([field]) => [field, undefined])), ...given(input) };
+		const both = { ...sent, ...given(valuesIn(answer) ?? {}) };
+		const { wrong } = reading({ kept: both, start: defaultsOf(plan), typed: {} }, props);
+		return recordOf(plan, both) === recordOf(plan, props.row) && Object.keys(wrong).length === 0 ? both : sent;
+	}
+	return {
+		asksForDates: asksForDates(plan),
+		draftKey: ({ key, row }: FormProps) => [name, subject, recordOf(plan, row), key].join(" "),
+		isGiven,
+		name,
+		plan,
+		reading,
+		rowOf,
+		savedInto,
+		starting: () => defaultsOf(plan),
+		unsettled,
+	};
+}

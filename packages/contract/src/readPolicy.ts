@@ -1,9 +1,8 @@
 import { Context, Effect, Option, type Stream, type Types } from "effect";
 import type { Rpc } from "effect/rpc";
-import { withPolicyContext } from "#adapters/withPolicyContext.ts";
 import type { QueryShape } from "#operation.ts";
 import { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
-import { servedReadPolicy } from "#servedReadPolicy.ts";
+import { servesReadPolicy } from "#servedReadPolicy.ts";
 import { QueryDefinition } from "#serverMetadata.ts";
 
 export interface Viewer {
@@ -14,20 +13,12 @@ export type QueryReadPolicy<TPayload, E = never, R = never> = (payload: TPayload
 export const CurrentViewer = Context.Reference<Option.Option<Viewer>>("@shivaedev/contract/CurrentViewer", { defaultValue: Option.none });
 export const signedIn: QueryReadPolicy<unknown> = (_payload, viewer) => Effect.succeed(Option.isSome(viewer));
 
-function checkQuery<E, R>(query: QueryShape<E, R>, payload: unknown, viewer: Option.Option<Viewer>) {
-	return checkPolicy(query, query.readPolicy, payload, viewer);
-}
-
-export const checkPolicy = Effect.fnUntraced(function* <E, R>(
-	query: QueryShape,
-	policy: QueryReadPolicy<unknown, E, R> | undefined,
-	payload: unknown,
-	viewer: Option.Option<Viewer>,
-) {
+export const checkPolicy = Effect.fnUntraced(function* <E, R>(query: QueryShape<E, R>, payload: unknown) {
+	const policy = query.readPolicy;
 	if (policy === undefined) {
 		return yield* new MissingReadPolicy({ message: `Declare a readPolicy on query ${query.name} before reading it or subscribing` });
 	}
-	if (!(yield* policy(payload, viewer))) {
+	if (!(yield* policy(payload, yield* CurrentViewer))) {
 		return yield* new QueryReadDenied({ message: `Read not allowed for query ${query.name}` });
 	}
 });
@@ -42,21 +33,21 @@ export type PolicyChannels<TRpc> = TRpc extends {
 	? { readonly error: E | (TSuccess extends Stream.Stream<unknown, infer TError, unknown> ? TError : never); readonly services: R }
 	: { readonly error: Types.unhandled; readonly services: never };
 
+const authorize = Effect.fnUntraced(function* (
+	effect: Effect.Effect<unknown, unknown, unknown>,
+	{ payload, rpc }: { readonly rpc: Rpc.Any; readonly payload: unknown },
+) {
+	const query = Context.getOption(rpc.annotations, QueryDefinition);
+	if (Option.isSome(query) && !(yield* servesReadPolicy(rpc))) {
+		yield* checkPolicy(query.value.definition, payload);
+	}
+	return yield* effect;
+});
+
 export function authorizeReads<A, E, R, TRpc extends Rpc.Any>(
 	effect: Effect.Effect<A, E, R>,
 	request: { readonly rpc: TRpc; readonly payload: unknown },
-	viewer: Option.Option<Viewer>,
 ): Effect.Effect<A, E | PolicyChannels<TRpc>["error"] | MissingReadPolicy | QueryReadDenied, R | PolicyChannels<TRpc>["services"]>;
-export function authorizeReads(
-	effect: Effect.Effect<unknown, unknown, unknown>,
-	request: { readonly rpc: Rpc.Any; readonly payload: unknown },
-	viewer: Option.Option<Viewer>,
-) {
-	return Effect.fnUntraced(function* () {
-		const definition = Context.getOption(request.rpc.annotations, QueryDefinition);
-		if (Option.isSome(definition) && Option.isNone(yield* servedReadPolicy(request.rpc))) {
-			yield* withPolicyContext(request.rpc, checkQuery(definition.value.definition, request.payload, viewer));
-		}
-		return yield* Effect.provideService(effect, CurrentViewer, viewer);
-	})();
+export function authorizeReads(effect: Effect.Effect<unknown, unknown, unknown>, request: { readonly rpc: Rpc.Any; readonly payload: unknown }) {
+	return authorize(effect, request);
 }

@@ -32,7 +32,7 @@ const handlers = changesHandlerLayer(Api, (rpc) => ({ queries }) => {
 		Effect.gen(function* () {
 			const subscription = yield* querySubscription(rpc, queries[0], Option.none());
 			const value = yield* Reader;
-			return Stream.unwrap(subscribe(subscription, () => Effect.succeed(value))).pipe(Stream.provideService(LiveServer, live));
+			return subscribe(subscription, () => Effect.succeed(value)).pipe(Stream.provideService(LiveServer, live));
 		}),
 	);
 });

@@ -1,7 +1,7 @@
 import { Duration } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { allowedList, gitHubAnswers, githubEntries, nativeHookHandsSessionsTo, signUpsStayOut } from "#test/app/signInTraits.ts";
+import { allowedList, gitHubAnswers, githubEntries, nativeHookHandsSessionsTo, ownRuleRefuses, signUpsStayOut } from "#test/app/signInTraits.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 
 const REFUSED = "sign_in_refused";
@@ -18,6 +18,18 @@ app.it(
 			["alice's accounts", () => accountReads({ cookie: "alice" }), [accounts, accounts, accounts]],
 			["bob's sign-in", () => gitHubSignIn("bob"), REFUSED],
 			["dana's sign-up by email, which does not tell her whether she may", () => signUp("dana"), "signed up"],
+			["users", () => storedUsers(), ["alice"]],
+		]);
+	},
+);
+
+app.it(
+	"whoever the app's own rule refuses stays out although the list names them",
+	[allowedList(githubEntries("alice", "bob")), ownRuleRefuses("bob"), gitHubAnswers],
+	function* ({ gitHubSignIn, storedUsers }) {
+		yield* outcomes([
+			["bob", () => gitHubSignIn("bob"), "refused_by_the_app"],
+			["alice", () => gitHubSignIn("alice"), "signed in"],
 			["users", () => storedUsers(), ["alice"]],
 		]);
 	},

@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, type Types } from "effect";
 import { type Rpc, RpcMiddleware } from "effect/rpc";
-import { authorizeReads, CurrentViewer } from "#readPolicy.ts";
+import { authorizeReads } from "#readPolicy.ts";
 import { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
 import { WebSocketRequired } from "#WebSocketRequired.ts";
 
@@ -8,7 +8,7 @@ function readPolicyGuard<A, E, R>(
 	effect: Effect.Effect<A, E, R>,
 	request: { readonly rpc: Rpc.Any; readonly payload: unknown },
 ): Effect.Effect<A, E | MissingReadPolicy | QueryReadDenied | WebSocketRequired | Types.unhandled, R> {
-	return Effect.flatMap(CurrentViewer, (viewer) => authorizeReads(effect, request, viewer));
+	return authorizeReads(effect, request);
 }
 
 const middleware = RpcMiddleware.Service<never>()("@shivaedev/contract/ReadPolicyGuard", {

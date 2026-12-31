@@ -21,10 +21,10 @@ function canRetry({ kind }: UnexpectedFailure) {
 export function toldFailure(cause: Cause.Cause<unknown>, sending: Sending, gone: boolean, words: UnexpectedWords): ToldFailure | undefined {
 	const { chooses, command, input, retries } = sending;
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
-	function refused(why: string) {
-		return { id: `${command}: ${why}`, message: why, outdated: false, unsent: false };
+	function refused(told: string) {
+		return { id: `${command}: ${told}`, message: told, outdated: false, unsent: false };
 	}
-	const chosen = chooses(error, gone);
+	const chosen = chooses(error, input, gone);
 	if (chosen?._tag === "message") {
 		return refused(chosen.message);
 	}
@@ -32,8 +32,9 @@ export function toldFailure(cause: Cause.Cause<unknown>, sending: Sending, gone:
 		return chosen._tag === "outcome" && Predicate.isObject(chosen.outcome) ? refused(messageOf(chosen.outcome)) : undefined;
 	}
 	const kind = failureKind(error);
-	if (kind === "request" || (gone && kind === "app")) {
-		return refused(messageOf(error));
+	const why = kind === "request" || (gone && kind === "app") ? messageOf(error) : "";
+	if (why !== "") {
+		return refused(why);
 	}
 	const failure = unexpectedFailure(cause);
 	const message = words(failure);

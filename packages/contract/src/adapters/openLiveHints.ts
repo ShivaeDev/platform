@@ -8,7 +8,7 @@ export interface LiveHint {
 	readonly synced: readonly number[];
 }
 
-export const openLiveHints = Effect.fn("LiveServer.openLiveHints")(function* (
+export const openLiveHints = Effect.fnUntraced(function* (
 	{ resyncKey, syncClients }: Effect.Success<typeof initialize>,
 	keys: readonly Key[],
 	syncClient?: string,

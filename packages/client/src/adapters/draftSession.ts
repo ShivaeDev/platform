@@ -1,4 +1,4 @@
-import { Data, Effect, type Semaphore } from "effect";
+import { Data, Effect, type Option, type Semaphore } from "effect";
 import type { DraftFiles, DraftOperation, DraftStorage } from "#DraftStorage.ts";
 import { isRecentDraft } from "#draftAge.ts";
 import { fileStays } from "#keptFileKey.ts";
@@ -28,6 +28,7 @@ export interface DraftSession {
 	readonly drop: () => void;
 	readonly files: DraftFiles;
 	readonly id: string;
+	readonly inTurn: <A>(effect: Effect.Effect<A, DraftStorageUnavailable>) => Effect.Effect<Option.Option<A>>;
 	readonly keyOf: (key: string) => string;
 	readonly now: () => number;
 	readonly run: (effect: Effect.Effect<unknown, DraftStorageUnavailable>) => () => void;
@@ -102,6 +103,7 @@ export function draftSession(id: string, persistence: DraftPersistence): DraftSe
 		},
 		files,
 		id,
+		inTurn: (effect) => Effect.option(queue.withPermit(effect)),
 		keyOf: (key) => `${own}${key}`,
 		now,
 		run,

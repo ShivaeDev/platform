@@ -1,0 +1,85 @@
+import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
+import { type Duration, Effect } from "effect";
+import { TestClock } from "effect/testing";
+import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { type FormEngine, loadsAgain, openPage } from "#test/page/formEngine.ts";
+
+function isSaving({ page, server }: FormEngine) {
+	const said = [...(page?.root.querySelectorAll("[role=status]") ?? [])].map(({ textContent }) => textContent);
+	return said.includes("Saving…") && !server.holding();
+}
+
+export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
+	const { server } = engine;
+	const screen = screenDriver({
+		activity: server.activity,
+		pending: () => openPage(engine).isTurning() || isSaving(engine),
+		root: () => openPage(engine).root,
+		tell,
+	});
+	const idle = Effect.suspend(() => openPage(engine).idle);
+	const settle = screen.settle().pipe(Effect.andThen(idle), Effect.andThen(screen.settle()));
+	function act<R>(line: string, effect: Effect.Effect<unknown, never, R>) {
+		tell(line);
+		return Effect.andThen(effect, settle);
+	}
+	function then<A>(done: Effect.Effect<A>) {
+		return Effect.andThen(done, settle);
+	}
+	return {
+		...screen,
+		answers: () => act("the server answers the save it held", server.answers),
+		comesBack: () =>
+			act(
+				"the server works again",
+				Effect.sync(() => server.fails(undefined)),
+			),
+		// With what a screen reader adds to its name.
+		focused: () => {
+			const { activeElement } = document;
+			return activeElement === null || activeElement === document.body
+				? "nothing"
+				: [computeAccessibleName(activeElement), computeAccessibleDescription(activeElement)].filter((words) => words !== "").join(": ");
+		},
+		goesBack: () => act("go back", openPage(engine).goesBack),
+		got: () => server.got,
+		group: (label: string) => {
+			const found = [...openPage(engine).root.querySelectorAll("fieldset, [role=radiogroup], [role=group]")].find(
+				(each) => computeAccessibleName(each) === label,
+			);
+			return found === undefined
+				? "missing"
+				: `${found.getAttribute("aria-invalid") === "true" ? "invalid" : "valid"}: ${computeAccessibleDescription(found)}`;
+		},
+		history: () => openPage(engine).history(),
+		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
+		leaves: (label: string) => then(screen.blur({ label })),
+		notice: () => openPage(engine).root.querySelector("[aria-label=Notifications]")?.textContent ?? "",
+		opensAnotherPage: () => act("open another page of the app", openPage(engine).opensAnother),
+		picked: () => [...openPage(engine).root.querySelectorAll<HTMLInputElement>("input:checked")].map((control) => computeAccessibleName(control)),
+		picks: (label: string) => then(screen.click({ label })),
+		presses: (name: string) => then(screen.click({ name, role: "button" })),
+		reloads: () => act("reload the page", loadsAgain(engine)),
+		said: () => openPage(engine).root.querySelector("[role=status]")?.textContent ?? "",
+		settle: () => settle,
+		signsIn: (person: string) => act(`${person} signs in after a reload`, loadsAgain(engine, person)),
+		signsOut: () => act("sign out", Effect.sync(engine.session.drop)),
+		storedDrafts: () => engine.persistence.queue.withPermit(Effect.sync(engine.device.stored)),
+		turns: () => act("the page moves on", openPage(engine).turns),
+		types: (label: string, text: string) => then(screen.enter({ label }, text)),
+		waits: (duration: Duration.Input) => act(`wait ${String(duration)}`, TestClock.adjust(duration)),
+		// Types without being done with the field, which is what a browser calls a change.
+		writes: (label: string, words: string) =>
+			act(
+				`write ${JSON.stringify(words)} into ${label} and stay there`,
+				Effect.sync(() => {
+					const box = [...openPage(engine).root.querySelectorAll("input")].find((input) => computeAccessibleName(input) === label);
+					if (box === undefined) {
+						throw new Error(`No box is labelled ${label}`);
+					}
+					box.value = words;
+					box.dispatchEvent(new Event("input", { bubbles: true }));
+				}),
+			),
+	};
+}

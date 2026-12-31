@@ -93,13 +93,12 @@ app.it(
 );
 
 app.it(
-	"when the last step fails because alice's review cannot lose its author, the hand-over and the erase roll back, and alice still signs in with every row in place",
+	"when the last step fails because alice's review cannot lose its author, the hand-over and the erase roll back, whether she or an admin deletes her account, and alice still signs in with every row in place",
 	[givesProjectsToBob(), passwordMember("alice", "bob"), notesAndProjects, requiredReviewAuthor],
-	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn, profile }) {
-		const answer = yield* deletesAccount("alice");
-
+	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn, profile, removes }) {
 		yield* outcomes([
-			["answer", answer, "failed with internal server error"],
+			["alice deletes it", () => deletesAccount("alice"), "failed with internal server error"],
+			["an admin does", () => removes("alice"), "failed with auth unavailable"],
 			["announced keys", announcedKeys, []],
 			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
 			["alice's session", () => profile({ cookie: "alice" }), "alice's profile"],

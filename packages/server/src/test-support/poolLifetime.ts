@@ -80,8 +80,7 @@ export const poolLifetime = storyKit({
 				Effect.gen(function* () {
 					const hints = Context.get(services(state), LiveServer);
 					const heard = yield* Queue.unbounded<string>();
-					yield* Stream.unwrap(hints.register([notes.item(1), notes.item(2)])).pipe(
-						Stream.flatMap(({ stream }) => stream),
+					yield* Stream.unwrap(Effect.map(hints.register([notes.item(1), notes.item(2)]), ({ stream }) => stream)).pipe(
 						Stream.runForEach(({ reason }) => Queue.offer(heard, reason)),
 						Effect.forkScoped,
 					);

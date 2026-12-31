@@ -16,8 +16,6 @@ export type Failure<R> =
 		? Rpc.ErrorExit<R> | TMiddleware["error"]["Type"] | TMiddleware["~ClientError"] | RpcClientError
 		: never;
 
-export type RunFailure<R> = Failure<R>;
-
 type SubscriptionFailure<TSubscription> =
 	TSubscription extends Rpc.Rpc<infer _Tag, infer _Payload, infer _Success, infer _Error, infer TMiddleware, infer _Requires>
 		? TMiddleware["error"]["Type"] | TMiddleware["~ClientError"] | RpcClientError | MissingReadPolicy | QueryReadDenied | WebSocketRequired
@@ -38,19 +36,19 @@ export interface BoundQuery<R, TSelf, TSubscription = never> {
 		payload: Rpc.Payload<R>,
 		options?: RunOptions,
 	) => Atom.Atom<AsyncResult.AsyncResult<Rpc.Success<R>, Failure<R> | SubscriptionFailure<TSubscription>>>;
-	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, RunFailure<R>, TSelf>>;
+	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, Failure<R>, TSelf>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;
 }
 
 export interface BoundCommand<R, TSelf> {
 	readonly name: string;
 	readonly payload: DeclaredPayload<R>;
-	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, RunFailure<R>, TSelf | Reactivity.Reactivity>>;
+	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, Failure<R>, TSelf | Reactivity.Reactivity>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;
 }
 
 export interface BoundStream<R, TSelf> {
-	readonly run: Run<Rpc.Payload<R>, Stream.Stream<Rpc.SuccessChunk<R>, RunFailure<R>, TSelf | Rpc.ServicesClient<R>>>;
+	readonly run: Run<Rpc.Payload<R>, Stream.Stream<Rpc.SuccessChunk<R>, Failure<R>, TSelf | Rpc.ServicesClient<R>>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;
 }
 

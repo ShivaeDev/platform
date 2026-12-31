@@ -1,10 +1,12 @@
 import { createAuthClient } from "better-auth/client";
-import { Effect, Predicate, Redacted } from "effect";
+import { DateTime, Effect, Layer, Predicate, Redacted } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { runningCommands } from "@shivaedev/contract/runningCommands.ts";
+import { memoryQueryStorage } from "@shivaedev/test-kits/contract/memoryQueryStorage.ts";
 import { AuthFailure } from "#client/AuthFailure.ts";
 import { accountClient } from "#client/account.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
+import { rememberSession, SessionMemory } from "#client/SessionMemory.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 import { emailOf } from "#test/app/people.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -44,6 +46,22 @@ function appUpdateDuring<A, E, R>(call: Effect.Effect<A, E, R>) {
 		}),
 		(registry) => Effect.sync(() => registry.dispose()),
 	);
+}
+
+function sharedBrowser() {
+	const { layer, users } = memoryQueryStorage();
+	let session: string | null = null;
+	const memory = SessionMemory.of({
+		clear: Effect.sync(() => {
+			session = null;
+		}),
+		read: Effect.sync(() => session),
+		write: (value) =>
+			Effect.sync(() => {
+				session = value;
+			}),
+	});
+	return { storage: Layer.merge(layer, Layer.succeed(SessionMemory, memory)), users };
 }
 
 export function accountClientVerbs({ account, headersOf, host, state }: Callers) {
@@ -92,6 +110,19 @@ export function accountClientVerbs({ account, headersOf, host, state }: Callers)
 			formAnswer(commands({}).signIn.run({ email: emailOf(name), password: Redacted.make(password) })),
 		signsUp: (name: string, { email = emailOf(name), password = CURRENT_PASSWORD }: { readonly email?: string; readonly password?: string } = {}) =>
 			formAnswer(commands({}).signUp.run({ "callbackURL": "/notes", email, name, password: Redacted.make(password) })),
+		// One after the other they sign in there and read their notes; after each, whose notes the browser still has.
+		useTheSameBrowser: Effect.fnUntraced(function* (...names: readonly string[]) {
+			const { storage, users } = sharedBrowser();
+			const expiresAt = DateTime.toDateUtc(DateTime.add(yield* DateTime.now, { days: 1 }));
+			return yield* Effect.forEach(names, (name) => {
+				const { session, user } = account(name);
+				const verified = { session: { expiresAt, id: session }, user: { ...user, email: emailOf(name), emailVerified: true } };
+				return Effect.map(rememberSession(verified).pipe(Effect.provide(storage)), () => {
+					users.set(name, new Map());
+					return [...users.keys()];
+				});
+			});
+		}),
 		wantsConfirmation: (caller: Caller, name: string) =>
 			formAnswer(commands(caller).sendConfirmation.run({ "callbackURL": "/notes", email: emailOf(name) })),
 	};
