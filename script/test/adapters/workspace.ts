@@ -25,7 +25,7 @@ export async function workspace() {
 				exclude: ["**/*.d.ts", "**/*.test.*", "**/*.spec.*", "**/test-support/**"],
 				include: ["src/**/*.{ts,tsx}", "{examples,packages}/*/src/**/*.{ts,tsx}"],
 				provider: "v8" as const,
-				reporter: ["lcov", "text-summary"],
+				reporter: ["lcovonly", "text-summary"],
 				reportOnFailure: true,
 				reportsDirectory: `${root}.ci/coverage`,
 			},

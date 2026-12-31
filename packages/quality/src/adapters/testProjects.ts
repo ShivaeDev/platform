@@ -19,6 +19,7 @@ function excluding(...patterns: readonly string[]): string[] {
 
 const POSTGRES_CONNECTIONS = 80;
 const CONNECTIONS_PER_WORKER = 14;
+const SERVER_START_ON_A_BUSY_RUNNER = 30_000;
 
 export function testProjects(): TestUserConfig {
 	const equalityTesters = fileURLToPath(import.meta.resolve("#equalityTesters.ts"));
@@ -30,16 +31,7 @@ export function testProjects(): TestUserConfig {
 		maxWorkers: Math.floor(POSTGRES_CONNECTIONS / CONNECTIONS_PER_WORKER),
 		project: ["unit", "pure", "dom", "heavy"],
 		projects: [
-			{
-				extends: true,
-				test: {
-					...loadedByNode,
-					environment: "node",
-					exclude: excluding(named("dom"), named("slow"), named("unit"), named("heavy")),
-					include: [named()],
-					name: "unit",
-				},
-			},
+			// Coverage reads a file that no test loads through the first project, and only Vite can read the JSX in one.
 			{
 				extends: true,
 				test: {
@@ -48,6 +40,16 @@ export function testProjects(): TestUserConfig {
 					include: [named("unit")],
 					name: "pure",
 					setupFiles: [fileURLToPath(import.meta.resolve("#adapters/unitIoGuard.config.ts"))],
+				},
+			},
+			{
+				extends: true,
+				test: {
+					...loadedByNode,
+					environment: "node",
+					exclude: excluding(named("dom"), named("slow"), named("unit"), named("heavy")),
+					include: [named()],
+					name: "unit",
 				},
 			},
 			{
@@ -76,7 +78,6 @@ export function testProjects(): TestUserConfig {
 		],
 		setupFiles: [equalityTesters],
 		...output,
-		// Tests that start real servers, browsers or CLIs need seconds on a busy CI runner, and Vitest's 5s default fails them for load, not behavior.
-		testTimeout: 30_000,
+		testTimeout: SERVER_START_ON_A_BUSY_RUNNER,
 	};
 }
