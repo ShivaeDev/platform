@@ -32,6 +32,18 @@ function sessionNow({ auth: { session } }: PersonServices, page: AtomRegistry.At
 	return Option.getOrNull(AsyncResult.value(page.get(session.atom)));
 }
 
+// The server knows an open connection by the session it began with, so a new session of the same person needs a new connection.
+function followsSession(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {
+	let known = sessionNow(services, page)?.session.id;
+	return page.subscribe(services.auth.session.atom, () => {
+		const now = sessionNow(services, page);
+		if (now?.user.id === person && now.session.id !== known) {
+			known = now.session.id;
+			Effect.runFork(Effect.ignore(renewConnection(services.client, registry)));
+		}
+	});
+}
+
 function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {
 	const { session } = services.auth;
 	const sharedCheck = Effect.suspend(() =>
@@ -78,6 +90,10 @@ export function personLayer(
 			registry.set(lookOfReads, look);
 			registry.set(socketIdentity, person);
 			registry.mount(client.runtime);
+			yield* Effect.acquireRelease(
+				Effect.sync(() => followsSession(services, registry, page, person)),
+				(stop) => Effect.sync(stop),
+			);
 			const heard = watches(services, registry, page, person);
 			onConnect?.(registry);
 			registry.set(storedQueries, yield* Effect.provide(openStoredQueries(person), device));

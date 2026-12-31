@@ -20,7 +20,7 @@ function wrongWords({ wrong }: FormParts, names: Drawn["names"], { id, what }: N
 			.join("");
 	}
 	const [first, ...more] = wrong.toSorted(([one], [other]) => place(order, one) - place(order, other));
-	return first === undefined ? "" : `Not saved. ${named(first)}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
+	return first === undefined ? "" : `Not saved. ${named(first).replace(/\.$/u, "")}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
 }
 
 function wordsNow(form: FormParts, { names }: Drawn): string {

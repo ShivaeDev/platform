@@ -1,0 +1,80 @@
+{
+	"name": "@shivaedev/account",
+	"version": "0.0.0",
+	"description": "The account page of an Effect UI app: name, email, password, sign-in accounts, data and deletion",
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/account#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/account"
+	},
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"imports": {
+		"#test/*": "./src/test-support/*",
+		"#*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		}
+	},
+	"exports": {
+		"./*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.spec.ts",
+		"!src/**/test-support",
+		"CHANGELOG.md",
+		"README.md"
+	],
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@shivaedev/client": "workspace:*",
+		"@shivaedev/contract": "workspace:*",
+		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/form": "workspace:*",
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
+	},
+	"devDependencies": {
+		"@shivaedev/email": "workspace:*",
+		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/server": "workspace:*",
+		"@shivaedev/sql": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
+		"@shivaedev/test-sql": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
+		"@types/node": "catalog:",
+		"better-auth": "catalog:",
+		"dom-accessibility-api": "catalog:",
+		"effect": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"effect": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

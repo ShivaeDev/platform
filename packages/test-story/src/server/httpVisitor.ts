@@ -19,7 +19,7 @@ export interface HttpVisitorOptions {
 
 export type VisitorRequest = Omit<RequestInit, "credentials" | "redirect">;
 
-// A browser sends its page's Origin on every request but a GET or HEAD, and on every WebSocket handshake.
+// A browser sends its page's Origin on every request but a GET or HEAD, and on every WebSocket handshake, together with the cookies it has then.
 const WITHOUT_ORIGIN = new Set(["GET", "HEAD"]);
 const SAME_SITE = { Lax: "lax", None: "none", Strict: "strict" } as const;
 
@@ -51,16 +51,16 @@ export const httpVisitor = Effect.fnUntraced(function* (upstream: string, option
 		cookies.keep(response.headers.getSetCookie(), url, yield* Clock.currentTimeMillis);
 		return response;
 	});
+	const handshake: Record<string, string> = {};
+	const dials = Effect.gen(function* () {
+		const url = new URL("/rpc", baseUrl);
+		Object.assign(handshake, { cookie: "" }, Object.fromEntries(yield* presented(url, {}, true)));
+		return `${edge.url.replace(/^http/u, "ws")}${url.pathname}`;
+	});
 	// The socket pings on live time, as the page's own client does, so a story that passes time keeps its pages connected.
-	const protocol = Layer.unwrap(
-		Effect.gen(function* () {
-			const url = new URL("/rpc", baseUrl);
-			const headers = Object.fromEntries(yield* presented(url, {}, true));
-			return RpcClient.layerProtocolSocket().pipe(
-				Layer.provide(Socket.layerWebSocket(`${edge.url.replace(/^http/u, "ws")}${url.pathname}`, { headers })),
-				Layer.provide([layerWebSocketConstructor, RpcSerialization.layerNdjson, Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())]),
-			);
-		}),
+	const protocol = RpcClient.layerProtocolSocket().pipe(
+		Layer.provide(Socket.layerWebSocket(dials, { headers: handshake })),
+		Layer.provide([layerWebSocketConstructor, RpcSerialization.layerNdjson, Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())]),
 	);
 	return {
 		cookies: () => Effect.map(Clock.currentTimeMillis, (now) => cookies.held(now)),

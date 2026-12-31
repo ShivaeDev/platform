@@ -1,10 +1,13 @@
-import type { Redacted } from "effect";
+import type { Effect, Redacted } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
+import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
 import type { NamedOperation } from "#boundOperation.ts";
 
-type AccountCommand<TInput> = NamedOperation<TInput, unknown, unknown, never, never>;
+type AccountCommand<TInput> = Omit<NamedOperation<TInput, unknown, unknown, never, never>, "run"> & {
+	readonly run: (input: TInput) => Effect.Effect<unknown, unknown, AtomRegistry>;
+};
 
 interface ProviderPages {
 	readonly "callbackURL": string;
