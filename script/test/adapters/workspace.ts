@@ -1,8 +1,10 @@
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import type { TestProjectConfiguration } from "vitest/config";
 import { TestSequencer } from "#ci/adapters/TestSequencer.ts";
 import { testPackages } from "#ci/testPackages.ts";
 import { namedProjects, sharedProjects, usesCommonConfig } from "#test/adapters/sharedProjects.ts";
+import { coverageFiles } from "#test/coverageFiles.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -20,10 +22,9 @@ export async function workspace() {
 		root,
 		test: {
 			coverage: {
-				// The project filter makes every package a coverage root, and Vitest matches a file against these globs relative to its project: a package, or the repository for the shared projects.
+				// The project filter makes every package a coverage root. Vitest matches a file against the globs relative to the first root that holds it, which is the repository.
 				allowExternal: true,
-				exclude: ["**/*.d.ts", "**/*.test.*", "**/*.spec.*", "**/test-support/**"],
-				include: ["src/**/*.{ts,tsx}", "{examples,packages}/*/src/**/*.{ts,tsx}"],
+				...coverageFiles(process.argv),
 				provider: "v8" as const,
 				reporter: ["lcovonly", "text-summary"],
 				reportOnFailure: true,
