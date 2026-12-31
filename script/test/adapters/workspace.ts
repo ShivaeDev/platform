@@ -29,7 +29,8 @@ export async function workspace() {
 				reportOnFailure: true,
 				reportsDirectory: `${root}.ci/coverage`,
 			},
-			project: ["*:unit", "*:pure", "*:dom", "*:heavy"],
+			// By the one left out, or a project that a package adds would run nowhere on CI.
+			project: ["!*:slow"],
 			projects,
 			sequence: { sequencer: TestSequencer },
 		},
