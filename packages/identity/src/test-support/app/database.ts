@@ -4,13 +4,11 @@ import { Effect } from "effect";
 import { Migrator } from "effect/sql";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
-import { migratePostgres } from "@shivaedev/sql/migrations.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { accountPreferencesMigration } from "#server/accountPreferencesMigration.ts";
+import { accountPreferenceTables } from "#server/account-preferences/tables.ts";
 import { type DeclaredOptions, defineAuth } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
-import { pastZonesMigration } from "#server/pastZonesMigration.ts";
 import { Roles } from "#test/app/roles.ts";
 import { quickPasswords } from "#test/quickPasswords.ts";
 
@@ -58,12 +56,7 @@ function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QU
 	return makePostgresTestLayer({
 		...clientOptions({ url: testDatabase.url }),
 		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
-			Effect.andThen(
-				migratePostgres({
-					loader: Migrator.fromRecord({ "0001_account_preferences": accountPreferencesMigration, "0002_past_zones": pastZonesMigration }),
-					lockTimeout: "5 seconds",
-				}),
-			),
+			Effect.andThen(accountPreferenceTables.apply),
 			Effect.andThen(rateLimitWindows.apply),
 		),
 		maxConnections,

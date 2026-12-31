@@ -11,9 +11,8 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { AccountClock } from "#server/account-clock/service.ts";
-import { AccountDayStart } from "#server/account-clock/settings.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
-import { accountPreferencesStore } from "#server/account-preferences/store.ts";
+import { accountPreferences } from "#server/accountPreferences.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { defineAuth } from "#server/better-auth/define.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
@@ -143,10 +142,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 				HttpRouter.add("GET", "/diagnostic", diagnostic.pipe(Effect.map(HttpServerResponse.text))),
 			),
 			services: Layer.mergeAll(
-				AccountClock.layer.pipe(
-					Layer.provideMerge(accountPreferencesStore),
-					Layer.provide(dayStart === undefined ? Layer.empty : Layer.succeed(AccountDayStart, dayStart)),
-				),
+				accountPreferences(dayStart === undefined ? {} : { dayStart }).services,
 				mounted.sessions.accountDeletion.pipe(Layer.provide(handOvers)),
 				DeskRule.layer.pipe(Layer.provide(betterAuthUserDirectory(auth))),
 				Layer.effect(HostModels)(RepositoryModels),
