@@ -42,6 +42,16 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 
 `api` comes from `src/client/api.ts` and is not handed on. The look of all screens is `src/client/main.css`.
 
+## Limits you meet in the lint
+
+- **Size:** a file has at most 150 lines, a test file 300. Code stays below eight tabs of indentation, so give the rows of a list a function of their own. A file that grows longer does two jobs.
+- **Comments:** at most two in a file, each saying why.
+- **Types and failures:** no `any`, no `as` except `as const`, no `try` and no `fetch`. Decode with Schema, fail in the error channel, and call an outside API with `makeApiClient` of `http`.
+- **Catch a failure by its name.** `Effect.option`, `Effect.ignore` or `orElseSucceed` around a read of the database would show an outage as an empty list.
+- **SQL** takes a value as `${value}`, never through `sql.unsafe`.
+- **No second library for a job that Platform does,** such as state, forms, HTTP, schemas, tables, sign-in, jobs, mails or tests. The finding names what to use. It does not see a limit, a retry or a shared error that you write yourself, so look at `rate-limit` and `errors` first.
+- **A test ends with what somebody sees.** A story is `*.spec.ts`, and a plain test of `history.ts` is `history.unit.test.ts`.
+
 ## Before you push
 
 `pnpm dev` runs the app, `pnpm format` repairs the format, and `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
