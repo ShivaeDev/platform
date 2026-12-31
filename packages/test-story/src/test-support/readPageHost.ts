@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Deferred, Effect, Layer, PubSub, Queue, Schema, Stream } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
 import { compareQueries } from "@shivaedev/contract/compareQueries.ts";
@@ -103,15 +102,12 @@ export const readPageHost = Effect.gen(function* () {
 		HttpRouter.serve(routes, { disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die("Expected a TCP page host");
-	}
 	return {
 		held,
 		holdRead,
 		opened,
 		reading,
 		releaseRead,
-		url: `http://127.0.0.1:${server.address.port}/rpc`,
+		url: `${HttpServer.formatAddress(server.address)}/rpc`,
 	};
 });

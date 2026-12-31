@@ -3,7 +3,6 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { testUtils } from "better-auth/plugins";
 import { ByteSize, ConfigProvider, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { TestClock } from "effect/testing";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
@@ -32,10 +31,7 @@ const hostRequestLimit = HttpRouter.middleware(
 export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "paths" | "windows">) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("Auth email stories require a TCP listener");
-	}
-	const baseUrl = `http://127.0.0.1:${address.port}`;
+	const baseUrl = HttpServer.formatAddress(address);
 	const Auth = defineAuth({
 		options: {
 			"baseURL": baseUrl,

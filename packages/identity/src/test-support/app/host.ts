@@ -1,7 +1,6 @@
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { ConfigProvider, Context, Effect, Exit, Layer, Option, Scope, Struct } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
@@ -161,16 +160,13 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		}).pipe(Layer.provide(recorder.layer), Layer.provide(environment)),
 	).pipe(Scope.provide(hostScope));
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die("The app needs a TCP listener");
-	}
 	return {
 		admitsUser: (userId: string) => mounted.admitsUser(userId).pipe(Effect.provide([environment, recorder.layer])),
 		announce: live.resync(),
 		announced,
 		auth: mounted.auth,
 		base,
-		baseUrl: `http://127.0.0.1:${server.address.port}`,
+		baseUrl: HttpServer.formatAddress(server.address),
 		clock: Context.get(context, AccountClock),
 		declaration: auth,
 		deletion: Context.get(context, AccountDeletion),

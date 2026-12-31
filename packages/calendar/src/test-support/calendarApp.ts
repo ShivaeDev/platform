@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { type Config, ConfigProvider, Context, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import { collectRepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
@@ -23,10 +22,7 @@ export interface CalendarApp {
 export const calendarApp = Effect.fnUntraced(function* ({ environment, google, logs, sql }: CalendarApp) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = Context.get(server, HttpServer.HttpServer);
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("Calendar stories need a TCP listener");
-	}
-	const origin = `http://127.0.0.1:${address.port}`;
+	const origin = HttpServer.formatAddress(address);
 	const services = yield* Layer.build(
 		calendarLayer.pipe(
 			Layer.provide(google),

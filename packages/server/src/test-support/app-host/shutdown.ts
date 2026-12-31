@@ -1,6 +1,5 @@
 import { Clock, Effect, Layer, ManagedRuntime, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appHost } from "#appHost.ts";
@@ -30,10 +29,7 @@ export const shutdownHost = storyKit({
 			}),
 		);
 		const server = yield* Effect.promise(() => runtime.runPromise(HttpServer.HttpServer));
-		if (!NetAddress.isInetAddress(server.address)) {
-			throw new Error("The streaming host must listen on TCP");
-		}
-		return { clientController, clock, lifecycle, ready, runtime, url: `http://127.0.0.1:${server.address.port}` };
+		return { clientController, clock, lifecycle, ready, runtime, url: HttpServer.formatAddress(server.address) };
 	},
 	inspect: (state) => ({ lifecycle: state.lifecycle, url: state.url }),
 	name: "streaming host shutdown",

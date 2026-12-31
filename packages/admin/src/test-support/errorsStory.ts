@@ -1,7 +1,5 @@
-import { Context, Effect, Layer, Queue } from "effect";
-import * as Reactivity from "effect/reactivity/Reactivity";
+import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
-import { readKeys } from "@shivaedev/changes/keys.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -11,6 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { errorKeys } from "#errors/keys.ts";
 import { Invoices } from "#generated/test-support/Invoices.ts";
 import { startHost } from "#test/AdminHost.ts";
+import { announcedAfter } from "#test/announcedAfter.ts";
 import { appAuth } from "#test/appAuth.ts";
 import { asksClaude } from "#test/asksClaude.ts";
 import type { OpenPage } from "#test/openAdminPage.tsx";
@@ -26,19 +25,12 @@ const errorsEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 		queues: [],
 		replacements: Layer.succeed(JobsClientFactory, testing.clientFactory),
 	});
-	const recorded = yield* Queue.unbounded<void>();
-	const reactivity = Context.get(host.context, Reactivity.Reactivity);
-	yield* Effect.acquireRelease(
-		Effect.sync(() => reactivity.registerUnsafe(readKeys([errorKeys.list]), () => Queue.offerUnsafe(recorded, undefined))),
-		(stop) => Effect.sync(stop),
-	);
 	const open: { page?: OpenPage } = {};
 	return {
 		...host,
 		mail,
 		open,
-		// The host writes a line after it has answered, so a story waits until the row has been announced.
-		recordedOnce: <A, E, R>(failing: Effect.Effect<A, E, R>) => Queue.clear(recorded).pipe(Effect.andThen(failing), Effect.tap(Queue.take(recorded))),
+		recordedOnce: yield* announcedAfter(host.context, errorKeys.list),
 		testing,
 	};
 });

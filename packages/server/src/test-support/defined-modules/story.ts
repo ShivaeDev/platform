@@ -1,7 +1,6 @@
 import { ConfigProvider, Effect, Layer, Option, Redacted, type Scope } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { COLUMN_KEY_CONFIG, ColumnKeyError } from "@shivaedev/sql/ColumnKey.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -86,11 +85,8 @@ export const definedModulesHost = storyKit({
 				return;
 			}
 			const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(started.value));
-			if (!NetAddress.isInetAddress(server.address)) {
-				return yield* Effect.die("Expected TCP address");
-			}
 			state.startup = "started";
-			state.url = `http://127.0.0.1:${server.address.port}/rpc`;
+			state.url = `${HttpServer.formatAddress(server.address)}/rpc`;
 		}),
 	},
 	around: withIsolatedDatabase,

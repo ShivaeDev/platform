@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
@@ -9,6 +9,7 @@ import { closedReaderRun } from "#test/closedReaderRun.ts";
 import { linkBin } from "#test/hookRepository.ts";
 import { formatTree } from "#test/qualityTree.ts";
 import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 
@@ -19,14 +20,6 @@ interface RepositoryEngine extends SkillsRepository {
 }
 
 const INSTALLED: readonly SeedFile[] = DEFAULT_FILES.filter((file) => file.path !== "src/value.ts");
-
-function writeAll(root: string, files: readonly SeedFile[]): void {
-	for (const file of files) {
-		const path = join(root, file.path);
-		mkdirSync(dirname(path), { recursive: true });
-		writeFileSync(path, file.content);
-	}
-}
 
 function pathsOf(files: readonly SeedFile[]): string {
 	return files.map((file) => file.path).join(", ");
@@ -76,7 +69,7 @@ export const repositoryStory = storyKit({
 		writes: (...files: readonly SeedFile[]) =>
 			Effect.sync(() => {
 				story.tell(`the author writes ${pathsOf(files)}`);
-				writeAll(engine.root, files);
+				writeFiles(engine.root, ...files);
 			}),
 	}),
 });
@@ -85,14 +78,11 @@ export const repositoryStory = storyKit({
 export function qualityInstalled(...folders: readonly string[]) {
 	const where = folders.length === 0 ? "" : `, and again in ${folders.join(", ")}`;
 	return repositoryStory.trait("repository", `Quality is installed with its Biome preset and a .gitignore for node_modules${where}`, (engine) => {
-		writeAll(engine.root, INSTALLED);
+		writeFiles(engine.root, ...INSTALLED);
 		linkPackage(engine.root);
 		linkBin(engine.root);
 		for (const folder of folders) {
-			writeAll(
-				join(engine.root, folder),
-				INSTALLED.filter((file) => file.path === ".gitignore"),
-			);
+			writeFiles(join(engine.root, folder), ...INSTALLED.filter((file) => file.path === ".gitignore"));
 			linkPackage(join(engine.root, folder));
 		}
 	});
@@ -124,7 +114,7 @@ export function environmentSets(environment: Readonly<Record<string, string>>) {
 }
 
 export function repositoryHas(...files: readonly SeedFile[]) {
-	return repositoryStory.trait("repository", `the repository contains ${pathsOf(files)}`, (engine) => writeAll(engine.root, files));
+	return repositoryStory.trait("repository", `the repository contains ${pathsOf(files)}`, (engine) => writeFiles(engine.root, ...files));
 }
 
 export function biomeFormatted() {

@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { loadConfig } from "#config/load.ts";
@@ -10,6 +10,7 @@ import { services } from "#services.ts";
 import { pluginOf } from "#test/namingFindings.ts";
 import { presetBelowError, recommendedRules } from "#test/recommendedRules.ts";
 import { scannerRuleList } from "#test/scannerRuleList.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 import { locationOf } from "#testing/ruleStory.ts";
 
@@ -19,14 +20,6 @@ interface BiomeEngine {
 }
 
 const PRESET: readonly SeedFile[] = DEFAULT_FILES.filter((file) => file.path !== "src/value.ts");
-
-function writeAll(root: string, files: readonly SeedFile[]): void {
-	for (const file of files) {
-		const path = join(root, file.path);
-		mkdirSync(dirname(path), { recursive: true });
-		writeFileSync(path, file.content);
-	}
-}
 
 function checked(engine: BiomeEngine): Findings {
 	if (engine.findings === undefined) {
@@ -97,13 +90,13 @@ export const biomeStory = storyKit({
 
 export function presetInstalled() {
 	return biomeStory.trait("repository", "Quality is installed, biome.json extends its preset and .gitignore keeps node_modules out", (engine) => {
-		writeAll(engine.root, PRESET);
+		writeFiles(engine.root, ...PRESET);
 		linkPackage(engine.root);
 	});
 }
 
 export function repositoryHas(...files: readonly SeedFile[]) {
 	return biomeStory.trait("repository", `the repository contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
-		writeAll(engine.root, files),
+		writeFiles(engine.root, ...files),
 	);
 }

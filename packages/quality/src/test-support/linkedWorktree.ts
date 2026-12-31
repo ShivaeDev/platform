@@ -3,19 +3,14 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository } from "#test/checkoutVerbs.ts";
-import { withBareWorktree, withScripts, withWorktree, writes } from "#test/hookRepository.ts";
+import { withBareWorktree, withScripts, withWorktree } from "#test/hookRepository.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 function pathsOf(files: readonly SeedFile[]): string {
 	return files.map((file) => file.path).join(", ");
-}
-
-function writeAll(root: string, files: readonly SeedFile[]): void {
-	for (const file of files) {
-		writes(root, file.path, file.content);
-	}
 }
 
 export function withoutConfig() {
@@ -38,13 +33,13 @@ export function packageScripts(scripts: Readonly<Record<string, string>>) {
 }
 
 export function projectHas(...files: readonly SeedFile[]) {
-	return checkoutStory.trait("checkout", `the author writes ${pathsOf(files)} without committing`, (engine) => writeAll(engine.root, files));
+	return checkoutStory.trait("checkout", `the author writes ${pathsOf(files)} without committing`, (engine) => writeFiles(engine.root, ...files));
 }
 
 export function ownHook(script: string) {
 	return checkoutStory.trait("checkout", "the repository already has its own pre-commit hook", (engine) => {
 		const { hook } = builtRepository(engine);
-		writes(dirname(hook), "pre-commit", script);
+		writeFiles(dirname(hook), { content: script, path: "pre-commit" });
 		chmodSync(hook, 0o755);
 	});
 }
@@ -67,7 +62,7 @@ export function linkedWorktree(name: string, { dependencies = true, files = [], 
 		const repository = builtRepository(engine);
 		const at = join(repository.root, ".worktrees", name);
 		const folder = join(yield* (dependencies ? withWorktree : withBareWorktree)(repository, name, at), repository.folder);
-		writeAll(folder, [...files, ...staged]);
+		writeFiles(folder, ...files, ...staged);
 		if (staged.length > 0) {
 			yield* git(folder, "add", "--", ...staged.map((file) => file.path));
 		}
@@ -89,7 +84,7 @@ export function hookInstalled() {
 
 export function stages(...files: readonly SeedFile[]) {
 	return checkoutStory.trait("checkout", `the author writes and stages ${pathsOf(files)}`, function* (engine) {
-		writeAll(engine.root, files);
+		writeFiles(engine.root, ...files);
 		yield* git(engine.root, "add", "--", ...files.map((file) => file.path));
 	});
 }
@@ -127,7 +122,7 @@ export function checkoutFails(path: string) {
 			yield* git(repository.root, "config", "filter.broken.clean", "cat");
 			yield* git(repository.root, "config", "filter.broken.smudge", "false");
 			yield* git(repository.root, "config", "filter.broken.required", "true");
-			writes(repository.root, ".git/info/attributes", `/${join(repository.folder, path)} filter=broken\n`);
+			writeFiles(repository.root, { content: `/${join(repository.folder, path)} filter=broken\n`, path: ".git/info/attributes" });
 		},
 	);
 }

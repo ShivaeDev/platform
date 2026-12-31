@@ -1,6 +1,5 @@
 import { Cause, ConfigProvider, Effect, ErrorReporter, Layer, Redacted, type Scope } from "effect";
 import { FetchHttpClient, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -59,10 +58,7 @@ export const moduleWorkers = storyKit({
 				webHost(describedFor(state.sender), Effect.succeed({ policy: "loopback" })).pipe(Layer.provide([state.webLogs.layer, settings])),
 			);
 			const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(host));
-			if (!NetAddress.isInetAddress(server.address)) {
-				return yield* Effect.die("Expected TCP address");
-			}
-			state.url = `http://127.0.0.1:${server.address.port}/rpc`;
+			state.url = `${HttpServer.formatAddress(server.address)}/rpc`;
 			const reporter = ErrorReporter.make(({ cause }) => {
 				state.reported.push(cause);
 			});

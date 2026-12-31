@@ -1,6 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { repositoryStory } from "#test/repositoryStory.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { config, type SeedFile } from "#testing/adapters/tree.ts";
 
 const GENERATED_NOTES = "src/generated/modules/notes/notes.ts";
@@ -48,12 +48,10 @@ export function generatorWrites(...names: readonly string[]) {
 		"generation",
 		`the generate script writes ${GENERATED_NOTES}, importing ${names.join(", ")} from ${CREATE}`,
 		(engine) => {
-			const path = join(engine.root, GENERATOR_OUTPUT);
-			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(
-				path,
-				`import { ${names.join(", ")} } from "../../../modules/notes/create.ts"; export const notesWire = { imported: [${names.join(", ")}] }; export const Notes = { name: "notes", wire: notesWire };`,
-			);
+			writeFiles(engine.root, {
+				content: `import { ${names.join(", ")} } from "../../../modules/notes/create.ts"; export const notesWire = { imported: [${names.join(", ")}] }; export const Notes = { name: "notes", wire: notesWire };`,
+				path: GENERATOR_OUTPUT,
+			});
 		},
 	);
 }

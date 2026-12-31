@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -7,18 +7,12 @@ import { Effect } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
 
 interface BuildEngine {
 	built: { readonly declarations: Map<string, string>; readonly diagnostics: readonly string[] } | undefined;
 	readonly root: string;
-}
-
-function writeAll(root: string, files: readonly SeedFile[]): void {
-	for (const file of files) {
-		mkdirSync(dirname(join(root, file.path)), { recursive: true });
-		writeFileSync(join(root, file.path), file.content);
-	}
 }
 
 const emit = Effect.fn("PackageBuild.emit")(function* (root: string) {
@@ -68,7 +62,8 @@ export function packageExtendsQualityConfig() {
 		"package",
 		"the package maps #*.ts to its sources and builds src/ to dist/ with a tsconfig.build.json that extends quality's package config",
 		(engine) => {
-			writeAll(engine.root, [
+			writeFiles(
+				engine.root,
 				{
 					content: JSON.stringify({
 						imports: { "#*.ts": { "@shivaedev/source": "./src/*.ts", default: "./dist/*.js", types: "./dist/*.d.ts" } },
@@ -85,12 +80,14 @@ export function packageExtendsQualityConfig() {
 					}),
 					path: "tsconfig.build.json",
 				},
-			]);
+			);
 			linkPackage(engine.root);
 		},
 	);
 }
 
 export function packageHas(...files: readonly SeedFile[]) {
-	return packageBuild.trait("package", `the package contains ${files.map((file) => file.path).join(", ")}`, (engine) => writeAll(engine.root, files));
+	return packageBuild.trait("package", `the package contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
+		writeFiles(engine.root, ...files),
+	);
 }

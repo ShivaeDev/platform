@@ -1,8 +1,6 @@
-import { Context, DateTime, Effect, Queue, Schema } from "effect";
-import * as Reactivity from "effect/reactivity/Reactivity";
+import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
-import { readKeys } from "@shivaedev/changes/keys.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
@@ -11,6 +9,7 @@ import { Overview } from "#generated/Overview.ts";
 import { Invoices } from "#generated/test-support/Invoices.ts";
 import { Users } from "#generated/Users.ts";
 import { startHost } from "#test/AdminHost.ts";
+import { announcedAfter } from "#test/announcedAfter.ts";
 import { answered } from "#test/answers.ts";
 import { guestAuth } from "#test/appAuth.ts";
 import { firstChange } from "#test/firstChange.ts";
@@ -26,17 +25,11 @@ const Counted = Schema.Struct({ amount: Schema.Finite, name: Schema.String });
 
 const usageEngine = Effect.gen(function* () {
 	const host = yield* startHost(guestAuth);
-	const recorded = yield* Queue.unbounded<void>();
-	const reactivity = Context.get(host.context, Reactivity.Reactivity);
-	yield* Effect.acquireRelease(
-		Effect.sync(() => reactivity.registerUnsafe(readKeys([usageKeys.list]), () => Queue.offerUnsafe(recorded, undefined))),
-		(stop) => Effect.sync(stop),
-	);
+	const announced = yield* announcedAfter(host.context, usageKeys.list);
 	return {
 		...host,
-		// The host counts a use up to five seconds after it has answered, so a story waits until the rows have been announced.
-		countedOnce: <A, E, R>(use: Effect.Effect<A, E, R>) =>
-			Queue.clear(recorded).pipe(Effect.andThen(use), Effect.tap(TestClock.adjust("5 seconds")), Effect.tap(Queue.take(recorded))),
+		// The host counts a use up to five seconds after it has answered.
+		countedOnce: <A, E, R>(use: Effect.Effect<A, E, R>) => announced(Effect.tap(use, TestClock.adjust("5 seconds"))),
 		newcomers: new Map<string, Cookies>(),
 		open: new Map<Member, OpenPage>(),
 		sql: yield* SqlClient.SqlClient,
