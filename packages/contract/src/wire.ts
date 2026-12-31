@@ -1,6 +1,6 @@
-import { Schema } from "effect";
-import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import type { Schema } from "effect";
 import type { CommandShape, QueryShape } from "#operation.ts";
+import { failures } from "#operationDeclaration.ts";
 import type { RejectionSpecs } from "#rejection.ts";
 import type { SpecsOf } from "#runProof.ts";
 import type { ServedCommand, ServedQuery } from "#servedOperation.ts";
@@ -30,15 +30,7 @@ export type WiredAll<TOperations extends readonly unknown[], TWire> = {
 	>;
 };
 
-export function wireRejections(rejections: RejectionSpecs) {
-	return { ...rejections, InternalServerError, ServiceUnavailable };
-}
-
 // A wire's success is generated from run's type and restates its fields without annotations, so its RPC lets it mark names sensitive but never declare one public.
 export function wired(operation: QueryShape | CommandShape, entry: WireEntry | undefined): QueryShape | CommandShape {
-	if (entry === undefined) {
-		return operation;
-	}
-	const rejections = wireRejections(entry.rejections);
-	return { ...operation, error: Schema.Union(Object.values(rejections)), generatedSuccess: true, rejections, success: entry.success };
+	return entry === undefined ? operation : { ...operation, ...failures(entry.rejections), generatedSuccess: true, success: entry.success };
 }

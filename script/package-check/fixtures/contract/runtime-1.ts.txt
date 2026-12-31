@@ -28,7 +28,7 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
   Api.application.toLayer({ 'workspace.read': () => read }),
   changesHandlerLayer(Api, rpc => ({ queries: [query] }) => Stream.unwrap(Effect.gen(function* () {
    const subscription = yield* querySubscription(rpc, query, Option.none());
-   return Stream.unwrap(subscribe(subscription, () => read)).pipe(Stream.provideContext(live));
+   return subscribe(subscription, () => read).pipe(Stream.provideContext(live));
   })))
  );
  const runtime = Atom.context();

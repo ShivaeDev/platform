@@ -6,41 +6,35 @@ import type { QueryRerun, QuerySubscription } from "#querySubscription.ts";
 import type { QueryUpdate } from "#queryUpdate.ts";
 
 // A client that named itself hears when a full read begins and which of its commands a round has passed.
-function framed(syncing: boolean, { reason, synced }: LiveHint, updates: readonly QueryUpdate[]): readonly QueryUpdate[] {
+function framed(syncing: boolean, { reason, synced }: LiveHint, answers: readonly QueryUpdate[]): readonly QueryUpdate[] {
 	if (!syncing) {
-		return updates;
+		return answers;
 	}
 	return [
 		...(reason === "resync" ? [{ _tag: "Syncing" } as const] : []),
-		...updates,
+		...answers,
 		...(synced.length === 0 ? [] : [{ _tag: "Synced", ids: synced } as const]),
 	];
 }
 
-function subscribeQuery<E, R>(
+const open = Effect.fnUntraced(function* <R>(subscription: QuerySubscription<unknown, R>, read: QueryRerun<unknown, R>) {
+	const { keys, syncClient } = subscription;
+	const server = yield* LiveServer;
+	const hints = yield* server.register(keys, syncClient);
+	const answers = Effect.map(openQuery(subscription, read, hints), (answer) => [answer]);
+	return hints.stream.pipe(
+		// A command's number changed nothing that the query reads, so it is confirmed without asking the session or the policy.
+		Stream.mapEffect((hint) =>
+			Effect.map(hint.reason === "confirmed" ? Effect.succeed([]) : answers, (current) => framed(syncClient !== undefined, hint, current)),
+		),
+		Stream.flatMap(Stream.fromIterable),
+	);
+});
+
+export function subscribe<E, R>(
 	subscription: QuerySubscription<E, R>,
 	read: QueryRerun<E, R>,
-): Effect.Effect<Stream.Stream<QueryUpdate, E, R>, never, typeof LiveServer.Identifier>;
-function subscribeQuery<R>(subscription: QuerySubscription<unknown, R>, read: QueryRerun<unknown, R>) {
-	return Effect.fnUntraced(function* () {
-		const server = yield* LiveServer;
-		const { keys, syncClient } = subscription;
-		const hints = yield* server.register(keys, syncClient);
-		return hints.pipe(
-			Stream.flatMap((registration) => {
-				const update = openQuery(subscription, read, registration);
-				return registration.stream.pipe(
-					// A command's number changed nothing that the query reads, so it is confirmed without asking the session or the policy.
-					Stream.mapEffect((hint) =>
-						Effect.map(hint.reason === "confirmed" ? Effect.succeed([]) : Effect.map(update, (answer) => [answer]), (updates) =>
-							framed(syncClient !== undefined, hint, updates),
-						),
-					),
-					Stream.flatMap(Stream.fromIterable),
-				);
-			}),
-		);
-	})();
+): Stream.Stream<QueryUpdate, E, R | typeof LiveServer.Identifier>;
+export function subscribe<R>(subscription: QuerySubscription<unknown, R>, read: QueryRerun<unknown, R>) {
+	return Stream.unwrap(open(subscription, read));
 }
-
-export const subscribe = Effect.fn("LiveServer.subscribe")(subscribeQuery);
