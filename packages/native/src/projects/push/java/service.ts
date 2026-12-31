@@ -28,6 +28,10 @@ public class PushService extends FirebaseMessagingService {
                 PushNotices.withdraw(this, withdrawal.getString("k"), withdrawal.getLong("s"));
                 return;
             }
+            if (key != null && data.containsKey("u")) {
+                PushNotices.change(this, new PushMessage(PushSeal.open(key, data.get("u"))));
+                return;
+            }
             if (key != null && data.containsKey("s")) {
                 PushMessage message = new PushMessage(PushSeal.open(key, data.get("s")));
                 PushNotices.show(this, message);

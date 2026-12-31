@@ -12,6 +12,8 @@ export const PLACEHOLDER = { body: "Neue Erinnerung für später", title: "Notiz
 // A send enqueues inside its SQL transaction at PostgreSQL's own time, so the story starts far later for its worker to find those jobs due.
 export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");
 
+export const PEARS_READY = DateTime.addDuration(STORY_START, "3 hours");
+
 export const Notes = definePush({
 	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
 	news: {
@@ -52,6 +54,17 @@ export const Notes = definePush({
 			urgency: "urgent",
 		},
 		notes: { label: "Reminders", message: (reminder: PushMessage<{ readonly noteId: string }>) => reminder },
+		pears: {
+			label: "Pears are drying",
+			message: ({ done, ready }: { readonly done: number; readonly ready: DateTime.Utc }) => ({
+				body: `${done * 100} % dry`,
+				countdown: ready,
+				lifetime: "8 hours",
+				progress: done,
+				stays: true,
+				title: "Pears in the dryer",
+			}),
+		},
 	},
 	placeholder: PLACEHOLDER,
 });

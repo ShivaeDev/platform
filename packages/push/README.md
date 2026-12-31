@@ -104,6 +104,17 @@ harvest: {
 
 `Push.withdraw("ada", "harvest")` takes every notification of that kind that you sent her until now off her phones. Inside a `transact` it belongs to your transaction, like `send`.
 
+`Push.update("ada", "harvest", about)` changes what stands there, without a sound. It shows the kind's message for the new `about` in the same place, and nothing where nothing stands. The `lifetime` runs on from the first message.
+
+Two more fields show how far something is:
+
+| Field       | What the phone shows                                                                   |
+| ----------- | -------------------------------------------------------------------------------------- |
+| `progress`  | A bar, from `0` to `1`                                                                 |
+| `countdown` | The time that is left until this `DateTime.Utc`, which the phone counts down by itself |
+
+Without a `chip`, the time or else the percentage stands beside the camera. Apple slows an app down that changes something many times an hour, so send the steps that matter.
+
 The `chip` is the word beside the camera. Keep it under seven characters, because a longer one can be cut.
 
 | Phone                | How it stands                                                                                                                        |

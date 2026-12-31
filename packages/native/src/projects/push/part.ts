@@ -16,6 +16,7 @@ import { javaPlugin } from "#projects/push/java/plugin.ts";
 import { javaRoute } from "#projects/push/java/route.ts";
 import { javaSeal } from "#projects/push/java/seal.ts";
 import { javaService } from "#projects/push/java/service.ts";
+import { javaStanding } from "#projects/push/java/standing.ts";
 import { SWIFT_ANSWER } from "#projects/push/swift/answer.ts";
 import { swiftCenter } from "#projects/push/swift/center.ts";
 import { swiftHost } from "#projects/push/swift/host.ts";
@@ -24,6 +25,7 @@ import { swiftPlugin } from "#projects/push/swift/plugin.ts";
 import { SWIFT_SEAL } from "#projects/push/swift/seal.ts";
 import { swiftService } from "#projects/push/swift/service.ts";
 import { swiftStanding } from "#projects/push/swift/standing.ts";
+import { STANDING_VIEWS } from "#projects/push/swift/standingViews.ts";
 import { standingWidgets } from "#projects/push/swift/standingWidgets.ts";
 import { xcodeEdits } from "#projects/push/xcodeEdits.ts";
 
@@ -55,6 +57,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				PushRoute: javaRoute(app),
 				PushSeal: javaSeal(app.id),
 				PushService: javaService(app.id),
+				PushStanding: javaStanding(app.id),
 			},
 			components: PUSH_COMPONENTS,
 			gradle: PUSH_GRADLE,
@@ -111,6 +114,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				[`App/${STANDING_CODE}/PushKey.swift`]: swiftKey(app.id),
 				[`App/${STANDING_CODE}/PushSeal.swift`]: SWIFT_SEAL,
 				[`App/${STANDING_CODE}/StandingNotice.swift`]: [STANDING_IMPORTS, swiftHost(app, host), swiftStanding()].join("\n"),
+				[`App/${STANDING_CODE}/StandingViews.swift`]: STANDING_VIEWS,
 				[`App/${STANDING_CODE}/StandingWidgets.swift`]: standingWidgets(push),
 			},
 			info: { "NSSupportsLiveActivities": true },

@@ -2,11 +2,18 @@ import { DateTime, Effect, Option, Redacted, type Schema } from "effect";
 import { deliverStanding } from "#server/deliverStanding.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushDevices } from "#server/PushDevices.ts";
-import { PushTransport } from "#server/PushTransport.ts";
+import { type PushDeed, PushTransport } from "#server/PushTransport.ts";
 import type { Placeholder } from "#server/payloads.ts";
 import type { pushDeliveries } from "#server/pushDeliveries.ts";
 
 type Delivery = Schema.Schema.Type<(typeof pushDeliveries)["schema"]>;
+
+function deedOf({ updates, withdraws }: Delivery): PushDeed {
+	if (withdraws) {
+		return "withdraws";
+	}
+	return updates ? "updates" : "shows";
+}
 
 export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeholder, delivery: Delivery) {
 	const now = yield* DateTime.now;
@@ -33,7 +40,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		...message,
 		collapseId: delivery.collapseId,
 		device,
-		withdraws: delivery.withdraws ?? false,
+		does: deedOf(delivery),
 	});
 	if (outcome === "gone") {
 		yield* Effect.logInfo("The push provider no longer knows this device, so it is forgotten");

@@ -15,13 +15,16 @@ interface Told<TData> {
 // ends. The lifetime is required, because a phone that a withdrawal does not reach would keep it for ever.
 interface Staying {
 	readonly chip?: string;
+	readonly countdown?: DateTime.Utc;
 	readonly lifetime: Duration.Input;
+	readonly progress?: number;
 	readonly stays: true;
 }
 
-export type PushMessage<TData> = Told<TData> & (Staying | { readonly chip?: never; readonly stays?: never });
+export type PushMessage<TData> = Told<TData> &
+	(Staying | { readonly chip?: never; readonly countdown?: never; readonly progress?: never; readonly stays?: never });
 
-interface Sealing {
+export interface Sealing {
 	readonly answerToken: string | undefined;
 	readonly expiresAt: DateTime.Utc | undefined;
 	readonly id: string;
@@ -46,6 +49,8 @@ export function sealedMessageOf<TData>(
 		...(message.route === undefined ? {} : { r: message.route }),
 		...(message.actions === undefined || answerToken === undefined ? {} : { a: answerToken, c: message.actions.set }),
 		...(message.stays === undefined || expiresAt === undefined ? {} : { e: expiresAt }),
+		...(message.countdown === undefined ? {} : { d: message.countdown }),
+		...(message.progress === undefined ? {} : { g: message.progress }),
 		...(message.chip === undefined ? {} : { h: message.chip }),
 		...(message.picture === undefined ? {} : { p: message.picture }),
 		...(sound === undefined ? {} : { o: sound }),

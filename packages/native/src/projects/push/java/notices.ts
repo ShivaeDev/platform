@@ -17,6 +17,7 @@ function buttonCases(actions: NonNullable<Push["actions"]>): string {
 export function javaNotices(id: string, { actions = {} }: Push): string {
 	return `package ${id};
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -24,6 +25,7 @@ import android.graphics.Bitmap;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.RemoteInput;
+import org.json.JSONException;
 
 final class PushNotices {
     private PushNotices() {}
@@ -54,7 +56,7 @@ final class PushNotices {
         NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
             .setOnlyAlertOnce(true);
         if (message.staysUntil > 0) {
-            stay(notice, message);
+            PushStanding.stay(notice, message);
         }
         switch (message.set == null ? "" : message.set) {
 ${buttonCases(actions)}            default:
@@ -82,8 +84,18 @@ ${buttonCases(actions)}            default:
     // sent after the withdrawal stands.
     static void withdraw(Context context, String kind, long until) {
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
-            if (PushChannels.isOf(shown.getNotification().getChannelId(), kind) && shown.getNotification().when <= until) {
+            if (PushChannels.isOf(shown.getNotification().getChannelId(), kind) && PushStanding.sentAt(shown.getNotification()) <= until) {
                 remove(context, shown.getTag());
+            }
+        }
+    }
+
+    static void change(Context context, PushMessage message) throws JSONException {
+        for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
+            Notification old = shown.getNotification();
+            long endsAt = PushStanding.endsAt(old);
+            if (endsAt > 0 && PushChannels.isOf(old.getChannelId(), message.kind) && PushStanding.sentAt(old) < message.sentAt) {
+                draw(context, shown.getTag(), whole(context, message.inPlaceOf(shown.getTag(), endsAt)));
             }
         }
     }
@@ -112,14 +124,6 @@ ${buttonCases(actions)}            default:
             .setContentTitle(title)
             .setSmallIcon(R.drawable.push_mark)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body));
-    }
-
-    private static void stay(NotificationCompat.Builder notice, PushMessage message) {
-        notice.setAutoCancel(false).setOngoing(true).setTimeoutAfter(Math.max(message.staysUntil - System.currentTimeMillis(), 1));
-        // From Android 16 on, a phone may show a promoted notification beside its camera.
-        if (message.chip != null) {
-            notice.setRequestPromotedOngoing(true).setShortCriticalText(message.chip);
-        }
     }
 
     private static void draw(Context context, String tag, NotificationCompat.Builder notice) {

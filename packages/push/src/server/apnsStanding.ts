@@ -1,8 +1,8 @@
 import { DateTime, Effect, Option } from "effect";
 import type { ApnsExchange } from "#server/adapters/apnsExchange.ts";
 import type { apnsRequests } from "#server/apnsRequests.ts";
-import type { Standing, StandingChannel } from "#server/Standing.ts";
-import { standingEndPayload, standingPayload } from "#server/standingPayloads.ts";
+import type { Standing, StandingChange, StandingChannel } from "#server/Standing.ts";
+import { standingChangePayload, standingEndPayload, standingPayload } from "#server/standingPayloads.ts";
 
 const nowInSeconds = Effect.map(DateTime.now, (now) => Math.floor(DateTime.toEpochMillis(now) / 1000));
 
@@ -16,7 +16,30 @@ function isGone({ body, status }: ApnsExchange) {
 
 export function apnsStanding(topic: string, request: Effect.Success<ReturnType<typeof apnsRequests>>): Standing {
 	const channels = `/1/apps/${encodeURIComponent(topic)}/channels`;
+	const broadcast = Effect.fnUntraced(function* ({ apns, channel }: StandingChannel, payload: (timestamp: number) => object) {
+		const now = yield* nowInSeconds;
+		const { exchange, outcome } = yield* request(
+			{ environment: apns, host: "messages" },
+			{
+				body: JSON.stringify(payload(now)),
+				headers: {
+					"apns-channel-id": channel,
+					"apns-expiration": `${now + KEPT_SECONDS}`,
+					"apns-priority": "10",
+					"apns-push-type": "liveactivity",
+				},
+				method: "POST",
+				path: `/4/broadcasts/apps/${encodeURIComponent(topic)}`,
+			},
+		);
+		if (!isGone(exchange)) {
+			yield* outcome;
+		}
+	});
 	return {
+		change: Effect.fn("Standing.change")(function* ({ sealed, ...channel }: StandingChange) {
+			yield* broadcast(channel, (now) => standingChangePayload(sealed, now));
+		}),
 		close: Effect.fn("Standing.close")(function* ({ apns, channel }: StandingChannel) {
 			const { exchange, outcome } = yield* request(
 				{ environment: apns, host: "channels" },
@@ -27,24 +50,7 @@ export function apnsStanding(topic: string, request: Effect.Success<ReturnType<t
 			}
 		}),
 		end: Effect.fn("Standing.end")(function* ({ apns, channel }: StandingChannel) {
-			const now = yield* nowInSeconds;
-			const { exchange, outcome } = yield* request(
-				{ environment: apns, host: "messages" },
-				{
-					body: JSON.stringify(standingEndPayload(now)),
-					headers: {
-						"apns-channel-id": channel,
-						"apns-expiration": `${now + KEPT_SECONDS}`,
-						"apns-priority": "10",
-						"apns-push-type": "liveactivity",
-					},
-					method: "POST",
-					path: `/4/broadcasts/apps/${encodeURIComponent(topic)}`,
-				},
-			);
-			if (!isGone(exchange)) {
-				yield* outcome;
-			}
+			yield* broadcast({ apns, channel }, standingEndPayload);
 		}),
 		open: Effect.fn("Standing.open")(function* (apns) {
 			const { exchange, outcome } = yield* request(

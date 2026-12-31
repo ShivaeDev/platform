@@ -29,6 +29,10 @@ export function longestStandingPayload(sealed: string, placeholder: Placeholder)
 	return standingPayload({ channel: "A".repeat(128), placeholder, quiet: false, sealed, timestamp: 9_999_999_999 });
 }
 
+export function standingChangePayload(sealed: string, timestamp: number) {
+	return { aps: { "content-state": { s: sealed }, event: "update", timestamp } };
+}
+
 export function standingEndPayload(timestamp: number) {
 	const leavesLockScreenAtOnce = { "dismissal-date": timestamp - 1 };
 	return { aps: { "content-state": {}, ...leavesLockScreenAtOnce, event: "end", timestamp } };

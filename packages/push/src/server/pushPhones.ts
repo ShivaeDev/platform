@@ -14,10 +14,12 @@ export interface ReceivedPush {
 	readonly answer?: string;
 	readonly body: string;
 	readonly chip?: string;
+	readonly countdown?: DateTime.Utc;
 	readonly id?: string;
 	readonly kind?: string;
 	readonly label?: string;
 	readonly picture?: string;
+	readonly progress?: number;
 	readonly route?: string;
 	readonly sentAt?: DateTime.Utc;
 	readonly sound?: string;
