@@ -75,7 +75,7 @@ export const webBundle = storyKit({
 			yield* writePackages(root, { ...app, parts: notes.parts });
 		}),
 		unusedPackages: Effect.fn("NativeStory.unusedPackages")(function* () {
-			const engine: RuleEngine = { answer: undefined, failure: undefined, findings: undefined, root };
+			const engine: RuleEngine = { answer: undefined, findings: undefined, root };
 			const findings = yield* ruleChecks(engine, story.tell).check(unusedCode);
 			return findings.map(({ subject }) => subject).filter((subject) => subject?.includes("ependencies:"));
 		}),
