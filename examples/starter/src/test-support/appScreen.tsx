@@ -10,14 +10,14 @@ import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { App } from "#client/App.tsx";
 import { appModules } from "#client/modules.ts";
-import { type RunningHost, startHost } from "#test-support/host.ts";
+import { startHost } from "#test-support/host.ts";
 
 export const openApp = Effect.fn("AppStory.openApp")(function* ({
 	host: { baseUrl },
 	route,
 	visitor,
 }: {
-	readonly host: RunningHost;
+	readonly host: { readonly baseUrl: string };
 	readonly route: string;
 	readonly visitor: Effect.Success<ReturnType<typeof httpVisitor>>;
 }) {

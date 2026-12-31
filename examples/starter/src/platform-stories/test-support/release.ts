@@ -1,6 +1,6 @@
-import { Effect, Option, Redacted, Stream } from "effect";
+import { Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
-import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
@@ -10,13 +10,12 @@ import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { liveNotes } from "#platform-stories/test-support/liveNotes.ts";
 import { startWorkerProcess } from "#platform-stories/test-support/startWorkerProcess.ts";
 import { app } from "#server/app.ts";
-import { environment } from "#test-support/app.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
 	const { url } = yield* PostgresTestDatabase;
-	yield* migrateApp(app).pipe(Effect.provide(environment({ "DATABASE_URL": Redacted.value(url), "RAILWAY_GIT_COMMIT_SHA": version })));
+	yield* storyMigration(app, url, { "RAILWAY_GIT_COMMIT_SHA": version });
 });
 
 const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {

@@ -350,7 +350,7 @@ A story starts the real app with a [database of its own](https://github.com/Shiv
 ```ts
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-const host = yield* startedHost(webHost({ ...app, replacements: Layer.succeed(Weather, fakeWeather) }, web));
+const host = yield* startedHost(app, web, { replacements: Layer.succeed(Weather, fakeWeather) });
 const visitor = yield* host.visitor();
 ```
 

@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing";
 import { start } from "@shivaedev/server/adapters/start.ts";
 import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
-import { testApp } from "#test-support/app.ts";
+import { app } from "#server/app.ts";
 
 const PassTime = Schema.fromJsonString(Schema.Struct({ poll: Schema.Boolean, seconds: Schema.Number }));
 
@@ -23,7 +23,7 @@ start(
 				),
 				Effect.forkScoped,
 			);
-			return workerHost(testApp).pipe(
+			return workerHost(app).pipe(
 				Layer.provide(time.layer),
 				Layer.provide(Layer.succeed(Clock.Clock, Clock.Clock.defaultValue())),
 				Layer.tap(() => Effect.sync(() => writeSync(3, "started\n"))),

@@ -37,33 +37,42 @@ A package that is no app takes its database from [`@shivaedev/test-sql`](https:/
 
 ## The running app
 
-`startedHost` starts your app as [`webHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) composes it, on the story's database and a free port. It stops with the story:
+`startedHost` starts your app from its description, as [`webHost`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app) composes it, on the story's database and a free port. It stops with the story:
 
 ```ts
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 
-const host = yield* startedHost(webHost(app, web), { auth: AppAuth });
+const host = yield* startedHost(app, web);
 const stranger = yield* host.visitor();
 const alice = yield* host.signedIn("alice", { role: "owner" });
 ```
 
-`visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `signedIn` is somebody with an account who has signed in already, with the account in `user`. She is `alice@app.test`, and gives a `password` when the story asks for it later. It takes the [same options as `mintUser`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md#start-signed-in) and needs `auth`, your declaration of the sign-in. `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
+`visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md). `signedIn` is somebody with an account who has signed in already, with the account in `user`. She is `alice@app.test`, and gives a `password` when the story asks for it later. It takes the [same options as `mintUser`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md#start-signed-in), and works for an app whose description has `auth`. `host.jobs` lets the [jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md) run that the web server does itself, `host.logs` holds what it logged, and `host.context` its services.
 
-`host.timePasses("31 days")` lets that time pass: the jobs that came due have run when it returns, and it fails with `JobsCrashed` when one of them crashed. With `auth`, everybody stays signed in, because it moves the sessions in the story's database too. `TestClock.adjust` moves neither, so jobs stay where they are and sessions run out. Somebody who signed in through the real form is signed out all the same once the cookie from the host ends.
+`host.timePasses("31 days")` lets that time pass: the jobs that came due have run when it returns, and it fails with `JobsCrashed` when one of them crashed. Everybody stays signed in, because it moves the sessions in the story's database too. `TestClock.adjust` moves neither, so jobs stay where they are and sessions run out. Somebody who signed in through the real form is signed out all the same once the cookie from the host ends.
 
 The app and its jobs live in the story's time. Only a host in a kit's [`layer`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) runs in real time, because it starts before any story does.
 
 The database, the port and the secret of the sign-in are set. Add the settings of your app in `env`, and give `undefined` to take one away. This app runs behind a proxy at `https://app.example`, and does not start, because it does not know whom to trust:
 
 ```ts
-yield* startedHost(webHost(app, web), { behindProxy: true, env: { TRUSTED_PROXY: undefined } });
+yield* startedHost(app, web, { behindProxy: true, env: { TRUSTED_PROXY: undefined } });
 ```
 
 `host.baseUrl` is where a request goes, and `host.origin` is the address that people see. Without a proxy they are the same.
 
+`replacements` stands in for what the app must not reach, such as another service. They go before those that the description has already. An app that runs its jobs in a worker starts it the same way, and it has the `jobs`, `logs`, `context` and `timePasses` of a host:
+
+```ts
+import { startedWorker } from "@shivaedev/test-kits/host/startedWorker.ts";
+
+const worker = yield* startedWorker(app, { replacements: mail.mailerLayer });
+yield* worker.jobs.runUntilIdle();
+```
+
 ## Email delivery
 
-`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what the real email worker sends. Provide its `mailerLayer` to that worker. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message and fails with `MissingEmailLink` when there is none.
+`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what your app sends. Put its `mailerLayer` into the `replacements` of the process that runs the jobs. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message and fails with `MissingEmailLink` when there is none.
 
 ## Photos
 

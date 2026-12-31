@@ -76,7 +76,6 @@
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
-		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",

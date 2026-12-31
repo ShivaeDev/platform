@@ -1,15 +1,13 @@
-import { NodeServices } from "@effect/platform-node";
-import { Context, DateTime, Effect, Layer } from "effect";
+import { Context, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
+import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { photoPicker } from "@shivaedev/test-kits/photos/picker.ts";
 import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { sentPhoto } from "@shivaedev/test-kits/photos/sent.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
-import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -20,8 +18,7 @@ import { deviceFiles } from "#test/adapters/deviceFiles.ts";
 import { installConnection } from "#test/adapters/installConnection.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
 import { openPage, type Page } from "#test/openPage.tsx";
-import { postgresLayer, testDatabase } from "#test/postgresLayer.ts";
-import { startHost } from "#test/startHost.ts";
+import { app, startHost } from "#test/startHost.ts";
 
 const diaryEngine = Effect.fnUntraced(function* (visitors: boolean) {
 	const host = yield* startHost(visitors);
@@ -148,13 +145,10 @@ const entries = Effect.fnUntraced(function* (engine: Engine) {
 
 function diary(name: string, visitors: boolean) {
 	return storyKit({
-		around: (effect) => withIsolatedDatabase(withControlledDate(effect)),
-		clock: DateTime.makeUnsafe("2026-10-14T12:00:00Z"),
+		...appTestDatabase(app),
 		create: () => diaryEngine(visitors),
 		inspect: () => ({ page: document.body.textContent }),
-		layer: Layer.merge(postgresLayer, NodeServices.layer),
 		name,
-		runIf: testDatabase,
 		stages: ["host"],
 		verbs: (engine, story) => ({
 			adds: (person: Person, photo: Uint8Array<ArrayBuffer>) => {

@@ -2,12 +2,11 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import type { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
-import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { bundleVerbs } from "#test/notes/bundleVerbs.ts";
 import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
-import { openHost } from "#test/notes/host.ts";
+import { type NotesHost, openHost } from "#test/notes/host.ts";
 import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
 import { oldPageVerbs } from "#test/notes/oldPageVerbs.ts";
 import type { Page } from "#test/notes/page.ts";
@@ -22,7 +21,7 @@ type Network = Effect.Success<ReturnType<typeof forwardingProxy>>;
 
 export interface NotesApp {
 	readonly directory: Directory;
-	readonly logs: LogRecorder;
+	host?: NotesHost;
 	readonly network: Map<string, Network>;
 	readonly pages: Map<string, Page>;
 	readonly readings: Readings["Service"];
@@ -30,13 +29,11 @@ export interface NotesApp {
 	readonly signedIn: Set<string>;
 	readonly spans: SpanRecorder;
 	readonly trouble: TroubleState;
-	url: string;
 }
 
 const newApp = Effect.gen(function* () {
 	const app: NotesApp = {
 		directory: emptyDirectory(),
-		logs: yield* logRecorder,
 		network: new Map(),
 		pages: new Map(),
 		readings: yield* Readings.make,
@@ -44,7 +41,6 @@ const newApp = Effect.gen(function* () {
 		signedIn: new Set(["alice", "bob", "erin", "olivia"]),
 		spans: yield* spanRecorder,
 		trouble: { kind: "none" },
-		url: "",
 	};
 	return app;
 });
@@ -52,8 +48,8 @@ const newApp = Effect.gen(function* () {
 export const notesApp = storyKit({
 	after: {
 		host: (app) =>
-			Effect.map(openHost(app), (url) => {
-				app.url = url;
+			Effect.map(openHost(app), (host) => {
+				app.host = host;
 			}),
 	},
 	around: (effect) => withIsolatedDatabase(effect, { template: "migrated" }),

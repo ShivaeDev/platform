@@ -4,13 +4,14 @@ export function resourceKit({ camel, name, pascal }: ResourceNames) {
 	return `import { Effect, Queue, Schema, Stream } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
+import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ${pascal} as Browser${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 import { type Fields, Item } from "#modules/${name}/model.ts";
-import { type RunningHost, startHost } from "#test-support/host.ts";
+import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 
-function connect({ protocol }: Effect.Success<ReturnType<RunningHost["visitor"]>>) {
+function connect({ protocol }: Effect.Success<ReturnType<typeof httpVisitor>>) {
 	return makeClient({ ${camel}: Browser${pascal} }, { protocol }).client;
 }
 

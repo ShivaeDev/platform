@@ -8,8 +8,10 @@ import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { until } from "@shivaedev/test-story/server/until.ts";
 import { clientContract } from "#clientContract.ts";
 import { makeClient } from "#makeClient.ts";
+import { hostOf } from "#test/notes/host.ts";
 import { openDevice } from "#test/notes/openDevice.ts";
 import { sentence } from "#test/notes/page.ts";
+import type { NotesApp } from "#test/notes/story.ts";
 
 const LOADING = "still loading";
 const text = { rejections: { Unauthorized }, success: Schema.String } as const;
@@ -61,10 +63,10 @@ const openOldPage = Effect.fnUntraced(function* (url: string, person: string) {
 
 type OldPage = Effect.Success<ReturnType<typeof openOldPage>>;
 
-export function oldPageVerbs(app: { readonly url: string }, person: string, tell: (line: string) => void) {
+export function oldPageVerbs(app: Pick<NotesApp, "host">, person: string, tell: (line: string) => void) {
 	let page: OldPage | undefined;
 	const opened = Effect.gen(function* () {
-		page ??= yield* openOldPage(app.url, person);
+		page ??= yield* openOldPage(hostOf(app).baseUrl, person);
 		return page;
 	});
 	function told(words: string) {

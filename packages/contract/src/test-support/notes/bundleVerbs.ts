@@ -9,6 +9,7 @@ import { makeClient } from "#makeClient.ts";
 import { nameHost } from "#namedHost.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { Journal } from "#test/journal/Journal.ts";
+import { hostOf } from "#test/notes/host.ts";
 import type { NotesApp } from "#test/notes/story.ts";
 
 export interface BundledPage {
@@ -31,7 +32,7 @@ const openBundled = Effect.fnUntraced(function* (app: NotesApp, { bearerToken, u
 			runtime,
 			webSocketConstructor: layerWebSocketConstructor,
 			...(bearerToken === undefined ? {} : { bearerToken: Effect.succeed(bearerToken) }),
-			...(url === undefined ? {} : { url: `${app.url}/rpc` }),
+			...(url === undefined ? {} : { url: `${hostOf(app).baseUrl}/rpc` }),
 		},
 	);
 	return { client, registry };
@@ -54,7 +55,7 @@ function read({ client, registry }: Opened) {
 // A page in an app bundle, such as a phone's, has no cookie: it reaches the host with what makeClient and nameHost give it.
 export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
 	function hostNamed({ hostCredential, named }: BundledPage) {
-		const origin = named === undefined ? app.url : "https://notes.example.com";
+		const origin = named === undefined ? hostOf(app).baseUrl : "https://notes.example.com";
 		return Effect.acquireRelease(
 			Effect.sync(() => nameHost({ bearerToken: hostCredential === "no sessions" ? null : Effect.succeed(hostCredential), origin })),
 			(release) => Effect.sync(release),
@@ -78,7 +79,7 @@ export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
 		journalBeside: (path: string) => {
 			tell(`a page at ${path} that names no URL signs in as olivia and opens her journal`);
 			return Effect.acquireRelease(
-				Effect.sync(() => Reflect.set(globalThis, "location", { href: `${app.url}${path}` })),
+				Effect.sync(() => Reflect.set(globalThis, "location", { href: `${hostOf(app).baseUrl}${path}` })),
 				() => Effect.sync(() => Reflect.deleteProperty(globalThis, "location")),
 			).pipe(Effect.andThen(opens({ bearerToken: "olivia" })), Effect.flatMap(read), Effect.scoped);
 		},

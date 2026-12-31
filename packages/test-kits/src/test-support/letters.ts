@@ -10,7 +10,6 @@ import { jobModule } from "@shivaedev/jobs/server/jobModule.ts";
 import { makePgBoss } from "@shivaedev/jobs/server/service.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appTestDatabase } from "#host/appTestDatabase.ts";
 import { type StartedHostOptions, startedHost } from "#host/started.ts";
@@ -78,7 +77,7 @@ interface State {
 }
 
 function start(options: StartedHostOptions) {
-	return startedHost(webHost(app, web), { ...options, auth });
+	return startedHost(app, web, options);
 }
 
 export const letters = storyKit({

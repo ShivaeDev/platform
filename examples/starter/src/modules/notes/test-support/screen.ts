@@ -46,7 +46,7 @@ export const notesScreen = storyKit({
 			workerCountsWords: Effect.fn("NotesScreen.workerCountsWords")(function* () {
 				story.tell("the worker starts and counts the words of every note");
 				const worker = yield* startWorker();
-				yield* worker.finishesJobs();
+				yield* worker.jobs.runUntilIdle();
 				yield* screen.sync();
 			}),
 		};

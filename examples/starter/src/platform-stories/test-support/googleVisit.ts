@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { fakeOauthProvider } from "@shivaedev/test-kits/identity/oauth.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
@@ -22,9 +22,8 @@ export const googleVisit = storyKit({
 			profile: () => ({ email: `${google.chosen}@app.test`, name: google.chosen, sub: google.chosen }),
 		});
 		yield* routeOutbound({ "accounts.google.com": server.url, "oauth2.googleapis.com": server.url });
-		const host = yield* startHost(Layer.empty, {
-			"GOOGLE_SIGN_IN_CLIENT_ID": credentials.clientId,
-			"GOOGLE_SIGN_IN_CLIENT_SECRET": credentials.clientSecret,
+		const host = yield* startHost({
+			env: { "GOOGLE_SIGN_IN_CLIENT_ID": credentials.clientId, "GOOGLE_SIGN_IN_CLIENT_SECRET": credentials.clientSecret },
 		});
 		yield* mintUser(AppAuth, host, "alice", { password: ALICE_PASSWORD });
 		const browser = yield* host.visitor();

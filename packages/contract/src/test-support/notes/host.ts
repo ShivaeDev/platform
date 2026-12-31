@@ -3,10 +3,9 @@ import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
-import { migrateApp } from "@shivaedev/server/migrateApp.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
-import type { LogRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
+import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
+import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import type { SpanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { Journal, journalHandlers } from "#test/journal/Journal.ts";
 import { Board, boardHandlers } from "#test/notes/Board.ts";
@@ -58,7 +57,6 @@ function reportsTo(reports: string[]) {
 
 export const openHost = Effect.fnUntraced(function* (app: {
 	directory: Directory;
-	logs: LogRecorder;
 	readings: Readings["Service"];
 	reports: string[];
 	signedIn: ReadonlySet<string>;
@@ -78,11 +76,20 @@ export const openHost = Effect.fnUntraced(function* (app: {
 			wording: { message: "The notes app broke.", unavailable: "The notes app is resting. Try again in a minute." },
 		},
 	);
-	const notesApp = { database: {}, modules };
-	const web = Effect.succeed({ sessions: sessions(app.signedIn) });
-	const host = Layer.unwrap(Effect.as(migrateApp(notesApp), webHost(notesApp, web)));
-	const { baseUrl } = yield* startedHost(Layer.provide(host, [app.logs.layer, app.spans.layer, reportsTo(app.reports)]));
-	return baseUrl;
+	const notes = { database: {}, modules };
+	yield* storyMigration(notes, (yield* PostgresTestDatabase).url);
+	return yield* startedHost(notes, Effect.succeed({ sessions: sessions(app.signedIn) })).pipe(
+		Effect.provide([app.spans.layer, reportsTo(app.reports)]),
+	);
 });
+
+export type NotesHost = Effect.Success<ReturnType<typeof openHost>>;
+
+export function hostOf({ host }: { readonly host?: NotesHost }) {
+	if (host === undefined) {
+		throw new Error("The host has not started");
+	}
+	return host;
+}
 
 export const startWithoutPolicies = Effect.scoped(Layer.build(appHost({ config: { port: 0 }, ...forgottenPolicies, policy: "loopback" })));

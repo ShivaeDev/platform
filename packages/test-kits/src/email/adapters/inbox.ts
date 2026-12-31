@@ -33,7 +33,10 @@ export const inbox = Effect.fnUntraced(function* () {
 	return {
 		emails: () => Effect.sync(() => [...emails]),
 		endpoint,
-		mailerLayer: resendMailerLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "RESEND_API_KEY": "re_story" })))),
+		mailerLayer: resendMailerLayer().pipe(
+			Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ "RESEND_API_KEY": "re_story" }))),
+			Layer.orDie,
+		),
 		nextEmail: Queue.take(arrivals).pipe(Effect.timeout("10 seconds")),
 	};
 });

@@ -1,3 +1,4 @@
+import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { Migrator, SqlClient } from "effect/sql";
@@ -7,8 +8,6 @@ import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrat
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { linkPreview } from "@shivaedev/server/linkPreview.ts";
-import { migrateApp } from "@shivaedev/server/migrateApp.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { PhotoId } from "#PhotoId.ts";
@@ -25,7 +24,7 @@ const builtApp = Effect.gen(function* () {
 	const root = yield* fs.makeTempDirectoryScoped();
 	yield* fs.writeFileString((yield* Path.Path).join(root, "index.html"), "<head></head>the app");
 	return { root };
-});
+}).pipe(Effect.provide(NodeServices.layer));
 
 const Pictured = Schema.Struct({ photoId: PhotoId });
 
@@ -73,7 +72,7 @@ const shownPhotos = photoRoutes(
 	},
 );
 
-const app = {
+export const app = {
 	auth: appAuth,
 	database: {},
 	jobs: { runIn: "web" as const },
@@ -101,5 +100,5 @@ export const startHost = Effect.fnUntraced(function* (visitors: boolean) {
 		routes: Layer.mergeAll(routes, visitors ? shownPhotos : membersPhotos, entryPreview),
 		sessions,
 	}));
-	return yield* startedHost(Layer.unwrap(Effect.as(migrateApp(app), webHost(app, web))), { auth: appAuth });
+	return yield* startedHost(app, web);
 });
