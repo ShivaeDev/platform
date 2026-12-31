@@ -1,12 +1,11 @@
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type { Rub } from "#client/rubsOn.ts";
-import type { Chalk, Growing } from "#modules/chalk/shapes.ts";
+import type { Chalk, Growing, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
 export interface Heard {
 	readonly growing: typeof Growing.Type | undefined;
-	readonly rubs: { readonly answeredAt: number; readonly rubs: readonly Rub[]; readonly statements: number } | undefined;
+	readonly rubs: { readonly answeredAt: number; readonly rubs: readonly (typeof Rubbed.Type)[]; readonly statements: number } | undefined;
 	readonly shown: { readonly answeredAt: number; readonly notes: readonly Note[]; readonly statements: number } | undefined;
 }
 

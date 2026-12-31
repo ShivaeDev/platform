@@ -23,7 +23,13 @@ export const Look = Schema.Struct({
 export const Spot = Schema.Struct({ colour: Schema.Literals(CHALKS), part: Schema.Literals(PARTS), x: Place, y: Place });
 
 export const Written = Schema.Struct({ ...Spot.fields, text: Words });
-export const Drawn = Schema.Struct({ ...Spot.fields, done: Schema.Boolean, id: Schema.NullOr(Schema.Int), piece: Piece });
+export const Drawn = Schema.Struct({
+	...Spot.fields,
+	beganAt: Schema.DateTimeUtcFromString,
+	done: Schema.Boolean,
+	id: Schema.NullOr(Schema.Int),
+	piece: Piece,
+});
 
 export const Stage = Schema.Literals(["drawing", "waiting", "checking", "live", "refused", "wiped", "swept"]);
 
@@ -31,6 +37,7 @@ export const Face = Schema.Struct({ ...Look.fields, id: Schema.Int });
 
 // One pass of the wiper over a sheet, in thousandths of the sheet's width. It takes a fifth of all the chalk that lay there when it began.
 export const Rub = Schema.Struct({
+	beganAt: Schema.DateTimeUtcFromString,
 	key: Schema.String.check(Schema.isMaxLength(40)),
 	part: Schema.Literals(PARTS),
 	points: Piece,
@@ -52,7 +59,7 @@ export const Chalk = Schema.Struct({
 	text: Schema.NullOr(Schema.String),
 });
 
-export const Rubbed = Schema.Struct({ ...Rub.fields, beganAt: Schema.DateTimeUtcFromString, by: Face, rubbedAt: Schema.DateTimeUtcFromString });
+export const Rubbed = Schema.Struct({ ...Rub.fields, by: Face, rubbedAt: Schema.DateTimeUtcFromString });
 
 export const Growing = Schema.Struct({
 	answeredAt: Schema.Number,

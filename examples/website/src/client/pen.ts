@@ -4,6 +4,7 @@ import { type Drawn, MOST_PIECES, type PARTS, Spot } from "#modules/chalk/shapes
 
 const Line = Schema.Struct({
 	...Spot.fields,
+	beganAt: Schema.DateTimeUtc,
 	down: Schema.Boolean,
 	finished: Schema.Boolean,
 	id: Schema.NullOr(Schema.Int),
@@ -34,8 +35,9 @@ function place(value: number) {
 	return Math.max(-4000, Math.min(5000, value));
 }
 
-function begun(pen: Pen, { colour, part }: Pick<Line, "colour" | "part">, { x, y, yInPart }: Touch): Pen {
+function begun(pen: Pen, { colour, part }: Pick<Line, "colour" | "part">, { at, x, y, yInPart }: Touch): Pen {
 	const line = {
+		beganAt: at,
 		colour,
 		down: true,
 		finished: false,
@@ -94,8 +96,8 @@ export function nextPiece({ lines, sending }: Pen) {
 	if (sending !== null || line === undefined) {
 		return undefined;
 	}
-	const { colour, down, sentUpTo, id, key, part, points, x, y } = line;
-	const piece: typeof Drawn.Type = { colour, done: !down, id, part, piece: points.slice(sentUpTo.at(-1) ?? 0), x, y };
+	const { beganAt, colour, down, sentUpTo, id, key, part, points, x, y } = line;
+	const piece: typeof Drawn.Type = { beganAt, colour, done: !down, id, part, piece: points.slice(sentUpTo.at(-1) ?? 0), x, y };
 	return { piece, sending: { done: !down, end: points.length, key } };
 }
 

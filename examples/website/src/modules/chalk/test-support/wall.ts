@@ -1,4 +1,4 @@
-import { type Duration, Effect } from "effect";
+import { DateTime, type Duration, Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
@@ -54,7 +54,13 @@ export const wall = storyKit({
 			) {
 				story.tell(`${name} draws ${points.length} more points${how.done === true ? " and lifts the chalk" : ""}`);
 				const piece = points.map((x) => [x, 0] as const);
-				const { id } = yield* (yield* pageFor(name))["visitor.draw"]({ ...SPOT, done: how.done ?? false, id: how.line ?? null, piece });
+				const { id } = yield* (yield* pageFor(name))["visitor.draw"]({
+					...SPOT,
+					beganAt: yield* DateTime.now,
+					done: how.done ?? false,
+					id: how.line ?? null,
+					piece,
+				});
 				return id;
 			}),
 			jobsRun: () => {
@@ -72,7 +78,8 @@ export const wall = storyKit({
 			replay: () => Effect.map(stranger["board.today"](), ({ notes }) => read(notes)),
 			rubs: Effect.fn("WallStory.rubs")(function* (name: string, points: (typeof Rub.Type)["points"]) {
 				story.tell(`${name} rubs over the page along ${points.length} points`);
-				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [{ key: "first pass", part: SPOT.part, points, size: 100 }] });
+				const rub = { beganAt: yield* DateTime.now, key: "first pass", part: SPOT.part, points, size: 100 };
+				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [rub] });
 			}),
 			strangerSees: () => Effect.map(stranger["board.shown"](), ({ notes }) => read(notes)),
 			strangerSeesRubs: () =>

@@ -1,6 +1,7 @@
 import { DateTime, Effect, Schema } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { begunAt } from "#modules/chalk/server/begunAt.ts";
 import { ownCreature } from "#modules/chalk/server/ownCreature.ts";
 import { NoteRows, RubRows } from "#modules/chalk/server/repositories.ts";
 import { takesToken } from "#modules/chalk/server/takesToken.ts";
@@ -18,7 +19,7 @@ const rub = Effect.fn("Chalk.rub")(function* (gone: readonly number[], rubs: rea
 	const now = yield* DateTime.now;
 	if (rubs.length > 0) {
 		yield* (yield* RubRows).upsertMany(
-			rubs.map((each) => ({ ...each, beganAt: now, creatureId, rubbedAt: now })),
+			rubs.map((each) => ({ ...each, beganAt: begunAt(each.beganAt, now), creatureId, rubbedAt: now })),
 			{ updateColumns: ["points", "rubbedAt"] },
 		);
 	}
