@@ -30,11 +30,8 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 	const decode = Schema.decodeUnknownEffect(Schema.Array(model));
 	const decodeUpsert = makeUpsertDecoder(model);
 	const returning = options.changes.returning(upsert ? yield* upsertReturning() : sql`*`);
-	return (inputs: readonly unknown[]) =>
-		Effect.gen(function* () {
-			if (inputs.length === 0) {
-				return [];
-			}
+	function insert(inputs: readonly unknown[]) {
+		return Effect.gen(function* () {
 			const rows = yield* Effect.forEach(inputs, (input) => Effect.flatMap(encode(input), valuesOf));
 			const columns = [...new Set(rows.flatMap(Object.keys))];
 			if (columns.length === 0) {
@@ -73,4 +70,6 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 			yield* options.changes.record(changedRows);
 			return results;
 		}).pipe(options.changes.write, Effect.withSpan(`${options.tableName}.${operation}`));
+	}
+	return (inputs: readonly unknown[]) => (inputs.length === 0 ? Effect.succeed([]) : insert(inputs));
 });
