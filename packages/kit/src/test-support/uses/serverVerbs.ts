@@ -1,5 +1,5 @@
 import { Deferred, Effect } from "effect";
-import { painted } from "#test/painted.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { calls, server } from "#test/uses/api.ts";
 
 // The server behind every command of the stories. It answers at once until a story says otherwise.

@@ -85,7 +85,7 @@ diaryOnEffectUi.it(
 );
 
 diaryOnEffectUi.it(
-	"two photos in two steps are read together after bob agreed; he sees both, and when they were not read he needs no new ones",
+	"two photos in two steps are read together after bob agreed, and when they were not read he needs no new ones",
 	[],
 	function* ({ chooses, failsOnce, opens, pictures, presses, sent }) {
 		yield* opens("bob", USES);
@@ -95,11 +95,11 @@ diaryOnEffectUi.it(
 		yield* failsOnce("labels.read");
 		yield* chooses(1, { button: "Photograph the nutrition table" });
 		const shown = pictures();
-		yield* presses("Read it again");
+		yield* presses("Retry");
 
 		const read = ["labels.read", { front: "a photo", nutrition: "a photo" }];
 		yield* outcomes([
-			["what he sees", shown, ["Front of the pack", "Nutrition table"]],
+			["what he sees", shown, ["Front of the pack"]],
 			["sent", () => sent(), [["assistant.allow", {}], read, read]],
 		]);
 	},

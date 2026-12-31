@@ -29,6 +29,9 @@ export const HolderComponent = Html.component({
 			return $.emit(Events.Passed({ message }));
 		}
 		const { keeps = {}, runs, sends } = step($.model, message.what, $.props.drawing);
+		if ("next" in keeps) {
+			$.model.me.next = keeps.next?.does.runs;
+		}
 		const next = $.evolve(keeps);
 		const sent = sends === undefined ? next : next.emit(Events.Passed({ message: sends }));
 		return runs === undefined ? sent : sent.run(runs);
@@ -39,9 +42,8 @@ export const HolderComponent = Html.component({
 		const tell = teller(me);
 		return drawnIn(drawing.name.place, () =>
 			contents(h).children(
-				drawing.drawn.control({ open, running, tell, wants }),
-				// `send` tells a failure in the corner of the page. A command of your own has nobody else to tell it.
-				failed !== undefined && !asking && press?.does.tells === true && h.span.class("kit-error").attr("role", "alert").children(failed),
+				drawing.drawn.control({ me, open, running, tell, wants }),
+				failed !== undefined && !asking && h.span.class("kit-error").attr("role", "alert").children(failed),
 				(open ? drawing : left)?.drawn.panel?.({ item, open, tell }),
 				press?.does.asks !== undefined && questionOf(h, press.does.asks, { asking, failed, running, tell }),
 			),

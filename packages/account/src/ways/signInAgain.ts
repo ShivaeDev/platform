@@ -20,6 +20,6 @@ export function signInAgain<M>(h: Html.H<M>, { hash, offers, profile }: Asked) {
 	const returnTo = new URL(`#${hash}`, pageAddress().href).href;
 	return Stack(h).children(
 		h.p.children("First show that it is you."),
-		theirs.map(({ id, name }) => ProviderButton(h, { key: id, props: { label: `Sign in with ${name} again`, provider: id, returnTo } })),
+		theirs.map(({ id, name }) => ProviderButton(h, { key: id, label: `Sign in with ${name} again`, provider: id, returnTo })),
 	);
 }

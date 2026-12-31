@@ -34,7 +34,7 @@ export interface Page<in TRoute, out R = never> {
 	readonly frame?: PageFrame<TRoute> | undefined;
 	readonly load?: Effect.Effect<Page<TRoute>, unknown>;
 	readonly loaded?: () => Page<TRoute> | undefined;
-	readonly missing?: Missing | undefined;
+	readonly missing?: Missing | ((route: TRoute) => Missing) | undefined;
 	readonly needs?: () => R;
 	readonly path?: string | undefined;
 	readonly prerendered?: boolean | undefined;

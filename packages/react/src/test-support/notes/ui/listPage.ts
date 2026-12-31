@@ -2,24 +2,31 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { page } from "@shivaedev/client/ui/page.ts";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { addLine } from "#test/notes/ui/addLine.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
+import { unheard } from "#test/notes/ui/unheard.ts";
 
 const Message = UiSchema.TaggedEnum({ Deleted: {} });
 
 function line({ notes }: NotesApi) {
-	const remove = sends(notes.remove, {
-		says: (removed) => ({
-			action: { done: "It is back.", label: `Undo ${removed.title}`, run: notes.restore.run({ note: removed }) },
-			message: `Deleted ${removed.title}`,
-		}),
-	});
+	function remove(id: number) {
+		return send(
+			notes.remove,
+			{ id },
+			{
+				says: (removed) => ({
+					action: { label: `Undo ${removed.title}`, runs: send(notes.restore, { note: removed }, { says: "It is back." }) },
+					message: `Deleted ${removed.title}`,
+				}),
+			},
+		).pipe(unheard);
+	}
 	return Html.component({ message: Message, model: Schema.Null, name: "NoteLine", props: Schema.Struct({ note: Schema.toType(Note) }) }).make({
 		init: () => null,
-		update: ($) => $.run(remove({ id: $.props.note.id })),
+		update: ($) => $.run(remove($.props.note.id)),
 		view: (h) => {
 			const { id, notebook, title } = h.props.note;
 			return h.li(

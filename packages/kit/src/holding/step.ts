@@ -11,7 +11,8 @@ interface Step {
 	readonly sends?: unknown;
 }
 
-// The new value usually comes right after the answer. Where it never does, the switch says again what the page says.
+// The new value usually comes right after the answer, and with a bad connection minutes later. Where the page was read and does not have it,
+// the switch says again what the page says.
 export const WaitBeforeGoingBack = Command.make("kit/WaitBeforeGoingBack", { args: {} }, () => Effect.sleep("3 seconds"));
 
 function acts({ asking }: Held, press: Press): Step {
@@ -28,33 +29,52 @@ function pressed(held: Held, press: Press): Step {
 	return asks ? { keeps: { asking: true, failed: undefined, press } } : acts(held, press);
 }
 
-function answered(held: Held, sends: unknown, is: unknown): Step {
+function waits({ me }: Held): Step["runs"] {
+	return Command.map(WaitBeforeGoingBack.make({}), () => teller(me)({ _tag: "Waited" }));
+}
+
+function answered(held: Held, { sends, shown }: Extract<What, { _tag: "Answered" }>, is: unknown): Step {
 	const { me, next, press, wants } = held;
 	if (next !== undefined && next.does.wants !== press?.does.wants) {
 		return acts(held, next);
 	}
-	const waits = wants !== undefined && wants !== is;
+	const isBehind = wants !== undefined && wants !== is;
+	const reads = shown === undefined ? waits(held) : Command.map(shown, () => teller(me)({ _tag: "Shown" }));
 	return {
-		keeps: { asking: false, next: undefined, running: false, wants: waits ? wants : undefined },
-		runs: waits ? Command.map(WaitBeforeGoingBack.make({}), () => teller(me)({ _tag: "Waited" })) : undefined,
+		keeps: { asking: false, next: undefined, running: false, wants: isBehind ? wants : undefined },
+		runs: isBehind ? reads : undefined,
 		sends,
 	};
 }
 
-// What becomes of a control when something happens to it. A second yes, or one after the no, reaches a question that is on its way out.
+function redrawn({ failed: words, press, running, wants }: Held, is: unknown): Step {
+	const isDone = words !== undefined && press?.does.wants === is;
+	return running || !(isDone || wants === is) ? {} : { keeps: { wants: undefined, ...(isDone && { failed: undefined }) } };
+}
+
+// What somebody chose last is sent also when the choice before it failed, or Retry would bring that one back.
+function failed(held: Held, { elsewhere, words }: Extract<What, { _tag: "Failed" }>): Step {
+	const { asking, next, press } = held;
+	if (next !== undefined && next.does.wants !== press?.does.wants) {
+		return acts(held, next);
+	}
+	return { keeps: { failed: elsewhere && !asking ? undefined : words, next: undefined, running: false, wants: undefined } };
+}
+
 export function step(held: Held, what: What, drawing: Drawing): Step {
 	const { is } = drawing.drawn;
 	const { asking, open, press, running, wants } = held;
 	return Match.valueTags(what, {
-		Answered: ({ sends }) => answered(held, sends, is),
+		Answered: (answer) => answered(held, answer, is),
 		Confirmed: () => (running || !asking || press === undefined ? {} : acts(held, press)),
-		Failed: ({ words }) => ({ keeps: { failed: words, next: undefined, running: false, wants: undefined } }),
+		Failed: (failure) => failed(held, failure),
 		Opened: ({ item, sends }) => ({ keeps: { item, left: undefined, open: true }, sends }),
 		Pressed: (happened) => pressed(held, happened.press),
 		QuestionSettled: () => (asking || running ? {} : { keeps: { press: undefined } }),
-		Redrawn: () => (!running && wants === is ? { keeps: { wants: undefined } } : {}),
+		Redrawn: () => redrawn(held, is),
 		Refused: () => (running ? {} : { keeps: { asking: false, failed: undefined } }),
 		Settled: () => ({ keeps: { left: undefined } }),
+		Shown: () => (running || wants === undefined ? {} : { runs: waits(held) }),
 		Shut: ({ sends }) => ({ keeps: open ? { left: drawing, open: false } : {}, sends }),
 		Waited: () => (running ? {} : { keeps: { wants: undefined } }),
 	});

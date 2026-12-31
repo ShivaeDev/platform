@@ -18,7 +18,7 @@ function aheadOf(page: AnyPages[string], route: AnyRoute) {
 	const { code } = page;
 	return Atom.make((get) => {
 		if (code === undefined || AsyncResult.isSuccess(get(code))) {
-			for (const query of Object.values(wholePage(page)?.queries?.(route) ?? {})) {
+			for (const query of Object.values(wholePage(page)?.queries?.(route) ?? {}).flat()) {
 				if (query !== null) {
 					get(watched(query));
 				}

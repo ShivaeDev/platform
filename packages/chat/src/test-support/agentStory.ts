@@ -3,13 +3,13 @@ import { FetchHttpClient } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { adaPage } from "#test/agent/adaPage.ts";
 import { scriptedAda } from "#test/agent/scriptedAda.ts";
 import { type Round, servedAda } from "#test/agent/servedAda.ts";
 import { Pace } from "#test/agent/tools.ts";
-import { painted } from "#test/painted.ts";
 import { personVerbs } from "#test/personVerbs.ts";
 
 // A page on which somebody talks to Ada. Her server says what the story lets it say, unless a trait puts another one there.

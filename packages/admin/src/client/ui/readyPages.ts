@@ -48,7 +48,12 @@ export function readyPages() {
 		}),
 		AdminSessionsPage: onDemand({
 			load: () => import("#client/ui/SessionsScreen.ts"),
-			page: ({ SessionsScreen }) => page(SessionsPage.path, { title: SessionsPage.title, view: (h) => SessionsScreen(h), who: ManageSessions }),
+			page: ({ SessionsScreen }) =>
+				page(SessionsPage.path, {
+					title: SessionsPage.title,
+					view: (h, { session }) => SessionsScreen(h, { own: session.session.id }),
+					who: ManageSessions,
+				}),
 			path: SessionsPage.path,
 			title: SessionsPage.title,
 			who: ManageSessions,

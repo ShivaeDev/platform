@@ -2,7 +2,6 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { Command, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { Auth } from "#Auth.ts";
-import { lostFocus } from "#adapters/lostFocus.ts";
 import { appHead } from "#appHead.ts";
 import type { AppPart } from "#ui/AppPart.ts";
 import { Behind } from "#ui/Behind.ts";
@@ -142,7 +141,6 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		App,
 		services: Layer.mergeAll(
 			crashLog,
-			lostFocus,
 			Layer.provide(Layer.merge(GoBack.for(isForVisitors), GoTo.layer), Behind.layer),
 			Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look, { auth, client })),
 		),

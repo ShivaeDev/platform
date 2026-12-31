@@ -20,7 +20,6 @@ type Connected = (client: AppClient, registry: AtomRegistry.AtomRegistry) => unk
 // The notes app's phone entry.
 export function startPhone(nativeApp: ShellApp, connected: Connected = () => undefined) {
 	const { api, client } = connect({ notes: Notes, phones: Phones });
-	const ListPage = listPage(api.notes);
 	return Layer.unwrap(
 		startNative(
 			nativeApp,
@@ -35,7 +34,7 @@ export function startPhone(nativeApp: ShellApp, connected: Connected = () => und
 						pages: {
 							Conversation: ConversationPage,
 							Join: JoinPage,
-							List: page("/", { title: "Your notes", view: (h) => ListPage(h, {}), who: "signedIn" }),
+							List: listPage(api.notes),
 							Missing: MissingPage,
 							Reminders: RemindersPage,
 							Settings: SettingsPage,

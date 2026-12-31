@@ -5,6 +5,7 @@ import { handCrashOn } from "#adapters/handCrashOn.ts";
 import { guarded } from "#ui/guarded.ts";
 import { Here } from "#ui/Here.ts";
 import type { LookOfReads } from "#ui/look.ts";
+import { missingOf } from "#ui/missingOf.ts";
 import type { Page } from "#ui/pages.ts";
 import { pageTitle } from "#ui/pageTitle.ts";
 import { wholePage } from "#ui/wholePage.ts";
@@ -53,11 +54,11 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 			return handCrashOn(page?.view?.(h, h.props.route, { framed: (page.frame ?? page.around) !== undefined, href, session }) ?? h.div);
 		},
 	});
-	function gone(h: Html.H<never>, page: Page<unknown> | undefined) {
+	function gone(h: Html.H<never>, page: Page<unknown> | undefined, route: unknown) {
 		const whole = (page?.frame ?? page?.around) === undefined;
+		const missing = missingOf(page, route);
 		return (
-			page?.missing
-			&& look.failure(h, { heading: whole ? page.missing.title : undefined, message: page.missing.message, retrying: false, retryLabel: "", whole })
+			missing && look.failure(h, { heading: whole ? missing.title : undefined, message: missing.message, retrying: false, retryLabel: "", whole })
 		);
 	}
 	const Gone = Html.component({
@@ -66,10 +67,10 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 		name: "MissingThing",
 		props: Schema.Struct({ as: Schema.String, route: Schema.Any }),
 	}).make({
-		head: ({ props }) => [Head.title(wholePage(pages[props.as])?.missing?.title ?? "")],
+		head: ({ props }) => [Head.title(missingOf(wholePage(pages[props.as]), props.route)?.title ?? "")],
 		init: () => null,
 		update: ($) => $.model,
-		view: (h) => h.div.attr("style", "display:contents").children(gone(h, wholePage(pages[h.props.as]))),
+		view: (h) => h.div.attr("style", "display:contents").children(gone(h, wholePage(pages[h.props.as]), h.props.route)),
 	});
 	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, gone: isGone, page, route }, guard) =>
 		(isGone === true ? Gone : Plain)(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),

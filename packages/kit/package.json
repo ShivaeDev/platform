@@ -57,6 +57,7 @@
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/table": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"dom-accessibility-api": "catalog:",

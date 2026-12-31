@@ -6,5 +6,5 @@ import { type Known, type ProfileView, profileView } from "#settings/profileView
 // What the person can take along, and the way out.
 export const DataSection: ProfileView<DeletionWarning> = profileView({
 	name: "DataSection",
-	view: (h, { props }: Known<DeletionWarning>) => List(h, "Your data").children(DownloadRow(h, {}), DeletionRow(h, { props })),
+	view: (h, { props }: Known<DeletionWarning>) => List(h, "Your data").children(DownloadRow(h), DeletionRow(h, props)),
 });

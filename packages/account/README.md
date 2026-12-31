@@ -26,7 +26,7 @@ const WARNING = "Your account and all your notes are removed for good. This cann
 
 const AccountPage = page("/account", {
 	title: "Your account",
-	view: (h, { title }) => h.main(h.h1(title), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } })),
+	view: (h, { title }) => h.main(h.h1(title), AccountSection(h), DataSection(h, { warning: WARNING })),
 	who: "signedIn",
 });
 
@@ -85,7 +85,7 @@ To replace a single page, write your own below the spread: `SignIn: MySignInPage
 
 ## The menu and the account page
 
-`UnconfirmedNote(h, {})` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
+`UnconfirmedNote(h)` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
 
 `Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out, and says so when that did not work. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
 
@@ -95,7 +95,7 @@ An app where people change nothing but their password shows that row alone inste
 import { PasswordRow } from "@shivaedev/account/PasswordRow.ts";
 import { List } from "@shivaedev/kit/List.ts";
 
-List(h, "Your sign-in").children(PasswordRow(h, {}));
+List(h, "Your sign-in").children(PasswordRow(h));
 ```
 
 A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there: `h.a.attr("href", "/account#delete-account").children("Delete my account")`.

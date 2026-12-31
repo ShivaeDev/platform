@@ -1,8 +1,8 @@
 import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
 import { Effect, Function } from "effect";
 import { closeDialog } from "@shivaedev/contract/closeDialog.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { painted } from "#test/painted.ts";
 
 const CONTROLS = "button, a, input, select, [role^=menuitem]";
 const OPEN = "[role=dialog]:not([data-closed]), [role=alertdialog]:not([data-closed]), [role=menu]:not([data-closed])";

@@ -7,11 +7,12 @@ import { newerPageWords } from "#newerPageWords.ts";
 
 export interface UnexpectedFailure {
 	readonly cause: Cause.Cause<unknown>;
-	readonly kind: "connection" | "outdated" | "tooLarge" | "unavailable" | "unexpected";
+	readonly kind: "connection" | "outdated" | "tooLarge" | "unanswered" | "unavailable" | "unexpected";
 	readonly message: string;
 }
 
 const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
+const UNANSWERED = "The connection broke before the answer came. It may have worked, so have a look before you try again.";
 const MESSAGE_TOO_BIG = 1009;
 
 export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailure {
@@ -22,7 +23,6 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 	if (Predicate.isTagged(error, "RpcClientError") || Predicate.isTagged(error, "WebSocketRequired")) {
 		return { cause, kind: "connection", message: UNREACHABLE };
 	}
-	// These messages come from the server's handler edge, which has already redacted them.
 	if (isServiceUnavailable(error) || isAuthUnavailable(error)) {
 		return { cause, kind: "unavailable", message: error.message };
 	}
@@ -35,6 +35,19 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 		return { cause, kind: "unexpected", message: error.message };
 	}
 	return { cause, kind: "unexpected", message: UNEXPECTED_WORDING };
+}
+
+// A command waits for a connection before it is sent, and what it fails with then is that none opened. After any other loss of the
+// connection nobody knows whether the server did it.
+export function commandFailure(cause: Cause.Cause<unknown>): UnexpectedFailure {
+	const failure = unexpectedFailure(cause);
+	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+	const wasSent = failure.kind === "connection" && error instanceof RpcClientError && error.reason._tag !== "SocketOpenError";
+	return wasSent ? { cause, kind: "unanswered", message: UNANSWERED } : failure;
+}
+
+export function canTryAgain({ kind }: UnexpectedFailure): boolean {
+	return kind === "connection" || kind === "unanswered" || kind === "unavailable";
 }
 
 export function unloadedPage(): UnexpectedFailure {

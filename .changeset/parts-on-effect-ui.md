@@ -16,7 +16,7 @@
 - `@shivaedev/mcp`: The pages where a person connects a program, for apps on Effect UI. `...programRoutes` and `...programPages({ can: ["read your lists"] })` bring both, and `ConnectedPrograms(h)` and `PersonalTokensPanel(h)` go into pages of your own.
 - `@shivaedev/feedback`: Feedback for apps on Effect UI. `SendFeedback(h, button)` opens the form, `parts: [feedbackPart]` asks when a page breaks or a button does nothing, and `FeedbackInbox(h)` and `AboutError` are the inbox and what people wrote about an error, for pages of the admin area.
 - `@shivaedev/photos`: Photos for apps on Effect UI. `item.photoId.draw("Photo", photoPicker)` asks for one or several in a form, `takesPhoto` sends one with a press, and `Photo(h, alt, photo)` shows it.
-- `@shivaedev/client`: One of the `parts` of `sessionApp` may draw something `beside` every page or `besideCrash`, `contractView` makes a part that finds its contract by itself, and an app that does not name a contract which its parts need does not compile.
+- `@shivaedev/client`: One of the `parts` of `sessionApp` may draw something `beside` every page or `besideCrash`, and an app that does not name a contract which its parts need does not compile.
 - `@shivaedev/client`: When a button goes away with its own press, the focus goes to what stood beside it.
 - `@shivaedev/client`: `send(command)` needs no input for a command that takes nothing.
 - `@shivaedev/contract`: A command waits until the photos that it names have arrived.

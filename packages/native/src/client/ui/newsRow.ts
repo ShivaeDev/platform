@@ -21,19 +21,16 @@ function choiceOf({ silent, wanted }: News): Choice {
 	return silent ? "silent" : "sound";
 }
 
-// The row shows what the host still has, so the person chooses again. A "Retry" would undo what they chose in the meantime.
-const saves = { failures: { RpcClientError: () => ({ message: "That was not saved. Check your connection and choose again." }) } };
-
 // What somebody chooses about one kind of news on a phone that may show notifications.
 export function newsRow<M>(h: Html.H<M>, platform: PhoneNews["platform"], news: News) {
 	const { detail, kind, label, quiet, wanted } = news;
 	const hint = detail ?? undefined;
 	if (platform === "android" || quiet) {
-		return Switch(h, label, { hint, runs: (on) => send(choose, { kind, wanted: on }, saves) }).checked(wanted);
+		return Switch(h, label, { hint, runs: (on) => send(choose, { kind, wanted: on }) }).checked(wanted);
 	}
 	return Select(h, label, CHOICES, {
 		hint,
-		runs: (picked) => send(choose, picked === "off" ? { kind, wanted: false } : { kind, silent: picked === "silent", wanted: true }, saves),
+		runs: (picked) => send(choose, picked === "off" ? { kind, wanted: false } : { kind, silent: picked === "silent", wanted: true }),
 		value: choiceOf(news),
 	});
 }

@@ -8,7 +8,7 @@ import { frame } from "#ui/frame.ts";
 import { onDemand } from "#ui/onDemand.ts";
 import { page } from "#ui/page.ts";
 import { pageLink } from "#ui/pageLink.ts";
-import { queryView } from "#ui/queryView.ts";
+import { part } from "#ui/part.ts";
 
 interface OnShelf {
 	readonly params: { readonly shelf: string };
@@ -26,14 +26,12 @@ const shelfFrame = frame((h, inside, { params }: OnShelf) =>
 export function readingPages(server: ShelfServer) {
 	const { code, reads } = server;
 	const DeleteBook = deleteBook(server);
-	const Loans = queryView({
-		name: "Loans",
+	const Loans = part("Loans", {
 		queries: () => ({ words: reads("loans") }),
 		view: (h, { words }) => h.p(words),
 		who: ReadLoans,
 	});
-	const Late = queryView({
-		name: "Late",
+	const Late = part("Late", {
 		queries: () => ({ words: reads("late books") }),
 		view: (h, { words }) => h.p(words),
 		who: ReadLoans,

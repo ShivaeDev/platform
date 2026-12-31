@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { HtmlFiles } from "effect/ui/html";
-import { Dismissed } from "@shivaedev/client/ui/sendAfter.ts";
+import { Dismissed } from "@shivaedev/client/ui/Dismissed.ts";
 import { choosePhoto } from "#client/ui/travels.ts";
 
 export const IMAGES = ["image/*"];

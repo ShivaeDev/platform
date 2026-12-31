@@ -1,8 +1,8 @@
 import { Effect, Option, Schema } from "effect";
 import { Command, Component, Router, UiSchema, View } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
-import type { Asks } from "@shivaedev/client/ui/Asks.ts";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import type { SetOrGoTo } from "@shivaedev/client/ui/Asks.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { PreconditionFailed } from "@shivaedev/errors/taxonomy.ts";
@@ -40,37 +40,30 @@ class FindRequest extends Command.Service<FindRequest>()("@shivaedev/mcp/FindReq
 
 const Told = UiSchema.TaggedEnum({ Answered: {} });
 
-function said(h: Html.H<Asks | typeof Told.Type>, title: string, words: string) {
+function said(h: Html.H<SetOrGoTo | typeof Told.Type>, title: string, words: string) {
 	return Stack(h).children(h.h1.style(PAGE_HEADING).children(title), h.p(words));
 }
 
-function fact(h: Html.H<Asks | typeof Told.Type>, label: string, ...content: readonly View.Content<Asks | typeof Told.Type>[]) {
+function fact(h: Html.H<SetOrGoTo | typeof Told.Type>, label: string, ...content: readonly View.Content<SetOrGoTo | typeof Told.Type>[]) {
 	return h.div(h.dt.class("kit-hint").children(label), h.dd.style({ margin: "0", overflowWrap: "anywhere" }).children(content));
 }
 
-interface Asked {
-	readonly calls: ConsentCalls;
-	readonly can: readonly string[];
-	readonly person: unknown;
-	readonly query: string;
-	readonly settled: boolean;
+function questionPart(calls: ConsentCalls, can: readonly string[]) {
+	return part("ConsentQuestion", {
+		events: Told,
+		props: { person: Schema.Unknown, query: Schema.String, settled: Schema.Boolean },
+		queries: ({ query }) => ({ asked: calls.request(query) }),
+		view: (h, { asked, person, query, settled }) => {
+			if (asked === "guest") {
+				return said(h, "You are here as a guest", "Connecting a program needs an account of your own.");
+			}
+			if (Option.isNone(asked) || !isPerson(person)) {
+				return said(h, "No connection is waiting", "This request is not complete or has expired. Connect again from your program.");
+			}
+			return question(h, { ...asked.value, calls, can, query, settled, who: person.user });
+		},
+	});
 }
-
-const Question = queryView({
-	events: Told,
-	name: "ConsentQuestion",
-	queries: ({ calls, query }: Asked) => ({ asked: calls.request(query) }),
-	title: "Connect a program",
-	view: (h, { asked, calls, can, person, query, settled }) => {
-		if (asked === "guest") {
-			return said(h, "You are here as a guest", "Connecting a program needs an account of your own.");
-		}
-		if (Option.isNone(asked) || !isPerson(person)) {
-			return said(h, "No connection is waiting", "This request is not complete or has expired. Connect again from your program.");
-		}
-		return question(h, { ...asked.value, calls, can, query, settled, who: person.user });
-	},
-});
 
 interface Shown extends ConsentRequest {
 	readonly calls: ConsentCalls;
@@ -80,7 +73,7 @@ interface Shown extends ConsentRequest {
 	readonly who: { readonly email: string; readonly name: string };
 }
 
-function question(h: Html.H<Asks | typeof Told.Type>, { answersTo, calls, can, name, query, settled, staysConnected, who }: Shown) {
+function question(h: Html.H<SetOrGoTo | typeof Told.Type>, { answersTo, calls, can, name, query, settled, staysConnected, who }: Shown) {
 	const app = appName();
 	const powers = [`use the tools of ${app} as you`, ...can, ...(staysConnected ? ["stay connected without asking you again"] : [])];
 	const answer = {
@@ -119,7 +112,7 @@ function question(h: Html.H<Asks | typeof Told.Type>, { answersTo, calls, can, n
 const DONE = "You can go back to your program.";
 
 export function consentScreen({ can = [] }: ConsentPowers) {
-	const calls = consentCalls();
+	const Question = questionPart(consentCalls(), can);
 	return Html.component({
 		message: Message,
 		model: Schema.Struct({ answered: Schema.Boolean, query: Schema.NullOr(Schema.String), returned: Schema.Int, settled: Schema.Int }),
@@ -139,8 +132,8 @@ export function consentScreen({ can = [] }: ConsentPowers) {
 				if (answered) {
 					return pageColumn(h, "28rem").children(Stack(h).children(h.h1.style(PAGE_HEADING).children("Done."), h.p(DONE)));
 				}
-				const props = { calls, can, person: h.reads.session, query: query ?? "", settled: settled === returned };
-				return pageColumn(h, "28rem").children(query !== null && Question(h, { onEmit: { Answered: () => Message.Answered() }, props }));
+				const asked = { person: h.reads.session, settled: settled === returned };
+				return pageColumn(h, "28rem").children(query !== null && Question(h, { ...asked, onEmit: { Answered: () => Message.Answered() }, query }));
 			},
 		})
 		.pipe(Component.provide(FindRequest.layer));

@@ -14,5 +14,5 @@ export function keepWay(way: () => SendWay): object {
 
 export function wayOf(token: object): Effect.Effect<SendWay> {
 	const way = ways.get(token)?.();
-	return way === undefined ? Effect.die(new Error("Make this command with `send` or `sends` from @shivaedev/client/ui")) : Effect.succeed(way);
+	return way === undefined ? Effect.die(new Error("Make this command with `send` from @shivaedev/client/ui")) : Effect.succeed(way);
 }

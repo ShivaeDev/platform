@@ -1,5 +1,5 @@
 import { Deferred, Effect } from "effect";
-import { painted } from "#test/painted.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 
 // jsdom has no animations, so what closes is gone at once. This keeps it sliding until the story ends that.
 export const slowClosing = Effect.gen(function* () {

@@ -34,11 +34,11 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `pnp
 
 A page is one file that exports a `page`: its address, who may see it, what it reads and what it draws. Read `node_modules/@shivaedev/platform/docs/pages.md` before you write one. `pnpm generate` adds it to the app, so only its link in `src/client/MainMenu.ts` is written by hand.
 
-- **Reading:** `queries` of the page, or a `queryView` for a part and for a menu. The page draws no loading and no failure of a read, because the app does.
+- **Reading:** `queries` of the page, or of a `part`, for a piece of a page and for a menu. The page draws no loading and no failure of a read, because the app does.
 - **Pressing:** `Button(h, "Delete", { asks, runs: send(api.books.delete, { id }) })` of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) asks, waits and says what went wrong. `Dialog` and `Menu` take the button that opens them, so no state remembers what is open.
 - **Filling in:** `form(api.books.create, (book, { save }) => [book.title("Title"), save("Add")])` of [`form`](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md) takes its checks and its fields from the command.
 - **Going somewhere:** `AppRoute.BookPage.href({ params })`, never an address as text. What is no link uses `goTo`. What somebody filters or opens stands in `search`.
-- **A state of its own** is an `Html.component`. Write one only when none of the above keeps it for you.
+- **Remembering:** `state` of the page or of a `part`, changed with `set`. Only what draws on a canvas, follows a pointer or counts time is an `Html.component`.
 
 `api` comes from `src/client/api.ts` and is not handed on. The look of all screens is `src/client/main.css`.
 

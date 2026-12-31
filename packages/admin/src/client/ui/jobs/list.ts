@@ -1,26 +1,19 @@
-import { type DateTime, Option, Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { type DateTime, identity, Option } from "effect";
 import type { Html } from "effect/ui/html";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
 import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { Table } from "@shivaedev/table/Table.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { failureOf, reasonOf } from "#client/jobFailure.ts";
 import { subjectValue } from "#client/subjectValue.ts";
+import { Detail } from "#client/ui/jobs/Detail.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
-import { type JobsClient, QUEUE_FAILURES } from "#client/ui/jobs/queueFailures.ts";
+import { QUEUE_REJECTIONS } from "#client/ui/jobs/queueFailures.ts";
 import { jobRecord } from "#client/ui/jobs/record.ts";
 import { pager } from "#client/ui/pager.ts";
-import type { RegisteredQueue } from "#jobs/entry.ts";
-
-export const ListEvents = UiSchema.TaggedEnum({ Picked: { id: Schema.String }, WentBack: {}, WentOn: { cursor: Schema.String } });
-
-export interface Listed {
-	readonly cursors: readonly string[];
-	readonly picked: string | null;
-	readonly queue: RegisteredQueue;
-}
+import { RegisteredQueue } from "#jobs/entry.ts";
+import { JobsPage } from "#jobs/Page.ts";
 
 const WORDS = {
 	deadLettered: {
@@ -47,45 +40,55 @@ function copyDetail<M>(h: Html.H<M>, copy: AdminJob) {
 		.children(h.h2.class("text-lg font-semibold").children("Copy detail"), jobRecord(h, copy, false));
 }
 
-export function jobList(jobs: JobsClient, kind: keyof typeof WORDS) {
+// One page of the jobs of a queue, with the one that somebody opened below it.
+function jobList(kind: keyof typeof WORDS) {
 	const { empty, explained, title } = WORDS[kind];
-	return queryView({
-		events: ListEvents,
-		failures: QUEUE_FAILURES,
-		name: `AdminJobs-${kind}`,
-		queries: ({ cursors, queue: { name: queue } }: Listed) => {
+	return part(`AdminJobs-${kind}`, {
+		contract: JobsPage.contract,
+		props: { queue: RegisteredQueue },
+		queries: ({ api, cursors, queue: { name: queue } }) => {
 			const cursor = cursors.at(-1);
-			return { page: jobs[kind].query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
+			return { page: api[kind].query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
 		},
-		view: (h, { cursors, page, picked, queue, ...reading }) => {
+		rejections: QUEUE_REJECTIONS,
+		state: { cursors: identity<readonly string[]>([]), picked: identity<string | null>(null) },
+		view: (h, { cursors, page, picked, queue, refresh, refreshing, set }) => {
 			const rows: readonly AdminJob[] = page.jobs;
 			const copy = kind === "deadLettered" ? rows.find(({ id }) => id === picked) : undefined;
-			return h.div.class("min-w-0 space-y-4").children(
-				partHeading(h, title, reading),
-				Table(
-					h,
-					rows,
-					{ empty: EmptyState(h, empty, { description: explained }), key: `${queue.name} ${kind}`, label: "Jobs and failures", sorts: false },
-					(column) => [
-						column(
-							"Failed",
-							(job) => Option.getOrElse(job.completedOn, () => job.createdOn),
-							(at, { id }) => openButton(h, at, { onPick: ListEvents.Picked({ id }), picked: id === picked }),
-						),
-						column("Reason", (job) => reasonOf(failureOf(job))),
-						...(queue.subject ?? []).map(({ field, label }) => column(label, ({ data }) => subjectValue(Option.getOrUndefined(data), field))),
-						column.id("Job", (id) => h.span.class("text-muted-foreground font-mono text-xs").children(id)),
-					],
-				),
-				pager(h, {
-					label: "Job pages",
-					next: Option.getOrUndefined(Option.map(page.next, (cursor) => ListEvents.WentOn({ cursor }))),
-					page: cursors.length + 1,
-					previous: cursors.length === 0 ? undefined : ListEvents.WentBack(),
-					refreshing: reading.refreshing,
-				}),
-				copy !== undefined && copyDetail(h, copy),
-			);
+			function opened(at: AdminJob["createdOn"], { id }: AdminJob) {
+				return openButton(h, at, { onPick: set({ picked: id }), picked: id === picked });
+			}
+			const list = h.section
+				.class("min-w-0 space-y-4")
+				.attr("aria-label", "Job list")
+				.children(
+					partHeading(h, title, { refresh, refreshing }),
+					Table(
+						h,
+						rows,
+						{ empty: EmptyState(h, empty, { description: explained }), key: `${queue.name} ${kind}`, label: "Jobs and failures", sorts: false },
+						(column) => [
+							column("Failed", (job) => Option.getOrElse(job.completedOn, () => job.createdOn), opened),
+							column("Reason", (job) => reasonOf(failureOf(job))),
+							...(queue.subject ?? []).map(({ field, label }) => column(label, ({ data }) => subjectValue(Option.getOrUndefined(data), field))),
+							column.id("Job", (id) => h.span.class("text-muted-foreground font-mono text-xs").children(id)),
+						],
+					),
+					pager(h, {
+						label: "Job pages",
+						next: Option.getOrUndefined(Option.map(page.next, (cursor) => set({ cursors: [...cursors, cursor], picked: null }))),
+						page: cursors.length + 1,
+						previous: cursors.length === 0 ? undefined : set({ cursors: cursors.slice(0, -1), picked: null }),
+						refreshing,
+					}),
+					copy !== undefined && copyDetail(h, copy),
+				);
+			return h.div
+				.class("min-w-0 space-y-4")
+				.children(list, kind === "failed" && picked !== null && Detail(h, { id: picked, key: picked, queue: queue.name }));
 		},
 	});
 }
+
+export const Copies = jobList("deadLettered");
+export const Failed = jobList("failed");

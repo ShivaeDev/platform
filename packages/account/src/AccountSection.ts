@@ -27,12 +27,12 @@ export const AccountSection: ProfileView<unknown, PageAt<"/confirm-email" | "/re
 					.children(
 						// The server lets only a confirmed address add another way to sign in.
 						!emailVerified && hasPassword && offers.resetsPassword && ConfirmationNote(h, { props: { adds: offers.providers.length > 0, email } }),
-						List(h).children(NameRow(h, {}), EmailRow(h, {})),
+						List(h).children(NameRow(h), EmailRow(h)),
 					),
 				ProviderRefusal(h, {}),
 				otherAccount(h, profile),
 				List(h, "Ways to sign in").children(
-					PasswordRow(h, {}),
+					PasswordRow(h),
 					signIns.map((own) => SignInAccountSetting(h, { key: own.id, props: { account: own, last } })),
 					emailVerified && offers.providers.map((provider) => NewSignInAccountSetting(h, { key: provider.id, props: { offers, profile, provider } })),
 				),

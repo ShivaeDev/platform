@@ -1,8 +1,6 @@
-import { Effect, Predicate, type Redacted, Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
-import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { Effect, identity, Predicate, type Redacted, Schema } from "effect";
+import { part } from "@shivaedev/client/ui/part.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { actions, refreshSession } from "#account.ts";
@@ -11,7 +9,7 @@ import { wantedPage } from "#pageAddress.ts";
 import { Email, NewPassword } from "#settings/fields.ts";
 import { PageLink } from "#signed-out/PageLink.ts";
 import type { SignedOutPart } from "#signed-out/screen.ts";
-import { OffersMeanwhile } from "#ways/offers.ts";
+import { offersMeanwhile } from "#ways/offers.ts";
 
 const Asked = Schema.Struct({ email: Email, wanted: Schema.String });
 
@@ -43,38 +41,22 @@ const PasswordForm = form(
 	(own, { save }) => [own.newPassword("New password", { autocomplete: "new-password" }), save("Save password")],
 );
 
-const Message = UiSchema.TaggedEnum({ Asked: { email: Schema.String }, Chose: { link: Schema.Literals(["changed", "spent"]) }, Refreshed: {} });
-
-const refreshes = sends({ name: "Account.refreshSession", run: (_: undefined) => refreshSession }, { onSuccess: () => Message.Refreshed() });
-
 const back = { label: "Back to sign in", path: "/sign-in" };
+
+function changedPage(returnTo: string) {
+	return `/reset-password?${new URLSearchParams({ done: "yes", ...(returnTo === "/" ? {} : { returnTo }) })}`;
+}
 
 // Without the token of a mail it asks where to send one, and says the same for every address, so nobody learns here who has an account. A new
 // password ends every session, and then a visitor's page takes the place of this one, so its address remembers how far they were.
 export function resetPasswordPage(Screen: SignedOutPart) {
-	return Html.component({
-		message: Message,
-		model: Schema.Struct({ sentTo: Schema.NullOr(Schema.String), spent: Schema.Boolean }),
-		name: "ResetPasswordPage",
-		props: Schema.Struct(accountRoutes.ResetPassword.search),
-		reads: { offers: OffersMeanwhile },
-	}).make({
-		init: ($) => {
-			const start = $.set({ sentTo: null, spent: false });
-			return $.props.done === undefined ? start : start.run(refreshes(undefined));
-		},
-		update: {
-			Asked: ($, { email }) => $.set({ sentTo: email, spent: false }),
-			Chose: ($, { link }) => {
-				const returnTo = wantedPage($.props.returnTo);
-				const search = new URLSearchParams({ done: "yes", ...(returnTo === "/" ? {} : { returnTo }) });
-				return link === "spent" ? $.set({ sentTo: null, spent: true }) : $.run(GoTo.make({ href: `/reset-password?${search}` }));
-			},
-			Refreshed: ($) => $.model,
-		},
-		view: (h, { sentTo, spent }) => {
-			const { done, token } = h.props;
-			const returnTo = wantedPage(h.props.returnTo);
+	return part("ResetPasswordPage", {
+		props: accountRoutes.ResetPassword.search,
+		queries: () => ({ offers: offersMeanwhile }),
+		starts: ({ done }, before) => before === undefined && done !== undefined && send(() => refreshSession, {}),
+		state: { sentTo: identity<string | null>(null), spent: false },
+		view: (h, { done, offers, returnTo: wanted, goTo, sentTo, set, spent, token }) => {
+			const returnTo = wantedPage(wanted);
 			if (done !== undefined) {
 				return Screen(h, {
 					props: {
@@ -87,7 +69,7 @@ export function resetPasswordPage(Screen: SignedOutPart) {
 				});
 			}
 			if (spent) {
-				const resets = h.reads.offers?.resetsPassword !== false;
+				const resets = offers?.resetsPassword !== false;
 				return Screen(h, {
 					props: {
 						page: "ResetPasswordSpent",
@@ -106,7 +88,12 @@ export function resetPasswordPage(Screen: SignedOutPart) {
 			if (token !== undefined) {
 				return Screen(h, {
 					props: { page: "ResetPassword", returnTo, title: "Choose a new password", words: "This signs you out on all your devices." },
-					slots: { content: PasswordForm(h, { onEmit: { Saved: ({ value }) => Message.Chose({ link: value }) }, props: { token } }) },
+					slots: {
+						content: PasswordForm(h, {
+							onEmit: { Saved: ({ value }) => (value === "spent" ? set({ sentTo: null, spent: true }) : goTo(changedPage(returnTo))) },
+							props: { token },
+						}),
+					},
 				});
 			}
 			if (sentTo !== null) {
@@ -124,7 +111,7 @@ export function resetPasswordPage(Screen: SignedOutPart) {
 				props: { page: "ForgotPassword", returnTo, title: "Reset your password", words: "We send you a link to choose a new one." },
 				slots: {
 					content: Stack(h).children(
-						LinkForm(h, { onEmit: { Saved: ({ value }) => Message.Asked({ email: value }) }, props: { wanted: returnTo } }),
+						LinkForm(h, { onEmit: { Saved: ({ value }) => set({ sentTo: value, spent: false }) }, props: { wanted: returnTo } }),
 						PageLink(h, { key: "back", props: back }),
 					),
 				},

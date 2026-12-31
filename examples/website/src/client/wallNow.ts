@@ -1,21 +1,20 @@
-import type { DateTime } from "effect";
-import type { Chalk, Growing, Rubbed } from "#modules/chalk/shapes.ts";
+import { type DateTime, Schema } from "effect";
+import { Chalk, Growing, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
-interface Answer {
-	readonly answeredAt: number;
-	readonly savedAt: number;
-	readonly statements: number;
-}
+const Answer = Schema.Struct({ answeredAt: Schema.Number, savedAt: Schema.Number, statements: Schema.Number });
+type Answer = typeof Answer.Type;
 
-export interface Heard {
-	readonly answers: readonly Answer[];
-	readonly isWhole: boolean;
-	readonly lines: (typeof Growing.Type)["lines"];
-	readonly notes: readonly Note[];
-	readonly rubs: readonly (typeof Rubbed.Type)[];
-}
+export const Heard = Schema.toType(
+	Schema.Struct({
+		answers: Schema.Array(Answer),
+		lines: Growing.fields.lines,
+		notes: Schema.Array(Chalk),
+		rubs: Schema.Array(Rubbed),
+	}),
+);
+export type Heard = typeof Heard.Type;
 
 export function answerOf({ answeredAt, statements }: Pick<Answer, "answeredAt" | "statements">, saves: readonly DateTime.Utc[]): Answer {
 	return { answeredAt, savedAt: Math.max(0, ...saves.map(({ epochMilliseconds }) => epochMilliseconds)), statements };
