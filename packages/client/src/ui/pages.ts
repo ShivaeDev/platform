@@ -1,11 +1,11 @@
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Reactivity } from "effect/reactivity/Reactivity";
-import type { Component, View } from "effect/ui";
+import type { Component, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { Queries } from "#ui/answers.ts";
-import type { Audience } from "#ui/decide.ts";
+import type { Audience, LeadsTo } from "#ui/decide.ts";
 import type { QueryView } from "#ui/queryView.ts";
 import type { Send } from "#ui/Send.ts";
 import type { SignOut } from "#ui/SignOut.ts";
@@ -14,11 +14,13 @@ export type PersonOnly = Component.Shared<"Session"> | ContractsClient | Reactiv
 
 export interface Page<in TRoute, out R = never> {
 	readonly audience: Audience;
+	readonly frame?: Frame<View.Content<never, AtomRegistry.AtomRegistry | Router.Router>> | undefined;
 	readonly needs?: () => R;
 	readonly queries?: ((route: TRoute) => Queries) | undefined;
 	readonly view: (h: Html.H<never>, route: TRoute) => View.Content<never, AtomRegistry.AtomRegistry>;
 }
 
+type Frame<C> = (h: Html.H<never>, page: View.Content<never, AtomRegistry.AtomRegistry | Router.Router>) => C;
 type AnyContent = View.Content<never, unknown>;
 type Draws<TRoute, C> = (h: Html.H<never>, route: TRoute) => C;
 type Needs<C> = Exclude<View.Requirements<C>, PersonOnly>;
@@ -44,7 +46,6 @@ export function signedIn<TRoute>(view: ErasedView<TRoute>, propsOf?: (route: TRo
 	return page("signedIn", view, propsOf);
 }
 
-// For somebody who is signed in without the permission there is no such page.
 export function allowed<TRoute, TProps, R>(
 	permission: Permission,
 	view: QueryView<TProps, R>,
@@ -70,6 +71,19 @@ export function signedOut<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 export function anybody<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, View.Requirements<C>>;
 export function anybody<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return page("anybody", view);
+}
+
+export function leadsTo<TRoute>(where: LeadsTo): Page<TRoute> {
+	return { audience: where, view: (h) => h.div };
+}
+
+// Pages with the same frame share it: its menu and where that was scrolled to stay while somebody goes from one to the next.
+export function framed<TRoute, R, C extends AnyContent>(inside: Page<TRoute, R>, frame: Frame<C>): Page<TRoute, Needs<C> | R>;
+export function framed<TRoute>(
+	inside: Page<TRoute, unknown>,
+	frame: Frame<View.Content<never, AtomRegistry.AtomRegistry | Router.Router>>,
+): Page<TRoute, unknown> {
+	return { ...inside, frame };
 }
 
 export type PageServices<TPages> = { [K in keyof TPages]: TPages[K] extends Page<never, infer R> ? R : never }[keyof TPages];
