@@ -93,7 +93,7 @@ export const app = sessionApp(AppRoute, {
 openApp(app).pipe(Layer.launch, Effect.runFork);
 ```
 
-An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
+An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
 
 A route without a page does not compile, and neither does a page that reads for somebody signed in and lets visitors in. The page for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
 

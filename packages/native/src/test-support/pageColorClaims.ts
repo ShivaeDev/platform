@@ -23,6 +23,7 @@ export const androidPageColor = Effect.fn("NativeStory.androidPageColor")(functi
 	return {
 		hears: plugin,
 		launchScreenWaits: launchScreenWaits(activity, created),
+		opensSignIn: methodOf(activity, "openSignIn") !== "",
 		paintsAgainAfterChange: /super\.onConfigurationChanged\(configuration\);\s*paint\(\);/u.test(methodOf(activity, "onConfigurationChanged")),
 		paintsWhenTold: /activity\.background = background;[\s\S]*activity\.paint\(\);/u.test(activity),
 	};

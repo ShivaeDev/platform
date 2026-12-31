@@ -21,6 +21,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { migrations, Notes, Push, repository } from "#test/shell/notes.ts";
+import { standInGoogle } from "#test/shell/standInGoogle.ts";
 
 export const PASSWORD = "correct horse battery staple";
 
@@ -44,18 +45,19 @@ const notesHandlers = Notes.application.toLayer({
 
 export const openHost = Effect.fn("NativeStory.openHost")(function* (app: NativeApp) {
 	const { url: databaseUrl } = yield* PostgresTestDatabase;
-	const pool = yield* betterAuthDatabase();
-	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
-	const auth = defineAuth({ nativeOrigins: nativeOrigins(app), options });
-	const mounted = yield* betterAuthMount(auth).pipe(
-		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
-	);
-	const recorder = yield* logRecorder;
-	let earlierLogs = 0;
 	let stories = 0;
 	function person(name: string) {
 		return { email: `${name}.${stories}@app.test`, name };
 	}
+	const pool = yield* betterAuthDatabase();
+	yield* Effect.promise(async () => (await getMigrations({ ...options, database: pool })).runMigrations());
+	const google = yield* standInGoogle(person);
+	const auth = defineAuth({ nativeOrigins: nativeOrigins(app), options, providers: ["google"] });
+	const mounted = yield* betterAuthMount(auth).pipe(
+		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { ...google.env, "BETTER_AUTH_SECRET": AUTH_TEST_SECRET } }))),
+	);
+	const recorder = yield* logRecorder;
+	let earlierLogs = 0;
 	const host = yield* Effect.acquireRelease(
 		Effect.sync(() =>
 			ManagedRuntime.make(
@@ -86,6 +88,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 		(runtime) => Effect.promise(() => runtime.dispose()),
 	);
 	const { address } = yield* Effect.promise(() => host.runPromise(HttpServer.HttpServer));
+	const url = HttpServer.formatAddress(address);
 	return {
 		beginsStory: Effect.suspend(() => {
 			stories += 1;
@@ -138,7 +141,8 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 				const found = await internalAdapter.findUserByEmail(person(name).email);
 				await internalAdapter.deleteUserSessions(found?.user.id ?? "");
 			}),
-		url: HttpServer.formatAddress(address),
+		signsInAtGoogle: (page: string, name: string) => google.leadsBack(page, name, url),
+		url,
 		writeNote: (title: string) => Effect.promise(() => worker.runPromise(Effect.flatMap(repository, (rows) => rows.insertVoid({ title })))),
 		writeNoteUnannounced: (title: string) =>
 			Effect.promise(() =>

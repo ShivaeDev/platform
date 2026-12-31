@@ -96,7 +96,7 @@ class StoredItem extends Model.Class<StoredItem>("StoredBooksItem")({
 const makeBooksRepository = makeRepository(StoredItem, { collection: keys, idColumn: ["id", "userId"] });
 ```
 
-`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. `idColumn` asks for both values wherever one book is read, changed or deleted, so code that forgets whose book it is does not compile.
+`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. `idColumn` asks for both values wherever one book is read, changed or deleted, so code that takes an id from the browser and forgets whose book it is does not compile. A list asks for nothing: there the `where` below is up to you.
 
 ## 3. Write what she can do
 
@@ -212,26 +212,28 @@ pnpm test src/modules/books
 pnpm ready
 ```
 
-The stories in `server/lifecycle.spec.ts` came with the module. They prove that Ben cannot list Ada's books and that a visitor gets nothing. One that Ben cannot finish her book either is a good next one: [Write a story](../../packages/test-story/README.md#write-a-story) shows how.
+The stories in `server/lifecycle.spec.ts` came with the module. They prove that Ben cannot list Ada's books and that a visitor gets nothing. One that Ben cannot finish her book either is a good next one: [Write a story](../../test-story/README.md#write-a-story) shows how.
 
 ## When your feature needs more
 
-| You want                                              | Read                                                                             |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
-| to refuse a second book with the same title           | [Say no](../../packages/contract/README.md#say-no), and show it beside the input |
-| to let others read a list, or only some people        | [Decide who may read](../../packages/contract/README.md#decide-who-may-read)     |
-| a code that nobody can guess, for an invitation       | [server](../../packages/server/README.md#make-a-code-that-nobody-can-guess)      |
-| several writes that belong together                   | [Write a command](../../packages/contract/README.md#write-a-command)             |
-| to edit a book, with two people at it                 | [Edit a record](../../packages/form/docs/effect-ui.md#edit-a-record)             |
-| a page for one book, a search, or a link back         | [Pages](./pages.md)                                                              |
-| a dialog, a menu or a switch                          | [kit](../../packages/kit/README.md)                                              |
-| a table that people sort and search                   | [table](../../packages/table/README.md)                                          |
-| SQL of your own, relations, or a value to keep secret | [sql](../../packages/sql/README.md)                                              |
-| a photo of the book                                   | [photos](../../packages/photos/README.md)                                        |
-| to send a mail                                        | [email](../../packages/email/README.md)                                          |
-| to remind her the day before                          | [Remind somebody](../../packages/email/README.md#remind-somebody-before-a-date)  |
-| to know which day it is where she lives               | [A person's day](../../packages/identity/docs/account-day.md)                    |
-| the same on her phone, if the app is in a store       | [push](../../packages/push/README.md)                                            |
-| something slow, or something at three in the morning  | [jobs](../../packages/jobs/README.md)                                            |
-| to ask another service for the book's cover           | [http](../../packages/http/README.md)                                            |
-| a page for the people who run the app                 | [admin](../../packages/admin/README.md)                                          |
+| You want                                              | Read                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| to refuse a second book with the same title           | [Say no](../../contract/README.md#say-no), and show it beside the input       |
+| rows that belong to a family, a team or a club        | [Share with a group](./share-with-a-group.md)                                 |
+| to show who wrote something                           | [The names of people](../../identity/README.md#point-your-tables-at-a-person) |
+| to let others read a list, or only some people        | [Decide who may read](../../contract/README.md#decide-who-may-read)           |
+| a code that nobody can guess, for an invitation       | [server](../../server/README.md#make-a-code-that-nobody-can-guess)            |
+| several writes that belong together                   | [Write a command](../../contract/README.md#write-a-command)                   |
+| to edit a book, with two people at it                 | [Edit a record](../../form/docs/effect-ui.md#edit-a-record)                   |
+| a page for one book, a search, or a link back         | [Pages](./pages.md)                                                           |
+| a dialog, a menu or a switch                          | [kit](../../kit/README.md)                                                    |
+| a table that people sort and search                   | [table](../../table/README.md)                                                |
+| SQL of your own, relations, or a value to keep secret | [sql](../../sql/README.md)                                                    |
+| a photo of the book                                   | [photos](../../photos/README.md)                                              |
+| to send a mail                                        | [email](../../email/README.md)                                                |
+| to remind her the day before                          | [Remind somebody](../../email/README.md#remind-somebody-before-a-date)        |
+| to know which day it is where she lives               | [A person's day](../../identity/docs/account-day.md)                          |
+| the same on her phone, if the app is in a store       | [push](../../push/README.md)                                                  |
+| something slow, or something at three in the morning  | [jobs](../../jobs/README.md)                                                  |
+| to ask another service for the book's cover           | [http](../../http/README.md)                                                  |
+| a page for the people who run the app                 | [admin](../../admin/README.md)                                                |

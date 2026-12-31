@@ -1,6 +1,5 @@
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { Option } from "effect";
-import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import type { Profile } from "#client/account/ProfileRows.tsx";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
@@ -15,7 +14,7 @@ interface SignInAgainProps {
 // Somebody without a password shows with a new sign-in that it is still them, and comes back to the sheet they left.
 export function SignInAgain(props: SignInAgainProps) {
 	const { signInOffers, signInWith }: SessionAuth = useAuth();
-	if (signInOffers === undefined || signInWith === undefined || installedPage()) {
+	if (signInOffers === undefined || signInWith === undefined) {
 		return <ByThemselves />;
 	}
 	return <Offered {...props} offers={signInOffers} start={signInWith} />;
@@ -36,7 +35,7 @@ function Offered({ offers, profile, sheet, start }: OfferedProps) {
 	if (theirs.length === 0) {
 		return <ByThemselves />;
 	}
-	const returnTo = new URL(`${pathname}#${sheet}`, window.location.origin).href;
+	const returnTo = new URL(`${pathname}#${sheet}`, window.location.href).href;
 	return (
 		<div className="grid gap-3">
 			<p className="text-sm">First show that it is you.</p>

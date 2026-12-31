@@ -73,6 +73,7 @@ A verb whose name says it all is not in the table. Those are `resumes`, `goesToB
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `pressesBack()`           | Android only. As on Android, a page that a link left does not count                                                                                    |
 | `closesAndReopens(link?)` | The app goes to the background, the phone ends it, and the person or the link opens it again. What was stored stays                                    |
+| `leavesSignInPage(link?)` | Google's page, whose address is `signInPage()`, leads back to the app with that link, or the person closes it                                          |
 | `reloadsPage()`           | The page loads again in the same app, or the one that an update has switched to                                                                        |
 | `reinstalls()`            | An iPhone keeps the login and Android does not. Both lose what the page stored                                                                         |
 | `locksStorage(locked)`    | Android refuses to read the login of a locked phone, and an iPhone says that there is none                                                             |

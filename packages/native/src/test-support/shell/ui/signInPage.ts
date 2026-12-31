@@ -1,4 +1,4 @@
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,6 +10,7 @@ const Message = UiSchema.TaggedEnum({
 	Submitted: {},
 	TypedEmail: { value: Schema.String },
 	TypedPassword: { value: Schema.String },
+	WentToGoogle: {},
 });
 
 export function signInPage({ actions }: Auth) {
@@ -25,6 +26,15 @@ export function signInPage({ actions }: Auth) {
 			),
 		);
 	}
+	class SignInWithGoogle extends Command.Service<SignInWithGoogle>()("SignInWithGoogle", { success: Message }) {
+		static readonly layer = this.toLayer(
+			Effect.succeed(() =>
+				actions.signInWith
+					.run({ "callbackURL": "/", "errorCallbackURL": "/sign-in", provider: "google" })
+					.pipe(Effect.ignore, Effect.as(Message.Answered())),
+			),
+		);
+	}
 	return Html.component({ message: Message, model: Schema.Struct(Fields), name: "SignInPage" })
 		.make({
 			init: () => ({ email: "", password: "" }),
@@ -33,6 +43,7 @@ export function signInPage({ actions }: Auth) {
 				Submitted: ($) => $.run(SignIn.make($.model)),
 				TypedEmail: ($, { value }) => $.evolve({ email: value }),
 				TypedPassword: ($, { value }) => $.evolve({ password: value }),
+				WentToGoogle: ($) => $.run(SignInWithGoogle.make()),
 			},
 			view: (h, { email, password }) => {
 				const emailInput = h.input.attr("type", "email").value(email);
@@ -50,8 +61,9 @@ export function signInPage({ actions }: Auth) {
 						),
 						h.button.attr("type", "submit").children("Sign in"),
 					),
+					h.button.on("click", Message.WentToGoogle()).children("Continue with Google"),
 				);
 			},
 		})
-		.pipe(Component.provide(SignIn.layer));
+		.pipe(Component.provide(Layer.mergeAll(SignIn.layer, SignInWithGoogle.layer)));
 }

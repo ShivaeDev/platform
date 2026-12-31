@@ -77,7 +77,7 @@ export function generatedReadouts(engine: Engine, target: () => string) {
 		guidanceLink: () => Effect.sync(() => readlinkSync(at("CLAUDE.md"))),
 		guideFilesMissing: () =>
 			Effect.sync(() => {
-				const guide = readFileSync(new URL("../../../../docs/framework/add-a-feature.md", import.meta.url), "utf8");
+				const guide = readFileSync(new URL("../../../../packages/platform/docs/add-a-feature.md", import.meta.url), "utf8");
 				const named = [...guide.matchAll(/(?:"#|`src\/)(?<path>(?:client|server|test-support)\/[^"`]+)["`]/gu)].map(
 					({ groups }) => `src/${groups?.path}`,
 				);

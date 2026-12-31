@@ -1,6 +1,6 @@
 # {{appName}}
 
-An app on the [ShivaeDev Platform](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md): people sign in, PostgreSQL keeps their data, and a worker sends the mails. It starts with notes as an example, unless you made it with `--minimal`.
+An app on the [ShivaeDev Platform](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/README.md): people sign in, PostgreSQL keeps their data, and a worker sends the mails. It starts with notes as an example, unless you made it with `--minimal`.
 
 ## Run it
 
@@ -26,7 +26,7 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 
 ## Make it yours
 
-[Your first app](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) changes the notes and says where things are. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) builds a module of your own.
+[Your first app](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) changes the notes and says where things are. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/add-a-feature.md) builds a module of your own.
 
 - **The name, colours and icon of your mails** are in [`src/server/mailLook.ts`](src/server/mailLook.ts) and `public/app-icon.png`.
 - **The icon of a phone app**, if you make one with [Native](https://github.com/ShivaeDev/platform/tree/main/packages/native), is `native/icon.png` and `native/mark.png`.

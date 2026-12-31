@@ -21,6 +21,7 @@ export function newPhone({ app, hasShareSheet, parts, stored, system }: NewPhone
 		link: undefined,
 		locked: false,
 		shared: [],
+		signInPage: undefined,
 		silent: new Map(),
 		spoiled: false,
 		storageAnswers: undefined,

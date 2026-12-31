@@ -9,6 +9,7 @@ const identity = [
 		"packages/identity/src/PermissionSession.ts",
 		"packages/identity/src/authRefusal.ts",
 		"packages/identity/src/signInOffers.ts",
+		"packages/identity/src/signInOnPhone.ts",
 		"packages/identity/src/identity.ts",
 		"packages/identity/src/middleware.ts",
 		"packages/identity/src/permissionMiddleware.ts",

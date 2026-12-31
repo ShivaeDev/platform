@@ -3,6 +3,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import type { Callers } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { emailOf } from "#test/app/people.ts";
+import { phoneGoogleVerbs } from "#test/app/phoneGoogleVerbs.ts";
 import { NATIVE_ORIGIN } from "#test/app/settings.ts";
 import { nativeShell } from "#test/app/shell.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -13,7 +14,8 @@ function accepted<A>(call: () => Promise<{ readonly data: A; readonly error: { r
 	);
 }
 
-export function shellVerbs({ account, host, named }: Callers) {
+export function shellVerbs(callers: Callers) {
+	const { account, host, named } = callers;
 	const shell = nativeShell(host);
 	const { stored } = shell.credential;
 	let held: { readonly check: Fiber.Fiber<string>; readonly release: Deferred.Deferred<void> } | undefined;
@@ -25,6 +27,7 @@ export function shellVerbs({ account, host, named }: Callers) {
 		sessionName,
 	);
 	return {
+		...phoneGoogleVerbs(callers, shell),
 		deviceLocale: () => new Intl.DateTimeFormat().resolvedOptions().locale,
 		heldCheckAnswers: () =>
 			held === undefined

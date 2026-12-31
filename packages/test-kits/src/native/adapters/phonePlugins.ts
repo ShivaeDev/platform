@@ -10,6 +10,11 @@ import type { FakePart } from "#native/FakePart.ts";
 
 export type PhoneSystem = "Android" | "iOS";
 
+interface SignInPage {
+	readonly leaves: (link: string | undefined) => void;
+	readonly url: string;
+}
+
 interface Stored {
 	readonly leavesPhone: boolean;
 	readonly value: Parameters<SecureStoragePlugin["set"]>[1];
@@ -25,6 +30,7 @@ export interface Phone {
 	link: string | undefined;
 	locked: boolean;
 	readonly shared: string[];
+	signInPage: SignInPage | undefined;
 	readonly silent: Map<keyof PhonePlugins, Silence>;
 	spoiled: boolean;
 	// Waits as long as the storage takes to answer.

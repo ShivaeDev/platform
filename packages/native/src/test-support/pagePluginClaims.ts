@@ -4,7 +4,7 @@ import { attributes } from "#test/projectText.ts";
 function pagePlugin(text: string, controller: string, method: string) {
 	const [body = ""] = attributes(text, new RegExp(`class ${controller}: CAPBridgeViewController \\{(?<value>[\\s\\S]*?)\\n\\}`, "gu"));
 	const plugins = attributes(body, /registerPluginInstance\((?<value>\w+)\(\)\)/gu).map((name) => {
-		const [, plugin = ""] = text.split(`class ${name}: CAPPlugin, CAPBridgedPlugin {`);
+		const [, plugin = ""] = text.split(new RegExp(`class ${name}: CAPPlugin, CAPBridgedPlugin[^{]*\\{`, "u"));
 		return plugin.split("\n}\n")[0] ?? "";
 	});
 	const plugin = plugins.find((candidate) => candidate.includes(`CAPPluginMethod(name: "${method}"`)) ?? "";
@@ -15,6 +15,11 @@ export function safeAreaClaim(text: string, controller: string) {
 	const { name, plugin } = pagePlugin(text, controller, "safeArea");
 	const answers = /let window = self\.bridge\?\.webView\?\.window[\s\S]*call\.resolve\(\["bottom": window\.safeAreaInsets\.bottom\]\)/u.test(plugin);
 	return { of: answers ? "the window" : "nothing", on: name };
+}
+
+export function signInClaim(text: string, controller: string) {
+	const { name, plugin } = pagePlugin(text, controller, "openSignIn");
+	return plugin.includes("@objc func openSignIn(") ? name : "no plugin";
 }
 
 // Which views the method of that plugin gives the page's theme, and whether the page itself keeps the phone's.

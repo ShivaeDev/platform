@@ -1,5 +1,4 @@
 import { Option } from "effect";
-import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import { AddWaySheet } from "#client/account/AddWaySheet.tsx";
 import { OpeningRow } from "#client/account/OpeningRow.tsx";
 import { PasswordSheet } from "#client/account/PasswordSheet.tsx";
@@ -77,10 +76,10 @@ function WayRow({ profile, way }: WaysProps & { readonly way: Profile["signIns"]
 	);
 }
 
-// The server lets only a confirmed address add a way, and an installed app cannot open the provider's page yet.
+// The server lets only a confirmed address add a way.
 function AddRows({ profile }: WaysProps) {
 	const { addSignIn, signInOffers }: SessionAuth = useAuth();
-	if (addSignIn === undefined || signInOffers === undefined || !profile.emailVerified || installedPage()) {
+	if (addSignIn === undefined || signInOffers === undefined || !profile.emailVerified) {
 		return null;
 	}
 	return <Addable add={addSignIn} offers={signInOffers} profile={profile} />;

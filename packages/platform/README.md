@@ -1,6 +1,6 @@
 # @shivaedev/platform
 
-Platform is for your agent: you say what app you want, and it builds it with one settled way for each job. This package brings all the others that an app runs on, at versions that were tested together. [How Platform fits together](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) shows what is in it.
+Platform is for your agent: you say what app you want, and it builds it with one settled way for each job. This package brings all the others that an app runs on, at versions that were tested together. [How Platform fits together](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/README.md) shows what is in it.
 
 It holds no code. You import each module from the package that owns it:
 
@@ -12,7 +12,7 @@ import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 
 ## Start an app
 
-[`pnpm create @shivaedev/app my-app`](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) makes one that is set up already.
+[`pnpm create @shivaedev/app my-app`](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) makes one that is set up already.
 
 In an app that you have, add `@shivaedev/platform` to `dependencies`, and `@shivaedev/test-story` and `@shivaedev/quality` to `devDependencies`. Then let pnpm link the packages they bring, in `pnpm-workspace.yaml`:
 

@@ -9,6 +9,7 @@ import { AppEvents, type Phone, type PhoneSystem, phonePlugins } from "#native/a
 import { silences } from "#native/adapters/silences.ts";
 import { webView } from "#native/adapters/webView.ts";
 import type { FakePart } from "#native/FakePart.ts";
+import { linksIntoApp } from "#native/linksIntoApp.ts";
 import { newPhone } from "#native/newPhone.ts";
 import { iphoneBottom, phoneBottom } from "#native/pageBottom.ts";
 import { pageWindow } from "#native/pageWindow.ts";
@@ -87,6 +88,7 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
 		...page,
 		...size,
 		...loginStorage(phone, key),
+		...linksIntoApp(phone, (url) => pageHistory.withoutTap(() => events.tell("appUrlOpen", { url }))),
 		bars: () => phone.bars,
 		barsBackground: () => phone.background,
 		closesAndReopens: (launchLink?: string) => Effect.sync(() => reopen(launchLink)),
@@ -101,13 +103,6 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
 			...parts.map(({ layer }) => layer(system, pageHistory)),
 		),
 		listening: () => events.listening(),
-		opensLink: (url: string) =>
-			Effect.sync(() => {
-				if (system === "iOS") {
-					phone.link = url;
-				}
-				pageHistory.withoutTap(() => events.tell("appUrlOpen", { url }));
-			}),
 		pageOrigin,
 		pressesBack: () =>
 			system === "iOS"
