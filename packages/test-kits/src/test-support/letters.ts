@@ -26,7 +26,7 @@ const sendLetter = Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sq
 
 const auth = defineAuth({ options: { logger: { disabled: true } } });
 
-const app = {
+export const app = {
 	auth,
 	database: {},
 	jobs: { runIn: "web" },

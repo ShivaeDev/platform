@@ -8,6 +8,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { List } from "@shivaedev/kit/List.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { copied } from "#client/ui/copied.ts";
+import { SECTION_HEADING } from "#client/ui/pageColumn.ts";
 import { programRow } from "#client/ui/programRow.ts";
 
 const Programs = part("ConnectedPrograms", {
@@ -32,5 +33,8 @@ const Programs = part("ConnectedPrograms", {
 // The address that a person gives their assistant, with a button that copies it, and the programs that use the app as them, each with a button
 // that ends it.
 export function ConnectedPrograms<M>(h: Html.H<M>) {
-	return Stack(h).children(copied(h, `${hostOrigin()}/mcp`, "the address"), h.section(h.h2("Connected now"), Programs(h)));
+	return Stack(h).children(
+		copied(h, `${hostOrigin()}/mcp`, "the address"),
+		h.section(h.h2.style(SECTION_HEADING).children("Connected now"), Programs(h)),
+	);
 }

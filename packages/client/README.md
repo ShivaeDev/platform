@@ -159,6 +159,8 @@ export const NoteCount = part("NoteCount", {
 NoteCount(h, { listId });
 ```
 
+A part is also how a long list stays quick: with a part around each row, a change draws one row and not all of them. That is worth it from about a hundred rows on. Below that a row is a function that returns an `h.li`. A part that has a `contract` or `who` puts an element around what it draws, so it cannot be the `li` or `tr` itself.
+
 Everything else of the page is there before the part has its answers. With other props it asks again and shows nothing of the last answer meanwhile, so nobody reads one note under the name of the next. What a person types into a search belongs into the `state` of the page, where the last results stay until the next ones are there. The state of a part stays with other props: give it a `key` where that should start afresh as well. `events` names what a part tells the view around it, which listens with `onEmit`. A press sends one, and `set({ … }, Event.Picked({ id }))` changes the part as well.
 
 A query in `asResult` from `@shivaedev/client/ui/asResult.ts` holds nothing up: its answer is the `AsyncResult`, for a view that says itself what it shows until then and when it fails.
@@ -169,7 +171,7 @@ A query in `asResult` from `@shivaedev/client/ui/asResult.ts` holds nothing up: 
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),
 ```
 
-A refusal shows the message that its error brings. `rejections` on a page, a part or a `send` puts other words in its place, by the name of the error: `rejections: { NoteLocked: ({ owner }) => `Ask ${owner} to unlock it.` }`.
+A refusal shows the message that its error brings. `rejections` on a page, a part or a `send` puts other words in its place, by the name of the error: `rejections: { NoteLocked: ({ owner }) => `Ask ${owner} to unlock it.` }`. On a page or a part they are for what it reads, and on a `send` for that command.
 
 `frame` on a page stands around it, such as a menu beside several pages, and stays in place when somebody goes from one of them to the next. `leadsTo` is for an address that only sends people on, and where it gives `undefined` stands the page for `/*`:
 
@@ -275,7 +277,13 @@ const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Retry runs the whole function again, so keep out of it what works only once, such as stopping a recording.
+Retry runs the whole function again, so keep out of it what works only once, such as stopping a recording. A function that answers with another `send` leads on to it, and one that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing. `copyText` is such a function that is there already:
+
+```ts
+import { copyText } from "@shivaedev/client/adapters/copyText.ts";
+
+Button(h, "Copy the link", { runs: send(copyText, link, { says: "Copied." }) });
+```
 
 Somebody whose first answer was not sent may give another one. `about` says what both are about, so the later one takes the failure away, and its Retry cannot bring the older answer back:
 
@@ -296,6 +304,29 @@ view: (h, { notes, sending }) => h.ul.children(...notes.filter(({ id }) => !send
 ```ts
 view: (h, { coming, entries }) => h.ul.children(...entries.map(row), ...coming(api.shopping.add).map(({ name }) => h.li(name))),
 ```
+
+Where the page makes the id of what it adds, `coming(api.shopping.add, entries)` leaves out what is among the entries already. A line that adds with Enter and is empty at once for the next name:
+
+```ts
+state: { typed: "" },
+view: (h, { sending, set, typed }) => {
+	const name = typed.trim();
+	return h.form.children(
+		Input(h, "Add to the list")
+			.value(sending(api.shopping.add, { name }) ? "" : typed)
+			.on("input", ({ value }) => set({ typed: value })),
+		Button(h, "Add", {
+			disabled: name === "",
+			onDone: set({ typed: (now) => (now.trim() === name ? "" : now) }),
+			runs: send(api.shopping.add, { name }),
+		})
+			.key(name)
+			.attr("type", "submit"),
+	);
+},
+```
+
+A name that the server refused stands in the field again.
 
 A form of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#readme) that is being saved counts as well, for both.
 

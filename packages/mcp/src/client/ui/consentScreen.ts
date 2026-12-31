@@ -11,6 +11,7 @@ import { Row } from "@shivaedev/kit/Row.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { type ConsentCalls, type ConsentRequest, consentCalls } from "#client/adapters/consentCalls.ts";
 import { appName } from "#client/ui/appName.ts";
+import { PAGE_HEADING, pageColumn, SECTION_HEADING } from "#client/ui/pageColumn.ts";
 import { programName } from "#client/ui/programRow.ts";
 
 export interface ConsentPowers {
@@ -40,7 +41,7 @@ class FindRequest extends Command.Service<FindRequest>()("@shivaedev/mcp/FindReq
 const Told = UiSchema.TaggedEnum({ Answered: {} });
 
 function said(h: Html.H<SetOrGoTo | typeof Told.Type>, title: string, words: string) {
-	return Stack(h).children(h.h1(title), h.p(words));
+	return Stack(h).children(h.h1.style(PAGE_HEADING).children(title), h.p(words));
 }
 
 function fact(h: Html.H<SetOrGoTo | typeof Told.Type>, label: string, ...content: readonly View.Content<SetOrGoTo | typeof Told.Type>[]) {
@@ -86,7 +87,7 @@ function question(h: Html.H<SetOrGoTo | typeof Told.Type>, { answersTo, calls, c
 		return { onDone: Told.Answered(), runs: send(answer, { accept, "oauth_query": query }) };
 	}
 	return Stack(h).children(
-		h.h1(`Let a program use ${app} as you?`),
+		h.h1.style(PAGE_HEADING).children(`Let a program use ${app} as you?`),
 		h.dl
 			.class("kit-stack")
 			.children(
@@ -96,7 +97,12 @@ function question(h: Html.H<SetOrGoTo | typeof Told.Type>, { answersTo, calls, c
 				fact(h, "Your answer goes to", View.text(answersTo)),
 				fact(h, "Signed in as", View.text(`${who.name} · ${who.email}`)),
 			),
-		h.section(h.h2("It can"), h.ul(powers.map((power) => h.li.key(power).children(power)))),
+		h.section(
+			h.h2.style(SECTION_HEADING).children("It can"),
+			h.ul
+				.style({ listStyle: "disc", margin: "0.25rem 0 0", paddingLeft: "1.25rem" })
+				.children(powers.map((power) => h.li.key(power).children(power))),
+		),
 		h.p("What it reads goes to whoever runs the program. You can end this at any time under Connected apps."),
 		h.p("Allow only if you started this yourself just now."),
 		Row(h).children(Button(h, "Not now", { ...answers(false), variant: "outline" }), Button(h, "Allow", { ...answers(true), disabled: !settled })),
@@ -124,10 +130,10 @@ export function consentScreen({ can = [] }: ConsentPowers) {
 			},
 			view: (h, { answered, query, returned, settled }) => {
 				if (answered) {
-					return h.main(Stack(h).children(h.h1("Done."), h.p(DONE)));
+					return pageColumn(h, "28rem").children(Stack(h).children(h.h1.style(PAGE_HEADING).children("Done."), h.p(DONE)));
 				}
 				const asked = { person: h.reads.session, settled: settled === returned };
-				return h.main(query !== null && Question(h, { ...asked, onEmit: { Answered: () => Message.Answered() }, query }));
+				return pageColumn(h, "28rem").children(query !== null && Question(h, { ...asked, onEmit: { Answered: () => Message.Answered() }, query }));
 			},
 		})
 		.pipe(Component.provide(FindRequest.layer));

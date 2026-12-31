@@ -267,6 +267,7 @@ yield* sql`create table notes (
 	title text not null,
 	user_id text not null references ${sql(userReference.table)} (${sql(userReference.column)}) on delete cascade
 )`;
+yield* sql`create index on notes (user_id)`;
 ```
 
 ```ts

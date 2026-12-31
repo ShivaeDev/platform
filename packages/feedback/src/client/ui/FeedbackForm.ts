@@ -34,7 +34,7 @@ function writes(label: string, along: readonly (readonly [string, string])[] = A
 	return form(sendFeedback, (feedback, { h, save }) => [
 		feedback.text(label),
 		h.dl
-			.class("kit-hint")
+			.class("kit-hint grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 wrap-anywhere")
 			.attr("aria-label", "Sent along")
 			.children(along.flatMap(([name, words]) => [h.dt(name), h.dd(words)])),
 		save("Send"),

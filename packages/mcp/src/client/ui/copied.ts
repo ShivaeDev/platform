@@ -6,7 +6,7 @@ import { Row } from "@shivaedev/kit/Row.ts";
 
 export function copied<M>(h: Html.H<M>, text: string, what: string) {
 	return Row(h).children(
-		h.code.style({ minWidth: "0", overflowWrap: "anywhere", userSelect: "all" }).children(text),
+		h.code.style({ flex: "1", minWidth: "0", overflowWrap: "anywhere", userSelect: "all" }).children(text),
 		Button(h, "Copy", {
 			runs: send(copyText, text, { says: `Copied ${what}` }),
 			variant: "outline",

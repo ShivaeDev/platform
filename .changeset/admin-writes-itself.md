@@ -15,7 +15,7 @@
 ### Added
 
 - `@shivaedev/admin`: On Effect UI the admin area needs no setup. An app whose accounts have roles has the ready pages, and a page at `/admin/…` joins them. A page at the address of a ready one takes its place and draws the ready list with `PeopleList(h)` or `ErrorList(h, { beside })`.
-- `@shivaedev/client`: `queryView({ …, who: ReadStatistics })` is a part for only some people. Everybody else gets nothing there, and nothing is read for them. The view of a page or a part may return a list.
+- `@shivaedev/client`: `part("Statistics", { …, who: ReadStatistics })` is a part for only some people. Everybody else gets nothing there, and nothing is read for them. The view of a page or a part may return a list.
 - `@shivaedev/kit`: `Figures`, `Facts` and `Timestamp` show numbers, what is known about one thing, and times. `ListItem(h, name)` is a row with buttons.
 - `@shivaedev/build`: `pnpm generate` names the file when an admin page or module is missing its permission, has the name or the address of a ready one, or shares its name with another.
 - `@shivaedev/server`: The host does not start while an operation asks for a permission that no role lists, and names it.
