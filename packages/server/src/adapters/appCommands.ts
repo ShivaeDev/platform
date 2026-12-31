@@ -6,6 +6,7 @@ import { hostTeardown } from "#adapters/start.ts";
 import { appCommand, type DescribedApp } from "#appCommand.ts";
 import type { Part } from "#describedProcess.ts";
 import type { migrateApp } from "#migrateApp.ts";
+import { startFailure } from "#startFailure.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { webHost } from "#webHost.ts";
 import type { WorkerDescription, workerHost } from "#workerHost.ts";
@@ -63,7 +64,7 @@ export function appCommands({ admin, app, seed, web }: Files<DescribedApp, WebOp
 	};
 	const [command, ...args] = process.argv.slice(2);
 	const reported = Effect.tapCause(provenBySignature(appCommand(parts, command, args)), (cause) =>
-		Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.logError(cause),
+		Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.logError(startFailure(cause)),
 	);
 	NodeRuntime.runMain(Effect.provideService(reported, Logger.LogToStderr, command === "auth-migration"), {
 		disableErrorReporting: true,
