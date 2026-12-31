@@ -2,6 +2,7 @@ import { Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { RpcGroup } from "effect/rpc";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
+import type { RpcsOf } from "@shivaedev/contract/RpcsOf.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { HostOptions } from "#hostOptions.ts";
 import type { LayerPart, Part } from "#ModuleLayer.ts";
@@ -11,7 +12,7 @@ import type { WrongSetting } from "#WrongSetting.ts";
 
 type ServedApp<TOptions> = ReturnType<
 	typeof servedHost<
-		RpcGroup.Rpcs<Extract<Part<TOptions, "group">, RpcGroup.Any>>,
+		RpcsOf<Extract<Part<TOptions, "group">, RpcGroup.Any>>,
 		LayerPart<TOptions, "handlers">,
 		LayerPart<TOptions, "services">,
 		LayerPart<TOptions, "routes">,

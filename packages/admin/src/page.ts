@@ -1,6 +1,7 @@
 import { Option } from "effect";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import type { Rpc } from "effect/rpc";
 import type { Permission } from "@shivaedev/access/permission.ts";
+import type { RpcsOf } from "@shivaedev/contract/RpcsOf.ts";
 import { checkedPermission, type PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
 
 export interface AdminDetail {
@@ -22,7 +23,7 @@ interface Operations {
 type Unchecked<TRpc> = TRpc extends unknown ? ([Extract<Rpc.Middleware<TRpc>, PermissionCheck>] extends [never] ? TRpc : never) : never;
 
 // Every operation asks for a permission, the change subscription included, so nobody follows a page that they may not open.
-export type ChecksPermission<TContract> = [Unchecked<RpcGroup.Rpcs<TContract>>] extends [never]
+export type ChecksPermission<TContract> = [Unchecked<RpcsOf<TContract>>] extends [never]
 	? unknown
 	: { readonly "An admin page needs a permission: give its module middleware: permissionMiddleware(YourPermission)": never };
 
