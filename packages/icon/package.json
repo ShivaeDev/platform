@@ -15,12 +15,35 @@
 	"sideEffects": false,
 	"type": "module",
 	"exports": {
+		"./*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"files": [
+		"dist",
+		"src",
 		"CHANGELOG.md",
+		"LUCIDE-LICENSE",
 		"README.md"
 	],
+	"scripts": {
+		"generate": "node --conditions=@shivaedev/source tooling/generate.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@shivaedev/script": "workspace:*",
+		"@types/node": "catalog:",
+		"effect": "catalog:",
+		"lucide-react": "catalog:",
+		"react": "catalog:",
+		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"effect": "catalog:"
+	},
 	"engines": {
 		"node": ">=24"
 	},

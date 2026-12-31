@@ -17,3 +17,4 @@ coverage/
 **/src/generated/*
 !**/src/generated/README.md
 packages/native/.compile/
+packages/icon/src/*Icon.ts
