@@ -18,7 +18,7 @@ settingsCluster.it(
 			"work_mem": "4MB",
 		}),
 	],
-	function* ({ liveSetting, liveSettingChangedFrom, recordedSettingWarnings, settingsFileAtFirstMigration, start, writtenSystemSettings }) {
+	function* ({ liveSetting, liveSettingChangedFrom, logs, settingsFileAtFirstMigration, start, writtenSystemSettings }) {
 		const before = yield* liveSetting("log_min_duration_statement");
 		const connections = yield* liveSetting("max_connections");
 		const written = [
@@ -35,10 +35,10 @@ settingsCluster.it(
 			["the live setting that does", () => liveSetting("max_connections"), connections],
 			[
 				"the warnings",
-				() => recordedSettingWarnings(),
+				() => logs({ level: "Warn" }),
 				[
-					{ live: "-1", message: "Could not apply PostgreSQL setting", setting: "log_min_duration_sample", wanted: "-5" },
-					{ message: "PostgreSQL setting pending restart", setting: "max_connections", wanted: "50" },
+					{ details: { live: "-1", setting: "log_min_duration_sample", wanted: "-5" }, message: "Could not apply PostgreSQL setting" },
+					{ details: { setting: "max_connections", wanted: "50" }, message: "PostgreSQL setting pending restart" },
 				],
 			],
 		]);

@@ -12,7 +12,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { sessions } from "#test/defined-modules/sessions.ts";
+import { sessions } from "#test/club/sessions.ts";
 import { Roles } from "#test/notes-app/access.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";

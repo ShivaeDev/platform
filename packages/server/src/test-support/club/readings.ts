@@ -6,12 +6,12 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { AppModule } from "#AppModule.ts";
-import { Reading } from "#test/defined-modules/src/Reading.ts";
+import { Reading } from "#test/club/src/Reading.ts";
 
 const readings = collection("readings", Schema.String);
 
 // A raw read has no repository model, so only the class it decodes into can mark pulse sensitive.
-const readAll = Effect.fnUntraced(function* () {
+const stored = Effect.fnUntraced(function* () {
 	return yield* Effect.orDie(readSql(Reading)`select day, pulse from readings order by day`);
 });
 
@@ -19,7 +19,7 @@ const Latest = query("latest", {
 	payload: {},
 	reads: () => [readings.list],
 	*run() {
-		const all = yield* readAll();
+		const all = yield* stored();
 		yield* Effect.annotateCurrentSpan("readings", all);
 		yield* Effect.logInfo("readings read", { readings: all });
 		return all;
@@ -30,9 +30,9 @@ const Record = command("record", {
 	invalidates: ({ day }) => [readings.item(day)],
 	payload: { day: Schema.String, pulse: Schema.Number },
 	*run({ day, pulse }) {
-		const stored = (yield* readAll()).find((reading) => reading.day === day);
-		if (stored !== undefined) {
-			return yield* Effect.die({ reading: stored });
+		const [reading] = (yield* stored()).filter((each) => each.day === day);
+		if (reading !== undefined) {
+			return yield* Effect.die({ reading });
 		}
 		const sql = yield* SqlClient.SqlClient;
 		yield* Effect.orDie(sql`insert into readings (day, pulse) values (${day}, ${pulse})`);
@@ -40,21 +40,17 @@ const Record = command("record", {
 	},
 });
 
-// Stands in for the generated wire, which imports the class run returns instead of restating it.
 export const Readings = defineModule({
 	middleware: MaybeAuthenticated,
 	name: "readings",
 	operations: [Latest, Record],
-	wire: {
-		latest: { rejections: {}, success: Schema.Array(Reading) },
-		record: { rejections: {}, success: Reading },
-	},
+	wire: { latest: { rejections: {}, success: Schema.Array(Reading) }, record: { rejections: {}, success: Reading } },
 });
 
 export const readingsModule = {
 	migrations: {
 		loader: Migrator.fromRecord({
-			"005_readings": SqlClient.SqlClient.use((sql) => sql`create table readings (day text primary key, pulse integer not null)`),
+			"003_readings": SqlClient.SqlClient.use((sql) => sql`create table readings (day text primary key, pulse integer not null)`),
 		}),
 	},
 	module: Readings,

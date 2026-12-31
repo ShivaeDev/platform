@@ -1,5 +1,6 @@
 import { type Context, Deferred, Duration, Effect, Exit, type Fiber, Layer, Redacted, Schema, Scope } from "effect";
 import { HttpServer } from "effect/http";
+import { Migrator } from "effect/sql";
 import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -11,7 +12,6 @@ import { hostTime } from "@shivaedev/test-kits/host/time.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
-import { migrationLoader } from "#test/app-host/migrationLoader.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
 import type { disconnectProxy } from "#test/disconnectProxy.ts";
 
@@ -88,7 +88,7 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 					config: { databaseUrl: Redacted.make(state.database.url) },
 					migrations: {
 						components: [pgBossSchema()],
-						loader: migrationLoader("host_items"),
+						loader: Migrator.fromRecord({}),
 						mode: options.mode ?? "migrate",
 						pollInterval: options.checksEvery ?? RELEASE_CHECK,
 						release,

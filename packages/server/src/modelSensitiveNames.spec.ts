@@ -1,64 +1,56 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { badgeListed, collector, loggingWebEffect } from "#test/defined-modules/hostTraits.ts";
-import { definedModulesHost } from "#test/defined-modules/story.ts";
+import { clubApp, collector } from "#test/club/story.ts";
 
-definedModulesHost.it(
-	"a module operation's row reaches alice whole and its defect reaches her as an internal server error, while the row in its log, its exported span and its logged defect masks the fields the stored model marks sensitive or server-only",
+const HIDDEN = "<redacted>";
+
+clubApp.it(
+	"a member reaches alice whole and a defect that holds one as an internal server error, while log, span and defect hide what the stored model marks sensitive, server-only or sealed",
 	[collector],
-	function* ({ auditMember, exportedMemberSpan, joinMember, loggedDefect, loggedMember, showMember }) {
-		yield* joinMember("alice", "1 Elm Street");
+	function* ({ calls, joins, leaks, logs, spans }) {
+		const { id } = yield* joins("alice", "1 Elm Street");
 
 		yield* outcomes([
-			["shown member", () => showMember(1), { address: "1 Elm Street", id: 1, name: "alice" }],
-			["logged member", () => loggedMember(), { address: "<redacted>", id: 1, name: "alice", passcode: "<redacted>" }],
-			["exported span", () => exportedMemberSpan(), { address: "<redacted>", id: 1, name: "alice" }],
-			["audit answer", () => auditMember(1), "failed with internal server error"],
-			["logged audit defect", () => loggedDefect(), { member: { address: "<redacted>", id: 1, name: "alice" } }],
+			["her entry", () => calls((call) => call("members.show", { id })), { address: "1 Elm Street", id, name: "alice" }],
+			["her card, opened again", () => calls((call) => call("members.card", { id })), "alice's card"],
+			["an audit", () => calls((call) => call("members.audit", { id })), "failed with internal server error"],
+			["log", () => logs({ message: "member shown" }), [{ details: { address: HIDDEN, id, name: "alice", passcode: HIDDEN } }]],
+			["span", () => spans("Members.show"), [{ attributes: { member: { address: HIDDEN, id, name: "alice" } } }]],
+			["leaks", () => leaks("1 Elm Street", "alice-passcode", "alice's card"), []],
 		]);
 	},
 );
 
-definedModulesHost.it(
-	"readings read with raw SQL and decoded with a Schema class that marks pulse sensitive reach alice whole, while readings.latest's log and exported span and readings.record's logged defect mask pulse",
+clubApp.it(
+	"readings read with raw SQL reach alice whole, in a call and on an open page, while log, span and defect hide the pulse that only their Schema class marks",
 	[collector],
-	function* ({ exportedReadingsSpan, loggedDefect, loggedReadings, readLatest, recordReading }) {
-		yield* recordReading("Monday", 72);
+	function* ({ calls, liveReadings, logs, spans }) {
+		const readings = [{ day: "Monday", pulse: 72 }];
+		const hidden = { readings: [{ day: "Monday", pulse: HIDDEN }] };
+		yield* calls((call) => call("readings.record", { day: "Monday", pulse: 72 }));
 
 		yield* outcomes([
-			["latest readings", () => readLatest(), [{ day: "Monday", pulse: 72 }]],
-			["logged readings", () => loggedReadings(), { readings: [{ day: "Monday", pulse: "<redacted>" }] }],
-			["exported span", () => exportedReadingsSpan(), [{ day: "Monday", pulse: "<redacted>" }]],
-			["Monday recorded again", () => recordReading("Monday", 80), "failed with internal server error"],
-			["logged record defect", () => loggedDefect(), { reading: { day: "Monday", pulse: "<redacted>" } }],
+			["a call", () => calls((call) => call("readings.latest", {})), readings],
+			["an open page", () => liveReadings(), { value: readings }],
+			["Monday again", () => calls((call) => call("readings.record", { day: "Monday", pulse: 80 })), "failed with internal server error"],
+			["log", () => logs({ message: "readings read" }), [{ details: hidden }, { details: hidden }]],
+			["span", () => spans("Readings.latest"), [{ attributes: hidden }, { attributes: hidden }]],
+			["defect", () => logs({ message: "RPC defect" }), [{ reason: expect.stringContaining('{"reading":{"day":"Monday","pulse":"<redacted>"}}') }]],
 		]);
 	},
 );
 
-definedModulesHost.it(
-	"the first update readings.$changes delivers carries alice's pulse, while the log of the readings.latest run behind it masks pulse",
+clubApp.it(
+	"what the app logs while it makes its web options, from a fiber it leaves running and from a callback, hides the same names as a served call",
 	[],
-	function* ({ loggedReadings, recordReading, subscribeToLatest }) {
-		yield* recordReading("Monday", 72);
+	function* ({ logs, logsLater }) {
+		yield* logsLater();
 
+		const hidden = [{ details: { address: HIDDEN, badge: HIDDEN, password: HIDDEN } }];
 		yield* outcomes([
-			["first update", () => subscribeToLatest(), [{ day: "Monday", pulse: 72 }]],
-			["logged readings", () => loggedReadings(), { readings: [{ day: "Monday", pulse: "<redacted>" }] }],
-		]);
-	},
-);
-
-definedModulesHost.it(
-	"a password, a model-marked address and a badge the app lists are masked in a log the web Effect writes, in a log from a fiber it forked and in a log through a context it captured, as in a served operation's log",
-	[loggingWebEffect, badgeListed],
-	function* ({ capturedContextLog, constructionLog, forkedFiberLog, joinMember, loggedMember, showMember }) {
-		yield* joinMember("alice", "1 Elm Street");
-		yield* showMember(1);
-
-		yield* outcomes([
-			["web Effect's log", () => constructionLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
-			["forked fiber's log", () => forkedFiberLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
-			["captured context's log", () => capturedContextLog(), { address: "<redacted>", badge: "<redacted>", password: "<redacted>" }],
-			["served operation's log", () => loggedMember(), { address: "<redacted>", id: 1, name: "alice", passcode: "<redacted>" }],
+			["while it makes them", () => logs({ message: "web options made" }), hidden],
+			["the fiber", () => logs({ message: "a fiber went on" }), hidden],
+			["the callback", () => logs({ message: "a callback was called" }), hidden],
 		]);
 	},
 );

@@ -3,7 +3,8 @@ import type { OtlpSpan } from "@shivaedev/test-story/server/otlpReceiver.ts";
 type Attribute = OtlpSpan["attributes"][number];
 
 function contentOf(value: Attribute["value"]): unknown {
-	return value.arrayValue === undefined ? Object.values(value)[0] : value.arrayValue.values?.map(contentOf);
+	const [content] = value.arrayValue === undefined ? Object.values(value) : [value.arrayValue.values?.map(contentOf)];
+	return typeof content === "string" && content.startsWith("{") ? JSON.parse(content) : content;
 }
 
 export function spanAttributes(attributes: readonly Attribute[]): Record<string, unknown> {

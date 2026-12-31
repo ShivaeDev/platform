@@ -18,7 +18,7 @@ import { appModules } from "#appModules.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { migrateApp } from "#migrateApp.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
-import { Readings, readingsModule } from "#test/defined-modules/readings.ts";
+import { Readings, readingsModule } from "#test/club/readings.ts";
 import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { UseTools } from "#test/permissions.ts";
 import { webHost } from "#webHost.ts";
