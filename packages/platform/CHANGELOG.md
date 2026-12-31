@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.110.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.1 to 0.54.2.
+- Update `@shivaedev/contract` from 0.83.0 to 0.84.0.
+- Update `@shivaedev/email` from 0.19.7 to 0.19.8.
+- Update `@shivaedev/feedback` from 0.3.11 to 0.3.12.
+- Update `@shivaedev/identity` from 0.77.1 to 0.78.0.
+- Update `@shivaedev/mcp` from 0.25.2 to 0.25.3.
+- Update `@shivaedev/native` from 0.24.0 to 0.24.1.
+- Update `@shivaedev/photos` from 0.3.4 to 0.3.5.
+- Update `@shivaedev/push` from 0.8.1 to 0.8.2.
+- Update `@shivaedev/react` from 0.104.0 to 0.104.1.
+- Update `@shivaedev/server` from 0.80.8 to 0.80.9.
+
+### Breaking
+
+- `@shivaedev/contract`: A `$changes` stream follows exactly one query. Bound clients already open one stream for each query, so only a client that calls `$changes` itself with several queries must open several streams. `querySubscription` takes that one reference and leaves the read policy to the query's run.
+- `@shivaedev/contract`: `liveServerLayer` is gone. Provide `LiveServer.layer` from `@shivaedev/contract/live-server/service.ts`. `LiveDispatcher`, `LiveHint` in `live.ts`, `compareQueries`, `liveHintQueue` and `resolveQueries` are gone as well, and `LiveServer.register` gives hints that say only why to read again.
+- `@shivaedev/identity`: `resolveChanges` takes one query reference instead of a list.
+
 ## 0.109.0 - 2026-12-31
 
 ### Changed

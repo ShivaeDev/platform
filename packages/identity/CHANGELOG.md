@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.0 - 2026-12-31
+
+### Breaking
+
+- `resolveChanges` takes one query reference instead of a list.
+
 ## 0.77.1 - 2026-12-31
 
 ### Changed

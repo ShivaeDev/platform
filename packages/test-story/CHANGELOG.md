@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.6 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.83.0 to 0.84.0.
+
 ## 0.79.5 - 2026-12-31
 
 ### Changed
