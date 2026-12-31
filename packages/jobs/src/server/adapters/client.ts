@@ -19,6 +19,7 @@ export interface JobReadOptions {
 
 export interface ClientQueueOptions extends Omit<QueueOptions, "policy"> {
 	readonly deadLetter?: string;
+	readonly heartbeatSeconds?: number;
 	readonly notify?: boolean;
 	readonly policy?: string;
 }
@@ -53,6 +54,7 @@ export interface PgBossClient {
 		name: string,
 		options: Omit<QueueOptions, "policy" | "retryDelayMax"> & {
 			deadLetter?: string | null;
+			heartbeatSeconds?: number;
 			notify?: boolean;
 			retryDelayMax?: number | null;
 		},

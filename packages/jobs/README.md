@@ -159,6 +159,8 @@ const later = Effect.fail(new RetryAt({ at: quotaResetsAt, reason: "Provider quo
 
 An attempt has 15 minutes unless the queue sets `expireInSeconds`. After that the handler is interrupted and the job is tried again.
 
+When a worker process crashes, its jobs start again on another worker after one to two minutes, however long their limit is. A handler that computes for a minute without a pause looks the same from outside, so its job runs a second time beside it. Give such work a worker thread.
+
 A worker process handles the jobs of a queue one after another. Let several run side by side with `localConcurrency`:
 
 ```ts

@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { database } from "#test/postgres/database.ts";
-import { claimedByVanishedWorker, enqueued, joined, running, storedTogether, waiting } from "#test/postgres/traits.ts";
+import { claimedByVanishedWorker, enqueued, joined, running, waiting } from "#test/postgres/traits.ts";
 import { worker, workerBy } from "#test/workers.ts";
 
 const Charges = defineQueue({
@@ -12,31 +12,51 @@ const Charges = defineQueue({
 	schema: Schema.Struct({ id: Schema.Number }),
 });
 
+const Imports = defineQueue({ name: "imports", queue: { retryBackoff: false, retryDelay: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
+
 database.it(
-	"a job whose worker process vanished runs again on another worker once its claim expires, and not before",
+	"a job whose worker process vanished runs again on another worker after a minute of silence, and not before",
 	[
-		storedTogether(Charges, [{ as: "charge 42", data: { id: 42 } }]),
-		claimedByVanishedWorker("charge 42"),
-		joined("next worker", [worker(Charges, "succeeds")]),
+		running("web server", [Imports]),
+		enqueued(Imports, { id: 42 }, { as: "import 42", by: "web server" }),
+		claimedByVanishedWorker("import 42"),
+		joined("next worker", [worker(Imports, "succeeds")]),
 	],
 	function* ({ attempts, enqueue, job, monitorPasses, timePasses, untilJob }) {
 		yield* timePasses("59 seconds");
-		yield* monitorPasses("charges");
-		yield* enqueue("next worker", Charges, { id: 43 }, { as: "charge 43" });
-		yield* untilJob("charge 43", "completed");
+		yield* monitorPasses("imports");
+		yield* enqueue("next worker", Imports, { id: 43 }, { as: "import 43" });
+		yield* untilJob("import 43", "completed");
 
 		yield* outcomes([
-			["attempts", () => attempts(Charges), ["charge 43"]],
-			["charge 42", () => job("charge 42"), expect.objectContaining({ state: "active" })],
+			["attempts", () => attempts(Imports), ["import 43"]],
+			["import 42", () => job("import 42"), expect.objectContaining({ state: "active" })],
 		]);
 
-		yield* timePasses("2 minutes");
-		yield* monitorPasses("charges");
-		yield* untilJob("charge 42", "completed");
+		yield* timePasses("1 minute");
+		yield* monitorPasses("imports");
+		yield* untilJob("import 42", "completed");
 
 		yield* outcomes([
-			["attempts", () => attempts(Charges), ["charge 43", "charge 42"]],
-			["charge 42", () => job("charge 42"), expect.objectContaining({ data: { id: 42 }, retryCount: 1, state: "completed" })],
+			["attempts", () => attempts(Imports), ["import 43", "import 42"]],
+			["import 42", () => job("import 42"), expect.objectContaining({ data: { id: 42 }, retryCount: 1, state: "completed" })],
+		]);
+	},
+);
+
+database.it(
+	"a job that was given up on while its handler still ran stops there before it runs again",
+	[running("app", [worker(Imports, "hangs", "succeeds")]), enqueued(Imports, { id: 42 }, { as: "import 42" })],
+	function* ({ attemptCounts, countsAsAbandoned, overlappingAttempts, timePasses, untilAttempts, untilInterrupted, untilJob }) {
+		yield* untilAttempts(Imports, 1);
+		yield* countsAsAbandoned("import 42");
+		yield* timePasses("30 seconds");
+		yield* untilInterrupted(Imports, 1);
+		yield* untilJob("import 42", "completed");
+
+		yield* outcomes([
+			["attempts", () => attemptCounts(Imports), { "import 42": 2 }],
+			["overlapping attempts", () => overlappingAttempts(), []],
 		]);
 	},
 );
