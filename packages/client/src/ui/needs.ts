@@ -1,8 +1,9 @@
-import type { Component, View } from "effect/ui";
+import type { Component } from "effect/ui";
 import type { ContractQuery } from "@shivaedev/contract/Bound.ts";
 import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
-import type { Page, PersonOnly } from "#ui/pages.ts";
+import type { Page } from "#ui/pages.ts";
+import type { SendServices } from "#ui/Sending.ts";
 
 // What a ready part of a page needs of the app around it. These are only types: a part names them among its requirements, and `sessionApp`
 // takes away what the app has.
@@ -30,19 +31,37 @@ export type PageAt<TPath extends string> = TPath extends string ? AtPath<TPath> 
 
 export type Needs = NeedsAuth | NeedsContract<string> | PageAt<string>;
 
+type RunNeeds = ForSignedIn | NeedsAuth | NeedsContract<string>;
+export type NeedsOfRun<R> = Extract<R, RunNeeds>;
+export type MayRun = RunNeeds | SendServices;
+
+export type NameOf<TContract> = TContract extends { readonly declaration: { readonly name: infer TName extends string } } ? TName : never;
+
+type Names<TPages> = keyof TPages & string;
+
+export type LacksContract<R> =
+	R extends NeedsContract<infer TName> ? `Name the contract ${TName} in connect({ … }): a page, the shell or a part uses it` : never;
+export type LacksAuth<R> = R extends NeedsAuth ? "A page uses an action for accounts: give the auth that makeAuth() makes" : never;
+
 // The compiler prints a type by its name, so the sentences stand in a property, which has none.
-interface Lacks<R> {
-	readonly sentence:
-		| (R extends AtPath<infer TPath> ? `This page leads to ${TPath}, and no route has that address` : never)
-		| (R extends NeedsContract<infer TName> ? `This page needs the contract ${TName}: name it in connect({ … })` : never)
-		| (R extends NeedsAuth ? "This page needs the auth that makeAuth() makes" : never)
-		| (R extends Component.Shared<"Session"> ? 'This page needs somebody who is signed in: give it who: "signedIn"' : never);
+interface PagesLack<TRoutes, TPages, TGiven> {
+	readonly pages: `The route ${Exclude<Names<TRoutes>, keyof TPages>} has no page: spread the pages of its package into pages, or write one`;
+	readonly place: {
+		readonly [K in Names<TPages>]: TPages[K] extends Page<never, infer R> ? Placeless<K, Exclude<R, TGiven>> : never;
+	}[Names<TPages>];
+	readonly routes: `The page ${Exclude<Names<TPages>, keyof TRoutes>} has no route: spread the routes of its package into Route.union, or write one`;
 }
+type Placeless<K extends string, R> =
+	R extends AtPath<infer TPath>
+		? `${K} leads to ${TPath}, and no route has that address`
+		: R extends Component.Shared<"Session">
+			? `${K} needs somebody who is signed in: give it who: "signedIn"`
+			: never;
 
-type Sentence<R, TGiven> = [Lacks<Exclude<R, TGiven>>["sentence"]] extends [never] ? unknown : Lacks<Exclude<R, TGiven>>["sentence"];
+export type WrongPages<TRoutes, TPages, TGiven> = PagesLack<TRoutes, TPages, TGiven>[[Exclude<Names<TRoutes>, keyof TPages>] extends [never]
+	? [Exclude<Names<TPages>, keyof TRoutes>] extends [never]
+		? "place"
+		: "routes"
+	: "pages"];
 
-export type Checked<TPages, TGiven> = {
-	readonly [K in keyof TPages]: TPages[K] extends Page<never, infer R> ? Sentence<R, TGiven> : unknown;
-};
-
-export type CheckedShell<TShell, TGiven> = Sentence<Exclude<View.Requirements<TShell>, PersonOnly>, TGiven>;
+export type Unless<TWrong, T> = [TWrong] extends [never] ? T : TWrong;

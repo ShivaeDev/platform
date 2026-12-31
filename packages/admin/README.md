@@ -299,7 +299,7 @@ The Overview, People, Errors, Jobs and Sessions are ready. Their charts and tabl
 
 The frame draws the `main`, the heading and the menu, so the page draws neither. The menu starts with Overview and People, goes on with your pages by their address, and ends with Errors, Jobs and Sessions. A page with a parameter, such as `/admin/notes/:id`, has no place in it and leads back to `/admin/notes` instead.
 
-A page of yours at the address of a ready one, such as `/admin/jobs`, takes its place. A link to the area is `pageLink(h, AppRoute.AdminPage)`, which is there only for whoever may open one of its pages. As a third argument `withAdmin` takes `besideError`, which shows a component under each error, and `roleNames: { support: "Support team" }`, which gives the roles other names than their keys.
+A page of yours at the address of a ready one, such as `/admin/jobs`, takes its place. A link to the area is `pageLink(h, AppRoute.AdminPage)`, which is there only for whoever may open one of its pages. As a third argument `withAdmin` takes `roleNames: { support: "Support team" }`, which gives the roles other names than their keys. What people wrote about an error stands under it once `feedbackPages` of `@shivaedev/feedback` are among the pages.
 
 ## When somebody may not open a page
 

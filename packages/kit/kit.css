@@ -591,6 +591,97 @@
 		}
 	}
 
+	/* Photos and other pictures that somebody chose. What can be done about one stands upon it, so a thumb finds it and no line below is needed. */
+	.kit-tiles,
+	.kit-tiles > ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+		gap: 0.5rem;
+		inline-size: 100%;
+		max-inline-size: 26rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	/* The button that adds one stands in line with them. */
+	.kit-tiles > ul {
+		display: contents;
+	}
+	.kit-tiles > p {
+		grid-column: 1 / -1;
+	}
+	.kit-tiles[data-one] {
+		grid-template-columns: minmax(0, 8rem);
+	}
+	/* Three of them stand side by side on a phone. */
+	.kit-row > .kit-field:has(.kit-tiles[data-one]) {
+		flex-basis: 5.5rem;
+	}
+	.kit-tile {
+		position: relative;
+		aspect-ratio: 1;
+		overflow: hidden;
+		background: var(--muted);
+		border-radius: calc(var(--kit-radius, 0.5rem) + 0.25rem);
+
+		/* The empty one is all button. */
+		& > .kit-button:only-child {
+			--kit-icon: 1.5rem;
+			flex-direction: column;
+			gap: 0.25rem;
+			inline-size: 100%;
+			block-size: 100%;
+			padding: 0.25rem;
+			line-height: 1.25rem;
+			white-space: normal;
+			border-style: dashed;
+			border-radius: inherit;
+		}
+		& .kit-icon-button {
+			--kit-fill: rgb(0 0 0 / 0.6);
+			--kit-ink: #fff;
+			position: absolute;
+			inset-block-end: 0.25rem;
+			inset-inline-end: 0.25rem;
+			border-radius: 999px;
+
+			@media (hover: hover) {
+				&:hover:not(:disabled, [aria-disabled="true"]) {
+					--kit-fill: rgb(0 0 0 / 0.8);
+					--kit-ink: #fff;
+				}
+			}
+		}
+		/* Far from the one that chooses another, so a thumb does not take it for that. */
+		& > img + .kit-contents .kit-icon-button,
+		& > :first-child + .kit-contents .kit-icon-button {
+			inset-block: 0.25rem auto;
+		}
+		& > .kit-button[data-size="sm"] {
+			position: absolute;
+			inset-block-end: 0.25rem;
+			inset-inline-start: 0.25rem;
+		}
+		&[data-failed] > img {
+			opacity: 0.4;
+		}
+		&[aria-busy="true"]::after {
+			position: absolute;
+			inset: 0;
+			inline-size: 1.5rem;
+			block-size: 1.5rem;
+			margin: auto;
+			content: "";
+			border: 3px solid #fff;
+			border-block-start-color: transparent;
+			border-radius: 999px;
+			filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+			animation:
+				kit-appear 0.15s 0.3s backwards,
+				kit-turn 0.8s linear infinite;
+		}
+	}
+
 	/* What a page is made of */
 
 	.kit-card {

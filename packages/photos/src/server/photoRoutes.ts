@@ -20,7 +20,7 @@ export function photoRoutes<E, R, EOpen = never, ROpen = never>(
 	{ forEverybody = nobody }: PhotoRouteOptions<EOpen, ROpen> = {},
 ) {
 	return Layer.merge(
-		httpRoute("POST", PHOTOS_PATH, "signedIn", addPhoto()),
+		httpRoute("PUT", `${PHOTOS_PATH}/:id`, "signedIn", addPhoto()),
 		// Who may see a photo is decided for each one, so it is no httpRoute.
 		HttpRouter.add(
 			"GET",

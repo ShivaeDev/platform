@@ -76,9 +76,9 @@ diaryStory.it("ada, who knows the address of bob's photo, cannot put it into an 
 });
 
 diaryStory.it(
-	"a photo goes within the hour when bob tears out its entry, and after a day when he never saved one; the photo of an entry stays",
+	"a photo goes within the hour when bob tears out its entry, and after eight days when he never saved one; the photo of an entry stays",
 	[],
-	function* ({ adds, dayPasses, hourPasses, sees, tears, writes }) {
+	function* ({ adds, eightDaysPass, hourPasses, sees, tears, writes }) {
 		const kept = yield* adds("bob", samplePhoto);
 		const torn = yield* adds("bob", samplePhoto);
 		const forgotten = yield* adds("bob", samplePhoto);
@@ -91,7 +91,7 @@ diaryStory.it(
 			["the one he may still be writing about", () => sees("bob", forgotten), samplePhoto],
 		]);
 
-		yield* dayPasses();
+		yield* eightDaysPass();
 		yield* outcomes([
 			["the one that he never used", () => sees("bob", forgotten), HIDDEN],
 			["the entry's", () => sees("bob", kept), samplePhoto],

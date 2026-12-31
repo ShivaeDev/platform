@@ -1,11 +1,13 @@
 import { DateTime, type Duration, Effect, Exit, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
+import { focusNow } from "@shivaedev/test-kits/ui/adapters/focusNow.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { givePassword } from "#test/accountChanges.ts";
 import { assistantOf } from "#test/assistantOf.ts";
+import { drawnBy } from "#test/drawnBy.ts";
 import { startHost } from "#test/McpHost.ts";
 import { connect, listTools, whoami } from "#test/mcpClient.ts";
 import { openMcpPage } from "#test/openMcpPage.tsx";
@@ -13,6 +15,7 @@ import { postgres, testDatabase } from "#test/postgres.ts";
 import { allowUnasked, type ClientKind, pageFor, registerUnasked, startSignIn } from "#test/signInClient.ts";
 import { signInOnPage } from "#test/signInOnPage.ts";
 import type { Member } from "#test/team.ts";
+import { openProgramPage } from "#test/ui/openProgramPage.ts";
 
 const CHANGES = {
 	"another address for her answer": (address: URL) => address.searchParams.set("redirect_uri", "https://elsewhere.test/callback"),
@@ -21,6 +24,8 @@ const CHANGES = {
 	},
 };
 
+const openPage = drawnBy === "react" ? openMcpPage : openProgramPage;
+
 const PASSWORD = "the-password-of-ada";
 
 const start = Effect.fnUntraced(function* () {
@@ -28,7 +33,7 @@ const start = Effect.fnUntraced(function* () {
 		address: URL;
 		browser: Scope.Closeable | undefined;
 		finish: Effect.Success<ReturnType<typeof startSignIn>>["finish"] | undefined;
-		page: Effect.Success<ReturnType<typeof openMcpPage>> | undefined;
+		page: Effect.Success<ReturnType<typeof openPage>> | undefined;
 		person: Member;
 	} = { address: new URL("http://localhost/consent"), browser: undefined, finish: undefined, page: undefined, person: "Ada" };
 	return { host: yield* startHost("public"), state };
@@ -40,8 +45,9 @@ const opensPage = Effect.fnUntraced(function* (
 	path: string,
 	tell: (line: string) => void,
 ) {
+	yield* state.browser === undefined ? Effect.void : Scope.close(state.browser, Exit.void);
 	const browser = yield* Scope.fork(yield* Effect.scope);
-	const page = yield* openMcpPage(host, person, path, tell).pipe(Scope.provide(browser));
+	const page = yield* openPage(host, person, path, tell).pipe(Scope.provide(browser));
 	Object.assign(state, { browser, page });
 	yield* page.settle();
 	return page.text();
@@ -101,7 +107,14 @@ export const consentStory = storyKit({
 			const { authorization } = yield* startSignIn(host);
 			return yield* signInOnPage(host, authorization, PASSWORD, stays);
 		}),
+		focused: () => focusNow,
 		hasPassword: () => givePassword(host, "Ada", PASSWORD),
+		leavesAndReturns: Effect.fnUntraced(function* () {
+			story.tell("Ada goes to another page of the app and comes back with Back");
+			const page = yield* Effect.fromNullishOr(state.page);
+			yield* page.leavesAndReturns;
+			return page.text();
+		}),
 		makesAnotherToken: (name: string) => {
 			story.tell(`Ada stays on the page and makes one for ${name}`);
 			return namesToken(state, name);
@@ -111,7 +124,7 @@ export const consentStory = storyKit({
 			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
 			return yield* namesToken(state, name);
 		}),
-		notice: () => Effect.sync(() => document.querySelector("[data-notice] p")?.textContent),
+		notice: () => Effect.sync(() => document.querySelector("[data-notice] p, [aria-label=Notifications] p")?.textContent),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);
@@ -145,6 +158,11 @@ export const consentStory = storyKit({
 			}
 			const { token } = yield* state.finish(answeredAt);
 			return yield* listTools(yield* connect(`${host.baseUrl}/mcp`, { authorization: `Bearer ${token}` }));
+		}),
+		windowAboveCloses: Effect.fnUntraced(function* () {
+			story.tell("a window that lay over the page closes");
+			window.dispatchEvent(new FocusEvent("focus"));
+			yield* (yield* Effect.fromNullishOr(state.page)).settle();
 		}),
 	}),
 });

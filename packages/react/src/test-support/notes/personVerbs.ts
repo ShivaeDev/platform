@@ -1,5 +1,6 @@
 import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
+import { lastSteps } from "@shivaedev/contract/lastSteps.ts";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { NOTICE } from "#test/notes/drawing.ts";
@@ -184,6 +185,7 @@ export function personVerbs(world: World, person: Person) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, person));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
+		stepsBefore: () => Effect.sync(() => lastSteps().filter((step) => !step.startsWith("/"))),
 		storageAnswers: () =>
 			Effect.flatMap(browser, (open) =>
 				Effect.andThen(

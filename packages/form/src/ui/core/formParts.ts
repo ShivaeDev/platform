@@ -16,6 +16,7 @@ export interface TextBox {
 	readonly at?: number;
 	readonly path: string;
 	readonly plan: TextPlan & { readonly nullable: boolean };
+	readonly saves?: boolean;
 	readonly sets?: Sets;
 }
 
@@ -67,7 +68,12 @@ export function formParts(p: Tools, { drafts, saving }: ShownForm) {
 				.value(textIn(drafts, field))
 				.on("blur", FormMessage.Left({ id: idOf(field), path: field.path }))
 				.on("change", FormMessage.Finished())
-				.on("input", ({ value }) => typedInto(field, value)),
+				.on("input", ({ value }) => typedInto(field, value))
+				.on(
+					"keydown",
+					({ composing, key, shift }) => (field.saves === true && key === "Enter" && !shift && !composing ? FormMessage.Submitted() : undefined),
+					{ preventDefault: true },
+				),
 		),
 		moment: p.part("input", (box, path: string, part: "date" | "time", zone: string) => {
 			const shown = typedMoment(drafts[path], zone);

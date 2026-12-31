@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { isLoadingPages } from "@shivaedev/client/ui/onDemand.ts";
+import { isLoadingPages } from "@shivaedev/client/ui/loadCode.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";

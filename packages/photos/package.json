@@ -69,7 +69,10 @@
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/build": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/form": "workspace:*",
+		"@shivaedev/icon": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
@@ -90,12 +93,28 @@
 	},
 	"peerDependencies": {
 		"@effect/atom-react": "catalog:",
+		"@shivaedev/client": "workspace:*",
+		"@shivaedev/form": "workspace:*",
+		"@shivaedev/icon": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"effect": "catalog:",
 		"react": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@effect/atom-react": {
+			"optional": true
+		},
+		"@shivaedev/client": {
+			"optional": true
+		},
+		"@shivaedev/form": {
+			"optional": true
+		},
+		"@shivaedev/icon": {
+			"optional": true
+		},
+		"@shivaedev/kit": {
 			"optional": true
 		},
 		"@shivaedev/react": {

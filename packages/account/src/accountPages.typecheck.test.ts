@@ -31,9 +31,9 @@ const NoMailed = Route.union({ Account: account, Missing: missing, SignIn: accou
 export const noMailedPages = sessionApp(NoMailed, {
 	auth,
 	client,
+	// @ts-expect-error the mails of the page lead to addresses without a page
 	pages: {
 		...accountPages(NoMailed),
-		// @ts-expect-error the mails of the page lead to addresses without a page
 		Account,
 		Missing,
 	},
@@ -59,10 +59,10 @@ export const visitors = sessionApp(AppRoute, {
 
 export const notConnected = sessionApp(AppRoute, {
 	auth,
+	// @ts-expect-error the app never connected with identity's contract
 	client: connect({}).client,
 	pages: {
 		...accountPages(AppRoute),
-		// @ts-expect-error the app never connected with identity's contract
 		Account,
 		Missing,
 	},
@@ -77,11 +77,11 @@ export const noWayOn = accountPages(NoMailPage);
 export const moved = accountPages(Route.union({ Missing: missing, ResetPassword: Route.make("/new-password"), SignIn: accountRoutes.SignIn }));
 
 export const otherAuth = sessionApp(AppRoute, {
+	// @ts-expect-error the auth of a story or of the app's own has no action for an account
 	auth: { actions: { signOut: auth.actions.signOut }, session: auth.session },
 	client,
 	pages: {
 		...accountPages(AppRoute),
-		// @ts-expect-error the auth of a story or of the app's own has no action for an account
 		Account,
 		Missing,
 	},

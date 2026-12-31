@@ -15,8 +15,6 @@ import { PERSON_PATH } from "#users/personPath.ts";
 export type AdminClients = { readonly [K in keyof typeof adminContracts]: ContractClient<(typeof adminContracts)[K]> };
 
 export interface AdminOptions {
-	// Shown inside each error on the Errors page, for an app that knows more about it.
-	readonly besideError?: BesideError | undefined;
 	readonly roleNames?: Readonly<Record<string, string>> | undefined;
 }
 
@@ -25,7 +23,7 @@ function known<TPage extends { readonly contract: ClientContract; readonly path:
 }
 
 // The admin pages that every app has. The code of each comes when somebody opens it.
-export function readyPages(api: AdminClients, { besideError, roleNames = {} }: AdminOptions) {
+export function readyPages(api: AdminClients, besides: readonly BesideError[], { roleNames = {} }: AdminOptions) {
 	function roleName(role: string) {
 		return (Object.hasOwn(roleNames, role) ? roleNames[role] : undefined) ?? role;
 	}
@@ -34,7 +32,7 @@ export function readyPages(api: AdminClients, { besideError, roleNames = {} }: A
 			...known(ErrorsPage),
 			load: () => import("#client/ui/errorsScreen.ts"),
 			page: ({ errorsScreen }) => {
-				const Errors = errorsScreen(api.adminErrors, besideError);
+				const Errors = errorsScreen(api.adminErrors, besides);
 				return page(ErrorsPage.path, { title: ErrorsPage.title, view: (h) => Errors(h, {}), who: "signedIn" });
 			},
 		}),

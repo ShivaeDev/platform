@@ -50,7 +50,7 @@ export function formCore(command: FormCommand & Saves) {
 		init: () => emptyState(rules.starting()),
 		onPropsChange: (props, previous) => {
 			if (props.turn !== previous.turn) {
-				return FormMessage.Filled({ values: Object.assign({}, ...props.fills.slice(previous.turn - props.turn)) });
+				return FormMessage.Filled({ fills: props.fills.slice(previous.turn - props.turn) });
 			}
 			return Equal.equals(rules.rowOf(props), rules.rowOf(previous)) ? undefined : FormMessage.ReceivedRow();
 		},
@@ -85,8 +85,8 @@ export function formCore(command: FormCommand & Saves) {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
 				return $.set(step.state).run(...commandsOf(step));
 			},
-			Filled: ($, { values }) => {
-				const { commands, state } = changed(filled(rules, $.model, values), $.props, true);
+			Filled: ($, { fills }) => {
+				const { commands, state } = changed(filled(rules, $.model, $.props, fills), $.props, true);
 				return $.set(state).run(...commands);
 			},
 			Finished: ($) => {

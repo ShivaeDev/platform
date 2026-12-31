@@ -87,6 +87,23 @@ forms.it(
 	},
 );
 
+const Pictured = Schema.Struct({ itemId: Schema.String, photoId: Schema.optionalKey(Schema.NullOr(Schema.String)), title: Schema.String });
+
+forms.it(
+	"what she types into an item stays when somebody else changes the photo of that item",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Pictured), (item, { save }) => [item.title("Title"), save("Save")]);
+			return (h, turn) => Form(h, { props: { itemId: "1", photoId: turn === 0 ? null : "theirs", title: "One" } });
+		}),
+	],
+	function* ({ turns, types, value }) {
+		yield* types("Title (optional)", "Two");
+		yield* turns();
+		expect(value({ label: "Title (optional)" })).toBe("Two");
+	},
+);
+
 const Entry = Schema.Struct({ day: Schema.String.annotate({ format: "date" }), text: Schema.String });
 const Question = Schema.Struct({ body: Schema.String, place: Schema.Literals(["morning", "evening"]) });
 

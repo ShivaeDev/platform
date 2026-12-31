@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { jpegSize } from "#server/jpegSize.ts";
+import { jpegSize } from "#jpegSize.ts";
 import { strippedJpeg } from "#server/strippedJpeg.ts";
 import { LONGEST_EDGE } from "#shrunkSize.ts";
 import { unreadablePhoto } from "#unreadablePhoto.ts";

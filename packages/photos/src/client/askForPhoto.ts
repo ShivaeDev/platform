@@ -2,9 +2,12 @@ import { Effect } from "effect";
 import { hostFetch } from "@shivaedev/contract/adapters/hostFetch.ts";
 import { NotFound, ServiceUnavailable, TooManyRequests, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
+import { unreadablePhoto } from "#unreadablePhoto.ts";
 
 function refusal(status: number) {
 	switch (status) {
+		case 400:
+			return unreadablePhoto;
 		case 401:
 			return new Unauthorized({ message: "You are signed out. Sign in and try again." });
 		case 404:
@@ -18,7 +21,7 @@ function refusal(status: number) {
 
 export const unreached = new ServiceUnavailable({ message: "Could not reach the server. Check your connection and try again." });
 
-export const askForPhoto = Effect.fn("Photos.askForPhoto")(function* (path: string, init?: { readonly body: Blob; readonly method: "POST" }) {
+export const askForPhoto = Effect.fn("Photos.askForPhoto")(function* (path: string, init?: { readonly body: Blob; readonly method: "PUT" }) {
 	const answer = yield* hostFetch(`${PHOTOS_PATH}${path}`, init).pipe(Effect.catchTag("UnknownError", () => unreached));
 	if (answer.ok) {
 		return answer;

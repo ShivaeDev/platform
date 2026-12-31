@@ -4,6 +4,7 @@ import type { AppPage } from "@shivaedev/client/ui/page.ts";
 import { leadsTo, type Page } from "@shivaedev/client/ui/pages.ts";
 import { ADMIN_INDEX } from "#adminIndex.ts";
 import { adminArea } from "#client/ui/adminArea.ts";
+import type { BesideError } from "#client/ui/errorCard.ts";
 import { type AdminClients, type AdminOptions, readyPages } from "#client/ui/readyPages.ts";
 
 type Brought = "AdminPage" | keyof ReturnType<typeof readyPages>;
@@ -30,7 +31,8 @@ type RefusedIn<TPages> = { readonly [K in keyof TPages]: Refused<K, TPages[K]> }
 
 type Asks<TPages> = [RefusedIn<TPages>] extends [never] ? TPages : RefusedIn<TPages>;
 
-type AnyPage = Page<never, unknown> & { readonly path: string };
+// `besideError` is shown inside each error on the Errors page, for a page that knows more about it. What it needs of the app, its page needs too.
+type AnyPage = Page<never, unknown> & { readonly besideError?: BesideError; readonly path: string };
 
 function arePages(own: unknown): own is Readonly<Record<string, AnyPage>> {
 	return Predicate.isReadonlyObject(own) && Object.values(own).every(Predicate.hasProperty("path"));
@@ -43,9 +45,10 @@ export function withAdmin<const TPages extends Readonly<Record<string, object>>>
 	options?: AdminOptions,
 ): TPages & Readonly<Record<Brought, AppPage<string, unknown, Record<never, never>, Permission>>>;
 export function withAdmin(api: AdminClients, own: unknown, options: AdminOptions = {}): unknown {
-	const ready: Readonly<Record<string, AnyPage>> = readyPages(api, options);
-	const named = Object.entries({ ...ready, ...(arePages(own) ? own : {}) });
-	// An app's own page at the address of a ready one stands in its place.
+	const theirs = arePages(own) ? own : {};
+	const besides = Object.values(theirs).flatMap(({ besideError }) => besideError ?? []);
+	const ready: Readonly<Record<string, AnyPage>> = readyPages(api, besides, options);
+	const named = Object.entries({ ...ready, ...theirs });
 	const placed = new Map(named.map(([, each]) => [each.path, each]));
 	const pages = named.map(([tag, each]) => [tag, tag in ready ? (placed.get(each.path) ?? each) : each] as const);
 	const { framed, menu } = adminArea(new Set(pages.map(([, each]) => each)));

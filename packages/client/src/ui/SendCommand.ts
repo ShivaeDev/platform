@@ -91,7 +91,7 @@ export class SendCommand extends Command.Service<SendCommand>()("SendCommand", {
 				const scope = yield* Scope.Scope;
 				const send = yield* makeSend(words, yield* serve);
 				return Effect.fnUntraced(function* ({ command, input, way }) {
-					const sending = { ...(yield* wayOf(way)), command, input };
+					const sending = { command, input, ...(yield* wayOf(way)) };
 					const component: Sender = { gone: false };
 					const left = Effect.sync(() => {
 						component.gone = true;
