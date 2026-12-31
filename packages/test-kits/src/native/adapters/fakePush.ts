@@ -1,6 +1,7 @@
 import type { PermissionStatus, PushNotificationsPlugin } from "@capacitor/push-notifications";
-import { Effect, Layer } from "effect";
+import { Effect, Latch, Layer } from "effect";
 import { type KeptPush, PushPlugins } from "@shivaedev/native/client/parts/PushPlugins.ts";
+import { withLive } from "@shivaedev/test-story/server/withLive.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
 import { fakePhoneSettings } from "#native/fakePhoneSettings.ts";
 
@@ -39,6 +40,7 @@ export function fakePush({ asksPerson = true, opensSettings = true, permission =
 	const addresses: string[] = [];
 	const settings = fakePhoneSettings(opensSettings);
 	const questions: ("allows" | "refuses" | "waits")[] = [];
+	const asked = Latch.makeUnsafe();
 	let waiting: Waiting | undefined;
 	function tell(name: string, event: object) {
 		for (const listener of listeners.get(name) ?? []) {
@@ -78,6 +80,7 @@ export function fakePush({ asksPerson = true, opensSettings = true, permission =
 			questions.push("waits");
 			return new Promise<PermissionStatus>((resolve) => {
 				waiting = { answer: resolve };
+				asked.openUnsafe();
 			});
 		},
 	};
@@ -118,19 +121,23 @@ export function fakePush({ asksPerson = true, opensSettings = true, permission =
 				notifications,
 			}),
 		personAnswers: (answer: "allows" | "refuses") =>
-			Effect.suspend(() => {
-				if (waiting === undefined) {
-					return Effect.die(new Error("The phone asks the person nothing.\nhelp: Let the app ask for notifications first."));
-				}
+			Effect.gen(function* () {
+				yield* withLive(
+					Effect.timeoutOrElse(asked.await, {
+						duration: "3 seconds",
+						orElse: () => Effect.die(new Error("The phone asks the person nothing.\nhelp: Let the app ask for notifications first.")),
+					}),
+				);
+				asked.closeUnsafe();
 				phone.allowed = answer === "allows" ? "granted" : "denied";
 				questions[questions.length - 1] = answer;
-				waiting.answer(statusOf(phone.allowed));
+				waiting?.answer(statusOf(phone.allowed));
 				waiting = undefined;
-				return Effect.void;
 			}),
-		personSets: (allowed: "denied" | "granted") =>
+		personSets: (allowed: Permission) =>
 			Effect.sync(() => {
 				phone.allowed = allowed;
+				phone.key = phone.key && allowed !== "unasked";
 			}),
 		questions: (): readonly string[] => [...questions],
 		reopens: () => listeners.clear(),

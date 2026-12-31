@@ -104,7 +104,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					return `${subject} to ${to}`;
 				}),
 				notes: () => Effect.sync(() => textsIn(siteOf(engine), "main [role=group] > .kit-hint, main [role=status]")),
-				notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notifications] p")),
+				notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notices] p")),
 				opens: Effect.fnUntraced(function* (person: Person, path: string) {
 					story.tell(`${person} opens ${path}`);
 					yield* visits(yield* browserOf(person), path);
@@ -118,8 +118,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				rows: () => Effect.sync(() => textsIn(siteOf(engine), "section button[aria-label]")),
 				spoken: () => Effect.sync(() => siteOf(engine).container.querySelector(".kit-hidden[role=status]")?.textContent),
 				timePasses: (time: "2 days" | "2 minutes") => host.timePasses(time),
-				told: () =>
-					Effect.sync(() => [...textsIn(siteOf(engine), ".kit-error, [role=alert]"), ...textsIn(siteOf(engine), "[aria-label=Notifications] p")]),
+				told: () => Effect.sync(() => [...textsIn(siteOf(engine), ".kit-error, [role=alert]"), ...textsIn(siteOf(engine), "[aria-label=Notices] p")]),
 				untilUpToDate: () => siteOf(engine).screen.sync(),
 				windowTitle: () => Effect.sync(() => document.title),
 			};

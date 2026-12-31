@@ -69,7 +69,11 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 				view: (toasts) => {
 					const corner = place === undefined ? h.div.attr("style", UNSTYLED) : h.div.class(place);
 					const notices = toasts.toasts.toReversed().map((toast) => notice(toast, partsOf(toasts, toast)));
-					return h.div(ToasterRelay(h, {}), SlowOpening(h, { props: { opening } }), toasts.viewport(corner).children(notices));
+					return h.div(
+						ToasterRelay(h, {}),
+						SlowOpening(h, { props: { opening } }),
+						toasts.viewport(corner.attr("aria-label", "Notices")).children(notices),
+					);
 				},
 			});
 		},

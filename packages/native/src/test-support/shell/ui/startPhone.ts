@@ -7,12 +7,11 @@ import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import { push } from "#client/parts/push.ts";
-import { phonesPart } from "#client/phonesPart.ts";
 import { startNative } from "#client/startNative.ts";
 import type { ShellApp } from "#test/shell/nativeApp.ts";
 import { Notes } from "#test/shell/notes.ts";
 import { listPage } from "#test/shell/ui/listPage.ts";
-import { JoinPage, MissingPage, SettingsPage } from "#test/shell/ui/pages.ts";
+import { ConversationPage, JoinPage, MissingPage, RemindersPage, SettingsPage } from "#test/shell/ui/pages.ts";
 import { Returning, ShellRoute } from "#test/shell/ui/Route.ts";
 import { signInPage } from "#test/shell/ui/signInPage.ts";
 
@@ -34,13 +33,14 @@ export function startPhone(nativeApp: ShellApp, connected: Connected = () => und
 						client,
 						onConnect: (registry) => connected(client, registry),
 						pages: {
+							Conversation: ConversationPage,
 							Join: JoinPage,
 							List: page("/", { title: "Your notes", view: (h) => ListPage(h, {}), who: "signedIn" }),
 							Missing: MissingPage,
+							Reminders: RemindersPage,
 							Settings: SettingsPage,
 							SignIn: page("/sign-in", { search: Returning, title: "Sign in", view: (h) => SignInPage(h, {}), who: "signedOut" }),
 						},
-						parts: [phonesPart(api.phones, client)],
 					}),
 				);
 			},
