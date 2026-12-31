@@ -30,13 +30,14 @@ export const roleScreen = storyKit({
 			event.preventDefault();
 			output.textContent = `Submitted ${new FormData(form).get("email")}`;
 		});
-		return { clock: yield* drivenClock, root, save };
+		return { busy: false, clock: yield* drivenClock, root, save };
 	},
 	inspect: ({ root }) => ({ screen: root.textContent ?? "" }),
 	name: "role screen",
 	stages: ["screen"],
-	verbs: ({ clock, root, save }, story) => {
-		const driver = drivenScreen(clock, screenDriver({ root, tell: story.tell }));
+	verbs: (screen, story) => {
+		const { clock, root, save } = screen;
+		const driver = drivenScreen(clock, screenDriver({ pending: () => screen.busy, root, tell: story.tell }));
 		return { ...driver, saveButton: () => save };
 	},
 });
@@ -58,16 +59,6 @@ export const hiddenSaves = roleScreen.trait("screen", "a hidden Save button for 
 	}
 });
 
-export function refusedTarget(matches: string, ...extraCandidates: readonly string[]) {
-	return [
-		`died: The screen has ${matches}.`,
-		"help: Use a role and name for exactly one visible target.",
-		"Candidates on screen:",
-		'  - button named "Save"',
-		'  - button named ""',
-		'  - form named "Profile"',
-		'  - textbox named "Email"',
-		'  - status named "Result"',
-		...extraCandidates,
-	].join("\n");
-}
+export const stillLoading = roleScreen.trait("screen", "the page has not finished", (screen) => {
+	screen.busy = true;
+});

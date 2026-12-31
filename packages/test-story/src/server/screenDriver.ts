@@ -9,6 +9,7 @@ import { screenInteractions } from "#server/screenInteractions.ts";
 import { screenReadouts } from "#server/screenReadouts.ts";
 import type { ScreenSignal } from "#server/screenSignal.ts";
 import { screenWaits, WAIT_TIMEOUT_MS } from "#server/screenWaits.ts";
+import { suggestSettling } from "#server/suggestSettling.ts";
 import { targetName } from "#server/targetName.ts";
 import type { ScreenClock } from "#server/watchedClock.ts";
 
@@ -100,7 +101,11 @@ function makeScreenActions(options: ScreenDriverOptions, dialogs: boolean) {
 	const currentRoot = typeof root === "function" ? root : () => root;
 	const elements = screenElements(currentRoot, dialogs);
 	const waits = screenWaits({ ...options, act, pending, root: currentRoot }, elements, dialogs);
-	const perform = screenPerform(act, tell);
+	const step = screenPerform(act, tell);
+	const suggest = suggestSettling(options);
+	function perform(line: string, action: () => void) {
+		return Effect.tapDefect(step(line, action), suggest);
+	}
 	function settle(settings?: { readonly timeoutMs?: number }) {
 		return supplied ? waits.settle(settings) : Effect.fail(new MissingScreenPending());
 	}

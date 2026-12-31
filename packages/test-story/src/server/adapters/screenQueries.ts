@@ -2,8 +2,9 @@ import { computeAccessibleName, getRole, isInaccessible } from "dom-accessibilit
 import { accessibility, isRendered } from "#server/screenAccessibility.ts";
 import { screenDialogs } from "#server/screenDialogs.ts";
 import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
+import { fieldsOnScreen, insideLongerText, missed, rolesOnScreen } from "#server/screenMisses.ts";
 import { screenPortals } from "#server/screenPortals.ts";
-import { screenText } from "#server/screenText.ts";
+import { deepestWith, screenWords } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
 
 const FIELDS = "input,textarea,select";
@@ -38,7 +39,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 				return [];
 			}
 			const name = computeAccessibleName(element);
-			return [{ element, name: role === "alert" && name === "" ? screenText(element).replace(/\s+/gu, " ").trim() : name, role }];
+			return [{ element, name: role === "alert" && name === "" ? screenWords(element) : name, role }];
 		});
 	}
 	function roles(target: ScreenRoleTarget) {
@@ -51,8 +52,16 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		}
 		return matches;
 	}
+	function namedFields() {
+		return query(FIELDS)
+			.filter((element) => isRendered(element) && !isInaccessible(element))
+			.map((element) => ({ element, name: accessibility(element).name }));
+	}
 	function fields(label: string | RegExp) {
-		return query(FIELDS).filter((element) => isRendered(element) && !isInaccessible(element) && matchesText(accessibility(element).name, label));
+		return namedFields().flatMap(({ element, name }) => (matchesText(name, label) ? [element] : []));
+	}
+	function deepest(wanted: (words: string) => boolean) {
+		return deepestWith([root(), ...query("*")], wanted);
 	}
 	return {
 		dialogElement: (target: string | ScreenRoleTarget) => {
@@ -78,9 +87,11 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			const matches = fields(label);
 			const found = matches[0];
 			if (matches.length !== 1 || found === undefined) {
-				throw new Error(
-					`The screen has ${matches.length} matches for ${targetName({ label })}.\nhelp: Use a label that names exactly one visible input, textarea or select.`,
-				);
+				throw missed({
+					count: matches.length,
+					onScreen: () => fieldsOnScreen(namedFields().map(({ name }) => name)),
+					target: targetName({ label }),
+				});
 			}
 			return found;
 		},
@@ -107,24 +118,28 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			if (matches.length === 1 && found) {
 				return found.element;
 			}
-			const listing = candidates(() => true)
-				.map(({ role, name }) => `  - ${role} named ${JSON.stringify(name)}`)
-				.join("\n");
-			throw new Error(
-				`The screen has ${matches.length} matches for ${targetName(target)}.\nhelp: Use a role and name for exactly one visible target.\nCandidates on screen:\n${listing || "  (none)"}`,
-			);
+			throw missed({
+				count: matches.length,
+				onScreen: () =>
+					rolesOnScreen(
+						target.role,
+						candidates(() => true),
+					),
+				target: targetName(target),
+			});
 		},
 		textElement: (text: string | RegExp) => {
-			const current = root();
-			const matches = [current, ...query("*")].filter(
-				(element) => isRendered(element) && matchesText(screenText(element).replace(/\s+/gu, " ").trim(), text),
-			);
-			const deepest = matches.filter((element) => !matches.some((other) => element !== other && element.contains(other)));
-			const found = deepest[0];
-			if (deepest.length !== 1 || found === undefined) {
-				throw new Error(
-					`The screen has ${deepest.length} matches for text ${String(text instanceof RegExp ? text : JSON.stringify(text))}.\nhelp: Use text that identifies exactly one visible element.`,
-				);
+			const matches = deepest((each) => matchesText(each, text));
+			const found = matches[0];
+			if (matches.length !== 1 || found === undefined) {
+				throw missed({
+					count: matches.length,
+					onScreen: () => {
+						const longer = typeof text === "string" ? deepest((each) => each.includes(text))[0] : undefined;
+						return insideLongerText(longer === undefined ? undefined : screenWords(longer));
+					},
+					target: `text ${text instanceof RegExp ? String(text) : JSON.stringify(text)}`,
+				});
 			}
 			return found;
 		},

@@ -2,7 +2,21 @@ import { isRendered } from "#server/screenAccessibility.ts";
 
 const blockDisplays = new Set(["block", "flow-root", "flex", "grid", "list-item", "table", "table-row", "table-caption"]);
 
+// The words of an element as a person reads them, on one line.
+export function screenWords(element: HTMLElement): string {
+	return screenText(element).replace(/\s+/gu, " ").trim();
+}
+
+export function deepestWith(elements: readonly HTMLElement[], wanted: (words: string) => boolean): HTMLElement[] {
+	const found = elements.filter((element) => isRendered(element) && wanted(screenWords(element)));
+	return found.filter((element) => !found.some((other) => element !== other && element.contains(other)));
+}
+
 export function screenText(root: HTMLElement): string {
+	return screenTextWithout(root, undefined);
+}
+
+export function screenTextWithout(root: HTMLElement, leftOut: string | undefined): string {
 	let text = "";
 	let boundary = false;
 	function append(node: Node) {
@@ -22,6 +36,9 @@ export function screenText(root: HTMLElement): string {
 	function visit(node: Node) {
 		if (node.nodeType === Node.TEXT_NODE) {
 			append(node);
+			return;
+		}
+		if (leftOut !== undefined && node instanceof HTMLElement && node.matches(leftOut)) {
 			return;
 		}
 		const rendered = node instanceof HTMLElement && isRendered(node);
