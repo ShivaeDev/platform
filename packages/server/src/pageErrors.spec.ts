@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { traced } from "#test/notes-app/traced.ts";
-import { signedIn, trustsProxy } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn, trustsProxy } from "#test/notes-app/traits.ts";
 
 const ACCEPTED = { status: HttpStatus.fromLiteral("Accepted") };
 const NAMELESS = { attributes: expect.not.objectContaining({ "user.id": expect.anything() }) };
@@ -35,6 +35,30 @@ notesApp.it(
 			["page address in the log", () => logMentions(address), [address]],
 			["leaked into the trace", () => exportMentions(...secrets), []],
 			["leaked into the log", () => logMentions(...secrets), []],
+		]);
+	},
+);
+
+notesApp.it(
+	"an error in alice's page names the source file and line of the app's own script, and a script of an older release keeps its address",
+	[signedIn("alice"), servesSite],
+	function* ({ pageErrorLogs, postsPageError }) {
+		const scripts = "https://www.notes.example/assets";
+		const stack = `TypeError: Cannot open the note\n    at t (${scripts}/app-a1b2c3d4.js:1:9)\nopens@${scripts}/app-a1b2c3d4.js:1:9\n    at n (${scripts}/app-0ld5cr1pt.js:1:9)`;
+		yield* postsPageError("alice", "Cannot open the note", { stack });
+
+		yield* outcomes([
+			[
+				"log",
+				() => pageErrorLogs(),
+				[
+					{
+						text: expect.stringMatching(
+							/at t \(src\/client\/NoteCard\.tsx:3:5\)\n\s*opens@src\/client\/NoteCard\.tsx:3:5\n\s*at n \(https:\/\/www\.notes\.example\/assets\/app-0ld5cr1pt\.js:1:9\)/u,
+						),
+					},
+				],
+			],
 		]);
 	},
 );

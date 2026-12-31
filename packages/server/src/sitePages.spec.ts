@@ -22,6 +22,7 @@ notesApp.it(
 			["a script", () => asksFor("/assets/app-a1b2c3d4.js"), FOREVER],
 			["a style", () => asksFor("/assets/app-DiwrgTda.css?version=2"), FOREVER],
 			["a script of an older release", () => asksFor("/assets/app-0ld5cr1pt.js", { headers: page }), { status: 404 }],
+			["the map of a script", () => asksFor("/assets/app-a1b2c3d4.js%2Emap"), { body: "", status: 404 }],
 			["the service worker", () => asksFor("/service-worker.js"), { cached: "no-cache", frames: [], status: 200 }],
 			["an icon with its size in its name", () => asksFor("/icon-maskable-192.png"), { cached: "no-cache", status: 200 }],
 			["a script with only words in its name", () => asksFor("/assets/theme-switcher.js"), { cached: "no-cache", status: 200 }],

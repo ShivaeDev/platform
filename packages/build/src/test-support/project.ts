@@ -4,7 +4,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, PAGE_WITH_SCREENS } from "#test/browserPages.ts";
-import { brotliCopies, builtScriptWith, bundledDependencyEntries } from "#test/builtScripts.ts";
+import { brotliCopies, builtScriptWith, bundledDependencyEntries, mappedSources } from "#test/builtScripts.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
@@ -94,6 +94,7 @@ export const project = storyKit({
 				}
 			}
 		}),
+		mappedSources: () => mappedSources(engine.root),
 		moduleGraphEntry: Effect.fn("BuildStory.moduleGraphEntry")(function* (file: string) {
 			const { server } = yield* runningDevServer(engine);
 			const path = yield* Path.Path;
