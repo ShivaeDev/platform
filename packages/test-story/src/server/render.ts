@@ -3,12 +3,41 @@ const OWN_ERROR_KEYS = new Set(["_tag", "cause", "message", "name", "stack"]);
 // Vitest serializes a failure's class into these keys.
 const SERIALIZED_KEYS = new Set(["constructor", "toString"]);
 
+const FIELD_LENGTH = 200;
+
+export const MATCHER = Symbol.for("jest.asymmetricMatcher");
+
+interface Matcher {
+	readonly $$typeof: symbol;
+	readonly toString: () => string;
+}
+
+export function isMatcher(value: unknown): value is Matcher {
+	return typeof value === "object" && value !== null && "$$typeof" in value && value.$$typeof === MATCHER;
+}
+
+function describeMatcher(matcher: Matcher): string {
+	return "toAsymmetricMatcher" in matcher && typeof matcher.toAsymmetricMatcher === "function"
+		? String(matcher.toAsymmetricMatcher())
+		: `${matcher.toString()} ${quoted(Reflect.get(matcher, "sample"))}`;
+}
+
+export function quoted(value: unknown): string {
+	if (typeof value === "string") {
+		return JSON.stringify(value);
+	}
+	return value instanceof RegExp ? String(value) : describeValue(value);
+}
+
 export function describeValue(value: unknown): string {
 	if (typeof value === "string") {
 		return value;
 	}
 	if (value instanceof Error) {
 		return describeError(value);
+	}
+	if (isMatcher(value)) {
+		return describeMatcher(value);
 	}
 	return typeof value === "object" && value !== null ? toJson(value) : String(value);
 }
@@ -27,8 +56,15 @@ export function describeFailure(failure: { readonly _tag?: unknown; readonly mes
 	);
 }
 
+// A parse error carries the whole text it could not read.
+function cut(field: unknown): unknown {
+	return typeof field === "string" && field.length > FIELD_LENGTH ? `${field.slice(0, FIELD_LENGTH)}…` : field;
+}
+
 function describeTagged(tag: string, message: string, entries: readonly (readonly [string, unknown])[]): string {
-	const fields = Object.fromEntries(entries.filter(([key]) => !OWN_ERROR_KEYS.has(key)));
+	const fields = Object.fromEntries(
+		entries.filter(([key]) => !(OWN_ERROR_KEYS.has(key) || key.startsWith("~effect/"))).map(([key, value]) => [key, cut(value)]),
+	);
 	const label = tag === "Error" ? "" : tag;
 	const detail = Object.keys(fields).length === 0 ? "" : toJson(fields);
 	if (message === "") {
@@ -39,6 +75,22 @@ function describeTagged(tag: string, message: string, entries: readonly (readonl
 
 export function toJson(value: unknown, indent?: number): string {
 	const seen = new WeakSet<object>();
+	function inJson(item: object): unknown {
+		if (item instanceof Error) {
+			return describeError(item);
+		}
+		if (isMatcher(item)) {
+			return describeMatcher(item);
+		}
+		if (seen.has(item)) {
+			return "[shown above]";
+		}
+		seen.add(item);
+		if (item instanceof Map) {
+			return Object.fromEntries([...item].map(([key, entry]: readonly [unknown, unknown]) => [describeValue(key), entry]));
+		}
+		return item instanceof Set ? [...item] : item;
+	}
 	const json = JSON.stringify(
 		value,
 		(_key, item: unknown) => {
@@ -48,20 +100,7 @@ export function toJson(value: unknown, indent?: number): string {
 			if (typeof item === "symbol") {
 				return item.toString();
 			}
-			if (item instanceof Error) {
-				return describeError(item);
-			}
-			if (typeof item !== "object" || item === null) {
-				return item;
-			}
-			if (seen.has(item)) {
-				return "[shown above]";
-			}
-			seen.add(item);
-			if (item instanceof Map) {
-				return Object.fromEntries([...item].map(([key, entry]: readonly [unknown, unknown]) => [describeValue(key), entry]));
-			}
-			return item instanceof Set ? [...item] : item;
+			return typeof item === "object" && item !== null ? inJson(item) : item;
 		},
 		indent,
 	);

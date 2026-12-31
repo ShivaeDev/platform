@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import * as Yaml from "effect/encoding/Yaml";
 import { expect } from "vitest";
 import { answered } from "#server/answers.ts";
 import { atLeast, atMost, lessThan } from "#server/outcomeMatchers.ts";
@@ -18,6 +19,7 @@ outcomeTable.it("unavailable readout", [], function* ({ next, unavailable }) {
 		["later reading", () => next(), 1],
 		["wrong reading", () => next(), 3],
 		["broken reading", () => "a".repeat(-1), "a"],
+		["unread file", () => Effect.fromResult(Yaml.parse(`"${"a".repeat(1000)}`)), "a"],
 	]);
 });
 
@@ -56,6 +58,26 @@ outcomeTable.it("an empty object where something was seen", [], function* ({ det
 	yield* next();
 
 	yield* outcomes([["counter details", () => details(), { counter: {}, status: "ready" }]]);
+});
+
+outcomeTable.it("many wrong fields", [], function* () {
+	yield* outcomes([
+		[
+			"seats",
+			[
+				{ free: false, row: "A1" },
+				{ free: false, row: "A2" },
+			],
+			[
+				{ free: true, row: expect.stringContaining("B") },
+				{ free: true, row: "B2" },
+			],
+		],
+	]);
+});
+
+outcomeTable.it("a matcher in a longer list", [], function* () {
+	yield* outcomes([["rows", ["A1"], [expect.stringContaining("B"), "A2"]]]);
 });
 
 outcomeTable.it("a refusal that did not come", [], function* ({ next }) {

@@ -1,12 +1,7 @@
 import * as Formatter from "effect/Formatter";
 import * as Result from "effect/Result";
 import { expect } from "vitest";
-
-const MATCHER = Symbol.for("jest.asymmetricMatcher");
-
-export function isMatcher(value: unknown): value is object {
-	return typeof value === "object" && value !== null && "$$typeof" in value && value.$$typeof === MATCHER;
-}
+import { MATCHER } from "#server/render.ts";
 
 // A matcher's own asymmetricMatch skips the equality testers toMatchObject applies, such as those for Sets and Maps.
 export function matches(actual: unknown, matcher: unknown): boolean {
