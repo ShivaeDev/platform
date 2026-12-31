@@ -17,9 +17,10 @@ const opened = Effect.fnUntraced(function* ({ protocol, session: { user }, tell,
 		user: { ...user, email: `${user.id}@app.test`, emailVerified: true, name: user.id },
 	};
 	const pages: { registry?: AtomRegistry } = {};
+	const now = Atom.keepAlive(Atom.make<typeof session | null>(session));
 	const atom = Atom.make((get) => {
 		pages.registry = get.registry;
-		return AsyncResult.success(session);
+		return AsyncResult.success(get(now));
 	});
 	const signOut = Atom.fn<void>()(() => Effect.void);
 	const runtime = yield* storyRuntime;
@@ -41,7 +42,17 @@ const opened = Effect.fnUntraced(function* ({ protocol, session: { user }, tell,
 		transport,
 	});
 	yield* driver.settle();
-	return driver;
+	function becomes(person: typeof user | null) {
+		return Effect.sync(() =>
+			pages.registry?.set(
+				now,
+				person === null
+					? null
+					: { session: { ...session.session, id: person.id }, user: { ...session.user, ...person, email: `${person.id}@app.test`, name: person.id } },
+			),
+		);
+	}
+	return { ...driver, becomes };
 });
 
 // The window of a story lays nothing out, so its observer never tells. Without one, Effect UI takes everything as on the screen.

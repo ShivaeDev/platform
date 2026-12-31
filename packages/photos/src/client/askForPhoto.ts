@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { hostFetch } from "@shivaedev/contract/adapters/hostFetch.ts";
-import { NotFound, ServiceUnavailable, TooManyRequests, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { Forbidden, NotFound, ServiceUnavailable, TooManyRequests, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { unreadablePhoto } from "#unreadablePhoto.ts";
 
@@ -10,6 +10,8 @@ function refusal(status: number) {
 			return unreadablePhoto;
 		case 401:
 			return new Unauthorized({ message: "You are signed out. Sign in and try again." });
+		case 403:
+			return new Forbidden({ message: "Create an account to add photos." });
 		case 404:
 			return new NotFound({ message: "This photo is not there." });
 		case 429:

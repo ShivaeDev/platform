@@ -2,8 +2,9 @@ import { Effect, Equal, Schema } from "effect";
 import { Command, UiAtom, UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlFiles } from "effect/ui/html";
 import { chosenPhotos } from "#client/ui/chosenPhoto.ts";
+import { resumePhoto } from "#client/ui/resumePhoto.ts";
 import { IMAGES } from "#client/ui/takenPhoto.ts";
-import { choosePhoto, dropPhoto, resumePhoto, retryPhoto } from "#client/ui/travels.ts";
+import { choosePhoto, dropPhoto, retryPhoto } from "#client/ui/travels.ts";
 
 const Ids = Schema.Array(Schema.String);
 const Files = Schema.Array(Schema.instanceOf(File));

@@ -128,6 +128,9 @@ export const usesPage = page("/uses", {
 		h.main(
 			h.h1(title),
 			h.section.attr("aria-label", "Item").children(ItemForm(h, { props: { id: "1", photoId: DUNE.id, title: "Dune" } })),
+			Dialog(h, "Edit Solaris", { button: Button(h, "Edit") }, () => [
+				ItemForm(h, { key: "sheet", props: { id: "3", photoId: null, title: "Solaris" } }),
+			]),
 			h.section.attr("aria-label", "Composer").children(Composer(h, {})),
 			h.section.attr("aria-label", "Poses").children(PosesForm(h, {})),
 			h.div.attrs({ "aria-label": "Alien", role: "group" }).children(eveningPhoto(h, { photo: null, title: "Alien" })),

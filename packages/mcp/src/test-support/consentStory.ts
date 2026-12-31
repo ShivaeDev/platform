@@ -124,7 +124,7 @@ export const consentStory = storyKit({
 			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
 			return yield* namesToken(state, name);
 		}),
-		notice: () => Effect.sync(() => document.querySelector("[data-notice] p, [aria-label=Notifications] p")?.textContent),
+		notice: () => Effect.sync(() => document.querySelector("[data-notice] p, [aria-label=Notices] p")?.textContent),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);

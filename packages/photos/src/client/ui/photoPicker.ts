@@ -3,7 +3,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
 import type { Edit, Own } from "@shivaedev/form/ui/types/ownControl.ts";
-import type { Shows } from "@shivaedev/form/ui/types/Shows.ts";
+import type { ShownIn, Shows } from "@shivaedev/form/ui/types/Shows.ts";
 import { type AnyButton, addsTile, type PickedPhotos } from "#client/ui/addsTile.ts";
 import { ChosenPhotos } from "#client/ui/ChosenPhotos.ts";
 import { photoTiles, type Tiles } from "#client/ui/photoTiles.ts";
@@ -14,13 +14,14 @@ interface PhotoField extends Pick<Own<never, "PhotoId by photoPicker">, "given" 
 }
 
 type Look<C extends View.Content<never, unknown>> = (h: Html.H<never>, picker: PickedPhotos<AtomRegistry>) => C;
+// A look without the chosen photos would send one that nobody sees or can take back.
+type Whole<R> = "photos" extends ShownIn<R> ? Drawn<Exclude<R, Shows<"photos">>> : { readonly "the look leaves out": "photos" };
 type Drawn<R> = View.BuilderRef<never, AtomRegistry | ForSignedIn | R>;
 
 function chosen(ids: readonly string[], many: boolean): Edit {
 	return (now) => (many ? [...now, ...ids] : ids);
 }
 
-// Taking back a choice shows again what was there. Only removing that one empties a field for one photo.
 function removed(id: string, many: boolean): Edit {
 	return (now, before) => (many || before.includes(id) ? now.filter((each) => each !== id) : before);
 }
@@ -31,9 +32,9 @@ function ownLook(h: Html.H<never>, tiles: Tiles, adds: ReturnType<typeof addsTil
 
 // Draws a field of a form that holds one photo or several: `item.photoId.draw("Photo", photoPicker)`. An app may give its own look, which may
 // hold other fields of the form as well.
-export function photoPicker<C extends View.Content<never, unknown>>(field: PhotoField, look: Look<C>): Drawn<View.Requirements<C>>;
+export function photoPicker<C extends View.Content<never, unknown>>(field: PhotoField, look: Look<C>): Whole<View.Requirements<C>>;
 export function photoPicker(field: PhotoField): Drawn<Shows<"a control">>;
-export function photoPicker({ given, many }: PhotoField, look?: Look<View.Content<never, unknown>>): Drawn<unknown> {
+export function photoPicker({ given, many }: PhotoField, look?: Look<View.Content<never, unknown>>): unknown {
 	return given((h, { attributes, change, place, texts }) => {
 		const { "aria-describedby": describedBy, "aria-invalid": invalid } = attributes;
 		return ChosenPhotos(h, {

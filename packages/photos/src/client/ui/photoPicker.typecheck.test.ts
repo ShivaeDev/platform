@@ -32,7 +32,14 @@ export const noButton = form(write, (entry, { save }) => [
 ]);
 
 const NoTitle = form(write, (entry, { save }) => [
-	entry.photoIds.draw("Photos", (field) => photoPicker(field, (h, { adds }) => h.div(adds(Button(h, "Add")), save("Save")))),
+	entry.photoIds.draw("Photos", (field) => photoPicker(field, (h, { adds, photos }) => h.div(photos, adds(Button(h, "Add")), save("Save")))),
+]);
+
+export const unseen = form(write, (entry, { save }) => [
+	entry.title("Title"),
+	// @ts-expect-error the look leaves out the photos, so nobody sees what is sent
+	entry.photoIds.draw("Photos", (field) => photoPicker(field, (h, { adds }) => h.div(adds(Button(h, "Add"))))),
+	save("Save"),
 ]);
 // @ts-expect-error the look has no field for the title, so the page has to give it
 export const noTitle = page("/", { title: "", view: (h) => h.main(NoTitle(h, { props: { published: true, shownTo: null } })), who: "signedIn" });

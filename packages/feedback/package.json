@@ -47,6 +47,7 @@
 		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
 		"CHANGELOG.md",
+		"docs",
 		"README.md",
 		"tailwind.css"
 	],

@@ -44,7 +44,11 @@ export const openPage = Effect.fnUntraced(function* ({ files, protocol, session,
 		transport,
 	});
 	yield* driver.settle();
-	return { ...driver, closes: view.unmount };
+	return {
+		...driver,
+		becomes: (_person: RegisteredSession["user"] | null): Effect.Effect<void> => Effect.die("Only the page of Effect UI changes its person"),
+		closes: view.unmount,
+	};
 });
 
 export type Page = Effect.Success<ReturnType<typeof openPage>>;

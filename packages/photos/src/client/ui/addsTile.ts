@@ -13,7 +13,7 @@ export interface PickedPhotos<R = never> {
 	readonly adds: (button: AnyButton) => View.BuilderRef<never, Shows<"a control">>;
 	readonly count: number;
 	// Each chosen photo with what a person can do about it, and below them why one did not arrive. Nothing while there is none.
-	readonly photos: View.Content<never, R> | readonly [];
+	readonly photos: View.Content<never, R | Shows<"photos">> | readonly [];
 }
 
 export function addsTile(h: Html.H<never>, many: boolean, { adds, count }: Omit<PickedPhotos, "photos">) {

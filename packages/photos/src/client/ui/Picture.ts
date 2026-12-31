@@ -11,10 +11,10 @@ const shownPicture = Atom.family((id: string) =>
 	Atom.readable(
 		(get) => {
 			const chosen = get(chosenPhoto(id));
-			if (chosen === null) {
+			if (chosen === null || (chosen.url === null && !chosen.sending)) {
 				return get(pictureOf(id));
 			}
-			return chosen.url === null ? AsyncResult.initial(chosen.sending) : AsyncResult.success(chosen.url);
+			return chosen.url === null ? AsyncResult.initial(true) : AsyncResult.success(chosen.url);
 		},
 		(refresh) => refresh(pictureOf(id)),
 	),

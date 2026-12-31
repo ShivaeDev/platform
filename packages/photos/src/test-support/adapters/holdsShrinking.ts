@@ -14,7 +14,12 @@ export function holdsShrinking() {
 					},
 				}),
 			),
-			() => Effect.sync(() => Object.assign(globalThis, { createImageBitmap })),
+			// One that a story leaves waiting would hold up the photos of the next.
+			() =>
+				Effect.andThen(
+					gate.open,
+					Effect.sync(() => Object.assign(globalThis, { createImageBitmap })),
+				),
 		),
 		gate.open,
 	);

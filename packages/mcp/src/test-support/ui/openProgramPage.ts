@@ -7,7 +7,7 @@ import { site } from "#test/ui/site.ts";
 
 // Beside the page stands the corner that tells how a press went.
 function notices() {
-	return [...document.querySelectorAll("[aria-label=Notifications] p")].map(({ textContent }) => `\n${textContent}`).join("");
+	return [...document.querySelectorAll("[aria-label=Notices] p")].map(({ textContent }) => `\n${textContent}`).join("");
 }
 
 export const openProgramPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {

@@ -58,8 +58,8 @@ export const forEverybody = sessionApp(AppRoute, {
 
 export const withoutContract = sessionApp(AppRoute, {
 	auth,
-	client: connect({}).client,
 	// @ts-expect-error The app is not connected with the phones.
+	client: connect({}).client,
 	pages: { Missing, Settings: page("/settings", { title: "Settings", view: (h) => NotificationSection(h), who: "signedIn" }), SignIn },
 });
 

@@ -6,59 +6,21 @@ import { browserDraftFiles } from "@shivaedev/client/adapters/browserDraftFiles.
 import { draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
-import { photoPicker } from "@shivaedev/test-kits/photos/picker.ts";
-import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { sentPhoto } from "@shivaedev/test-kits/photos/sent.ts";
 import { focusNow } from "@shivaedev/test-kits/ui/adapters/focusNow.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
-import { deviceFiles } from "#test/adapters/deviceFiles.ts";
-import { holdsShrinking } from "#test/adapters/holdsShrinking.ts";
-import { installConnection } from "#test/adapters/installConnection.ts";
-import { untilShown } from "#test/adapters/untilShown.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
-import { type Browser, openPage, type Page } from "#test/openPage.tsx";
-import { app, startHost } from "#test/startHost.ts";
+import * as badMoments from "#test/badMoments.ts";
+import { type Choosing, chooses, diaryEngine, type Engine, type Library, pageOf } from "#test/diaryEngine.ts";
+import { openPage } from "#test/openPage.tsx";
+import { app } from "#test/startHost.ts";
 import { pageByEffect } from "#test/ui/pageByEffect.ts";
 import { failsOnce, sentByUses } from "#test/ui/standIn.ts";
-
-type Library = "Effect UI" | "react";
-type OpensPage = (browser: Browser, path?: string) => ReturnType<typeof openPage>;
-
-const diaryEngine = Effect.fnUntraced(function* (visitors: boolean, opensPage: OpensPage) {
-	const host = yield* startHost(visitors);
-	const people = yield* Effect.all({
-		ada: host.signedIn("ada", { role: TEAM.ada }),
-		bob: host.signedIn("bob", { role: TEAM.bob }),
-		carol: host.signedIn("carol", { role: TEAM.carol }),
-	});
-	const guest = yield* host.visitor();
-	const picker = yield* photoPicker;
-	sentByUses();
-	const fetch = yield* domFetch(host.baseUrl);
-	const { connection } = yield* Effect.acquireRelease(Effect.sync(installConnection), ({ restore }) => Effect.sync(restore));
-	const files = yield* deviceFiles;
-	const screen: { page?: Page } = {};
-	return { connection, files, guest, host, opensPage, people, picker, screen, transport: fetch.pending };
-});
-type Engine = Effect.Success<ReturnType<typeof diaryEngine>> & { readonly library: Library };
-
-interface Choosing {
-	readonly button?: string;
-	readonly group?: string;
-}
-
-function pageOf({ screen: { page } }: Engine) {
-	if (page === undefined) {
-		throw new Error("No page is open");
-	}
-	return page;
-}
 
 function adds({ people }: Engine, person: Person, photo: Uint8Array<ArrayBuffer>) {
 	return sentPhoto(people[person], photo).pipe(Effect.catchTag("PhotoNotStored", ({ status }) => Effect.succeed(`refused with ${status}`)));
@@ -138,49 +100,16 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell:
 	);
 });
 
-const chooses = Effect.fnUntraced(function* (engine: Engine, count: number, { button = "Add photos", group }: Choosing = {}) {
-	const photos = Array.from({ length: count }, () => samplePhoto);
-	if (engine.library === "react") {
-		return yield* engine.picker.chooses(photos, button);
-	}
-	yield* engine.picker.gives(photos);
-	const page = group === undefined ? pageOf(engine) : pageOf(engine).within({ name: group, role: "group" });
-	yield* page.click({ name: button, role: "button" });
-});
-
-// Nothing settles while the photo is held back, so the story waits for what the page shows.
-const savesWhilePhotoIsOnItsWay = Effect.fnUntraced(function* (engine: Engine) {
-	const arrives = yield* engine.connection.holds();
-	yield* chooses(engine, 1);
-	yield* untilShown("[aria-label=Chosen] li");
-	yield* pageOf(engine).click({ name: "Save", role: "button" });
-	const words = pageOf(engine).text("form button[type=submit]");
-	yield* arrives;
-	yield* pageOf(engine).settle();
-	return words;
-});
-
-const leavesAndReturnsWhileItIsMadeSmall = Effect.fnUntraced(function* (engine: Engine) {
-	const goesOn = yield* holdsShrinking();
-	yield* chooses(engine, 1);
-	yield* untilShown("[aria-label=Chosen] li");
-	const link = Object.assign(document.createElement("a"), { href: "/uses", textContent: "Elsewhere" });
-	document.querySelector("main")?.append(link);
-	yield* pageOf(engine).click({ name: "Elsewhere", role: "link" });
-	yield* untilShown("[aria-label=Composer]");
-	window.history.back();
-	yield* untilShown("[aria-label=Entries]");
-	yield* goesOn;
-	yield* pageOf(engine).settle();
-});
-
-const removesWhileItIsMadeSmall = Effect.fnUntraced(function* (engine: Engine) {
-	const goesOn = yield* holdsShrinking();
-	yield* chooses(engine, 1);
-	yield* untilShown("[aria-label=Chosen] li");
-	yield* pageOf(engine).click({ name: "Remove photo 1", role: "button" });
-	yield* goesOn;
-	yield* pageOf(engine).settle();
+const opensAsGuest = Effect.fnUntraced(function* (engine: Engine, tell: (line: string) => void) {
+	yield* engine.guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
+	yield* seedCookies((yield* engine.guest.cookies()).map(({ name, value }) => ({ name, value })));
+	engine.screen.page = yield* engine.opensPage({
+		files: engine.files,
+		protocol: engine.guest.protocol,
+		session: { session: { id: "guest" }, user: { id: "guest", permissions: [] } },
+		tell,
+		transport: engine.transport,
+	});
 });
 
 function titleField({ library }: Engine) {
@@ -221,12 +150,15 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 			},
 			chatShows: (title: string) => chatShows(engine, title),
 			chooses: (count: number, where?: Choosing) => Effect.andThen(chooses(engine, count, where), pageOf(engine).settle()),
+			closesSheetWhilePhotoIsOnItsWay: () => badMoments.closesSheetWhilePhotoIsOnItsWay(engine),
+			closesWhileItIsMadeSmall: () => badMoments.closesWhileItIsMadeSmall(engine),
 			connectionReturns: () =>
 				Effect.sync(() => {
 					engine.connection.lostAfter = Number.POSITIVE_INFINITY;
 				}),
 			copyOf: (person: Person) => copyOf(engine, person),
 			dayPasses: () => Effect.andThen(TestClock.adjust("25 hours"), sweep(engine)),
+			daysPass: (days: number) => Effect.andThen(TestClock.adjust(`${days} days`), sweep(engine)),
 			deletesAccount: (person: Person) => {
 				story.tell(`carol deletes the account of ${person}`);
 				return deletesAccount(engine, person);
@@ -243,16 +175,19 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 			},
 			hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
 			isOff: (button: string) => document.querySelector(`[aria-label="${button}"]`)?.getAttribute("aria-disabled") === "true",
-			leavesAndReturnsWhileItIsMadeSmall: () => leavesAndReturnsWhileItIsMadeSmall(engine),
+			leavesAndReturnsWhileItIsMadeSmall: () => badMoments.leavesAndReturnsWhileItIsMadeSmall(engine),
+			leavesDuringRetry: () => badMoments.leavesDuringRetry(engine),
 			loads: () => engine.connection.askedFor,
 			losesConnectionAfter: (photos: number) =>
 				Effect.sync(() => {
 					engine.connection.lostAfter = photos;
 				}),
+			notices: () => [...document.querySelectorAll("[aria-label=Notices] p")].map(({ textContent }) => textContent),
 			opens: (person: Person, path?: string) => {
 				story.tell(`${person} opens the diary on this browser, in place of the page that was open`);
 				return opens(engine, person, story.tell, path);
 			},
+			opensAsGuest: () => opensAsGuest(engine, story.tell),
 			photosOnDevice: () =>
 				Effect.map(
 					draftOperation(() => browserDraftFiles.keys("")),
@@ -262,10 +197,12 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 				[...document.querySelectorAll("img")].map(({ alt }) => alt).filter((alt) => alt.startsWith("Front") || alt.startsWith("Nutrition")),
 			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
 			problem: () => pageOf(engine).text(library === "react" ? "[role=alert]" : ".kit-tiles .kit-error"),
-			removesWhileItIsMadeSmall: () => removesWhileItIsMadeSmall(engine),
-			savesWhilePhotoIsOnItsWay: () => savesWhilePhotoIsOnItsWay(engine),
+			removesWhileItIsMadeSmall: () => badMoments.removesWhileItIsMadeSmall(engine),
+			removesWhileItsEntryWaits: () => badMoments.removesWhileItsEntryWaits(engine),
+			savesWhilePhotoIsOnItsWay: () => badMoments.savesWhilePhotoIsOnItsWay(engine),
 			sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
 			sent: () => sentByUses(),
+			signsOutWhileBytesAreRead: () => badMoments.signsOutWhileBytesAreRead(engine),
 			startsToSave: () => pageOf(engine).click({ name: "Save", role: "button" }),
 			storedPhotos: () => storedPhotos(engine),
 			tears: (person: Person, title: string) => tears(engine, person, title),

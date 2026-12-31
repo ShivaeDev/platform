@@ -4,7 +4,6 @@ import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 
 export interface At {
 	readonly id: string;
-	// The form's field that has it. A photo that a button took has none and is not kept.
 	readonly place?: string;
 }
 
@@ -17,12 +16,16 @@ const session = Effect.fnUntraced(function* ({ id, place }: At) {
 
 export const keepPhoto = Effect.fnUntraced(function* (at: At, photo: Blob) {
 	const kept = yield* session(at);
-	if (kept === undefined || !kept.drafts.active) {
+	if (kept === undefined) {
 		return;
 	}
 	const { drafts, start } = kept;
 	const bytes = yield* Effect.promise(() => photo.arrayBuffer());
-	yield* drafts.inTurn(draftOperation(() => drafts.files.setItem(`${start}${drafts.now()}`, { bytes, type: photo.type })));
+	// Whoever signed out while the bytes were read leaves nothing behind.
+	const keeps = Effect.suspend(() =>
+		drafts.active ? draftOperation(() => drafts.files.setItem(`${start}${drafts.now()}`, { bytes, type: photo.type })) : Effect.void,
+	);
+	yield* drafts.inTurn(keeps);
 });
 
 export const keptPhoto = Effect.fnUntraced(function* (at: At) {
