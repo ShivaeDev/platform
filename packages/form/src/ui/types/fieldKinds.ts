@@ -18,6 +18,18 @@ export type IsText<T> = [T] extends [string] | [number]
 		: false;
 
 export type Bare<S> = S extends { readonly schema: infer Inner } ? Bare<Inner> : S;
+interface Kinded<out Kind extends string> {
+	readonly "~@shivaedev/form/kind"?: Kind;
+}
+type OwnKind<S> = S extends unknown ? ("~@shivaedev/form/kind" extends keyof S ? (S extends Kinded<infer Kind> ? Kind : never) : never) : never;
+// What a schema says of a text that nobody types, such as the id of a photo, also of one that may be absent and of each in a list.
+export type KindOf<S> = S extends { readonly schema: infer Inner }
+	? KindOf<Inner>
+	: S extends { readonly members: readonly (infer Member)[] }
+		? KindOf<Member>
+		: S extends Schema.$Array<infer Item>
+			? OwnKind<Item>
+			: OwnKind<S>;
 export type Optional<S> = S extends Fields[string] ? (Nothing extends Schema.Struct.Type<{ readonly field: S }> ? true : false) : false;
 export type Defaulted<S extends Fields[string]> =
 	Optional<S> extends true ? false : Nothing extends Schema.Struct.MakeIn<{ readonly field: S }> ? true : false;

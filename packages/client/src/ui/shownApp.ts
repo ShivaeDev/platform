@@ -2,7 +2,9 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { Command, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { Auth } from "#Auth.ts";
+import { lostFocus } from "#adapters/lostFocus.ts";
 import { appHead } from "#appHead.ts";
+import type { AppPart } from "#ui/AppPart.ts";
 import { Behind } from "#ui/Behind.ts";
 import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
@@ -20,14 +22,18 @@ import { pagesAhead } from "#ui/pagesAhead.ts";
 import { pagesFor } from "#ui/pagesFor.ts";
 import { personPages } from "#ui/personPages.ts";
 import { placesOf } from "#ui/placesOf.ts";
+import { RecordPage } from "#ui/RecordPage.ts";
 import type { Routes } from "#ui/resolvable.ts";
 import type { SessionAppOptions } from "#ui/SessionAppOptions.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
 import { visitorPages } from "#ui/visitorPages.ts";
+import { withParts } from "#ui/withParts.ts";
 
-export type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>> & {
+// What the parts need of the app is there: the types of `sessionApp` checked it.
+export type AnyOptions = Omit<SessionAppOptions<AnyPages, View.Content<never>>, "parts"> & {
 	readonly auth: Auth;
+	readonly parts?: readonly AppPart[];
 	readonly takesOver?: boolean;
 };
 
@@ -58,7 +64,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
-	const look = { failure, loading, words: notices.words ?? defaultLook.words };
+	const look = { failure: withParts(failure, parts), loading, words: notices.words ?? defaultLook.words };
 	const opening = ownOpening ?? openingWords(look);
 	const ShownPage = openedPage(pages, missing, look);
 	const Corner = noticeCorner(notices.view ?? noticeView, notices.place);
@@ -70,6 +76,9 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 	);
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
+	function records(moved: boolean, { route }: typeof Place.Type) {
+		return moved ? [Command.asNoop(RecordPage.make({ pattern: routes.routes[route._tag]?.path ?? "/*" }))] : [];
+	}
 	const own = appHead();
 	const App = Html.component({
 		message: Message,
@@ -82,7 +91,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			const isFinished = pages[pageAt(model.route._tag, reads.visitor).as]?.prerendered === true;
 			return headOf(own, isFinished);
 		},
-		init: ($) => $.set($.props).run(Learn.make()),
+		init: ($) => $.set($.props).run(...records(true, $.props), Learn.make()),
 		subscriptions: ({ model }) => [
 			ahead.declared,
 			Router.subscription(routes, model.route, (_, location) => Message.Moved({ inPlace: location.action === "replace", place: placeOf(location) })),
@@ -94,7 +103,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			const place = message._tag === "Moved" ? arrivedAt(routes, $.model, message) : $.model;
 			const { refused, visitor: now } = $.reads;
 			const { audience } = pageAt(place.route._tag, now);
-			const next = $.set(place);
+			const next = $.set(place).run(...records(message._tag === "Moved", place));
 			if (message._tag === "Moved" && refused !== undefined && audience !== "signedOut" && audience !== "anybody") {
 				return next.run(Refused.set(undefined));
 			}
@@ -133,6 +142,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		App,
 		services: Layer.mergeAll(
 			crashLog,
+			lostFocus,
 			Layer.provide(Layer.merge(GoBack.for(isForVisitors), GoTo.layer), Behind.layer),
 			Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look, { auth, client })),
 		),

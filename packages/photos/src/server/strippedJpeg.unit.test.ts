@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
-import { jpegSize } from "#server/jpegSize.ts";
+import { jpegSize } from "#jpegSize.ts";
 import { strippedJpeg } from "#server/strippedJpeg.ts";
 import { gradientWithExif, hasGps, PROGRESSIVE_BYTES, scanStarts, withApp, withExif } from "#test/withExif.ts";
 

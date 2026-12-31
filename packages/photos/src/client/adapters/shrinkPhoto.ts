@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Semaphore } from "effect";
 import type { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { shrunkSize } from "#shrunkSize.ts";
 import { unreadablePhoto } from "#unreadablePhoto.ts";
@@ -22,7 +22,10 @@ async function shrunk(file: Blob): Promise<Blob> {
 	});
 }
 
+// A phone's photo of 48 megapixels takes about 200 MB while it is open, and a phone ends a page that opens several at once.
+const oneByOne = Semaphore.makeUnsafe(1);
+
 // Drawing it again also leaves everything behind that the camera wrote beside the picture, such as where it was taken.
 export function shrinkPhoto(file: Blob): Effect.Effect<Blob, BadRequest> {
-	return Effect.tryPromise({ catch: () => unreadablePhoto, try: () => shrunk(file) });
+	return oneByOne.withPermit(Effect.tryPromise({ catch: () => unreadablePhoto, try: () => shrunk(file) }));
 }

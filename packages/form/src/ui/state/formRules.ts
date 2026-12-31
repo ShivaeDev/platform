@@ -7,6 +7,7 @@ import { planOf } from "#ui/schema/planOf.ts";
 import { type Reading, readPlan } from "#ui/schema/readPlan.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
 import { accepts } from "#ui/state/accepts.ts";
+import { changedOnly } from "#ui/state/changedOnly.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { stillOffered, unpicked } from "#ui/state/offered.ts";
@@ -68,6 +69,7 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 	}
 	return {
 		asksForDates: asksForDates(plan),
+		changedOnly: (input: Values, untouched: Values) => changedOnly(plan, input, untouched),
 		draftKey: ({ key, row }: FormProps) => [name, subject, recordOf(plan, row), key].join(" "),
 		isGiven,
 		name,

@@ -77,7 +77,7 @@ This takes the version of your `better-auth`. Keep the two versions the same, or
 
    `instructions` is optional text for the model, sent when a client connects. Write there the rules that hold across your tools, such as `"Call list_notes before you change a note."`; what concerns one tool belongs in its `description`.
 
-4. Add the page that asks the person to your client modules, with the name of your app and what a program can do with your tools:
+4. Add the page that asks the person. An app on Effect UI [spreads it into its pages](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/effect-ui.md). In an app with React screens it goes to your client modules, with the name of your app and what a program can do with your tools:
 
    ```ts
    import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";

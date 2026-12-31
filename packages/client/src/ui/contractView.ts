@@ -2,16 +2,16 @@ import { Schema } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { NameOf, NeedsContract } from "#ui/needs.ts";
+import type { ForSignedIn, NameOf, NeedsContract } from "#ui/needs.ts";
 import { RunningApp } from "#ui/runningApp.ts";
 
+type NeedsOf<TContract, R> = ForSignedIn | NeedsContract<NameOf<TContract>> | R;
 type Draws<TContract, TGiven, R> = <M>(
 	h: Html.H<M>,
-	...given: undefined extends TGiven ? [given?: TGiven] : [given: TGiven]
-) => View.Content<M, NeedsContract<NameOf<TContract>> | R>;
+	...given: [TGiven] extends [undefined] ? [] : [given: TGiven]
+) => View.Content<M, NeedsOf<TContract, R>>;
 
-// A ready part of a package. It finds the app's client of its contract by itself, so an app draws it without handing it anything, and an
-// app that is not connected with the contract does not compile.
+// A ready part of a package that finds the app's client of its contract by itself, so an app draws it without handing it anything.
 export function contractView<TContract extends ClientContract, R, TGiven = undefined>(
 	name: string,
 	contract: TContract,

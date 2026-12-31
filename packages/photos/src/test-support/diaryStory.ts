@@ -2,47 +2,25 @@ import { Context, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { UsersPage } from "@shivaedev/admin/users/Page.ts";
+import { browserDraftFiles } from "@shivaedev/client/adapters/browserDraftFiles.ts";
+import { draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
-import { photoPicker } from "@shivaedev/test-kits/photos/picker.ts";
-import { samplePhoto } from "@shivaedev/test-kits/photos/sample.ts";
 import { sentPhoto } from "@shivaedev/test-kits/photos/sent.ts";
+import { focusNow } from "@shivaedev/test-kits/ui/adapters/focusNow.ts";
 import { seedCookies } from "@shivaedev/test-story/server/adapters/seedCookies.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
-import { deviceFiles } from "#test/adapters/deviceFiles.ts";
-import { installConnection } from "#test/adapters/installConnection.ts";
 import { Access, type Person, TEAM } from "#test/appAuth.ts";
-import { openPage, type Page } from "#test/openPage.tsx";
-import { app, startHost } from "#test/startHost.ts";
-
-const diaryEngine = Effect.fnUntraced(function* (visitors: boolean) {
-	const host = yield* startHost(visitors);
-	const people = yield* Effect.all({
-		ada: host.signedIn("ada", { role: TEAM.ada }),
-		bob: host.signedIn("bob", { role: TEAM.bob }),
-		carol: host.signedIn("carol", { role: TEAM.carol }),
-	});
-	const guest = yield* host.visitor();
-	const picker = yield* photoPicker;
-	const fetch = yield* domFetch(host.baseUrl);
-	const { connection } = yield* Effect.acquireRelease(Effect.sync(installConnection), ({ restore }) => Effect.sync(restore));
-	const files = yield* deviceFiles;
-	const screen: { page?: Page } = {};
-	return { connection, files, guest, host, people, picker, screen, transport: fetch.pending };
-});
-type Engine = Effect.Success<ReturnType<typeof diaryEngine>>;
-
-function pageOf({ screen: { page } }: Engine) {
-	if (page === undefined) {
-		throw new Error("No page is open");
-	}
-	return page;
-}
+import * as badMoments from "#test/badMoments.ts";
+import { type Choosing, chooses, diaryEngine, type Engine, type Library, pageOf } from "#test/diaryEngine.ts";
+import { openPage } from "#test/openPage.tsx";
+import { app } from "#test/startHost.ts";
+import { pageByEffect } from "#test/ui/pageByEffect.ts";
+import { failsOnce, sentByUses } from "#test/ui/standIn.ts";
 
 function adds({ people }: Engine, person: Person, photo: Uint8Array<ArrayBuffer>) {
 	return sentPhoto(people[person], photo).pipe(Effect.catchTag("PhotoNotStored", ({ status }) => Effect.succeed(`refused with ${status}`)));
@@ -55,7 +33,7 @@ const addsPhotos = Effect.fnUntraced(function* (engine: Engine, person: Person, 
 
 const guestAdds = Effect.fnUntraced(function* ({ guest }: Engine, photo: Uint8Array<ArrayBuffer>) {
 	yield* guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
-	return (yield* guest.request(PHOTOS_PATH, { body: photo, method: "POST" })).status;
+	return (yield* guest.request(`${PHOTOS_PATH}/${crypto.randomUUID()}`, { body: photo, method: "PUT" })).status;
 });
 
 const sees = Effect.fnUntraced(function* ({ host, people }: Engine, person: Person | "a stranger", id: string) {
@@ -106,30 +84,41 @@ const deletesAccount = Effect.fnUntraced(function* ({ people }: Engine, person: 
 	yield* rpc["admin.users.delete"]({ userId: people[person].user.id });
 }, Effect.scoped);
 
-const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell: (line: string) => void) {
+const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell: (line: string) => void, path?: string) {
 	const { cookies, protocol, user } = engine.people[person];
 	yield* seedCookies((yield* cookies()).map(({ name, value }) => ({ name, value })));
 	yield* engine.screen.page?.closes ?? Effect.void;
-	engine.screen.page = yield* openPage({
+	engine.screen.page = yield* engine.opensPage(
+		{
+			files: engine.files,
+			protocol,
+			session: { session: { id: person }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
+			tell,
+			transport: engine.transport,
+		},
+		path,
+	);
+});
+
+const opensAsGuest = Effect.fnUntraced(function* (engine: Engine, tell: (line: string) => void) {
+	yield* engine.guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
+	yield* seedCookies((yield* engine.guest.cookies()).map(({ name, value }) => ({ name, value })));
+	engine.screen.page = yield* engine.opensPage({
 		files: engine.files,
-		protocol,
-		session: { session: { id: person }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
+		protocol: engine.guest.protocol,
+		session: { session: { id: "guest" }, user: { id: "guest", permissions: [] } },
 		tell,
 		transport: engine.transport,
 	});
 });
 
-const chooses = Effect.fnUntraced(function* (engine: Engine, count: number) {
-	yield* engine.picker.chooses(
-		Array.from({ length: count }, () => samplePhoto),
-		"Add photos",
-	);
-	yield* pageOf(engine).settle();
-});
+function titleField({ library }: Engine) {
+	return library === "react" ? "Title" : "Title (optional)";
+}
 
 function draft(engine: Engine) {
 	const page = pageOf(engine);
-	return { photos: document.querySelectorAll("[aria-label=Chosen] img").length, title: page.value({ label: "Title" }) };
+	return { photos: document.querySelectorAll("[aria-label=Chosen] img").length, title: page.value({ label: titleField(engine) }) };
 }
 
 const storedPhotos = Effect.fnUntraced(function* ({ host }: Engine) {
@@ -143,10 +132,10 @@ const entries = Effect.fnUntraced(function* (engine: Engine) {
 	return { pictures: list?.querySelectorAll("img").length, words: list?.textContent };
 });
 
-function diary(name: string, visitors: boolean) {
+function diary(name: string, visitors: boolean, library: Library = "react") {
 	return storyKit({
 		...appTestDatabase(app),
-		create: () => diaryEngine(visitors),
+		create: () => Effect.map(diaryEngine(visitors, library === "react" ? openPage : pageByEffect), (engine) => ({ ...engine, library })),
 		inspect: () => ({ page: document.body.textContent }),
 		name,
 		stages: ["host"],
@@ -160,40 +149,66 @@ function diary(name: string, visitors: boolean) {
 				return addsPhotos(engine, person, photo, count);
 			},
 			chatShows: (title: string) => chatShows(engine, title),
-			chooses: (count: number) => chooses(engine, count),
+			chooses: (count: number, where?: Choosing) => Effect.andThen(chooses(engine, count, where), pageOf(engine).settle()),
+			closesSheetWhilePhotoIsOnItsWay: () => badMoments.closesSheetWhilePhotoIsOnItsWay(engine),
+			closesWhileItIsMadeSmall: () => badMoments.closesWhileItIsMadeSmall(engine),
 			connectionReturns: () =>
 				Effect.sync(() => {
 					engine.connection.lostAfter = Number.POSITIVE_INFINITY;
 				}),
 			copyOf: (person: Person) => copyOf(engine, person),
 			dayPasses: () => Effect.andThen(TestClock.adjust("25 hours"), sweep(engine)),
+			daysPass: (days: number) => Effect.andThen(TestClock.adjust(`${days} days`), sweep(engine)),
 			deletesAccount: (person: Person) => {
 				story.tell(`carol deletes the account of ${person}`);
 				return deletesAccount(engine, person);
 			},
+			dialogCloses: () => Effect.as(pageOf(engine).gone("[role=dialog]"), true),
 			draft: () => draft(engine),
+			eightDaysPass: () => Effect.andThen(TestClock.adjust("193 hours"), sweep(engine)),
 			entries: () => entries(engine),
+			failsOnce: (command: string) => Effect.sync(() => failsOnce(command)),
+			focused: () => focusNow,
 			guestAdds: (photo: Uint8Array<ArrayBuffer>) => {
 				story.tell("a visitor tries the app as a guest and adds a photo");
 				return guestAdds(engine, photo);
 			},
 			hourPasses: () => Effect.andThen(TestClock.adjust("1 hour"), sweep(engine)),
+			isOff: (button: string) => document.querySelector(`[aria-label="${button}"]`)?.getAttribute("aria-disabled") === "true",
+			leavesAndReturnsWhileItIsMadeSmall: () => badMoments.leavesAndReturnsWhileItIsMadeSmall(engine),
+			leavesDuringRetry: () => badMoments.leavesDuringRetry(engine),
 			loads: () => engine.connection.askedFor,
 			losesConnectionAfter: (photos: number) =>
 				Effect.sync(() => {
 					engine.connection.lostAfter = photos;
 				}),
-			opens: (person: Person) => {
+			notices: () => [...document.querySelectorAll("[aria-label=Notices] p")].map(({ textContent }) => textContent),
+			opens: (person: Person, path?: string) => {
 				story.tell(`${person} opens the diary on this browser, in place of the page that was open`);
-				return opens(engine, person, story.tell);
+				return opens(engine, person, story.tell, path);
 			},
+			opensAsGuest: () => opensAsGuest(engine, story.tell),
+			photosOnDevice: () =>
+				Effect.map(
+					draftOperation(() => browserDraftFiles.keys("")),
+					(keys) => keys.length,
+				),
+			pictures: () =>
+				[...document.querySelectorAll("img")].map(({ alt }) => alt).filter((alt) => alt.startsWith("Front") || alt.startsWith("Nutrition")),
 			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
-			problem: () => pageOf(engine).text("[role=alert]"),
+			problem: () => pageOf(engine).text(library === "react" ? "[role=alert]" : ".kit-tiles .kit-error"),
+			removesWhileItIsMadeSmall: () => badMoments.removesWhileItIsMadeSmall(engine),
+			removesWhileItsEntryWaits: () => badMoments.removesWhileItsEntryWaits(engine),
+			savesWhilePhotoIsOnItsWay: () => badMoments.savesWhilePhotoIsOnItsWay(engine),
 			sees: (person: Person | "a stranger", id: string) => sees(engine, person, id),
+			sent: () => sentByUses(),
+			signsOutWhileBytesAreRead: () => badMoments.signsOutWhileBytesAreRead(engine),
 			startsToSave: () => pageOf(engine).click({ name: "Save", role: "button" }),
 			storedPhotos: () => storedPhotos(engine),
 			tears: (person: Person, title: string) => tears(engine, person, title),
-			titles: (title: string) => pageOf(engine).enter({ label: "Title" }, title),
+			timesTold: (words: string) => (document.body.textContent ?? "").split(words).length - 1,
+			titles: (title: string) => pageOf(engine).enter({ label: titleField(engine) }, title),
+			told: (group: string) => pageOf(engine).within({ name: group, role: "group" }).text("[role=status]"),
 			writes: (person: Person, title: string, entry: Entry) => {
 				story.tell(`${person} writes ${title}`);
 				return writes(engine, person, title, entry);
@@ -203,6 +218,7 @@ function diary(name: string, visitors: boolean) {
 }
 
 export const diaryStory = diary("a diary with photos", true);
+export const diaryOnEffectUi = diary("a diary with photos on Effect UI", true, "Effect UI");
 export const membersDiary = diary("a diary for members", false);
 
 function sweep({ host }: Engine) {

@@ -6,7 +6,9 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
+import { forgetSteps } from "@shivaedev/contract/lastSteps.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { OnTheirWay } from "@shivaedev/contract/OnTheirWay.ts";
 import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
@@ -93,7 +95,13 @@ export function personLayer(
 			}
 			const drafts = yield* Effect.acquireRelease(
 				Effect.sync(() => draftSession(person, page.get(pageDrafts))),
-				({ drop }) => Effect.sync(() => isStillThere() || drop()),
+				({ drop }) =>
+					Effect.sync(() => {
+						if (!isStillThere()) {
+							drop();
+							forgetSteps();
+						}
+					}),
 			);
 			drafts.sweep();
 			const registry = yield* Effect.acquireRelease(
@@ -125,6 +133,7 @@ export function personLayer(
 			const context = yield* Effect.provideService(clientServices(client), AtomRegistry.AtomRegistry, registry);
 			return context.pipe(
 				Context.add(CommandRefused, heard),
+				Context.add(OnTheirWay, new Map()),
 				Context.add(PersonDrafts, drafts),
 				Context.add(KeyValueStore.KeyValueStore, personStore(drafts)),
 			);

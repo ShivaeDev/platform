@@ -2,6 +2,8 @@
 
 Lets the people who use an app add photos to what they write, taken with the camera or chosen from the phone. A photo is made small on the page, loses the place where it was taken, lives in your own PostgreSQL and is shown only to those who may see it.
 
+**On [Effect UI](https://effect.website),** a photo is [one line in a form, a button or a page](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md). The forms and pages below are React; the server's side is the same for both.
+
 A form with a photo:
 
 ```tsx
@@ -160,7 +162,7 @@ export const Write = command("write", {
 
 | A photo                           | Who sees it                          | How long it stays                                   |
 | --------------------------------- | ------------------------------------ | --------------------------------------------------- |
-| is sent, and no entry has it yet  | Nobody else                          | A day                                               |
+| is sent, and no entry has it yet  | Nobody else                          | Eight days, because a draft waits for a week        |
 | belongs to an entry               | Its owner, and whom your rule allows | As long as a row of yours points at it              |
 | belonged to an entry that is gone | Its owner                            | At most an hour                                     |
 | of an account that is deleted     | Nobody                               | It goes with the account, also from others' entries |

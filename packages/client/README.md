@@ -257,7 +257,24 @@ loading: (h) => h.p.attr("role", "status").children("One moment…"),
 
 There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
 
-A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
+A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `beside` draws something on every page, such as a question that opens by itself, and `besideCrash` draws below a page that broke. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
+
+When a button or a row goes away with its own press, the focus goes to what stood beside it, or to that part of the page, so somebody with a keyboard or a screen reader does not start again at the top. You write nothing for it.
+
+## Write a part for several apps
+
+A panel of a package needs a contract of the app around it. `contractView` finds it, and `sessionApp` does not compile in an app that has not named that contract in `connect`:
+
+```ts
+import { contractView } from "@shivaedev/client/ui/contractView.ts";
+
+export const Greetings = contractView("Greetings", Hello, (h, api) => Words(h, { props: { api } }));
+
+// in the app
+h.main(h.h1(title), Greetings(h));
+```
+
+Anything that the app hands in is the third argument of the view and the second of the part.
 
 ## Install
 

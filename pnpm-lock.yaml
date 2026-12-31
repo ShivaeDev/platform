@@ -1353,6 +1353,12 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1837,9 +1843,15 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/form':
         specifier: workspace:*
         version: link:../form
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -2079,9 +2091,18 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/form':
         specifier: workspace:*
         version: link:../form
+      '@shivaedev/icon':
+        specifier: workspace:*
+        version: link:../icon
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

@@ -1,4 +1,5 @@
-import { APP1, exifOrientation, hasHeader, orientationSegment, word } from "#server/exifOrientation.ts";
+import { APP1, exifOrientation, hasHeader, orientationSegment } from "#server/exifOrientation.ts";
+import { word } from "#word.ts";
 
 const SOI = 0xd8;
 const EOI = 0xd9;

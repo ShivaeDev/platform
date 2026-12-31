@@ -21,8 +21,8 @@ export function failedAnswers<M>(
 	const { failures, title } = definition;
 	const whole = title !== undefined && !framed;
 	const heading = typeof title === "string" ? title : NOT_OPENED;
-	const { message, outdated, retries } = readFailure(cause, { failures }, look.words);
-	const part = { heading: whole ? heading : undefined, message, whole };
+	const { crash, message, outdated, retries } = readFailure(cause, { failures }, look.words);
+	const part = { crash, heading: whole ? heading : undefined, message, whole };
 	if (outdated && offered !== undefined) {
 		return look.failure(h, { ...part, retry: Asks.QueryTook(), retrying: offered.taking, retryLabel: offered.action });
 	}

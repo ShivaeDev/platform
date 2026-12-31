@@ -1,8 +1,8 @@
 import { Order } from "effect";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
-import { typedAs } from "#ui/schema/typedAs.ts";
 import { itemsIn } from "#ui/schema/valuesIn.ts";
+import type { Fill } from "#ui/state/Fill.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
@@ -35,14 +35,20 @@ export function typed(rules: FormRules, state: FormState, props: FormProps, { al
 	};
 }
 
-export function filled({ plan }: FormRules, state: FormState, values: Values): FormState {
-	const given = typedAs(plan, values);
+function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fill): FormState {
+	const { drafts } = rules.reading(state, props);
+	const filling = fill(drafts, rules.reading({ ...state, typed: {} }, props).drafts);
+	const given: Values = Object.assign({}, ...Object.keys(filling).map((path) => casesAround(rules.plan, path, drafts)), filling);
 	return {
 		...state,
 		byHand: state.byHand.filter((hand) => !(hand in given)),
 		refused: answered(state.refused, given),
 		typed: { ...state.typed, ...given },
 	};
+}
+
+export function filled(rules: FormRules, state: FormState, props: FormProps, fills: readonly Fill[]): FormState {
+	return fills.reduce((now, fill) => filledBy(rules, now, props, fill), state);
 }
 
 // A field says what is wrong once the person has left it, not while they still type.
