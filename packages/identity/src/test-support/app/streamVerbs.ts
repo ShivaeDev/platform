@@ -21,6 +21,7 @@ const STREAMS = {
 		ask("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
 			Stream.map((update) => (update._tag === "Result" ? { ...update, value: update.value.today } : update)),
 		),
+	dayOfEntry: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "dayOfEntry" }] }),
 	dayOfNow: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "dayOfNow" }] }),
 	desk: (ask: Client) => ask("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	greeting: (ask: Client) => ask("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
@@ -68,6 +69,12 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 		streams.set(label, opened);
 		yield* delivered(opened, `the first answer of ${label}`);
 	});
+	function openStream(name: string) {
+		return Effect.suspend(() => {
+			const stream = streams.get(name);
+			return stream === undefined ? Effect.die(`No stream named ${name} is open`) : Effect.succeed(stream);
+		});
+	}
 	function follows(caller: Caller, name: StreamName, label: string = name) {
 		return rpc(caller, (ask) => opens(label, STREAMS[name](ask)), "socket");
 	}
@@ -94,11 +101,7 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 				"socket",
 			),
 		followsEverything: (caller: Caller) => Effect.forEach(EVERY_STREAM, (name) => follows(caller, name), { discard: true }),
-		nextUpdate: (name: string) =>
-			Effect.suspend(() => {
-				const stream = streams.get(name);
-				return stream === undefined ? Effect.die(`No stream named ${name} is open`) : delivered(stream, `the next update of ${name}`);
-			}),
+		nextUpdate: (name: string) => Effect.flatMap(openStream(name), (stream) => delivered(stream, `the next update of ${name}`)),
 		sessionStorageFails: () => {
 			host.lookups.storage = "down";
 		},
@@ -114,5 +117,6 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 			return { announced, removed };
 		}),
 		timePasses: (duration: Duration.Input) => TestClock.adjust(duration),
+		updatesWaiting: (name: string) => Effect.flatMap(openStream(name), ({ updates }) => Queue.size(updates)),
 	};
 }

@@ -68,11 +68,15 @@ export function momentOfClock(
 	function read(timeZone: string, disambiguation: DateTime.Disambiguation) {
 		return DateTime.makeZoned(`${date}T${time}`, { adjustForTimeZone: true, disambiguation, timeZone }).pipe(Option.map(DateTime.toUtc));
 	}
+	const inZoneOfShown = Option.fromUndefinedOr(shown).pipe(
+		Option.map((moment) => zoneOfMoment(account, moment)),
+		Option.flatMap((own) => Option.filter(read(own, "reject"), (moment) => zoneOfMoment(account, moment) === own)),
+	);
 	const zone = account.pastZones.reduceRight(
 		(newer, { until, zone: older }) => (Option.exists(read(newer, "compatible"), DateTime.isLessThan(until)) ? older : newer),
 		account.timezone,
 	);
-	return read(zone, "reject");
+	return Option.orElse(inZoneOfShown, () => read(zone, "reject"));
 }
 
 export function accountDays({ dayStart, pastZones, timezone }: AccountZones) {

@@ -19,3 +19,17 @@ app.it(
 		yield* outcomes([["the night after", () => nextUpdate("today"), "2026-11-06"]]);
 	},
 );
+
+app.it(
+	"a page that shows on which day alice wrote an old entry does not ask again when time passes, because that day is long over",
+	[signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
+	function* ({ follows, nextUpdate, timePasses, updatesWaiting }) {
+		yield* follows({ cookie: "alice" }, "dayOfEntry");
+		yield* follows({ cookie: "alice" }, "today");
+		yield* timePasses("15 hours");
+		yield* outcomes([
+			["today", () => nextUpdate("today"), "2026-11-05"],
+			["updates of the page with the old entry", () => updatesWaiting("dayOfEntry"), 0],
+		]);
+	},
+);

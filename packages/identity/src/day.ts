@@ -1,7 +1,7 @@
 import { DateTime, Option, Schema } from "effect";
 
 // A date on a person's calendar, such as 2026-12-31. It is text that sorts by time, and it needs no time zone.
-// The brand keeps out a date cut from toISOString, which is the day in UTC, and one with a bare 1 for January.
+// The brand keeps out text that nobody checked, above all a date cut from toISOString, which is the day in UTC.
 export const Day = Schema.String.check(
 	Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u, { expected: "a date such as 2026-12-31" }),
 	Schema.makeFilter(
@@ -28,7 +28,7 @@ export function daysBetween(from: Day, to: Day) {
 	return (DateTime.toEpochMillis(midnightOf(to)) - DateTime.toEpochMillis(midnightOf(from))) / 86_400_000;
 }
 
-// From Monday, 1, to Sunday, 7.
+// From Monday, 1, to Sunday, 7. DateTime counts Sunday as 0.
 export const Weekday = Schema.Literals([1, 2, 3, 4, 5, 6, 7]);
 export type Weekday = typeof Weekday.Type;
 

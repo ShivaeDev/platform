@@ -27,7 +27,9 @@ Each open query has a list of keys:
 
 The keys can change from run to run, since a query can read another row the next time.
 
-A query can also depend on the clock. `isAhead(moment)` answers and, when it says yes, records the moment for the run that asks. The open query waits for its keys no longer than until the earliest such moment, and then runs as after any change. Each run collects its moments anew, and a run that the read policy refused keeps its own, so access that begins at eight comes back at eight.
+A query can also depend on the clock. `isAhead(moment)` answers and, when it says yes, records the moment for the run that asks. The open query waits for its keys no longer than until the earliest such moment, and then runs as after any change. Each run collects its moments anew, and a run that the read policy refused keeps its own, so access that begins at eight comes back at eight. A moment that had passed when the run began changes nothing.
+
+A rule for acting for another person is asked before the query, and the guard of `identity` keeps those moments itself, in `recheckEachUpdate.ts`. When such a moment comes, it asks the rule again. A refusal ends the open query for good.
 
 > We do not ask PostgreSQL which tables a query has read. Its counters in `pg_stat_xact_user_tables` can still hold reads of earlier transactions on the same connection, so a query would listen on tables it never touched.
 

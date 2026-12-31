@@ -1,7 +1,7 @@
-import { type DateTime, Effect, Queue, Stream } from "effect";
+import { Effect, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
-import { sleepUntil } from "@shivaedev/changes/sleepUntil.ts";
+import { rerunMoment } from "@shivaedev/changes/rerunMoment.ts";
 import type { initialize } from "#live-server/initialize.ts";
 
 export interface LiveHint {
@@ -18,7 +18,7 @@ export const openLiveHints = Effect.fnUntraced(function* (
 	const waiting = yield* Queue.sliding<void>(1);
 	let reason: LiveHint["reason"] = "resync";
 	let synced = new Set<number>();
-	let turning = Number.POSITIVE_INFINITY;
+	const moment = rerunMoment();
 	const listening = new Map<string, () => void>();
 	function wake() {
 		Queue.offerUnsafe(waiting, undefined);
@@ -50,9 +50,6 @@ export const openLiveHints = Effect.fnUntraced(function* (
 			}
 		}
 	}
-	function turnsAt(moment: DateTime.Utc) {
-		turning = Math.min(turning, moment.epochMilliseconds);
-	}
 	// The number joins the change that already waits, so it stays behind every rerun that change causes.
 	function sync(id: number) {
 		synced.add(id);
@@ -80,20 +77,20 @@ export const openLiveHints = Effect.fnUntraced(function* (
 		}),
 	);
 	wake();
-	const turned = Effect.gen(function* () {
-		yield* sleepUntil(turning);
+	const momentCame = Effect.map(moment.comes, () => {
 		reason = reason === "resync" ? reason : "changed";
 	});
-	const next = Effect.map(Effect.raceFirst(Queue.take(waiting), turned), (): LiveHint => {
+	const next = Effect.gen(function* () {
+		yield* Effect.raceFirst(Queue.take(waiting), momentCame);
 		if (reason !== "confirmed") {
-			turning = Number.POSITIVE_INFINITY;
+			yield* moment.runBegins;
 		}
-		const hint = { reason, synced: [...synced] };
+		const hint: LiveHint = { reason, synced: [...synced] };
 		reason = "confirmed";
 		synced = new Set();
 		return hint;
 	});
-	return { listen, listenOnly, stream: Stream.fromEffectRepeat(next), turnsAt };
+	return { listen, listenOnly, recordMoment: moment.record, stream: Stream.fromEffectRepeat(next) };
 });
 
 export type OpenedHints = Effect.Success<ReturnType<typeof openLiveHints>>;

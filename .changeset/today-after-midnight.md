@@ -8,10 +8,10 @@
 ### Breaking
 
 - `@shivaedev/identity`: Ask `AccountClock` with the names that `accountDays` has. Replace `logicalDay(id)` with `today(id)`, `logicalDay(id, moment)` with `dayOfMoment(id, moment)`, and `dayRange(id, day)` with `boundsOfDay(id, day)`.
-- `@shivaedev/identity`: A day is a `Day` from `@shivaedev/identity/day.ts`, not any text. Use it as the schema in payloads and rows, and `Day.make("2026-12-31")` for a day written in the code. `boundsOfDay` and `days` no longer fail with a `SchemaError`.
-- `@shivaedev/identity`: Write the start of a day as a time: `accountPreferences({ dayStart: "04:00" })` instead of `240`. `AccountPreferences.get` returns it, so call `accountDays(preferences)` without the second argument.
+- `@shivaedev/identity`: A day is a `Day` from `@shivaedev/identity/day.ts`, not any text. Use it as the schema in payloads and rows, and `Day.make("2026-12-31")` for a day written in the code.
+- `@shivaedev/identity`: Write the start of a day as a time: `accountPreferences({ dayStart: "04:00" })` instead of `240`. `AccountPreferences.get` returns it, so call `accountDays(preferences)` without the second argument. Where you build those zones yourself, or send them for another person, add `dayStart` beside `timezone` and `pastZones`, with the schema `TimeOfDay` from `@shivaedev/identity/accountDays.ts`.
 - `@shivaedev/identity`: `accountDays` no longer returns `zoneOfDay`. Count from `boundsOfDay(day).start` instead.
-- `@shivaedev/identity`: `AccountPreferencesStore` and `AccountClock` fail with what the database says instead of `AuthUnavailable`. Remove a handler for `AuthUnavailable` around them.
+- `@shivaedev/identity`: `AccountClock`, and `get` and `set` of `AccountPreferencesStore`, fail with `SqlError` or `SchemaError` instead of `AuthUnavailable`. An operation needs no handler for them, so remove the one for `AuthUnavailable`. Where a function of yours names its errors, name these two.
 
 ### Added
 

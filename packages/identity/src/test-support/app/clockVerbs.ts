@@ -25,6 +25,11 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 		return Effect.flatMap(clock.days(idOf(name), daysIn(range)), (days) => days.table("days"));
 	}
 	return {
+		boundsOfDay: (name: string, day: string) =>
+			Effect.map(clock.boundsOfDay(idOf(name), Day.make(day)), ({ end, start }) => ({
+				end: DateTime.formatIso(end),
+				start: DateTime.formatIso(start),
+			})),
 		// What the app writes beside an entry of each time.
 		clockTimes: (name: string, instants: readonly string[]) =>
 			Effect.map(preferences.get(idOf(name)), (zones) =>
@@ -46,11 +51,6 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 				group by days.day order by days.day`;
 			return rows.map(({ count, day }) => `${day}: ${count}`);
 		}),
-		dayRange: (name: string, day: string) =>
-			Effect.map(clock.boundsOfDay(idOf(name), Day.make(day)), ({ end, start }) => ({
-				end: DateTime.formatIso(end),
-				start: DateTime.formatIso(start),
-			})),
 		daysOf: (names: readonly string[], instant?: string) => {
 			function dayOf(id: string) {
 				return instant === undefined ? clock.today(id) : clock.dayOfMoment(id, DateTime.makeUnsafe(instant));
@@ -66,6 +66,8 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 				order by clock_events.id`;
 			return Object.fromEntries(rows.map(({ at, day }) => [at, day]));
 		}),
+		daysOfMoments: (name: string, instants: readonly string[]) =>
+			Effect.all(Object.fromEntries(instants.map((instant) => [instant, clock.dayOfMoment(idOf(name), DateTime.makeUnsafe(instant))]))),
 		dayWindow: (name: string, range: Range) =>
 			clock.days(idOf(name), daysIn(range)).pipe(
 				Effect.map(({ days, end, start }) => ({
@@ -75,8 +77,6 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 				})),
 				Effect.catchTag("DayWindowLimit", ({ message }) => Effect.succeed(message)),
 			),
-		logicalDays: (name: string, instants: readonly string[]) =>
-			Effect.all(Object.fromEntries(instants.map((instant) => [instant, clock.dayOfMoment(idOf(name), DateTime.makeUnsafe(instant))]))),
 		movesTo: (name: string, timezone: string) =>
 			rpc({ cookie: name }, (ask) => ask("identity.accountPreferences.set", { locale: "en-US", timezone, units: "imperial" })),
 		preferencesOf: (caller: Caller) => answerTo(caller, (ask) => ask("identity.accountPreferences.get", undefined)),

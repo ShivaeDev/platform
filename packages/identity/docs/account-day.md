@@ -27,7 +27,7 @@ import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 const auth = makeAuth({ plugins: [preferencesPlugin()] });
 ```
 
-What a person has chosen later stays: a sign-in from a hotel does not move their days. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.
+What a person has already stays: a sign-in from a hotel does not move their days. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.
 
 ## When they travel
 
@@ -35,7 +35,7 @@ A new time zone counts for whole days, and no finished day moves. The day on whi
 
 The day of the change ends when the next one starts in the new zone, so it is longer or shorter than the others:
 
-- **To the east, the evening before can move.** Somebody flies from Berlin to Bangkok and changes the zone after landing. There the new day began at midnight, which was 18:00 in Berlin, so what they wrote down in Berlin after 18:00 now belongs to the new day.
+- **To the east, the evening before can move.** Somebody flies from Berlin to Bangkok and changes the zone after landing. There the new day began at midnight, which was 18:00 in Berlin in winter, so what they wrote down in Berlin after 18:00 now belongs to the new day.
 - **A wrong choice does no harm.** When somebody changes the zone again before the day is over by the old clock, the zone in between never counts for a day.
 
 `get` also returns `pastZones`, the zones that they left, each with the moment of the change, and `dayStart`. A page needs them to agree with the server about an entry of any age:
@@ -97,7 +97,7 @@ export const ThisWeek = query("thisWeek", {
 
 The clock answers for any person, so a job can use it too:
 
-- `dayOfMoment(personId, moment)` is the day that a moment belongs to.
+- `dayOfMoment(personId, moment)` is the day that a moment belongs to, such as the day of an entry.
 - `boundsOfDay(personId, day)` gives `start` and `end`. A row belongs to the day when its time is at or after `start` and before `end`.
 
 For an app in which a day ends when people go to bed, say when it starts:
@@ -108,7 +108,7 @@ export const preferencesRegistration = accountPreferences({ dayStart: "04:00" })
 
 ## Let midnight pass in a story
 
-Give the screen's kit `timePasses: page.host.timePasses`. A story starts at noon UTC, and alice, who has saved no zone, lives by UTC:
+Give the screen's kit the verb `timePasses: page.host.timePasses`, where `page` is what `appScreen` returned. A story starts at noon UTC, and alice, who has saved no zone, lives by UTC:
 
 ```ts
 yield* ticksToday();

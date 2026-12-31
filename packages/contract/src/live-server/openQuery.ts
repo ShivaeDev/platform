@@ -14,7 +14,7 @@ const isDenied = Schema.is(QueryReadDenied);
 export function openQuery<R>(
 	{ keys, refresh, request }: QuerySubscription<unknown, R>,
 	read: QueryRerun<unknown, R>,
-	{ listen, listenOnly, turnsAt }: Pick<OpenedHints, "listen" | "listenOnly" | "turnsAt">,
+	{ listen, listenOnly, recordMoment }: Pick<OpenedHints, "listen" | "listenOnly" | "recordMoment">,
 ) {
 	const automatic = request.query.undeclaredReads === true;
 	const answers = newAnswers(request);
@@ -28,7 +28,7 @@ export function openQuery<R>(
 					listen(found);
 				}
 			}),
-		).pipe(Effect.provideService(MomentRecorder, turnsAt));
+		).pipe(Effect.provideService(MomentRecorder, recordMoment));
 		listenOnly([...keys, ...recorded]);
 		if (automatic && recorded.length === 0) {
 			yield* Effect.logWarning(

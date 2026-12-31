@@ -42,14 +42,14 @@ app.it(
 app.it(
 	"alice's day that starts at 02:30 begins at 03:30 when the spring change skips that time",
 	[dayStartsAt("02:30"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ dayRange, daysOfEvents, logicalDays, storesEventsAt }) {
+	function* ({ boundsOfDay, daysOfEvents, daysOfMoments, storesEventsAt }) {
 		const around = { "2026-03-08T07:15:00.000Z": "2026-03-07", "2026-03-08T07:30:00.000Z": "2026-03-08" };
 		yield* storesEventsAt(Object.keys(around));
 
 		yield* outcomes([
-			["days from dayOfMoment", () => logicalDays("alice", Object.keys(around)), around],
+			["days from dayOfMoment", () => daysOfMoments("alice", Object.keys(around)), around],
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", { from: "2026-03-07", to: "2026-03-08" }), around],
-			["the day", () => dayRange("alice", "2026-03-08"), { end: "2026-03-09T06:30:00.000Z", start: "2026-03-08T07:30:00.000Z" }],
+			["the day", () => boundsOfDay("alice", "2026-03-08"), { end: "2026-03-09T06:30:00.000Z", start: "2026-03-08T07:30:00.000Z" }],
 		]);
 	},
 );
@@ -57,7 +57,7 @@ app.it(
 app.it(
 	"alice's day that starts at 01:30 begins at the first of the two when the autumn change repeats that time",
 	[dayStartsAt("01:30"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ dayRange, logicalDays }) {
+	function* ({ boundsOfDay, daysOfMoments }) {
 		const around = {
 			"2026-11-01T05:15:00.000Z": "2026-10-31",
 			"2026-11-01T05:30:00.000Z": "2026-11-01",
@@ -65,8 +65,8 @@ app.it(
 		};
 
 		yield* outcomes([
-			["days from dayOfMoment", () => logicalDays("alice", Object.keys(around)), around],
-			["the day", () => dayRange("alice", "2026-11-01"), { end: "2026-11-02T06:30:00.000Z", start: "2026-11-01T05:30:00.000Z" }],
+			["days from dayOfMoment", () => daysOfMoments("alice", Object.keys(around)), around],
+			["the day", () => boundsOfDay("alice", "2026-11-01"), { end: "2026-11-02T06:30:00.000Z", start: "2026-11-01T05:30:00.000Z" }],
 		]);
 	},
 );
@@ -74,14 +74,14 @@ app.it(
 app.it(
 	"alice's days start at 04:00 through both clock changes, PostgreSQL puts her events in the same days as dayOfMoment, and a trend counts 0 for a day without events",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ dailyCounts, dayRange, daysOfEvents, dayWindow, logicalDays, storesEventsAt }) {
+	function* ({ dailyCounts, boundsOfDay, daysOfEvents, dayWindow, daysOfMoments, storesEventsAt }) {
 		const expected = { ...springForward, ...fallBack };
 		const instants = Object.keys(expected);
 		yield* storesEventsAt(instants);
 
 		yield* outcomes([
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", { from: "2026-03-06", to: "2026-11-02" }), expected],
-			["days from dayOfMoment", () => logicalDays("alice", instants), expected],
+			["days from dayOfMoment", () => daysOfMoments("alice", instants), expected],
 			[
 				"the window over the 23-hour day",
 				() => dayWindow("alice", { from: "2026-03-07", to: "2026-03-08" }),
@@ -91,7 +91,7 @@ app.it(
 					start: "2026-03-07T09:00:00.000Z",
 				},
 			],
-			["the 25-hour day", () => dayRange("alice", "2026-10-31"), { end: "2026-11-01T09:00:00.000Z", start: "2026-10-31T08:00:00.000Z" }],
+			["the 25-hour day", () => boundsOfDay("alice", "2026-10-31"), { end: "2026-11-01T09:00:00.000Z", start: "2026-10-31T08:00:00.000Z" }],
 			[
 				"the trend",
 				() => dailyCounts("alice", { from: "2026-03-06", to: "2026-03-09" }),
@@ -119,7 +119,7 @@ app.it("a window that runs backwards or spans more than 366 days is refused in w
 app.it(
 	"alice lands in Bangkok and changes her timezone from Berlin's: breakfast at eight there counts for the new day and the late evening before goes with it, while the finished days and the time on every older entry stay as they were",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
-	function* ({ clockTimes, daysOfEvents, dayWindow, logicalDays, movesTo, storesEventsAt, timePasses }) {
+	function* ({ clockTimes, daysOfEvents, dayWindow, daysOfMoments, movesTo, storesEventsAt, timePasses }) {
 		const yesterday = "2026-11-03T21:30:00.000Z";
 		const lunch = "2026-11-04T12:00:00.000Z";
 		const lateEvening = "2026-11-04T21:30:00.000Z";
@@ -130,12 +130,12 @@ app.it(
 		const after = { ...before, [breakfast]: "2026-11-05", [lateEvening]: "2026-11-05" };
 		yield* storesEventsAt(instants);
 		yield* timePasses("750 minutes");
-		yield* outcomes([["days by Berlin's time", () => logicalDays("alice", instants), before]]);
+		yield* outcomes([["days by Berlin's time", () => daysOfMoments("alice", instants), before]]);
 
 		yield* movesTo("alice", "Asia/Bangkok");
 
 		yield* outcomes([
-			["days", () => logicalDays("alice", instants), after],
+			["days", () => daysOfMoments("alice", instants), after],
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", window), after],
 			[
 				"the window",
@@ -162,7 +162,7 @@ app.it(
 app.it(
 	"alice picks Kiritimati by mistake, where it is already tomorrow, and a minute later New York: today is today again and lasts until New York's next morning",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
-	function* ({ dayRange, daysOf, movesTo, timePasses }) {
+	function* ({ boundsOfDay, daysOf, movesTo, timePasses }) {
 		yield* timePasses("3 hours");
 		yield* movesTo("alice", "Pacific/Kiritimati");
 		yield* outcomes([["today after the mistake", () => daysOf(["alice"]), { alice: "2026-11-05" }]]);
@@ -172,8 +172,8 @@ app.it(
 
 		yield* outcomes([
 			["today", () => daysOf(["alice"]), { alice: "2026-11-04" }],
-			["today's range", () => dayRange("alice", "2026-11-04"), { end: "2026-11-05T09:00:00.000Z", start: "2026-11-04T03:00:00.000Z" }],
-			["tomorrow's range", () => dayRange("alice", "2026-11-05"), { end: "2026-11-06T09:00:00.000Z", start: "2026-11-05T09:00:00.000Z" }],
+			["today's range", () => boundsOfDay("alice", "2026-11-04"), { end: "2026-11-05T09:00:00.000Z", start: "2026-11-04T03:00:00.000Z" }],
+			["tomorrow's range", () => boundsOfDay("alice", "2026-11-05"), { end: "2026-11-06T09:00:00.000Z", start: "2026-11-05T09:00:00.000Z" }],
 		]);
 	},
 );

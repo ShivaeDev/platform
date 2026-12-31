@@ -40,6 +40,13 @@ it("keeps a moment that is left as it was shown, with its seconds and in an hour
 	}
 });
 
+it("corrects lunch by five minutes on the day of a flight west, where the clock shows that time a second time", () => {
+	const lunch = utc("2026-11-10T14:00:00Z");
+	expect(clockOfMoment(FLOWN, lunch)).toStrictEqual({ date: "2026-11-10", time: "15:00" });
+	expect(momentOfClock(FLOWN, { date: "2026-11-10", time: "15:05" }, lunch)).toStrictEqual(Option.some(utc("2026-11-10T14:05:00Z")));
+	expect(momentOfClock(FLOWN, { date: "2026-11-11", time: "15:05" }, lunch)).toStrictEqual(Option.some(utc("2026-11-11T23:05:00Z")));
+});
+
 it("keeps every finished day of a journey in the zone where it was spent, however many zones came after", () => {
 	const journey = {
 		dayStart: "00:00",

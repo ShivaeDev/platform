@@ -45,6 +45,7 @@ export const Members = contract("members", {
 		}),
 		query("officeHours", { readPolicy: () => officeIsOpen, reads: () => [], success: Schema.String }),
 		query("today", { readPolicy: () => Effect.succeed(true), success: Day }),
+		query("dayOfEntry", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Day }),
 		query("dayOfNow", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Day }),
 	],
 }).middleware(AuthenticatedUser);
@@ -86,6 +87,10 @@ const dayOfCaller = Effect.gen(function* () {
 	return yield* (yield* AccountClock).today((yield* SessionUser).id);
 }).pipe(Effect.orDie);
 
+const dayOfEntry = Effect.gen(function* () {
+	return yield* (yield* AccountClock).dayOfMoment((yield* SessionUser).id, DateTime.makeUnsafe("2026-11-01T12:00:00Z"));
+}).pipe(Effect.orDie);
+
 const dayOfNow = Effect.gen(function* () {
 	return yield* (yield* AccountClock).dayOfMoment((yield* SessionUser).id, yield* DateTime.now);
 }).pipe(Effect.orDie);
@@ -96,6 +101,7 @@ const applications = {
 		"linked.repositories": () => Effect.map(SessionUser, ({ name }) => `the repositories of ${name}`),
 	}),
 	members: rpcHandlers(Members.application, {
+		"members.dayOfEntry": () => dayOfEntry,
 		"members.dayOfNow": () => dayOfNow,
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.officeHours": () => Effect.succeed("come in"),
