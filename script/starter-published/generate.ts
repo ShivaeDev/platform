@@ -22,7 +22,7 @@ export const generateStarter = Effect.fn("Published.generateStarter")(function* 
 	const archive = packages.find(({ manifest }) => manifest.name === "@shivaedev/create-app")?.tarball;
 	const packed = archive === undefined ? join(temporary, "create-app.tgz") : resolve(root, archive);
 	if (archive === undefined) {
-		yield* command(root, "pnpm", ["--filter", "@shivaedev/create-app", "build"]);
+		yield* command(root, "pnpm", ["build:packages"]);
 		yield* command(join(root, "packages/create-app"), "pnpm", ["pack", "--out", packed]);
 	}
 	const generator = join(temporary, minimal ? "generator-minimal" : "generator");

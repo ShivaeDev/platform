@@ -2,7 +2,7 @@ import { Effect, Path, Schema, SemVer } from "effect";
 import { PackageManifest } from "@shivaedev/releases/model.ts";
 import { packageFolders } from "@shivaedev/releases/workspace.ts";
 import { git } from "#release/git.ts";
-import type { PublishedPackage } from "#release/PublishedPackage.ts";
+import type { RaisedPackage } from "#release/PublishedPackage.ts";
 
 const Manifest = Schema.fromJsonString(PackageManifest);
 
@@ -10,7 +10,7 @@ export const raisedPackages = Effect.fn("Release.raisedPackages")(function* (roo
 	const path = yield* Path.Path;
 	const changed = (yield* git(root, "diff", "--no-renames", "--name-only", "--diff-filter=AM", before, head)).split("\n");
 	const previousPaths = new Set((yield* git(root, "ls-tree", "-r", "--name-only", before)).split("\n"));
-	const packages: PublishedPackage[] = [];
+	const packages: RaisedPackage[] = [];
 	const manifests = changed.filter(
 		(file) => path.basename(file) === "package.json" && packageFolders.some((parent) => path.dirname(path.dirname(file)) === parent),
 	);
@@ -25,7 +25,7 @@ export const raisedPackages = Effect.fn("Release.raisedPackages")(function* (roo
 		const from = yield* Effect.fromResult(SemVer.parse(previous));
 		const to = yield* Effect.fromResult(SemVer.parse(current.version));
 		if (SemVer.isGreaterThan(to, from)) {
-			packages.push({ name: current.name, version: current.version });
+			packages.push({ directory: path.dirname(file), files: current.files ?? [], name: current.name, version: current.version });
 		}
 	}
 	return packages;

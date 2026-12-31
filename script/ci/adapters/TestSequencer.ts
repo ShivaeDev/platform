@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 import { recordedSeconds } from "#ci/adapters/recordedSeconds.ts";
+import { projectShards } from "#ci/projectShards.ts";
 
 // Measured on CI runners: however many workers a parallel group has, the runner finishes about 2.6 seconds of recorded test time per second.
 const RUNNER_PARALLELISM = 2.6;
@@ -15,18 +16,13 @@ export class TestSequencer extends BaseSequencer {
 	override shard(files: TestSpecification[]) {
 		const { count, index } = this.ctx.config.shard ?? { count: 1, index: 1 };
 		const seconds = recordedSeconds(this.ctx.config.root);
-		const shards = Array.from({ length: count }, (): { files: TestSpecification[]; seconds: number } => ({ files: [], seconds: 0 }));
 		const costs = files.map((file) => {
 			const recorded = seconds(this.name(file));
 			const { maxWorkers } = file.project.config;
-			return { file, name: this.name(file), seconds: maxWorkers === 1 ? recorded + SERIAL_START_UP_SECONDS : recorded / RUNNER_PARALLELISM };
+			const cost = maxWorkers === 1 ? recorded + SERIAL_START_UP_SECONDS : recorded / RUNNER_PARALLELISM;
+			return { file, name: this.name(file), project: file.project.name, seconds: cost };
 		});
-		for (const cost of costs.sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name, "en"))) {
-			const shortest = shards.reduce((a, b) => (a.seconds <= b.seconds ? a : b));
-			shortest.files.push(cost.file);
-			shortest.seconds += cost.seconds;
-		}
-		return Promise.resolve(shards[index - 1]?.files ?? []);
+		return Promise.resolve([...(projectShards(costs, count)[index - 1] ?? [])]);
 	}
 
 	override async sort(files: TestSpecification[]) {
