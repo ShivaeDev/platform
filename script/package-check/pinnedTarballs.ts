@@ -1,7 +1,7 @@
 import { Effect, Order } from "effect";
 import { computePlan } from "@shivaedev/releases/planner.ts";
 import { readWorkspace } from "@shivaedev/releases/workspace.ts";
-import { declarationChanges, declarationDriftChangeset } from "#lib/declarationChanges.ts";
+import { declarationChanges, driftChangeset } from "#lib/declarationChanges.ts";
 import { command } from "#package-check/io.ts";
 import { decodeManifest, type Package } from "#package-check/model.ts";
 import { npmVersions } from "#package-check/npmVersions.ts";
@@ -10,7 +10,7 @@ const GENERATOR = "@shivaedev/create-app";
 
 const plannedReleases = Effect.fn("Packed.plannedReleases")(function* (root: string, drifted: readonly string[]) {
 	const { changesets, packages } = yield* readWorkspace(root);
-	const drift = declarationDriftChangeset(drifted);
+	const drift = driftChangeset(drifted.map((name) => ({ kind: "declarations", name })));
 	const { releases } = yield* computePlan(packages, drift === undefined ? changesets : [...changesets, drift], []);
 	return releases.map(({ name }) => name);
 });

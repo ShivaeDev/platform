@@ -65,7 +65,6 @@ export const releaseRegistry = Effect.fn("ReleaseRegistry.releaseRegistry")(func
 		routes: { lookup: { path: "/:path*", reply: lookup }, publish: { method: "PUT", path: "/:path*", reply: publish } },
 	});
 	yield* fs.writeFileString(join(root, ".npmrc"), `registry=${server.url}/\n//${new URL(server.url).host}/:_authToken=release-stories\n`);
-	yield* fs.writeFileString(join(root, ".git/info/exclude"), ".npmrc\n", { flag: "a" });
 	return {
 		add,
 		publications,

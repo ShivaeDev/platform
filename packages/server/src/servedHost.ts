@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import type { RpcGroup } from "effect/rpc";
+import type { Rpc, RpcGroup } from "effect/rpc";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
@@ -20,12 +20,12 @@ import type { ModuleLayer } from "#ModuleLayer.ts";
 import { nodeHttpServer } from "#nodeHttpServer.ts";
 
 export function servedHost<
-	TGroup extends RpcGroup.Any,
+	TRpcs extends Rpc.Any,
 	THandlers extends ModuleLayer,
 	TServices extends ModuleLayer,
 	TRoutes extends ModuleLayer,
 	TSessions extends SessionPolicy,
->(options: HostOptions<TGroup, THandlers, TServices, TRoutes, TSessions>, sensitive: HostSensitivePolicy) {
+>(options: HostOptions<RpcGroup.RpcGroup<TRpcs>, THandlers, TServices, TRoutes, TSessions>, sensitive: HostSensitivePolicy) {
 	const { group, handlers } = options;
 	const assets = options.assets === undefined ? Layer.empty : assetRoutes(options.assets);
 	return Layer.unwrap(

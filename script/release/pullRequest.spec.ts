@@ -182,6 +182,32 @@ releasePullRequest.it(
 );
 
 releasePullRequest.it(
+	"a change to a package's code is released without a changeset, while its tests are not, and an approved release leaves later ones for the next",
+	[onNpm],
+	function* ({ check, gitHub, onRelease, pushMain, release, run, setCiRun }) {
+		yield* pushMain("packages/errors/src/taxonomy.spec.ts", "// A story\n");
+		expect(yield* run()).toBe("empty");
+
+		yield* pushMain("packages/errors/src/taxonomy.ts", "export const moved = true;\n");
+		yield* outcomes([
+			["run", run, "updated"],
+			["pull request", gitHub, { body: expect.stringContaining("| @shivaedev/errors | 0.1.0 | 0.1.1 | patch |") }],
+			["errors notes", () => onRelease("packages/errors/CHANGELOG.md"), expect.stringContaining("- Publish internal changes")],
+			["check", () => check(), "valid"],
+			["rerun", run, "unchanged"],
+		]);
+
+		yield* setCiRun("in_progress");
+		const approved = yield* release();
+		yield* pushMain("packages/icons/src/arrow.ts", "export const arrow = true;\n");
+		yield* outcomes([
+			["a later change", run, "held: approved CI in_progress"],
+			["release commit", release, approved],
+		]);
+	},
+);
+
+releasePullRequest.it(
 	"the check names every way the starter differs from main, and the release aligns them all",
 	[driftedStarter],
 	function* ({ check, onRelease, pushMain, run }) {

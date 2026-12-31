@@ -1,16 +1,19 @@
 import { Effect, FileSystem, Path } from "effect";
 import { catalogEntries } from "@shivaedev/quality/catalogEntries.ts";
 import type { ReleasePlan, WorkspacePackage } from "@shivaedev/releases/model.ts";
-import { type Declarations, declarationChanges, declarationDriftChangeset, declarationFields } from "#lib/declarationChanges.ts";
+import { type Declarations, type Drift, declarationChanges, declarationFields, driftChangeset } from "#lib/declarationChanges.ts";
 import { publishedManifest } from "#release/publishedManifest.ts";
+import { sourceChanged } from "#release/sourceChanged.ts";
 
 const CATALOG = "catalog:";
 const WORKSPACE = "workspace:";
+const noDrift: readonly Drift[] = [];
 
-export const declarationDriftInput = Effect.fn("Release.declarationDriftInput")(function* (
+export const driftInput = Effect.fn("Release.driftInput")(function* (
 	root: string,
 	packages: readonly WorkspacePackage[],
 	plan: ReleasePlan,
+	raised?: ReadonlySet<string>,
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -38,10 +41,11 @@ export const declarationDriftInput = Effect.fn("Release.declarationDriftInput")(
 	const candidates = packages.filter(({ manifest }) => !(manifest.private || plan.releases.some(({ name }) => name === manifest.name)));
 	const drift = yield* Effect.forEach(
 		candidates,
-		Effect.fn("Release.declarationDrift")(function* ({ manifest }) {
+		Effect.fn("Release.packageDrift")(function* (pkg) {
+			const { manifest } = pkg;
 			const published = yield* publishedManifest(root, manifest.name, manifest.version);
 			if (published === undefined) {
-				return [];
+				return noDrift;
 			}
 			const current: Declarations = Object.fromEntries(
 				declarationFields.map((field) => [
@@ -49,9 +53,14 @@ export const declarationDriftInput = Effect.fn("Release.declarationDriftInput")(
 					Object.fromEntries(Object.entries(manifest[field] ?? {}).map(([name, specifier]) => [name, packed(name, specifier)])),
 				]),
 			);
-			return declarationChanges(published, current).length > 0 ? [manifest.name] : [];
+			if (declarationChanges(published, current).length > 0) {
+				return [{ kind: "declarations", name: manifest.name }] satisfies Drift[];
+			}
+			// A release that stands since before the change leaves it for the next one.
+			const publishes = raised === undefined || raised.has(manifest.name);
+			return publishes && (yield* sourceChanged(root, pkg)) ? ([{ kind: "source", name: manifest.name }] satisfies Drift[]) : noDrift;
 		}),
 		{ concurrency: 8 },
 	);
-	return declarationDriftChangeset(drift.flat());
+	return driftChangeset(drift.flat());
 });

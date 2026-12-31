@@ -17,12 +17,22 @@ export function declarationChanges(published: Declarations, current: Declaration
 	});
 }
 
-export function declarationDriftChangeset(names: readonly string[]): Source | undefined {
-	const sorted = [...names].sort(Order.String);
+const DRIFT_NOTES = {
+	declarations: "Align published dependency requirements with the workspace.",
+	source: "Publish internal changes that other packages of this release build on.",
+};
+
+export interface Drift {
+	readonly kind: keyof typeof DRIFT_NOTES;
+	readonly name: string;
+}
+
+export function driftChangeset(drift: readonly Drift[]): Source | undefined {
+	const sorted = [...drift].sort((left, right) => Order.String(left.name, right.name));
 	return sorted.length === 0
 		? undefined
 		: {
-				name: "release-declared-dependencies.md",
-				text: `---\n${sorted.map((name) => `"${name}": patch`).join("\n")}\n---\n\n### Changed\n\n${sorted.map((name) => `- \`${name}\`: Align published dependency requirements with the workspace.`).join("\n")}\n`,
+				name: "release-drift.md",
+				text: `---\n${sorted.map(({ name }) => `"${name}": patch`).join("\n")}\n---\n\n### Changed\n\n${sorted.map(({ kind, name }) => `- \`${name}\`: ${DRIFT_NOTES[kind]}`).join("\n")}\n`,
 			};
 }
