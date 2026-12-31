@@ -1,6 +1,6 @@
 # @shivaedev/starter
 
-The app that `create-app` copies for everybody who starts on Platform. This page is for those who change it. The [quickstart](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) is for those who use it.
+The app that `create-app` copies for everybody who starts on Platform. This page is for those who change it. The [quickstart](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) is for those who use it.
 
 A new app gets these files, except this page, `AGENTS.md`, `published-versions.json` and `src/platform-stories`. Its own `README.md`, `AGENTS.md` and `pnpm-workspace.yaml` are here as [`app-readme.md`](app-readme.md), [`app-agents.md`](app-agents.md) and [`pnpm-workspace.copy.yaml`](pnpm-workspace.copy.yaml).
 

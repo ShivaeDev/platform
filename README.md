@@ -20,7 +20,7 @@ Platform is written in Effect, by agents, for people who know how apps are built
 
 ## You are the agent
 
-- **Build an app:** [Your first app](./docs/framework/quickstart.md) makes one and shows where things are. [Add a feature](./docs/framework/add-a-feature.md) builds a module.
-- **Find the package for a job:** [How Platform fits together](./docs/framework/README.md) names each one. There is one per job, so look there before you write something general.
+- **Build an app:** [Your first app](./packages/platform/docs/quickstart.md) makes one and shows where things are. [Add a feature](./packages/platform/docs/add-a-feature.md) builds a module.
+- **Find the package for a job:** [How Platform fits together](./packages/platform/docs/README.md) names each one. There is one per job, so look there before you write something general.
 - **Import a module** by its path inside the package's source folder, such as `@shivaedev/sql/transact.ts`. No package has a root entry or re-exports another one, so a bundler sees only what you use.
 - **Change Platform itself:** [Work on Platform](./docs/development.md) has the setup, the tests and CI.

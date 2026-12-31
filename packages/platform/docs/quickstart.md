@@ -2,7 +2,7 @@
 
 At the end of this page a notes app runs on your machine, with accounts, a database, a background worker and lists that update by themselves, and you have changed it.
 
-You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18 on port 55432](../../packages/local-postgres/README.md#what-the-machine-needs).
+You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18 on port 55432](../../local-postgres/README.md#what-the-machine-needs).
 
 ## Make it
 
@@ -56,7 +56,7 @@ The screen is not told what this query returns. `select` decides it, the browser
 pnpm test
 ```
 
-The tests start the real server on a clean PostgreSQL database and use the app the way a person does. They are [stories](../../packages/test-story/README.md), and each module keeps its own beside its code.
+The tests start the real server on a clean PostgreSQL database and use the app the way a person does. They are [stories](../../test-story/README.md), and each module keeps its own beside its code.
 
 `pnpm ready` runs everything that CI runs: the checks, the types, the build and the tests. Run it before you push.
 
@@ -77,4 +77,4 @@ The tests start the real server on a clean PostgreSQL database and use the app t
 
 ## Deploy
 
-The app is ready for [Railway](https://railway.com): `.railway/project.ts` describes the web server, the worker and the database. [Put your app on Railway](../../packages/deploy/docs/first-deploy.md) goes through it once, from an empty project to the first account.
+The app is ready for [Railway](https://railway.com): `.railway/project.ts` describes the web server, the worker and the database. [Put your app on Railway](../../deploy/docs/first-deploy.md) goes through it once, from an empty project to the first account.

@@ -1,8 +1,16 @@
 # {{appName}}
 
-This app is written in Effect on the ShivaeDev Platform: services and SQL on the server, commands and queries that the screens call with their types, screens on Effect UI, and its own look and rules about who may do what. Use what Effect and Platform bring before you write a helper or a second way; [the framework docs](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) name the package for each job. Failures stay typed, and scope, interruption, transactions and authorization stay intact across every boundary.
+This app is written in Effect on the ShivaeDev Platform: services and SQL on the server, commands and queries that the screens call with their types, screens on Effect UI, and its own look and rules about who may do what. Use what Effect and Platform bring before you write a helper or a second way. Failures stay typed, and scope, interruption, transactions and authorization stay intact across every boundary.
 
 The packages come through `@shivaedev/platform`, `@shivaedev/test-story` and `@shivaedev/test-kits`. Import each by its own name, and do not list it in `package.json`.
+
+## Where to read
+
+`node_modules/@shivaedev/platform/docs/README.md` names the package for each job, and each package has its `README.md` and `docs/` in `node_modules/@shivaedev/<package>/`. Those fit the versions that this app has. A link to `github.com/ShivaeDev/platform/blob/main/packages/<package>/…` leads to the same file in its newest version, so open the one in `node_modules`.
+
+- **Asked to update:** commit, run `pnpm dlx @shivaedev/create-app@latest update`, do what it lists, and finish with `pnpm ready`. `pnpm update` raises the packages without the rest.
+- **Asked to put it online:** follow `node_modules/@shivaedev/deploy/docs/first-deploy.md`.
+- **Something fails in the running app:** "Find out what went wrong" in the README of `server` says where to look.
 
 ## Is it needed?
 
@@ -10,11 +18,12 @@ Decide whether a change is needed before you decide how to build it. For a guard
 
 ## Modules
 
-A folder under `src/modules` is found by its files, so you list it nowhere. `create-app resource` writes the first version of one, and [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) goes through it.
+A folder under `src/modules` is found by its files, so you list it nowhere. `pnpm dlx @shivaedev/create-app resource <name>` writes the first version of one, and `node_modules/@shivaedev/platform/docs/add-a-feature.md` goes through it.
 
 - **An operation is one file** under `<module>/server/`: a `query` or `command` whose `*run` yields what it needs and returns what the browser may see. Its result and its failures are derived from `run`, so write them nowhere else.
 - **Client code imports the contract from `src/generated`,** never the module file. `pnpm dev` and `pnpm generate` write that folder; it is not edited and not committed.
 - **A file is named after its main export, without the words its folders already say:** `NotesRepository` is in `notes/server/Repository.ts`. To find a file, search for its export, or for the folder and the rest of the name.
+- **Rows that belong to somebody are asked for by that person.** Take them from `SessionUser`, never from the payload, and put them into the `where` of every list, `findOne`, update and delete, and into your own SQL. Without it the code compiles and shows everybody's rows.
 - **A repository announces what it wrote.** Only a write that no repository sees needs `invalidates`, or `invalidateOnCommit` inside `run`.
 - **Map a constraint violation only where the operation knows what it means.** Everything else becomes an `InternalServerError` by itself.
 - **A module reads its own tables.** For another module's data, use the operations it offers.
@@ -23,7 +32,7 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `cre
 
 ## Screens
 
-A page is one file that exports a `page`: its address, who may see it, what it reads and what it draws. Read [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) before you write one. `pnpm generate` adds it to the app, so only its link in `src/client/MainMenu.ts` is written by hand.
+A page is one file that exports a `page`: its address, who may see it, what it reads and what it draws. Read `node_modules/@shivaedev/platform/docs/pages.md` before you write one. `pnpm generate` adds it to the app, so only its link in `src/client/MainMenu.ts` is written by hand.
 
 - **Reading:** `queries` of the page, or a `queryView` for a part and for a menu. The page draws no loading and no failure of a read, because the app does.
 - **Pressing:** `Button(h, "Delete", { asks, runs: send(api.notes.delete, { id }) })` of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) asks, waits and says what went wrong. `Dialog` and `Menu` take the button that opens them, so no state remembers what is open.

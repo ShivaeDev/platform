@@ -25,7 +25,7 @@ The folder may have a parent path. Its last part becomes the name of the package
 | `--minimal` | Leaves out the notes example. Later updates leave it out too.    |
 | `--no-git`  | Makes no Git repository. Inside another one, it never makes one. |
 
-The command writes `.env.local` with a new secret and the addresses of two local databases, installs everything, and commits the app. [Your first app](https://github.com/ShivaeDev/platform/blob/main/docs/framework/quickstart.md) goes on from there, and the README of the new app has its commands.
+The command writes `.env.local` with a new secret and the addresses of two local databases, installs everything, and commits the app. [Your first app](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) goes on from there, and the README of the new app has its commands.
 
 The app comes with a GitHub workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL. A push to `main` with exactly the files that a pull request's run passed with takes over that run's reports, so a merge costs no second run. You choose only its `runner`. Its `.railway/railway.ts` describes the [deployment on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md).
 
@@ -38,7 +38,7 @@ pnpm dlx @shivaedev/create-app resource bookmarks
 pnpm format
 ```
 
-It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, and stories. `pnpm dev` finds it by its folder and applies its migration. No file outside the folder changes, so the command ends with the line that links the page in your menu. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) makes it into something of yours.
+It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, and stories. `pnpm dev` finds it by its folder and applies its migration. No file outside the folder changes, so the command ends with the line that links the page in your menu. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/add-a-feature.md) makes it into something of yours.
 
 Stop `pnpm dev` before you run it if the table needs other columns. `pnpm dev` applies a migration as soon as it sees it, and one that has run never changes.
 
