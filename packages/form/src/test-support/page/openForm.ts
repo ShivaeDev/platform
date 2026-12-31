@@ -3,14 +3,15 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { MessageLog, Route, Router, Subscription, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html, HtmlScheduler } from "effect/ui/html";
-import { Toaster } from "effect/ui/kit";
 import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
+import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { Notices } from "@shivaedev/client/ui/Notices.ts";
-import { noticeCorner, PressNotice } from "@shivaedev/client/ui/noticeCorner.ts";
+import { noticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
+import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
 import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
-import { Send } from "@shivaedev/client/ui/Send.ts";
+import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendServices } from "@shivaedev/client/ui/Sending.ts";
 
 // `turn` counts how often the page has moved on to its next record or handed the form a newer one.
 export type Content = (h: Html.H<never>, turn: number) => View.Content<never, Send>;
@@ -42,12 +43,7 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 		},
 		view: (h, { place, turn }) => h.div(place._tag === "Form" ? Shown(h, { props: { turn } }) : h.p("Another page"), Corner(h, {})),
 	});
-	const layers = Layer.mergeAll(
-		Send.for(() => "Something went wrong. Try again."),
-		PressNotice.layer,
-	).pipe(
-		Layer.provideMerge(Notices.layer),
-		Layer.provideMerge(Toaster.layer),
+	const layers = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
 		Layer.provideMerge(Layer.mergeAll(calls, Reactivity.layer, Layer.succeed(PersonDrafts, drafts))),
 		Layer.provideMerge(AtomRegistry.layer),
 	);

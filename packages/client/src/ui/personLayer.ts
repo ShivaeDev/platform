@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import * as Reactivity from "effect/reactivity/Reactivity";
+import type * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
@@ -10,11 +10,14 @@ import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { draftSession } from "#adapters/draftSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
 import type { AppPart } from "#ui/AppPart.ts";
+import { clientServices } from "#ui/clientServices.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
+import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
 import { PageRegistry, refusedSession, type VisitorAuth } from "#ui/visitor.ts";
 
@@ -76,13 +79,21 @@ export function personLayer(
 		Effect.gen(function* () {
 			const page = yield* PageRegistry;
 			const device = page.get(deviceStorage);
+			function isStillThere() {
+				return sessionNow(services, page)?.user.id === person;
+			}
+			const drafts = yield* Effect.acquireRelease(
+				Effect.sync(() => draftSession(person, page.get(pageDrafts))),
+				({ drop }) => Effect.sync(() => isStillThere() || drop()),
+			);
+			drafts.sweep();
 			const registry = yield* Effect.acquireRelease(
 				Effect.sync(() => AtomRegistry.make({ "defaultIdleTTL": 400 })),
 				(open) =>
 					Effect.suspend(() => {
 						open.dispose();
 						// The last answers may have reached the device after the check that ended the session had cleared it.
-						return sessionNow(services, page)?.user.id === person ? Effect.void : Effect.provide(clearStoredQueries(person), device);
+						return isStillThere() ? Effect.void : Effect.provide(clearStoredQueries(person), device);
 					}),
 			);
 			registry.set(lookOfReads, look);
@@ -96,12 +107,8 @@ export function personLayer(
 			for (const query of parts.flatMap(({ warm }) => warm ?? [])) {
 				registry.mount(query);
 			}
-			const context = yield* AtomRegistry.getResult(registry, client.runtime);
-			return context.pipe(
-				Context.add(Reactivity.Reactivity, yield* AtomRegistry.getResult(registry, client.runtime.atom(Reactivity.Reactivity))),
-				Context.add(AtomRegistry.AtomRegistry, registry),
-				Context.add(CommandRefused, heard),
-			);
+			const context = yield* Effect.provideService(clientServices(client), AtomRegistry.AtomRegistry, registry);
+			return context.pipe(Context.add(CommandRefused, heard), Context.add(PersonDrafts, drafts));
 		}),
 	);
 }

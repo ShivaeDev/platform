@@ -1,11 +1,12 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { blocksStorage, has, note, opens } from "#test/notes/traits.ts";
 
 const listIsOpen = notesApp.traits(has("alice", note("Buy milk")), opens("alice", "/"));
 
-notesApp.it(
+// A form of Effect UI has no lists of objects, because no app asks for one.
+onlyInReact(
 	"a new note joins the list under the name the server gave it and leaves an empty form, with her still on its button",
 	[listIsOpen],
 	function* ({ alice }) {
@@ -48,7 +49,7 @@ for (const [browser, given] of [
 	);
 }
 
-notesApp.it(
+onlyInReact(
 	"a line she writes while a note is being added starts the next note, and the title of the added one does not come back",
 	[listIsOpen],
 	function* ({ alice, theServer }) {
@@ -99,7 +100,7 @@ notesApp.it("a note goes into the notebook she picked last, after she had typed 
 	]);
 });
 
-notesApp.it(
+onlyInReact(
 	"an unfinished note says what is missing in the app's own words and puts her in its first wrong field",
 	[listIsOpen],
 	function* ({ alice }) {
@@ -116,7 +117,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it("a refused item says why at its own line, and the message moves with it", [listIsOpen], function* ({ alice }) {
+onlyInReact("a refused item says why at its own line, and the message moves with it", [listIsOpen], function* ({ alice }) {
 	yield* alice.types("New note", "Shopping");
 	yield* alice.presses("Add item");
 	yield* alice.types("Item 1", "Eggs");

@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
-import { has, note, opens } from "#test/notes/traits.ts";
+import { notesApp, onlyWithEffectUi } from "#test/notes/story.ts";
+import { has, note, opens, visits } from "#test/notes/traits.ts";
 
 const milkIsOpen = notesApp.traits(has("alice", note("Buy milk", "1 litre"), note("Call mum")), opens("alice", "/notes/1"));
 
@@ -85,3 +85,12 @@ notesApp.it(
 		expect(yield* alice.notices()).toStrictEqual(["You already have a note called Buy milk."]);
 	},
 );
+
+onlyWithEffectUi("a visitor hears why what they sent was refused, on the page they are on", [visits("alice", "/help")], function* ({ alice }) {
+	yield* alice.presses("Ask a question");
+
+	yield* outcomes([
+		["notices", () => alice.notices(), ["Sign in to continue"]],
+		["page", () => alice.page(), "How it works"],
+	]);
+});

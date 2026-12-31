@@ -63,12 +63,12 @@ export function invited<TRoute>(view: ErasedView<TRoute>, propsOf?: (route: TRou
 	return page("invited", view, propsOf);
 }
 
-export function signedOut<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, View.Requirements<C>>;
+export function signedOut<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, Send>>;
 export function signedOut<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return page("signedOut", view);
 }
 
-export function anybody<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, View.Requirements<C>>;
+export function anybody<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, Send>>;
 export function anybody<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return page("anybody", view);
 }

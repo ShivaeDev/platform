@@ -3,8 +3,11 @@ import { Command, type Route, Router, UiAtom, UiSchema, type View } from "effect
 import { BrowserHost, Html } from "effect/ui/html";
 import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
+import { forgetsPeople } from "#ui/forgetsPeople.ts";
 import { GoTo } from "#ui/GoTo.ts";
 import { defaultLook } from "#ui/look.ts";
+import { noticeCorner } from "#ui/noticeCorner.ts";
+import { noticeView } from "#ui/noticeView.ts";
 import { openedPage } from "#ui/openedPage.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
@@ -13,6 +16,7 @@ import { personPages } from "#ui/personPages.ts";
 import type { PagesOf, SessionAppNeeds, SessionAppOptions } from "#ui/SessionAppOptions.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
+import { visitorPages } from "#ui/visitorPages.ts";
 
 type Routes = Route.Union<Record<string, Route.Any>>;
 type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
@@ -43,7 +47,9 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
 	const look = { failure, loading, words: notices.words ?? defaultLook.words };
 	const ShownPage = openedPage(pages, missing, look);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { ahead: ahead.reads, look, notices, shell });
+	const Corner = noticeCorner(notices.view ?? noticeView, notices.place);
+	const VisitorPage = visitorPages(ShownPage, Corner, client, look.words);
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { ahead: ahead.reads, Corner, look, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
@@ -95,11 +101,11 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 			if (now._tag === "SignedIn") {
 				return Person(h, { key: now.session.user.id, props: { as, page, route, session: now.session } });
 			}
-			return ShownPage(h, { props: { as, page, route } });
+			return VisitorPage(h, { props: { as, page, route } });
 		},
 	});
 	// A component does not wait for a Layer of its own, and the app reads the page's registry in its first view.
-	return { App, services: Layer.mergeAll(crashLog, GoTo.layer, pageRegistry(device, look)) };
+	return { App, services: Layer.mergeAll(crashLog, GoTo.layer, Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look))) };
 }
 
 export interface SessionApp<out R> {

@@ -3,6 +3,8 @@ import { TestClock } from "effect/testing";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { NOTICE } from "#test/notes/drawing.ts";
+import { drawnBy, labelOf } from "#test/notes/drawnBy.ts";
+import { formAtWork } from "#test/notes/formAtWork.ts";
 import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
@@ -73,17 +75,17 @@ export function personVerbs(world: World, person: Person) {
 		draftsOnTheDevice: () => Effect.sync(() => Object.keys(globalThis.localStorage).filter((key) => key.startsWith("@shivaedev/form/"))),
 		editor: () =>
 			sees((driver, container) => ({
-				status: container.querySelector("[aria-live=polite]")?.textContent,
-				text: driver.value({ label: "Text" }),
+				status: (formAtWork(container) ?? container.querySelector("[aria-live=polite]"))?.textContent,
+				text: driver.value({ label: labelOf("Text") }),
 				title: driver.value({ label: "Title" }),
 			})),
-		error: (label: string) => sees((driver) => driver.fieldError({ label })),
+		error: (label: string) => sees((driver) => driver.fieldError({ label: labelOf(label) })),
 		failureScreen: () =>
 			sees((_, container) => {
 				const alert = container.querySelector("[role=alert]");
 				return { heading: container.querySelector("h1")?.textContent, says: alert?.textContent };
 			}),
-		field: (label: string) => sees((driver) => driver.value({ label })),
+		field: (label: string) => sees((driver) => driver.value({ label: labelOf(label) })),
 		firstPaint: () => Effect.map(tab, ({ firstPaint }) => firstPaint),
 		focus: () =>
 			sees(() => {
@@ -104,6 +106,10 @@ export function personVerbs(world: World, person: Person) {
 		goesForward: () => moves(1),
 		holdsDown: (name: string) => pointer(name, "pointerdown"),
 		isAskedToSignIn: () => Effect.flatMap(tab, ({ driver }) => Effect.asVoid(driver.find({ name: "Sign in", role: "button" }))),
+		isShownHerTextFromBefore: () =>
+			Effect.map(tab, ({ noticesIn, view }) =>
+				[view.container, noticesIn()].some((place) => place?.textContent.includes("This is your text from before.")),
+			),
 		lastUsedAnOlderApp: () => Effect.flatMap(browser, (open) => open.olderSession),
 		letsGoOf: (name: string, how: "pointercancel" | "pointerleave" | "pointerup") => pointer(name, how),
 		lingers: () => Effect.flatMap(tab, ({ driver, forgetsLeftPages }) => Effect.andThen(forgetsLeftPages, Effect.suspend(driver.sync))),
@@ -119,7 +125,7 @@ export function personVerbs(world: World, person: Person) {
 		newNote: () =>
 			sees((driver, container) => ({
 				items: [...container.querySelectorAll<HTMLInputElement>("ol input")].map((item) => item.value),
-				status: container.querySelector("[aria-label='New note'] > [aria-live=polite]")?.textContent,
+				status: container.querySelector("[aria-label='New note'] [aria-live=polite]")?.textContent,
 				title: driver.value({ label: "New note" }),
 			})),
 		notesOnTheDevice: () =>
@@ -153,7 +159,8 @@ export function personVerbs(world: World, person: Person) {
 			acts(() => Effect.sync(() => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error(message) })))),
 		phoneTurns: (theme: "dark" | "light") => phoneTheme(theme),
 		pickedTheme: () => sees((_, container) => container.querySelector("select")?.value),
-		picks: (label: string, words: string) => acts((driver) => driver.select({ label }, words)),
+		picks: (label: string, words: string) =>
+			acts((driver) => (drawnBy === "react" ? driver.select({ label }, words) : driver.click({ label: words }))),
 		presses: (name: string) =>
 			Effect.andThen(
 				acts((driver) => driver.click({ name, role: "button" })),
@@ -211,7 +218,7 @@ export function personVerbs(world: World, person: Person) {
 			yield* acts((driver) => driver.enter({ label: "Name" }, name));
 			yield* acts((driver) => driver.click({ name: "Sign in", role: "button" }));
 		}),
-		types: (label: string, value: string) => acts((driver) => driver.enter({ label }, value)),
+		types: (label: string, value: string) => acts((driver) => driver.enter({ label: labelOf(label) }, value)),
 		uses: (name: string, within: string) => acts((driver) => driver.within({ name: within, role: "region" }).click({ name, role: "button" })),
 		waits: (duration: Duration.Input) => acts(() => TestClock.adjust(duration)),
 	};

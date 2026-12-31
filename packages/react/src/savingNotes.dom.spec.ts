@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
 const milkIsOpen = notesApp.traits(has("alice", note("Buy milk", "1 litre"), note("Call mum")), opens("alice", "/notes/1"));
@@ -34,10 +34,17 @@ notesApp.it(
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "All changes saved", text: "2 litres", title: "Buy oat milk" }],
 			["notices", () => alice.notices(), []],
-			["saves", () => alice.region("Saved since you came"), "buy oat milk as Buy oat milk, 1 litre; Buy oat milk as Buy oat milk, 2 litres"],
 		]);
 	},
 );
+
+onlyInReact("the page hears of each save what she typed and what the server made of it", [milkIsOpen], function* ({ alice }) {
+	yield* alice.types("Title", "buy oat milk");
+	yield* alice.presses("Save");
+	yield* alice.types("Text", "2 litres");
+	yield* alice.presses("Save");
+	expect(yield* alice.region("Saved since you came")).toBe("buy oat milk as Buy oat milk, 1 litre; Buy oat milk as Buy oat milk, 2 litres");
+});
 
 notesApp.it("pressing Save twice saves once", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.holdsNext("save", "after it is stored");
@@ -100,20 +107,24 @@ notesApp.it("the next note opens with its own text and nothing unsaved", [milkIs
 });
 
 notesApp.it(
-	"a change from her phone fills the field she left alone, keeps the one she is typing in, and is what Discard changes goes back to",
+	"a change from her phone fills the field she left alone and keeps the one she is typing in",
 	[milkIsOpen],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.types("Title", "Buy oat milk");
 
 		yield* alicesPhone.saves(1, { text: "2 litres", title: "Buy soy milk" });
 		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy oat milk" });
-
-		yield* alice.presses("Discard changes");
-		expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "2 litres", title: "Buy soy milk" });
 	},
 );
 
-notesApp.it(
+onlyInReact("Discard changes goes back to what her phone saved meanwhile", [milkIsOpen], function* ({ alice, alicesPhone }) {
+	yield* alice.types("Title", "Buy oat milk");
+	yield* alicesPhone.saves(1, { title: "Buy soy milk" });
+	yield* alice.presses("Discard changes");
+	expect(yield* alice.editor()).toStrictEqual({ status: "All changes saved", text: "1 litre", title: "Buy soy milk" });
+});
+
+onlyInReact(
 	"what she typed about one row of a list stays with that row, takes her phone's change to the rest of it, and saves into it alone",
 	[has("alice", note("Buy milk", "1 litre"), note("Water the plants", "Twice a week")), opens("alice", "/")],
 	function* ({ alice, alicesPhone }) {
@@ -135,7 +146,7 @@ notesApp.it(
 		yield* alice.presses("Edit Buy milk");
 		yield* outcomes([
 			["title of the milk, once she is back", () => alice.field("Title"), "Buy oat milk"],
-			["notices, once she is back", () => alice.notices(), ["This is your text from before."]],
+			["says that it is from before", () => alice.isShownHerTextFromBefore(), true],
 		]);
 
 		yield* alice.presses("Save");

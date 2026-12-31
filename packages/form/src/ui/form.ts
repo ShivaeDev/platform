@@ -21,10 +21,10 @@ import type { Fields } from "#ui/types/fieldKinds.ts";
 import type { Apart, Missing, PropsOf } from "#ui/types/PropsOf.ts";
 import type { Left } from "#ui/types/Shows.ts";
 
-interface CommandOf<F extends Fields, A, R extends SendServices> {
+interface CommandOf<F extends Fields, A> {
 	readonly name: string;
 	readonly payload: Schema.Struct<F>;
-	readonly run: (input: Schema.Struct.Type<F>) => Effect.Effect<A, unknown, R>;
+	readonly run: (input: Schema.Struct.Type<F>) => Effect.Effect<A, unknown, SendServices>;
 	readonly subject?: string | undefined;
 }
 
@@ -56,10 +56,10 @@ function keyIn(id: string): string {
 	return id.slice(id.lastIndexOf("_2j_") + 4, id.lastIndexOf("_2l_"));
 }
 
-export function form<F extends Fields, A, R extends SendServices, const C extends View.Children<never>, X extends object = Record<never, never>>(
-	command: CommandOf<F, A, R> & Apart<F, X>,
+export function form<F extends Fields, A, const C extends View.Children<never>, X extends object = Record<never, never>>(
+	command: CommandOf<F, A> & Apart<F, X>,
 	view: (fields: FormFields<F>, ui: Ui<A, F>, page: X) => C,
-): Form<Types.Simplify<PropsOf<F, Missing<F, C>> & X>, A, R | Left<C[number]>>;
+): Form<Types.Simplify<PropsOf<F, Missing<F, C>> & X>, A, Left<C[number]>>;
 export function form(
 	command: FormCommand & Saves,
 	view: (fields: Controls, ui: Pieces<unknown, Values>, page: Values) => View.Children<ViewMessage, never>,
