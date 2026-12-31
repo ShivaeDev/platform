@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html";
+import { Permitted } from "@shivaedev/client/ui/Permitted.ts";
 import { amountText } from "#client/amountText.ts";
-import { Permitted } from "#client/ui/Permitted.ts";
 import { quiet } from "#client/ui/quiet.ts";
 import { ReadUsers } from "#permissions.ts";
 import type { Overview } from "#usage/schemas.ts";
@@ -13,7 +13,7 @@ function personName<M>(h: Html.H<M>, list: string, { id, name }: Overview["users
 		.attr("href", `${UsersPage.path}/${encodeURIComponent(id)}`)
 		.children(name);
 	const otherwise = h.span.class("min-w-0 wrap-anywhere").children(name);
-	return Permitted(h, { key: `${list} ${id}`, props: { permission: ReadUsers }, slots: { otherwise, part: link } });
+	return Permitted(h, { key: `${list} ${id}`, otherwise, part: link, permission: ReadUsers });
 }
 
 export function heavyUsers<M>(h: Html.H<M>, list: string, people: Overview["users"]) {

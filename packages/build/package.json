@@ -67,6 +67,7 @@
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
+		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",

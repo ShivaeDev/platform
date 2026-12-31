@@ -94,7 +94,7 @@ Menu(h, { button: IconButton(h, "More", { icon: EllipsisIcon }) }, [
 
 ## Rows of the same thing
 
-The words of a control and the ids in its command or message tell it from the others, so most rows need nothing. What a dialog holds tells whose it is as well. Give each row Effect's own key, `h.li.key(id)`, and where no control of a row has an id, its button too: `Button(h, "Edit").key(id)`. A row that you draw through `h.lazy` and that holds a field has to be a component of its own.
+The words of a control and the ids in its command or message tell it from the others, so most rows need nothing. What a dialog holds tells whose it is as well. Give each row Effect's own key, which is text: ``h.li.key(`${id}`)`` for an id that is a number, and where no control of a row has an id, its button too: ``Button(h, "Edit").key(`${id}`)``. A row that you draw through `h.lazy` and that holds a field has to be a component of its own.
 
 ## Lists and cards
 
@@ -108,7 +108,7 @@ List(h, "Account", { description: "Only you see this." }).children(
 Card(h, "Flaky tests", { action: Button(h, "Refresh"), description: "This week" }).children( … );
 ```
 
-`List` holds rows that somebody presses or switches. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `Row(h).children(h.p("Milk"), Button(h, "Bring back"))`.
+`List` holds rows that somebody presses or switches. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `ListItem(h, "Milk").children(Button(h, "Bring back"))`, which says "Milk" before the button to somebody who cannot see the row.
 
 ## Set it up
 

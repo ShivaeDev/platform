@@ -4,7 +4,9 @@ import { Route, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { adminContracts } from "@shivaedev/admin/adminContracts.ts";
 import { adminRoutes } from "@shivaedev/admin/adminRoutes.ts";
+import { ErrorList } from "@shivaedev/admin/client/ui/ErrorList.ts";
 import { withAdmin } from "@shivaedev/admin/client/ui/withAdmin.ts";
+import { ReadErrors } from "@shivaedev/admin/permissions.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
@@ -13,8 +15,8 @@ import type { VisitorAuth } from "@shivaedev/client/ui/visitor.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Failure } from "@shivaedev/kit/Failure.ts";
-import { feedbackPages } from "#client/ui/admin/feedbackPages.ts";
-import { feedbackRoutes } from "#client/ui/admin/feedbackRoutes.ts";
+import { AboutError } from "#client/ui/admin/AboutError.ts";
+import { FeedbackInbox } from "#client/ui/admin/FeedbackInbox.ts";
 import { feedbackPart } from "#client/ui/feedbackPart.ts";
 import { SendFeedback } from "#client/ui/SendFeedback.ts";
 import { Feedback } from "#generated/Feedback.ts";
@@ -31,7 +33,7 @@ const Stars = Html.component({ message: Starred, model: Schema.Struct({ stars: S
 
 const SiteRoute = Route.union({
 	...adminRoutes,
-	...feedbackRoutes,
+	AdminFeedbackPage: Route.make("/admin/feedback"),
 	Archived: Route.make("/archive/:noteId", { params: { noteId: Schema.String } }),
 	Home: Route.make("/"),
 	Missing: Route.make("/*"),
@@ -44,6 +46,8 @@ const SiteRoute = Route.union({
 export function site(auth: VisitorAuth, options: ClientOptions, onConnect: (registry: AtomRegistry) => void) {
 	const { api, client } = connect({ ...adminContracts, feedback: Feedback, inbox: Inbox, notes: Notes }, options);
 	const own = {
+		AdminErrorsPage: page("/admin/errors", { title: "Errors", view: (h) => ErrorList(h, { beside: AboutError }), who: ReadErrors }),
+		AdminFeedbackPage: page("/admin/feedback", { title: "Feedback", view: (h) => FeedbackInbox(h), who: ReadErrors }),
 		Archived: page("/archive/:noteId", {
 			queries: ({ params }) => ({ note: api.notes.archived.query({ note: params.noteId }) }),
 			title: "Archive",
@@ -78,7 +82,7 @@ export function site(auth: VisitorAuth, options: ClientOptions, onConnect: (regi
 		client,
 		failure: (h, failed) => Failure(h, failed.message, failed),
 		onConnect,
-		pages: withAdmin(api, { ...feedbackPages, ...own }),
+		pages: withAdmin(own),
 		parts: [feedbackPart],
 	});
 	return { app, client };

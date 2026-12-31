@@ -39,7 +39,7 @@ const Entries = queryView({
 const Turning = Html.component({
 	message: Turned,
 	model: Schema.Struct({ before: Schema.Array(Schema.String) }),
-	name: "FeedbackInbox",
+	name: "FeedbackPages",
 	props: Schema.Struct({ inbox: Schema.declare((_value): _value is InboxClient => true) }),
 }).make({
 	init: () => ({ before: [] }),
@@ -54,4 +54,5 @@ const Turning = Html.component({
 		}),
 });
 
-export const InboxScreen = contractView("FeedbackInboxScreen", Inbox, (h, inbox) => Turning(h, { props: { inbox } }));
+// What people sent, to be drawn on a page of the admin area.
+export const FeedbackInbox = contractView("FeedbackInbox", Inbox, (h, inbox) => Turning(h, { props: { inbox } }));

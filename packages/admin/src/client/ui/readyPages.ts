@@ -1,85 +1,64 @@
-import { Option } from "effect";
 import { onDemand } from "@shivaedev/client/ui/onDemand.ts";
 import { page } from "@shivaedev/client/ui/page.ts";
-import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
-import type { adminContracts } from "#adminContracts.ts";
-import type { BesideError } from "#client/ui/errorCard.ts";
+import { ManageSessions } from "@shivaedev/identity/roles.ts";
 import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import { OverviewPage } from "#overview/Page.ts";
-import { permissionOf } from "#page.ts";
+import { ReadErrors, ReadJobs, ReadUsage, ReadUsers } from "#permissions.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 import { UsersPage } from "#users/Page.ts";
 import { PERSON_PATH } from "#users/personPath.ts";
 
-export type AdminClients = { readonly [K in keyof typeof adminContracts]: ContractClient<(typeof adminContracts)[K]> };
-
-export interface AdminOptions {
-	readonly roleNames?: Readonly<Record<string, string>> | undefined;
-}
-
-function known<TPage extends { readonly contract: ClientContract; readonly path: string; readonly title: string }>({ contract, path, title }: TPage) {
-	return { path, title, who: Option.getOrThrow(permissionOf(contract)) };
-}
-
 // The admin pages that every app has. The code of each comes when somebody opens it.
-export function readyPages(api: AdminClients, besides: readonly BesideError[], { roleNames = {} }: AdminOptions) {
-	function roleName(role: string) {
-		return (Object.hasOwn(roleNames, role) ? roleNames[role] : undefined) ?? role;
-	}
+export function readyPages() {
 	return {
 		AdminErrorsPage: onDemand({
-			...known(ErrorsPage),
-			load: () => import("#client/ui/errorsScreen.ts"),
-			page: ({ errorsScreen }) => {
-				const Errors = errorsScreen(api.adminErrors, besides);
-				return page(ErrorsPage.path, { title: ErrorsPage.title, view: (h) => Errors(h, {}), who: "signedIn" });
-			},
+			load: () => import("#client/ui/ErrorList.ts"),
+			page: ({ ErrorList }) => page(ErrorsPage.path, { title: ErrorsPage.title, view: (h) => ErrorList(h), who: ReadErrors }),
+			path: ErrorsPage.path,
+			title: ErrorsPage.title,
+			who: ReadErrors,
 		}),
 		AdminJobsPage: onDemand({
-			...known(JobsPage),
-			load: () => import("#client/ui/jobs/screen.ts"),
-			page: ({ jobsScreen }) => {
-				const Jobs = jobsScreen(api.adminJobs);
-				return page(JobsPage.path, {
+			load: () => import("#client/ui/jobs/Screen.ts"),
+			page: ({ JobsScreen }) =>
+				page(JobsPage.path, {
 					search: JobsPage.search,
 					title: JobsPage.title,
-					view: (h, { search }) => Jobs(h, { props: { asked: search.queue } }),
-					who: "signedIn",
-				});
-			},
+					view: (h, { search }) => JobsScreen(h, { asked: search.queue }),
+					who: ReadJobs,
+				}),
+			path: JobsPage.path,
+			title: JobsPage.title,
+			who: ReadJobs,
 		}),
 		AdminOverviewPage: onDemand({
-			...known(OverviewPage),
-			load: () => import("#client/ui/overview/screen.ts"),
-			page: ({ overviewScreen }) => {
-				const Overview = overviewScreen({ errors: api.adminErrors, jobs: api.adminJobs, overview: api.adminOverview });
-				return page(OverviewPage.path, { title: OverviewPage.title, view: (h) => Overview(h, {}), who: "signedIn" });
-			},
+			load: () => import("#client/ui/overview/Screen.ts"),
+			page: ({ OverviewScreen }) => page(OverviewPage.path, { title: OverviewPage.title, view: (h) => OverviewScreen(h), who: ReadUsage }),
+			path: OverviewPage.path,
+			title: OverviewPage.title,
+			who: ReadUsage,
 		}),
 		AdminPersonPage: onDemand({
-			...known({ ...UsersPage, ...UsersPage.detail, path: PERSON_PATH }),
-			load: () => import("#client/ui/people/personView.ts"),
-			page: ({ personView }) => {
-				const Person = personView(api.adminUsers, roleName);
-				return page(PERSON_PATH, { title: UsersPage.detail.title, view: (h, { params }) => Person(h, { props: params }), who: "signedIn" });
-			},
+			load: () => import("#client/ui/people/PersonView.ts"),
+			page: ({ PersonView }) => page(PERSON_PATH, { title: UsersPage.detail.title, view: (h, { params }) => PersonView(h, params), who: ReadUsers }),
+			path: PERSON_PATH,
+			title: UsersPage.detail.title,
+			who: ReadUsers,
 		}),
 		AdminSessionsPage: onDemand({
-			...known(SessionsPage),
-			load: () => import("#client/ui/sessionsScreen.ts"),
-			page: ({ sessionsScreen }) => {
-				const Sessions = sessionsScreen(api.adminSessions);
-				return page(SessionsPage.path, { title: SessionsPage.title, view: (h) => Sessions(h, {}), who: "signedIn" });
-			},
+			load: () => import("#client/ui/SessionsScreen.ts"),
+			page: ({ SessionsScreen }) => page(SessionsPage.path, { title: SessionsPage.title, view: (h) => SessionsScreen(h), who: ManageSessions }),
+			path: SessionsPage.path,
+			title: SessionsPage.title,
+			who: ManageSessions,
 		}),
 		AdminUsersPage: onDemand({
-			...known(UsersPage),
-			load: () => import("#client/ui/people/screen.ts"),
-			page: ({ peopleScreen }) => {
-				const People = peopleScreen(api.adminUsers, roleName);
-				return page(UsersPage.path, { title: UsersPage.title, view: (h) => People(h, {}), who: "signedIn" });
-			},
+			load: () => import("#client/ui/PeopleList.ts"),
+			page: ({ PeopleList }) => page(UsersPage.path, { title: UsersPage.title, view: (h) => PeopleList(h), who: ReadUsers }),
+			path: UsersPage.path,
+			title: UsersPage.title,
+			who: ReadUsers,
 		}),
 	};
 }

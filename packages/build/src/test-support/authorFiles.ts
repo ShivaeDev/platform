@@ -1,7 +1,7 @@
 import { pageLoading } from "#test/browserPages.ts";
 
 const REGISTRATION = `import type { AppModule } from "@shivaedev/server/AppModule.ts";
-import { Notes } from "#modules/notes/notes.ts";
+import { NotesStore } from "#modules/notes/store.ts";
 `;
 
 // The page in src/client, and the files its author adds while the dev server runs.
@@ -54,13 +54,13 @@ export const Tags = defineModule({ name: "tags", operations: [Names], wire: tags
 
 export const NOTES_REGISTRATION: Readonly<Record<string, string>> = {
 	"src/modules/notes/server/registration.ts": `${REGISTRATION}
-export const notesRegistration = { module: Notes, services: Notes.layer } satisfies AppModule;
+export const notesRegistration = { services: NotesStore.layer } satisfies AppModule;
 `,
 };
 
 export const ANNOTATED_REGISTRATION: Readonly<Record<string, string>> = {
 	"src/modules/notes/server/registration.ts": `${REGISTRATION}
-export const notesRegistration: AppModule = { module: Notes, services: Notes.layer };
+export const notesRegistration: AppModule = { services: NotesStore.layer };
 `,
 };
 

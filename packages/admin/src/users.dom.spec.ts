@@ -21,13 +21,13 @@ peopleStory.it(
 	[pageOpen("Ada", "users")],
 	function* ({ controlsFor, logged, picksRole, readsUsers, roles, seesPerson }) {
 		yield* outcomes([
-			["everyone's role", () => roles("Ada"), { Ada: "owner", Audrey: "auditor", Bob: "user", Otto: "operator" }],
+			["everyone's role", () => roles("Ada"), { Ada: "Owner", Audrey: "Auditor", Bob: "User", Otto: "Operator" }],
 			[
 				"Bob",
 				() => seesPerson("Ada", "Bob"),
 				{
 					email: "bob@app.test",
-					role: "user",
+					role: "User",
 					signedUp: browserTimeElement("2026-10-20T12:34:56.000Z", BERLIN),
 					username: "no username",
 				},
@@ -36,10 +36,10 @@ peopleStory.it(
 			["Bob's request before", () => readsUsers("Bob"), "forbidden"],
 		]);
 
-		yield* picksRole("Ada", "Bob", "auditor");
+		yield* picksRole("Ada", "Bob", "Auditor");
 
 		yield* outcomes([
-			["everyone's role after", () => roles("Ada"), { Ada: "owner", Audrey: "auditor", Bob: "auditor", Otto: "operator" }],
+			["everyone's role after", () => roles("Ada"), { Ada: "Owner", Audrey: "Auditor", Bob: "Auditor", Otto: "Operator" }],
 			["Bob's request after", () => readsUsers("Bob"), ["Ada", "Audrey", "Bob", "Otto"]],
 			["the log", () => logged("User role changed"), [{ actor: "ada", person: "bob", role: "auditor" }]],
 		]);
@@ -51,7 +51,7 @@ peopleStory.it(
 	[pageOpen("Audrey", "users")],
 	function* ({ changesRoleDirectly, controlsFor, deletesDirectly, readsUsers, seesPerson }) {
 		yield* outcomes([
-			["Bob in her list", () => seesPerson("Audrey", "Bob"), expect.objectContaining({ email: "bob@app.test", role: "user" })],
+			["Bob in her list", () => seesPerson("Audrey", "Bob"), expect.objectContaining({ email: "bob@app.test", role: "User" })],
 			["the controls on Bob's page", () => controlsFor("Audrey", "Bob"), []],
 			["she makes herself owner", () => changesRoleDirectly("Audrey", "Audrey", "owner"), "forbidden"],
 			["she deletes Bob", () => deletesDirectly("Audrey", "Bob"), "forbidden"],
@@ -70,7 +70,7 @@ peopleStory.it(
 	"Bob, a delegate and the last who can assign roles, can neither step down nor be deleted by Ada, until he has made Audrey a delegate too",
 	[hasRole("Bob", "delegate"), hasRole("Ada", "steward"), pageOpen("Bob", "users"), pageOpen("Ada", "users")],
 	function* ({ alert, asksToDelete, cancels, confirms, picksRole, roles }) {
-		yield* picksRole("Bob", "Bob", "user");
+		yield* picksRole("Bob", "Bob", "User");
 		yield* asksToDelete("Ada", "Bob");
 		yield* confirms("Ada", "delete");
 
@@ -83,12 +83,12 @@ peopleStory.it(
 			["Ada reads", () => alert("Ada"), "The last user who can manage users cannot be deleted. Give another user the same role first."],
 		]);
 		yield* cancels("Ada");
-		expect(yield* roles("Bob")).toStrictEqual({ Ada: "steward", Audrey: "auditor", Bob: "delegate", Otto: "operator" });
+		expect(yield* roles("Bob")).toStrictEqual({ Ada: "Steward", Audrey: "Auditor", Bob: "Delegate", Otto: "Operator" });
 
-		yield* picksRole("Bob", "Audrey", "delegate");
-		yield* picksRole("Bob", "Bob", "auditor");
+		yield* picksRole("Bob", "Audrey", "Delegate");
+		yield* picksRole("Bob", "Bob", "Auditor");
 
-		expect(yield* roles("Bob")).toStrictEqual({ Ada: "steward", Audrey: "delegate", Bob: "auditor", Otto: "operator" });
+		expect(yield* roles("Bob")).toStrictEqual({ Ada: "Steward", Audrey: "Delegate", Bob: "Auditor", Otto: "Operator" });
 	},
 );
 
@@ -125,7 +125,7 @@ peopleStory.it(
 	function* ({ alert, asksToDelete, confirms, databaseMakes, databaseRemoves, opensPerson, picksRole }) {
 		yield* opensPerson("Ada", "Otto");
 		yield* databaseMakes("Ada", "auditor");
-		yield* picksRole("Ada", "Otto", "user");
+		yield* picksRole("Ada", "Otto", "User");
 		expect(yield* alert("Ada")).toBe("Permission required to assign roles.");
 		yield* asksToDelete("Ada", "Otto");
 		yield* confirms("Ada", "delete");
@@ -199,21 +199,21 @@ renamedStory.it(
 	function* ({ alert, opens, picksRole, roles, seesPerson }) {
 		yield* opens("Ada", "users");
 		yield* outcomes([
-			["everyone's role", () => roles("Ada"), { Ada: "Account owner", Audrey: "Read-only reviewer", Bob: "user", Otto: "operator" }],
+			["everyone's role", () => roles("Ada"), { Ada: "Owner", Audrey: "Auditor", Bob: "User", Otto: "Operator" }],
 			[
 				"Ada",
 				() => seesPerson("Ada", "Ada"),
 				{
 					email: "ada@app.test",
-					role: "Account owner",
+					role: "Owner",
 					signedUp: browserTimeElement("2026-10-20T12:34:56.000Z", BERLIN),
 					username: "Username: AdaW",
 				},
 			],
 		]);
 
-		yield* picksRole("Ada", "Bob", "Read-only reviewer");
-		yield* picksRole("Ada", "Ada", "admin");
+		yield* picksRole("Ada", "Bob", "Auditor");
+		yield* picksRole("Ada", "Ada", "Admin");
 
 		yield* outcomes([
 			[
@@ -221,15 +221,11 @@ renamedStory.it(
 				() => alert("Ada"),
 				"The last user who can assign roles cannot be removed. Assign another user permission to change roles first.",
 			],
-			[
-				"everyone's role after",
-				() => roles("Ada"),
-				{ Ada: "Account owner", Audrey: "Read-only reviewer", Bob: "Read-only reviewer", Otto: "operator" },
-			],
+			["everyone's role after", () => roles("Ada"), { Ada: "Owner", Audrey: "Auditor", Bob: "Auditor", Otto: "Operator" }],
 		]);
 
 		yield* opens("Audrey", "users");
-		expect(yield* roles("Audrey")).toMatchObject({ Ada: "Account owner", Otto: "operator" });
+		expect(yield* roles("Audrey")).toMatchObject({ Ada: "Owner", Otto: "Operator" });
 	},
 );
 

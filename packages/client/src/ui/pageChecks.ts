@@ -1,19 +1,19 @@
 import type { Component, Route, View } from "effect/ui";
-import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
 import type { Unhandled } from "#failureChoices.ts";
 import type { Query } from "#ui/answers.ts";
-import type { ChecksOf, ForSignedIn, SignInFor } from "#ui/needs.ts";
+import type { ChecksOf, ForHolder, ForSignedIn, Granted, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { SignOut } from "#ui/SignOut.ts";
 
 export type ForVisitors = "anybody" | "signedOut";
 
-type PermissionIn<TCheck> = TCheck extends PermissionCheck<infer N, infer S> ? `${N}:${S}` : never;
-type PermissionsOf<TQueries> = PermissionIn<ChecksOf<TQueries[keyof TQueries]>>;
-type Granted<TWho> = TWho extends { readonly name: infer N extends string; readonly strength: infer S extends string }
-	? S extends "any"
-		? `${N}:any` | `${N}:own`
-		: `${N}:${S}`
-	: never;
+type PermissionsIn<TQueries, C> = PermissionsOf<TQueries> | PermissionsBehind<C>;
+type PermissionsBehind<C> = [0] extends [1 & View.Requirements<C>]
+	? never
+	: View.Requirements<C> extends infer R
+		? R extends ForHolder<infer TPermission>
+			? TPermission
+			: never
+		: never;
 type ReadsPerson<C> = [0] extends [1 & View.Requirements<C>]
 	? never
 	: Extract<View.Requirements<C>, Component.Shared<"Session"> | ForSignedIn | SignOut>;
@@ -21,8 +21,10 @@ type NeedsSignIn<TQueries> = {
 	[K in keyof TQueries]: [SignInFor<ChecksOf<TQueries[K]>>] extends [never] ? never : K;
 }[keyof TQueries];
 
+type Said<TPermission> = TPermission extends `${infer TName}:${infer TStrength}` ? (TStrength extends "any" ? `${TName}.any` : TName) : never;
+
 // Each of these is what the error says at `who`, so its words name what to write there.
-export type WhoFor<TWho, TQueries, C> = [Exclude<PermissionsOf<TQueries>, Granted<TWho>>] extends [never]
+export type WhoFor<TWho, TQueries, C> = [Exclude<PermissionsIn<TQueries, C>, Granted<TWho>>] extends [never]
 	? TWho extends ForVisitors
 		? [ReadsPerson<C>] extends [never]
 			? [NeedsSignIn<TQueries>] extends [never]
@@ -30,7 +32,7 @@ export type WhoFor<TWho, TQueries, C> = [Exclude<PermissionsOf<TQueries>, Grante
 				: `signedIn: only people who are signed in may read ${NeedsSignIn<TQueries> & string}`
 			: "signedIn: a part of the view is only for people who are signed in"
 		: TWho
-	: `the permission ${Exclude<PermissionsOf<TQueries>, Granted<TWho>>}, which its queries ask for`;
+	: `the permission ${Said<Exclude<PermissionsIn<TQueries, C>, Granted<TWho>>>}, which its queries or a part of its view ask for`;
 
 export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinished extends true
 	? TWho extends ForVisitors

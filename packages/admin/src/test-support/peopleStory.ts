@@ -222,7 +222,7 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 }
 
 export const peopleStory = peopleKit(appAuth, {});
-export const renamedStory = peopleKit(renamedAuth, { auditor: "Read-only reviewer", owner: "Account owner" });
+export const renamedStory = peopleKit(renamedAuth, {});
 
 export function pageOpen(person: Member, page: "sessions" | "users") {
 	return peopleStory.trait("page", `${person} has the ${page} page open`, (engine) => opensPage(engine, person, page, () => undefined));

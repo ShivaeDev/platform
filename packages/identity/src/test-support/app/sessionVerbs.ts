@@ -54,7 +54,7 @@ export function sessionVerbs({ account, answerTo, host, named, rpc, state }: Cal
 		}),
 		listsSessions: (caller: Caller) =>
 			answerTo(caller, (ask) =>
-				Effect.map(ask("identity.sessions.list", { limit: 100 }), ({ sessions }) =>
+				Effect.map(ask("admin.sessions.list", { limit: 100 }), ({ sessions }) =>
 					sessions.map(({ expiresAt, id, lastActivityAt, startedAt, user }) => ({
 						expiresAt: DateTime.formatIso(expiresAt),
 						id: device(id),
@@ -74,14 +74,14 @@ export function sessionVerbs({ account, answerTo, host, named, rpc, state }: Cal
 			rpc(caller, (ask) =>
 				Effect.gen(function* () {
 					const shown: string[] = [];
-					let page = yield* ask("identity.sessions.list", { limit: 1 });
+					let page = yield* ask("admin.sessions.list", { limit: 1 });
 					while (true) {
 						shown.push(...page.sessions.map(({ id }) => device(id)));
 						if (Option.isNone(page.next)) {
 							return shown;
 						}
 						yield* between(shown.at(-1) ?? "");
-						page = yield* ask("identity.sessions.list", { cursor: page.next.value, limit: 1 });
+						page = yield* ask("admin.sessions.list", { cursor: page.next.value, limit: 1 });
 					}
 				}),
 			),
@@ -95,7 +95,7 @@ export function sessionVerbs({ account, answerTo, host, named, rpc, state }: Cal
 			}),
 		revokes: (caller: Caller, label: string) => {
 			const id = label === "nobody" ? "unknown-session" : account(label).session;
-			return answerTo(caller, (ask) => Effect.as(ask("identity.sessions.revoke", { id }), "ended"), { words: decodedErrorWords });
+			return answerTo(caller, (ask) => Effect.as(ask("admin.sessions.revoke", { id }), "ended"), { words: decodedErrorWords });
 		},
 	};
 }

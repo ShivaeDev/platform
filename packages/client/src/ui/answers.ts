@@ -11,7 +11,7 @@ export type Queries = Readonly<Record<string, Query | null>>;
 export type Answers =
 	| { readonly _tag: "Failed"; readonly cause: Cause.Cause<unknown>; readonly missing: boolean; readonly waiting: boolean }
 	| { readonly _tag: "Reading" }
-	| { readonly _tag: "Read"; readonly values: Readonly<Record<string, unknown>>; readonly waiting: boolean };
+	| { readonly _tag: "Read"; readonly stale: boolean; readonly values: Readonly<Record<string, unknown>>; readonly waiting: boolean };
 
 const unasked: Query = Atom.make(AsyncResult.success(null));
 const reading: Answers = { _tag: "Reading" };
@@ -37,7 +37,9 @@ export function answersOf(queries: Queries, reads: (query: Query) => Query = wat
 				const value = Option.flatMap(Option.fromUndefinedOr(results[at]), AsyncResult.value);
 				return Option.isSome(value) ? [[name, value.value] as const] : [];
 			});
-			return values.length < read.length ? reading : { _tag: "Read", values: Object.fromEntries(values), waiting };
+			return values.length < read.length
+				? reading
+				: { _tag: "Read", stale: results.some(AsyncResult.isFailure), values: Object.fromEntries(values), waiting };
 		},
 		(refresh) => {
 			for (const { query } of read) {

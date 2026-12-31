@@ -87,12 +87,12 @@ export const notes = {
 | Field                 | What it brings                                                                                                                                      |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ports`               | services from outside that a test may want to replace                                                                                               |
-| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
+| `admin`               | what a package has for the [admin area](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) beside its `module`                  |
 | `jobs`, `retiredJobs` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                               |
 | `accountHandOver`     | what happens to shared data [before an account is deleted](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/personal-data.md) |
 | `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                             |
 
-Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
+Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either, and leave out `module`: whatever module a file of your app exports is served.
 
 ## Run your jobs
 

@@ -1,10 +1,10 @@
 import { type DateTime, Effect, Option } from "effect";
 import { Mount, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { Facts } from "@shivaedev/kit/Facts.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import type { AdminJob } from "#client/AdminJob.ts";
 import { failureOf, reasonOf } from "#client/jobFailure.ts";
-import { facts } from "#client/ui/facts.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 
 const BringIntoView = Mount.make("AdminBringJobIntoView", {}, (record: HTMLElement) =>
 	Effect.andThen(
@@ -18,7 +18,7 @@ function box<M>(h: Html.H<M>, content: string) {
 }
 
 function orDash<M>(h: Html.H<M>, time: Option.Option<DateTime.DateTime>) {
-	return Option.match(time, { onNone: () => "—", onSome: (at) => timestamp(h, at) });
+	return Option.match(time, { onNone: () => "—", onSome: (at) => Timestamp(h, at) });
 }
 
 // All that is known about one job. It opens below the list, which on a phone is below the screen.
@@ -38,7 +38,7 @@ export function jobRecord<M, C extends View.Content<M, unknown> | false>(h: Html
 		.class("bg-card min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere")
 		.onMount(BringIntoView())
 		.children(
-			facts(h, [["Created", timestamp(h, job.createdOn)], ...(isCopy ? [] : course), ["Queue", job.queue], ["Job", job.id]]),
+			Facts(h, [["Created", Timestamp(h, job.createdOn)], ...(isCopy ? [] : course), ["Queue", job.queue], ["Job", job.id]]),
 			part("Reason"),
 			h.div
 				.class("space-y-1")

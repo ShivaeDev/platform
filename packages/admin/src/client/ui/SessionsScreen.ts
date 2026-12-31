@@ -1,15 +1,18 @@
 import { Schema } from "effect";
+import * as Atom from "effect/reactivity/Atom";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { contractView } from "@shivaedev/client/ui/contractView.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import { SignOut } from "@shivaedev/client/ui/SignOut.ts";
 import { type SessionsClient, sessionList } from "#client/ui/sessionList.ts";
+import { SessionsPage } from "#sessions/Page.ts";
 
 const Message = UiSchema.TaggedEnum({ Revoked: { id: Schema.String }, Turned: { cursors: Schema.Array(Schema.Any) } });
 
 const leaves = SignOut.make().pipe(Command.match({ onFailure: () => Component.noop, onSuccess: () => Component.noop }));
 
-export function sessionsScreen(sessions: SessionsClient) {
+function sessionsScreen(sessions: SessionsClient) {
 	const List = sessionList(sessions);
 	return Html.component({
 		message: Message,
@@ -35,3 +38,6 @@ export function sessionsScreen(sessions: SessionsClient) {
 			),
 	});
 }
+
+const screenOf = Atom.family(sessionsScreen);
+export const SessionsScreen = contractView("AdminSessionsScreen", SessionsPage.contract, (h, api) => screenOf(api)(h, {}));

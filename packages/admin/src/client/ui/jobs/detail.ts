@@ -1,5 +1,6 @@
 import { Option } from "effect";
 import type { Html } from "effect/ui/html";
+import { Permitted } from "@shivaedev/client/ui/Permitted.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
@@ -8,7 +9,6 @@ import type { AdminJob } from "#client/AdminJob.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { type JobsClient, QUEUE_FAILURES, RETRY_FAILURES } from "#client/ui/jobs/queueFailures.ts";
 import { jobRecord } from "#client/ui/jobs/record.ts";
-import { Permitted } from "#client/ui/Permitted.ts";
 import { RetryJobs } from "#permissions.ts";
 
 export function jobDetail(jobs: JobsClient) {
@@ -17,7 +17,7 @@ export function jobDetail(jobs: JobsClient) {
 			runs: send(jobs.retry, { id, queue }, { failures: RETRY_FAILURES, says: () => ({ message: "Retry requested." }) }),
 			variant: "outline",
 		});
-		return Permitted(h, { props: { permission: RetryJobs }, slots: { otherwise: h.span, part } });
+		return Permitted(h, { part, permission: RetryJobs });
 	}
 	return queryView({
 		failures: QUEUE_FAILURES,

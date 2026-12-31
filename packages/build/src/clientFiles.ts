@@ -2,6 +2,8 @@ import { Effect, Path } from "effect";
 import { byText } from "#byText.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
 import { contractsFile } from "#contractsFile.ts";
+import { moduleFaults } from "#moduleFaults.ts";
+import { adminFaults, namesRoles } from "#pages/adminArea.ts";
 import { pagesFile } from "#pages/file.ts";
 import { routesFile } from "#pages/routesFile.ts";
 import { sharedAddresses } from "#pages/sharedAddress.ts";
@@ -25,12 +27,20 @@ export const clientFiles = Effect.fn("Build.clientFiles")(function* (
 	function place(file: string) {
 		return path.relative(root, file);
 	}
-	const found = trees.filter(({ file }) => mayRegister(place(file))).map(({ file, tree }) => ({ file, ...writtenPages(file, place(file), tree) }));
+	const own = trees.filter(({ file }) => mayRegister(place(file)));
+	const found = own.map(({ file, tree }) => ({ file, ...writtenPages(file, place(file), tree) }));
 	const pages = found.flatMap((each) => each.pages).sort((left, right) => byText(left.name, right.name));
 	const isApp = pages.length > 0 || trees.some(({ text }) => /generated\/client\/(?:contracts|pages|routes)/u.test(text));
 	// A package that brings finished pages, such as the admin area, writes no list of them, and may take their addresses from elsewhere.
+	// The server brings the ready admin pages to every app whose accounts have roles, so its client has them too.
+	const hasAdmin = pages.length > 0 && own.some(({ text }) => namesRoles(text));
 	const refusals = isApp
-		? [...found.flatMap((each) => each.refusals.map((refusal) => `${place(each.file)}: ${refusal}`)), ...sharedAddresses(pages, place)]
+		? [
+				...found.flatMap((each) => each.refusals.map((refusal) => `${place(each.file)}: ${refusal}`)),
+				...sharedAddresses(pages, place),
+				...moduleFaults(own, place),
+				...adminFaults(pages, place, hasAdmin),
+			]
 		: [];
 	if (!isApp || refusals.length > 0) {
 		return { refusals, written: [] };
@@ -44,9 +54,9 @@ export const clientFiles = Effect.fn("Build.clientFiles")(function* (
 	return {
 		refusals,
 		written: [
-			{ content: yield* contractsFile(root, output, trees, outputs), output: path.join(folder, "contracts.ts") },
-			{ content: pagesFile(placedPages), output },
-			{ content: routesFile(pages), output: path.join(folder, "routes.ts") },
+			{ content: yield* contractsFile(root, output, own, outputs, hasAdmin), output: path.join(folder, "contracts.ts") },
+			{ content: pagesFile(placedPages, hasAdmin), output },
+			{ content: routesFile(pages, hasAdmin), output: path.join(folder, "routes.ts") },
 		],
 	};
 });

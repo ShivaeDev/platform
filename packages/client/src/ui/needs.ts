@@ -19,6 +19,19 @@ export interface ForSignedIn {
 	readonly "~@shivaedev/client/ForSignedIn": true;
 }
 
+export interface ForHolder<out TPermission extends string> {
+	readonly "~@shivaedev/client/ForHolder": TPermission;
+}
+
+type PermissionIn<TCheck> = TCheck extends PermissionCheck<infer N, infer S> ? `${N}:${S}` : never;
+export type PermissionsOf<TQueries> = PermissionIn<ChecksOf<TQueries[keyof TQueries]>>;
+export type Granted<TWho> = TWho extends { readonly name: infer N extends string; readonly strength: infer S extends string }
+	? S extends "any"
+		? `${N}:any` | `${N}:own`
+		: `${N}:${S}`
+	: never;
+export type HolderOf<TPermission extends string> = TPermission extends string ? ForHolder<TPermission> : never;
+
 export type SignInFor<TChecks> = [Extract<TChecks, AuthenticatedUser | PermissionCheck>] extends [never] ? never : ForSignedIn;
 
 export type ChecksOf<TQuery> = [0] extends [1 & TQuery] ? never : TQuery extends ContractQuery<unknown, unknown, infer TChecks> ? TChecks : never;

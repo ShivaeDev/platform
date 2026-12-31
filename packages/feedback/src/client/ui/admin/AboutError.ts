@@ -18,5 +18,9 @@ const About = queryView({
 	},
 });
 
-// What people wrote about an error, which the page of the inbox brings to the admin area.
-export const aboutError = contractView("AboutError", Inbox, (h, inbox, errorId: string) => About(h, { props: { errorId, inbox } }));
+interface Placed {
+	readonly props: { readonly errorId: string };
+}
+
+// What people wrote about an error, for `beside` of the admin area's list of errors.
+export const AboutError = contractView("AboutErrorPart", Inbox, (h, inbox, { props }: Placed) => About(h, { props: { ...props, inbox } }));

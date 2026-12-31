@@ -1,18 +1,20 @@
 import { Equal, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { Head, UiAtom, type View } from "effect/ui";
+import { Head, UiAtom } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import { Asks } from "#ui/Asks.ts";
-import { answersOf, type Queries, watched } from "#ui/answers.ts";
+import { type Answers, answersOf, type Queries, watched } from "#ui/answers.ts";
 import { failedAnswers } from "#ui/failedAnswers.ts";
 import { tellingRefreshes } from "#ui/failedRefreshes.ts";
 import { GoTo } from "#ui/GoTo.ts";
 import { Look } from "#ui/look.ts";
 import { NOT_OPENED } from "#ui/notOpened.ts";
 import { Offered, Taken } from "#ui/offeredPage.ts";
+import { partsShown, type Shown } from "#ui/partsShown.ts";
 import { isDenied } from "#ui/readFailure.ts";
+import { UNSEEN } from "#ui/unseen.ts";
 
 const isOwn = Schema.is(Asks);
 // Where the view stands, for one that is a whole page.
@@ -43,11 +45,7 @@ export interface AnswersShown<TProps extends object, TEvent extends Tagged> {
 	readonly props: Schema.Codec<TProps, unknown>;
 	readonly queries: (props: TProps) => Queries;
 	readonly title?: Words<TProps> | undefined;
-	readonly view: (
-		h: Html.H<Asks | TEvent>,
-		shown: Answered & Reading & TProps,
-		whole: OfPage | undefined,
-	) => View.Content<Asks | TEvent> | false | string;
+	readonly view: (h: Html.H<Asks | TEvent>, shown: Answered & Reading & TProps, whole: OfPage | undefined) => Shown<Asks | TEvent>;
 }
 
 interface Placed<TProps, Msg> {
@@ -61,6 +59,13 @@ interface Placed<TProps, Msg> {
 interface Asked<TProps> {
 	readonly given: TProps;
 	readonly stays: boolean;
+}
+
+// Whoever sees the page sees the new answers. A failed refresh has a notice of its own.
+function refreshSaid<M>(h: Html.H<M>, answers: Answers) {
+	return h.p
+		.attrs({ "aria-live": "polite", style: UNSEEN })
+		.children(answers._tag === "Read" && !answers.waiting && !answers.stale ? "Up to date." : "");
 }
 
 export function answersView<TProps extends object, TEvent extends Tagged>(definition: AnswersShown<TProps, TEvent>) {
@@ -80,7 +85,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 	const Component = Html.component({
 		events,
 		message: Schema.Union([Asks, events]),
-		model: Schema.Struct({ before: Schema.NullOr(Schema.Record(Schema.String, Schema.Any)) }),
+		model: Schema.Struct({ asked: Schema.Boolean, before: Schema.NullOr(Schema.Record(Schema.String, Schema.Any)) }),
 		name,
 		props: Schema.Struct({ at: Schema.UndefinedOr(Standing), framed: Schema.Boolean, given: Given }),
 		reads: {
@@ -98,7 +103,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			const told = said(description, values, props.given);
 			return [...(named ? [Head.title(named)] : []), ...(told ? [HtmlHead.meta({ content: told, name: "description" })] : [])];
 		},
-		init: () => ({ before: null }),
+		init: () => ({ asked: false, before: null }),
 		onPropsChange: ({ given }, before) => (Equal.equals(given, before.given) ? undefined : Asks.QueryChanged()),
 		update: ($, message) => {
 			if (!isOwn(message)) {
@@ -106,13 +111,13 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			}
 			return Asks.match(message, {
 				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make(to)),
-				QueryAsked: () => $.run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
-				// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs.
-				QueryChanged: () => ($.reads.answers._tag === "Read" ? $.set({ before: $.reads.answers.values }) : $.model),
+				QueryAsked: () =>
+					$.evolve({ asked: $.reads.answers._tag === "Read" }).run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
+				QueryChanged: () => ($.reads.answers._tag === "Read" ? $.set({ asked: false, before: $.reads.answers.values }) : $.model),
 				QueryTook: () => $.run(Taken.set(undefined)),
 			});
 		},
-		view: (h, { before }) => {
+		view: (h, { asked, before }) => {
 			const { answers, look } = h.reads;
 			const { at, framed, given } = h.props;
 			const values = answers._tag === "Read" ? answers.values : before;
@@ -125,7 +130,9 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 				goTo: (href: string, { instead }: { readonly instead?: boolean } = {}) => Asks.PageLeft({ from: at.href, href, instead }),
 				session: at.session,
 			};
-			return h.div.attr("style", "display:contents").children(view(h, { ...given, ...values, ...reading }, whole));
+			return h.div
+				.attr("style", "display:contents")
+				.children(...partsShown(h, view(h, { ...given, ...values, ...reading }, whole)), asked && refreshSaid(h, answers));
 		},
 	});
 	return <Msg>(h: Html.H<Msg>, { at, framed = false, key, onEmit, props }: Placed<TProps, Msg>) =>

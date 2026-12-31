@@ -1,42 +1,42 @@
+import * as Atom from "effect/reactivity/Atom";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
+import { contractView } from "@shivaedev/client/ui/contractView.ts";
+import { Permitted } from "@shivaedev/client/ui/Permitted.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Card } from "@shivaedev/kit/Card.ts";
+import { Figures } from "@shivaedev/kit/Figures.ts";
 import { amountText } from "#client/amountText.ts";
 import { dayChart } from "#client/ui/dayChart.ts";
-import { figures } from "#client/ui/figures.ts";
 import { heavyUsers } from "#client/ui/overview/heavyUsers.ts";
-import { latestErrors } from "#client/ui/overview/latestErrors.ts";
-import { troubledJobs } from "#client/ui/overview/troubledJobs.ts";
-import { Permitted } from "#client/ui/Permitted.ts";
+import { LatestErrors } from "#client/ui/overview/LatestErrors.ts";
+import { TroubledJobs } from "#client/ui/overview/TroubledJobs.ts";
 import { quiet } from "#client/ui/quiet.ts";
 import { operationShares, shares } from "#client/ui/shares.ts";
 import { ErrorsPage } from "#errors/Page.ts";
 import { JobsPage } from "#jobs/Page.ts";
-import type { OverviewPage } from "#overview/Page.ts";
+import { OverviewPage } from "#overview/Page.ts";
 import { ReadErrors, ReadJobs } from "#permissions.ts";
 import type { Overview } from "#usage/schemas.ts";
 
-interface Clients {
-	readonly errors: ContractClient<typeof ErrorsPage.contract>;
-	readonly jobs: ContractClient<typeof JobsPage.contract>;
-	readonly overview: ContractClient<typeof OverviewPage.contract>;
-}
-
-interface Elsewhere {
+interface Elsewhere<TPermission> {
 	readonly path: string;
-	readonly permission: Permission;
+	readonly permission: TPermission;
 	readonly title: string;
 }
 
-function fromAnotherPage<M, C extends View.Content<M, unknown>>(h: Html.H<M>, content: C, { path, permission, title }: Elsewhere) {
+function fromAnotherPage<M, C extends View.Content<M, unknown>, const TPermission extends Permission>(
+	h: Html.H<M>,
+	content: C,
+	{ path, permission, title }: Elsewhere<TPermission>,
+) {
 	const open = h.a
 		.class("text-muted-foreground hover:text-foreground text-sm")
 		.attrs({ "aria-label": `${title}: open the page`, href: path })
 		.children("Open →");
-	return Permitted(h, { key: path, props: { permission }, slots: { otherwise: h.span, part: Card(h, title, { action: open }).children(content) } });
+	return Permitted(h, { key: path, part: Card(h, title, { action: open }).children(content), permission });
 }
 
 function whoStays<M>(h: Html.H<M>, stayed: Overview["stayed"]) {
@@ -67,15 +67,13 @@ function phoneList<M>(h: Html.H<M>, phones: Overview["phones"]) {
 	);
 }
 
-export function overviewScreen({ errors, jobs, overview }: Clients) {
-	const LatestErrors = latestErrors(errors);
-	const TroubledJobs = troubledJobs(jobs);
+function overviewScreen(overview: ContractClient<typeof OverviewPage.contract>) {
 	return queryView({
 		name: "AdminOverview",
 		queries: () => ({ read: overview.read.query() }),
 		view: (h, { read: { days, leastUsed, mostUsed, numbers, people, phones, signUps, stayed, users } }) =>
 			h.div.class("space-y-4").children(
-				figures(h, [
+				Figures(h, [
 					["People today", people.today],
 					["Last 7 days", people.week],
 					["Last 30 days", people.month],
@@ -87,8 +85,8 @@ export function overviewScreen({ errors, jobs, overview }: Clients) {
 					.class("grid gap-4 md:grid-cols-2")
 					.children(
 						whoStays(h, stayed),
-						fromAnotherPage(h, LatestErrors(h, {}), { path: ErrorsPage.path, permission: ReadErrors, title: "Failed lately" }),
-						fromAnotherPage(h, TroubledJobs(h, {}), { path: JobsPage.path, permission: ReadJobs, title: "Jobs that need attention" }),
+						fromAnotherPage(h, LatestErrors(h), { path: ErrorsPage.path, permission: ReadErrors, title: "Failed lately" }),
+						fromAnotherPage(h, TroubledJobs(h), { path: JobsPage.path, permission: ReadJobs, title: "Jobs that need attention" }),
 						Card(h, "Used most", { description: "uses in 30 days" }).children(operationShares(h, mostUsed, "Nobody has used anything yet.")),
 						leastUsed.length > 0 && Card(h, "Used least", { description: "uses in 30 days" }).children(operationShares(h, leastUsed, "")),
 						Card(h, "Who uses it most", { description: "uses in 30 days" }).children(heavyUsers(h, "all", users)),
@@ -100,3 +98,6 @@ export function overviewScreen({ errors, jobs, overview }: Clients) {
 			),
 	});
 }
+
+const screenOf = Atom.family(overviewScreen);
+export const OverviewScreen = contractView("AdminOverviewScreen", OverviewPage.contract, (h, api) => screenOf(api)(h, {}));
