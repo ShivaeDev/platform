@@ -9,6 +9,7 @@ const ID = "lint/correctness/useUniqueElementIds";
 const ASSERTION = "lint/nursery/noUnsafeTypeAssertion";
 const EMPTY = "lint/suspicious/noEmptyBlockStatements";
 const DELETE = "lint/nursery/noDynamicDelete";
+const EXIT = "lint/nursery/noDeclarationsBeforeEarlyExit";
 const FILE_INPUT = "lint/nursery/noInvalidFileInputAccept";
 const INCREMENT = "lint/style/noIncrementDecrement";
 const LABEL = "lint/a11y/noLabelWithoutControl";
@@ -137,6 +138,22 @@ const GENERICS = {
 	path: "src/generics.ts",
 };
 
+const EARLY = {
+	content: [
+		'import * as stories from "./stories.ts";',
+		"export function Unread({ shown }: { shown: boolean }) {",
+		"\tconst unread = stories.useUnread().length;",
+		"\tconst label = stories.labelOf(() => stories.useUnread());",
+		"\tif (!shown) {",
+		"\t\treturn null;",
+		"\t}",
+		"\treturn <b title={label}>{unread}</b>;",
+		"}",
+		"",
+	].join("\n"),
+	path: "src/Unread.tsx",
+};
+
 const HELPERS = ["describe", "it", "test"].map(helperNamed);
 const WRONG_TITLES = ["src/titles.spec.ts", "src/titles.test.ts", "src/test-support/titles.ts"].map(invalidTestTitle);
 
@@ -155,6 +172,7 @@ biomeStory.it(
 			AMBIENT,
 			STYLES,
 			GENERICS,
+			EARLY,
 			...HELPERS,
 			...WRONG_TITLES,
 			{
@@ -191,6 +209,7 @@ biomeStory.it(
 			["an ambient var, and one that runs", () => linesOf(VAR, AMBIENT.path), [5]],
 			["CSS that a browser may skip without harm, and CSS that the page needs", () => linesOf(BASELINE, STYLES.path), [6, 7]],
 			["type parameters in one letter or PascalCase, and one in lower case", () => linesOf(NAMING, GENERICS.path), [5]],
+			["a hook called before an early return, and a value that could wait for it", () => linesOf(EXIT, EARLY.path), [4]],
 			["HTML from a declared renderer", () => linesOf(HTML, "src/Diagram.tsx"), []],
 			["HTML from anywhere else", () => linesOf(HTML, "src/Undeclared.tsx"), [1]],
 		]);

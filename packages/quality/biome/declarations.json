@@ -60,6 +60,11 @@
 	},
 	{
 		"includes": ["**"],
+		"reason": "A drawing at a fixed size in pixels, one that places its marks in percent and one that only holds a filter are right without a viewBox, and every finding in our applications was one of these.",
+		"rule": "lint/nursery/useSvgViewBox"
+	},
+	{
+		"includes": ["**"],
 		"reason": "Biome walks every import chain above a stylesheet for each property the file does not declare, so one var() can add minutes to a run (biomejs/biome#13721). The rule also reports properties set from JavaScript and stylesheets imported through an alias.",
 		"rule": "lint/nursery/noUndeclaredCustomProperties"
 	},

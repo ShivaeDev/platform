@@ -48,7 +48,7 @@ import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { storySpecs } from "#rules/stories/specs.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
 import { biomeOverrides } from "#rules/suppressions/biomeOverrides.ts";
-import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
+import { hiddenCasts } from "#rules/suppressions/hiddenCasts.ts";
 import { noInline } from "#rules/suppressions/noInline.ts";
 import { testsColocated } from "#rules/test-names/colocated.ts";
 import { testsFollow } from "#rules/test-names/follow.ts";
@@ -76,7 +76,7 @@ export const builtInRules = [
 	docsReferences,
 	docsUnversionedInstalls,
 	noInline,
-	noDoubleCast,
+	hiddenCasts,
 	biomeOverrides,
 	biome,
 	importCycles,

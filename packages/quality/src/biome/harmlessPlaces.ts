@@ -13,15 +13,19 @@ import {
 	isNumericLiteral,
 	isPropertyAccessExpression,
 	isStringLiteral,
+	isVariableDeclaration,
 	type JsxOpeningElement,
 	type JsxSelfClosingElement,
 	type Node,
 	type SourceFile,
 	SyntaxKind,
 } from "typescript/ast";
+import { isFunctionLike } from "#compiler/nodes.ts";
+import { calledName } from "#rules/stories/calledName.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const INTRINSIC = /^[a-z]/u;
+const HOOK = /(?:^|\.)use[A-Z]\w*$/u;
 const REFERS_TO_ID = /^(?:htmlFor|aria-[a-z]+)$/u;
 
 function handlesRejection({ parent }: Node): boolean {
@@ -69,9 +73,18 @@ function componentIds(tree: SourceFile): readonly number[] {
 		.map((element) => element.getStart(tree));
 }
 
+// React calls the same hooks on every render, so a hook cannot move below an early return.
+function callsHook(node: Node): boolean {
+	return !isFunctionLike(node) && ((isCallExpression(node) && HOOK.test(calledName(node) ?? "")) || node.forEachChild(callsHook) === true);
+}
+
 // Biome refuses these because they look like mistakes. Each value lists where the code in a file cannot be one.
 export const harmlessPlaces: Readonly<Record<string, (tree: SourceFile) => readonly number[]>> = {
 	"lint/correctness/useUniqueElementIds": componentIds,
+	"lint/nursery/noDeclarationsBeforeEarlyExit": (tree) =>
+		nodesWhere(tree, isVariableDeclaration)
+			.filter(({ initializer }) => initializer !== undefined && callsHook(initializer))
+			.map(({ name }) => name.getStart(tree)),
 	"lint/nursery/noUnsafeTypeAssertion": (tree) =>
 		nodesWhere(tree, isAsExpression)
 			.filter(widenedLiteral)
