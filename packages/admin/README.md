@@ -262,6 +262,34 @@ export function AdminLink() {
 
 `/admin` leads each person to the first page they may open.
 
+## Use the area on Effect UI
+
+An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) names its admin pages once and spreads them into its routes, its contracts and its pages. The name of each page is the tag of its route:
+
+```ts
+import { Route } from "effect/ui";
+import { adminArea } from "@shivaedev/admin/client/ui/adminArea.ts";
+import { adminPages } from "@shivaedev/admin/client/ui/adminPages.ts";
+
+export const area = adminArea({
+	NoteStatistics: { contract: Statistics, path: "/admin/notes", title: "Note statistics" },
+});
+
+const AppRoute = Route.union({ ...area.routes, List: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
+export const { api, client } = connect({ ...area.contracts, notes: Notes });
+
+// the pages of sessionApp
+pages: {
+	...adminPages(area, { api, screens: { NoteStatistics: signedIn((h) => StatisticsPage(h, {})) } }),
+	List: signedIn(ListPage),
+	// …
+},
+```
+
+Errors and Sessions are ready. The Overview, People and Jobs have no ready screen on Effect UI yet, so an app that wants one of them draws it: `AdminUsers: UsersPage` among the pages, and its screen among the `screens`. A page of your own without a screen does not compile. The permission of its contract decides who may open it, so `signedIn` is enough here. A page with a `detail` needs a second screen, named after it with `Detail` at the end, and gets the parts of the address as `params`.
+
+`area.menu(session)` gives the pages that somebody may open, for a link from the app. `besideError` in `adminPages` shows a component under each error.
+
 ## When somebody may not open a page
 
 | Who                                       | Sees                                      |
@@ -301,4 +329,4 @@ An application on `@shivaedev/platform` already has it. A library adds it with:
 pnpm add @shivaedev/admin effect
 ```
 
-Screens also need `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`.
+Screens in React also need `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`. Screens on Effect UI need `@shivaedev/kit`.

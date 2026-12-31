@@ -91,7 +91,7 @@ Note: signedIn(NotePage, ({ params }) => params),
 
 `view` runs once every query has answered, and again whenever an answer changes. A query that can fail with a rejection of your own compiles once `failures` says what each one shows. `title` makes it a page. Such a page opens when its queries have answered, and the page before it stays until then. One that the server doesn't find or doesn't allow shows the page for `/*`. The queries start as soon as a finger or the pointer is on a link to the page.
 
-A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. A part whose props change, such as the text of a search, also keeps the last answer until the next one is there, so give it a `key` where new props mean another thing. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`.
+A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. A part whose props change, such as the text of a search, also keeps the last answer until the next one is there, so give it a `key` where new props mean another thing. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`. `events` names what the view can tell the component around it, which listens with `onEmit`. What only a menu needs from the server is a `queryView` in the menu.
 
 A component with a model of its own reads a query with `live`, and it stays up to date for as long as it is on the screen:
 
@@ -109,6 +109,18 @@ export const Count = Html.component({
 	view: (h) => h.p(`${Option.getOrElse(AsyncResult.value(h.reads.mine), () => []).length} notes`),
 });
 ```
+
+Pages that belong together share a frame, such as a menu beside them. `framed` puts it around a page, and it stays in place when somebody goes from one of its pages to the next. `leadsTo` is for an address that only sends people on:
+
+```ts
+import { framed, leadsTo, signedIn } from "@shivaedev/client/ui/pages.ts";
+
+// among the pages of sessionApp
+Mail: framed(signedIn(MailPage), (h, page) => SettingsFrame(h, { slots: { page } })),
+Settings: leadsTo((session) => (session === null ? undefined : "/settings/mail")),
+```
+
+An address for which `leadsTo` gives `undefined` shows the page for `/*`.
 
 `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
 
