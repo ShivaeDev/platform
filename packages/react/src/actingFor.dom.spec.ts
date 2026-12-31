@@ -37,6 +37,27 @@ notesApp.it(
 );
 
 notesApp.it(
+	"once bob has ended the coaching, his next entry takes his diary off alice's page and off her device, also after a reload without signal",
+	[...coached, opens("bob", "/diary"), opens("alice", "/clients/bob")],
+	function* ({ alice, bob, theServer }) {
+		yield* alice.waits("1 second");
+		yield* theServer.stopsCoaching("alice");
+		yield* bob.types("New entry", "Rest a day");
+		yield* bob.presses("Write it down");
+		yield* alice.waits("1 second");
+
+		yield* outcomes([
+			["her open page", () => alice.region("Diary"), "You are not their coach."],
+			["on her device", () => alice.notesOnTheDevice(), { alice: [] }],
+		]);
+
+		yield* alice.losesTheConnection();
+		yield* alice.reloads();
+		yield* outcomes([["without signal", () => alice.region("Diary"), "Loading…"]]);
+	},
+);
+
+notesApp.it(
 	"when alice picks bob instead of dora, nothing of dora's stands under his name, not even for one render, nor what alice began to write for her",
 	[...coached, opens("alice", "/clients/dora")],
 	function* ({ alice }) {

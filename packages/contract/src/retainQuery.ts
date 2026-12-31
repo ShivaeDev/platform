@@ -13,14 +13,24 @@ export function queryRuntime(query: Atom.Atom<unknown>): Atom.AtomRuntime<unknow
 }
 
 const unreachable = Predicate.isTagged("RpcClientError");
-const denied = Predicate.isTagged("QueryReadDenied");
-const gone = Predicate.or(denied, Predicate.isTagged("NotFound"));
+const missing = Predicate.isTagged("NotFound");
+const refusedByPlatform = Predicate.or(Predicate.isTagged("QueryReadDenied"), Predicate.isTagged("Forbidden"));
+
+// A module that acts for somebody else refuses with an error of the app's own, which only its contract can tell from another failure.
+const refusals = new WeakMap<Atom.Atom<unknown>, Predicate.Predicate<unknown>>();
+
+export function mayNotRead(query: Atom.Atom<unknown>, cause: Cause.Cause<unknown>): boolean {
+	return Option.exists(Cause.findErrorOption(cause), refusals.get(query) ?? refusedByPlatform);
+}
 
 export function retainQuery<A, E>(
 	runtime: Atom.AtomRuntime<unknown, unknown>,
 	atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
 	stored?: StoredForm<A>,
+	refused: Predicate.Predicate<unknown> = () => false,
 ) {
+	const denied = Predicate.or(refusedByPlatform, refused);
+	const gone = Predicate.or(denied, missing);
 	const snapshot = Atom.make<Option.Option<AsyncResult.Success<A, E>>>(Option.none()).pipe(Atom.setIdleTTL(0));
 	const retained = Atom.transform(atom, (get): AsyncResult.AsyncResult<A, E> => {
 		get.mount(snapshot);
@@ -65,5 +75,6 @@ export function retainQuery<A, E>(
 		return display(atom.read(context));
 	}).pipe(Atom.setIdleTTL(0));
 	runtimes.set(retained, runtime);
+	refusals.set(retained, denied);
 	return retained;
 }

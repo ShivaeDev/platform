@@ -2,9 +2,9 @@ import { Cause, Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
+import { mayNotRead } from "@shivaedev/contract/retainQuery.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { afterRead } from "#adapters/afterRead.ts";
-import { isDenied } from "#ui/readFailure.ts";
 
 export interface SessionWatch {
 	readonly recheck: Effect.Effect<unknown, unknown>;
@@ -32,15 +32,15 @@ function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 }
 
 // A read that fails leaves what stood there before, unless the person may no longer see it.
-function withPrevious<A, E>(result: AsyncResult.AsyncResult<A, E>, previous: Option.Option<AsyncResult.AsyncResult<A, E>>) {
-	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !isDenied(result.cause);
+function withPrevious<A, E>(query: Query, result: AsyncResult.AsyncResult<A, E>, previous: Option.Option<AsyncResult.AsyncResult<A, E>>) {
+	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !mayNotRead(query, result.cause);
 	return keeps ? AsyncResult.failureWithPrevious(result.cause, { previous, waiting: result.waiting }) : result;
 }
 
 // A server that refuses a query because nobody is signed in has the session asked for once more. One it refuses again needs a new sign-in.
 export function watchingSession<A, E>(query: Atom.Atom<AsyncResult.AsyncResult<A, E>>): Atom.Atom<AsyncResult.AsyncResult<A, E>> {
 	return Atom.transform(query, (get) => {
-		const result = withPrevious(get(query), get.self<AsyncResult.AsyncResult<A, E>>());
+		const result = withPrevious(query, get(query), get.self<AsyncResult.AsyncResult<A, E>>());
 		const watch = get(sessionWatch);
 		if (watch === undefined || result.waiting) {
 			return result;

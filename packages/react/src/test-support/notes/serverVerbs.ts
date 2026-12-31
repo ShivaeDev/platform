@@ -36,6 +36,7 @@ export function serverVerbs(world: World) {
 		makesAdmin: (person: Person, admin: boolean) => Effect.sync(() => people.makesAdmin(person, admin)),
 		renames: (person: Person, name: string) => Effect.sync(() => people.renames(person, name)),
 		stopsAnswering: (call: HostCall) => faults.breaks(call),
+		stopsCoaching: (coach: Person) => Effect.sync(() => people.coaches(coach, [])),
 		timesAsked: (call: HostCall) => Effect.sync(() => faults.timesAsked(call)),
 		tracesOf: (action: string) =>
 			Effect.sync(() => {
