@@ -30,7 +30,6 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 		idleTimeout: options.config?.idleTimeout ?? "1 minute",
 	} satisfies DatabaseConfig;
 	const clock = Layer.succeed(Clock.Clock, config.clock ?? Clock.Clock.defaultValue());
-	const pool = Layer.unwrap(Effect.map(databaseUrlOf(options.config), (url) => postgresLayer(url, config).pipe(Layer.provide(clock))));
 	const live = LiveServer.layer.pipe(Layer.provideMerge(Reactivity.layer));
 	const migrations = options.migrations;
 	const worker =
@@ -39,22 +38,21 @@ export function appDatabase<R, E = never>(options: AppDatabaseOptions<R, E>) {
 			: Layer.effect(WorkerRelease, coordinateWorkerRelease(migrations.release, migrations.pollInterval, migrations.table)).pipe(
 					Layer.provide(clock),
 				);
-	const base = Layer.merge(pool, live);
 	const connected = Layer.unwrap(
 		Effect.gen(function* () {
-			const client = yield* PgClient.PgClient;
-			yield* applyPostgresSettings(options.postgresSettings);
-			const hints = yield* LiveServer;
 			const url = yield* databaseUrlOf(options.config);
 			const channel = yield* defaultChangesChannel(new URL(Redacted.value(url)).pathname);
-			return postgresChanges({
-				channel,
-				client,
-				resync: hints.resync(),
-				synced: hints.synced,
-			}).pipe(Layer.provide(clock));
+			const changes = Layer.unwrap(
+				Effect.gen(function* () {
+					const client = yield* PgClient.PgClient;
+					yield* applyPostgresSettings(options.postgresSettings);
+					const hints = yield* LiveServer;
+					return postgresChanges({ channel, client, resync: hints.resync(), synced: hints.synced }).pipe(Layer.provide(clock));
+				}),
+			);
+			return changes.pipe(Layer.provideMerge(Layer.merge(Layer.provide(postgresLayer(url, config), clock), live)));
 		}),
-	).pipe(Layer.provideMerge(base));
+	);
 	const prepared = Layer.effectDiscard(prepareMigrations(migrations)).pipe(Layer.provideMerge(connected));
 	return worker.pipe(Layer.provideMerge(prepared));
 }

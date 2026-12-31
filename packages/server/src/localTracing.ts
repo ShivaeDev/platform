@@ -4,7 +4,6 @@ import { localTraceDatabase, TraceStoreBusy } from "#adapters/localTraceDatabase
 import { traceDiagnostics } from "#adapters/traceDiagnostics.ts";
 import { type LocalTraceEvent, type LocalTraceRow, localTraceRow } from "#localTraceRow.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
-import { redactingDiagnostics } from "#redactingDiagnostics.ts";
 
 export interface LocalTracingOptions {
 	readonly clock?: Clock.Clock;
@@ -92,7 +91,7 @@ export function localTracing({ clock = Clock.Clock.defaultValue(), path: chosen 
 					return span;
 				},
 			});
-			return redactingDiagnostics(policy).pipe(Layer.provideMerge(traceDiagnostics), Layer.provideMerge(Layer.succeed(Tracer.Tracer, tracer)));
+			return Layer.provideMerge(traceDiagnostics, Layer.succeed(Tracer.Tracer, tracer));
 		}),
 	);
 }

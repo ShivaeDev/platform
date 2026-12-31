@@ -17,11 +17,10 @@ interface Attribute {
 }
 interface Redaction {
 	readonly mask?: ((text: string, sensitive: SensitiveKey, key: string) => string) | undefined;
-	readonly route?: string | undefined;
 	readonly sensitive: SensitiveKey;
 }
 
-const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
+export const ADDRESS_KEYS = new Set(["http.target", "http.url", "url.full", "url.path"]);
 
 function plainText(text: string, sensitive: SensitiveKey, key: string) {
 	return redactText(text, sensitive, undefined, key);
@@ -29,9 +28,9 @@ function plainText(text: string, sensitive: SensitiveKey, key: string) {
 
 function redactValue(value: AttributeValue, key: string, redaction: Redaction): Omit<OtlpResource.AnyValue, "bytesValue"> {
 	const { arrayValue, bytesValue, kvlistValue, stringValue, ...plain } = value;
-	const { mask = plainText, route, sensitive } = redaction;
+	const { mask = plainText, sensitive } = redaction;
 	if (typeof stringValue === "string") {
-		return { stringValue: mask(ADDRESS_KEYS.has(key) ? maskedAddress(stringValue, route) : stringValue, sensitive, key) };
+		return { stringValue: mask(ADDRESS_KEYS.has(key) ? maskedAddress(stringValue) : stringValue, sensitive, key) };
 	}
 	if (arrayValue !== undefined) {
 		return { arrayValue: { values: arrayValue.values.map((item) => redactValue(item, key, redaction)) } };
@@ -43,8 +42,6 @@ function redactValue(value: AttributeValue, key: string, redaction: Redaction): 
 	return bytesValue === undefined ? plain : { stringValue: REDACTED };
 }
 
-// Every trace passes through here, a page's and the host's own. An address shows its ids masked, because a span made outside a request
-// carries addresses that no request path masks.
 export function redactAttributes(attributes: readonly Attribute[], redaction: Redaction) {
 	return attributes.map(({ key, value }) => ({
 		key,
