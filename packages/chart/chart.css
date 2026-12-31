@@ -1,0 +1,367 @@
+/* Declares Tailwind's order, so the looks give way to an app's own classes whichever file loads first. */
+@layer theme, base, components, utilities;
+
+@layer components {
+	.chart {
+		--series-1: var(--chart-1, light-dark(#257de0, #338ced));
+		--series-2: var(--chart-2, light-dark(#f47230, #e76624));
+		--series-3: var(--chart-3, light-dark(#00b894, #00a888));
+		--series-4: var(--chart-4, light-dark(#f2a600, #d28e05));
+		--series-5: var(--chart-5, light-dark(#ee7fac, #e24d8b));
+		--series-6: light-dark(#008a17, #0aac23);
+		--series-7: light-dark(#6a4ce2, #9887ef);
+		--series-8: light-dark(#ec4647, #eb6263);
+		--quiet: color-mix(in oklab, var(--foreground, currentcolor) 12%, transparent);
+		inline-size: 100%;
+		block-size: 16rem;
+		container-type: inline-size;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1rem;
+		color: var(--muted-foreground, inherit);
+	}
+	.chart-sideways {
+		block-size: auto;
+	}
+
+	.chart-frame {
+		box-sizing: border-box;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto auto;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 0.625rem;
+		block-size: 100%;
+		padding-block-start: 0.5rem;
+	}
+
+	/* Each number stands level with its line, whatever the size of the text. */
+	.chart-side {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		text-align: end;
+		white-space: nowrap;
+
+		& > span {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			block-size: 0;
+		}
+		.chart-sideways & > span {
+			flex: 1;
+			max-inline-size: 40cqi;
+			block-size: auto;
+			overflow: hidden;
+		}
+	}
+	.chart-foot {
+		position: relative;
+		grid-column: 2;
+		block-size: 1rem;
+		margin-block-start: 0.5rem;
+		white-space: nowrap;
+
+		& > * {
+			position: absolute;
+			max-inline-size: 16cqi;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			translate: -50% 0;
+
+			&[data-place="start"] {
+				translate: 0 0;
+			}
+			&[data-place="end"] {
+				translate: -100% 0;
+			}
+		}
+		.chart-sideways & {
+			display: flex;
+			justify-content: space-between;
+
+			& > * {
+				position: static;
+				display: flex;
+				justify-content: center;
+				inline-size: 0;
+				overflow: visible;
+				translate: none;
+			}
+		}
+		/* A narrow chart names every other row. */
+		@container (width < 30rem) {
+			.chart:not(.chart-sideways) &:has(> :nth-child(5)) > * {
+				max-inline-size: 30cqi;
+
+				&:nth-last-child(2),
+				&:nth-child(even):not(:last-child) {
+					display: none;
+				}
+			}
+		}
+	}
+
+	.chart-box {
+		position: relative;
+		min-inline-size: 0;
+		touch-action: pan-y;
+
+		.chart-sideways & {
+			block-size: calc(var(--rows) * 1.75rem);
+		}
+	}
+	.chart-plot {
+		position: absolute;
+		inset: 0;
+		outline: none;
+
+		&:focus-visible {
+			outline: 2px solid var(--ring, currentcolor);
+			outline-offset: 4px;
+			border-radius: 2px;
+		}
+	}
+	.chart-grid {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+
+		& > i {
+			block-size: 1px;
+			margin-block: -0.5px;
+			background: var(--quiet);
+		}
+		.chart-sideways & {
+			flex-direction: row;
+
+			& > i {
+				inline-size: 1px;
+				block-size: auto;
+				margin-block: 0;
+				margin-inline: -0.5px;
+			}
+		}
+	}
+
+	.chart-drawing {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		overflow: visible;
+	}
+	:is(.chart-drawing, .chart-spark) path {
+		fill: none;
+		stroke: currentcolor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.chart-line {
+		stroke-width: 2px;
+	}
+	.chart-dashed {
+		stroke-dasharray: 6 5;
+	}
+	.chart-drawing .chart-fill {
+		fill: currentcolor;
+		fill-opacity: 0.15;
+		stroke: none;
+	}
+	.chart-drawing .chart-ring {
+		stroke: var(--card, Canvas);
+		stroke-width: 11px;
+	}
+	.chart-dot {
+		stroke-width: 7px;
+	}
+	.chart-drawing .chart-cross {
+		stroke: var(--muted-foreground, currentcolor);
+		stroke-width: 1px;
+	}
+
+	.chart-spark {
+		display: inline-block;
+		inline-size: 4rem;
+		block-size: 1rem;
+		padding: 2px;
+		overflow: visible;
+		vertical-align: middle;
+
+		& .chart-line {
+			stroke-width: 1.5px;
+		}
+		& .chart-dot {
+			stroke-width: 4px;
+		}
+	}
+
+	.chart-bars {
+		display: flex;
+		block-size: 100%;
+
+		& > div {
+			position: relative;
+			display: flex;
+			flex: 1;
+			gap: 2px;
+			justify-content: center;
+			min-inline-size: 0;
+			padding-inline: min(12%, 0.75rem);
+
+			&[data-active] {
+				background: color-mix(in oklab, var(--foreground, currentcolor) 7%, transparent);
+			}
+			& > div {
+				position: relative;
+				flex: 1;
+				max-inline-size: 1.5rem;
+			}
+		}
+		& .chart-bar {
+			position: absolute;
+			inset-inline: 0;
+			border-radius: 4px 4px 0 0;
+
+			&[data-below] {
+				border-radius: 0 0 4px 4px;
+			}
+		}
+
+		.chart-sideways & {
+			flex-direction: column;
+
+			& > div {
+				flex-direction: column;
+				padding-block: 0.25rem;
+				padding-inline: 0;
+
+				& > div {
+					max-inline-size: none;
+				}
+			}
+			& .chart-bar {
+				inset-block: 0;
+				inset-inline-end: auto;
+				border-radius: 0 4px 4px 0;
+			}
+		}
+	}
+	/* The page shows through between two parts. */
+	.chart-bars.chart-stacked .chart-bar {
+		inset-inline: max(12%, 50% - 0.75rem);
+		border-block-start: 1px solid var(--card, Canvas);
+
+		&:not(:last-child) {
+			border-radius: 0;
+		}
+		.chart-sideways & {
+			inset-block: 0.3125rem;
+			inset-inline-end: auto;
+			border-block-start: 0;
+			border-inline-end: 1px solid var(--card, Canvas);
+		}
+	}
+
+	.chart-link {
+		position: absolute;
+		inset-block: 0;
+		inline-size: 1.5rem;
+		translate: -50% 0;
+
+		.chart-sideways & {
+			inset-block: auto;
+			inset-inline: 0;
+			inline-size: auto;
+			block-size: 1.75rem;
+			translate: 0 -50%;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--ring, currentcolor);
+			border-radius: 4px;
+		}
+	}
+
+	.chart-tip {
+		position: absolute;
+		inset-block-start: 0;
+		z-index: 1;
+		inline-size: max-content;
+		max-inline-size: min(20rem, 70cqi);
+		padding-block: 0.375rem;
+		padding-inline: 0.625rem;
+		margin-inline: 0.75rem;
+		color: var(--popover-foreground, inherit);
+		pointer-events: none;
+		background: var(--popover, Canvas);
+		border: 1px solid var(--border, var(--quiet));
+		border-radius: 0.5rem;
+		box-shadow:
+			0 4px 6px -1px rgb(0 0 0 / 0.1),
+			0 2px 4px -2px rgb(0 0 0 / 0.1);
+
+		&[data-before] {
+			translate: calc(-100% - 1.5rem) 0;
+		}
+		.chart-sideways & {
+			inset-inline-end: 0;
+			translate: 0 1rem;
+
+			&[data-before] {
+				translate: 0 calc(-100% - 1rem);
+			}
+		}
+	}
+	.chart-tip-name {
+		color: var(--muted-foreground, inherit);
+	}
+	.chart-tip-line {
+		display: flex;
+		gap: 0.375rem;
+		align-items: center;
+	}
+
+	.chart-legend {
+		display: flex;
+		flex-wrap: wrap;
+		grid-column: 1 / -1;
+		gap: 0.25rem 0.75rem;
+		justify-content: center;
+		margin-block-start: 0.5rem;
+
+		& button {
+			display: inline-flex;
+			gap: 0.375rem;
+			align-items: center;
+			min-block-size: 1.5rem;
+			padding: 0;
+			margin: 0;
+			font: inherit;
+			color: inherit;
+			cursor: pointer;
+			background: none;
+			border: 0;
+
+			&[aria-pressed="false"] {
+				text-decoration: line-through;
+				opacity: 0.55;
+			}
+			&:focus-visible {
+				outline: 2px solid var(--ring, currentcolor);
+				outline-offset: 2px;
+				border-radius: 2px;
+			}
+			@media (pointer: coarse) {
+				min-block-size: 2.75rem;
+			}
+		}
+	}
+	.chart-swatch {
+		flex-shrink: 0;
+		inline-size: 0.625rem;
+		block-size: 0.625rem;
+		border-radius: 2px;
+	}
+}
