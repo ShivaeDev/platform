@@ -1,16 +1,12 @@
 import { DateTime, Schema, Stream } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Mount, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { live } from "@shivaedev/client/ui/live.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { chalkPointer } from "#client/chalkPointer.ts";
 import { areaOf, drawing, PIECE_MS, placeOf } from "#client/drawing.ts";
-import { hand } from "#client/hands.ts";
 import { INK } from "#client/ink.ts";
 import { answered, dried, nextSave, refused } from "#client/nextSave.ts";
-import { ownHand } from "#client/ownHand.ts";
 import { Pen, RESTS, touched } from "#client/pen.ts";
 import { rubsOn } from "#client/rubsOn.ts";
 import { slate } from "#client/slate.ts";
@@ -65,7 +61,6 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 			passes: Passes,
 			tool: Tool,
 		}),
-		reads: { mine: { provider: live(visitor.mine), select: () => undefined } },
 	}).make({
 		init: () => RESTS,
 		subscriptions: ({ model }) => [
@@ -103,16 +98,11 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 					.emit(Events.Made({ marks: [id] }))
 					.emit(Events.TookToken({ left })),
 		},
-		view: (h, pen) => {
-			const { lines, spot } = pen;
-			const { arrived, isDry, passes, tool } = h.props;
-			const mine = AsyncResult.getOrElse(h.reads.mine, () => undefined);
-			const own = ownHand(pen, h.props);
+		view: (h, { lines, spot }) => {
+			const { arrived, passes, tool } = h.props;
 			return h.div.class("easel").children(
-				(tool === "chalk" || (isDry && tool === "wiper"))
-					&& h.span.key("pointer").onMount(chalkPointer().pipe(Mount.map((touch) => Message.Touched({ touch })))),
+				tool === "chalk" && h.span.key("pointer").onMount(chalkPointer().pipe(Mount.map((touch) => Message.Touched({ touch })))),
 				lines.filter(({ id, points }) => points.length > 1 && (id === null || !arrived.includes(id))).map((line) => drawn(h, line, passes)),
-				mine !== undefined && own !== undefined && hand(h, { ...own, who: { ...mine, name: own.says ?? mine.name } }, true),
 				spot !== null
 					&& Slate(h, {
 						key: `${spot.x} ${spot.y}`,

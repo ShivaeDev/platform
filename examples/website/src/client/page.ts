@@ -1,4 +1,4 @@
-import { Duration, type Effect, Stream } from "effect";
+import { type Effect, Stream } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Command, Mount, Subscription, UiAtom } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,6 +7,7 @@ import { live } from "@shivaedev/client/ui/live.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import { REFILLS } from "#client/bucket.ts";
 import { codeOf } from "#client/codeOf.ts";
 import { dock } from "#client/dock.ts";
 import { PIECE_MS } from "#client/drawing.ts";
@@ -26,10 +27,7 @@ import { wallOf } from "#client/wallOf.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { BUCKET_SLICES, BUCKET_SLICES_PER_SECOND } from "#modules/chalk/bucket.ts";
 import type { PARTS } from "#modules/chalk/shapes.ts";
-
-const REFILLS = Duration.seconds(BUCKET_SLICES / BUCKET_SLICES_PER_SECOND);
 
 interface Api {
 	readonly board: ContractClient<typeof Board>;
@@ -128,7 +126,10 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				wipes: tool === "wiper" ? Message.PressedWipe : undefined,
 			});
 			const wiper = h.span.key("wiper").onMount(wiperPointer().pipe(Mount.map((swipe) => Message.Swiped({ swipe }))));
-			const wall = h.div.key("wall").class("wall");
+			const wall = h.div
+				.key("wall")
+				.class("wall")
+				.children(h.div.class("board").children(pages), tool === "wiper" && wiper);
 			return h.main
 				.class("page", tool)
 				.style({ "--ink": INK[colour] })
@@ -137,11 +138,11 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 						h.b("Platform"),
 						h.a.class("link").attr("href", "https://github.com/ShivaeDev/platform").children("GitHub"),
 						h.button.class("link").attr("type", "button").on("click", Message.PressedReplay()).disabled(replaying).children("Replay the day"),
-						isGuest ? Tools(h, { onEmit: { Coloured: Message.Coloured, Took: Message.Took }, props: { colour, tool } }) : joins,
+						isGuest
+							? Tools(h, { onEmit: { Coloured: Message.Coloured, Took: Message.Took }, props: { colour, isDry: bucket.isEmpty, tool } })
+							: joins,
 					),
-					replaying
-						? Replay(h, { onEmit: { Ended: () => Message.LeftReplay() } })
-						: wall.children(h.div.class("board").children(pages), tool === "wiper" && wiper),
+					replaying ? Replay(h, { onEmit: { Ended: () => Message.LeftReplay() } }) : wall,
 					dock(h, { isNew, notes, now, openedAt, own: isGuest ? bucket : undefined, tookMs, windows: here?.windows }),
 				);
 		},

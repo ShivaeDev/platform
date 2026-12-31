@@ -142,15 +142,6 @@
 	stroke-linejoin: round;
 	paint-order: stroke;
 }
-.hand.own {
-	animation: shows 0.2s backwards;
-}
-.own .way {
-	transition: none;
-}
-.own > .rests {
-	animation-delay: 2s;
-}
 .follows {
 	position: absolute;
 	inset-block-start: 0;

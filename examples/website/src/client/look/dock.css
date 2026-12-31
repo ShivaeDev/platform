@@ -217,6 +217,7 @@
 .pizza {
 	display: block;
 	rotate: -90deg;
+	animation: fades 0.3s calc(var(--full) - 0.3s) ease-in forwards;
 }
 .pizza circle {
 	fill: none;

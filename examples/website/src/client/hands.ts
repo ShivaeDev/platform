@@ -63,11 +63,11 @@ function onTheWay<M>(h: Html.H<M>, { holding, points, who }: Hand) {
 }
 
 // The creature goes along the line at the pace at which the chalk appears. The line only grows at its end, so it never goes back.
-export function hand<M>(h: Html.H<M>, one: Hand, isOwn = false) {
+export function hand<M>(h: Html.H<M>, one: Hand) {
 	const { colour, key, left = 0, rests, top = 0, who } = one;
 	return h.div
 		.key(`hand-${who.id}`)
-		.class("hand", isOwn && "own")
+		.class("hand")
 		.attr("aria-hidden", "true")
 		.style({ ...(colour === undefined ? {} : { "--ink": INK[colour] }), insetBlockStart: `${top / 10}%`, insetInlineStart: `${left / 10}%` })
 		.children(
