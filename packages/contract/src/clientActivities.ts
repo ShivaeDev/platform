@@ -8,6 +8,14 @@ import { commandRuns } from "#runningCommands.ts";
 
 export type ActivityTracker = ReturnType<typeof makeActivity>;
 
+function during<A, E, R>(effect: Effect.Effect<A, E, R>, begin: () => () => void) {
+	return Effect.acquireUseRelease(
+		Effect.sync(begin),
+		() => effect,
+		(end) => Effect.sync(end),
+	);
+}
+
 export function makeActivity(factory: Atom.RuntimeFactory) {
 	const { activity, change, hold, setConnection } = activityState();
 	const connection = clientConnection(factory, setConnection, activity);
@@ -16,25 +24,21 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 		return () => change(key, -1);
 	}
 	function track<A, E, R>(effect: Effect.Effect<A, E, R>, command = false) {
-		return Effect.acquireUseRelease(
-			Effect.sync(() => {
-				const ends = command ? [commandRuns(), begin("rpcCalls"), begin("commands")] : [begin("rpcCalls")];
-				return () => {
-					for (const end of ends) {
-						end();
-					}
-				};
-			}),
-			() => effect,
-			(end) => Effect.sync(end),
-		);
+		return during(effect, () => {
+			const ends = command ? [commandRuns(), begin("rpcCalls"), begin("commands")] : [begin("rpcCalls")];
+			return () => {
+				for (const end of ends) {
+					end();
+				}
+			};
+		});
 	}
-	function counter(apply: (delta: number) => void) {
+	function counter(key: "initialQueries" | "refreshingAtoms" | "resumingQueries") {
 		let pending = false;
 		function set(next: boolean) {
 			if (pending !== next) {
 				pending = next;
-				apply(next ? 1 : -1);
+				change(key, next ? 1 : -1);
 			}
 		}
 		return { release: () => set(false), set };
@@ -42,9 +46,9 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 	function watch<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>, subscription: Atom.Atom<LiveStatus<unknown>>) {
 		return Atom.transform(atom, (get) => {
 			get.mount(connection.status);
-			const refreshing = counter((delta) => change("refreshingAtoms", delta));
-			const resuming = counter((delta) => change("resumingQueries", delta));
-			const initial = counter((delta) => change("initialQueries", delta));
+			const refreshing = counter("refreshingAtoms");
+			const resuming = counter("resumingQueries");
+			const initial = counter("initialQueries");
 			let received = false;
 			let active = true;
 			let published = false;
@@ -93,21 +97,8 @@ export function makeActivity(factory: Atom.RuntimeFactory) {
 	}
 	return {
 		activity: Object.assign(activity, { connectionStatus: connection.status }),
-		catchUp: <A, E, R>(request: Effect.Effect<A, E, R>) =>
-			Effect.acquireUseRelease(
-				Effect.sync(() => begin("catchUps")),
-				() => request,
-				(end) => Effect.sync(end),
-			),
-		hold: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-			track(
-				Effect.acquireUseRelease(
-					Effect.sync(hold),
-					() => effect,
-					(end) => Effect.sync(end),
-				),
-				true,
-			),
+		catchUp: <A, E, R>(request: Effect.Effect<A, E, R>) => during(request, () => begin("catchUps")),
+		hold: <A, E, R>(effect: Effect.Effect<A, E, R>) => track(during(effect, hold), true),
 		reflecting: () => begin("unreflectedCommands"),
 		statuses: connection.statuses,
 		track,

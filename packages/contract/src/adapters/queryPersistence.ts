@@ -30,8 +30,8 @@ export const queryPersistence = Atom.keepAlive(
 			kept.set(entry.key, storedBytes(entry.key, entry.value));
 			used = Math.max(used, entry.used);
 		}
-		const written = new Map<string, StoredQuery>();
-		const removed = new Set<string>();
+		// What the next flush does with each key: undefined removes it.
+		const pending = new Map<string, StoredQuery | undefined>();
 		let active = true;
 		let stop: (() => void) | undefined;
 		get.addFinalizer(() => {
@@ -41,10 +41,9 @@ export const queryPersistence = Atom.keepAlive(
 		function flush() {
 			stop?.();
 			stop = undefined;
-			const entries = [...written.values()];
-			const keys = [...removed];
-			written.clear();
-			removed.clear();
+			const entries = [...pending.values()].filter((entry) => entry !== undefined);
+			const keys = [...pending].flatMap(([key, entry]) => (entry === undefined ? [key] : []));
+			pending.clear();
 			if (!active || (entries.length === 0 && keys.length === 0)) {
 				return;
 			}
@@ -60,8 +59,7 @@ export const queryPersistence = Atom.keepAlive(
 		}
 		function forget(key: string) {
 			kept.delete(key);
-			written.delete(key);
-			removed.add(key);
+			pending.set(key, undefined);
 		}
 		function schedule(runtime: Atom.AtomRuntime<unknown, unknown>) {
 			stop ??= registry.mount(runtimeTimer(runtime, STORED_WRITE_WINDOW, flush));
@@ -86,7 +84,7 @@ export const queryPersistence = Atom.keepAlive(
 		}
 		function drop(key: string, runtime: Atom.AtomRuntime<unknown, unknown>) {
 			seeds.delete(key);
-			if (kept.has(key) || written.has(key)) {
+			if (kept.has(key)) {
 				forget(key);
 				schedule(runtime);
 			}
@@ -115,8 +113,7 @@ export const queryPersistence = Atom.keepAlive(
 					used += 1;
 					kept.delete(key);
 					kept.set(key, storedBytes(key, encoded));
-					written.set(key, { key, used, value: encoded });
-					removed.delete(key);
+					pending.set(key, { key, used, value: encoded });
 					evict();
 					schedule(runtime);
 				});

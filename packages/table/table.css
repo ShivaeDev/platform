@@ -1,0 +1,218 @@
+/* Declares Tailwind's order, so the looks give way to an app's own classes whichever file loads first. */
+@layer theme, base, components, utilities;
+
+@layer components {
+	.table-root {
+		--line: var(--border, color-mix(in oklab, currentcolor 18%, transparent));
+		--quiet: var(--muted-foreground, color-mix(in oklab, currentcolor 65%, transparent));
+		inline-size: 100%;
+		container-type: inline-size;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+	.table-scroll {
+		overflow-x: auto;
+	}
+	.table-root table {
+		inline-size: 100%;
+		border-spacing: 0;
+		border-collapse: collapse;
+	}
+	.table-root :is(th, td) {
+		padding-block: 0.625rem;
+		padding-inline: 0.75rem;
+		font-weight: inherit;
+		vertical-align: middle;
+		text-align: start;
+		white-space: nowrap;
+	}
+	.table-root thead {
+		color: var(--quiet);
+		border-block-end: 1px solid var(--line);
+
+		& th {
+			font-weight: 500;
+		}
+	}
+	.table-root tbody tr:not(:last-child) {
+		border-block-end: 1px solid var(--line);
+	}
+	.table-root tbody tr:hover,
+	.table-root tr[aria-current] {
+		background: color-mix(in oklab, currentcolor 4%, transparent);
+	}
+	.table-root .table-number {
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+	.table-root .table-wraps {
+		min-inline-size: 8rem;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+	.table-root .table-choose {
+		inline-size: 1px;
+		padding-inline-end: 0;
+	}
+	.table-root small {
+		font-size: 0.75rem;
+		color: var(--quiet);
+	}
+	.table-root .table-group th {
+		padding-block: 0.375rem;
+		font-weight: 500;
+		color: var(--quiet);
+		background: color-mix(in oklab, currentcolor 5%, transparent);
+	}
+	.table-root button {
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+		background: none;
+		border: 0;
+	}
+	.table-root th button {
+		position: relative;
+
+		&::after {
+			position: absolute;
+			inset-inline-start: calc(100% + 0.125rem);
+			font-size: 0.75em;
+			content: "\2191";
+			opacity: 0;
+		}
+		.table-number > &::after {
+			inset-inline: auto calc(100% + 0.125rem);
+		}
+		&:hover::after {
+			opacity: 0.5;
+		}
+		&[data-way] {
+			color: var(--foreground, inherit);
+		}
+		&[data-way]::after {
+			opacity: 1;
+		}
+		&[data-way="down"]::after {
+			content: "\2193";
+		}
+	}
+	.table-heard {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.table-stack {
+		display: none;
+	}
+	.table-root :is(.table-nothing, .table-empty) {
+		padding-block: 1.5rem;
+		padding-inline: 0.75rem;
+		margin: 0;
+		color: var(--quiet);
+		text-align: center;
+
+		& button {
+			text-decoration: underline;
+		}
+	}
+	.table-root .table-more {
+		inline-size: 100%;
+		min-block-size: 2.75rem;
+		color: var(--quiet);
+		border-block-start: 1px solid var(--line);
+	}
+
+	.table-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		padding-block: 0.625rem;
+		padding-inline: 0.75rem;
+		border-block-end: 1px solid var(--line);
+
+		& > input {
+			box-sizing: border-box;
+			flex: 1;
+			min-inline-size: 9rem;
+			max-inline-size: 18rem;
+			block-size: 2rem;
+			padding-inline: 0.625rem;
+			font: inherit;
+			color: inherit;
+			background: var(--background, Canvas);
+			border: 1px solid var(--line);
+			border-radius: 0.375rem;
+		}
+		& output {
+			margin-inline-start: auto;
+			font-variant-numeric: tabular-nums;
+			color: var(--quiet);
+		}
+	}
+	.table-root .table-filter {
+		min-block-size: 2rem;
+		padding-inline: 0.625rem;
+		border: 1px dashed var(--line);
+		border-radius: 0.375rem;
+
+		&[data-picked] {
+			border-style: solid;
+		}
+	}
+	.table-root .table-clear {
+		color: var(--quiet);
+		text-decoration: underline;
+	}
+	.table-choices {
+		min-inline-size: 10rem;
+		max-block-size: 20rem;
+		padding: 0.25rem;
+		margin-block: 0.25rem;
+		margin-inline: 0;
+		position-area: block-end span-inline-end;
+		color: var(--popover-foreground, inherit);
+		background: var(--popover, Canvas);
+		border: 1px solid var(--line);
+		border-radius: 0.5rem;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+
+		& label {
+			display: flex;
+			gap: 0.5rem;
+			align-items: center;
+			min-block-size: 2rem;
+			padding-inline: 0.5rem;
+			border-radius: 0.25rem;
+
+			&:hover {
+				background: color-mix(in oklab, currentcolor 7%, transparent);
+			}
+		}
+	}
+
+	.table-root button:focus-visible {
+		outline: 2px solid var(--ring, currentcolor);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	@container (width < 40rem) {
+		.table-root .table-wide {
+			display: none;
+		}
+		.table-root .table-stacks {
+			& :is(th, td):not(.table-choose, .table-stack, .table-nothing, [scope="rowgroup"]) {
+				display: none;
+			}
+			& .table-stack {
+				display: table-cell;
+				white-space: normal;
+			}
+		}
+	}
+}
