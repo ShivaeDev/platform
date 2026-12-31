@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { ByteSize, Context, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import type { SqlClient } from "effect/sql";
 import type { PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
@@ -45,9 +44,6 @@ export const serveAnswers = Effect.fnUntraced(function* (answers: PushEngine["an
 	const database = yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>();
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
-	if (!NetAddress.isInetAddress(address)) {
-		return yield* Effect.die("Push stories need a TCP listener");
-	}
 	const route = Notes.answerRoute((answer) =>
 		Effect.gen(function* () {
 			if (answers.failures > 0) {
@@ -61,5 +57,5 @@ export const serveAnswers = Effect.fnUntraced(function* (answers: PushEngine["an
 	yield* Layer.build(HttpRouter.serve(Layer.merge(route, hostRequestLimit), { disableListenLog: true, disableLogger: true })).pipe(
 		Effect.provideContext(Context.merge(server, database)),
 	);
-	return `http://127.0.0.1:${address.port}`;
+	return HttpServer.formatAddress(address);
 });

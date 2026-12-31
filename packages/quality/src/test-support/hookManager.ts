@@ -2,7 +2,7 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { builtRepository, folderOf } from "#test/checkoutVerbs.ts";
-import { writes } from "#test/hookRepository.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { git } from "#testing/adapters/git.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
@@ -16,7 +16,10 @@ export function huskyRuns(...commands: readonly string[]) {
 		function* (engine) {
 			const { root } = builtRepository(engine);
 			const husky = join(root, ".git", "husky");
-			writes(husky, "pre-commit", ["#!/bin/sh -e", GUARD, 'PATH="$PWD/node_modules/.bin:$PATH"', ...commands, ""].join("\n"));
+			writeFiles(husky, {
+				content: ["#!/bin/sh -e", GUARD, 'PATH="$PWD/node_modules/.bin:$PATH"', ...commands, ""].join("\n"),
+				path: "pre-commit",
+			});
 			chmodSync(join(husky, "pre-commit"), 0o755);
 			yield* git(root, "config", "--local", "core.hooksPath", husky);
 		},
@@ -35,11 +38,10 @@ export function stopsTracking(worktree: string, { debt, file, gitignore }: Forme
 		`the worktree ${worktree} has committed ${file.path} with its debt, and the author now ignores the file in ${gitignore.path} and stages its removal from Git, keeping it on disk`,
 		function* (engine) {
 			const folder = folderOf(engine, worktree);
-			writes(folder, file.path, file.content);
-			writes(folder, debt.path, debt.content);
+			writeFiles(folder, file, debt);
 			yield* git(folder, "add", "--", file.path, debt.path);
 			yield* git(folder, "commit", "--quiet", "--message", "Build output");
-			writes(folder, gitignore.path, gitignore.content);
+			writeFiles(folder, gitignore);
 			yield* git(folder, "add", "--", gitignore.path);
 			yield* git(folder, "rm", "--quiet", "--cached", "--", file.path);
 		},

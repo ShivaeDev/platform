@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { readBoundedBody } from "#server/boundedBody.ts";
 import { posted } from "#test/request-body/transport.ts";
@@ -23,10 +22,7 @@ export const requestBody = storyKit({
 				),
 			);
 			const server = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
-			if (!NetAddress.isInetAddress(server.address)) {
-				return yield* Effect.die("Expected a TCP server");
-			}
-			state.url = `http://${NetAddress.formatIp(server.address.address)}:${server.address.port}/body`;
+			state.url = `${HttpServer.formatAddress(server.address)}/body`;
 		},
 	},
 	create: () => Effect.sync((): { limit: number | undefined; url: string } => ({ limit: undefined, url: "" })),

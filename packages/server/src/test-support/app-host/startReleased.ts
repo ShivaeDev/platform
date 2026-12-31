@@ -1,6 +1,5 @@
 import { type Context, Deferred, Duration, Effect, Exit, type Fiber, Layer, Redacted, Schema, Scope } from "effect";
 import { HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
@@ -139,9 +138,6 @@ export const startHost = Effect.fnUntraced(function* (state: State, release: str
 		scope,
 	);
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provideContext(context));
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die(new Error("The host must listen on TCP"));
-	}
-	const host: RunningHost = { client: () => client, context, drains, logs, scope, time, url: `http://127.0.0.1:${server.address.port}` };
+	const host: RunningHost = { client: () => client, context, drains, logs, scope, time, url: HttpServer.formatAddress(server.address) };
 	state.hosts.set(release, host);
 });

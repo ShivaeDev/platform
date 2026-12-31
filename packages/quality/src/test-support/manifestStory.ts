@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
 
 interface ManifestEngine {
@@ -40,11 +41,7 @@ export const manifestStory = storyKit({
 });
 
 export function repositoryHas(...files: readonly SeedFile[]) {
-	return manifestStory.trait("repository", `the repository contains ${files.map((file) => file.path).join(", ")}`, (engine) => {
-		for (const file of files) {
-			const path = join(engine.root, file.path);
-			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(path, file.content);
-		}
-	});
+	return manifestStory.trait("repository", `the repository contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
+		writeFiles(engine.root, ...files),
+	);
 }

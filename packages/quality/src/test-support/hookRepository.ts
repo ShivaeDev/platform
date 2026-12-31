@@ -1,10 +1,11 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { chmodSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Effect } from "effect";
 import sortPackageJson from "sort-package-json";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { shellWords } from "#hooks/shellWords.ts";
 import { formatTree } from "#test/qualityTree.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { qualityArgs } from "#testing/adapters/cli.ts";
 import { commitAll, git, isolatedEnvironment } from "#testing/adapters/git.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
@@ -50,17 +51,12 @@ const CONFIG: SeedFile = {
 	path: "quality.config.ts",
 };
 
-export function writes(root: string, path: string, content: string): void {
-	mkdirSync(dirname(join(root, path)), { recursive: true });
-	writeFileSync(join(root, path), content);
-}
-
 function manifest(fields: Readonly<Record<string, unknown>>): string {
 	return `${JSON.stringify(sortPackageJson({ exports: SOURCE_EXPORTS, type: "module", ...fields }), null, "\t")}\n`;
 }
 
 export function linkBin(root: string): void {
-	writes(root, "node_modules/.bin/quality", BIN);
+	writeFiles(root, { content: BIN, path: "node_modules/.bin/quality" });
 	chmodSync(join(root, "node_modules/.bin/quality"), 0o755);
 }
 
@@ -98,7 +94,7 @@ export const hookRepository = Effect.fn("QualityTesting.hookRepository")(functio
 });
 
 export function withScripts(root: string, scripts: Readonly<Record<string, string>>): string {
-	writes(root, "package.json", manifest({ scripts }));
+	writeFiles(root, { content: manifest({ scripts }), path: "package.json" });
 	return root;
 }
 

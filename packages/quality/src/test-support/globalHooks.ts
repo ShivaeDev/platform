@@ -2,7 +2,7 @@ import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { homeOf } from "#test/globalHookVerbs.ts";
-import { writes } from "#test/hookRepository.ts";
+import { writeFiles } from "#test/writeFiles.ts";
 import { git } from "#testing/adapters/git.ts";
 
 export interface GlobalHook {
@@ -40,9 +40,9 @@ export function globalHooks(hooks: readonly GlobalHook[]) {
 		(engine) => {
 			const home = homeOf(engine);
 			const directory = join(home, "hooks");
-			writes(home, "gitconfig", `[core]\n\thooksPath = "${directory}"\n`);
+			writeFiles(home, { content: `[core]\n\thooksPath = "${directory}"\n`, path: "gitconfig" });
 			for (const hook of hooks) {
-				writes(directory, hook.name, script(join(home, "hooks.log"), hook));
+				writeFiles(directory, { content: script(join(home, "hooks.log"), hook), path: hook.name });
 				chmodSync(join(directory, hook.name), 0o755);
 			}
 			engine.environment = { "GIT_CONFIG_GLOBAL": join(home, "gitconfig") };

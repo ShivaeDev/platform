@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { fetchRoute } from "#server/fetchRoute.ts";
 import { HostClientAddress } from "#server/HostClientAddress.ts";
 
@@ -49,8 +48,5 @@ export const echoServer = Effect.fnUntraced(function* (state: FetchRouteState) {
 	});
 	const context = yield* Layer.build(served.pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))));
 	const server = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die("Expected a TCP server");
-	}
-	state.url = `http://${NetAddress.formatIp(server.address.address)}:${server.address.port}`;
+	state.url = HttpServer.formatAddress(server.address);
 });

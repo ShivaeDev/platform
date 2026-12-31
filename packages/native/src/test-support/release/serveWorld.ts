@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import { answerStore, answerTool } from "#test/release/answers.ts";
 import type { World } from "#test/release/World.ts";
 
@@ -32,5 +31,5 @@ export const serveWorld = Effect.fn("ReleaseStory.serveWorld")(function* (world:
 		HttpRouter.serve(routes, { disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }))),
 	);
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provide(context));
-	return NetAddress.isInetAddress(address) ? `http://127.0.0.1:${address.port}` : yield* Effect.die("Expected a TCP server");
+	return HttpServer.formatAddress(address);
 });

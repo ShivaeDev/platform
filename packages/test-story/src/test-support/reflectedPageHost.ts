@@ -1,6 +1,5 @@
 import { Context, Deferred, Effect, Layer, Queue, Schema } from "effect";
 import { HttpServer } from "effect/http";
-import * as NetAddress from "effect/net/NetAddress";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
@@ -44,8 +43,5 @@ export const reflectedPageHost = Effect.gen(function* () {
 		}),
 	);
 	const server = Context.get(services, HttpServer.HttpServer);
-	if (!NetAddress.isInetAddress(server.address)) {
-		return yield* Effect.die("Expected a TCP page host");
-	}
-	return { page, updating, url: `http://127.0.0.1:${server.address.port}/rpc` };
+	return { page, updating, url: `${HttpServer.formatAddress(server.address)}/rpc` };
 });
