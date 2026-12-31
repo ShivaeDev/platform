@@ -1,0 +1,25 @@
+import type { Redacted, Schema } from "effect";
+
+export type Fields = Schema.Struct.Fields;
+export type Key = string | number;
+export type Value<T> = NonNullable<T>;
+type Nothing = Record<never, never>;
+
+type IsUnion<T, U = T> = [T] extends [never] ? false : T extends unknown ? ([U] extends [T] ? false : true) : never;
+export type Fixed<T> = [T] extends [Key] ? (Nothing extends Record<T, 1> ? false : true) : false;
+export type Constant<T> = IsUnion<T> extends true ? false : [T] extends [boolean] ? true : Fixed<T>;
+export type Choice<T> = [T] extends [boolean] ? true : [T] extends [Key] ? Fixed<T> : false;
+export type IsText<T> = [T] extends [string] | [number]
+	? Fixed<T> extends true
+		? false
+		: true
+	: [T] extends [Redacted.Redacted<string>]
+		? true
+		: false;
+
+export type Bare<S> = S extends { readonly schema: infer Inner } ? Bare<Inner> : S;
+export type Optional<S> = S extends Fields[string] ? (Nothing extends Schema.Struct.Type<{ readonly field: S }> ? true : false) : false;
+export type Defaulted<S extends Fields[string]> =
+	Optional<S> extends true ? false : Nothing extends Schema.Struct.MakeIn<{ readonly field: S }> ? true : false;
+export type StructOf<S> = Optional<S> extends true ? never : Bare<S> extends Schema.Struct<infer F extends Fields> ? F : never;
+export type ElementOf<S> = Optional<S> extends true ? never : Bare<S> extends Schema.$Array<infer Item> ? Item["Type"] : never;

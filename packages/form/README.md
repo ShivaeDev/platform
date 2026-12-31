@@ -2,6 +2,8 @@
 
 A form for React that knows what an input holds, what your service gets, and what the server has now. When fresh data arrives while a person is typing, their edits stay and the rest follows.
 
+**On [Effect UI](https://effect.website),** a form is [a command and the words of its fields](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md). The rest of this page is about React.
+
 **In an app with [`@shivaedev/react`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record), start there.** Its `useEditor` and `useCreate` make the form for a record, give it the server's values and save it. This page describes the form that they return, and how to make one yourself.
 
 ## Declare the form

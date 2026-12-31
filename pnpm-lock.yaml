@@ -1301,9 +1301,15 @@ importers:
       '@shivaedev/client':
         specifier: workspace:*
         version: link:../client
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/errors':
         specifier: workspace:*
         version: link:../errors
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'
@@ -1311,9 +1317,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
-      '@shivaedev/contract':
-        specifier: workspace:*
-        version: link:../contract
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1326,6 +1329,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
+      dom-accessibility-api:
+        specifier: 'catalog:'
+        version: 0.7.1
       effect:
         specifier: 'catalog:'
         version: 4.2.2

@@ -1,0 +1,66 @@
+import type { Effect, SchemaAST } from "effect";
+
+export type Values = Readonly<Record<string, unknown>>;
+export type Read = (draft: unknown) => { readonly value: unknown } | { readonly wrong: string };
+export type Group = readonly (readonly [name: string, plan: Plan])[];
+
+export interface Common {
+	readonly nullable: boolean;
+	readonly optional: boolean;
+	readonly start: Effect.Effect<unknown, unknown> | undefined;
+}
+
+export interface TextPlan {
+	readonly attrs: Readonly<Record<string, string>>;
+	readonly kind: "secret" | "text";
+	readonly long: boolean;
+	readonly read: Read;
+	readonly unit: string | undefined;
+}
+
+export interface CasesPlan {
+	readonly cases: ReadonlyMap<string, Group>;
+	readonly kind: "cases";
+	readonly read: Read;
+	readonly tag: string;
+}
+
+export interface ListPlan {
+	readonly item: TextPlan;
+	readonly kind: "list";
+	readonly most: number;
+	readonly read: Read;
+}
+
+export interface PickPlan {
+	readonly ast: SchemaAST.AST;
+	readonly choices: readonly unknown[];
+	readonly kind: "choice" | "many";
+	readonly read: Read;
+}
+
+export interface MomentPlan {
+	readonly ast: SchemaAST.AST;
+	readonly kind: "moment";
+	readonly read: Read;
+	readonly utc: boolean;
+}
+
+export interface WholePlan {
+	readonly ast: SchemaAST.AST;
+	readonly kind: "flag" | "own";
+	readonly read: Read;
+}
+
+interface GroupPlan {
+	readonly fields: Group;
+	readonly kind: "group";
+}
+
+interface ConstantPlan {
+	readonly kind: "constant";
+	readonly value: unknown;
+}
+
+// What a form knows of one field: which control it gets, how its text becomes a value, and what it starts with.
+export type Plan = Common & (CasesPlan | ConstantPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | TextPlan | WholePlan);

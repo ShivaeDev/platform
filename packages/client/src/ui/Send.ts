@@ -5,6 +5,7 @@ import { withServices } from "#adapters/withServices.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import { Notices } from "#ui/Notices.ts";
 import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
+import { wayOf } from "#ui/sendWays.ts";
 import { toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
 
 interface Sender {
@@ -63,12 +64,12 @@ const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords) {
 	function send(sending: Sending, sender: Sender): Effect.Effect<unknown, Cause.Cause<unknown>> {
 		return Effect.suspend(() => {
 			const settled = [...failures].filter(([, failed]) => settles(sending, failed)).map(([id]) => id);
-			return served(sending.run).pipe(
+			return served(sending.run(sending.input)).pipe(
 				Effect.sandbox,
 				Effect.tapError((cause) => fails(sending, sender, cause)),
 				Effect.tap(() => Effect.forEach(settled, close, { discard: true })),
 				Effect.tap((value) => {
-					const notice = sending.says?.(value);
+					const notice = sending.says?.(value, sending.input);
 					return notice === undefined ? Effect.void : says(sending, notice);
 				}),
 			);
@@ -80,7 +81,7 @@ const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords) {
 // Sends every command of a contract. The request belongs to the person and not to the component, so leaving the page neither stops it nor
 // hides how it ended.
 export class Send extends Command.Service<Send>()("Send", {
-	args: { command: Schema.String, input: Schema.Unknown, sending: Schema.Any },
+	args: { command: Schema.String, input: Schema.Unknown, way: Schema.Any },
 	error: Schema.Any,
 	success: Schema.Any,
 }) {
@@ -89,13 +90,15 @@ export class Send extends Command.Service<Send>()("Send", {
 			Effect.gen(function* () {
 				const scope = yield* Scope.Scope;
 				const send = yield* makeSend(words);
-				return ({ sending }) => {
+				return Effect.fnUntraced(function* ({ command, input, way }) {
+					const sending = { ...(yield* wayOf(way)), command, input };
 					const component: Sender = { gone: false };
 					const left = Effect.sync(() => {
 						component.gone = true;
 					});
-					return Effect.flatMap(Effect.forkIn(send(sending, component), scope), (sent) => Effect.onInterrupt(Fiber.join(sent), () => left));
-				};
+					const sent = yield* Effect.forkIn(send(sending, component), scope);
+					return yield* Effect.onInterrupt(Fiber.join(sent), () => left);
+				});
 			}),
 		);
 }
