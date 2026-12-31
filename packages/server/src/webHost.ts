@@ -1,5 +1,6 @@
 import { Effect, Layer, Predicate, type Scope } from "effect";
-import { RpcGroup } from "effect/rpc";
+import { type Rpc, RpcGroup } from "effect/rpc";
+import type { ReadPolicyGuard } from "@shivaedev/contract/ReadPolicyGuard.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import { servedHost } from "#appHostHttp.ts";
@@ -52,11 +53,21 @@ export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
 	| RunningServices<RunsJobs<TApp>>
 >;
 
-type Guarded<TApp, TWeb> = TWeb extends { readonly policy: "loopback" } | { readonly sessions: SessionPolicy["Service"] }
+type OpenToAnyone<TRpc> =
+	TRpc extends Rpc.Rpc<infer TTag, infer _TPayload, infer _TSuccess, infer _TError, infer TMiddleware, infer _TRequires>
+		? [Exclude<TMiddleware, typeof ReadPolicyGuard>] extends [never]
+			? TTag
+			: never
+		: never;
+type Guarded<TApp, TWeb> = [Rpcs<TApp>] extends [never]
 	? unknown
-	: [Rpcs<TApp>] extends [never]
+	: TWeb extends { readonly policy: "loopback" }
 		? unknown
-		: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
+		: TWeb extends { readonly sessions: SessionPolicy["Service"] }
+			? [OpenToAnyone<Rpcs<TApp>>] extends [never]
+				? unknown
+				: { readonly "A module says who may call it, with a middleware or a subject. These calls are open to anyone": OpenToAnyone<Rpcs<TApp>> }
+			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
 export type JobsDescribed<TApp> = [Part<TApp, "jobs">] extends [never]
 	? [Layer.Services<LayerPart<ModulesOf<TApp>, "workers">> | Part<TApp, "auth">] extends [never]
 		? unknown

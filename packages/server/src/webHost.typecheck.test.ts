@@ -4,6 +4,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import { Account } from "@shivaedev/identity/Account.ts";
+import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -18,7 +19,7 @@ import { workerHost } from "#workerHost.ts";
 class Required extends Context.Service<Required, string>()("@shivaedev/server/web-host-test/Required") {}
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/web-host-test/Outside") {}
 class BuildFailure extends Schema.TaggedError<BuildFailure>()("WebBuildFailure", {}) {}
-const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
+const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const read = { group, handlers: rpcHandlers(group, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) }), name: "read" };
 const modules = appModules([read]);
 const servedApp = webHost({ database: {}, modules }, Effect.succeed({ sessions }));
@@ -45,6 +46,12 @@ expectTypeOf<Layer.Services<typeof withServices>>().toEqualTypeOf<never>();
 
 // @ts-expect-error An app that serves RPCs says whose sessions decide them, or that only this computer may call.
 webHost({ database: {}, modules }, Effect.succeed({}));
+
+const open = RpcGroup.make(Rpc.make("rename", { success: Schema.Void }));
+const renaming = appModules([{ group: open, handlers: rpcHandlers(open, { rename: () => Effect.void }), name: "renaming" }]);
+// @ts-expect-error A module that says nothing about its callers would let a stranger rename.
+webHost({ database: {}, modules: renaming }, Effect.succeed({ sessions }));
+webHost({ database: {}, modules: renaming }, Effect.succeed({ policy: "loopback" as const }));
 
 const working = appModules([{ name: "working", workers: Layer.effectDiscard(Required) }]);
 // @ts-expect-error A description without jobs would leave the workers of its modules out.

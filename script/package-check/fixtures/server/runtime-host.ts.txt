@@ -2,13 +2,14 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
 import { Migrator } from "effect/sql"
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts"
+import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts"
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
 import { appDatabase } from "@shivaedev/server/appDatabase.ts"
 import { appModules } from "@shivaedev/server/appModules.ts"
 import { migrateApp } from "@shivaedev/server/migrateApp.ts"
 import { webHost } from "@shivaedev/server/webHost.ts"
 
-const Api = RpcGroup.make(Rpc.make("ping", { success: Schema.String }))
+const Api = RpcGroup.make(Rpc.make("ping", { success: Schema.String })).middleware(MaybeAuthenticated)
 const migrations = { loader: Migrator.fromRecord({}) }
 const app = {
   database: {},
