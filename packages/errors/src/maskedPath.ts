@@ -1,6 +1,6 @@
-// A path names what was asked for by its words, so a segment with a digit, an @, an escape or a long run of characters is taken for an
+// A path names what was asked for by its words, so a segment with a digit, a capital, an @, an escape or a long run of characters is taken for an
 // identifier, often of a person, and shown as :id. Replacing one replaces whole occurrences only: `/orders/1` leaves `/orders/12` alone.
-const IDENTIFIER = /[\d@%]|^[^/]{33,}$/u;
+const IDENTIFIER = /[\dA-Z@%]|^[^/]{33,}$/u;
 const PATH_CHARACTER = /[\w.~%@-]/u;
 
 function isIdentifierSegment(segment: string): boolean {
