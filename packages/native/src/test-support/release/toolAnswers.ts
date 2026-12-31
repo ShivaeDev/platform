@@ -8,8 +8,8 @@ function prints(stdout: string): ToolAnswer {
 	return { exitCode: 0, stderr: "", stdout };
 }
 
-function fails(message: string, exitCode = 1): ToolAnswer {
-	return { exitCode, stderr: `${message}\n`, stdout: "" };
+function fails(message: string): ToolAnswer {
+	return { exitCode: 1, stderr: `${message}\n`, stdout: "" };
 }
 
 const SILENT_SUCCESS = prints("");
@@ -30,25 +30,23 @@ export function nameOf({ args, tool }: ToolCall): string {
 	return tool === "xcrun" ? (args[0] ?? "") : tool;
 }
 
-function keychain({ keychain: { identities, password } }: World, call: ToolCall, service: string): ToolAnswer {
-	if (call.args[0] === "find-identity") {
-		return prints(
-			`${identities.map((name, index) => `  ${index + 1}) ${"A1".repeat(20)} "${name}"`).join("\n")}\n     ${identities.length} valid identities found\n`,
-		);
-	}
-	const found = argument(call, "-s") === service && argument(call, "-a") === "upload" && password !== undefined;
-	return found ? prints(`${password}\n`) : fails("security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.", 44);
+function keychain({ keychain: { identities } }: World): ToolAnswer {
+	return prints(
+		`${identities.map((name, index) => `  ${index + 1}) ${"A1".repeat(20)} "${name}"`).join("\n")}\n     ${identities.length} valid identities found\n`,
+	);
 }
 
-function keytool({ keystore, made }: World, call: ToolCall): ToolAnswer {
+const keytool = Effect.fn("ReleaseStory.keytool")(function* ({ keystore, made }: World, call: ToolCall) {
+	const fs = yield* FileSystem.FileSystem;
 	if (call.args.includes("-printcert")) {
 		return prints(made.signer ?? keystore.certificate);
 	}
-	if (call.password !== keystore.password) {
+	const [password] = (yield* fs.readFileString(argument(call, "-storepass:file"))).split("\n");
+	if (password !== keystore.password) {
 		return { exitCode: 1, stderr: "", stdout: "keytool error: java.io.IOException: keystore password was incorrect\n" };
 	}
 	return argument(call, "-alias") === "upload" ? prints(keystore.certificate) : fails("keytool error: java.lang.Exception: Alias does not exist");
-}
+});
 
 const codesign = Effect.fn("ReleaseStory.codesign")(function* (call: ToolCall) {
 	if (call.args.includes("--sign")) {
@@ -110,12 +108,12 @@ export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world:
 		case "java":
 			return { exitCode: 0, stderr: `openjdk version "${world.versions.java}" 2026-10-20\n`, stdout: "" };
 		case "keytool":
-			return keytool(world, call);
+			return yield* keytool(world, call);
 		// The story's properties are written as JSON, which the real plutil reads as well.
 		case "plutil":
 			return prints(call.args.at(-1) === "-" ? call.input : yield* fs.readFileString(call.args.at(-1) ?? ""));
 		case "security":
-			return keychain(world, call, `${world.app.id}-android-upload`);
+			return keychain(world);
 		case "vite.js":
 			yield* writeFiles(argument(call, "--outDir"), { "index.html": PAGE });
 			return SILENT_SUCCESS;
