@@ -19,7 +19,7 @@ interface Text {
 export const composed = Effect.fn("Push.composed")(function* <TData>(
 	message: PushMessage<TData>,
 	placeholder: Placeholder,
-	kind: Pick<Sealing, "kind" | "label" | "sound" | "urgency">,
+	kind: Pick<Sealing, "kind" | "label" | "silent" | "sound" | "urgency">,
 ) {
 	const random = yield* SecureRandom.SecureRandom;
 	const id = yield* random.uuidV4();

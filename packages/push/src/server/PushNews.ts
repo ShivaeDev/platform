@@ -4,6 +4,8 @@ export interface ListedNews {
 	readonly detail: string | undefined;
 	readonly kind: string;
 	readonly label: string;
+	// It never makes a sound, so nobody has to silence it.
+	readonly quiet: boolean;
 	readonly startsOff: boolean;
 }
 

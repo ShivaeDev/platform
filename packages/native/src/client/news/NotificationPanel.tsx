@@ -5,7 +5,7 @@ import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import { usePendingCommand } from "@shivaedev/react/client/pendingCommand.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import { SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsSwitch } from "@shivaedev/react/client/settingsRows.ts";
+import { SettingsChoice, SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsSwitch } from "@shivaedev/react/client/settingsRows.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { askForPush, type PushPermission, pushPermission } from "#client/pushPermission.ts";
 
@@ -59,11 +59,34 @@ function TurnOn({ news }: { readonly news: News }) {
 	);
 }
 
-function Kind({ news: { detail, kind, label, wanted } }: { readonly news: News[number] }) {
+const CHOICES = [
+	{ label: "With sound", value: "sound" },
+	{ label: "Silent", value: "silent" },
+	{ label: "Off", value: "off" },
+] as const;
+
+type Choice = (typeof CHOICES)[number]["value"];
+
+function choiceOf({ silent, wanted }: Pick<News[number], "silent" | "wanted">): Choice {
+	if (!wanted) {
+		return "off";
+	}
+	return silent ? "silent" : "sound";
+}
+
+function Kind({ news }: { readonly news: News[number] }) {
+	const { detail, kind, label, quiet } = news;
 	const phones = useClient(Phones);
 	const choice = usePendingCommand(
-		{ run: (on: boolean) => phones.choose.run({ kind, wanted: on }), runtime: phones.choose.runtime },
-		{ value: wanted, wanted: (on) => on },
+		{
+			run: (chosen: Choice) => phones.choose.run(chosen === "off" ? { kind, wanted: false } : { kind, silent: chosen === "silent", wanted: true }),
+			runtime: phones.choose.runtime,
+		},
+		{ value: choiceOf(news), wanted: (chosen) => chosen },
 	);
-	return <SettingsSwitch busy={choice.pending} detail={detail ?? undefined} label={label} on={choice.value} onTurn={choice.dispatch} />;
+	const row = { busy: choice.pending, detail: detail ?? undefined, label };
+	if (quiet) {
+		return <SettingsSwitch {...row} on={choice.value !== "off"} onTurn={(on) => choice.dispatch(on ? "sound" : "off")} />;
+	}
+	return <SettingsChoice {...row} onChoose={choice.dispatch} options={CHOICES} value={choice.value} />;
 }

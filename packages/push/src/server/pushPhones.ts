@@ -22,6 +22,7 @@ export interface ReceivedPush {
 	readonly progress?: number;
 	readonly route?: string;
 	readonly sentAt?: DateTime.Utc;
+	readonly silent?: true;
 	readonly sound?: string;
 	readonly staysUntil?: DateTime.Utc;
 	readonly title: string;

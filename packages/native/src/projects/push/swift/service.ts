@@ -20,8 +20,9 @@ class NotificationService: UNNotificationServiceExtension {
         content.title = message.t
         content.body = message.b
         content.categoryIdentifier = message.c ?? ""
-        content.interruptionLevel = Self.levels[message.u ?? ""] ?? .active
-        content.sound = message.u == "quiet" ? nil : Self.sound(message.o)
+        let quiet = message.q == true || message.u == "quiet"
+        content.interruptionLevel = quiet ? .passive : message.u == "urgent" ? .timeSensitive : .active
+        content.sound = quiet ? nil : Self.sound(message.o)
         content.threadIdentifier = message.k ?? ""
         content.userInfo = ["push": ["a": message.a, "i": message.i, "r": message.r].compactMapValues { $0 }]
         guard let picture = message.p.flatMap({ URL(string: $0, relativeTo: URL(string: ${quoted(host)})) }) else {
@@ -54,8 +55,6 @@ class NotificationService: UNNotificationServiceExtension {
         }
         return try? UNNotificationAttachment(identifier: "picture", url: named)
     }
-
-    private static let levels: [String: UNNotificationInterruptionLevel] = ["quiet": .passive, "urgent": .timeSensitive]
 
     // An iPhone that has no such file rings with its own sound.
     private static func sound(_ name: String?) -> UNNotificationSound {

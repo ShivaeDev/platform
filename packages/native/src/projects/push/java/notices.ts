@@ -54,7 +54,8 @@ final class PushNotices {
 
     private static NotificationCompat.Builder whole(Context context, PushMessage message) {
         NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
-            .setOnlyAlertOnce(true);
+            .setOnlyAlertOnce(true)
+            .setSilent(message.silent);
         if (message.staysUntil > 0) {
             PushStanding.stay(notice, message);
         }

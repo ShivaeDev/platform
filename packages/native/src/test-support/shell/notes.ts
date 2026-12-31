@@ -30,6 +30,7 @@ export const Push = definePush({
 	news: {
 		comments: { detail: "Also on your lock screen.", label: "Somebody writes on your note", message: (comment: Told) => comment, startsOff: true },
 		reminders: { label: "Reminders", message: (reminder: Told) => reminder },
+		tips: { label: "Tips", message: (tip: Told) => tip, urgency: "quiet" },
 	},
 	placeholder: { body: "You have a new reminder", title: "Notes" },
 });

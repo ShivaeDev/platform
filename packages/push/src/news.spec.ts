@@ -86,3 +86,26 @@ push.it(
 		]);
 	},
 );
+
+push.it(
+	"what alice wants without a sound comes silently to both her phones, and rings for bob",
+	[],
+	function* ({ deliver, received, register, send, silences }) {
+		yield* register("alice", "alice's Android", { platform: "android" });
+		yield* register("alice", "alice's iPhone");
+		yield* register("bob", "bob's iPhone");
+		yield* silences("alice", "notes");
+		yield* send("alice", REMINDER);
+		yield* send("bob", REMINDER);
+		yield* deliver();
+
+		function silent(phone: string) {
+			return Effect.map(received(phone), (pushes) => pushes.map((shown) => shown.silent));
+		}
+		yield* outcomes([
+			["alice's Android", () => silent("alice's Android"), [true]],
+			["alice's iPhone", () => silent("alice's iPhone"), [true]],
+			["bob's iPhone", () => silent("bob's iPhone"), [undefined]],
+		]);
+	},
+);
