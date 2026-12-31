@@ -1,0 +1,50 @@
+import { Equal } from "effect";
+import type { View } from "effect/ui";
+import { Choice } from "@shivaedev/kit/Choice.ts";
+import { Choices } from "@shivaedev/kit/Choices.ts";
+import { Field } from "@shivaedev/kit/Field.ts";
+import { Select } from "@shivaedev/kit/Select.ts";
+import type { Drawable, Drawing } from "#ui/draw/Drawing.ts";
+import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
+import { wordsOf } from "#ui/draw/words.ts";
+import type { Plan } from "#ui/schema/Plan.ts";
+
+export type Offered = readonly (readonly [value: unknown, word: string])[];
+
+const MOST_BUTTONS = 6;
+
+// A list and a text hold what somebody typed, so a value picked for them is kept as its text.
+export function draftOf({ kind }: Plan, value: unknown): unknown {
+	return kind === "list" || kind === "text" ? String(value ?? "") : value;
+}
+
+export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offered): View.Content<ViewMessage> {
+	const { drawn, form, h } = drawing;
+	const { label, options, path, plan } = drawable;
+	const { sets } = options;
+	const many = plan.kind === "list" || plan.kind === "many";
+	const drafts = offered.map(([value]) => draftOf(plan, value));
+	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional) });
+	const fills = sets && ((draft: unknown) => sets(offered.find(([value]) => Equal.equals(draftOf(plan, value), draft))?.[0]));
+	const words = { ...wordsOf(drawing, drawable), label };
+	if (offered.length > MOST_BUTTONS && !many) {
+		return Field(h, {
+			...words,
+			control: form.select(Select(h), path, drafts, fills).children(
+				offered.some(([value]) => value === null) ? null : h.option.attrs({ disabled: "", value: "-1" }).children("Choose"),
+				offered.map(([, word], at) => h.option.key(`${at}`).attr("value", `${at}`).children(word)),
+			),
+		});
+	}
+	const required = plan.start === undefined && !plan.nullable && !plan.optional;
+	return Choices(h, { ...words, many, required }).children(
+		offered.map(([, word], at) =>
+			form.option(Choice(h, { group: path, many, word }).key(`${at}`), {
+				among: many ? drafts : undefined,
+				path,
+				sets: fills,
+				value: drafts[at],
+			}),
+		),
+	);
+}

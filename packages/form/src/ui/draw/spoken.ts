@@ -1,0 +1,60 @@
+import { Button } from "@shivaedev/kit/Button.ts";
+import { Row } from "@shivaedev/kit/Row.ts";
+import type { Drawing, FormParts } from "#ui/draw/Drawing.ts";
+import type { Drawn } from "#ui/state/Drawn.ts";
+
+function place(order: readonly string[], path: string) {
+	const at = order.indexOf(path);
+	return at === -1 ? order.length : at;
+}
+
+function wrongWords({ wrong }: FormParts, names: Drawn["names"], { id, what }: NonNullable<FormParts["told"]>): string {
+	const order = [...names.keys()];
+	function named([path, words]: readonly [string, string]) {
+		return names.has(path) ? `${names.get(path)}: ${words}` : words;
+	}
+	if (what === "left") {
+		return wrong
+			.filter(([path]) => path === id)
+			.map(named)
+			.join("");
+	}
+	const [first, ...more] = wrong.toSorted(([one], [other]) => place(order, one) - place(order, other));
+	return first === undefined ? "" : `Not saved. ${named(first)}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
+}
+
+function wordsNow(form: FormParts, { names }: Drawn): string {
+	const { saving, told } = form;
+	if (saving) {
+		return "Saving…";
+	}
+	if (told === null) {
+		return "";
+	}
+	return told.what === "saved" ? "Saved" : wrongWords(form, names, told);
+}
+
+// The one place a form speaks from, there before it has anything to say. The key makes a screen reader say the same words again.
+export function spoken({ drawn, form, h }: Drawing) {
+	const said = wordsNow(form, drawn);
+	return h.div
+		.attr("role", "status")
+		.class("kit-hidden")
+		.children(said !== "" && h.p.key(`${form.told?.what}${form.told?.again}`).children(said));
+}
+
+// A mistake that no field on the screen tells still has to be told, or the save would be refused without a reason.
+export function untold({ drawn: { said }, form, h }: Drawing) {
+	const words = form.wrong.filter(([path]) => !said.has(path)).map(([, wrong]) => wrong);
+	return words.length > 0 && h.p.class("kit-error").children([...new Set(words)].join(". "));
+}
+
+export function fromBefore({ form, h }: Drawing) {
+	return (
+		form.before
+		&& Row(h).children(
+			h.p.class("kit-hint").children("This is your text from before."),
+			form.startOver(Button(h, { size: "sm", variant: "link" })).children("Start over"),
+		)
+	);
+}

@@ -1,0 +1,126 @@
+import { Effect, Equal, Stream } from "effect";
+import { Subscription } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { afterPress } from "#adapters/afterPress.ts";
+import { FormEvents, FormMessage } from "#ui/core/FormMessage.ts";
+import { findHalfTyped } from "#ui/core/findHalfTyped.ts";
+import { formParts } from "#ui/core/formParts.ts";
+import { moveFocus } from "#ui/core/moveFocus.ts";
+import { formDrafts } from "#ui/drafts/form.ts";
+import { type Saves, saveCommand } from "#ui/saving/saveCommand.ts";
+import { saveOnce } from "#ui/saving/saveOnce.ts";
+import { FormProps } from "#ui/state/FormProps.ts";
+import { emptyState, FormState } from "#ui/state/form.ts";
+import { type FormCommand, formRules } from "#ui/state/formRules.ts";
+import { receivedRow, restored, startedOver } from "#ui/state/receiving.ts";
+import { asks, refused, type Step, save, saved } from "#ui/state/saving.ts";
+import { shownForm } from "#ui/state/shownForm.ts";
+import { filled, left, typed } from "#ui/state/typing.ts";
+
+export function formCore(command: FormCommand & Saves) {
+	const rules = formRules(command);
+	const drafts = formDrafts(rules.plan, rules.starting);
+	const saves = saveOnce();
+	const sends = saveCommand(command, saves, drafts);
+
+	function commandsOf({ focus, save: asked }: Step) {
+		return [...(focus === undefined ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked)])];
+	}
+	// Reading the page for a half typed date takes a command, so a form without dates saves at once.
+	function submitted(state: FormState, props: FormProps) {
+		if (rules.asksForDates) {
+			return { commands: [findHalfTyped.make()], state };
+		}
+		const step = save(rules, state, props, props.drawn.savesItself);
+		return { commands: commandsOf(step), state: step.state };
+	}
+	// A form that saves by itself does so with each change that the person is done with.
+	function changed(state: FormState, props: FormProps, done: boolean) {
+		return done && props.drawn.savesItself ? submitted(state, props) : { commands: [], state };
+	}
+
+	const Form = Html.component({
+		events: FormEvents,
+		message: FormMessage,
+		model: FormState,
+		name: command.name,
+		props: FormProps,
+		restore: false,
+	}).make({
+		init: () => emptyState(rules.starting()),
+		onPropsChange: (props, previous) => {
+			if (props.turn !== previous.turn) {
+				return FormMessage.Filled({ values: Object.assign({}, ...props.fills.slice(previous.turn - props.turn)) });
+			}
+			return Equal.equals(rules.rowOf(props), rules.rowOf(previous)) ? undefined : FormMessage.ReceivedRow();
+		},
+		parts: (p, model) => {
+			function parts() {
+				const shown = shownForm(rules, model, p.props);
+				return { ...shown, ...formParts(p, shown) };
+			}
+			return { ...parts(), again: parts };
+		},
+		subscriptions: ({ model, props }) => {
+			const key = rules.draftKey(props);
+			const kept = drafts.draftOf(model);
+			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
+				Stream.unwrap(
+					Effect.map(drafts.open(draft), (found) =>
+						!model.opened || Object.keys(found.typed).some((path) => !(path in model.typed))
+							? Stream.succeed(FormMessage.Restored(found))
+							: Stream.empty,
+					),
+				),
+			);
+			const keeps = Subscription.make("keep", [key, JSON.stringify(kept)], ([draft]) => Stream.fromEffectDrain(drafts.keep(draft, kept)));
+			return model.opened ? [opens, keeps] : [opens];
+		},
+		update: {
+			Changed: ($, change) => {
+				const { commands, state } = changed(typed(rules, $.model, $.props, change), $.props, change.done);
+				return $.set(state).run(...commands);
+			},
+			Checked: ($, { half }) => {
+				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
+				return $.set(step.state).run(...commandsOf(step));
+			},
+			Filled: ($, { values }) => {
+				const { commands, state } = changed(filled(rules, $.model, values), $.props, true);
+				return $.set(state).run(...commands);
+			},
+			Finished: ($) => {
+				const { commands, state } = changed($.model, $.props, true);
+				return $.set(state).run(...commands);
+			},
+			Judged: ($, field) => left(rules, $.model, $.props, field),
+			Left: ($, { id, path }) => $.run(afterPress.make({ id, path })),
+			ReceivedRow: ($) => receivedRow(rules, $.model, $.props),
+			Refused: ($, { field, message }) => {
+				const step = refused($.model, field, message);
+				return $.set(step.state).run(...commandsOf(step));
+			},
+			Restored: ($, draft) => {
+				const next = restored(rules, $.model, $.props, draft);
+				const running = saves.isRunning(rules.draftKey($.props), asks(rules, $.props, next.typed));
+				if (!running || Object.keys(next.typed).length === 0) {
+					return next;
+				}
+				const step = save(rules, next, $.props, false);
+				return $.set(step.state).run(...commandsOf(step));
+			},
+			Saved: ($, { value }) => {
+				const step = saved(rules, $.model, $.props, value);
+				return $.set(step.state)
+					.run(...commandsOf(step))
+					.emit(FormEvents.Saved({ value }));
+			},
+			StartedOver: ($) => startedOver(rules, $.model),
+			Submitted: ($) => {
+				const { commands, state } = submitted($.model, $.props);
+				return $.set(state).run(...commands);
+			},
+		},
+	});
+	return { Form, rules, shown: drafts.shown };
+}

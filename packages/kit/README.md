@@ -107,6 +107,10 @@ Choices(h, { joined: true, label: "Show", name: "range" }).children(
 
 To group other controls, such as a date and a time, pass `many: true` and put them inside. To mark the one that is wrong, give it what `fieldAttributes(h, { error, name })` returns, with an `id` of its own and the `name` of the group.
 
+## Put things below and beside each other
+
+`Stack(h)` is a column with the space between the fields of a form, also on the form itself: `h.form.class("kit-stack")`. `Row(h)` puts its children side by side for as long as they fit, with the boxes of its fields in one line.
+
 ## Wait without losing the focus
 
 A button that is `disabled` drops the focus of whoever pressed it. While something runs, use `aria-disabled` instead. It looks the same, and your `update` ignores the second press:

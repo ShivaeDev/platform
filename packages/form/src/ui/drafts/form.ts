@@ -1,0 +1,63 @@
+import { Effect, Equal, Option } from "effect";
+import { type DraftSession, draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
+import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
+import { fromKept, toKept } from "#ui/drafts/kept.ts";
+import { type Draft, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
+import type { Group, Values } from "#ui/schema/Plan.ts";
+import { isInside } from "#ui/state/Drawn.ts";
+import type { FormState } from "#ui/state/form.ts";
+
+function changes(session: DraftSession, name: string, change: (raw: string | null, now: number) => string | null) {
+	const key = session.keyOf(name);
+	return Effect.gen(function* () {
+		const storage = yield* draftOperation(session.storage);
+		const raw = yield* draftOperation(() => storage.getItem(key));
+		const next = change(raw, session.now());
+		if (!session.active || next === raw) {
+			return;
+		}
+		yield* draftOperation(() => (next === null ? storage.removeItem(key) : storage.setItem(key, next)));
+	});
+}
+
+export type FormDrafts = ReturnType<typeof formDrafts>;
+
+// The typed text of one kind of form on this device. `shown` holds every field that the form has ever drawn.
+export function formDrafts(plan: Group, starting: () => Values) {
+	const shown = new Set<string>();
+	function isShown(path: string) {
+		return [...shown].some((name) => isInside(path, name));
+	}
+	function draftOf({ byHand, start, typed }: FormState): Draft {
+		const kept = toKept(plan, typed);
+		if (Object.keys(kept).length === 0) {
+			return NO_DRAFT;
+		}
+		// Only a made up default, such as an id, must stay the same; any other one is the schema's to say again.
+		const fresh = starting();
+		const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
+		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept };
+	}
+	return {
+		draftOf,
+		keep: Effect.fnUntraced(function* (name: string, draft: Draft) {
+			const session = yield* PersonDrafts;
+			session?.run(changes(session, name, (raw, now) => withDraft(raw, draft, shown, now)));
+		}),
+		open: Effect.fnUntraced(function* (name: string) {
+			const session = yield* PersonDrafts;
+			if (session === undefined) {
+				return NO_DRAFT;
+			}
+			const read = Effect.flatMap(draftOperation(session.storage), (storage) => draftOperation(() => storage.getItem(session.keyOf(name))));
+			const { byHand, start, typed } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));
+			const here = Object.fromEntries(Object.entries(typed).filter(([path]) => isShown(path) || !byHand.includes(path)));
+			return { byHand, start: fromKept(plan, start), typed: fromKept(plan, here) };
+		}),
+		settle: Effect.fnUntraced(function* (name: string, sent: Values) {
+			const session = yield* PersonDrafts;
+			session?.run(changes(session, name, (raw, now) => withoutSent(raw, sent, now)));
+		}),
+		shown,
+	};
+}
