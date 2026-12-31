@@ -115,7 +115,7 @@ export function accountClient(client: AccountRoutes) {
 			authCall(({ password, ...input }, signal) =>
 				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
 			),
-			{ email: "email" },
+			{ email: "email", password: "password" },
 		),
 		signInOffers: Atom.make(Effect.flatMap(readOffers({}), Schema.decodeUnknownEffect(SignInOffers))),
 		signInWith: accountCommand(

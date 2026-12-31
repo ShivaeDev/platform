@@ -23,6 +23,7 @@
 - `@shivaedev/client`: On Effect UI, a visitor who opens sign-in sees it at once, not only when the app knows that nobody is signed in.
 - `@shivaedev/client`: `openApp` compiles for an app whose components move to another page with `Router.push`.
 - `@shivaedev/form`: On Effect UI, a form on a page that the build wrote is taken over when the app starts, a person who signs in within half a second after somebody else saves their own answer, and the words after a refused save no longer end in two periods.
+- `@shivaedev/identity`: A form for `signIn` says at the password that the address or the password is wrong, so an app no longer places that sentence itself.
 - `@shivaedev/identity`: Sign-in, sign-up and the forgotten password say beside the field that an address, a name or a password is missing, before anything is sent.
 - `@shivaedev/client`: On Effect UI, a page no longer stays blank when the window changes at the very moment the page opens.
 - `@shivaedev/test-story`: The requests of an app that noted the address of its page while its modules loaded reach the host of the story.
