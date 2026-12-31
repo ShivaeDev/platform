@@ -12,7 +12,6 @@ export function heard({ growing, shown }: { readonly [K in keyof Heard]: AsyncRe
 	return { growing: AsyncResult.getOrElse(growing, () => undefined), shown: AsyncResult.getOrElse(shown, () => undefined) };
 }
 
-// The notes as this window shows them: with the lines that still grow, and without what this window has wiped and not yet heard back.
 export function wallNow({ growing, shown }: Heard, rubbed: readonly (typeof Rub.Type)[]): readonly Note[] {
 	const lines = new Map(growing?.lines.map(({ noteId, strokes }) => [noteId, strokes]));
 	const wiped = new Map(rubbed.map(({ gone, id }) => [id, gone]));
@@ -22,6 +21,15 @@ export function wallNow({ growing, shown }: Heard, rubbed: readonly (typeof Rub.
 		const now = line === undefined ? note : { ...note, strokes: line };
 		return gone === undefined ? now : { ...now, gone: [...new Set([...note.gone, ...gone])] };
 	});
+}
+
+// A line that this window still draws stays with the easel, which follows the chalk. The saved one lags behind and takes over once it is finished.
+export function ownLines(notes: readonly Note[], made: readonly number[]) {
+	const own = notes.filter(({ id }) => made.includes(id));
+	return {
+		arrived: own.filter(({ stage }) => stage !== "drawing").map(({ id }) => id),
+		others: notes.filter((note) => note.stage !== "drawing" || !own.includes(note)),
+	};
 }
 
 // When the server took in the newest save of these answers, and how long it was until it sent them out.

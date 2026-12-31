@@ -19,7 +19,7 @@ import { rubbedBy } from "#client/rubbedBy.ts";
 import { sheet } from "#client/sheet.ts";
 import { arrived, Part, START, State, wipes } from "#client/state.ts";
 import { Tool, tools } from "#client/tools.ts";
-import { heard, wallNow } from "#client/wallNow.ts";
+import { heard, ownLines, wallNow } from "#client/wallNow.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
@@ -95,13 +95,13 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
 				const tool = isGuest ? chosen : "none";
 				const join = h.button.class("join").attr("type", "button").disabled(joining).on("click", Message.PressedJoin()).children("Give me chalk");
-				const known = notes.filter(({ id, strokes }) => strokes !== null && made.includes(id)).map(({ id }) => id);
+				const { arrived: saved, others } = ownLines(notes, made);
 				function isNew({ id }: (typeof notes)[number]) {
 					return newest !== null && id > newest;
 				}
 				function easelOver(part: typeof Part.Type) {
 					return (
-						isGuest && Easel(h, { key: "easel", onEmit: { Made: Message.Made }, props: { arrived: known, colour, isOpen: tool === "chalk", part } })
+						isGuest && Easel(h, { key: "easel", onEmit: { Made: Message.Made }, props: { arrived: saved, colour, isOpen: tool === "chalk", part } })
 					);
 				}
 				const pages = sheet(h, {
@@ -110,7 +110,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					flips: (part) => Message.PressedPart({ part }),
 					isFresh: (note) => isNew(note) && !made.includes(note.id),
 					isWiped: ({ id, wipedAt }) => (wipedAt?.epochMilliseconds ?? 0) > openedAt && rubbed.every((rub) => rub.id !== id),
-					notes,
+					notes: others,
 					over: easelOver,
 					sleepers: here?.creatures ?? [],
 					wipes: tool === "wiper" ? (note) => Message.Rubbed({ rubs: [{ gone: allOf(note), id: note.id }] }) : undefined,
