@@ -4,6 +4,7 @@
 "@shivaedev/client": patch
 "@shivaedev/form": patch
 "@shivaedev/test-story": patch
+"@shivaedev/create-app": patch
 "@shivaedev/platform": patch
 ---
 
@@ -13,6 +14,7 @@
 - `@shivaedev/form`: A record may hold `null` or `undefined` in a field that the command requires and the form asks for. The field starts empty.
 - `@shivaedev/test-story`: `focus` and `blur` of a screen take `{ name, role }` too, such as the slider of a chart.
 - `@shivaedev/platform`: The guide to pages shows how to split a view into functions and how to name the type of a row.
+- `@shivaedev/create-app`: Pages of a new app and of `resource` start closer to the menu on a phone.
 
 ### Fixed
 
