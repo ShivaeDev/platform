@@ -23,6 +23,7 @@ const SERVER_START_ON_A_BUSY_RUNNER = 30_000;
 
 export function testProjects(): TestUserConfig {
 	const equalityTesters = fileURLToPath(import.meta.resolve("#equalityTesters.ts"));
+	const pageImportGuard = fileURLToPath(import.meta.resolve("#adapters/pageImportGuard.config.ts"));
 	const servedFromOutsideTheWorkspace = [equalityTesters];
 	const output = Effect.runSync(TestOutput.pipe(Effect.provide(TestOutput.layer)));
 	return {
@@ -50,6 +51,7 @@ export function testProjects(): TestUserConfig {
 					exclude: excluding(named("dom"), named("slow"), named("unit"), named("heavy")),
 					include: [named()],
 					name: "unit",
+					setupFiles: [pageImportGuard],
 				},
 			},
 			{
@@ -72,6 +74,7 @@ export function testProjects(): TestUserConfig {
 					maxWorkers: 1,
 					name: "heavy",
 					sequence: { groupOrder: 1 },
+					setupFiles: [pageImportGuard],
 				},
 			},
 			{ extends: true, test: { environment: "node", exclude: excluding(), include: [named("slow")], name: "slow" } },
