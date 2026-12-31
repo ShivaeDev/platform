@@ -1,5 +1,6 @@
 import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
 import { Effect, Function, Layer } from "effect";
+import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
 import { closeDialog } from "@shivaedev/contract/closeDialog.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
@@ -8,6 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { androidPhone } from "#test/androidPhone.ts";
 import { NotesPage } from "#test/NotesPage.ts";
 
+const TIP = "[role=tooltip][data-open]";
 const OPEN = "[role=dialog]:not([data-closed]), [role=alertdialog]:not([data-closed]), [role=menu]:not([data-closed])";
 
 export const notesStory = storyKit({
@@ -28,14 +30,17 @@ export const notesStory = storyKit({
 				await new Promise(requestAnimationFrame);
 			}
 		});
+		function buttonOf(name: string) {
+			return [...root.querySelectorAll("button, [role^=menuitem]")].find((each) => computeAccessibleName(each) === name);
+		}
 		const presses = Effect.fn("NotesPage.presses")(function* (name: string, role = "button") {
 			yield* screen.click({ name, role });
 			yield* settles;
 		});
 		return {
 			...screen,
-			ariaOf: (name: string, attribute: string) =>
-				[...root.querySelectorAll("button, [role^=menuitem]")].find((each) => computeAccessibleName(each) === name)?.getAttribute(attribute),
+			ariaOf: (name: string, attribute: string) => buttonOf(name)?.getAttribute(attribute),
+			describes: (name: string) => computeAccessibleDescription(buttonOf(name) ?? root),
 			focused: () => (document.activeElement === null ? "" : computeAccessibleName(document.activeElement)),
 			goesBack: Effect.fn("NotesPage.goesBack")(function* () {
 				tell("the person goes back with the phone's gesture");
@@ -49,7 +54,16 @@ export const notesStory = storyKit({
 				yield* settles;
 				return taken ? "stays" : "leaves the page";
 			}),
+			hint: () => [...root.querySelectorAll(TIP)].map((tip) => tip.textContent),
 			holdsPhone: () => Effect.sync(phone.useFinger),
+			moves: Effect.fn("NotesPage.moves")(function* (way: "from" | "to", name: string, pointerType = "mouse") {
+				tell(`the person moves the ${pointerType} ${way} ${name}`);
+				buttonOf(name)?.dispatchEvent(new PointerEvent(way === "to" ? "pointerenter" : "pointerleave", { pointerType }));
+				document.body.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 500, clientY: 500, pointerType }));
+				yield* settles;
+				yield* TestClock.adjust("300 millis");
+				yield* settles;
+			}),
 			open: () =>
 				[...root.querySelectorAll(OPEN)].map((each) => [each.getAttribute("role"), computeAccessibleName(each), computeAccessibleDescription(each)]),
 			presses,
