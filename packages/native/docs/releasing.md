@@ -94,7 +94,7 @@ The new release replaces one on internal testing that waits there, unless that o
    pnpm shivaedev-native release ios --build 1 --version 1.0.0
    ```
 
-9. Apple processes the build, usually within half an hour. Then add your testers under **TestFlight** in App Store Connect. People with a user in your account get the build at once; for everybody else Apple reviews the first build.
+9. Apple processes the build, usually within half an hour. With the `updates` part, first [tell Apple about it](page-updates.md#tell-apple). Then add your testers under **TestFlight** in App Store Connect. People with a user in your account get the build at once; for everybody else Apple reviews the first build.
 
 ## When a release fails
 
