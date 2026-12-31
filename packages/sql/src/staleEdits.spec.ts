@@ -84,10 +84,10 @@ documents.it("a row that is sent twice is saved once, and the second time answer
 	]);
 });
 
-documents.it("a version stored through a codec is compared and returned as the model shows it", [pageOfBob], function* ({ doubledPages, pages }) {
-	yield* pages.update({ ...bob, lockVersion: 0, name: "Draft" });
-
+documents.it("ids and versions stored through a codec are compared and returned as the model shows them", [], function* ({ doubledPages, pages }) {
 	yield* outcomes([
+		["a new page", () => pages.insert({ ...bob, name: "Draft" }), { ...bob, lockVersion: 0 }],
+		["an edit of it", () => pages.update({ ...bob, lockVersion: 0, name: "Draft" }), { ...bob, lockVersion: 1 }],
 		[
 			"an edit from version 0",
 			() => attempt(doubledPages.update({ ...bob, lockVersion: 0, name: "Stale" })),
