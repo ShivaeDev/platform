@@ -81,7 +81,7 @@ export const makeBooks = makeRepository(Book, { tableName: "books", conflictColu
 | `idColumn: ["shelf", "position"]`            | A table whose key has several columns. `findById` and `delete` then take all of them        |
 | `addedAt` in the model                       | The column `added_at`. Names inside a JSON value and in SQL that you write stay as they are |
 
-A model does not create or change its table. Prices, numbers beyond 2⁵³, days without a time and the difference between `json` and `jsonb` are on the [page about columns](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/columns.md). Passwords, tokens and the column that says whose row it is are on the [page about private fields](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md).
+A model does not create or change its table. Prices, numbers beyond 2⁵³, days without a time and the difference between `json` and `jsonb` are on the [page about columns](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/columns.md). Passwords and tokens are on the [page about private fields](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md).
 
 ## Read rows
 
@@ -113,6 +113,57 @@ Without `select` you get the whole row, and without `limit` every row. Several e
 
 `where` has no "or" and no joins; [write such a query yourself](#write-the-sql-yourself). For endless scrolling, the newest rows of each group and totals per group, see [long lists](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md).
 
+## Say whose rows you mean
+
+Most tables hold rows that are somebody's. Mark the column that says whose, and every read, change and delete has to name it:
+
+```ts
+import { belongsTo } from "@shivaedev/sql/belongsTo.ts";
+import { owner } from "@shivaedev/sql/owner.ts";
+
+class Reminder extends Model.Class<Reminder>("Reminder")({
+	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
+	userId: owner(Schema.String),
+	text: Schema.String,
+	dueAt: Schema.DateTimeUtcFromDate,
+}) {}
+
+class ShelfBook extends Model.Class<ShelfBook>("ShelfBook")({
+	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
+	familyId: belongsTo(Schema.Int),
+	title: Schema.String,
+}) {}
+```
+
+```ts
+yield* reminders.findMany({ where: { userId } });
+yield* reminders.delete({ id, userId });
+yield* shelf.findMany({ where: { familyId } });
+yield* shelf.update({ id, familyId, title }, { columns: ["title"] });
+```
+
+Leave the person or the family out, and it does not compile. `{ id, userId }` finds nothing when the reminder is somebody else's, so an id from the browser alone reaches nobody's row. **That it is the right person is up to you:** take the id from `SessionUser`, or a family from the membership of that person, and never from what the browser sent.
+
+| The row                                                                 | Mark                                                                                                                                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is one person's                                                         | `owner` on their user id. It is in [the copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) and goes with their account |
+| is shared by a list, a family or a team                                 | `belongsTo` on that id. Whoever added the row is only something to show, so that column gets no mark                                                                             |
+| is one person's, and everybody in the group may see every row of theirs | both. A list then names either of them, and one row is still named with its owner                                                                                                |
+| is one person's, and the others may not see it, such as a surprise      | `owner` alone. To show the rows of several people whom you checked, write `userId: { in: members }`                                                                              |
+| is nobody's, such as a price list                                       | none                                                                                                                                                                             |
+
+**Nothing tells you that a mark is missing.** Go through the ids in a new model and mark each that says whose the row is.
+
+A job that got only an id, a page for the people who run the app, or a public page means everybody, and says so:
+
+```ts
+import { anyone } from "@shivaedev/sql/anyone.ts";
+
+const due = yield* reminders.findMany({ where: { userId: anyone, dueAt: { lte: now } } });
+```
+
+**Never read with `anyone` for an id that came from a browser,** unless the next line checks who may see the row. Changing one row always takes its real owner; a job that has read the row knows it. [Your own SQL](#write-the-sql-yourself) works the same way: name the column, or write `where ${anyone}`. Lint reports a statement that does neither.
+
 ## Save, change and delete
 
 ```ts
@@ -132,7 +183,7 @@ With `columns` the update writes only these columns. Without it you give the who
 | `update(row, { onMissing: "fail" })` | It fails with `NoSuchElementError`, which you can handle |
 | `updateVoid(row)`, `delete(id)`      | Nothing                                                  |
 
-`delete({ ownerId: undefined })` is refused, so a value that turned out missing cannot empty the table. To empty it on purpose, pass `allRows` from `@shivaedev/sql/allRows.ts`.
+`delete({ id: undefined, userId })` is refused, so an id that got lost on the way does not take everything the person has.
 
 For something that people make over weeks and lose in one tap, a delete can be [taken back for 30 days](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/recently-deleted.md).
 
@@ -189,15 +240,15 @@ const { row, inserted } = yield* books.upsert(book, { updateColumns: ["title", "
 
 For many rows there are `insertManyOrIgnore` and `upsertMany`.
 
-`insertOrFind` is for a save that the browser sends again because it never heard the answer. It finds the stored row by the whole `idColumn`, so a table has it when its `conflictColumns` are part of that key:
+`insertOrFind` is for a save that the browser sends again because it never heard the answer. It finds the stored row by its key, so a table has it when its `conflictColumns` are part of `idColumn`:
 
 ```ts
-const makeNotes = makeRepository(Note, { tableName: "notes", conflictColumns: ["id"], idColumn: ["id", "ownerId"] });
+const makeNotes = makeRepository(Note, { tableName: "notes", conflictColumns: ["id"] });
 
 const { row } = yield* notes.insertOrFind({ id, ownerId, text });
 ```
 
-If the id belongs to another owner's note, it fails with `NoSuchElementError` and shows nothing of that note. Compare `row` with what was sent when the same id could arrive with another text.
+If the id belongs to another [owner's](#say-whose-rows-you-mean) note, it fails with `NoSuchElementError` and shows nothing of that note. `upsert` and `upsertMany` stop with a defect then and save nothing. To hand a row over to somebody else, name the owner among the `updateColumns`. Compare `row` with what was sent when the same id could arrive with another text.
 
 When messages can arrive in the wrong order, let an older one lose:
 

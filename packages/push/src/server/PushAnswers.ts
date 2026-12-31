@@ -2,6 +2,7 @@ import { type DateTime, Effect, Option, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -31,7 +32,7 @@ const initialize = Effect.gen(function* () {
 	const claim = Effect.fn("PushAnswers.claim")(function* (token: string, now: DateTime.Utc) {
 		const at = new Date(now.epochMilliseconds);
 		const claimed = yield* sql`update push_answers set used_at = ${at}
-			where id = ${yield* answerId(token)} and used_at is null and expires_at > ${at}
+			where ${anyone} and id = ${yield* answerId(token)} and used_at is null and expires_at > ${at}
 			returning owner, data`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Claimed))));
 		return Option.fromUndefinedOr(claimed[0]);
 	});

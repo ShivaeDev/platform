@@ -4,12 +4,14 @@ You write an operation once, on the server, and the browser gets a typed client 
 
 ```ts
 import { query } from "@shivaedev/contract/operation.ts";
+import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 export const List = query("list", {
 	*run() {
 		const repository = yield* NotesRepository;
-		return yield* repository.findMany({ select: ["id", "title"] });
+		const { id: userId } = yield* SessionUser;
+		return yield* repository.findMany({ select: ["id", "title"], where: { userId } });
 	},
 });
 ```

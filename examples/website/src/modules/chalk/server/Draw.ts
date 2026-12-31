@@ -36,7 +36,7 @@ const goOn = Effect.fn("Chalk.goOn")(function* (id: number, { done, piece }: Pic
 	const strokes = piece.length === 0 ? line.value.strokes : [...line.value.strokes, piece].slice(0, MOST_PIECES);
 	yield* lines.update({ done, noteId: id, strokes, updatedAt: now });
 	if (done) {
-		yield* notes.update({ id, liveAt: now, stage: "live", strokes }, { columns: ["liveAt", "stage", "strokes"] });
+		yield* notes.update({ id, liveAt: now, stage: "live", strokes, userId }, { columns: ["liveAt", "stage", "strokes"] });
 	}
 	return { id };
 });

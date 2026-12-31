@@ -46,6 +46,7 @@ import { rawServers } from "#rules/stories/rawServers.ts";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { storySpecs } from "#rules/stories/specs.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
+import { whoseSql } from "#rules/stories/whoseSql.ts";
 import { biomeOverrides } from "#rules/suppressions/biomeOverrides.ts";
 import { hiddenCasts } from "#rules/suppressions/hiddenCasts.ts";
 import { noInline } from "#rules/suppressions/noInline.ts";
@@ -103,6 +104,7 @@ export const builtInRules = [
 	storyEngine,
 	queueSql,
 	authSql,
+	whoseSql,
 	specHelpers,
 	namedValues,
 	domainOutcomes,

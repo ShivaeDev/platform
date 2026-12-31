@@ -66,7 +66,7 @@ export const makeConflictWrites = Effect.fnUntraced(function* (
 	const clause = yield* makeConflictClause(model, options);
 	function upsertAll(operation: string, inputs: readonly unknown[], { updateColumns, updateWhere }: UpsertSettings) {
 		return Effect.flatMap(
-			makeInsertMany(model, options, operation, (row) => clause(row, updateColumns, updateWhere), true),
+			makeInsertMany(model, options, operation, (row) => clause(row, updateColumns, updateWhere), updateWhere === undefined ? "every" : "matching"),
 			(upsertMany) => upsertMany(inputs),
 		).pipe(Effect.provideService(SqlClient.SqlClient, sql));
 	}

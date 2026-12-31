@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
@@ -16,19 +16,24 @@ export interface BatchWrites<TModel extends Model.Any> {
 	readonly insertMany: InsertMany<TModel>;
 }
 
+// An upsert leaves out a row that is somebody else's, and its caller would take that one for saved.
+function refuseGap(tableName: string, missing: number) {
+	return missing === 0 ? Effect.void : Effect.die(new Cause.NoSuchElementError(`${tableName}: a row with this key is somebody else's`));
+}
+
 export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 	model: Model.Any,
 	options: { readonly tableName: string; readonly changes: RepositoryChanges; readonly versionColumn: string | undefined },
 	operation: string,
 	prepare?: (row: Readonly<Record<string, unknown>>) => Effect.Effect<Fragment, SqlError | Schema.SchemaError, TServices>,
-	upsert = false,
+	upsert: "every" | "matching" | false = false,
 ) {
 	const sql = yield* SqlClient.SqlClient;
 	const prepareRow = prepare ?? (() => Effect.succeed(sql``));
 	const encode = encodeInserted(model, options.versionColumn);
 	const decode = Schema.decodeUnknownEffect(Schema.Array(model));
 	const decodeUpsert = makeUpsertDecoder(model);
-	const returning = options.changes.returning(upsert ? yield* upsertReturning() : sql`*`);
+	const returning = options.changes.returning(upsert === false ? sql`*` : yield* upsertReturning());
 	function insert(inputs: readonly unknown[]) {
 		return Effect.gen(function* () {
 			const rows = yield* Effect.forEach(inputs, encode);
@@ -46,7 +51,7 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 			const flush = Effect.gen(function* () {
 				const returned = yield* sql`insert into ${sql(options.tableName)} (${names}) values ${sql.csv(chunk)} ${suffix} returning ${returning}`;
 				changedRows.push(...returned);
-				for (const row of yield* upsert ? Effect.forEach(returned, decodeUpsert) : decode(returned)) {
+				for (const row of yield* upsert === false ? decode(returned) : Effect.forEach(returned, decodeUpsert)) {
 					results.push(row);
 				}
 				chunk = [];
@@ -66,6 +71,7 @@ export const makeInsertMany = Effect.fnUntraced(function* <TServices = never>(
 				parameters += size;
 			}
 			yield* flush;
+			yield* upsert === "every" ? refuseGap(options.tableName, inputs.length - results.length) : Effect.void;
 			yield* options.changes.record(changedRows);
 			return results;
 		}).pipe(options.changes.write, Effect.withSpan(`${options.tableName}.${operation}`));

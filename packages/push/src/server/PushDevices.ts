@@ -1,6 +1,7 @@
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -27,7 +28,7 @@ const initialize = Effect.gen(function* () {
 	// A token names one installed app, so registering it again, for this owner or another, replaces what was stored for it. A device key
 	// names one install too, so a row that holds it under an older token is that install's old token.
 	const register = Effect.fn("PushDevices.register")(function* (deviceOwner: string, registration: PushRegistration, session: string | null) {
-		yield* sql`delete from push_devices where key = ${registration.key} and token <> ${registration.token}`;
+		yield* sql`delete from push_devices where ${anyone} and key = ${registration.key} and token <> ${registration.token}`;
 		const starts = registration.platform === "ios" ? registration.starts : null;
 		yield* rows.upsert(
 			{
@@ -43,19 +44,16 @@ const initialize = Effect.gen(function* () {
 		);
 	});
 	const forget = Effect.fn("PushDevices.forget")(function* (token: string) {
-		yield* rows.delete(token);
+		yield* rows.delete({ owner: anyone, token });
 	});
 	const startsNone = Effect.fn("PushDevices.startsNone")(function* (token: string) {
-		yield* sql`update push_devices set starts = null where token = ${token}`;
+		yield* sql`update push_devices set starts = null where ${anyone} and token = ${token}`;
 	});
 	const ofOwner = Effect.fn("PushDevices.ofOwner")(function* (deviceOwner: string) {
 		return yield* rows.findMany({ orderBy: { direction: "asc", field: "token" }, where: { owner: deviceOwner } });
 	});
 	const find = Effect.fn("PushDevices.find")(function* (token: string) {
-		return yield* rows.findById(token).pipe(
-			Effect.map(Option.some),
-			Effect.catchTag("NoSuchElementError", () => Effect.succeed(Option.none<PushDevice>())),
-		);
+		return yield* rows.findOne({ where: { owner: anyone, token } });
 	});
 	return { find, forget, ofOwner, register, startsNone };
 });

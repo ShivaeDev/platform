@@ -3,6 +3,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { withSessionUser } from "@shivaedev/identity/server/session.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { PhotoId } from "#PhotoId.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { StoredPhotos } from "#server/StoredPhotos.ts";
@@ -21,7 +22,7 @@ export const showPhoto = Effect.fn("Photos.showPhoto")(function* <E, R, EOpen, R
 	const gone = new NotFound({ message: "This photo is not there." });
 	const { id } = yield* HttpRouter.schemaPathParams(Address).pipe(Effect.catchTag("SchemaError", () => gone));
 	const photos = yield* StoredPhotos;
-	const found = yield* photos.findOne({ where: { id } });
+	const found = yield* photos.findOne({ where: { id, ownerId: anyone } });
 	if (Option.isNone(found)) {
 		return yield* gone;
 	}

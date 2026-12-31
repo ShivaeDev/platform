@@ -1,7 +1,9 @@
 import { Effect, SchemaAST } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import type { Fragment } from "effect/sql/Statement";
 import { freshValues } from "#generatedOnUpdate.ts";
+import { keeperColumns } from "#markedColumns.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import { unexpectedKey } from "#unexpectedKey.ts";
 
@@ -14,7 +16,8 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 	},
 ) {
 	const sql = yield* SqlClient.SqlClient;
-	const { conflictColumns, idColumns } = options;
+	const { conflictColumns, idColumns, tableName } = options;
+	const keepers = keeperColumns(model.fields);
 	const updateFilter = yield* makeFilter(model, options);
 	const updateFields = SchemaAST.isObjects(model.update.ast) ? model.update.ast.propertySignatures.map((field) => field.name) : [];
 	const immutable = Object.keys(model.fields).filter((column) => !updateFields.includes(column));
@@ -49,7 +52,13 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 			}
 			const conflict = sql.csv(conflictColumns.map((column) => sql`${sql(column)}`));
 			const action = updateColumns === undefined ? sql`do nothing` : yield* doUpdate(updateColumns);
-			const condition = updateWhere === undefined ? sql`` : sql`where ${yield* updateFilter.where(updateWhere)}`;
+			// Where a conflict does not name whose the row is, it may hit a stranger's, and that stays as it is. An update that names the owner or the group hands the row over on purpose.
+			const others = updateColumns === undefined ? [] : keepers.filter((column) => ![...conflictColumns, ...updateColumns].includes(column));
+			const conditions: Fragment[] = others.map((column) => sql`${sql(tableName)}.${sql(column)} is not distinct from excluded.${sql(column)}`);
+			if (updateWhere !== undefined) {
+				conditions.push(yield* updateFilter.where(updateWhere));
+			}
+			const condition = conditions.length === 0 ? sql`` : sql`where ${sql.and(conditions)}`;
 			return sql`on conflict (${conflict}) ${action} ${condition}`;
 		});
 	}

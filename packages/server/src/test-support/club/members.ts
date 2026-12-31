@@ -5,6 +5,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { encrypted } from "@shivaedev/sql/encrypted.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
@@ -35,7 +36,8 @@ const Members = defineRepository({
 const Rooms = defineRepository({ id: "@shivaedev/server/test/club/Rooms", initialize: makeRepository(Room, { tableName: "rooms" }) });
 
 const storedMember = Effect.fnUntraced(function* (memberId: number) {
-	return yield* Effect.orDie((yield* Members).findById(memberId));
+	const found = yield* (yield* Members).findOne({ where: { id: memberId, userId: anyone } });
+	return yield* Effect.orDie(Effect.fromOption(found));
 });
 
 function shown({ address, id: memberId, name }: Member) {

@@ -14,7 +14,7 @@ class StoredItem extends Model.Class<StoredItem>("Stored${pascal}Item")({
 	userId: owner(bucket(Schema.String)),
 }) {}
 
-const make${pascal}Repository = makeRepository(StoredItem, { collection: keys, idColumn: ["id", "userId"] });
+const make${pascal}Repository = makeRepository(StoredItem, { collection: keys });
 
 export const ${pascal}Repository = defineRepository({ id: "app/${pascal}Repository", initialize: make${pascal}Repository });
 `;

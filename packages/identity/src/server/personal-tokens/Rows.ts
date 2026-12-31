@@ -5,6 +5,7 @@ import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
@@ -61,7 +62,7 @@ const initialize = Effect.gen(function* () {
 	});
 	const use = Effect.fn("PersonalTokenRows.use")(function* (token: string) {
 		const [used] = yield* readSql(TokenOwner)`update identity_personal_tokens set used_at = ${DateTime.toDateUtc(yield* DateTime.now)}
-			where digest = ${yield* digestOf(token)} returning owner`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
+			where ${anyone} and digest = ${yield* digestOf(token)} returning owner`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
 		return Option.map(Option.fromUndefinedOr(used), (row) => row.owner);
 	});
 	return { create, ofOwner, recognizes: (token: string) => token.startsWith(prefix), revoke, use };

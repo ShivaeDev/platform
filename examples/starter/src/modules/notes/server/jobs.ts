@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 export const CountWords = defineQueue({
@@ -12,7 +13,7 @@ export const CountWords = defineQueue({
 export const countWords = CountWords.handle(({ noteId }) =>
 	Effect.gen(function* () {
 		const repository = yield* NotesRepository;
-		const rows = yield* repository.findMany({ where: { id: noteId, wordCount: null } });
+		const rows = yield* repository.findMany({ where: { id: noteId, userId: anyone, wordCount: null } });
 		for (const row of rows) {
 			yield* repository.update({ ...row, wordCount: row.title.split(/\s+/u).length });
 		}

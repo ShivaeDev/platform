@@ -29,7 +29,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, o
 	const withKey = yield* rowWithKey;
 	const { changes, conflict, idColumns, keepsDeleted, tableName, versionColumn } = options;
 	const table = sql(tableName);
-	const { where } = yield* makeFilter(model);
+	const { rowsOf } = yield* makeFilter(model);
 	// An edit names its row by the key and, in a table with a version, by the version that was read.
 	const rowColumns = versionColumn === undefined ? idColumns : [...idColumns, versionColumn];
 	const RowKey = Schema.Struct(Struct.pick(model.fields, rowColumns));
@@ -80,7 +80,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, o
 		if (versionColumn !== undefined || (idColumns.length === 1 && isRowKey(key))) {
 			return yield* writtenRow(key, yield* Effect.flatMap(encodeRowKey(key), valuesOf), statement);
 		}
-		return yield* written(statement(yield* where(yield* restrictingFilter(input))));
+		return yield* written(statement(yield* rowsOf(yield* restrictingFilter(input))));
 	});
 	function operation(name: string) {
 		return <A, E, R>(effect: Effect.Effect<A, E, R>) => changes.write(effect).pipe(Effect.withSpan(`${tableName}.${name}`));
