@@ -1,49 +1,38 @@
-import { Effect, MutableRef } from "effect";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import { Effect } from "effect";
+import { RpcGroup } from "effect/rpc";
 import { schemaSensitiveKeys } from "@shivaedev/errors/schemaSensitiveKeys.ts";
 import { HostModels } from "#HostModels.ts";
 import { hostRpcs } from "#hostRpcs.ts";
 
-interface SensitiveSources<TRpcs extends Rpc.Any> {
-	readonly config?: { readonly sensitiveKeys?: readonly string[] };
-	readonly group?: RpcGroup.RpcGroup<TRpcs>;
-}
+export type HostSensitivePolicy = Effect.Success<ReturnType<typeof hostSensitiveKeys>>;
 
-type Compile = (extra: readonly string[]) => ReturnType<typeof schemaSensitiveKeys>;
-
-function compiler<TRpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<TRpcs> | undefined): Compile {
-	return (extra) => (group === undefined ? schemaSensitiveKeys(hostRpcs, extra) : schemaSensitiveKeys(hostRpcs.merge(group), extra));
-}
-
-export const hostSensitiveKeys = Effect.fnUntraced(function* <TRpcs extends Rpc.Any>({ config, group }: SensitiveSources<TRpcs>) {
-	const configured = config?.sensitiveKeys ?? [];
-	const compile = MutableRef.make(compiler(group));
-	// Model names only widen masking, so the configured policy already holds the startup's conflict verdict.
-	const current = MutableRef.make(yield* MutableRef.get(compile)(configured));
+// A host logs from its first step on, before it knows the calls it serves and the models of its repositories, so its policy grows while it starts.
+export const hostSensitiveKeys = Effect.fnUntraced(function* (configured: readonly string[]) {
 	const { fieldNames } = yield* HostModels;
-	function sensitive(key: string) {
-		return fieldNames.has(key) || MutableRef.get(current)(key);
+	let served: RpcGroup.Any = RpcGroup.make();
+	function compile(names: readonly string[]) {
+		return schemaSensitiveKeys(RpcGroup.make().merge(hostRpcs, served), names);
 	}
+	let current = yield* compile(configured);
+	function sensitive(key: string) {
+		return fieldNames.has(key) || current(key);
+	}
+	const recompiled = Effect.fnUntraced(function* (names: readonly string[]) {
+		current = yield* compile(names);
+	});
 	return Object.assign(sensitive, {
-		// Repositories declare their models while the host builds them, and a deferred application names its RPC group only when it returns,
-		// after running inside this policy: complete and serve recompile every RPC's policy from what is known then.
-		complete: Effect.suspend(() => MutableRef.get(compile)([...configured, ...fieldNames])).pipe(
-			Effect.map((completed) => MutableRef.set(current, completed)),
-			Effect.asVoid,
-		),
+		complete: Effect.suspend(() => recompiled([...configured, ...fieldNames])),
 		forRpc: (tag: string | undefined) => {
-			const forTag = MutableRef.get(current).forRpc(tag);
+			const forTag = current.forRpc(tag);
 			return (key: string) => fieldNames.has(key) || forTag(key);
 		},
-		maskFailure: (tag: string | undefined, reason: "Fail" | "Die") => MutableRef.get(current).maskFailure(tag, reason),
-		redactFailure: (tag: string | undefined, reason: "Fail" | "Die", value: unknown) => MutableRef.get(current).redactFailure(tag, reason, value),
-		serve: <TServed extends Rpc.Any>(served: { readonly group?: RpcGroup.RpcGroup<TServed> }) =>
+		maskFailure: (tag: string | undefined, reason: "Fail" | "Die") => current.maskFailure(tag, reason),
+		redactFailure: (tag: string | undefined, reason: "Fail" | "Die", value: unknown) => current.redactFailure(tag, reason, value),
+		// The names of models only widen what is masked, so a conflict between two schemas is found here, without them.
+		serve: (group: RpcGroup.Any) =>
 			Effect.suspend(() => {
-				const next = compiler(served.group);
-				return Effect.map(next(configured), (compiled) => {
-					MutableRef.set(compile, next);
-					MutableRef.set(current, compiled);
-				});
+				served = group;
+				return recompiled(configured);
 			}),
 	});
 });

@@ -11,9 +11,10 @@ import type { Subject } from "@shivaedev/identity/subject.ts";
 import type { JobRegistration } from "@shivaedev/jobs/server/definition.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import type { AppJob } from "#AppJob.ts";
-import type { AppModule, ModuleLayer } from "#AppModule.ts";
+import type { AppModule } from "#AppModule.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
+import type { ModuleLayer, Part } from "#ModuleLayer.ts";
 import { ModuleReplacements } from "#ModuleReplacements.ts";
 import { moduleJobs } from "#moduleJobs.ts";
 import type { ProvidedModules } from "#providedModules.ts";
@@ -23,11 +24,7 @@ interface ModuleOptions {
 	readonly wording?: typeof BoundaryWording.Service;
 }
 
-type ModuleField<TModules, TKey extends PropertyKey> = TModules extends unknown ? (TKey extends keyof TModules ? TModules[TKey] : never) : never;
-type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "services" | "ports"> = Extract<
-	ModuleField<TModules[number], TKey>,
-	Layer.Any
->;
+type Layers<TModules extends readonly AppModule[], TKey extends "handlers" | "services" | "ports"> = Extract<Part<TModules[number], TKey>, Layer.Any>;
 type ServedHandlers<TModule> = TModule extends { readonly module: infer TDefined extends AnyModule } ? ModuleHandlers<TDefined> : never;
 // A registration typed as AppModule has lost its module's services, so ServedHandlers would serve it as requiring nothing.
 // Only a tuple is checked: inference sees the bare constraint, and a check that refuses it breaks inference of every registration list.
@@ -42,24 +39,21 @@ type ExactModules<TModules extends readonly AppModule[]> = number extends TModul
 				? AdminPermissions<TModules[TKey]>
 				: { readonly "Declare a defined module's registration with satisfies AppModule so its type keeps the module's services": never };
 		};
-type Groups<TModules extends readonly AppModule[]> = Extract<
-	ModuleField<TModules[number], "group"> | ModuleField<TModules[number], "module">,
-	RpcGroup.Any
->;
-type Served<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "admin">, readonly AdminModule[]>[number];
+type Groups<TModules extends readonly AppModule[]> = Extract<Part<TModules[number], "group"> | Part<TModules[number], "module">, RpcGroup.Any>;
+type Served<TModules extends readonly AppModule[]> = Extract<Part<TModules[number], "admin">, readonly AdminModule[]>[number];
 type Handlers<TModules extends readonly AppModule[]> =
 	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | AdminHandlers<Served<TModules>>;
-type Jobs<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "jobs">, readonly JobRegistration[]>[number];
+type Jobs<TModules extends readonly AppModule[]> = Extract<Part<TModules[number], "jobs">, readonly JobRegistration[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
 type Caller = OptionalIdentity | SignedIn | Subject;
 type WithoutCaller<TRequirements> = [Extract<TRequirements, Caller>] extends [never]
 	? unknown
 	: { readonly "A service cannot need the caller. Yield the caller in the operation and give the service the values it works with": never };
 type Services<TModules extends readonly AppModule[]> = Layers<TModules, "services">;
-type Migrations<TModules extends readonly AppModule[]> = ModuleField<TModules[number], "migrations">;
-type MigrationRequirements<TModules extends readonly AppModule[]> = Effect.Services<ModuleField<Migrations<TModules>, "loader">>;
+type Migrations<TModules extends readonly AppModule[]> = Part<TModules[number], "migrations">;
+type MigrationRequirements<TModules extends readonly AppModule[]> = Effect.Services<Part<Migrations<TModules>, "loader">>;
 type Components<T> = T extends readonly (infer TComponent extends SchemaComponent<unknown, unknown>)[] ? TComponent : never;
-type ModuleComponents<TModules extends readonly AppModule[]> = Components<ModuleField<Migrations<TModules>, "components">>;
+type ModuleComponents<TModules extends readonly AppModule[]> = Components<Part<Migrations<TModules>, "components">>;
 
 export function appModules<const TModules extends readonly AppModule[]>(
 	modules: TModules &
@@ -76,7 +70,7 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
-			| Exclude<Effect.Services<ModuleField<TModules[number], "accountHandOver">>, Layer.Success<Services<TModules> | Ports<TModules>>>
+			| Exclude<Effect.Services<Part<TModules[number], "accountHandOver">>, Layer.Success<Services<TModules> | Ports<TModules>>>
 			| Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>>
 			| Layer.Services<Ports<TModules>>
 		>;

@@ -2,7 +2,7 @@ import { Context, Effect, type Layer, Option, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
-import type { Part } from "@shivaedev/server/describedProcess.ts";
+import type { Part } from "@shivaedev/server/ModuleLayer.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
 import { type WebHost, webHost } from "@shivaedev/server/webHost.ts";
 import type { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";

@@ -1,7 +1,7 @@
 import type { Layer } from "effect";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import type { ModuleLayer } from "#AppModule.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
+import type { ModuleLayer } from "#ModuleLayer.ts";
 
 // What only the web server of an application has. Its modules already bring the RPC group, handlers, admin pages and request services.
 export interface WebOptions {

@@ -1,9 +1,8 @@
 import { ByteSize, Effect, Layer } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpRouter, HttpServerRequest } from "effect/http";
-import { type Rpc, type RpcGroup, RpcSerialization } from "effect/rpc";
+import { RpcGroup, RpcSerialization } from "effect/rpc";
 import { validateReadPolicies } from "@shivaedev/contract/validateReadPolicies.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
-import type { schemaSensitiveKeys } from "@shivaedev/errors/schemaSensitiveKeys.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
@@ -13,9 +12,10 @@ import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolver
 import type { AssetOptions } from "#AssetOptions.ts";
 import { boundedRpcRequest } from "#boundedRpcRequest.ts";
 import { boundedRpcSocket } from "#boundedRpcSocket.ts";
-import type { HostSessions } from "#hostOptions.ts";
 import { hostRpc, rpcCacheControl } from "#hostRpc.ts";
+import type { HostSensitivePolicy } from "#hostSensitiveKeys.ts";
 import type { hostTransport } from "#hostTransport.ts";
+import type { ModuleLayer } from "#ModuleLayer.ts";
 import { pageScript } from "#pageScript.ts";
 import { permissionChecks } from "#permissionChecks.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
@@ -24,51 +24,29 @@ import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
 
-type BuiltRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = ReturnType<
-	typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>
->;
-type RouteOptions<TRpcs extends Rpc.Any, THandlers, TError, TRequirements> = {
+interface RouteOptions<TGroup, THandlers> {
 	readonly assets?: AssetOptions;
-	readonly group: RpcGroup.RpcGroup<TRpcs>;
-	readonly handlers: Layer.Layer<THandlers, TError, TRequirements>;
-} & HostSessions<never>;
-
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
-	options: RouteOptions<TRpcs, THandlers, TError, TRequirements> & { readonly policy: "loopback" },
-	transport: Effect.Success<ReturnType<typeof hostTransport>>,
-	sensitive: Effect.Success<ReturnType<typeof schemaSensitiveKeys>>,
-): Layer.Layer<
-	Layer.Success<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>,
-	Layer.Error<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>,
-	| TRequirements
-	| Exclude<Rpc.ServicesServer<TRpcs>, THandlers>
-	| Exclude<Layer.Services<BuiltRoutes<TRpcs, THandlers, TError, TRequirements>>, SessionPolicy | HttpRouter.Request<"Requires", SessionPolicy>>
->;
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
-	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>>
-): BuiltRoutes<TRpcs, THandlers, TError, TRequirements>;
-export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
-	...args: Parameters<typeof buildRpcRoutes<TRpcs, THandlers, TError, TRequirements>>
-) {
-	return buildRpcRoutes(...args);
+	readonly group: TGroup;
+	readonly handlers: THandlers;
+	readonly sessions?: Layer.Layer<SessionPolicy>;
 }
 
-function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>(
-	options: RouteOptions<TRpcs, THandlers, TError, TRequirements>,
+export function hostRpcRoutes<TGroup extends RpcGroup.Any, THandlers extends ModuleLayer>(
+	options: RouteOptions<TGroup, THandlers>,
 	{ bodySize, trustedProxy }: Effect.Success<ReturnType<typeof hostTransport>>,
-	sensitive: Effect.Success<ReturnType<typeof schemaSensitiveKeys>>,
+	sensitive: HostSensitivePolicy,
 ) {
-	const middleware = Layer.merge(
-		subjectResolverLayer(),
-		options.policy === "loopback"
-			? rpcRequestTracing(sensitive)
-			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(options.group), rpcRequestTracing(sensitive)),
-	);
-	const script = options.assets === undefined ? Effect.succeed(undefined) : pageScript(options.assets);
+	const { assets, sessions } = options;
+	const group = RpcGroup.make().merge(options.group);
+	const signedIn =
+		sessions === undefined
+			? Layer.empty
+			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(group)).pipe(Layer.provide(sessions));
+	const script = assets === undefined ? Effect.succeed(undefined) : pageScript(assets);
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
-			yield* validateReadPolicies(options.group);
-			yield* servedModules(options.group);
+			yield* validateReadPolicies(group);
+			yield* servedModules(group);
 			const wire = yield* redactingRpcSerialization(sensitive);
 			const httpWire: typeof wire = {
 				...wire,
@@ -81,35 +59,28 @@ function buildRpcRoutes<TRpcs extends Rpc.Any, THandlers, TError, TRequirements>
 					};
 				},
 			};
-			const group = options.group;
-			const handler = yield* hostRpc(group, false).pipe(Effect.provideService(RpcSerialization.RpcSerialization, httpWire));
-			const guarded = localRpcGuard(handler, trustedProxy);
-			const websocket = yield* hostRpc(group, true).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire));
+			const guarded = localRpcGuard(yield* Effect.provideService(hostRpc(group, false), RpcSerialization.RpcSerialization, httpWire), trustedProxy);
+			const websocket = yield* socketRpc(yield* Effect.provideService(hostRpc(group, true), RpcSerialization.RpcSerialization, wire), trustedProxy);
 			yield* router.add("OPTIONS", "/rpc", problemResponse(new Forbidden({ message: "Local same-origin requests only" })));
 			yield* router.add("GET", "/rpc", () =>
-				boundedRpcSocket(bodySize, "/rpc").pipe(
-					Effect.flatMap((request) =>
-						socketRpc(websocket, options, trustedProxy).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request)),
-					),
-					Effect.provideService(RpcSerialization.RpcSerialization, wire),
-				),
+				Effect.flatMap(boundedRpcSocket(bodySize, "/rpc"), (request) =>
+					Effect.provideService(websocket, HttpServerRequest.HttpServerRequest, request),
+				).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire)),
 			);
 			yield* router.add("POST", "/rpc", () =>
-				boundedRpcRequest().pipe(
-					Effect.flatMap((request) =>
-						guarded.pipe(
-							Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(bodySize)),
-							Effect.provideService(HttpServerRequest.HttpServerRequest, request),
-							Effect.provideService(RpcSerialization.RpcSerialization, wire),
-							HttpEffect.withPreResponseHandler(rpcCacheControl),
-						),
+				Effect.flatMap(boundedRpcRequest(), (request) =>
+					guarded.pipe(
+						Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(bodySize)),
+						Effect.provideService(HttpServerRequest.HttpServerRequest, request),
+						Effect.provideService(RpcSerialization.RpcSerialization, wire),
+						HttpEffect.withPreResponseHandler(rpcCacheControl),
 					),
 				),
 			);
 		}),
 	).pipe(
-		Layer.provide(middleware),
-		Layer.provide(Layer.unwrap(Effect.map(script, (served) => servedHandlers(options.group, options.handlers, served)))),
+		Layer.provide(Layer.mergeAll(subjectResolverLayer(), rpcRequestTracing(sensitive), signedIn)),
+		Layer.provide(Layer.unwrap(Effect.map(script, (served) => servedHandlers(group, Layer.mergeAll(options.handlers), served)))),
 		Layer.provide(RpcSerialization.layerNdjsonWith({ maxBufferSize: bodySize })),
 	);
 }

@@ -5,7 +5,7 @@ import type * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
 import { refusal } from "#server/errors.ts";
 import { type AnyEffect, type EffectHook, hooked } from "#server/hooked.ts";
-import { type Narration, tellGiven } from "#server/narration.ts";
+import type { Narration } from "#server/narration.ts";
 import type { AnyTestLayer, RunRequirement } from "#server/runner/types.ts";
 import type { LooseRunHooks } from "#server/runUntil.ts";
 import type { Story } from "#server/storyKit.ts";
@@ -39,17 +39,9 @@ export const seed = Effect.fnUntraced(function* <A>(
 	onFailure: (cause: Cause.Cause<unknown>) => Effect.Effect<unknown, never, unknown>,
 	initial = true,
 ) {
-	const parts = given.flatMap((each) => each.parts);
-	const offset = narration.lines.length;
-	if (initial) {
-		tellGiven(narration, parts);
-	} else {
-		for (const part of parts) {
-			narration.tellAt(part.line, part.site);
-		}
-	}
+	const parts = given.flatMap((each) => each.parts).map((part) => ({ ...part, told: narration.tellTrait(part.line, part.site, initial) }));
 	const stage = Effect.fnUntraced(function* (name: string) {
-		for (const [index, part] of parts.entries()) {
+		for (const part of parts) {
 			if (part.stage === name) {
 				yield* Effect.suspend(() => part.apply(engine)).pipe(
 					Effect.catchCause((cause) => {
@@ -57,7 +49,7 @@ export const seed = Effect.fnUntraced(function* <A>(
 							return Effect.interrupt;
 						}
 						const thrown = Cause.squash(cause);
-						narration.refused = { cause: thrown, index: offset + index };
+						narration.refused = { cause: thrown, line: part.told };
 						return Effect.die(refusal(definition.name, part.line, thrown));
 					}),
 				);

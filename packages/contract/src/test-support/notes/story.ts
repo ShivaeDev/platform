@@ -13,7 +13,6 @@ import { openOldPage } from "#test/notes/openOldPage.ts";
 import { openPage } from "#test/notes/openPage.ts";
 import { serverVerbs } from "#test/notes/serverVerbs.ts";
 import { migrations } from "#test/notes/tables.ts";
-import { told } from "#test/told.ts";
 
 type Person = "alice" | "bob" | "erin" | "olivia" | "the visitor";
 
@@ -34,6 +33,7 @@ const openPages = Effect.fnUntraced(function* (app: NotesApp) {
 		alice: yield* openPage(app, alices, "alice"),
 		aliceOverHttp: yield* openPage(app, alices, "alice", "post"),
 		bob: yield* openPage(app, yield* openComputer(app, url, "bob"), "bob"),
+		bobAtAlicesComputer: yield* openPage(app, alices, "bob"),
 		bobsOldPage: yield* openOldPage(yield* openComputer(app, url, "bob")),
 		erin: yield* openPage(app, yield* openComputer(app, url, "erin"), "erin"),
 		olivia: yield* openPage(app, yield* openComputer(app, url, "olivia"), "olivia"),
@@ -76,25 +76,16 @@ export const notesApp = storyKit({
 	name: "notes app",
 	runIf: testDatabase,
 	stages: ["host", "open"],
-	verbs: (app, { tell }) => {
+	verbs: (app) => {
 		const { alices, pages } = pagesOf(app);
 		return {
-			aBundledPage: told("a page in an app bundle", bundleVerbs(hostOf(app).baseUrl), tell),
-			alice: told("alice", pages.alice, tell),
-			aliceOverHttp: told("alice, over plain HTTP,", pages.aliceOverHttp, tell),
-			bob: told("bob", pages.bob, tell),
-			bobSignsInAtAlicesComputer: Effect.fnUntraced(function* () {
-				tell("bob signs in at alice's computer, where her page is still open");
+			...pages,
+			aBundledPage: bundleVerbs(hostOf(app).baseUrl),
+			bobSignsInAtAlicesComputer: () => {
 				alices.signsIn("bob");
-				const page = yield* openPage(app, alices, "bob");
-				yield* page.signsIn();
-				return told("bob, at alice's computer,", page, tell);
-			}),
-			bobsOldPage: told("bob's page from before the deploy", pages.bobsOldPage, tell),
-			erin: told("erin", pages.erin, tell),
-			olivia: told("olivia", pages.olivia, tell),
-			theServer: told("the server", serverVerbs(app), tell),
-			theVisitor: told("the visitor", pages.theVisitor, tell),
+				return pages.bobAtAlicesComputer.signsIn();
+			},
+			theServer: serverVerbs(app),
 		};
 	},
 });

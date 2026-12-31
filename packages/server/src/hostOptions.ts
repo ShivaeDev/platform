@@ -1,50 +1,41 @@
 import type { Duration, Layer } from "effect";
-import type { HttpRouter } from "effect/http";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
+import type { ModuleLayer } from "#ModuleLayer.ts";
 
-export type HostRouteRequirements = HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>;
-
-export type HostCoreOptions<TRpcs extends Rpc.Any, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> = {
+interface HostParts<TServices, TRoutes> {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly config?: {
-		readonly port?: number;
-		readonly host?: string;
-		readonly maxBodySize?: number;
-		readonly sensitiveKeys?: readonly string[];
-		readonly disablePreemptiveShutdown?: boolean;
 		readonly gracefulShutdownTimeout?: Duration.Input;
+		readonly host?: string;
+		readonly maxBodySize?: number | undefined;
+		readonly port?: number;
+		readonly sensitiveKeys?: readonly string[];
 	};
-} & (
-	| { readonly group: RpcGroup.RpcGroup<TRpcs>; readonly handlers: Layer.Layer<THandlers, THandlerError, THandlerRequirements> }
-	| { readonly group?: never; readonly handlers?: never }
-) &
-	(
-		| { readonly services: Layer.Layer<TServices, TServiceError, TServiceRequirements> }
-		| ([TServices | TServiceError | TServiceRequirements] extends [never] ? { readonly services?: never } : never)
-	);
-
-export interface HostRoutes<TRouteError = never, TRouteRequirements = HostRouteRequirements> {
-	readonly routes?: Layer.Layer<never, TRouteError, TRouteRequirements>;
+	readonly routes?: TRoutes;
+	readonly services?: TServices;
 }
 
-export type HostOptions<
-	TRpcs extends Rpc.Any,
-	THandlers,
-	THandlerError,
-	THandlerRequirements,
-	TServices,
-	TServiceError,
-	TServiceRequirements,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-> = HostCoreOptions<TRpcs, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> &
-	HostRoutes<TRouteError, TRouteRequirements>;
+interface HostCalls<TGroup, THandlers> {
+	readonly group: TGroup;
+	readonly handlers: THandlers;
+}
 
 // The host infers what its sessions Layer provides, so a host given none leaves SessionPolicy unmet for the routes that read it.
 export type HostSessions<TSessions extends SessionPolicy = SessionPolicy> =
 	| { readonly policy?: undefined; readonly sessions: Layer.Layer<SessionPolicy> & Layer.Layer<TSessions> }
-	| { readonly policy: "loopback"; readonly sessions?: never }
-	| { readonly group?: never; readonly policy?: undefined; readonly sessions?: never };
+	| { readonly policy: "loopback"; readonly sessions?: never };
+
+export type HostOptions<
+	TGroup extends RpcGroup.Any = RpcGroup.Any,
+	THandlers extends ModuleLayer = ModuleLayer,
+	TServices extends ModuleLayer = ModuleLayer,
+	TRoutes extends ModuleLayer = ModuleLayer,
+	TSessions extends SessionPolicy = SessionPolicy,
+> = HostParts<TServices, TRoutes> &
+	(
+		| (HostCalls<TGroup, THandlers> & HostSessions<TSessions>)
+		| ({ readonly group?: never; readonly handlers?: never } & (HostSessions<TSessions> | { readonly policy?: undefined; readonly sessions?: never }))
+	);

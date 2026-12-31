@@ -69,6 +69,16 @@ const Audit = command("audit", {
 	},
 });
 
+class RentOwed extends Schema.TaggedError<RentOwed>()("RentOwed", { address: Schema.String, name: Schema.String }) {}
+
+const Leave = command("leave", {
+	invalidates: () => [],
+	payload: { id: Schema.Number },
+	*run(asked) {
+		return yield* new RentOwed(yield* storedMember(asked.id));
+	},
+});
+
 const Card = query("card", {
 	payload: { id: Schema.Number },
 	*run(asked) {
@@ -89,11 +99,12 @@ const MemberWire = Schema.Struct({ address: Schema.String, id: Schema.Number, na
 export const Membership = defineModule({
 	middleware: MaybeAuthenticated,
 	name: "members",
-	operations: [Audit, Card, Join, Owned, Show],
+	operations: [Audit, Card, Join, Leave, Owned, Show],
 	wire: {
 		audit: { rejections: {}, success: Schema.Never },
 		card: { rejections: {}, success: Schema.String },
 		join: { rejections: {}, success: MemberWire },
+		leave: { rejections: { RentOwed }, success: Schema.Never },
 		owned: { rejections: {}, success: Schema.Array(Schema.String) },
 		show: { rejections: {}, success: MemberWire },
 	},

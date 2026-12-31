@@ -4,7 +4,7 @@ import { Cause, Effect, type Layer, Logger, Runtime } from "effect";
 import type { AppDescription } from "#AppDescription.ts";
 import { hostTeardown } from "#adapters/start.ts";
 import { appCommand, type DescribedApp } from "#appCommand.ts";
-import type { Part } from "#describedProcess.ts";
+import type { Part } from "#ModuleLayer.ts";
 import type { migrateApp } from "#migrateApp.ts";
 import { startFailure } from "#startFailure.ts";
 import type { WebOptions } from "#WebOptions.ts";

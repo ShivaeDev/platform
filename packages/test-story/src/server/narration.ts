@@ -5,20 +5,31 @@ import { creationReport, failedLine, failureReport } from "#server/adapters/fail
 import { type FailureContext, reportOnFailure, type StoryReport } from "#server/adapters/storyFailure.ts";
 import { callSite, locate } from "#server/callSite.ts";
 import { hooked } from "#server/hooked.ts";
+import { runningVerb, type VerbCall } from "#server/runningVerb.ts";
+
+export interface Line {
+	// The verb that this line stands for until the verb tells a line of its own.
+	readonly call?: VerbCall;
+	readonly given: boolean;
+	readonly site: string | undefined;
+	readonly text: string;
+}
 
 export interface Refusal {
 	readonly cause: unknown;
-	readonly index: number;
+	readonly line: Line;
 }
 
 export interface Narration {
 	at: string | undefined;
-	given: number;
-	readonly lines: string[];
+	calling: VerbCall | undefined;
+	readonly dropCall: (call: VerbCall) => void;
+	readonly lines: Line[];
 	refused: Refusal | undefined;
-	readonly sites: (string | undefined)[];
 	readonly tell: (line: string) => void;
 	readonly tellAt: (line: string, site: string | undefined) => void;
+	readonly tellCall: (call: VerbCall, line: string, site: string | undefined) => void;
+	readonly tellTrait: (line: string, site: string | undefined, given: boolean) => Line;
 	readonly visit: (site: string | undefined) => void;
 }
 
@@ -43,17 +54,37 @@ export const narrate = Effect.fnUntraced(function* <TEngine>(subject: Subject<TE
 	let captured: StoryReport | undefined;
 	const narration: Narration = {
 		at: undefined,
-		given: 0,
+		calling: undefined,
+		dropCall: (call) => {
+			const index = narration.lines.findLastIndex((line) => line.call === call);
+			if (index !== -1) {
+				narration.lines.splice(index, 1);
+			}
+		},
 		lines: [],
 		refused: undefined,
-		sites: [],
 		tell: (line) => {
 			narration.tellAt(line, callSite());
 		},
 		tellAt: (line, site) => {
-			narration.lines.push(line);
-			narration.sites.push(site);
+			const verb = narration.calling ?? runningVerb();
+			if (verb !== undefined) {
+				narration.dropCall(verb);
+			}
+			narration.lines.push({ given: false, site, text: line });
 			narration.visit(site);
+		},
+		tellCall: (call, text, site) => {
+			const last = narration.lines.at(-1);
+			if (last?.call === undefined || last.text !== text || last.site !== site) {
+				narration.lines.push({ call, given: false, site, text });
+			}
+		},
+		tellTrait: (text, site, given) => {
+			const line: Line = { given, site, text };
+			narration.lines.push(line);
+			narration.visit(site);
+			return line;
 		},
 		visit: (site) => {
 			narration.at = locate(site, filepath) ?? narration.at;
@@ -80,10 +111,3 @@ export const narrate = Effect.fnUntraced(function* <TEngine>(subject: Subject<TE
 	yield* reportOnFailure(context, (test) => captureFailure(test.stack));
 	return { captureFailure, narration };
 });
-
-export function tellGiven(narration: Narration, given: readonly { readonly line: string; readonly site: string | undefined }[]): void {
-	for (const part of given) {
-		narration.tellAt(part.line, part.site);
-	}
-	narration.given = given.length;
-}
