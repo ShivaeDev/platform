@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { type Duration, Effect } from "effect";
+import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type OpenShelf, openShelf } from "#test/shelf/open.ts";
 import { sessionOf } from "#test/shelf/people.ts";
@@ -14,6 +15,7 @@ export const shelf = storyKit({
 		const { letsGo, letsItsCodeGo, ...server } = engine.server.verbs;
 		return {
 			ada,
+			passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), ada.settles()),
 			theServer: {
 				...server,
 				letsGo: (start: string) => Effect.andThen(letsGo(start), ada.settles()),
@@ -44,6 +46,10 @@ export function keepsLoansAndOpens(path: string) {
 
 export function visits(path: string) {
 	return shelf.trait("page", `Ada is not signed in and opens ${path}`, (engine) => opened(engine, path));
+}
+
+export function unanswered(name: string) {
+	return shelf.trait("server", `nothing comes back for ${name}`, ({ server }) => server.verbs.holds(name));
 }
 
 export function lost(name: string) {
