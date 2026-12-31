@@ -1,6 +1,7 @@
 import { enableClockOverride, PgBoss } from "pg-boss";
 import type { ClientOptions } from "@shivaedev/jobs/server/clientOptions.ts";
 import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
+import { deadLetterQueueName } from "@shivaedev/jobs/server/health.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
 
 export interface TestingControls {
@@ -13,17 +14,18 @@ export interface TestingControls {
 
 export function testingClient(options: ClientOptions, { failures, queues, retryPolicy, started, stopping }: TestingControls): EngineClient {
 	const client = new PgBoss(options);
-	const createQueue = client.createQueue.bind(client);
+	const getQueues = client.getQueues.bind(client);
 	const schedule = client.schedule.bind(client);
 	const send = client.send.bind(client);
 	const start = client.start.bind(client);
 	const stop = client.stop.bind(client);
-	const overrides: Pick<EngineClient, "createQueue" | "schedule" | "send" | "start" | "stop"> = {
-		createQueue: (name, settings = {}) => {
-			if (settings.deadLetter !== undefined) {
+	const overrides: Pick<EngineClient, "getQueues" | "schedule" | "send" | "start" | "stop"> = {
+		// Every start reads the queues it needs, each with the queue of its dead letters.
+		getQueues: (names) => {
+			for (const name of names.filter((candidate) => names.includes(deadLetterQueueName(candidate)))) {
 				queues.add(name);
 			}
-			return createQueue(name, settings);
+			return getQueues(names);
 		},
 		schedule: (name, cron, data, settings = {}) => schedule(name, cron, data, { ...settings, ...retryPolicy }),
 		send: async (name, data, settings = {}) => {

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { ClientQueueOptions, PgBossClient } from "#server/adapters/client.ts";
+import type { ClientQueueOptions, PgBossClient, StoredQueue } from "#server/adapters/client.ts";
 import { PgBossQueueOptionsError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
 
@@ -9,16 +9,18 @@ function attempt<A>(call: () => Promise<A>) {
 
 export const ensureQueue = Effect.fnUntraced(function* (
 	client: PgBossClient,
+	stored: ReadonlyMap<string, StoredQueue>,
 	name: string,
 	options: Omit<ClientQueueOptions, "deadLetter" | "notify">,
 ) {
 	const deadLetter = deadLetterQueueName(name);
 	const desired = { heartbeatSeconds: 60, retryBackoff: true, retryLimit: 9, ...options, deadLetter, notify: true };
-	yield* attempt(() => client.createQueue(deadLetter));
-	yield* attempt(() => client.createQueue(name, desired));
-	const existing = yield* attempt(() => client.getQueue(name));
-	if (existing === null) {
-		return;
+	if (!stored.has(deadLetter)) {
+		yield* attempt(() => client.createQueue(deadLetter));
+	}
+	const existing = stored.get(name);
+	if (existing === undefined) {
+		return yield* attempt(() => client.createQueue(name, desired));
 	}
 	const { policy, ...mutable } = desired;
 	if (policy !== undefined && policy !== existing.policy) {
