@@ -43,7 +43,7 @@ export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path:
 		act: work.act,
 		activity: tracked.activity,
 		// The sign-out is an HTTP request, which the RPC activity does not see.
-		pending: () => pages.registry?.get(signOut).waiting === true || isDialogMoving(container),
+		pending: work.busyOr(() => pages.registry === undefined || pages.registry.get(signOut).waiting || isDialogMoving(container)),
 		root: container,
 		sync: tracked.sync,
 		tell: browser.tell,

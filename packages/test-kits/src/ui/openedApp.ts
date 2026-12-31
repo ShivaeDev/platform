@@ -1,4 +1,4 @@
-import { Effect, Stream } from "effect";
+import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
@@ -39,17 +39,13 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 		},
 	});
 	const { announced, container, history, unmount } = yield* Effect.provide(opened, work.services);
-	function pending() {
-		if (page === undefined || work.isPending()) {
+	function isBusy() {
+		if (page === undefined) {
 			return true;
 		}
 		const session = page.get(app.auth.session.atom);
 		return (session.waiting && !AsyncResult.isFailure(session)) || page.get(app.auth.actions.signOut).waiting;
 	}
-	const signal = Object.assign(
-		Stream.map(work.changes, () => ({ pending: pending() })),
-		{ current: Effect.sync(() => ({ pending: pending() })) },
-	);
 	return {
 		announced,
 		driver: (tell: (line: string) => void) =>
@@ -57,7 +53,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 				act: work.act,
 				activity: tracked.activity,
 				...(clock === undefined ? {} : { clock }),
-				pending: signal,
+				pending: work.busyOr(isBusy),
 				root: container,
 				sync: tracked.sync,
 				tell,

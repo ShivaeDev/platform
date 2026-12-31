@@ -1,4 +1,4 @@
-import { Effect, Layer, Scheduler, SubscriptionRef } from "effect";
+import { Effect, Layer, Scheduler, Stream, SubscriptionRef } from "effect";
 import { MessageLog } from "effect/ui";
 import { HtmlScheduler } from "effect/ui/html";
 
@@ -70,8 +70,12 @@ export const componentWork = Effect.gen(function* () {
 			await action();
 			await Effect.runPromise(nothingLeft);
 		},
-		changes: SubscriptionRef.changes(changes),
-		isPending: () => !resting || running.size > 0,
+		busyOr: (isElseBusy: () => boolean) => {
+			function now() {
+				return { pending: !resting || running.size > 0 || isElseBusy() };
+			}
+			return Object.assign(Stream.map(SubscriptionRef.changes(changes), now), { current: Effect.sync(now) });
+		},
 		services: Layer.merge(log, Layer.succeed(Scheduler.Scheduler, scheduler)),
 	};
 });
