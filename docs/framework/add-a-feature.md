@@ -70,7 +70,7 @@ export class Item extends Model.Class<Item>("BooksItem")({
 
 export const Fields = Schema.Struct({ title: Item.fields.title });
 export const BookId = Schema.Struct({ id: Schema.Number });
-export const keys = collection("books", Schema.Number, { userId: Schema.String });
+export const keys = collection("books", Schema.String, { userId: Schema.String });
 
 export function toItem({ finished, id, title }: typeof Item.json.Type): typeof Item.json.Type {
 	return { finished, id, title };
@@ -88,9 +88,11 @@ class StoredItem extends Model.Class<StoredItem>("StoredBooksItem")({
 	...Model.fields(Item),
 	userId: owner(bucket(Schema.String)),
 }) {}
+
+const makeBooksRepository = makeRepository(StoredItem, { collection: keys, idColumn: ["id", "userId"] });
 ```
 
-`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's.
+`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. `idColumn` asks for both values wherever one book is read, changed or deleted, so code that forgets whose book it is does not compile.
 
 ## 3. Write what she can do
 
@@ -109,7 +111,7 @@ return yield* repository.findMany({ orderBy: { direction: "desc", field: "id" },
 Then write the new operation, `server/Finish.ts`:
 
 ```ts
-import { Option } from "effect";
+import { Effect } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
@@ -121,18 +123,17 @@ export const Finish = command("finish", {
 	*run({ id }) {
 		const repository = yield* BooksRepository;
 		const { id: userId } = yield* SessionUser;
-		const book = yield* repository.findOne({ where: { id, userId } });
-		if (Option.isNone(book)) {
-			return yield* new NotFound({ message: "Book not found" });
-		}
-		yield* repository.update({ ...book.value, finished: true });
+		const book = yield* repository
+			.findById({ id, userId })
+			.pipe(Effect.catchTag("NoSuchElementError", () => Effect.fail(new NotFound({ message: "Book not found" }))));
+		yield* repository.update({ ...book, finished: true });
 	},
 });
 ```
 
 `payload` is what the browser sends. `run` does the work, and everything it needs it takes with `yield*`.
 
-**`where: { id, userId }` is what keeps Ben away from Ada's books.** The id comes from the browser, and anybody can send any number. The user comes from the session. For Ben, a book of Ada's is simply not found, and he reads your message.
+**`findById({ id, userId })` is what keeps Ben away from Ada's books.** The id comes from the browser, and anybody can send any number. The user comes from the session. For Ben, a book of Ada's is simply not found, and he reads your message.
 
 Last, import it in `Books.ts` and add it to the list there:
 

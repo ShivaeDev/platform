@@ -52,3 +52,5 @@ Outside an app host, provide `ColumnKey.fromConfig` from `@shivaedev/sql/ColumnK
 `owner` marks the column that holds a person's user id. [Export and erasure](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) of an account find the rows by this mark, so a new table is covered as soon as its model has one. A model has one owner at most, and it may be empty.
 
 It gives nobody access and takes none away. Which rows a person may read is still up to your `where`.
+
+When only that person may touch a row, put the column into the key with `idColumn: ["id", "userId"]`. `findById({ id, userId })`, `update` and `delete` then need the person's id too, so code that takes an id from the browser and forgets whose row it is does not compile. The database's own key can stay `id`.
