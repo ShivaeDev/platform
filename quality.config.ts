@@ -17,6 +17,11 @@ export default defineConfig({
 			"rules": ["boundaries/auth-sql"],
 		},
 		{
+			"files": ["packages/jobs/src/test-support/postgres/layer.ts"],
+			"reason": "Jobs owns pg-boss's storage, and only SQL can make it forget the time a story with a later clock left behind.",
+			"rules": ["boundaries/queue-sql"],
+		},
+		{
 			"files": ["packages/mcp/src/mcpTools.ts", "packages/server/src/hostBoundary.ts"],
 			"reason": "These two modules put the host's error boundary around the handlers they serve.",
 			"rules": ["biome/lint/style/noRestrictedImports"],

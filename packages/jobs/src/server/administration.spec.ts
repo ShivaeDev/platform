@@ -69,6 +69,22 @@ database.it(
 	{ clock: DateTime.makeUnsafe("2026-01-01T03:15:30Z") },
 );
 
+database.it(
+	"a schedule whose time passed several times while no process was running runs once when the app is back",
+	[running("app", [scheduled(Nightly, "succeeds")], { controller: "none" }), stoppedAfterwards("app")],
+	function* ({ handled, start, timePasses, untilFinished }) {
+		yield* timePasses("3 days");
+		expect(yield* handled(Nightly)).toStrictEqual([]);
+
+		yield* start("app", [scheduled(Nightly, "succeeds")], { controller: "none" });
+		yield* untilFinished(Nightly, 1);
+
+		expect(yield* handled(Nightly)).toStrictEqual([null]);
+	},
+	// The database stamps a new schedule with the real time, and only what it missed since then counts.
+	{ clock: DateTime.makeUnsafe("2099-01-01T12:00:00Z") },
+);
+
 const Weekly = defineSchedule({ cron: "17 3 * * 1", name: "weekly" });
 
 database.it(

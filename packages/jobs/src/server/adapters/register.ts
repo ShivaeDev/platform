@@ -21,7 +21,7 @@ const registerSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, w
 	yield* registerWorker(client, schedule.name, schedule.workerOptions, () => worker.effect, schema);
 	yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, schedule.name),
-		try: () => client.schedule(schedule.name, schedule.cron, null, schedule.scheduleOptions),
+		try: () => client.schedule(schedule.name, schedule.cron, null, { ...schedule.scheduleOptions, missed: "once" }),
 	});
 });
 
