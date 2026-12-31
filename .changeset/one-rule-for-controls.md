@@ -18,7 +18,7 @@
 - `@shivaedev/kit`: `Settings`, `SettingsGroup`, `SettingsRow` and `SettingsNote` are `List`, `ListRow` and `ListLink`. `Tabs` is `Choices`, with what it shows below it. `Tooltip` is the name of an `IconButton` or the words of `disabled`; more to read is a `Popover`. `Actions` is `Row`. `Skeleton` is `Loading`.
 - `@shivaedev/client`: `Send` from `ui/Send.ts` is `SendCommand` from `ui/SendCommand.ts`. Only code that reads commands by their tag names it.
 - `@shivaedev/client`: `SignOut` fails with `StillSignedIn`, which has a `message`, instead of the bare error of the session.
-- `@shivaedev/account`: `SignOutButton` is gone. Write `Button(h, "Sign out", { runs: SignOut.make({}) })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`.
+- `@shivaedev/account`: `SignOutButton` is gone. Write `Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`.
 
 ### Added
 

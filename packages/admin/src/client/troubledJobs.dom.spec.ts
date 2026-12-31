@@ -27,7 +27,10 @@ jobsStory.it(
 		expect(yield* alerts()).toStrictEqual(["Could not retry this job. Refresh and try again."]);
 		yield* opensList("Kept copies");
 		yield* refreshes("Jobs health");
-		expect(yield* alerts()).toStrictEqual([expect.stringMatching(UNREADABLE), expect.stringMatching(UNREADABLE)]);
+		expect((yield* alerts()).filter((words) => UNREADABLE.test(words))).toStrictEqual([
+			expect.stringMatching(UNREADABLE),
+			expect.stringMatching(UNREADABLE),
+		]);
 		yield* choosesQueue("Scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([

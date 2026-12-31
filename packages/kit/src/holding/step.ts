@@ -12,7 +12,7 @@ interface Step {
 }
 
 // The new value usually comes right after the answer. Where it never does, the switch says again what the page says.
-export const Waits = Command.make("kit/Waits", { args: {} }, () => Effect.sleep("3 seconds"));
+export const WaitBeforeGoingBack = Command.make("kit/WaitBeforeGoingBack", { args: {} }, () => Effect.sleep("3 seconds"));
 
 function acts({ asking }: Held, press: Press): Step {
 	const { runs, sends, wants } = press.does;
@@ -36,7 +36,7 @@ function answered(held: Held, sends: unknown, is: unknown): Step {
 	const waits = wants !== undefined && wants !== is;
 	return {
 		keeps: { asking: false, next: undefined, running: false, wants: waits ? wants : undefined },
-		runs: waits ? Command.map(Waits.make({}), () => teller(me)({ _tag: "Waited" })) : undefined,
+		runs: waits ? Command.map(WaitBeforeGoingBack.make({}), () => teller(me)({ _tag: "Waited" })) : undefined,
 		sends,
 	};
 }
