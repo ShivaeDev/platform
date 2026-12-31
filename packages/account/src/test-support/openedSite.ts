@@ -21,6 +21,11 @@ function isDialogMoving(container: HTMLElement) {
 	return dialog !== null && (dialog.matches("[data-closed]") || !dialog.contains(document.activeElement));
 }
 
+// Somebody whom a mailed link signs in gets a page of their own, and building it sends no request to wait for.
+function isPageWaiting(container: HTMLElement) {
+	return container.childElementCount === 0 || container.querySelector("[aria-busy=true]") !== null;
+}
+
 export const openedSite = Effect.fnUntraced(function* (origin: string, { request, tell, webSocketConstructor }: SiteBrowser, path: string) {
 	const send = Effect.runPromiseWith(yield* Effect.context());
 	const fetch = yield* domFetch(origin, {
@@ -39,7 +44,7 @@ export const openedSite = Effect.fnUntraced(function* (origin: string, { request
 	const driver = screenDriver({
 		act: reactAct,
 		activity: tracked.activity,
-		pending: () => isDialogMoving(container),
+		pending: () => isDialogMoving(container) || isPageWaiting(container),
 		root: container,
 		sync: tracked.sync,
 		tell,

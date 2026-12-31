@@ -59,6 +59,29 @@ SignInWays(h, {});
 
 It says which way was used last in this browser, and why a provider's account was turned away. The person lands on the page they wanted before they had to sign in. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) it draws nothing.
 
+## Confirm the email address
+
+The links in [identity's mails about an address](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails) lead to `/confirm-email`. Add the page to the pages of `sessionApp`:
+
+```ts
+import { confirmEmail } from "@shivaedev/account/confirmEmail.ts";
+
+const ConfirmEmail = confirmEmail(auth);
+
+// among the routes
+ConfirmEmail: Route.make("/confirm-email"),
+
+// among the pages
+ConfirmEmail: anybody((h) => h.main(ConfirmEmail(h, {}))),
+```
+
+| The person                                | They see                                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| confirms their address                    | The page where they asked for the mail, with the notice "Email confirmed"                    |
+| approves a change at their old address    | That the next link waits at the new address                                                  |
+| opens a link that was used or is too old  | That it no longer works. Whoever is signed in and not confirmed can ask for a new one there. |
+| opens it while the server does not answer | That the link still works, and Try again                                                     |
+
 ## Give it your look
 
 The page is made of the controls of [`@shivaedev/kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#set-it-up), so it takes the colors that your page gives them.

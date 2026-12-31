@@ -15,7 +15,7 @@ export default defineRailway((ctx, project) =>
 	Effect.gen(function* () {
 		const { database, resources } = yield* databaseService("Postgres", {
 			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
-			volume: volume("postgres-data"),
+			volume: volume("postgres-volume"),
 		});
 		const env = { DATABASE_URL: database.env.DATABASE_URL };
 		return project(ctx.projectName ?? "my-app", { resources: [...resources, webService("web", { env }), workerService("worker", { env })] });
@@ -56,13 +56,13 @@ A web server that does not migrate gets `deploy: { preDeployCommand: [] }`.
 
 ## Use the disk you already have
 
-For a project that is on Railway already, take the volume's name from the dashboard and its size from `railway config pull`:
+For a project that is on Railway already, take the volume's name from the dashboard, and its region and size from `railway config pull --json`, which prints them and writes no file:
 
 ```ts
-volume("postgres-volume", { sizeMB: 50_000 });
+volume("postgres-volume", { region: "europe-west4-drams3a", sizeMB: 50_000 });
 ```
 
-**Another name makes a new, empty disk.** The volume grows without a restart, and Railway warns you when it is 80, 95 and 100 percent full. The database runs in the `region` that you give to `databaseService`.
+**Another name makes a new, empty disk,** and without the region and the size a plan wants to clear both. The volume grows without a restart, and Railway warns you when it is 80, 95 and 100 percent full. The database runs in the `region` that you give to `databaseService`.
 
 ## Give the app a bucket
 
@@ -90,7 +90,7 @@ Put `files` into the project's `resources` as well. The app reads these five wit
 Railway backs the disk up every day, week and month. To choose others, name them on the volume:
 
 ```ts
-databaseService("Postgres", { limits, volume: { ...volume("postgres-data"), backupSchedules: ["DAILY"] } });
+databaseService("Postgres", { limits, volume: { ...volume("postgres-volume"), backupSchedules: ["DAILY"] } });
 ```
 
 Plan and apply with Railway CLI 5.85.2 or newer, because some older versions leave the backups out without a message. [Bring a database back from a backup](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/bring-a-backup-back.md) has the steps for the day you need one.

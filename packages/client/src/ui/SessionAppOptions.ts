@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import type { AppPart } from "#ui/AppPart.ts";
 import type { AppClient } from "#ui/connect.ts";
 import type { FailureView } from "#ui/failureView.ts";
+import type { GoTo } from "#ui/GoTo.ts";
 import type { LoadingView } from "#ui/look.ts";
 import type { NoticeOptions } from "#ui/NoticeOptions.ts";
 import type { Opening } from "#ui/openingWords.ts";
@@ -34,5 +35,5 @@ export interface SessionAppOptions<TPages, TShell extends View.Content<never, un
 
 export type SessionAppNeeds<TPages, TShell> = Exclude<
 	PageServices<TPages> | Exclude<View.Requirements<TShell>, PersonOnly>,
-	AtomRegistry.AtomRegistry | PageRegistry
+	AtomRegistry.AtomRegistry | GoTo | PageRegistry
 >;
