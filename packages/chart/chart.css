@@ -122,13 +122,6 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			translate: -50% 0;
-
-			&[data-place="start"] {
-				translate: 0 0;
-			}
-			&[data-place="end"] {
-				translate: -100% 0;
-			}
 		}
 		@container (width < 24rem) {
 			& > :not([data-room~="narrow"]) {
