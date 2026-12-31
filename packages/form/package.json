@@ -47,6 +47,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/errors": "workspace:*"
 	},
 	"devDependencies": {

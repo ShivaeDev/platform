@@ -2,11 +2,11 @@ import { Clock, Deferred, type Duration, Effect, Redacted, Semaphore } from "eff
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { TestClock } from "effect/testing";
+import { type DraftSession, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { act, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { type DraftSession, draftSession } from "#adapters/draftSession.ts";
 import { form } from "#form.ts";
 import { browser, noFiles } from "#test/order/browser.ts";
 import { Order, type TypedOrder } from "#test/order/Order.ts";

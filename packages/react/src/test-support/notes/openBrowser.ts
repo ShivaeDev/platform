@@ -1,8 +1,8 @@
 import { Effect, Latch, Layer, Option, Stream, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
+import { browserDraftStorage } from "@shivaedev/client/adapters/browserDraftStorage.ts";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
-import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";

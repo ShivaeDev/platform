@@ -1298,6 +1298,9 @@ importers:
 
   packages/form:
     dependencies:
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/errors':
         specifier: workspace:*
         version: link:../errors

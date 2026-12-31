@@ -1,5 +1,5 @@
 import { Option, Predicate, Schema } from "effect";
-import { isRecent } from "#draftAge.ts";
+import { isRecent } from "@shivaedev/client/draftAge.ts";
 import { draftSecrets } from "#draftSecrets.ts";
 import type { StoredValues } from "#persistence.ts";
 
