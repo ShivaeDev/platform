@@ -39,6 +39,14 @@ railway config apply
 
 `plan` shows what Railway will make: the `Postgres` database, the `worker` service and the settings of `web`. `apply` makes it after you confirm.
 
+Railway chooses the region and the size of the database's disk. Read both from `railway config pull --json` and write them into `.railway/project.ts`:
+
+```ts
+volume: volume("postgres-volume", { region: "europe-west4-drams3a", sizeMB: 50_000 }),
+```
+
+Without them the next `plan` wants to clear both, and calls that destructive. When they are right, `plan` leaves the disk alone.
+
 **Railway does not read the description when you push.** After you change a file in `.railway`, run both commands again. The description is complete, so `plan` lists what is missing from it as a removal. Read that part before you confirm.
 
 ## 4. Connect the code

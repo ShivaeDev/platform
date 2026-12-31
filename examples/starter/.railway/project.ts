@@ -7,7 +7,7 @@ import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
 export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) {
 	const { database, resources } = yield* databaseService("Postgres", {
 		limits: { cpu: 2, memoryBytes: 1_073_741_824 },
-		volume: volume("postgres-data"),
+		volume: volume("postgres-volume"),
 	});
 	const web = webService("web", {
 		env: {
