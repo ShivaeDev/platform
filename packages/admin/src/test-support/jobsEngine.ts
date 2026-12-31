@@ -46,16 +46,14 @@ export const jobsEngine = Effect.gen(function* () {
 		boss.client = testing.clientFactory(options);
 		return boss.client;
 	});
-	const registrations = [
-		Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id))),
-		Sync.handle(() => Effect.void),
-		ScheduledWorker.run(cleansUp),
-	];
-	const host = yield* startHost(appAuth, { registrations, replacements: clientFactory });
-	const working = [...registrations, Private.handle(() => Effect.void), Weekly.run(Effect.void)];
+	const mail = Mail.handle(({ id }, job) => (id === HELD_MAIL ? holdDelivery : acceptsSecondDelivery(id, job.id)));
+	const untaken = Sync.handle(() => Effect.void);
+	const cleanup = ScheduledWorker.run(cleansUp);
+	const host = yield* startHost(appAuth, { registrations: [mail, untaken, cleanup], replacements: clientFactory });
+	const worked = [mail, cleanup, Weekly.run(Effect.void)];
 	const context = yield* Layer.build(
-		workerLayer(working).pipe(
-			Layer.provideMerge(Layer.merge(PgBossInspection.layer, queueLayer(working))),
+		workerLayer(worked).pipe(
+			Layer.provideMerge(Layer.merge(PgBossInspection.layer, queueLayer([...worked, untaken, Private.handle(() => Effect.void)]))),
 			Layer.provide(Layer.succeedContext(host.context)),
 		),
 	);
