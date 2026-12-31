@@ -12,25 +12,18 @@ export function CopiedText({ text }: { readonly text: string }) {
 					Copy
 				</button>
 			</div>
-			<Outcome copy={copy} />
+			<Copied when={Option.isSome(copy.data) && Option.isNone(copy.cause)} />
 		</div>
 	);
 }
 
-function Outcome({ copy }: { readonly copy: ReturnType<typeof useCopy> }) {
-	if (Option.isSome(copy.cause)) {
-		return (
-			<p role="alert" style={{ margin: 0 }}>
-				That did not work. Select the text and copy it.
-			</p>
-		);
+function Copied({ when }: { readonly when: boolean }) {
+	if (!when) {
+		return null;
 	}
-	if (Option.isSome(copy.data)) {
-		return (
-			<p role="status" style={{ ...pageLook.muted, margin: 0 }}>
-				Copied.
-			</p>
-		);
-	}
-	return null;
+	return (
+		<p role="status" style={{ ...pageLook.muted, margin: 0 }}>
+			Copied.
+		</p>
+	);
 }

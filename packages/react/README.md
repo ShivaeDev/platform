@@ -586,7 +586,7 @@ export function CopyButton({ text }: { readonly text: string }) {
 }
 ```
 
-A browser may refuse, such as on a page without HTTPS. Then `copy.cause` has a value, and the person can still select the text.
+A browser may refuse, such as on a page without HTTPS. Then a notice asks the person to select the text and copy it, and `copy.cause` has a value for a page that wants to show the text in a field.
 
 ## Test a screen
 
