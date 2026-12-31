@@ -129,16 +129,16 @@ At a deployment, a new release takes over the jobs only when the old one has fin
 
 ## Decide who gets in
 
-The `sessions` that `web` returns are the app's sign-in, and the server asks them for every call and every open page. What a person may read or change is decided by your operations' [policies](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme).
+The `sessions` that `web` returns are the app's sign-in, and the server asks them for every call and every open page. What a person may read is decided by the [`readPolicy`](https://github.com/ShivaeDev/platform/tree/main/packages/contract#decide-who-may-read) of each query, and what they may change by the [checks in each command](https://github.com/ShivaeDev/platform/tree/main/packages/contract#write-a-command).
 
-| Who is calling                                                                                | What happens                                                                 |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| a page of the app                                                                             | It comes in with its cookie.                                                 |
-| a visitor who is not signed in                                                                | They reach only what a policy opens to everybody.                            |
-| a page at another address of yours that you listed                                            | It comes in with its cookie.                                                 |
-| your [app on a phone](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) | It comes in with its token, and never with a cookie.                         |
-| any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie. |
-| somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.           |
+| Who is calling                                                                                | What happens                                                                                                                 |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| a page of the app                                                                             | It comes in with its cookie.                                                                                                 |
+| a visitor who is not signed in                                                                | They reach only modules with `MaybeAuthenticated`. There a query asks its policy, and a command runs unless it refuses them. |
+| a page at another address of yours that you listed                                            | It comes in with its cookie.                                                                                                 |
+| your [app on a phone](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) | It comes in with its token, and never with a cookie.                                                                         |
+| any other site                                                                                | It is refused before anything of the app runs, also with your user's cookie.                                                 |
+| somebody who has signed out                                                                   | Their open pages keep what is on the screen and get nothing newer.                                                           |
 
 You list your other addresses once, where you [mount the sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md), and the calls, the sign-in and your own routes all follow that list:
 

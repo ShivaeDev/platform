@@ -189,6 +189,12 @@ export const seed = defineSeed(AppAuth, {
 });
 ```
 
+When it runs your app's own commands, give it the services of their modules. The database is there already:
+
+```ts
+run: Start.run({ name: "Third floor" }).pipe(Effect.provide(Layer.mergeAll(flatRegistration.services, SecureRandom.layerWebCrypto))),
+```
+
 ## Decide who may sign in
 
 Everybody may sign up until you say otherwise. To admit only some accounts of GitHub or another provider, pass a list:

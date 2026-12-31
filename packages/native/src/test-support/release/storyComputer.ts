@@ -16,9 +16,9 @@ const started = Effect.fn("ReleaseStory.started")(function* (world: World, { arg
 	if (world.notInstalled.has(tool)) {
 		return yield* Effect.fail(PlatformError.systemError({ _tag: "NotFound", method: "spawn", module: "ChildProcess", pathOrDescriptor: command }));
 	}
-	const { ANDROID_UPLOAD_PASSWORD: password = "", TMPDIR: temporary = `${world.folder}/temporary` } = options.env ?? {};
+	const { TMPDIR: temporary = `${world.folder}/temporary` } = options.env ?? {};
 	const input = Stream.isStream(options.stdin) ? yield* Stream.mkString(Stream.decodeText(options.stdin)) : "";
-	const call = { args: args.filter(Predicate.isString), input, password: String(password), temporary: String(temporary), tool };
+	const call = { args: args.filter(Predicate.isString), input, temporary: String(temporary), tool };
 	return finished(yield* Effect.orDie(answerTool(world, call)));
 });
 

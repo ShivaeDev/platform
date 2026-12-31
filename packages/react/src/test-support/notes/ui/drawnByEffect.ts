@@ -51,7 +51,7 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, earl
 	}
 	const page = registry;
 	function noticesIn() {
-		return container.querySelector("[aria-label=Notifications]");
+		return container.querySelector("[aria-label=Notices]");
 	}
 	const drawn: Drawn = {
 		act: components.act,

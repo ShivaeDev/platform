@@ -51,7 +51,7 @@ export const AppAuth = defineAuth({
 
 **Never list a website there.** A page from `nativeOrigins` receives the login as text and keeps it, and a cookie from it never counts.
 
-The shell stores that login. Write a Layer for `SessionCredential` with `read`, `write` and `clear` over the phone's secure storage, never over `localStorage`, and give it to both clients before the first page shows:
+The shell stores that login. Write a Layer for `SessionCredential` with `read`, `write` and `clear` over the phone's secure storage, never over `localStorage`, and with `openProvider` for [Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md). Then give it to both clients before the first page shows:
 
 ```ts
 import { createAuthClient } from "better-auth/react";
@@ -66,5 +66,7 @@ const origin = "https://notes.example.com";
 export const client = createAuthClient({ baseURL: origin, plugins: [sessionCredentialPlugin(shellCredential)] });
 nameHost({ origin, bearerToken: Effect.provide(storedCredential, shellCredential) });
 ```
+
+`openProvider` stores what it is given, and opens its `url` in the phone's browser, because Google refuses a page inside an app. A link with its `scheme` opens the app again. Hand that link to `finishSignIn` from `@shivaedev/identity/client/adapters/finishSignIn.ts`, which saves the login and answers with the page to load.
 
 The plugin saves the login after a sign-in, sends it, and clears it after a sign-out or when the server says that it has ended.

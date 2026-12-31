@@ -12,7 +12,7 @@ export function customized(home: string): string {
 	return home.replace(WORDS, "Welcome to our own app.");
 }
 
-export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (root: string, app: string, directory: string) {
+export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (root: string, name: string, app: string, directory: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	// Until the next release the workspace has the same version as npm, and an update between equal versions compares nothing.
@@ -25,11 +25,9 @@ export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (r
 	if (!template.some(({ path: file }) => file === HOME)) {
 		return false;
 	}
-	yield* command(app, "git", ["reset", "--hard", "HEAD"]);
-	yield* fs.remove(path.join(app, "src/generated"), { recursive: true });
 	yield* command(app, "git", ["rm", "--quiet", "-r", "--", ".", ":!.agents", ":!.claude", ":!CLAUDE.md"]);
-	yield* renderTemplate(app, template, path.basename(app));
-	yield* writeGeneration(app, { name: path.basename(app), version });
+	yield* renderTemplate(app, template, name);
+	yield* writeGeneration(app, { name, version });
 	const home = path.join(app, HOME);
 	const original = yield* fs.readFileString(home);
 	yield* requireThat(original.includes(WORDS), "The previous starter must have a home page to customize.");

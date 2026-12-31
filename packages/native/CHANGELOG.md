@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.26.0 - 2026-12-31
+
+### Added
+
+- `shivaedev-native sync` adds the packages that the phone app or a new part needs by itself, with the override that keeps one copy of Capacitor in the app. It prints what it added.
+
+### Changed
+
+- `shivaedev-native sync` prepares both phones at once and no longer lets Capacitor report each run to its maker, so it takes about a fifth less time.
+
+### Breaking
+
+- `nativeRoutes(nativeApp)` from `server/nativeRoutes.ts` takes the place of `nativeAssociation(nativeApp)` and `nativeUpdates(nativeApp)`. Put it once among the routes of your host and remove the other two.
+
 ## 0.25.2 - 2026-12-31
 
 ### Changed

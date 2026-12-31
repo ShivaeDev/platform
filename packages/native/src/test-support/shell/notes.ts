@@ -35,6 +35,12 @@ export const Push = definePush({
 	placeholder: { body: "You have a new reminder", title: "Notes" },
 });
 
+declare module "@shivaedev/push/Kind.ts" {
+	interface Register {
+		readonly push: typeof Push;
+	}
+}
+
 export const migrations = {
 	loader: Migrator.fromRecord({
 		"1_notes": Effect.gen(function* () {

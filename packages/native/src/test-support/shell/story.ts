@@ -21,6 +21,8 @@ import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, type Shell, silenceOf } from "#test/shell/app.ts";
 import { startPhone } from "#test/shell/client/startPhone.tsx";
+import { googleVerbs } from "#test/shell/googleVerbs.ts";
+import { inHead } from "#test/shell/inHead.ts";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
 import { notesPhone } from "#test/shell/notesPhone.ts";
@@ -72,6 +74,7 @@ export const nativeShell = storyKit({
 		}
 		return {
 			...steps,
+			...googleVerbs(shell, story.tell),
 			...notificationVerbs(shell, story.tell),
 			bars: () => Effect.sync(() => phoneOf(shell).bars()),
 			barsBackground: () => Effect.sync(() => phoneOf(shell).barsBackground()),
@@ -224,16 +227,6 @@ export const nativeShell = storyKit({
 		};
 	},
 });
-
-function inHead(html: string) {
-	return Effect.acquireRelease(
-		Effect.sync(() => {
-			document.head.insertAdjacentHTML("beforeend", html);
-			return document.head.lastElementChild;
-		}),
-		(added) => Effect.sync(() => added?.remove()),
-	);
-}
 
 export function pageStyle(what: string, css: string) {
 	return nativeShell.trait("page", `the page ${what}`, () => Effect.asVoid(inHead(`<style>${css}</style>`)));

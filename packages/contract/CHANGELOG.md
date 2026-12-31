@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.87.0 - 2026-12-31
+
+### Added
+
+- `Bound.ts` exports `ContractQuery` and `CheckedCommand`, the types of a query and a command that a page or a button takes.
+
 ## 0.86.1 - 2026-12-31
 
 ### Changed

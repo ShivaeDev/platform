@@ -21,6 +21,7 @@ export const phonePush = Effect.gen(function* () {
 		...(system === "ios" ? {} : { listKinds: (kinds) => answer("The phone's settings did not take the kinds of news", () => kept.list({ kinds })) }),
 	};
 	return {
+		allowsUnasked: system === "android",
 		// The person takes as long as they want over the phone's question, so it has no limit.
 		ask: Effect.map(
 			call("The phone did not ask whether the app may send notifications", () => notifications.requestPermissions()),

@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/table",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Tables and lists for apps on Effect UI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/table#readme",
 	"bugs": {

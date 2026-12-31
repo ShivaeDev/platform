@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-31
+
+### Breaking
+
+- `SignOutButton` is gone. Write `Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`.
+
 ## 0.3.0 - 2026-12-31
 
 ### Added

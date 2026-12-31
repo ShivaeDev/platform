@@ -54,7 +54,7 @@ export function shownSession(page: OpenPage, name: string) {
 
 export function alertOn({ container }: OpenPage) {
 	return (
-		[...container.querySelectorAll('[role="alert"], [aria-label="Notifications"] [role="alertdialog"] p')]
+		[...container.querySelectorAll('[role="alert"], [aria-label="Notices"] [role="alertdialog"] p')]
 			.map(({ textContent }) => textContent)
 			.toSorted((one, other) => one.localeCompare(other))
 			.join(" ") || "no alert"

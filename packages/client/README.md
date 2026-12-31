@@ -93,7 +93,7 @@ export const app = sessionApp(AppRoute, {
 openApp(app).pipe(Layer.launch, Effect.runFork);
 ```
 
-An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
+An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
 
 A route without a page does not compile, and neither does a page that reads for somebody signed in and lets visitors in. The page for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
 
@@ -257,7 +257,7 @@ loading: (h) => h.p.attr("role", "status").children("One moment…"),
 
 There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
 
-A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
+A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
 
 ## Install
 

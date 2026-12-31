@@ -16,6 +16,7 @@ import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { newAddressLimit } from "#server/better-auth/adapters/newAddressLimit.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
+import { phoneSignIn } from "#server/better-auth/adapters/phoneSignIn.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
 import { refuseOtherPerson } from "#server/better-auth/adapters/refuseOtherPerson.ts";
 import { roleSeedHooks } from "#server/better-auth/adapters/roleSeedHooks.ts";
@@ -68,7 +69,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			...(options.plugins ?? []).map(withoutTokenHeader),
 			...(remember === undefined ? [] : [yield* accountPreferencePlugin(remember)]),
 			endAccess.plugin,
-			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true })]),
+			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true }), phoneSignIn(nativeOrigins)]),
 			accountChanges,
 			confirmNewAddress,
 			refuseOtherPerson,

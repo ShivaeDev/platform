@@ -20,6 +20,7 @@ Look before you write your own. The [test-story guide](https://github.com/Shivae
 - **A control is found by its label and everything else by role and name**, so that the story fails when the name breaks. Text is read with `text(target)`, because `textContent` glues blocks into "1 week1 of 2".
 - **`settle()` waits for the person's own action, `sync()` for somebody else's.** Use `sync()` before you claim that nothing changed.
 - **A refusal is read with [`answered`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/README.md#check-several-things-after-one-act)**, which names its reason.
+- **A second person or device acts through a page or a client of its own**, while the first one is at the screen. The [guide to screens](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#a-second-device-or-person) has the kit and the story.
 - **An email is read from the inbox**, with a worker that sends instead of logging, as the starter's `startWorker` does.
 - **Two people who act at once go through [`everyOrder`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md#two-people-act-at-once)**, which tries every order of their statements. Calls that are only started together meet in one order, by chance.
 - **[`observeUntil`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md#wait-for-postgresql-state-that-sends-no-notification) is for PostgreSQL's catalog views**, which send no signal, and for nothing else.

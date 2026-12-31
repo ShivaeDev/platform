@@ -38,7 +38,7 @@ Two values are for good once people have the app. A store never lets you change 
 - **`icon`** and **`mark`** are PNG files of 1024x1024 pixels. The icon has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture, because Android crops the rest. An app from `create-app` has both in `native/`, for you to replace.
 - **`collects`** names the data the app collects, in the words of Apple's privacy manifest. The manifest then says that each is linked to the person, serves the app itself and is not used for tracking.
 - **`association`** connects the app to your site: which links open the app, and that both share saved passwords. `playCertificates` stays empty until [the first Android release](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md#the-first-android-release).
-- **`appScheme: true`** lets links such as `com.example.notes://settings` open the app, for a sign-in that comes back from the system browser. The debug build on Android answers to `com.example.notes.debug`.
+- **`appScheme: true`** lets links such as `com.example.notes://settings` open the app. [Sign-in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) works without it. The debug build on Android answers to `com.example.notes.debug`.
 
 ## Start the app on the phone
 
@@ -231,7 +231,7 @@ People see the app's newest facts without opening it, and a button on a widget c
 
 ## Release to testers
 
-On a Mac, from a checkout with everything in a commit:
+From a checkout with everything in a commit, on a Mac or, for Android, also on Linux:
 
 ```sh
 pnpm shivaedev-native release android --build 8 --version 1.2.0

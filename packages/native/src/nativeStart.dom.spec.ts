@@ -125,7 +125,7 @@ nativeShell.it(
 			["next start", () => canStart(), "started"],
 		]);
 		yield* sees("Your notes");
-		expect(yield* listening()).toStrictEqual(["appUrlOpen", "backButton", "resume"]);
+		expect(yield* listening()).toStrictEqual(["appUrlOpen", "appUrlOpen", "backButton", "resume"]);
 	},
 );
 

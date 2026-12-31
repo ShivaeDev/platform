@@ -37,6 +37,8 @@ Wrap a field that the API often gets wrong in `optionalField` from `optionalFiel
 
 A timed-out `write` or `send` may still have reached the API, so repeat it only when the API allows that.
 
+**An address that somebody typed also reaches what only your server can see,** such as another service beside it. Before you open one, for a link preview or an import, compare its host with the ones you mean.
+
 The client takes the native `HttpClient` from the Effect environment; provide `FetchHttpClient.layer` or another one. You can build it for each call. Only a client that keeps answers has to be built once.
 
 ### Options

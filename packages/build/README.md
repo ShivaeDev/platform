@@ -197,7 +197,7 @@ The order is that of the files' paths. A registration that the list would miss, 
 
 ## The list of pages
 
-Every exported `page` joins `src/generated/client/pages.ts`. Your app has its addresses, its links and its lazy loading from that list, and [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) shows how to write one.
+Every exported `page` joins `src/generated/client/pages.ts`. Your app has its addresses, its links and its lazy loading from that list, and [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) shows how to write one.
 
 In an app on React, every exported `clientModule(...)` from [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme), which belongs in the module's `client/module.tsx`, joins `src/generated/client/modules.ts`, and your app passes the list on once:
 

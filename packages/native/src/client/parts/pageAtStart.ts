@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect";
 import { launchHandled } from "#client/adapters/launchMark.ts";
-import { offeredPage, rolledBackPage, unconfirmedStarts } from "#client/parts/adapters/pageMemory.ts";
 import { type PageUpdater, pageUpdater } from "#client/parts/adapters/pageUpdater.ts";
+import { offeredPage, rolledBackPage, unconfirmedStarts } from "#client/parts/pageMemory.ts";
 import { reopenRoute } from "#client/parts/reopenRoute.ts";
 import { restartInto, startInto } from "#client/parts/restartInto.ts";
 import { leftRoute } from "#client/parts/routeAfterUpdate.ts";

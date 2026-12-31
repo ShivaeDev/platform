@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.2 - 2026-12-31
+
+### Changed
+
+- The fields are drawn with the new controls of `@shivaedev/kit`, so load the `kit.css` of the same version.
+
+### Fixed
+
+- What somebody typed is never in the address when they press Save before the app has started.
+
 ## 0.33.1 - 2026-12-31
 
 ### Fixed

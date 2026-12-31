@@ -1,6 +1,8 @@
 // What a screen reader needs of every page and nobody sees on the screen. Each answer names the fix.
 export function outlineFaults(page: Element): readonly string[] {
-	const shown = [...page.querySelectorAll("main, h1, nav")].filter((each) => each.closest("[hidden], dialog, [role=dialog]") === null);
+	const shown = [...page.querySelectorAll("main, h1, nav")].filter(
+		(each) => each.closest("[hidden], dialog, [role=dialog], [role=alertdialog]") === null,
+	);
 	const mains = shown.filter((each) => each.localName === "main");
 	const headings = shown.filter((each) => each.localName === "h1");
 	const menus = shown.filter((each) => each.localName === "nav");
