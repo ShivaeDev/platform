@@ -53,7 +53,7 @@ export interface QueueDefinition<
 		options?: QueueEnqueueOptions<TId>,
 	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, QueueKey<TName> | TPayload["EncodingServices"]>;
 	readonly handle: <E, R>(
-		handler: (payload: TPayload["Type"], job: JobContext) => Effect.Effect<unknown, E, R>,
+		handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>,
 	) => QueueWorker<TPayload, R, QueueKey<TName>>;
 	readonly name: TName;
 	readonly retry: (id: string) => Effect.Effect<void, PgBossError, QueueKey<TName>>;
@@ -136,7 +136,7 @@ export function defineQueue<const TName extends string, const TPayload extends J
 	});
 	return Object.assign(queue, {
 		enqueue: (payload: TPayload["Type"], enqueueOptions?: EnqueueOptions) => onClient(enqueuePayload(queue, payload, enqueueOptions)),
-		handle: <E, R>(handler: (payload: TPayload["Type"], job: JobContext) => Effect.Effect<unknown, E, R>) => ({
+		handle: <E, R>(handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>) => ({
 			_tag: "QueueWorker" as const,
 			handler,
 			queue,

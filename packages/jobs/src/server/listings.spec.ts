@@ -212,8 +212,8 @@ database.it(
 		waiting("report", "the worker runs one report"),
 		enqueued(Busy, {}, { as: "the next report", by: "worker" }),
 	],
-	function* ({ answered, ask, pgBossClockPasses }) {
-		const asksHealth = ask("app", "report health", (_jobs, inspection) =>
+	function* ({ answered, asksInspection, pgBossClockPasses }) {
+		const asksHealth = asksInspection("app", "report health", (inspection) =>
 			Effect.map(inspection.health([First, Second, Busy]), ({ jobs }) => jobs.map(({ name, stalled }) => [name, stalled])),
 		);
 		yield* pgBossClockPasses("14 minutes");
