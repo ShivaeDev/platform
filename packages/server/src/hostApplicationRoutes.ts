@@ -4,11 +4,7 @@ import { AppPage, appPage } from "#AppPage.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { routeRequestLogging } from "#routeRequestLogging.ts";
 
-export function hostApplicationRoutes<TError, TRequirements>(
-	routes: Layer.Layer<never, TError, TRequirements> | undefined,
-	bodySize: number,
-	assets: AssetOptions | undefined,
-) {
+export function hostApplicationRoutes<A, E, R>(routes: Layer.Layer<A, E, R>, bodySize: number, assets: AssetOptions | undefined) {
 	const given = HttpRouter.middleware(
 		Effect.map(
 			appPage(assets),
@@ -16,5 +12,5 @@ export function hostApplicationRoutes<TError, TRequirements>(
 				effect.pipe(Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(bodySize)), Effect.provideService(AppPage, page)),
 		),
 	);
-	return (routes ?? Layer.empty).pipe(Layer.provide(given.layer), Layer.provide(routeRequestLogging.layer));
+	return routes.pipe(Layer.provide(given.layer), Layer.provide(routeRequestLogging.layer));
 }

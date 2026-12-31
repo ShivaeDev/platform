@@ -1,12 +1,11 @@
-import type { Effect, Layer, Pipeable } from "effect";
+import type { Effect } from "effect";
 import type { RpcGroup } from "effect/rpc";
 import type { AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import type { AnyModule } from "@shivaedev/contract/moduleHandlers.ts";
 import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import type { AppJob } from "#AppJob.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
-
-export type ModuleLayer = Layer.Any & Pipeable.Pipeable;
+import type { ModuleLayer } from "#ModuleLayer.ts";
 
 interface ModuleParts {
 	readonly accountHandOver?: Effect.Effect<AccountHandOver, never, unknown>;

@@ -6,13 +6,11 @@ function text(name: string) {
 
 export const appRelease = Effect.gen(function* () {
 	const commit = yield* text("RAILWAY_GIT_COMMIT_SHA");
-	return commit === "" ? undefined : commit;
-});
-
-export const announcedRelease = Effect.gen(function* () {
-	const release = yield* appRelease;
-	if (release === undefined && (yield* text("RAILWAY_REPLICA_ID")) !== "") {
+	if (commit !== "") {
+		return commit;
+	}
+	if ((yield* text("RAILWAY_REPLICA_ID")) !== "") {
 		yield* Effect.logWarning("RAILWAY_GIT_COMMIT_SHA is not set, so the workers of this release do not wait for the workers of the one before");
 	}
-	return release;
+	return undefined;
 });

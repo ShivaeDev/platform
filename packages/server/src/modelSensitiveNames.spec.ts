@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { clubApp, collector } from "#test/club/story.ts";
@@ -5,7 +6,7 @@ import { clubApp, collector } from "#test/club/story.ts";
 const HIDDEN = "<redacted>";
 
 clubApp.it(
-	"a member reaches alice whole and a defect that holds one as an internal server error, while log, span and defect hide what the stored model marks sensitive, server-only or sealed",
+	"a member reaches alice whole and a defect that holds one as an internal server error, while a refusal, log, span and defect hide what the stored model marks sensitive, server-only or sealed",
 	[collector],
 	function* ({ calls, joins, leaks, logs, spans }) {
 		const { id } = yield* joins("alice", "1 Elm Street");
@@ -14,6 +15,7 @@ clubApp.it(
 			["her entry", () => calls((call) => call("members.show", { id })), { address: "1 Elm Street", id, name: "alice" }],
 			["her card, opened again", () => calls((call) => call("members.card", { id })), "alice's card"],
 			["an audit", () => calls((call) => call("members.audit", { id })), "failed with internal server error"],
+			["a refusal that repeats it", () => calls((call) => Effect.flip(call("members.leave", { id }))), { address: HIDDEN, name: "alice" }],
 			["log", () => logs({ message: "member shown" }), [{ details: { address: HIDDEN, id, name: "alice", passcode: HIDDEN } }]],
 			["span", () => spans("Members.show"), [{ attributes: { member: { address: HIDDEN, id, name: "alice" } } }]],
 			["leaks", () => leaks("1 Elm Street", "alice-passcode", "alice's card"), []],

@@ -1,12 +1,10 @@
 import { Effect, Layer } from "effect";
 import type { AppDescription } from "#AppDescription.ts";
-import { appRelease } from "#appRelease.ts";
 import { describedDatabase } from "#describedDatabase.ts";
-import type { DescribedDatabaseLayer, HostGiven, Part } from "#describedProcess.ts";
+import type { DescribedDatabaseLayer } from "#describedProcess.ts";
 import { describedModules } from "#describedServices.ts";
-import { hostModels } from "#HostModels.ts";
-import { hostCrypto } from "#hostCrypto.ts";
-import { redactedHost } from "#redactedHost.ts";
+import type { Part } from "#ModuleLayer.ts";
+import { type HostGiven, redactedHost } from "#redactedHost.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
 export function migrateApp<const TApp extends AppDescription>(
@@ -17,14 +15,10 @@ export function migrateApp<const TApp extends AppDescription>(
 	Exclude<Layer.Services<DescribedDatabaseLayer<TApp>>, HostGiven>
 >;
 export function migrateApp(app: AppDescription): Effect.Effect<void, unknown, unknown> {
-	const migrated = redactedHost({ config: { sensitiveKeys: app.sensitiveKeys ?? [] } }, () =>
-		Layer.unwrap(
-			Effect.gen(function* () {
-				return (yield* describedDatabase(app, yield* describedModules(app), "migrate", yield* appRelease)).pipe(
-					Layer.tap(() => Effect.logInfo("Migrations applied")),
-				);
-			}),
+	const migrated = redactedHost(app.sensitiveKeys, Layer.empty, () =>
+		Layer.unwrap(Effect.flatMap(describedModules(app), (modules) => describedDatabase(app, modules, "migrate"))).pipe(
+			Layer.tap(() => Effect.logInfo("Migrations applied")),
 		),
 	);
-	return Layer.build(migrated.pipe(Layer.provide(Layer.merge(hostCrypto, hostModels())))).pipe(Effect.scoped, Effect.asVoid);
+	return Layer.build(migrated).pipe(Effect.scoped, Effect.asVoid);
 }

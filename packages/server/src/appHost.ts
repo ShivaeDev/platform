@@ -1,54 +1,35 @@
 import { Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import type { Rpc } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { appHostHttp } from "#appHostHttp.ts";
-import { hostModels } from "#HostModels.ts";
-import { hostCrypto } from "#hostCrypto.ts";
-import type { HostCoreOptions, HostRouteRequirements, HostRoutes, HostSessions } from "#hostOptions.ts";
+import type { HostOptions } from "#hostOptions.ts";
+import type { LayerPart, Part } from "#ModuleLayer.ts";
+import { type HostGiven, redactedHost } from "#redactedHost.ts";
+import { servedHost } from "#servedHost.ts";
+import type { WrongSetting } from "#WrongSetting.ts";
 
-export type AppHttpHostOptions<
-	TRpcs extends Rpc.Any = never,
-	THandlers = never,
-	THandlerError = never,
-	THandlerRequirements = never,
-	TServices = never,
-	TServiceError = never,
-	TServiceRequirements = never,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TSessions extends SessionPolicy = never,
-> = HostCoreOptions<TRpcs, THandlers, THandlerError, THandlerRequirements, TServices, TServiceError, TServiceRequirements> &
-	HostRoutes<TRouteError, TRouteRequirements> &
-	HostSessions<TSessions> & { readonly migrations?: undefined };
+type ServedApp<TOptions> = ReturnType<
+	typeof servedHost<
+		Extract<Part<TOptions, "group">, RpcGroup.Any>,
+		LayerPart<TOptions, "handlers">,
+		LayerPart<TOptions, "services">,
+		LayerPart<TOptions, "routes">,
+		Extract<Layer.Success<LayerPart<TOptions, "sessions">>, SessionPolicy>
+	>
+>;
+type Live = Layer.Success<typeof live>;
 
-export function appHost<
-	TRpcs extends Rpc.Any = never,
-	THandlers = never,
-	THandlerError = never,
-	THandlerRequirements = never,
-	TServices = never,
-	TServiceError = never,
-	TServiceRequirements = never,
-	TRouteError = never,
-	TRouteRequirements = HostRouteRequirements,
-	TSessions extends SessionPolicy = never,
->(
-	options: AppHttpHostOptions<
-		TRpcs,
-		THandlers,
-		THandlerError,
-		THandlerRequirements,
-		TServices,
-		TServiceError,
-		TServiceRequirements,
-		TRouteError,
-		TRouteRequirements,
-		TSessions
-	>,
-) {
-	// Without a database the one host is every host, so it confirms what each client sent; fresh, so an app's own live server keeps its own Reactivity.
-	const live = Layer.fresh(LiveServer.layer).pipe(Layer.provideMerge(Reactivity.layer));
-	return appHostHttp(options).pipe(Layer.provide(live), Layer.provide(hostCrypto), Layer.provide(hostModels()));
+// Without a database the one host is every host, so it confirms what each client sent; fresh, so an app's own live server keeps its own Reactivity.
+const live = Layer.fresh(LiveServer.layer).pipe(Layer.provideMerge(Reactivity.layer));
+
+export function appHost<TOptions extends HostOptions>(
+	options: TOptions & { readonly migrations?: undefined },
+): Layer.Layer<
+	Layer.Success<ServedApp<TOptions>>,
+	Layer.Error<ServedApp<TOptions>> | WrongSetting,
+	Exclude<Layer.Services<ServedApp<TOptions>>, HostGiven | Live>
+>;
+export function appHost(options: HostOptions): Layer.Layer<never, unknown, unknown> {
+	return redactedHost(options.config?.sensitiveKeys, Layer.empty, (sensitive) => servedHost(options, sensitive)).pipe(Layer.provide(live));
 }

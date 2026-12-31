@@ -1,31 +1,24 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { type Duration, Effect, Layer } from "effect";
+import { type Duration, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { hostHttpServer } from "#adapters/hostHttpServer.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
 
-export function nodeHttpServer(
-	host: string,
-	config?: {
-		readonly port?: number | undefined;
-		readonly gracefulShutdownTimeout?: Duration.Input;
-		readonly disablePreemptiveShutdown?: boolean;
-		readonly maxBodySize?: number;
-	},
-) {
+interface Listener {
+	readonly gracefulShutdownTimeout?: Duration.Input | undefined;
+	readonly maxBodySize: number;
+	readonly port: number;
+}
+
+export function nodeHttpServer(host: string, { gracefulShutdownTimeout, maxBodySize, port }: Listener) {
 	return Layer.effect(
 		HttpServer.HttpServer,
-		Effect.gen(function* () {
-			const options = {
-				gracefulShutdownTimeout: config?.gracefulShutdownTimeout,
-				websocket: {
-					// Without a shared context ws sends messages below 1 KB as they are, which compressing would only delay.
-					perMessageDeflate: { clientNoContextTakeover: true, serverNoContextTakeover: true },
-					...(config?.maxBodySize === undefined ? {} : { maxPayload: config.maxBodySize }),
-				},
-				...(config?.disablePreemptiveShutdown === undefined ? {} : { disablePreemptiveShutdown: config.disablePreemptiveShutdown }),
-			};
-			return yield* NodeHttpServer.make(hostHttpServer, { ...options, host, port: config?.port });
+		NodeHttpServer.make(hostHttpServer, {
+			gracefulShutdownTimeout,
+			host,
+			port,
+			// Without a shared context ws sends messages below 1 KB as they are, which compressing would only delay.
+			websocket: { maxPayload: maxBodySize, perMessageDeflate: { clientNoContextTakeover: true, serverNoContextTakeover: true } },
 		}),
 	).pipe(Layer.provideMerge(hostHttpServices));
 }
