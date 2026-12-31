@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { defaultExclude, type TestUserConfig } from "vitest/config";
+import { loadedByNode } from "#loadedByNode.ts";
 import type { Environment } from "#naming/testName.ts";
 import { TestOutput } from "#TestOutput.ts";
 
@@ -32,6 +33,7 @@ export function testProjects(): TestUserConfig {
 			{
 				extends: true,
 				test: {
+					...loadedByNode,
 					environment: "node",
 					exclude: excluding(named("dom"), named("slow"), named("unit"), named("heavy")),
 					include: [named()],
@@ -61,6 +63,7 @@ export function testProjects(): TestUserConfig {
 			{
 				extends: true,
 				test: {
+					...loadedByNode,
 					environment: "node",
 					exclude: excluding(),
 					include: [named("heavy")],

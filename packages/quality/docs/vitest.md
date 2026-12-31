@@ -20,6 +20,8 @@ export default defineConfig({ test: testProjects() });
 | `restore.slow.spec.ts`       | only with `--project slow`                                                                     |
 | `contract.typecheck.test.ts` | never; the compiler checks it                                                                  |
 
+Node loads `*.spec.ts` and `*.heavy.spec.ts` files by itself, as it loads the app, so nothing is transformed for them. They cannot import what only Vite understands, such as a `.tsx` file or an address that ends in `?url`; Node then says `Unknown file extension ".tsx"`. A test of a component gets `.dom` in its name. A story kit that serves both kinds of story loads its page when a story opens it, with `await import("#client/App.tsx")`.
+
 ## State leaks between files
 
 The files that one worker runs share their modules, because loading every module again for each file costs a third of the time. So a variable at the top of a module keeps its value for the next test file. Set such state inside a story and reset it when the story ends.
