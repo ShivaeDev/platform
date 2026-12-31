@@ -43,7 +43,6 @@
 		"README.md"
 	],
 	"scripts": {
-		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && tsc --project tsconfig.build.json",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},
