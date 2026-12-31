@@ -23,7 +23,10 @@ function answer(response: IncomingMessage, body: string) {
 		frames: [headers["x-frame-options"], headers["content-security-policy"]].filter((header) => header !== undefined),
 		location: headers.location,
 		packedWith: headers["content-encoding"],
+		referrer: headers["referrer-policy"],
 		status,
+		transport: headers["strict-transport-security"],
+		typed: headers["x-content-type-options"],
 		varies: headers.vary,
 	};
 }
