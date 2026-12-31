@@ -91,7 +91,7 @@ A story about signing in goes the real way. For a provider such as GitHub, the p
 One story can have several pages open at once, each with a driver of its own. In a kit whose `create` returns `laptop`, as the starter's notes kit does, this verb opens a second one:
 
 ```ts
-import { openApp } from "#test-support/appScreen.tsx";
+import { openApp } from "#test-support/appScreen.ts";
 
 opensAppOnHerPhone: Effect.fn("NotesScreen.opensAppOnHerPhone")(function* () {
 	const phone = yield* openApp({ host: laptop.host, route: "/", visitor: laptop.visitor });
@@ -159,7 +159,7 @@ export default defineConfig({
 
 A host in the same process keeps Node's own `fetch`, while the page has a window with cookies. Every story starts on a blank document without cookies, storage or requests from the story before. That window is shared, so the stories of one file run one after the other.
 
-A page kit starts the host in `create`, opens the page and gives the driver to the spec. For a whole app, [`openedApp`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) does all of that in one call, as the starter's [`appScreen.tsx`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/appScreen.tsx) shows. A single component renders with its own client:
+A page kit starts the host in `create`, opens the page and gives the driver to the spec. For a whole app, [`openedApp`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) does all of that in one call, as the starter's [`appScreen.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/appScreen.ts) shows. A single component renders with its own client:
 
 ```tsx
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";

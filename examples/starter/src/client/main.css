@@ -1,5 +1,7 @@
 @import "tailwindcss" source("../");
 @import "@shivaedev/native/safe-area.css";
+@import "@shivaedev/kit/kit.css";
+@import "@shivaedev/table/table.css";
 @source "../../index.html";
 
 @theme inline {

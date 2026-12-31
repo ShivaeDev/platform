@@ -18,7 +18,7 @@ updates.it(
 	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
 	[
 		starterAt010("ships a switch that nothing uses and a slider that only its own page uses", {
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.0.0" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "3.0.0" }),
 			"src/client/ui/slider.tsx": "export const Slider = 1;\n",
 			"src/client/ui/switch.tsx": "export const Switch = 1;\n",
 			"src/client/Volume.ts": 'import { Slider } from "#client/ui/slider.tsx";\nexport const volume = Slider;\n',
@@ -33,9 +33,9 @@ updates.it(
 			"pnpm-workspace.yaml": pins({ "fontsource-inter": "5.0.0" }),
 			"src/client/Lamp.ts": 'import { Switch } from "#client/ui/switch.tsx";\nexport const lamp = Switch;\n',
 		}),
-		starterAt020("raises an icon pin beside the font, adds a script beside my-app's, changes start and drops both components", {
+		starterAt020("raises a pin beside the font, adds a script beside my-app's, changes start and drops both components", {
 			"package.json": packageJson({ scripts: { "ship:check": "node check.ts", start: "node starter-start.ts" } }),
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.5.0" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "9.5.0" }),
 			"src/client/ui/slider.tsx": null,
 			"src/client/ui/switch.tsx": null,
 			"src/client/Volume.ts": "export const volume = 1;\n",
@@ -50,7 +50,7 @@ updates.it(
 			["my-app's start", () => file("package.json"), expect.stringContaining('"start": "node my-start.ts"')],
 			["my-app's script", () => file("package.json"), expect.stringContaining('"ship": "node ship.ts"')],
 			["the starter's new script", () => file("package.json"), expect.stringContaining('"ship:check": "node check.ts"')],
-			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?lucide-react"?: 1\.5\.0\n/u)],
+			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?railway"?: 9\.5\.0\n/u)],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
 		]);
@@ -205,9 +205,9 @@ updates.it(
 			},
 		),
 		starterPins("current", "1.9.0"),
-		starterAt020("uses heavy-lock and has a newer icon library", {
+		starterAt020("uses heavy-lock and has a newer railway", {
 			"package.json": packageJson({ devDependencies: { "@shivaedev/heavy-lock": "workspace:*" } }),
-			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "9.9.9" }),
+			"pnpm-workspace.copy.yaml": pins({ "railway": "9.9.9" }),
 		}),
 	],
 	function* ({ answer, file, frameworkPins, unusedPins, update }) {
@@ -232,7 +232,7 @@ updates.it(
 			],
 			["pins nothing refers to", () => unusedPins(), []],
 			["my-app's comment", () => file("pnpm-workspace.yaml"), expect.stringContaining("    # Issues live on GitHub.\n")],
-			["the starter's newer pin", () => file("pnpm-workspace.yaml"), expect.stringMatching(/"?lucide-react"?: 9\.9\.9/u)],
+			["the starter's newer pin", () => file("pnpm-workspace.yaml"), expect.stringMatching(/"?railway"?: 9\.9\.9/u)],
 		]);
 	},
 );

@@ -11,7 +11,7 @@ const checkUpgraded = Effect.fn("Published.checkUpgraded")(function* (app: strin
 	const generated = yield* command(app, "git", ["show", `HEAD~1:${HOME}`]);
 	yield* requireThat(
 		(yield* fs.readFileString(path.join(app, HOME))) === customized(generated),
-		`The upgraded ${HOME} must be the current one with the app's own heading.`,
+		`The upgraded ${HOME} must be the current one with the app's own words.`,
 	);
 	yield* command(app, "git", ["add", "--all"]);
 	// Both installs resolve on their own, and a dependency published between them changes only the lockfile.
@@ -29,7 +29,9 @@ export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
 ) {
 	const paths = yield* Path.Path;
 	const directory = paths.join(temporary, "upgrade");
-	yield* phase("upgrade prepare", restoreStarter(root, app, directory));
+	if (!(yield* phase("upgrade prepare", restoreStarter(root, app, directory)))) {
+		return yield* Effect.log("Nothing to upgrade: the previous starter draws with React.");
+	}
 	const path = yield* packedInstaller(root, directory, tarballs);
 	yield* Effect.log("Upgrading the app with a committed customization.");
 	yield* Effect.log(yield* phase("upgrade install and typecheck", command(app, "env", [`PATH=${path}`, current, "update"])));

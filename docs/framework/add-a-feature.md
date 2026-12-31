@@ -12,6 +12,12 @@ pnpm format
 pnpm dev
 ```
 
+The page is at `/books`. Give it a link in `src/client/MainMenu.ts`:
+
+```ts
+pageLink(h, AppRoute.BooksPage).class(LINK).children("Books"),
+```
+
 Sign in at `http://127.0.0.1:5173` and choose Books in the menu. There is a page with a form and an empty list, and behind it everything that a list of your own things needs:
 
 ```text
@@ -26,14 +32,12 @@ src/modules/books/
 		registration.ts       tells the server about the module
 		lifecycle.spec.ts     the server's stories
 	client/
-		module.tsx            the page's address and its link in the menu
-		Screen.tsx            the page
-		Create.tsx            the form
+		Page.ts               the page: its address, what it reads and what it shows
 		list.dom.spec.ts      the page's stories
 	test-support/             what the stories can do
 ```
 
-You register nothing by hand. `pnpm dev` finds the module by its files.
+You register nothing by hand. `pnpm dev` finds the module and its page by their files.
 
 A book has only a title, and nobody can tick it off yet. That is your part.
 
@@ -145,63 +149,39 @@ operations: [List, Create, Finish],
 
 ## 4. Build the page
 
-The form came with the module, in `client/Create.tsx`:
+`client/Page.ts` came with the module and exports `BooksPage`. It is one `page`: its address, who may see it, what it reads and what it draws. The form above the list is one line, because the command says which fields there are:
 
-```tsx
-const create = useCreate(useClient(Books).create, { initialValues: { title: "" } });
-const title = useField(create.form, "title");
+```ts
+const NewItem = form(api.books.create, (item, { save }) => [item.title("Title"), save("Add")]);
 ```
 
-`useCreate` knows the fields from the command. It checks them, sends them, and empties the form once the book is saved. When a book gets another field that Ada fills in, give it a `useField` and a `TextField` here.
+It checks what Ada types, sends it, and is empty again once the book is saved. When a book gets another field that she fills in, name it here.
 
-The button goes into `client/Finish.tsx`:
+Put the button beside each book. `send` gives it the command to run:
 
-```tsx
-import type { ReactElement } from "react";
-import { useAction } from "@shivaedev/react/client/resultState.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { Button } from "#client/ui/button.tsx";
-import { Books } from "#generated/modules/books/Books.ts";
-import type { Item } from "#modules/books/model.ts";
+```ts
+import { send } from "@shivaedev/client/ui/send.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 
-export function BookFinish({ book }: { readonly book: typeof Item.Type }): ReactElement {
-	const finish = useAction(useClient(Books).finish);
-	if (book.finished) {
-		return <span>✓</span>;
-	}
-	return (
-		<Button aria-label={`I have read ${book.title}`} disabled={finish.pending} onClick={() => finish.dispatch({ id: book.id })} variant="outline">
-			I have read it
-		</Button>
-	);
-}
+// in view, in place of the list:
+h.ul.attr("aria-label", title).children(
+	items.map((book) =>
+		h.li.key(`${book.id}`).children(
+			`${book.title} `,
+			book.finished
+				? "✓"
+				: Button(h, "I have read it", { runs: send(api.books.finish, { id: book.id }), variant: "outline" }).attr(
+						"aria-label",
+						`I have read ${book.title}`,
+					),
+		),
+	),
+),
 ```
 
-In `client/Screen.tsx`, replace `listOf` to put it beside each book:
+Add a book and press "I have read it". The list shows both changes, and nothing in your code told it to: the repository saved a book of Ada's, and the server ran her open list again. A second window shows them too. You also draw no failure: the page says what to do when the list cannot be read, and a refused press shows the message that the command failed with.
 
-```tsx
-import { BookFinish } from "#modules/books/client/Finish.tsx";
-import type { Item } from "#modules/books/model.ts";
-
-function listOf(books: readonly (typeof Item.Type)[]): ReactElement {
-	if (books.length === 0) {
-		return <p>No books yet.</p>;
-	}
-	return (
-		<ul aria-label="Books">
-			{books.map((book) => (
-				<li key={book.id}>
-					{book.title} <BookFinish book={book} />
-				</li>
-			))}
-		</ul>
-	);
-}
-```
-
-Add a book and click "I have read it". The list shows both changes, and nothing in your code told it to: the repository saved a book of Ada's, and the server ran her open list again. A second window shows them too. `QueryView` also shows what to do while the list loads or when it cannot, and a refused click shows the message that the command failed with.
-
-`client/module.tsx` gives the page its address, and its `menu` puts the link into the app's menu. Change the words there.
+[Pages](./pages.md) has everything else that a page can say.
 
 ## 5. Prove it
 
@@ -242,8 +222,10 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | to let others read a list, or only some people        | [Decide who may read](../../packages/contract/README.md#decide-who-may-read)     |
 | a code that nobody can guess, for an invitation       | [server](../../packages/server/README.md#make-a-code-that-nobody-can-guess)      |
 | several writes that belong together                   | [Write a command](../../packages/contract/README.md#write-a-command)             |
-| to edit a book, with two people at it                 | [Edit a record](../../packages/react/README.md#edit-a-record)                    |
-| a page for one book                                   | [A page and its address](../../packages/react/README.md#a-page-and-its-address)  |
+| to edit a book, with two people at it                 | [Edit a record](../../packages/form/docs/effect-ui.md#edit-a-record)             |
+| a page for one book, a search, or a link back         | [Pages](./pages.md)                                                              |
+| a dialog, a menu or a switch                          | [kit](../../packages/kit/README.md)                                              |
+| a table that people sort and search                   | [table](../../packages/table/README.md)                                          |
 | SQL of your own, relations, or a value to keep secret | [sql](../../packages/sql/README.md)                                              |
 | a photo of the book                                   | [photos](../../packages/photos/README.md)                                        |
 | to send a mail                                        | [email](../../packages/email/README.md)                                          |

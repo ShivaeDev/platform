@@ -20,7 +20,7 @@ googleVisit.it(
 				() => account.controlTexts(ROWS),
 				[
 					"Namealice",
-					"Emailalice@app.testConfirmed",
+					"Emailalice@app.test",
 					"Password",
 					"Googlealice@app.test",
 					"Add another Google account",
@@ -35,7 +35,7 @@ googleVisit.it(
 		yield* account.settle();
 		yield* account.closes();
 		const next = yield* opensApp("/sign-in");
-		yield* outcomes([["buttons", () => next.controlTexts("main button"), ["Sign in", "Continue with GoogleLast used", "Create an account"]]]);
+		yield* outcomes([["buttons", () => next.controlTexts("main button"), ["Sign in", "Continue with GoogleLast used"]]]);
 	},
 );
 
