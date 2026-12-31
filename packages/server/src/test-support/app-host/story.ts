@@ -1,58 +1,83 @@
-import { Effect } from "effect";
-import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+import { ConfigProvider, Effect, Latch, Layer } from "effect";
+import { vi } from "vitest";
+import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { cleanUp, start, teardown } from "#test/app-host/lifecycle.ts";
-import { emptyHost, type HostState } from "#test/app-host/state.ts";
+import { appHost } from "#appHost.ts";
+import { Calls, callHandlers, logsAsEvents } from "#test/app-host/calls.ts";
+import { type CollectorOptions, collectsTraces } from "#test/app-host/collector.ts";
+import { recordedReports } from "#test/app-host/recordedReports.ts";
+import { type Gate, heldRoutes, routes } from "#test/app-host/routes.ts";
+import { type HostState, newHost, start } from "#test/app-host/state.ts";
 import { hostVerbs } from "#test/app-host/verbs.ts";
-import { postgres, testDatabase } from "#test/postgres.ts";
 
-export function hostOptions() {
-	return {
-		after: {
-			configured: (state: HostState) =>
-				Effect.gen(function* () {
-					yield* Effect.addFinalizer(() => teardown(state).pipe(Effect.orDie));
-					yield* start(state);
-				}),
-		},
-		clock: "test" as const,
-		*create() {
-			const state = yield* emptyHost;
-			yield* Effect.addFinalizer(() => cleanUp(state));
-			return state;
-		},
-		inspect: (state: HostState) => ({
-			address: state.address,
-			bootFailure: state.bootFailure,
-			calls: state.calls,
-			lifecycle: state.lifecycle,
-			logs: state.logs.logs,
-		}),
-		name: "app host",
-		stages: ["configured", "listening"] as const,
-		verbs: hostVerbs,
-	};
+interface Served {
+	readonly gate: Gate;
+	maxBodySize?: number;
+	services: Layer.Layer<never>;
 }
 
-export const host = storyKit(hostOptions());
-export const postgresHost = storyKit({
-	...hostOptions(),
-	around: withIsolatedDatabase,
+function served({ gate, maxBodySize, services }: Served, reports: HostState["reported"]) {
+	return appHost({
+		config: { port: 0, sensitiveKeys: ["customerRef"], ...(maxBodySize === undefined ? {} : { maxBodySize }) },
+		group: Calls,
+		handlers: callHandlers,
+		policy: "loopback",
+		routes: Layer.merge(routes, heldRoutes(gate)),
+		services,
+	}).pipe(Layer.provide(recordedReports(reports)));
+}
+
+// An app without a database and without sign-in, whose calls and routes log, trace and fail with secrets in every place.
+export const host = storyKit({
+	after: { configured: start },
+	clock: "test",
 	*create() {
-		const state = yield* hostOptions().create();
-		state.database = yield* PostgresTestDatabase;
-		return state;
+		const options: Served = { gate: { opened: yield* Latch.make(), reached: yield* Latch.make() }, services: Layer.empty };
+		const reported: HostState["reported"] = [];
+		return { ...(yield* newHost(() => served(options, reported))), gate: options.gate, options, reported };
 	},
-	layer: postgres,
-	runIf: testDatabase,
+	inspect: ({ logs, url }) => ({ logs: logs.logs, url }),
+	name: "app host",
+	stages: ["configured"],
+	verbs: hostVerbs,
 });
 
-export function configuration(config: { port?: number; host?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] }) {
-	return host.trait("configured", `the host configuration is ${JSON.stringify(config)}`, (state) => {
-		Object.assign(state.config, config);
+export function collector(options?: CollectorOptions) {
+	return host.trait("configured", "a collector receives the host's traces", (state) => collectsTraces(state, options));
+}
+
+export const collectorIsAway = host.trait("configured", "nobody listens at the address of the collector", ({ env }) => {
+	Object.assign(env, { "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1", "OTEL_EXPORTER_OTLP_HEADERS": "authorization=hidden-exporter-secret" });
+});
+
+export function takesMessagesOf(bytes: number) {
+	return host.trait("configured", `the app takes messages of ${bytes} bytes at most`, ({ options }) => {
+		options.maxBodySize = bytes;
 	});
 }
-export const startupFails = host.trait("configured", "startup must fail", (state) => {
-	state.expectBootFailure = true;
+
+export const logsBecomeEvents = host.trait("configured", "the app's logs also become events of their span", ({ options }) => {
+	options.services = logsAsEvents;
 });
+
+export function runsIn(mode: "development" | "production") {
+	return host.trait("configured", `the app runs in ${mode}, in a folder of its own`, function* (state) {
+		yield* Effect.acquireRelease(
+			Effect.sync(() => {
+				const folder = mkdtempSync(join(tmpdir(), "platform-local-host-"));
+				mkdirSync(join(folder, "node_modules"));
+				return { folder, workingDirectory: vi.spyOn(process, "cwd").mockReturnValue(folder) };
+			}),
+			({ folder, workingDirectory }) =>
+				Effect.sync(() => {
+					workingDirectory.mockRestore();
+					rmSync(folder, { force: true, recursive: true });
+				}),
+		);
+		state.process = Layer.succeed(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": mode }));
+	});
+}

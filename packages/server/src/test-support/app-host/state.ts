@@ -1,82 +1,70 @@
-import { type Cause, type Deferred, Effect, Layer, type LogLevel, type ManagedRuntime, type Tracer } from "effect";
-import type { HttpRouter, HttpServer } from "effect/http";
-import type { PostgresTestDatabaseService } from "@shivaedev/test-sql/server/database.ts";
+import { type Cause, Clock, ConfigProvider, Context, Effect, Exit, Layer, Option, Predicate, References, Scope } from "effect";
+import { HttpServer } from "effect/http";
+import * as NetAddress from "effect/net/NetAddress";
+import { errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
-import type { ClientAbortState } from "#test/app-host/clientAbortFixture.ts";
-import type { disconnectProxy } from "#test/disconnectProxy.ts";
-import { otlpHost } from "#test/otlpHost.ts";
-import type { otlpReceiver } from "#test/otlpReceiver.ts";
+import type { otlpReceiver } from "@shivaedev/test-story/server/otlpReceiver.ts";
+import { finishExports } from "#test/app-host/finishExports.ts";
+
+type Served = Layer.Layer<HttpServer.HttpServer, unknown>;
 
 export interface HostState {
-	address: unknown;
-	applicationClockWakeups: number;
-	bindAddress: string;
-	blobStorageUrl?: string;
-	bootFailure?: import("effect").Cause.Cause<unknown> | undefined;
-	build: (state: HostState) => Layer.Layer<HttpServer.HttpServer, unknown>;
-	calls: (string | Buffer)[];
-	cleanup: (() => void | Promise<void>)[];
-	clientAbort?: ClientAbortState;
-	config: { port?: number; host?: string; maxBodySize?: number; sensitiveKeys?: readonly string[] };
-	database?: PostgresTestDatabaseService;
-	databaseHeard?: () => string;
+	readonly answers: string[];
+	build: () => Served;
+	collector?: Effect.Success<ReturnType<typeof otlpReceiver>>;
 	env: Record<string, string>;
-	expectBootFailure: boolean;
-	lifecycle: string[];
 	readonly logs: LogRecorder;
-	minimumLogLevel: LogLevel.LogLevel;
-	nativeSpans: Tracer.NativeSpan[];
 	process: Layer.Layer<never>;
-	proxy?: Effect.Success<ReturnType<typeof disconnectProxy>>;
-	receiver?: Awaited<ReturnType<typeof otlpReceiver>>;
-	reported: Cause.Cause<unknown>[];
-	requestLogging?: { readonly started: Deferred.Deferred<void>; readonly release: Deferred.Deferred<void> };
-	response?: {
-		readonly body?: string;
-		readonly cacheControl: string | null;
-		readonly status: number;
-	};
-	routes: Layer.Layer<never, never, HttpRouter.HttpRouter | HttpRouter.Request<"Error", unknown>>;
-	runtime?: ManagedRuntime.ManagedRuntime<HttpServer.HttpServer, unknown>;
+	readonly reported: Cause.Cause<unknown>[];
+	running?: { readonly address: string; readonly context: Context.Context<HttpServer.HttpServer>; readonly scope: Scope.Closeable } | undefined;
 	url: string;
 }
 
-export const emptyHost = Effect.gen(function* () {
-	const host: HostState = {
-		address: undefined,
-		applicationClockWakeups: 0,
-		bindAddress: "",
-		build: (state) => otlpHost(state),
-		calls: [],
-		cleanup: [],
-		config: { port: 0 },
-		env: {},
-		expectBootFailure: false,
-		lifecycle: [],
-		logs: yield* logRecorder,
-		minimumLogLevel: "Info",
-		nativeSpans: [],
-		process: Layer.empty,
-		reported: [],
-		routes: Layer.empty,
-		url: "",
-	};
+export const newHost = Effect.fnUntraced(function* (build: () => Served, env: Record<string, string> = {}) {
+	const host: HostState = { answers: [], build, env, logs: yield* logRecorder, process: Layer.empty, reported: [], url: "" };
+	yield* Effect.addFinalizer(() => stop(host));
 	return host;
 });
 
-export function runtimeOf(state: HostState) {
-	if (state.runtime === undefined) {
-		throw new Error("The app host has not been constructed");
+// Like a process of its own, a host sees nothing of its story but the clock, and shares no Layer with another host.
+export const start = Effect.fnUntraced(function* (host: HostState) {
+	const clock = yield* Clock.Clock;
+	const scope = yield* Scope.make();
+	const layer = host
+		.build()
+		.pipe(
+			Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: host.env, preserveEmptyStrings: true }))),
+			Layer.provide(host.process),
+			Layer.provideMerge(Layer.merge(host.logs.layer, Layer.succeed(References.MinimumLogLevel, "Debug"))),
+		);
+	const context = yield* Layer.buildWithMemoMap(layer, Layer.makeMemoMapUnsafe(), scope).pipe(
+		Effect.updateContext((_story: Context.Context<never>) => Context.make(Clock.Clock, clock)),
+		Effect.onError(() => Scope.close(scope, Exit.void)),
+	);
+	const { address } = Context.get(context, HttpServer.HttpServer);
+	if (!NetAddress.isInetAddress(address)) {
+		return yield* Effect.die("A story's host needs a TCP address");
 	}
-	return state.runtime;
-}
-export function io<A>(action: () => Promise<A>) {
-	return Effect.tryPromise({ catch: (error) => error, try: action });
+	host.running = { address: NetAddress.formatIp(address.address), context, scope };
+	host.url = `http://127.0.0.1:${address.port}`;
+});
+
+// What the person who starts a host with wrong settings reads.
+export function attempt(host: HostState) {
+	return Effect.match(start(host), {
+		onFailure: (error) => (Predicate.hasProperty(error, "message") && error.message !== "" ? String(error.message) : errorWords(error)),
+		onSuccess: () => "started",
+	});
 }
 
-export function databaseOf(state: HostState) {
-	if (state.database === undefined) {
-		throw new Error("Use the PostgreSQL host kit for database stories");
-	}
-	return state.database;
+export function runningOf(host: HostState) {
+	return Option.getOrThrowWith(Option.fromUndefinedOr(host.running), () => new Error("The host is not running"));
+}
+
+export function stop(host: HostState) {
+	return Effect.suspend(() => {
+		const running = host.running;
+		host.running = undefined;
+		return running === undefined ? Effect.void : finishExports(Scope.close(running.scope, Exit.void)).pipe(Effect.orDie);
+	});
 }

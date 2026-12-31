@@ -1,28 +1,27 @@
-import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { browserTraceExport, hiddenBytes } from "#test/app-host/browserTraceExport.ts";
+import { browserTraceExport, hiddenBytes } from "#test/notes-app/browserTraceExport.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { traced } from "#test/notes-app/traced.ts";
-import { trustsProxy } from "#test/notes-app/traits.ts";
+import { traced, trustsProxy } from "#test/notes-app/traits.ts";
 
+const TOKEN = { "x-collector-token": "server-side-token" };
 const PROBLEM = "application/problem+json";
 const proxied = [traced({ env: { "OTEL_EXPORTER_OTLP_HEADERS": "x-collector-token=server-side-token" } })];
 
 notesApp.it(
 	"a page's trace reaches the collector under the app's own credentials, with the secrets, quoted text and ids masked in every place a span can hold them",
 	proxied,
-	function* ({ exportMentions, exports, postsPageTrace, tracesPage }) {
+	function* ({ collected, leaks, postsPageTrace, saidIn, tracesPage }) {
 		const kept = ["page render", "notes-page", "kept-page-note", "nested render", "kept-nested-note", "kept-event", "/orders/:id/items"];
 
 		yield* tracesPage();
 
 		yield* outcomes([
 			["answer", () => postsPageTrace(browserTraceExport), { status: HttpStatus.fromLiteral("OK") }],
-			["kept text", () => exportMentions(...kept), kept],
-			["leaked secrets", () => exportMentions("hidden-", hiddenBytes), []],
-			["collector tokens", () => Effect.map(exports(), (received) => received.map(({ token }) => token)), ["server-side-token", "server-side-token"]],
+			["kept text", () => saidIn(...kept), ["trace"]],
+			["leaked secrets", () => leaks("hidden-", hiddenBytes), []],
+			["collector tokens", () => collected(), [{ headers: TOKEN }, { headers: TOKEN }]],
 		]);
 	},
 );
@@ -30,7 +29,7 @@ notesApp.it(
 notesApp.it(
 	"a page's trace that the app cannot read and mask, or over 512 KiB, is refused and never reaches the collector",
 	proxied,
-	function* ({ exports, postsPageTrace }) {
+	function* ({ collected, postsPageTrace }) {
 		yield* outcomes([
 			[
 				"protobuf",
@@ -59,7 +58,7 @@ notesApp.it(
 					status: HttpStatus.fromLiteral("PayloadTooLarge"),
 				},
 			],
-			["collector exports", () => exports(), []],
+			["collector exports", () => collected(), []],
 		]);
 	},
 );

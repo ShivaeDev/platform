@@ -9,7 +9,7 @@ const EVIL = "https://evil.example";
 notesApp.it(
 	"each request that the app refuses for where it comes from leaves one warning with its origin and the reason, and a request it answers leaves none",
 	[signedIn("alice")],
-	function* ({ asksFor, opensSocket, posts, postsPageError, warnings }) {
+	function* ({ asksFor, opensSocket, posts, logs, postsPageError }) {
 		yield* posts("alice", {});
 		yield* posts("alice", { origin: EVIL });
 		yield* posts("alice", { ...byProxy, origin: "https://notes.example" });
@@ -22,7 +22,7 @@ notesApp.it(
 		yield* outcomes([
 			[
 				"warnings",
-				() => Effect.map(warnings(), (logs) => logs.map(({ message }) => message.replace(/127\.0\.0\.1:\d+/u, "<the app>"))),
+				() => Effect.map(logs({ level: "Warn" }), (warnings) => warnings.map(({ message }) => message.replace(/127\.0\.0\.1:\d+/u, "<the app>"))),
 				[
 					`Refused a request from ${EVIL}: the app is at http://<the app>`,
 					`Refused a request from https://notes.example: ${unnamed}`,
@@ -39,11 +39,11 @@ notesApp.it(
 notesApp.it(
 	"behind the proxy the app trusts, the warning names the address the proxy forwards for",
 	[signedIn("alice"), trustsProxy("127.0.0.1")],
-	function* ({ posts, warnings }) {
+	function* ({ logs, posts }) {
 		yield* posts("alice", { ...byProxy, origin: EVIL });
 
 		yield* outcomes([
-			["warnings", () => warnings(), [{ message: `Refused a request from ${EVIL}: the proxy forwards it for https://notes.example` }]],
+			["warnings", () => logs({ level: "Warn" }), [{ message: `Refused a request from ${EVIL}: the proxy forwards it for https://notes.example` }]],
 		]);
 	},
 );
@@ -51,7 +51,7 @@ notesApp.it(
 notesApp.it(
 	"a call that an older app still makes is logged as an error under its operation with the reason and without what was in it, and a stranger's made-up name makes no entry of its own",
 	[signedIn("alice")],
-	function* ({ callsTogether, errors, logMentions }) {
+	function* ({ callsTogether, leaks, logs }) {
 		const renamed = { payload: { text: "Call Bob" }, tag: "notes.rename" };
 		const outgrown = { payload: { colour: "Call Bob" }, tag: "theme.save" };
 
@@ -60,11 +60,15 @@ notesApp.it(
 		yield* callsTogether([renamed, outgrown], "nobody");
 
 		const message = "Turned away a call that this version of the app does not take";
-		const missing = { annotations: { "rpc.method": "theme.save" }, message, reason: 'Missing key\n  at ["theme"]' };
-		const unknown = { message, reason: "Unknown request tag: notes.rename" };
+		const missing = { annotations: { "rpc.method": "theme.save" }, details: { reason: 'Missing key\n  at ["theme"]' }, message };
+		const unknown = { details: { reason: "Unknown request tag: notes.rename" }, message };
 		yield* outcomes([
-			["errors", () => errors(), [missing, { ...unknown, annotations: { "rpc.method": "notes.rename" } }, { ...unknown, annotations: {} }, missing]],
-			["leaked into the log", () => logMentions("Call Bob"), []],
+			[
+				"errors",
+				() => logs({ level: "Error" }),
+				[missing, { ...unknown, annotations: { "rpc.method": "notes.rename" } }, { ...unknown, annotations: {} }, missing],
+			],
+			["leaked into the log", () => leaks("Call Bob"), []],
 		]);
 	},
 );

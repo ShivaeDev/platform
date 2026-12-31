@@ -40,7 +40,7 @@ export const Notes = contract("notes", {
 			success: Schema.String,
 		}),
 	],
-	streams: [stream("download", { reads: () => [], success: Schema.String })],
+	streams: [stream("download", { reads: () => [], success: Schema.String }), stream("follow", { reads: () => [], success: Schema.String })],
 }).middleware(AuthenticatedUser);
 
 export const Visits = contract("visits", {

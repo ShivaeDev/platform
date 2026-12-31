@@ -58,10 +58,9 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 			headers: door === "phone" ? { origin: PHONE_ORIGIN } : { ...cookieOf(device), origin: new URL(url).origin },
 		});
 	});
-	const registry = yield* Effect.acquireRelease(
-		Effect.sync(() => AtomRegistry.make()),
-		(current) => Effect.sync(() => current.dispose()),
-	);
+	const registry = AtomRegistry.make();
+	const closes = Effect.sync(() => registry.dispose());
+	yield* Effect.addFinalizer(() => closes);
 	const doors: Record<Door, ClientOptions> = {
 		phone: { bearerToken: Effect.succeed(encodeURIComponent(device ?? "nobody")), webSocketConstructor },
 		post: { protocol: posted(`${url}/rpc`, cookieOf(device)) },
@@ -82,6 +81,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		api: made.api,
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
+		closes,
 		connection: () => registry.get(visiting),
 		reopened: Deferred.await(reopened),
 		run,

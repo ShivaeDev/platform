@@ -22,9 +22,9 @@ notesApp.it(
 notesApp.it(
 	"a phone's socket is closed before the app hears from it when it says nothing, or sends something unreadable or far too long",
 	[signedIn("alice's phone")],
-	function* ({ noticed, phoneSaysNothing, phoneSends }) {
+	function* ({ noticed, phoneSends }) {
 		yield* outcomes([
-			["nothing for five seconds", () => phoneSaysNothing(), REFUSED],
+			["nothing for five seconds", () => phoneSends("nothing"), REFUSED],
 			["something unreadable", () => phoneSends("something unreadable", "not JSON"), REFUSED],
 			[
 				"alice's credential in a frame far too long",

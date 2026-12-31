@@ -17,12 +17,12 @@ for (const [operation, status] of [
 	notesApp.it(
 		`when an outside service answers ${status} to ${operation}, alice's browser is sent the app's outage and nothing of that answer`,
 		[signedIn("alice"), forecastAnswers(status, { error: PRIVATE })],
-		function* ({ reportedErrors, sentFor }) {
-			const sent = yield* sentFor("alice", operation);
+		function* ({ callsTogether, logs }) {
+			const { body: sent } = yield* callsTogether([{ tag: operation }], "alice");
 
 			expect(sent).toContain('"error":{"_tag":"ServiceUnavailable","message":"Your notes are out of reach. Try again in a minute."}');
 			expect(sent).not.toMatch(/4711|weather|127\.0\.0\.1|ApiClientError|Remote/u);
-			expect(yield* reportedErrors()).toStrictEqual([]);
+			expect(yield* logs({ level: "Error" })).toStrictEqual([]);
 		},
 	);
 }
@@ -30,17 +30,17 @@ for (const [operation, status] of [
 notesApp.it(
 	"when an outside service refuses the app, alice's browser is sent an unexpected error, and the log says why and whose call it was",
 	[signedIn("alice"), forecastAnswers(403, { error: PRIVATE })],
-	function* ({ logMentions, rpcLogs, sentFor }) {
-		const sent = yield* sentFor("alice", "forecast.today");
+	function* ({ callsTogether, logs, saidIn }) {
+		const { body: sent } = yield* callsTogether([{ tag: "forecast.today" }], "alice");
 
 		expect(sent).toContain('"error":{"_tag":"InternalServerError","message":"Your notes are safe. Please try that again."');
 		expect(sent).not.toMatch(/4711|weather|ApiClientError/u);
 		yield* outcomes([
-			["why", () => logMentions("weather failed with HTTP 403", PRIVATE), ["weather failed with HTTP 403", PRIVATE]],
+			["why", () => saidIn("weather failed with HTTP 403", PRIVATE), ["log"]],
 			[
 				"whose call",
-				() => rpcLogs("forecast.today"),
-				[expect.objectContaining({ annotations: expect.objectContaining({ userId: "alice" }), level: "Error", message: "RPC defect" })],
+				() => logs({ level: "Error", method: "forecast.today" }),
+				[{ annotations: { userId: "alice" }, message: expect.stringMatching(/^RPC defect/u) }],
 			],
 		]);
 	},
