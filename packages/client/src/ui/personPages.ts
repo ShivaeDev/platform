@@ -1,22 +1,26 @@
 import { Effect, Layer, Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Command, Component, type Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Toaster } from "effect/ui/kit";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import type { FailureView } from "#ui/failureView.ts";
+import { failedRefreshes } from "#ui/failedRefreshes.ts";
 import { guarded } from "#ui/guarded.ts";
+import type { LookOfReads } from "#ui/look.ts";
 import type { NoticeOptions } from "#ui/NoticeOptions.ts";
 import { Notices } from "#ui/Notices.ts";
 import { noticeCorner, PressNotice } from "#ui/noticeCorner.ts";
 import { noticeView } from "#ui/noticeView.ts";
+import type { openedPage } from "#ui/openedPage.ts";
 import { type PersonServices, personLayer } from "#ui/personLayer.ts";
 import { Send } from "#ui/Send.ts";
 import { Session } from "#ui/Session.ts";
 import { SignOut } from "#ui/SignOut.ts";
-import type { shownPage } from "#ui/shownPage.ts";
 
-export type Shell = (h: Html.H<never>, page: View.Content<never, AtomRegistry.AtomRegistry>) => View.Content<never, AtomRegistry.AtomRegistry>;
+export type Shell = (
+	h: Html.H<never>,
+	page: View.Content<never, AtomRegistry.AtomRegistry | Router.Router>,
+) => View.Content<never, AtomRegistry.AtomRegistry>;
 
 const Known = UiSchema.TaggedEnum({ Ready: {} });
 const Shown = { as: Schema.String, page: Schema.String, route: Schema.Any };
@@ -27,24 +31,23 @@ class Ready extends Command.Service<Ready>()("Ready", { success: Known }) {
 }
 
 interface Looks {
-	readonly failure: FailureView;
+	readonly look: LookOfReads;
 	readonly notices: NoticeOptions;
 	readonly shell?: Shell | undefined;
 }
 
-export function personPages(
-	ShownPage: ReturnType<typeof shownPage>,
-	services: PersonServices,
-	{ failure, notices, shell = (_, page) => page }: Looks,
-) {
-	const { place, view = noticeView, words = ({ message }) => message } = notices;
+export function personPages(ShownPage: ReturnType<typeof openedPage>, services: PersonServices, { look, notices, shell }: Looks) {
+	const { place, view = noticeView } = notices;
 	const Corner = noticeCorner(view, place);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
 		init: () => null,
 		update: ($) => $.model,
-		view: (h) => shell(h, ShownPage(h, { props: h.props })),
+		view: (h) => {
+			const page = ShownPage(h, { props: h.props });
+			return shell === undefined ? page : shell(h, page);
+		},
 	});
-	const GuardedFrame = guarded("GuardedFrame", Schema.Struct(Shown), failure, (h, props, guard) => Frame(h, { ...guard, props }));
+	const GuardedFrame = guarded("GuardedFrame", Schema.Struct(Shown), look, (h, props, guard) => Frame(h, { ...guard, props }));
 	const Person = Html.component({
 		message: Known,
 		model: Schema.Struct({ ready: Schema.Boolean }),
@@ -60,10 +63,11 @@ export function personPages(
 	});
 	const WithSession = Component.provide(Person, [{ props: ({ session }) => ({ session }), provider: Session }]);
 	return Component.provide(WithSession, ({ session }) =>
-		Layer.mergeAll(Ready.layer, Send.for(words), PressNotice.layer, SignOut.for(services.auth, services.parts)).pipe(
+		Layer.mergeAll(Ready.layer, Send.for(look.words), PressNotice.layer, SignOut.for(services.auth, services.parts)).pipe(
+			Layer.merge(failedRefreshes),
 			Layer.provideMerge(Notices.layer),
 			Layer.provideMerge(Toaster.layer),
-			Layer.provideMerge(personLayer(services, session.user.id)),
+			Layer.provideMerge(personLayer(services, session.user.id, look)),
 		),
 	);
 }

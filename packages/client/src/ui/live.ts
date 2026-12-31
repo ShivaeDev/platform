@@ -1,6 +1,7 @@
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { UiAtom } from "effect/ui";
+import { tellingRefreshes } from "#ui/failedRefreshes.ts";
 import { watchingSession } from "#ui/refusedSession.ts";
 
 interface LiveQuery<TInput, A, E> {
@@ -11,7 +12,7 @@ interface LiveQuery<TInput, A, E> {
 // A contract's query as a value that components list in `reads`. It stays up to date for as long as one of them shows it.
 export function live<TInput, A, E>(query: LiveQuery<TInput, A, E>): UiAtom.Family<string, TInput, AsyncResult.AsyncResult<A, E>> {
 	return UiAtom.family(
-		Atom.family((input: TInput) => watchingSession(query.query(input))),
+		Atom.family((input: TInput) => tellingRefreshes(watchingSession(query.query(input)))),
 		{ name: query.name },
 	);
 }

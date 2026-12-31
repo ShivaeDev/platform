@@ -1,19 +1,21 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
 
-export interface CrashedPart<Msg> {
-	readonly retry: Msg;
-	// The retry reads the data again before it draws, because what crashed the part may still be what the browser remembers.
+export interface FailedPart<Msg> {
+	readonly heading?: string | undefined;
+	readonly message: string;
+	readonly retry?: Msg | undefined;
 	readonly retrying: boolean;
+	// Whether it stands for a page, or for a part of one that is there.
+	readonly whole: boolean;
 }
 
-// What stands in the place of a part of the app that crashed. `retry` draws that part again.
-export type FailureView = <Msg>(h: Html.H<Msg>, crash: CrashedPart<Msg>) => View.Content<Msg>;
+// Stands in the place of a page or a part of it that crashed or could not be read. Without `retry` another try brings the same answer.
+export type FailureView = <Msg>(h: Html.H<Msg>, failed: FailedPart<Msg>) => View.Content<Msg>;
 
-export const failureView: FailureView = (h, { retry, retrying }) =>
-	h.main(
-		h.p
-			.attr("role", "alert")
-			.children(UNEXPECTED_WORDING, " ", h.button.attr("type", "button").disabled(retrying).on("click", retry).children("Retry")),
-	);
+export const failureView: FailureView = (h, { heading, message, retry, retrying, whole }) => {
+	const words = h.p
+		.attr("role", "alert")
+		.children(message, retry !== undefined && [" ", h.button.attr("type", "button").disabled(retrying).on("click", retry).children("Retry")]);
+	return whole ? h.main(heading !== undefined && h.h1(heading), words) : words;
+};

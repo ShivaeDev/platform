@@ -2,9 +2,9 @@ import { Option, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Html } from "effect/ui/html";
 import { live } from "@shivaedev/client/ui/live.ts";
+import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
-import { shown } from "#test/notes/ui/shown.ts";
 
 const still = { init: () => null, update: ($: { readonly model: null }) => $.model };
 
@@ -35,19 +35,20 @@ export function helpPage({ notes }: NotesApi) {
 }
 
 export function everythingPage({ notes }: NotesApi) {
-	return Html.component({
-		message: Schema.Never,
-		model: Schema.Null,
+	const Total = queryView({
+		name: "Total",
+		queries: () => ({ all: notes.everything.query() }),
+		view: (_, { all }) => `${all.length} notes`,
+	});
+	return queryView({
 		name: "EverythingPage",
-		reads: { all: { provider: live(notes.everything), select: () => undefined } },
-	}).make({
-		...still,
-		view: (h) =>
+		queries: () => ({ all: notes.everything.query() }),
+		title: "Everybody's notes",
+		view: (h, { all }) =>
 			h.main(
 				h.h1("Everybody's notes"),
-				shown(h, h.reads.all, (all) =>
-					h.ul.attr("aria-label", "Notes").children(...all.map(({ id, title }) => h.li.key(`${id}`).children(h.span(title)))),
-				),
+				h.ul.attr("aria-label", "Notes").children(...all.map(({ id, title }) => h.li.key(`${id}`).children(h.span(title)))),
+				h.section.attr("aria-label", "Total").children(Total(h, {})),
 			),
 	});
 }

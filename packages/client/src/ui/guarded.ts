@@ -1,9 +1,12 @@
-import { Schema } from "effect";
+import { Cause, Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Command, Component, type Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { type FailureView, failureView } from "#ui/failureView.ts";
+import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
+import { failureView } from "#ui/failureView.ts";
+import type { LookOfReads } from "#ui/look.ts";
 import { ReadAgain } from "#ui/ReadAgain.ts";
+import { unexpectedFailure } from "#unexpectedFailure.ts";
 
 const Message = UiSchema.TaggedEnum({ Asked: {}, Crashed: {}, Moved: {}, Retried: {} });
 type Message = typeof Message.Type;
@@ -20,7 +23,7 @@ function crashed() {
 
 const Asked = UiSchema.TaggedEnum({ Retry: {} });
 
-function crashScreen(failure: FailureView) {
+function crashScreen({ failure, words }: LookOfReads) {
 	return Html.component({
 		events: Asked,
 		message: Asked,
@@ -30,7 +33,7 @@ function crashScreen(failure: FailureView) {
 	}).make({
 		init: () => null,
 		update: { Retry: ($) => $.emit(Asked.Retry()) },
-		view: (h) => failure(h, { retry: Asked.Retry(), retrying: h.props.retrying }),
+		view: (h) => failure(h, { message: words(unexpectedFailure(Cause.empty)), retry: Asked.Retry(), retrying: h.props.retrying, whole: true }),
 	});
 }
 
@@ -38,10 +41,10 @@ function crashScreen(failure: FailureView) {
 export function guarded<TProps extends { readonly page: string }>(
 	name: string,
 	props: Schema.Codec<TProps, unknown>,
-	failure: FailureView,
-	draw: (h: Html.H<Message>, props: TProps, guard: Guard) => View.Content<Message, AtomRegistry.AtomRegistry>,
+	look: LookOfReads,
+	draw: (h: Html.H<Message>, props: TProps, guard: Guard) => View.Content<Message, AtomRegistry.AtomRegistry | Router.Router>,
 ) {
-	const CrashScreen = crashScreen(failure);
+	const CrashScreen = crashScreen(look);
 	return Html.component({
 		message: Message,
 		model: Schema.Struct({ attempt: Schema.Int, crashed: Schema.Boolean, retrying: Schema.Boolean }),
@@ -61,7 +64,7 @@ export function guarded<TProps extends { readonly page: string }>(
 				const key = String(attempt);
 				// The app's own words for a crash can crash as well, and then platform's stand there.
 				const words = {
-					fallback: () => failureView(h, { retry: Message.Asked(), retrying }),
+					fallback: () => failureView(h, { message: UNEXPECTED_WORDING, retry: Message.Asked(), retrying, whole: true }),
 					key,
 					onEmit: { Retry: () => Message.Asked() },
 					onFailure: crashed,

@@ -1,15 +1,16 @@
 import { Effect, Layer, Option } from "effect";
-import { Component, type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
+import { type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
-import { failureView } from "#ui/failureView.ts";
 import { GoTo } from "#ui/GoTo.ts";
+import { defaultLook } from "#ui/look.ts";
+import { openedPage } from "#ui/openedPage.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
 import { personPages } from "#ui/personPages.ts";
 import type { PagesOf, SessionAppNeeds, SessionAppOptions } from "#ui/SessionAppOptions.ts";
-import { type AnyPages, shownPage } from "#ui/shownPage.ts";
+import type { AnyPages } from "#ui/shownPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
 
 type Routes = Route.Union<Record<string, Route.Any>>;
@@ -22,7 +23,8 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 		auth,
 		client,
 		device = Layer.empty,
-		failure = failureView,
+		failure = defaultLook.failure,
+		loading = defaultLook.loading,
 		notices = {},
 		onConnect,
 		opening = openingWords,
@@ -34,61 +36,62 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
-	const ShownPage = shownPage(pages, failure);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { failure, notices, shell });
+	const look = { failure, loading, words: notices.words ?? defaultLook.words };
+	const ShownPage = openedPage(pages, missing, look);
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { look, notices, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
 		return pages[route._tag]?.audience ?? "anybody";
 	}
 
-	return Html.component({
+	const App = Html.component({
 		message: Message,
 		model: Place,
 		name: "App",
 		props: Place,
 		reads: { refused: Refused, visitor: { onChange: () => Message.Learned(), provider: visitor } },
-	})
-		.make({
-			init: ($) => $.props,
-			subscriptions: ({ model }) => [Router.subscription(routes, model.route, (_, location) => Message.Moved({ place: placeOf(location) }))],
-			update: ($, message) => {
-				if (message._tag === "Retried") {
-					return $.run(Check.refresh());
-				}
-				const place = message._tag === "Moved" ? message.place : $.model;
-				const { refused, visitor: now } = $.reads;
-				const audience = audienceOf(place);
-				const next = $.set(place);
-				// Somebody who leaves the sign-in page for one of their own gives the session that the server refused another try.
-				if (message._tag === "Moved" && refused !== undefined && audience !== "signedOut" && audience !== "anybody") {
-					return next.run(Refused.set(undefined));
-				}
-				const decision = decide(audience, now, place.url, signUp);
-				if (decision._tag === "Go") {
-					return next.run(GoTo.make({ href: decision.href }));
-				}
-				return now._tag === "SignedIn" ? next.run(Leaving.set(false)) : next;
-			},
-			view: (h, place) => {
-				const { visitor: now } = h.reads;
-				const { route, url } = place;
-				const decision = decide(audienceOf(place), now, url, signUp);
-				if (decision._tag === "Go") {
-					return h.div;
-				}
-				if (decision._tag === "Wait") {
-					return opening(h, { failed: now._tag === "Unknown" && now.failed, retry: Message.Retried() });
-				}
-				const as = decision._tag === "Missing" ? missing : route._tag;
-				const page = `${as} ${routes.printPath(route)}`;
-				if (now._tag === "SignedIn") {
-					return Person(h, { key: now.session.user.id, props: { as, page, route, session: now.session } });
-				}
-				return ShownPage(h, { props: { as, page, route } });
-			},
-		})
-		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, pageRegistry(device))));
+	}).make({
+		init: ($) => $.props,
+		subscriptions: ({ model }) => [Router.subscription(routes, model.route, (_, location) => Message.Moved({ place: placeOf(location) }))],
+		update: ($, message) => {
+			if (message._tag === "Retried") {
+				return $.run(Check.refresh());
+			}
+			const place = message._tag === "Moved" ? message.place : $.model;
+			const { refused, visitor: now } = $.reads;
+			const audience = audienceOf(place);
+			const next = $.set(place);
+			// Somebody who leaves the sign-in page for one of their own gives the session that the server refused another try.
+			if (message._tag === "Moved" && refused !== undefined && audience !== "signedOut" && audience !== "anybody") {
+				return next.run(Refused.set(undefined));
+			}
+			const decision = decide(audience, now, place.url, signUp);
+			if (decision._tag === "Go") {
+				return next.run(GoTo.make({ href: decision.href }));
+			}
+			return now._tag === "SignedIn" ? next.run(Leaving.set(false)) : next;
+		},
+		view: (h, place) => {
+			const { visitor: now } = h.reads;
+			const { route, url } = place;
+			const decision = decide(audienceOf(place), now, url, signUp);
+			if (decision._tag === "Go") {
+				return h.div;
+			}
+			if (decision._tag === "Wait") {
+				return opening(h, { failed: now._tag === "Unknown" && now.failed, retry: Message.Retried() });
+			}
+			const as = decision._tag === "Missing" ? missing : route._tag;
+			const page = `${as} ${routes.printPath(route)}`;
+			if (now._tag === "SignedIn") {
+				return Person(h, { key: now.session.user.id, props: { as, page, route, session: now.session } });
+			}
+			return ShownPage(h, { props: { as, page, route } });
+		},
+	});
+	// The app reads the page's registry in its first view, so the registry is there before the app: a component does not wait for a Layer of its own.
+	return { App, services: Layer.mergeAll(crashLog, GoTo.layer, pageRegistry(device, look)) };
 }
 
 export interface SessionApp<out R> {
@@ -96,7 +99,6 @@ export interface SessionApp<out R> {
 	readonly routes: Route.AnyUnion;
 }
 
-// The whole app: who is there, what they may open and where they go when they may not. Each route names its page once, and with it who may see it.
 export function sessionApp<
 	TUnion extends { readonly Type: { readonly _tag: string } } & Route.AnyUnion,
 	const TPages extends PagesOf<TUnion>,
@@ -107,7 +109,7 @@ export function sessionApp(routes: Routes, options: AnyOptions): SessionApp<neve
 	if (catchAll === undefined) {
 		return { mountIn: () => Layer.effectDiscard(Effect.die('The routes need one for "/*", which shows that there is no such page')), routes };
 	}
-	const App = appOf(routes, catchAll, options);
+	const { App, services } = appOf(routes, catchAll, options);
 	const place = Effect.map(Router.Router, (router) => placeOf(router.location()));
-	return { mountIn: (container) => Layer.provide(BrowserHost.mount(App, place, container), crashLog), routes };
+	return { mountIn: (container) => Layer.provide(BrowserHost.mount(App, place, container), services), routes };
 }

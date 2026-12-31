@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp, onlyInReact } from "#test/notes/story.ts";
+import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
@@ -20,7 +20,7 @@ notesApp.it(
 	},
 );
 
-onlyInReact(
+notesApp.it(
 	"a note she goes back to after more than five minutes loads again, and the page she came from stays until it is there",
 	[notes, opens("alice", "/notes/1")],
 	function* ({ alice, theServer }) {
@@ -134,20 +134,21 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a note deleted on her phone leaves the browser too once she opens it there",
+	"a note deleted on her phone leaves the browser too once she has looked for it there",
 	[appStores, opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.closesTheTab();
 		yield* alicesPhone.deletes(1);
 
 		yield* alice.opensTab("/notes/1");
+		yield* alice.follows("All notes");
 		yield* alice.waits("1 second");
 
 		expect(yield* alice.notesOnTheDevice()).toStrictEqual({ alice: ["Call mum"] });
 	},
 );
 
-onlyInReact(
+notesApp.it(
 	"notes kept by an older app that the new one cannot read load as if none were there",
 	[appStores, opens("alice", "/")],
 	function* ({ alice, theApp, theServer }) {

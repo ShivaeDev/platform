@@ -1,13 +1,17 @@
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { handCrashOn } from "#adapters/handCrashOn.ts";
-import type { FailureView } from "#ui/failureView.ts";
 import { guarded } from "#ui/guarded.ts";
+import type { LookOfReads } from "#ui/look.ts";
 import type { Page } from "#ui/pages.ts";
 
 export type AnyPages = Readonly<Record<string, Page<unknown>>>;
 
-export function shownPage(pages: AnyPages, failure: FailureView) {
+// The name of the page it is, what tells it from another of the same name, and the route it reads.
+export const PageShown = Schema.Struct({ as: Schema.String, page: Schema.String, route: Schema.Any });
+export type ShownProps = typeof PageShown.Type;
+
+export function shownPage(pages: AnyPages, look: LookOfReads) {
 	const Plain = Html.component({
 		message: Schema.Never,
 		model: Schema.Null,
@@ -18,8 +22,7 @@ export function shownPage(pages: AnyPages, failure: FailureView) {
 		update: ($) => $.model,
 		view: (h) => handCrashOn(pages[h.props.as]?.view(h, h.props.route) ?? h.div),
 	});
-	const Props = Schema.Struct({ as: Schema.String, page: Schema.String, route: Schema.Any });
-	return guarded("GuardedPage", Props, failure, (h, { as, page, route }, guard) =>
+	return guarded("GuardedPage", PageShown, look, (h, { as, page, route }, guard) =>
 		Plain(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),
 	);
 }

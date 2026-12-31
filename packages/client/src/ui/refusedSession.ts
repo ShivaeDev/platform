@@ -1,9 +1,10 @@
-import { Cause, Effect, Option, Predicate } from "effect";
+import { Cause, Effect, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { afterRead } from "#adapters/afterRead.ts";
+import { isMissing } from "#ui/readFailure.ts";
 
 export interface SessionWatch {
 	readonly recheck: Effect.Effect<unknown, unknown>;
@@ -30,11 +31,9 @@ function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 	afterRead(answer);
 }
 
-const denied = Predicate.isTagged("QueryReadDenied");
-
 // A read that fails leaves what stood there before, unless the person may no longer see it.
 function withPrevious<A, E>(result: AsyncResult.AsyncResult<A, E>, previous: Option.Option<AsyncResult.AsyncResult<A, E>>) {
-	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !Option.exists(Cause.findErrorOption(result.cause), denied);
+	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !isMissing(result.cause);
 	return keeps ? AsyncResult.failureWithPrevious(result.cause, { previous, waiting: result.waiting }) : result;
 }
 

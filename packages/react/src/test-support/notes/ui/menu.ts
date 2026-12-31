@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { can } from "@shivaedev/client/can.ts";
 import type { AppClient } from "@shivaedev/client/ui/connect.ts";
 import { live } from "@shivaedev/client/ui/live.ts";
+import { Opening } from "@shivaedev/client/ui/Opening.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import { SignOut } from "@shivaedev/client/ui/SignOut.ts";
 import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
@@ -52,7 +53,7 @@ export function menu(api: NotesApi, client: AppClient, { own }: AppParts) {
 		message: Message,
 		model: Schema.Struct({ stayed: Schema.Boolean }),
 		name: "Menu",
-		reads: { connection: Connection, session: Session },
+		reads: { connection: Connection, opening: Opening, session: Session },
 	}).make({
 		init: () => ({ stayed: false }),
 		update: {
@@ -75,6 +76,7 @@ export function menu(api: NotesApi, client: AppClient, { own }: AppParts) {
 					.children("Sign out"),
 				h.output.attr("aria-label", "Sign-out").children(signOutWords(leaving, stayed)),
 				h.output.attr("aria-label", "Connection").children(h.reads.connection === "live" ? "" : "Reconnecting…"),
+				h.output.attr("aria-label", "Opening").children(h.reads.opening ? "Opening…" : ""),
 			);
 		},
 	});

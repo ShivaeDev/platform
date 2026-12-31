@@ -1,8 +1,17 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
 import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, has, isAdmin, note, opens } from "#test/notes/traits.ts";
 
+// The React app words the loss on its page. With Effect UI a page that somebody may no longer read is one they do not have.
+const LOST =
+	drawnBy === "react"
+		? {
+				screen: { heading: "Everybody's notes", says: "You may no longer see these notes." },
+				total: "Something went wrong. Try again. Your notes are safe. Retry",
+			}
+		: { screen: { heading: "There is no page here", says: undefined }, total: undefined };
 const notes = has("alice", note("Buy milk"), note("Call mum"));
 
 notesApp.it(
@@ -46,7 +55,7 @@ notesApp.it("a change made while the page opens is on it", [notes, opens("alice"
 	expect(yield* alice.list()).toStrictEqual(["Buy oat milk in Home", "Call mum in Home"]);
 });
 
-onlyInReact(
+notesApp.it(
 	"an admin who loses the right sees everybody's notes go at the next change, and has them back when she opens the page with it again",
 	[notes, has("bob", note("Plan the party")), isAdmin("alice"), opens("alice", "/everything")],
 	function* ({ alice, alicesPhone, theServer }) {
@@ -57,9 +66,9 @@ onlyInReact(
 		yield* alicesPhone.saves(1, { title: "Buy soy milk" });
 		yield* outcomes([
 			["list", () => alice.list(), []],
-			["screen", () => alice.failureScreen(), { heading: "Everybody's notes", says: "You may no longer see these notes." }],
+			["screen", () => alice.failureScreen(), LOST.screen],
 			["times the server read them", () => theServer.timesAsked("everything"), 1],
-			["total", () => alice.region("Total"), "Something went wrong. Try again. Your notes are safe. Retry"],
+			["total", () => alice.region("Total"), LOST.total],
 		]);
 
 		yield* theServer.makesAdmin("alice", true);

@@ -13,6 +13,7 @@ for (const project of test.projects ?? []) {
 const SESSION_STORIES = [
 	"crashedPages",
 	"endedSession",
+	"failedReads",
 	"keptNotes",
 	"liveNotes",
 	"notices",

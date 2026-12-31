@@ -79,7 +79,7 @@ const openTab = Effect.fnUntraced(function* (
 		socket: { ...socket, runtime: factory },
 		work,
 	};
-	const { history, noticesIn, sent, view } = yield* drawnBy === "effect-ui" ? drawnByEffectUi(drawing) : drawnByReact(drawing);
+	const { history, isCornerBehind, noticesIn, sent, view } = yield* drawnBy === "effect-ui" ? drawnByEffectUi(drawing) : drawnByReact(drawing);
 	dropsFocus(view.container);
 	submitsForms(view.container, () => {
 		connection.reloads = true;
@@ -95,13 +95,14 @@ const openTab = Effect.fnUntraced(function* (
 			const checks = !(isHolding("session") || isHolding("change-password")) && (AsyncResult.isInitial(session) || !isDown("session"));
 			const recalls = Effect.runSync(kept.remembered) !== null && Option.isNone(AsyncResult.value(session));
 			return (
-				!connection.lost
-				&& Effect.runSync(work.connectionStatus) === "live"
-				&& (recalls
-					|| (view.container.querySelector("[aria-busy=true]") !== null
-						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
-					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
-					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting))
+				isCornerBehind()
+				|| (!connection.lost
+					&& Effect.runSync(work.connectionStatus) === "live"
+					&& (recalls
+						|| (view.container.querySelector("[aria-busy=true]") !== null
+							&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
+						|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
+						|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting)))
 			);
 		},
 		sync: work.sync,
