@@ -1,16 +1,14 @@
 import { Context, Effect, Layer, Redacted } from "effect";
-import { Migrator } from "effect/sql";
+import { Migrator, SqlClient } from "effect/sql";
 import { PgBoss } from "pg-boss";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
-import { emptyPostgres } from "@shivaedev/test-sql/server/emptyPostgres.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { pgBossSchema } from "#server/schema.ts";
 
 export const testDatabase = postgresTestUrl("PLATFORM_JOBS_TEST_DATABASE_URL");
 const { url } = testDatabase;
 
-export const postgresLayer = emptyPostgres(url);
 export const installedPostgres = makePostgresTestLayer({
 	migrations: { components: [pgBossSchema()], loader: Migrator.fromRecord({}), lockTimeout: "5 seconds" },
 	url,
@@ -35,6 +33,8 @@ async function clear(client: PgBoss) {
 async function forgetLastCronPass(client: PgBoss) {
 	await client.getDb().executeSql("UPDATE pgboss.version SET cron_on = NULL");
 }
+
+export const lockJobs = Effect.flatMap(SqlClient.SqlClient, (sql) => sql`LOCK TABLE pgboss.job IN ACCESS EXCLUSIVE MODE`);
 
 const storedJobs = Layer.effect(
 	StoredJobs,

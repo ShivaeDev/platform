@@ -11,7 +11,7 @@ import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { queueLayer } from "#server/queueLayer.ts";
 import { pgBossLayer } from "#server/service.ts";
 import { workerLayer } from "#server/workerLayer.ts";
-import { installedPostgres, testDatabase } from "#test/postgres/layer.ts";
+import { installedPostgres, testDatabase } from "#test/layer.ts";
 
 const Mail = defineQueue({ name: "mail", queue: { retryDelay: 60, retryLimit: 1 }, schema: Schema.Struct({ to: Schema.String }) });
 const Reports = defineQueue({
@@ -57,35 +57,18 @@ export const mailApp = storyKit({
 	name: "an app whose worker sends mail and writes reports",
 	runIf: testDatabase,
 	stages: ["mailboxes", "app", "earlier"],
-	verbs: (engine, story) => ({
+	verbs: (engine) => ({
 		inbox: () => Effect.sync(() => engine.inbox),
-		moveClock: (duration: Duration.Input) => {
-			story.tell(`${String(duration)} pass on the story's clock`);
-			return TestClock.adjust(duration);
-		},
+		moveClock: (duration: Duration.Input) => TestClock.adjust(duration),
 		reports: () => Effect.sync(() => engine.reports),
-		sendMail: (to: string, startAfter = 0) => {
-			story.tell(`the app sends mail to ${to} in a transaction of its own`);
-			return Effect.suspend(() => transact(Mail.enqueue({ to }, { startAfter }).pipe(Effect.provideContext(running(engine.mail))))).pipe(
+		sendMail: (to: string, startAfter = 0) =>
+			Effect.suspend(() => transact(Mail.enqueue({ to }, { startAfter }).pipe(Effect.provideContext(running(engine.mail))))).pipe(
 				Effect.provideService(SqlClient.SqlClient, engine.sql),
-			);
-		},
-		sendMailFromWebsite: (to: string) => {
-			story.tell(`the website sends mail to ${to} through its own client`);
-			return Effect.suspend(() => Effect.provideContext(Mail.enqueue({ to }), running(engine.website)));
-		},
-		timePasses: (duration: Duration.Input) => {
-			story.tell(`${String(duration)} pass for the app and its jobs`);
-			return Effect.suspend(() => running(engine.testing).timePasses(duration));
-		},
-		untilIdle: () => {
-			story.tell("the worker runs until it is idle");
-			return Effect.suspend(() => running(engine.testing).runUntilIdle());
-		},
-		untilMailIsIdle: () => {
-			story.tell("the worker runs until no mail is left");
-			return Effect.suspend(() => running(engine.testing).runUntilIdle([Mail]));
-		},
+			),
+		sendMailFromWebsite: (to: string) => Effect.suspend(() => Effect.provideContext(Mail.enqueue({ to }), running(engine.website))),
+		timePasses: (duration: Duration.Input) => Effect.suspend(() => running(engine.testing).timePasses(duration)),
+		untilIdle: () => Effect.suspend(() => running(engine.testing).runUntilIdle()),
+		untilMailIsIdle: () => Effect.suspend(() => running(engine.testing).runUntilIdle([Mail])),
 	}),
 });
 

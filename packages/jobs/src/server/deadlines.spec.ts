@@ -1,28 +1,20 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
-import { database } from "#test/postgres/database.ts";
-import { claimedByVanishedWorker, enqueued, joined, running, waiting } from "#test/postgres/traits.ts";
-import { worker, workerBy } from "#test/workers.ts";
+import { inTurn, waitsAt } from "#test/attempts.ts";
+import { enqueued, enqueuedEarlier, jobsStory, running, waiting } from "#test/jobsStory.ts";
 
-const Charges = defineQueue({
-	name: "charges",
-	queue: { expireInSeconds: 60, retryBackoff: false, retryDelay: 0, retryLimit: 1 },
-	schema: Schema.Struct({ id: Schema.Number }),
-});
+const Numbered = Schema.Struct({ id: Schema.Number });
+const Charges = defineQueue({ name: "charges", queue: { expireInSeconds: 60, retryBackoff: false, retryDelay: 0, retryLimit: 1 }, schema: Numbered });
+const Imports = defineQueue({ name: "imports", queue: { retryBackoff: false, retryDelay: 0 }, schema: Numbered });
 
-const Imports = defineQueue({ name: "imports", queue: { retryBackoff: false, retryDelay: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
-
-database.it(
+jobsStory.it(
 	"a job whose worker process vanished runs again on another worker after a minute of silence, and not before",
-	[
-		running("web server", [Imports]),
-		enqueued(Imports, { id: 42 }, { as: "import 42", by: "web server" }),
-		claimedByVanishedWorker("import 42"),
-		joined("next worker", [worker(Imports, "succeeds")]),
-	],
-	function* ({ attempts, enqueue, job, monitorPasses, timePasses, untilJob }) {
+	[enqueuedEarlier(Imports, { id: 42 }, { as: "import 42" })],
+	function* ({ attempts, claimedByVanishedWorker, enqueue, job, monitorPasses, start, timePasses, untilJob }) {
+		yield* claimedByVanishedWorker("import 42");
+		yield* start("next worker", [Imports.handle(() => Effect.void)]);
 		yield* timePasses("59 seconds");
 		yield* monitorPasses("imports");
 		yield* enqueue("next worker", Imports, { id: 43 }, { as: "import 43" });
@@ -30,7 +22,7 @@ database.it(
 
 		yield* outcomes([
 			["attempts", () => attempts(Imports), ["import 43"]],
-			["import 42", () => job("import 42"), expect.objectContaining({ state: "active" })],
+			["import 42", () => job("import 42"), { state: "active" }],
 		]);
 
 		yield* timePasses("1 minute");
@@ -39,61 +31,63 @@ database.it(
 
 		yield* outcomes([
 			["attempts", () => attempts(Imports), ["import 43", "import 42"]],
-			["import 42", () => job("import 42"), expect.objectContaining({ data: { id: 42 }, retryCount: 1, state: "completed" })],
+			["import 42", () => job("import 42"), { data: { id: 42 }, retryCount: 1 }],
 		]);
 	},
 );
 
-database.it(
+const hangsOnce = inTurn(Effect.never, Effect.void);
+
+jobsStory.it(
 	"a job that was given up on while its handler still ran stops there before it runs again",
-	[running("app", [worker(Imports, "hangs", "succeeds")]), enqueued(Imports, { id: 42 }, { as: "import 42" })],
-	function* ({ attemptCounts, countsAsAbandoned, overlappingAttempts, timePasses, untilAttempts, untilInterrupted, untilJob }) {
+	[running("app", [Imports.handle(() => hangsOnce)]), enqueued(Imports, { id: 42 }, { as: "import 42" })],
+	function* ({ attempts, overlappingAttempts, pgBossFails, timePasses, untilAttempts, untilJob }) {
 		yield* untilAttempts(Imports, 1);
-		yield* countsAsAbandoned("import 42");
+		yield* pgBossFails("import 42");
 		yield* timePasses("30 seconds");
-		yield* untilInterrupted(Imports, 1);
+		yield* untilAttempts(Imports, 1, "ended");
 		yield* untilJob("import 42", "completed");
 
 		yield* outcomes([
-			["attempts", () => attemptCounts(Imports), { "import 42": 2 }],
+			["attempts", () => attempts(Imports), ["import 42", "import 42"]],
 			["overlapping attempts", () => overlappingAttempts(), []],
 		]);
 	},
 );
 
-database.it(
+jobsStory.it(
 	"a job that outlives its deadline is interrupted at it, and runs again once its handler has ended",
-	[running("app", [worker(Charges, "hangs", "succeeds")]), enqueued(Charges, { id: 42 }, { as: "charge 42" })],
-	function* ({ attemptCounts, interruptions, job, overlappingAttempts, recordedJobLog, timePasses, untilAttempts, untilInterrupted, untilJob }) {
+	[running("app", [Charges.handle(() => hangsOnce)]), enqueued(Charges, { id: 42 }, { as: "charge 42" })],
+	function* ({ attempts, interruptions, job, jobLogs, overlappingAttempts, timePasses, untilAttempts, untilJob }) {
 		yield* untilAttempts(Charges, 1);
 		yield* timePasses("59 seconds");
 
 		yield* outcomes([
 			["interruptions", () => interruptions(Charges), []],
-			["charge 42", () => job("charge 42"), expect.objectContaining({ state: "active" })],
+			["charge 42", () => job("charge 42"), { state: "active" }],
 		]);
 
 		yield* timePasses("1 second");
-		yield* untilInterrupted(Charges, 1);
 		yield* untilJob("charge 42", "completed");
 
 		yield* outcomes([
-			["attempts", () => attemptCounts(Charges), { "charge 42": 2 }],
+			["attempts", () => attempts(Charges), ["charge 42", "charge 42"]],
+			["interruptions", () => interruptions(Charges), ["charge 42 at or after its deadline"]],
 			["overlapping attempts", () => overlappingAttempts(), []],
-			["log", () => recordedJobLog("charge 42"), [{ level: "Warn", message: "Job attempt hit its 60s deadline" }]],
+			["log", () => jobLogs("charge 42"), [{ level: "Warn", message: "Job attempt hit its 60s deadline" }]],
 		]);
 	},
 );
 
-database.it(
+jobsStory.it(
 	"a job that waited behind a slow one still has its whole minute",
 	[
-		running("app", [workerBy(Charges, ({ id }) => ({ waitsFor: `bank ${id}` }))]),
+		running("app", [Charges.handle(({ id }) => waitsAt(`bank ${id}`))]),
 		enqueued(Charges, { id: 1 }, { as: "charge 1" }),
-		waiting("bank 1", "charge 1 waits for its bank"),
+		waiting("bank 1"),
 		enqueued(Charges, { id: 2 }, { as: "charge 2" }),
 	],
-	function* ({ attempts, open, storedStates, timePasses, untilJob, untilWaiting }) {
+	function* ({ attempts, open, timePasses, untilJob, untilWaiting }) {
 		yield* timePasses("50 seconds");
 		yield* open("bank 1");
 		yield* untilJob("charge 1", "completed");
@@ -102,38 +96,25 @@ database.it(
 		yield* open("bank 2");
 		yield* untilJob("charge 2", "completed");
 
-		yield* outcomes([
-			["attempts", () => attempts(Charges), ["charge 1", "charge 2"]],
-			["stored states", () => storedStates("charges"), { "charge 1": "completed", "charge 2": "completed" }],
-		]);
+		expect(yield* attempts(Charges)).toStrictEqual(["charge 1", "charge 2"]);
 	},
 );
 
-database.it(
+jobsStory.it(
 	"a job whose deadline passes while a lock blocks the jobs table runs again once the lock is gone",
-	[running("app", [worker(Charges, "hangs", "succeeds")]), enqueued(Charges, { id: 42 }, { as: "charge 42" })],
-	function* ({
-		attemptCounts,
-		lockTable,
-		overlappingAttempts,
-		runtimeClockCatchesUp,
-		timePasses,
-		unlockTable,
-		untilAttempts,
-		untilInterrupted,
-		untilJob,
-	}) {
+	[running("app", [Charges.handle(() => hangsOnce)]), enqueued(Charges, { id: 42 }, { as: "charge 42" })],
+	function* ({ attempts, locksJobs, overlappingAttempts, runtimeTimePasses, timePasses, untilAttempts, untilJob }) {
 		yield* untilAttempts(Charges, 1);
-		yield* lockTable("job");
-		yield* runtimeClockCatchesUp("1 minute");
-		yield* untilInterrupted(Charges, 1);
+		const lock = yield* locksJobs();
+		yield* runtimeTimePasses("1 minute");
+		yield* untilAttempts(Charges, 1, "ended");
 
-		yield* unlockTable();
+		yield* lock.release;
 		yield* timePasses("1 minute");
 		yield* untilJob("charge 42", "completed");
 
 		yield* outcomes([
-			["attempts", () => attemptCounts(Charges), { "charge 42": 2 }],
+			["attempts", () => attempts(Charges), ["charge 42", "charge 42"]],
 			["overlapping attempts", () => overlappingAttempts(), []],
 		]);
 	},

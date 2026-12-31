@@ -1,37 +1,49 @@
-import { Effect, Schema } from "effect";
-import { expect } from "vitest";
+import { Effect, Redacted, Schema } from "effect";
 import { RemoteHttpError } from "@shivaedev/http/errors.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
-import { LINK, Mail, payload, queued, receivedValues } from "#test/confirmation.ts";
-import { database } from "#test/postgres/database.ts";
-import { enqueued, running } from "#test/postgres/traits.ts";
-import { worker } from "#test/workers.ts";
+import { enqueued, jobsStory, reached, running } from "#test/jobsStory.ts";
 
-const masked = { links: [{ href: "<redacted>" }], note: "<redacted>", subject: payload.subject, token: "<redacted>" };
+const Mail = defineQueue({
+	name: "one-time-mail",
+	queue: { retryLimit: 0 },
+	schema: Schema.Struct({
+		links: Schema.Array(Schema.Struct({ href: Schema.Redacted(Schema.String) })),
+		note: Schema.RedactedFromValue(Schema.String),
+		subject: Schema.String,
+		token: Schema.String,
+	}),
+});
+const LINK = "https://example.com/confirm/one-time-value";
+const SUBJECT = "Confirm your email";
+const TOKEN = "one-time-token";
+const mail = { links: [{ href: Redacted.make(LINK) }], note: Redacted.make("private note"), subject: SUBJECT, token: TOKEN };
+const masked = { links: [{ href: "<redacted>" }], note: "<redacted>", subject: SUBJECT, token: "<redacted>" };
 const rejected = { _tag: "DeliveryRejected", message: JSON.stringify({ payload: masked }) };
 
-database.it(
-	"a worker receives a job's real secrets, which its details, listings, stored failure, logs and log annotations mask",
-	queued,
-	function* ({ handled, job, listed, listedOutputs, logContext, logged, loggedWith, storedOutput, untilDeadLettered }) {
-		yield* untilDeadLettered(Mail, 1);
+const delivers = Mail.handle((payload) => {
+	const secrets = [...payload.links.map(({ href }) => Redacted.value(href)), Redacted.value(payload.note), payload.token];
+	const real = secrets.join() === [LINK, "private note", TOKEN].join();
+	return Effect.andThen(Effect.logInfo(payload), Effect.fail(real ? { _tag: "DeliveryRejected", payload } : "The worker got other secrets"));
+});
 
-		expect(receivedValues(yield* handled(Mail))).toStrictEqual([{ links: [LINK], note: "private note", token: payload.token }]);
+jobsStory.it(
+	"a worker receives a job's real secrets, which its details, listings, stored failure, logs and log annotations mask",
+	[
+		running("app", [delivers], { annotations: { component: "mail", token: TOKEN } }),
+		enqueued(Mail, mail, { as: "confirmation", underSpan: "request" }),
+		reached("confirmation", "failed"),
+	],
+	function* ({ job, jobLogs, listed, loggedWith, stored }) {
+		const annotations = { component: "mail", token: "<redacted>" };
 		yield* outcomes([
-			["dead letters", () => listed("app", "dead-lettered", Mail), expect.objectContaining({ jobs: [expect.objectContaining({ data: masked })] })],
-			["details", () => job("confirmation"), expect.objectContaining({ data: masked })],
-			["failed jobs", () => listed("app", "failed", Mail), expect.objectContaining({ jobs: [expect.objectContaining({ data: masked })] })],
-			["listed failure", () => listedOutputs("app", "failed", Mail), [rejected]],
-			[
-				"log annotations",
-				() => logContext("mail attempted"),
-				expect.objectContaining({ annotations: { component: "mail", "job.id": expect.any(String), "job.queue": Mail.name, token: "<redacted>" } }),
-			],
-			["logs", () => logged("app"), expect.arrayContaining([{ level: "Info", message: masked }])],
-			["logs with a secret", () => loggedWith([LINK, "private note", payload.token]), []],
-			["stored failure", () => storedOutput("confirmation"), rejected],
+			["dead letters", () => listed("app", "dead-lettered", Mail), [{ data: masked, sourceOutput: rejected }]],
+			["details", () => job("confirmation"), { data: masked, output: rejected }],
+			["failed jobs", () => listed("app", "failed", Mail), [{ data: masked, output: rejected }]],
+			["log", () => jobLogs("confirmation"), [{ annotations, message: masked }, { annotations }]],
+			["logs with a secret", () => loggedWith([LINK, "private note", TOKEN]), []],
+			["stored failure", () => stored(Mail.name), [{ output: rejected }]],
 		]);
 	},
 );
@@ -43,26 +55,24 @@ const nightlyFailure = new Error("nightly failed: password=scheduled-secret", {
 });
 const refusedCall = new RemoteHttpError({ method: "POST", status: 503, url: "https://user:password@api.example.com/orders?token=private#fragment" });
 
-database.it(
+jobsStory.it(
 	"a failed HTTP call is stored without its URL's credentials and query, and a scheduled run logs its own failure without the password in it",
 	[
-		running("app", [worker(Remote, { failsWith: refusedCall }), Nightly.run(Effect.fail(nightlyFailure).pipe(Effect.tapCause(Effect.logError)))]),
+		running("app", [Remote.handle(() => Effect.fail(refusedCall)), Nightly.run(Effect.fail(nightlyFailure).pipe(Effect.tapCause(Effect.logError)))]),
 		enqueued(Remote, {}, { as: "remote call" }),
+		reached("remote call", "failed"),
 	],
-	function* ({ logged, loggedWith, runScheduleNow, storedOutput, untilJob }) {
-		yield* untilJob("remote call", "failed");
+	function* ({ jobLogs, loggedWith, runScheduleNow, stored, untilJob }) {
 		yield* runScheduleNow("app", Nightly, "nightly run");
 		yield* untilJob("nightly run", "failed");
 
+		const failure = { message: "nightly failed: password=<redacted>" };
+		const rootCause = 'relation "drafts" does not exist: token=<redacted>';
 		yield* outcomes([
-			["logs", () => logged("app"), expect.arrayContaining([{ level: "Error", message: "nightly failed: password=<redacted>" }])],
+			["log of the scheduled run", () => jobLogs("nightly run"), [{ failure, message: [] }, { message: "Job attempt failed" }]],
 			["logs with a secret", () => loggedWith(["password@", "private", "scheduled-secret"]), []],
-			[
-				"stored failure of the scheduled run, with the innermost cause",
-				() => storedOutput("nightly run"),
-				{ _tag: "Error", message: "nightly failed: password=<redacted>", rootCause: 'relation "drafts" does not exist: token=<redacted>' },
-			],
-			["stored failure", () => storedOutput("remote call"), { _tag: "RemoteHttpError", message: "HTTP 503: POST api.example.com/orders" }],
+			["stored failure of the scheduled run", () => stored("nightly"), [{ output: { _tag: "Error", ...failure, rootCause } }]],
+			["stored failure", () => stored("remote"), [{ output: { _tag: "RemoteHttpError", message: "HTTP 503: POST api.example.com/orders" } }]],
 		]);
 	},
 );

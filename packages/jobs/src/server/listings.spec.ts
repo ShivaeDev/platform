@@ -2,9 +2,9 @@ import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
-import { database } from "#test/postgres/database.ts";
-import { deletedOutside, enqueued, failedByAnOlderWriter, holds, installed, running, storedTogether, waiting } from "#test/postgres/traits.ts";
-import { worker, workerBy } from "#test/workers.ts";
+import { inTurn, retryIn, waitsAt } from "#test/attempts.ts";
+import { enqueued, holds, jobsStory, running, storedTogether, waiting } from "#test/jobsStory.ts";
+import { installed } from "#test/schemaTraits.ts";
 
 const Numbered = Schema.Struct({ id: Schema.Number });
 const Active = defineQueue({
@@ -14,153 +14,142 @@ const Active = defineQueue({
 	worker: { localConcurrency: 2 },
 });
 
-database.it(
+jobsStory.it(
 	"active jobs page oldest start first, each with its attempt, its deadline and the time left on PostgreSQL's clock",
 	[
-		running("app", [workerBy(Active, ({ id }) => ({ waitsFor: `report ${id}` }))]),
+		running("app", [Active.handle(({ id }) => waitsAt(`report ${id}`))]),
 		enqueued(Active, { id: 2 }, { as: "report 2", startAfter: 5 }),
 		enqueued(Active, { id: 1 }, { as: "report 1" }),
-		waiting("report 1", "report 1 is running"),
+		waiting("report 1"),
 	],
-	function* ({ activeListed, activePages, pgBossClockPasses, untilWaiting }) {
-		yield* pgBossClockPasses("5 seconds");
+	function* ({ listed, pages, pgBossTimePasses, untilWaiting }) {
+		yield* pgBossTimePasses("5 seconds");
 		yield* untilWaiting("report 2");
-		yield* pgBossClockPasses("10 seconds");
+		yield* pgBossTimePasses("10 seconds");
 
-		const listed = { attempt: 1, deadline: "45s after its start", queue: "active-reports" };
+		const report = { attempt: 1, queue: "active-reports" };
 		yield* outcomes([
 			[
 				"active jobs",
-				() => activeListed("app", Active),
-				{
-					jobs: [
-						{ ...listed, job: "report 1", timeLeft: "35s" },
-						{ ...listed, job: "report 2", timeLeft: "40s" },
-					],
-					next: "no further page",
-				},
+				() => listed("app", "active", Active),
+				[
+					{ ...report, job: "report 1", timeLeft: "35s" },
+					{ ...report, job: "report 2", timeLeft: "40s" },
+				],
 			],
-			["pages of one", () => activePages("app", Active, 1), [["report 1"], ["report 2"]]],
+			["pages of one", () => pages("app", "active", Active, { limit: 1 }), [["report 1"], ["report 2"]]],
 		]);
 	},
 );
 
 const Paged = defineQueue({ name: "paged", queue: { retryLimit: 0 }, schema: Numbered });
-const together = [1, 3, 2, 5, 4];
 
-database.it(
+jobsStory.it(
 	"failed jobs and dead letters page without skipping or repeating one, also when created together or while more fail",
 	[
 		storedTogether(
 			Paged,
-			together.map((id) => ({ as: `job ${id}`, data: { id }, deadLetter: "paged-dlq", id: `00000000-0000-4000-8000-00000000000${id}` })),
+			[1, 3, 2, 5, 4].map((id) => ({ as: `job ${id}`, data: { id }, deadLetter: "paged-dlq", id: `00000000-0000-4000-8000-00000000000${id}` })),
 		),
-		running("app", [worker(Paged, { fails: "Rejected" })]),
+		running("app", [Paged.handle(() => Effect.fail("Rejected"))]),
 	],
-	function* ({ enqueue, firstPage, listedNames, remainingPages, untilDeadLettered, untilJob }) {
-		yield* untilDeadLettered(Paged, together.length);
-		expect(yield* firstPage("app", "failed", Paged, 2)).toStrictEqual(["job 5", "job 4"]);
+	function* ({ enqueue, page, pages, untilJob }) {
+		for (const id of [1, 2, 3, 4, 5]) {
+			yield* untilJob(`job ${id}`, "failed");
+		}
+		const first = yield* page("app", "failed", Paged, { limit: 2 });
 		yield* enqueue("app", Paged, { id: 6 }, { as: "job 6" });
 		yield* untilJob("job 6", "failed");
 
 		yield* outcomes([
-			["failed jobs from the start", () => listedNames("app", "failed", Paged), ["job 6", "job 5", "job 4", "job 3", "job 2", "job 1"]],
-			["remaining pages", () => remainingPages(), [["job 3", "job 2"], ["job 1"]]],
+			["failed jobs", () => pages("app", "failed", Paged, { limit: 9 }), [["job 6", "job 5", "job 4", "job 3", "job 2", "job 1"]]],
+			["first page", first.jobs, [{ job: "job 5" }, { job: "job 4" }]],
+			["pages after it", () => pages("app", "failed", Paged, { cursor: first.next, limit: 2 }), [["job 3", "job 2"], ["job 1"]]],
 		]);
 
-		const [newest, ...copies] = [yield* firstPage("app", "dead-lettered", Paged, 1), ...(yield* remainingPages())].flat();
-		expect([newest, ...copies.sort((left, right) => left.localeCompare(right))]).toStrictEqual([
-			"copy of job 6",
-			...[1, 2, 3, 4, 5].map((id) => `copy of job ${id}`),
-		]);
+		const [newest, ...copies] = (yield* pages("app", "dead-lettered", Paged, { limit: 1 })).flat();
+		expect(newest).toBe("copy of job 6");
+		expect(copies.sort()).toStrictEqual([1, 2, 3, 4, 5].map((id) => `copy of job ${id}`));
 	},
 );
 
 const Stored = defineQueue({ name: "stored", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
 const Renamed = defineQueue({ name: "stored", schema: Schema.Struct({ title: Schema.String }) });
 const diagnostics = { cause: { message: "cause-secret" }, stack: "stack-secret" };
+const rejected = { _tag: "LegacyRejected", message: "rejected: password=<redacted>" };
+const timedOut = { _tag: "Error", message: "job timed out" };
+const unreadable = { _tag: "UnreadableFailure", message: "The stored failure could not be read." };
 
-database.it(
+jobsStory.it(
 	"a failure an older version stored reads as its tag and message without its secrets, one that nobody can read says so, and a job whose payload its queue has outgrown is listed without it",
 	[
 		running("app", [Stored]),
 		enqueued(Stored, {}, { as: "rejected job" }),
-		failedByAnOlderWriter("rejected job", { ...diagnostics, _tag: "LegacyRejected", message: "rejected: password=stored-secret" }),
 		enqueued(Stored, {}, { as: "timed-out job" }),
-		failedByAnOlderWriter("timed-out job", { value: { ...diagnostics, message: "job timed out" } }),
+		enqueued(Stored, {}, { as: "garbled job" }),
+		enqueued(Renamed, { title: "Monday" }, { as: "titled job" }),
 	],
-	function* ({ deadLetterSourceOutput, enqueue, failsAsAnOlderWriter, jobOutput, listed, listedOutputs, listedSourceOutputs }) {
-		const rejected = { _tag: "LegacyRejected", message: "rejected: password=<redacted>" };
-		const timedOut = { _tag: "Error", message: "job timed out" };
-		yield* outcomes([
-			["dead letter", () => deadLetterSourceOutput("rejected job"), rejected],
-			["job", () => jobOutput("rejected job"), rejected],
-			["listed dead letters", () => listedSourceOutputs("app", Stored), [timedOut, rejected]],
-			["listed failures", () => listedOutputs("app", "failed", Stored), [timedOut, rejected]],
-		]);
+	function* ({ deadLetter, job, listed, pgBossFails }) {
+		yield* pgBossFails("rejected job", { ...diagnostics, _tag: "LegacyRejected", message: "rejected: password=stored-secret" });
+		yield* pgBossFails("timed-out job", { value: { ...diagnostics, message: "job timed out" } });
+		yield* pgBossFails("garbled job", { value: { message: 42 } });
+		yield* pgBossFails("titled job", timedOut);
 
-		yield* enqueue("app", Renamed, { title: "Monday" }, { as: "titled job" });
-		yield* failsAsAnOlderWriter("titled job", timedOut);
-		expect(yield* listed("app", "failed", Renamed)).toMatchObject({
-			jobs: [
-				{ data: { title: "Monday" }, job: "titled job" },
-				{ data: "does not fit the queue", error: "Error: job timed out", job: "timed-out job" },
-				{ data: "does not fit the queue", job: "rejected job" },
+		const failures = [timedOut, unreadable, timedOut, rejected];
+		function toStrictOutput<T extends object>(from: T) {
+			return expect.toSatisfy((output) => JSON.stringify(output) === JSON.stringify(from));
+		}
+		yield* outcomes([
+			["job", () => job("rejected job"), { output: toStrictOutput(rejected) }],
+			["dead letter", () => deadLetter("rejected job"), { sourceOutput: toStrictOutput(rejected) }],
+			["dead letter of the garbled job", () => deadLetter("garbled job"), { sourceOutput: unreadable }],
+			["listed failures", () => listed("app", "failed", Stored), failures.map((output) => ({ output: toStrictOutput(output) }))],
+			["listed dead letters", () => listed("app", "dead-lettered", Stored), failures.map((output) => ({ sourceOutput: toStrictOutput(output) }))],
+			[
+				"jobs of the renamed queue",
+				() => listed("app", "failed", Renamed),
+				[{ data: { title: "Monday" }, job: "titled job" }, { data: "nothing" }, { data: "nothing" }, { data: "nothing" }],
 			],
-		});
-
-		yield* enqueue("app", Stored, {}, { as: "garbled job" });
-		yield* failsAsAnOlderWriter("garbled job", { value: { message: 42 } });
-		const unreadable = { _tag: "UnreadableFailure", message: "The stored failure could not be read." };
-		yield* outcomes([
-			["garbled job", () => jobOutput("garbled job"), unreadable],
-			["its dead letter", () => deadLetterSourceOutput("garbled job"), unreadable],
-			["listed failures with it", () => listedOutputs("app", "failed", Stored), [unreadable, timedOut, timedOut, rejected]],
 		]);
 	},
 );
 
 const Followed = defineQueue({ name: "followed", queue: { retryBackoff: false, retryDelay: 60, retryLimit: 1 }, schema: Numbered });
 
-database.it(
+jobsStory.it(
 	"counts and details follow a job from waiting through running and retrying to done, and an unknown job has no details",
-	[running("app", [workerBy(Followed, (_job, attempt) => (attempt === 0 ? { afterwards: { fails: "Busy" }, waitsFor: "run" } : "succeeds"))])],
-	function* ({ answered, asksInspection, enqueue, job, open, timePasses, untilJob, untilWaiting }) {
-		const counts = { activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 };
-		const described = { data: { id: 42 }, retryLimit: 1 };
+	[running("app", [Followed.handle(() => inTurn(Effect.andThen(waitsAt("the run"), Effect.fail("Busy")), Effect.void))])],
+	function* ({ inspects, enqueue, job, open, timePasses, untilJob, untilWaiting }) {
+		const none = { activeCount: 0, failedCount: 0, queuedCount: 0, totalCount: 1 };
+		const counts = inspects("app", (inspection) => inspection.counts(Followed));
 		yield* enqueue("app", Followed, { id: 42 }, { as: "job 42", startAfter: 60 });
-		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
-			["counts while waiting", () => answered(), { ...counts, queuedCount: 1 }],
-			["job while waiting", () => job("job 42"), expect.objectContaining({ ...described, error: "none", retryCount: 0, state: "created" })],
+			["counts while waiting", () => counts, { ...none, queuedCount: 1 }],
+			["job while waiting", () => job("job 42"), { data: { id: 42 }, output: null, retryCount: 0, retryLimit: 1, state: "created" }],
 		]);
 
 		yield* timePasses("1 minute");
-		yield* untilWaiting("run");
-		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
+		yield* untilWaiting("the run");
 		yield* outcomes([
-			["counts while running", () => answered(), { ...counts, activeCount: 1 }],
-			["job while running", () => job("job 42"), expect.objectContaining({ ...described, state: "active" })],
+			["counts while running", () => counts, { ...none, activeCount: 1 }],
+			["job while running", () => job("job 42"), { state: "active" }],
 		]);
 
-		yield* open("run");
+		yield* open("the run");
 		yield* untilJob("job 42", "retry");
-		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
-			["counts while retrying", () => answered(), { ...counts, queuedCount: 1 }],
-			["job while retrying", () => job("job 42"), expect.objectContaining({ ...described, error: "Error: Busy", state: "retry" })],
+			["counts while retrying", () => counts, { ...none, queuedCount: 1 }],
+			["job while retrying", () => job("job 42"), { output: { _tag: "Error", message: "Busy" }, state: "retry" }],
 		]);
 
 		yield* timePasses("1 minute");
 		yield* untilJob("job 42", "completed");
-		yield* asksInspection("app", "count jobs", (inspection) => inspection.counts(Followed));
 		yield* outcomes([
-			["counts when done", () => answered(), counts],
-			["job when done", () => job("job 42"), expect.objectContaining({ ...described, retryCount: 1, state: "completed" })],
+			["counts when done", () => counts, none],
+			["job when done", () => job("job 42"), { retryCount: 1 }],
 		]);
 
-		yield* asksInspection("app", "look up an unknown job", (inspection) => inspection.getJob(Followed, "00000000-0000-4000-8000-000000000009"));
-		expect(yield* answered()).toBe("nothing");
+		expect(yield* inspects("app", ({ getJob }) => getJob(Followed, "00000000-0000-4000-8000-000000000009"))).toBe("nothing");
 	},
 );
 
@@ -169,90 +158,74 @@ const Second = defineQueue({ name: "second", queue: { retryLimit: 0 }, schema: S
 const Busy = defineQueue({ name: "busy", queue: { expireInSeconds: 3600 }, schema: Schema.Struct({}) });
 const Deleted = defineQueue({ name: "deleted", schema: Schema.Struct({}) });
 
-database.it(
+jobsStory.it(
 	"health counts each queue's jobs as they are now and each failed job once, also for a named queue of another process, and a deleted queue as empty",
 	[
-		running("app", [First, Deleted]),
+		running("app", [First]),
 		running("worker", [Second]),
 		holds(First, { active: 1, failed: 1, later: 1, ready: 2 }),
 		holds(Second, { active: 2, failed: 2, later: 2, ready: 1 }),
-		deletedOutside("deleted", "deleted-dlq"),
 	],
-	function* ({ answered, asksInspection, monitorPasses, timePasses }) {
+	function* ({ inspects, monitorPasses, timePasses }) {
+		const health = inspects("app", (inspection) => inspection.health([First, Deleted, Second]));
 		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0, stalled: false };
-		const first = { activeCount: 1, deadLetteredCount: 0, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2, stalled: false };
-		const second = { activeCount: 2, deadLetteredCount: 0, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1, stalled: false };
-
-		yield* asksInspection("app", "report health", (inspection) => inspection.health([First, Deleted, Second]));
-		expect(yield* answered()).toStrictEqual({
+		expect(yield* health).toStrictEqual({
 			activeTotal: 3,
 			deadLetteredTotal: 0,
 			failedTotal: 3,
-			jobs: [first, deleted, second],
+			jobs: [
+				{ ...deleted, activeCount: 1, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 },
+				deleted,
+				{ ...deleted, activeCount: 2, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 },
+			],
 			queuedTotal: 6,
 			readyTotal: 3,
 		});
 
+		// By then the failed jobs are removed and the active ones have timed out.
 		yield* timePasses("8 days");
 		yield* monitorPasses("first", "first-dlq", "second", "second-dlq");
-		yield* asksInspection("app", "report health once the failed jobs are removed and the active ones have timed out", (inspection) =>
-			inspection.health([First, Second]),
-		);
-		expect(yield* answered()).toMatchObject({ activeTotal: 0, deadLetteredTotal: 3, failedTotal: 3 });
+		expect(yield* health).toMatchObject({ activeTotal: 0, deadLetteredTotal: 3, failedTotal: 3 });
 	},
 );
 
-database.it(
+jobsStory.it(
 	"health calls a queue stalled once a job has been ready for 15 minutes and nobody takes one, but not while a job of it runs",
 	[
 		running("app", [First, Second]),
-		enqueued(First, {}, { as: "a job nobody takes", by: "app" }),
-		running("worker", [worker(Busy, { waitsFor: "report" })]),
+		enqueued(First, {}, { as: "a job nobody takes" }),
+		running("worker", [Busy.handle(() => waitsAt("the report"))]),
 		enqueued(Busy, {}, { as: "the running report", by: "worker" }),
-		waiting("report", "the worker runs one report"),
+		waiting("the report"),
 		enqueued(Busy, {}, { as: "the next report", by: "worker" }),
 	],
-	function* ({ answered, asksInspection, pgBossClockPasses }) {
-		const asksHealth = asksInspection("app", "report health", (inspection) =>
-			Effect.map(inspection.health([First, Second, Busy]), ({ jobs }) => jobs.map(({ name, stalled }) => [name, stalled])),
+	function* ({ inspects, pgBossTimePasses }) {
+		const stalled = inspects("app", ({ health }) =>
+			Effect.map(health([First, Second, Busy]), ({ jobs }) => jobs.filter((queue) => queue.stalled).map(({ name }) => name)),
 		);
-		yield* pgBossClockPasses("14 minutes");
-		yield* asksHealth;
-		expect(yield* answered()).toStrictEqual([
-			["first", false],
-			["second", false],
-			["busy", false],
-		]);
+		yield* pgBossTimePasses("14 minutes");
+		expect(yield* stalled).toStrictEqual([]);
 
-		yield* pgBossClockPasses("16 minutes");
-		yield* asksHealth;
-		expect(yield* answered()).toStrictEqual([
-			["first", true],
-			["second", false],
-			["busy", false],
-		]);
+		yield* pgBossTimePasses("16 minutes");
+		expect(yield* stalled).toStrictEqual(["first"]);
 	},
 );
 
 const Quoted = defineQueue({ name: "quoted", queue: { expireInSeconds: 45 }, schema: Schema.Struct({ id: Schema.NumberFromString }) });
 
-database.it(
+jobsStory.it(
 	"a reader in the app's own schema reads the deferral and stored state of a job that another process runs",
 	[
 		installed("custom_jobs"),
-		running("dashboard", [Quoted], { controller: "none", schema: "custom_jobs" }),
-		running("worker", [worker(Quoted, { afterwards: { defers: "Quota", until: "tomorrow" }, waitsFor: "quota" })], { schema: "custom_jobs" }),
+		running("dashboard", [Quoted], { schema: "custom_jobs" }),
+		running("worker", [Quoted.handle(() => retryIn("1 day", "Quota"))], { schema: "custom_jobs" }),
 		enqueued(Quoted, { id: 42 }, { as: "report", by: "dashboard" }),
-		waiting("quota", "the worker runs the report"),
 	],
-	function* ({ deferrals, inspectJobs, open, untilJob }) {
-		yield* open("quota");
+	function* ({ inspects, untilJob }) {
 		yield* untilJob("report", "retry");
 
-		const report = { data: { id: 42 }, expireInSeconds: 45, job: "report", state: "retry" };
-		yield* outcomes([
-			["deferrals", () => deferrals("dashboard", Quoted), [{ at: "the time the worker asked for", reason: "Quota" }]],
-			["stored jobs", () => inspectJobs("dashboard", Quoted), [expect.objectContaining(report)]],
+		expect(yield* inspects("dashboard", ({ storedJobs }) => storedJobs(Quoted))).toMatchObject([
+			{ data: { id: "42" }, expireInSeconds: 45, output: { jobDeferral: { reason: "Quota" } }, state: "retry" },
 		]);
 	},
 );
