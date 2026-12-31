@@ -29,6 +29,9 @@
 	--ring: #e6a653;
 	/* Grains of a board that chalk does not reach. */
 	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.75'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+	--grain-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='1.1' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+	--grain-side: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='.32 .95' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.4 2.75'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+	--dock: 128px;
 	color-scheme: dark;
 	background: var(--background);
 }
@@ -128,29 +131,6 @@ nav > b {
 	border: 1px solid var(--border);
 	border-radius: 9px;
 }
-.tools > button[aria-pressed="true"] {
-	background: #4d3d22;
-	border-color: var(--primary);
-}
-.chalks {
-	display: flex;
-	gap: 7px;
-	align-items: center;
-	order: 1;
-	margin-inline-start: 8px;
-}
-.chalks button {
-	inline-size: 24px;
-	block-size: 24px;
-	padding: 0;
-	cursor: pointer;
-	border: 0;
-	border-radius: 50%;
-}
-.chalks button[aria-pressed="true"] {
-	outline: 3px solid var(--foreground);
-	outline-offset: 2px;
-}
 .tools > .own {
 	padding-block: 0;
 }
@@ -213,7 +193,8 @@ nav > .join:disabled {
 	position: absolute;
 	inset-block-start: calc(100% + 10px);
 	inset-inline-end: 0;
-	inline-size: min(336px, calc(100vw - 32px));
+	z-index: 14;
+	inline-size: min(368px, calc(100vw - 32px));
 	max-block-size: calc(100dvh - 160px);
 	padding: 18px;
 	overflow: auto;
@@ -222,10 +203,69 @@ nav > .join:disabled {
 	border-radius: 14px;
 	box-shadow: 0 18px 50px #0008;
 }
+.mirror {
+	display: grid;
+	gap: 22px;
+	justify-items: center;
+	padding-block-start: 26px;
+}
 .mirror .creature {
-	display: block;
 	block-size: 110px;
-	margin: auto;
+}
+.luck {
+	padding-block: 5px;
+	padding-inline: 14px;
+	color: var(--foreground);
+	cursor: pointer;
+	background: #33474a;
+	border: 0;
+	border-radius: 8px;
+}
+.swatches {
+	display: grid;
+	grid-template-columns: repeat(10, 26px);
+	gap: 7px;
+}
+.swatches label {
+	aspect-ratio: 1;
+	cursor: pointer;
+	border-radius: 50%;
+}
+.looks label {
+	display: grid;
+	justify-items: center;
+	padding-block: 6px 3px;
+	font-size: 11px;
+	color: var(--muted-foreground);
+	white-space: nowrap;
+	cursor: pointer;
+	border-radius: 9px;
+}
+.swatches label:has(:checked) {
+	outline: 3px solid var(--foreground);
+	outline-offset: 2px;
+}
+.looks {
+	display: grid;
+	grid-template-columns: repeat(5, 62px);
+	gap: 2px 4px;
+}
+.looks .creature {
+	block-size: 44px;
+}
+.looks label:hover {
+	background: #2a3a3e;
+}
+.looks label:has(:checked) {
+	color: var(--foreground);
+	background: #33474a;
+	box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+.looks label:has(:focus-visible) {
+	outline: 2px solid var(--ring);
+}
+.swatches label:has(:focus-visible) {
+	outline-color: var(--ring);
 }
 .wardrobe .kit-choices {
 	gap: 6px;
@@ -234,24 +274,6 @@ nav > .join:disabled {
 	flex: 1 0 auto;
 	padding-inline: 10px;
 }
-.swatches {
-	display: flex;
-	gap: 8px;
-}
-.swatches label {
-	inline-size: 34px;
-	block-size: 34px;
-	cursor: pointer;
-	border-radius: 50%;
-}
-.swatches label:has(:checked) {
-	outline: 3px solid var(--foreground);
-	outline-offset: 2px;
-}
-.swatches label:has(:focus-visible) {
-	outline-color: var(--ring);
-}
-
 @media (width < 820px) {
 	.page > nav {
 		flex-wrap: wrap;
@@ -260,26 +282,15 @@ nav > .join:disabled {
 		padding-inline: 18px;
 		background: #1f282c;
 	}
-	nav > .join,
-	nav > .tools {
+	nav > .join {
 		flex: 1 1 100%;
-	}
-	nav > .tools {
-		flex-wrap: wrap;
-	}
-	.chalks {
-		flex: 1 1 100%;
-		gap: 14px;
-		padding-block: 6px 2px;
-		padding-inline: 4px;
-		margin-inline-start: 0;
-	}
-	.tools > button {
-		flex: 1;
-		justify-content: center;
 	}
 	.wardrobe {
-		inline-size: 100%;
+		position: fixed;
+		inset-block-start: 112px;
+		inset-inline: 12px;
+		inline-size: auto;
+		max-block-size: calc(100dvh - 124px);
 	}
 	.page {
 		padding-block-end: 190px;

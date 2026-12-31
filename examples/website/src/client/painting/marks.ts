@@ -2,7 +2,8 @@ import { wayOf } from "#client/distance.ts";
 import type { Pen } from "#client/pen.ts";
 import { type Box, boxOf, placeOnSheet } from "#client/placeOnSheet.ts";
 import type { Rub } from "#client/rubsOn.ts";
-import type { CHALKS, Chalk } from "#modules/chalk/shapes.ts";
+import { reachOf, type Tool, widthOf } from "#client/tools/toolbox.ts";
+import type { Chalk, COLOURS } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 type Point = readonly [number, number];
@@ -13,24 +14,27 @@ type How = "fades" | "goes" | "grows" | "now" | "plays";
 export interface Mark {
 	readonly at: number;
 	readonly box: Box;
-	readonly colour: (typeof CHALKS)[number] | null;
+	readonly colour: (typeof COLOURS)[number];
 	readonly how: How;
 	readonly key: string;
 	readonly points: readonly Point[];
+	readonly strength: Note["strength"];
+	readonly tool: Tool;
 	readonly way: number;
 	readonly width: number;
 }
 
-const CHALK = 8;
 const known = new WeakMap<object, Pick<Mark, "box" | "points" | "way">>();
 
-function shapeOf(thing: object, points: () => readonly Point[]) {
+function shapeOf(thing: object, reach: number, points: () => readonly Point[]) {
 	const last = known.get(thing);
 	if (last !== undefined) {
 		return last;
 	}
 	const way = points();
-	const shape = { box: boxOf(way), points: way, way: wayOf(way) };
+	const { height, left, top, width } = boxOf(way);
+	const box = { height: height + 2 * reach, left: left - reach, top: top - reach, width: width + 2 * reach };
+	const shape = { box, points: way, way: wayOf(way) };
 	known.set(thing, shape);
 	return shape;
 }
@@ -47,21 +51,22 @@ function howOf({ stage }: Note, isFresh: boolean, replays: boolean): How {
 }
 
 function lineMark(
-	note: Pick<Note, "colour" | "createdAt" | "id" | "part" | "strokes" | "text" | "x" | "y">,
+	note: Pick<Note, "colour" | "createdAt" | "id" | "part" | "strength" | "strokes" | "text" | "tool" | "x" | "y">,
 	strokes: NonNullable<Note["strokes"]>,
 	how: How,
 ): Mark {
-	const { colour, createdAt, id } = note;
-	const shape = shapeOf(strokes, () => {
+	const { colour, createdAt, id, strength, tool } = note;
+	const width = widthOf(tool, strength);
+	const shape = shapeOf(strokes, reachOf(tool, strength, width), () => {
 		const { x, y } = placeOnSheet(note);
 		return strokes.flat().map(([toX, toY]) => [x + toX, y + toY] as const);
 	});
-	return { ...shape, at: createdAt.epochMilliseconds, colour, how, key: `note-${id}`, width: CHALK };
+	return { ...shape, at: createdAt.epochMilliseconds, colour, how, key: `note-${id}`, strength, tool, width };
 }
 
-function rubMark({ beganAt, key, points, size }: Rub, how: How): Mark {
-	const shape = shapeOf(points, () => points);
-	return { ...shape, at: beganAt.epochMilliseconds, colour: null, how, key: `rub-${key}`, width: size };
+function rubMark({ beganAt, key, points, size, strength, tool }: Rub, how: How): Mark {
+	const shape = shapeOf(points, reachOf(tool, strength, size), () => points);
+	return { ...shape, at: beganAt.epochMilliseconds, colour: "white", how, key: `rub-${key}`, strength, tool, width: size };
 }
 
 interface Drawn {

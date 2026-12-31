@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html";
-import { creature } from "#client/creature.ts";
+import { creature } from "#client/creature/creature.ts";
 import type { Face } from "#modules/chalk/shapes.ts";
 
 const FIT = 7;
@@ -16,13 +16,11 @@ export function people<M>(h: Html.H<M>, { creatures, watching }: People) {
 		.class("people")
 		.attr("aria-label", "Who is here")
 		.children(
-			creatures.slice(0, FIT).map(({ id, ...face }) =>
-				h.li
-					.key(`${id}`)
-					.class(face.colour)
-					.attr("title", face.name)
-					.children(creature(h, face, "nothing"), h.span.class("kit-hidden").children(face.name)),
-			),
+			creatures
+				.slice(0, FIT)
+				.map(({ id, ...face }) =>
+					h.li.key(`${id}`).class(face.colour).attr("title", face.name).children(creature(h, face), h.span.class("kit-hidden").children(face.name)),
+				),
 			more > 0 && h.li.key("more").class("more").children(`+${more}`),
 			watching > 0 && h.li.key("watching").class("watching").children(`${watching} watching`),
 		);

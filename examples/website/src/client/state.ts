@@ -1,19 +1,19 @@
 import { DateTime, Schema } from "effect";
 import { Bucket, FULL, tookToken } from "#client/bucket.ts";
 import { isTheirs } from "#client/isTheirs.ts";
-import { type RubsOn, rubsOn } from "#client/rubsOn.ts";
-import { Tool } from "#client/tools.ts";
+import { type RubsOn, rubsOn, withRub } from "#client/rubsOn.ts";
+import { Hand, isWiper, widthOf } from "#client/tools/toolbox.ts";
 import { type Heard, newestSave, wallNow } from "#client/wallNow.ts";
 import type { Swipe } from "#client/wiperPointer.ts";
 import { lifted, Passes, saved, swiped } from "#client/wiping.ts";
-import { CHALKS, TOLD } from "#modules/chalk/shapes.ts";
+import { COLOURS, TOLD } from "#modules/chalk/shapes.ts";
 
 export const Part = Schema.Literals(TOLD);
 export const State = Schema.Struct({
 	ahead: Schema.Number,
 	bucket: Bucket,
-	colour: Schema.Literals(CHALKS),
 	flipped: Schema.NullOr(Part),
+	hand: Hand,
 	joining: Schema.Boolean,
 	lastSave: Schema.NullOr(Schema.Number),
 	made: Schema.Array(Schema.Number),
@@ -23,14 +23,13 @@ export const State = Schema.Struct({
 	replaying: Schema.Boolean,
 	rubs: Schema.declare((value): value is RubsOn => value instanceof Map),
 	tookMs: Schema.NullOr(Schema.Number),
-	tool: Tool,
 });
 
 export const START: typeof State.Type = {
 	ahead: 0,
 	bucket: FULL,
-	colour: "yellow",
 	flipped: null,
+	hand: { colour: "yellow", strength: 2, tool: "chalk" },
 	joining: false,
 	lastSave: null,
 	made: [],
@@ -40,15 +39,18 @@ export const START: typeof State.Type = {
 	replaying: false,
 	rubs: new Map(),
 	tookMs: null,
-	tool: "chalk",
 };
 
-const BRIGHT = CHALKS.filter((colour) => colour !== "white");
+const BRIGHT = COLOURS.filter((colour) => colour !== "white");
+
+export function begun({ hand, ...state }: typeof State.Type, at: number): typeof State.Type {
+	return { ...state, hand: { ...hand, colour: BRIGHT[at % BRIGHT.length] ?? "yellow" } };
+}
 
 // Chalk and wiper lie on each other in the order of their times, so the page counts in those of the server, however wrong its own clock is.
 export function opened(state: typeof State.Type, { answers }: Heard, at: number): typeof State.Type {
 	const openedAt = Math.max(...answers.map(({ answeredAt }) => answeredAt));
-	return state.openedAt > 0 ? state : { ...state, ahead: openedAt - at, colour: BRIGHT[at % BRIGHT.length] ?? "yellow", openedAt };
+	return state.openedAt > 0 ? state : { ...state, ahead: openedAt - at, openedAt };
 }
 
 function withRubs(state: typeof State.Type, now: Heard): typeof State.Type {
@@ -58,12 +60,16 @@ function withRubs(state: typeof State.Type, now: Heard): typeof State.Type {
 }
 
 export function wiped(state: typeof State.Type, now: Heard, swipe: Swipe | undefined): typeof State.Type {
-	const { ahead, openedAt, passes } = state;
-	if (swipe === undefined) {
+	const { ahead, hand, openedAt, passes, rubs } = state;
+	const { strength, tool } = hand;
+	if (swipe === undefined || !isWiper(tool)) {
 		return { ...state, passes: lifted(passes) };
 	}
 	const at = DateTime.add(swipe.at, { milliseconds: ahead });
-	return withRubs({ ...state, passes: swiped(passes, { ...swipe, at }, `${openedAt}`) }, now);
+	const size = tool === "wiper" ? swipe.size : widthOf(tool, strength);
+	const next = swiped(passes, { ...swipe, at, size, strength, tool }, `${openedAt}`);
+	const latest = next.at(-1);
+	return latest === undefined || latest === passes.at(-1) ? state : { ...state, passes: next, rubs: withRub(rubs, wallNow(now), latest) };
 }
 
 // An empty bucket ends the wiper where the last save took it, as it ends the chalk, and nothing waits for the next slice.

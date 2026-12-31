@@ -12,6 +12,8 @@ import { postgres } from "#test-support/postgres.ts";
 
 const SPOT = { colour: "blue", part: "hero", x: 500, y: 500 } as const;
 
+const DRESSED = { coat: "belly", colour: "pink", face: "wink", hat: "top", manner: "loopy", wings: "bat" } as const;
+
 const pageOf = Effect.fnUntraced(function* ({ protocol }: Pick<Effect.Success<ReturnType<typeof httpVisitor>>, "protocol">) {
 	return yield* makeClient({ board: Board, visitor: Visitor }, { protocol }).client;
 });
@@ -57,7 +59,10 @@ export const wall = storyKit({
 			return note ?? (yield* Effect.die(new Error(`${JSON.stringify(words)} is not on the wall`)));
 		});
 		return {
-			colours: () => Effect.map(readsWall(stranger), ({ notes }) => notes.map(({ by, colour }) => `${colour} chalk of a ${by.colour} creature`)),
+			colours: () =>
+				Effect.map(readsWall(stranger), ({ notes }) =>
+					notes.map(({ by, colour, strength, tool }) => `${colour} ${tool} ${strength} of a ${by.colour} creature with ${by.wings} wings`),
+				),
 			draws: Effect.fn("WallStory.draws")(function* (
 				name: string,
 				points: readonly number[],
@@ -71,7 +76,9 @@ export const wall = storyKit({
 					done: how.done ?? false,
 					id: how.line ?? null,
 					piece,
-				};
+					strength: 3,
+					tool: "spray",
+				} as const;
 				const { ids } = yield* (yield* pageFor(name))["visitor.draw"]({ lines: [line] });
 				return ids[0] ?? null;
 			}),
@@ -85,16 +92,19 @@ export const wall = storyKit({
 			},
 			renamesCreature: Effect.fn("WallStory.renamesCreature")(function* (name: string, next: string) {
 				story.tell(`${name} calls their creature ${JSON.stringify(next)}`);
-				yield* (yield* pageFor(name))["visitor.dress"]({ colour: "pink", hat: "top", name: next });
+				yield* (yield* pageFor(name))["visitor.dress"]({ ...DRESSED, name: next });
 			}),
 			replay: () => Effect.map(stranger["board.today"](), ({ notes }) => read(notes)),
 			rubs: Effect.fn("WallStory.rubs")(function* (name: string, points: (typeof Rub.Type)["points"]) {
 				story.tell(`${name} rubs over the page along ${points.length} points`);
-				const rub = { beganAt: yield* DateTime.now, key: "first pass", part: SPOT.part, points, size: 100 };
+				const rub = { beganAt: yield* DateTime.now, key: "first pass", part: SPOT.part, points, size: 100, strength: 2, tool: "smudge" } as const;
 				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [rub] });
 			}),
 			strangerSees: () => Effect.map(readsWall(stranger), ({ notes }) => read(notes)),
-			strangerSeesRubs: () => Effect.map(readsWall(stranger), ({ rubs }) => rubs.map(({ part, points }) => `${part}, ${points.length} points long`)),
+			strangerSeesRubs: () =>
+				Effect.map(readsWall(stranger), ({ rubs }) =>
+					rubs.map(({ part, points, strength, tool }) => `${tool} ${strength} on ${part}, ${points.length} points long`),
+				),
 			strangerWatches: () =>
 				Effect.map(stranger["board.growing"](), ({ lines }) => lines.map(({ strokes }) => strokes.map((piece) => piece.map(([x]) => x)))),
 			wipes: Effect.fn("WallStory.wipes")(function* (name: string, words: string) {
