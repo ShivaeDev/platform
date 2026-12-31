@@ -27,6 +27,15 @@ notesApp.it(
 	},
 );
 
+notesApp.it("alice signs out on one page, and her other page shows nothing of hers either", [milkIsOpen], function* ({ alice }) {
+	yield* alice.opensTab("/");
+	yield* alice.presses("Sign out");
+
+	yield* alice.switchesTab();
+
+	expect(yield* alice.page()).toBe("Sign in");
+});
+
 notesApp.it("a sign-out the server refuses says that she is still signed in, and she can go on", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.stopsAnswering("sign-out");
 	yield* alice.types("Title", "Buy oat milk");

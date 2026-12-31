@@ -4,7 +4,13 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
-import { type RememberedSession, recallSession, rememberSession, type VerifiedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import {
+	type RememberedSession,
+	recallSession,
+	rememberSession,
+	SessionMemory,
+	type VerifiedSession,
+} from "@shivaedev/identity/client/SessionMemory.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 
 export interface AuthSession<A, E> {
@@ -97,6 +103,24 @@ function remembering<E>(verified: Atom.Atom<AsyncResult.AsyncResult<RememberedSe
 	);
 }
 
+function sharing<A>(answer: Atom.Atom<A>, check: Atom.Atom<unknown>) {
+	const memory = Atom.make((get) => Effect.provide(SessionMemory, get(deviceStorage)));
+	const elsewhere = Atom.make((get) => {
+		const { changedElsewhere } = Option.getOrElse(AsyncResult.value(get(memory)), (): Partial<SessionMemory> => ({}));
+		const stop = changedElsewhere?.(() => get.refresh(check));
+		if (stop !== undefined) {
+			get.addFinalizer(stop);
+		}
+	});
+	return Atom.readable(
+		(get) => {
+			get(elsewhere);
+			return get(answer);
+		},
+		(refresh) => refresh(answer),
+	);
+}
+
 export function authSession<E>(
 	read: Effect.Effect<VerifiedSession | null, E>,
 	{ runtime = defaultRuntime }: AuthSessionOptions = {},
@@ -119,5 +143,5 @@ export function authSession<E>(
 			() => Effect.sync(() => registry.set(ended, false)),
 		);
 	});
-	return { atom: remembering(retrying(check, runtime)), end, refresh };
+	return { atom: sharing(remembering(retrying(check, runtime)), check), end, refresh };
 }

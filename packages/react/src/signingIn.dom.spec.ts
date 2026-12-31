@@ -22,6 +22,18 @@ for (const [asked, landing, page] of [
 	});
 }
 
+notesApp.it(
+	"alice has the app open twice, signs in on one page, and the other knows her at once",
+	[hasMilk, visits("alice", "/help"), visits("alice", "/")],
+	function* ({ alice }) {
+		yield* alice.signsInOn("alice");
+
+		yield* alice.switchesTab();
+
+		expect(yield* alice.text()).toContain("You have 1 notes.");
+	},
+);
+
 notesApp.it("a sign-in that is refused says why, and the next one works", [hasMilk, visits("alice", "/notes/1")], function* ({ alice }) {
 	yield* alice.tries("carol");
 	yield* outcomes([

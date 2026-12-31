@@ -71,7 +71,7 @@ const openTab = Effect.fnUntraced(function* (
 	const drafts = tabStorage(parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage, stored) : browserDraftStorage);
 	const drawing: Drawing = {
 		auth,
-		device: Layer.merge(kept.layer, drafts.layer),
+		device: Layer.mergeAll(kept.layer, kept.ownWindow(), drafts.layer),
 		early,
 		parts,
 		path,
@@ -202,7 +202,10 @@ export const openBrowser = Effect.fnUntraced(function* (setting: Setting, device
 			return asked ? reload : Effect.void;
 		}),
 		remembered: state.kept.remembered,
-		showOtherTab: Effect.sync(() => tabs.unshift(...tabs.splice(-1))),
+		showOtherTab: Effect.suspend(() => {
+			tabs.unshift(...tabs.splice(-1));
+			return tab().driver.settle();
+		}),
 		signIn: (person: Person) => device.visitor.seedCookies([setting.host.people.signsIn(person)]),
 		storageAnswers: setting.stored.during(storage.open),
 		storageStalls: storage.close,

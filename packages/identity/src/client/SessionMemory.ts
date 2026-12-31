@@ -4,6 +4,8 @@ import { clearStoredQueries } from "@shivaedev/contract/adapters/storedQueryAcce
 import { browserSessionMemory } from "#client/adapters/browserSessionMemory.ts";
 
 export interface SessionMemory {
+	// Another window of the browser signed in or out. A window never hears of what it wrote itself.
+	readonly changedElsewhere?: (heard: () => void) => () => void;
 	readonly clear: Effect.Effect<void, unknown>;
 	readonly read: Effect.Effect<string | null, unknown>;
 	readonly write: (value: string) => Effect.Effect<void, unknown>;
