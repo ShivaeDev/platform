@@ -11,6 +11,8 @@ storyRunner.it(
 		const report = yield* outcome("Timers Story: names a timer that never starts");
 		expect(report).toContain('Signal "sleep for 1000ms" never arrived: the live-time deadline expired.\nLast value seen: (no values received)');
 		expect(report).toContain("wait until a sleep for 1 second starts");
-		expect(yield* failedAt("Timers Story: names a timer that never starts")).toMatch(/^src\/test-support\/timerStories\.ts:\d+:\d+$/u);
+		expect(yield* failedAt("Timers Story: names a timer that never starts")).toMatch(
+			/^(?:packages\/test-story\/)?src\/test-support\/timerStories\.ts:\d+:\d+$/u,
+		);
 	},
 );

@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from "node:util";
 import * as VitestNode from "vitest/node";
 import { importViolations } from "#test/importViolations.ts";
 
-export const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
+const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export interface StoriesRun {
 	readonly allowOnly?: boolean;

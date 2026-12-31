@@ -1,12 +1,13 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import process from "node:process";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "#server/storyKit.ts";
 import { LARGE_BAKERY } from "#test/failureReport.ts";
 import { LIFETIME_LOG } from "#test/lifetimeLog.ts";
-import { packageRoot, runStories, type StoriesOutcome, type StoriesRun, type StoryResult } from "#test/runStories.ts";
+import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } from "#test/runStories.ts";
 
 export type Fixture =
 	| "atomFinalizerStories"
@@ -94,7 +95,7 @@ export const storyRunner = storyKit({
 			failedAt: (name?: string) =>
 				Effect.sync(() => {
 					const line = named(runner, name).stacks[0]?.split("\n").at(-1) ?? "";
-					return relative(packageRoot, /(?<place>\/\S+:\d+:\d+)/u.exec(line)?.groups?.place ?? "");
+					return relative(process.cwd(), /(?<place>\/\S+:\d+:\d+)/u.exec(line)?.groups?.place ?? "");
 				}),
 			lastWrittenOrder: () =>
 				Effect.sync(() => {
