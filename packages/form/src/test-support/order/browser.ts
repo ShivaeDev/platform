@@ -1,6 +1,6 @@
 import { Deferred, Effect, Queue } from "effect";
-import { browserDraftStorage } from "#adapters/browserDraftStorage.ts";
-import { type DraftFiles, type DraftStorage, DraftStorageProvider } from "#persistence.ts";
+import { browserDraftStorage } from "@shivaedev/client/adapters/browserDraftStorage.ts";
+import { type DraftFiles, type DraftStorage, DraftStorageProvider } from "@shivaedev/client/DraftStorage.ts";
 
 function openWindow() {
 	return Effect.runSync(DraftStorageProvider.pipe(Effect.provide(browserDraftStorage)));

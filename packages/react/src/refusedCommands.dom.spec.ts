@@ -68,3 +68,20 @@ notesApp.it("a note longer than the server takes tells her so and keeps her word
 		["notices", () => alice.notices(), ["What you sent is too large for the server. Try again with something smaller."]],
 	]);
 });
+
+notesApp.it(
+	"a note that is refused after she left its form says why on the page she is on",
+	[has("alice", note("Buy milk", "1 litre")), opens("alice", "/")],
+	function* ({ alice, theServer }) {
+		yield* theServer.holdsNext("add");
+		yield* alice.types("New note", "Buy milk");
+		yield* alice.presses("Add note");
+		yield* alice.follows("Buy milk");
+		yield* alice.lingers();
+		expect(yield* alice.notices()).toStrictEqual([]);
+
+		yield* theServer.letsGo("add");
+
+		expect(yield* alice.notices()).toStrictEqual(["You already have a note called Buy milk."]);
+	},
+);

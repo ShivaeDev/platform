@@ -1,7 +1,7 @@
 import { Hash } from "effect";
+import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import type { LooseOperation } from "@shivaedev/client/boundOperation.ts";
 import { queryRequest } from "@shivaedev/contract/queryRequest.ts";
-import type { DraftSession } from "@shivaedev/form/adapters/draftSession.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import type { Fields } from "@shivaedev/form/shape.ts";
 import type { EditorQuery } from "#client/useEditorQuery.ts";

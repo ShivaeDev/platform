@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { type DraftSession, draftOperation } from "#adapters/draftSession.ts";
-import { fileAddedAt } from "#keptFileKey.ts";
+import { type DraftSession, draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
+import { fileAddedAt } from "@shivaedev/client/keptFileKey.ts";
 
 export interface KeptFile {
 	readonly addedAt: number;
