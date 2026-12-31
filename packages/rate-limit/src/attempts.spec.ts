@@ -18,18 +18,40 @@ rateLimits.it(
 			["bob", () => attempt({ key: "notes:bob" }), "admitted"],
 		]);
 
-		yield* secondsPass(59);
+		yield* secondsPass(29);
+
 		yield* outcomes([["the time to come back", () => attempt(), third]]);
-
-		yield* secondsPass(1);
-
-		yield* outcomes([
-			["first of the next minute", () => attempt(), "admitted"],
-			["second of the next minute", () => attempt(), "admitted"],
-			["third of the next minute", () => attempt(), REFUSED],
-		]);
 	},
 );
+
+rateLimits.it("alice gets one of her two notes back after half a minute, and both after a whole one", [], function* ({ attempt, secondsPass }) {
+	yield* attempt();
+	yield* attempt();
+
+	yield* secondsPass(30);
+	yield* outcomes([
+		["after half a minute", () => attempt(), "admitted"],
+		["right after it", () => attempt(), REFUSED],
+	]);
+	yield* secondsPass(60);
+
+	yield* outcomes([
+		["first after a whole minute", () => attempt(), "admitted"],
+		["second after a whole minute", () => attempt(), "admitted"],
+		["third after a whole minute", () => attempt(), REFUSED],
+	]);
+});
+
+rateLimits.it("an app can show alice how many attempts she has left", [], function* ({ attemptsLeft, secondsPass }) {
+	yield* outcomes([
+		["after the first", attemptsLeft, 1],
+		["after the second", attemptsLeft, 0],
+	]);
+
+	yield* secondsPass(60);
+
+	yield* outcomes([["a minute later", attemptsLeft, 1]]);
+});
 
 rateLimits.it("of two servers that want the last call at the same time, one gets it", [], function* ({ raceForLastCall }) {
 	expect(yield* raceForLastCall()).toStrictEqual([
@@ -54,7 +76,7 @@ rateLimits.it(
 	},
 );
 
-rateLimits.it("forgetting alice's attempts gives her a new minute, and forgetting bob's does not", [], function* ({ attempt, forgets }) {
+rateLimits.it("forgetting alice's attempts fills her bucket again, and forgetting bob's does not", [], function* ({ attempt, forgets }) {
 	yield* attempt({ per: 1 });
 	yield* forgets("notes:bob");
 	expect(yield* attempt({ per: 1 })).toStrictEqual(REFUSED);
@@ -64,16 +86,20 @@ rateLimits.it("forgetting alice's attempts gives her a new minute, and forgettin
 	expect(yield* attempt({ per: 1 })).toBe("admitted");
 });
 
-rateLimits.it("once their windows have ended, the next new visitor leaves only their own row", [], function* ({ attempt, keptKeys, secondsPass }) {
-	yield* attempt({ key: "sign-in:203.0.113.10" });
-	yield* attempt({ key: "sign-in:203.0.113.20" });
-	yield* attempt({ key: "codes:203.0.113.10", window: "1 hour" });
+rateLimits.it(
+	"once their buckets are full again, the next new visitor leaves only their own row",
+	[],
+	function* ({ attempt, keptKeys, secondsPass }) {
+		yield* attempt({ key: "sign-in:203.0.113.10" });
+		yield* attempt({ key: "sign-in:203.0.113.20" });
+		yield* attempt({ key: "codes:203.0.113.10", window: "1 hour" });
 
-	yield* secondsPass(60);
-	yield* attempt({ key: "sign-in:203.0.113.30" });
+		yield* secondsPass(60);
+		yield* attempt({ key: "sign-in:203.0.113.30" });
 
-	expect(yield* keptKeys()).toStrictEqual(["codes:203.0.113.10", "sign-in:203.0.113.30"]);
-});
+		expect(yield* keptKeys()).toStrictEqual(["codes:203.0.113.10", "sign-in:203.0.113.30"]);
+	},
+);
 
 rateLimits.it("nobody is admitted while the table is gone, and a retry does not help", [], function* ({ attempt, tableIsGone }) {
 	yield* tableIsGone();

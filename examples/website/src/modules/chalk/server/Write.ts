@@ -1,10 +1,9 @@
 import { DateTime, Effect } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { Check } from "#modules/chalk/server/jobs.ts";
 import { putUp } from "#modules/chalk/server/putUp.ts";
+import { takesToken } from "#modules/chalk/server/takesToken.ts";
 import { Written } from "#modules/chalk/shapes.ts";
 
 // The note and the job that checks it are saved together, or neither is.
@@ -18,8 +17,7 @@ export const Write = command("write", {
 	payload: Written,
 	*run(written) {
 		const now = yield* DateTime.now;
-		const { id: userId } = yield* SessionUser;
-		yield* rateLimit({ key: `chalk:${userId}`, per: 20, window: "1 minute" });
-		return yield* save(written, now);
+		const { left } = yield* takesToken;
+		return { ...(yield* save(written, now)), left };
 	},
 });

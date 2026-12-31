@@ -2,12 +2,12 @@ import { DateTime, Effect, Option } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/server/janitor.ts";
 import { Sweep } from "#modules/chalk/server/jobs.ts";
 import { putUp } from "#modules/chalk/server/putUp.ts";
 import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
+import { takesToken } from "#modules/chalk/server/takesToken.ts";
 import { Drawn, MOST_PIECES } from "#modules/chalk/shapes.ts";
 
 const begin = Effect.fn("Chalk.begin")(function* ({ done, id: _id, piece, ...spot }: typeof Drawn.Type, now: DateTime.Utc) {
@@ -45,8 +45,8 @@ export const Draw = command("draw", {
 	payload: Drawn,
 	*run(drawn) {
 		const now = yield* DateTime.now;
-		const { id: userId } = yield* SessionUser;
-		yield* rateLimit({ key: `draw:${userId}`, per: 400, window: "1 minute" });
-		return yield* drawn.id === null ? begin(drawn, now) : goOn(drawn.id, drawn, now);
+		const { left } = yield* takesToken;
+		const { id } = yield* drawn.id === null ? begin(drawn, now) : goOn(drawn.id, drawn, now);
+		return { id, left };
 	},
 });

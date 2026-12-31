@@ -5,7 +5,7 @@ import type { Chalk } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
-interface Belt {
+export interface Belt {
 	readonly isNew: (note: Note) => boolean;
 	readonly notes: readonly Note[];
 	readonly openedAt: number;

@@ -7,8 +7,8 @@ import { takesFocus } from "#client/takesFocus.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { Spot } from "#modules/chalk/shapes.ts";
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Wrote: { id: Schema.Int } });
-const Message = UiSchema.TaggedEnum({ PressedAway: {}, Saved: { id: Schema.Int } });
+const Events = UiSchema.TaggedEnum({ Closed: {}, Wrote: { id: Schema.Int, left: Schema.Int } });
+const Message = UiSchema.TaggedEnum({ PressedAway: {}, Saved: { id: Schema.Int, left: Schema.Int } });
 
 // Where somebody writes. Nobody else sees the words before they put them up.
 export function slate(visitor: ContractClient<typeof Visitor>) {
@@ -20,7 +20,7 @@ export function slate(visitor: ContractClient<typeof Visitor>) {
 		init: () => ({}),
 		update: {
 			PressedAway: ($) => $.emit(Events.Closed()),
-			Saved: ($, { id }) => $.emit(Events.Wrote({ id })),
+			Saved: ($, { id, left }) => $.emit(Events.Wrote({ id, left })),
 		},
 		view: (h) => {
 			const { colour, part, x, y } = h.props;
@@ -29,7 +29,7 @@ export function slate(visitor: ContractClient<typeof Visitor>) {
 				.style({ "--x": `${x / 10}%`, "--y": `${y / 10}%` })
 				.onMount(takesFocus())
 				.children(
-					Words(h, { onEmit: { Saved: ({ value }) => Message.Saved({ id: value.id }) }, props: { colour, part, x, y } }),
+					Words(h, { onEmit: { Saved: ({ value }) => Message.Saved({ id: value.id, left: value.left }) }, props: { colour, part, x, y } }),
 					h.button.class("away").attr("type", "button").on("click", Message.PressedAway()).children("Never mind"),
 				);
 		},

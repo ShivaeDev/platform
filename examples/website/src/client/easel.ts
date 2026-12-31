@@ -11,15 +11,15 @@ import { slate } from "#client/slate.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { CHALKS, PARTS } from "#modules/chalk/shapes.ts";
 
-const Events = UiSchema.TaggedEnum({ Made: { id: Schema.Int } });
+const Events = UiSchema.TaggedEnum({ Made: { id: Schema.Int }, TookToken: { left: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
-	Answered: { id: Schema.Int },
+	Answered: { id: Schema.Int, left: Schema.Int },
 	Closed: {},
 	Refused: {},
 	Rested: {},
 	Ticked: {},
 	Touched: { touch: Schema.Any },
-	Wrote: { id: Schema.Int },
+	Wrote: { id: Schema.Int, left: Schema.Int },
 });
 
 function drawn<M>(h: Html.H<M>, { colour, key, points, x, y }: (typeof Pen.Type)["lines"][number]) {
@@ -38,7 +38,7 @@ function drawn<M>(h: Html.H<M>, { colour, key, points, x, y }: (typeof Pen.Type)
 // What this window draws next to one part of the page. It shows a line at once and sends the new points of it while the chalk moves.
 export function easel(visitor: ContractClient<typeof Visitor>) {
 	const Slate = slate(visitor);
-	const draw = sends(visitor.draw, { onFailure: () => Message.Refused(), onSuccess: ({ id }) => Message.Answered({ id }) });
+	const draw = sends(visitor.draw, { onFailure: () => Message.Refused(), onSuccess: (saved) => Message.Answered(saved) });
 	return Html.component({
 		events: Events,
 		message: Message,
@@ -49,6 +49,7 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 			colour: Schema.Literals(CHALKS),
 			isOpen: Schema.Boolean,
 			part: Schema.Literals(PARTS),
+			waits: Schema.Boolean,
 		}),
 	}).make({
 		init: () => RESTS,
@@ -57,23 +58,23 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 			model.lines.some(({ finished }) => !finished) && Subscription.make("sends", Stream.tick(PIECE_MS).pipe(Stream.as(Message.Ticked()))),
 		],
 		update: {
-			Answered: ($, { id }) => {
-				const next = $.set(answered($.model, id, $.props.arrived));
+			Answered: ($, { id, left }) => {
+				const next = $.set(answered($.model, id, $.props.arrived)).emit(Events.TookToken({ left }));
 				return $.model.lines.some((line) => line.id === id) ? next : next.emit(Events.Made({ id }));
 			},
 			Closed: ($) => $.evolve({ spot: null }),
 			Refused: ($) => $.set(refused($.model)),
 			Rested: ($) => $.evolve({ isWarm: false }),
 			Ticked: ($) => {
-				const next = nextPiece($.model);
+				const next = $.props.waits ? undefined : nextPiece($.model);
 				return next === undefined ? $.model : $.evolve({ sending: next.sending }).run(draw(next.piece));
 			},
 			Touched: ($, { touch }) => {
 				const pen = touched($.model, $.props, touch);
-				const next = touch.phase === "up" ? nextPiece(pen) : undefined;
+				const next = touch.phase === "up" && !$.props.waits ? nextPiece(pen) : undefined;
 				return next === undefined ? pen : $.set({ ...pen, sending: next.sending }).run(draw(next.piece));
 			},
-			Wrote: ($, { id }) => $.evolve({ spot: null }).emit(Events.Made({ id })),
+			Wrote: ($, { id, left }) => $.evolve({ spot: null }).emit(Events.Made({ id })).emit(Events.TookToken({ left })),
 		},
 		view: (h, { isWarm, lines, spot }) => {
 			const { arrived, isOpen } = h.props;
@@ -83,7 +84,7 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 				spot !== null
 					&& Slate(h, {
 						key: `${spot.x} ${spot.y}`,
-						onEmit: { Closed: () => Message.Closed(), Wrote: ({ id }) => Message.Wrote({ id }) },
+						onEmit: { Closed: () => Message.Closed(), Wrote: ({ id, left }) => Message.Wrote({ id, left }) },
 						props: spot,
 					}),
 			);
