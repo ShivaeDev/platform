@@ -79,19 +79,18 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			return Buffer.from(yield* fs.readFile(path.join(engine.root, ".gitignore"))).toString("latin1");
 		}),
-		keepsVersionsInCatalog: Effect.fn("NativeStory.keepsVersionsInCatalog")(function* () {
-			story.tell("the application now keeps its versions in a pnpm catalog");
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			const file = path.join(engine.root, "package.json");
-			yield* fs.writeFileString(file, (yield* fs.readFileString(file)).replaceAll('"*"', '"catalog:"'));
-		}),
 		losesExecution: Effect.fn("NativeStory.losesExecution")(function* (file: string) {
 			story.tell(`${file} is no longer executable`);
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			yield* fs.chmod(path.join(engine.root, file), 0o644);
 		}),
+		pnpmAsked: () => Effect.sync(() => engine.pnpm.asked.splice(0)),
+		pnpmIsOffline: (offline: boolean) => {
+			story.tell(`pnpm ${offline ? "cannot reach" : "reaches"} the registry`);
+			engine.pnpm.offline = offline;
+			return Effect.void;
+		},
 		reads: Effect.fn("NativeStory.reads")(function* (file: string) {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
