@@ -3,7 +3,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Connected } from "@shivaedev/client/ui/connect.ts";
 import { allowed, anybody, signedIn, signedOut } from "@shivaedev/client/ui/pages.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
-import type { AppParts } from "#test/notes/appParts.ts";
+import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import type { Notes } from "#test/notes/Notes.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
@@ -32,6 +32,17 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 		auth: { actions: auth, session: auth.session },
 		client,
 		device,
+		failure: (h, { retry, retrying }) => {
+			breaks(parts, "failure screen");
+			return h.main(
+				h.p
+					.attr("role", "alert")
+					.children(
+						"Something went wrong. Try again. Your notes are safe. ",
+						h.button.attr("type", "button").disabled(retrying).on("click", retry).children("Retry"),
+					),
+			);
+		},
 		onConnect,
 		...(parts.own.has("failure screen")
 			? {
@@ -51,6 +62,9 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 			SignUp: signedOut((h, { search }) => SignInPage(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } })),
 		},
 		parts: parts.own.has("warm list") ? [{ warm: [api.notes.list.query()] }] : [],
-		shell: (h, page) => h.div(Menu(h, {}), page),
+		shell: (h, page) => {
+			breaks(parts, "menu");
+			return h.div(Menu(h, {}), page);
+		},
 	});
 }

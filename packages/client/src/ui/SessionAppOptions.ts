@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { AppPart } from "#ui/AppPart.ts";
 import type { AppClient } from "#ui/connect.ts";
+import type { FailureView } from "#ui/failureView.ts";
 import type { Opening } from "#ui/openingWords.ts";
 import type { Page, PageServices, PersonOnly } from "#ui/pages.ts";
 import type { PageRegistry, VisitorAuth } from "#ui/visitor.ts";
@@ -17,12 +18,14 @@ export interface SessionAppOptions<TPages, TShell extends View.Content<never, un
 	readonly auth: VisitorAuth;
 	readonly client: AppClient;
 	readonly device?: Layer.Layer<never>;
+	// What stands in the place of a page, or of the app around it, that crashed.
+	readonly failure?: FailureView;
 	readonly onConnect?: (registry: AtomRegistry.AtomRegistry) => void;
 	// What stands there until the app knows who is there. It failed while the host is out of reach, and keeps trying by itself.
 	readonly opening?: <Msg>(h: Html.H<Msg>, opening: Opening<Msg>) => View.Content<Msg>;
 	readonly pages: TPages;
 	readonly parts?: readonly AppPart[];
-	readonly shell?: (h: Html.H<never>, page: View.Content<never>) => TShell;
+	readonly shell?: (h: Html.H<never>, page: View.Content<never, AtomRegistry.AtomRegistry>) => TShell;
 }
 
 export type SessionAppNeeds<TPages, TShell> = Exclude<
