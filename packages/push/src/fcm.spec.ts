@@ -1,11 +1,11 @@
-import { DateTime, Effect } from "effect";
+import { DateTime } from "effect";
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { googleErrors } from "#test/googleErrors.ts";
 import { push } from "#test/push.ts";
-import { providers } from "#test/traits.ts";
+import { googleTurnsAway, providers } from "#test/traits.ts";
 
 const STORY_SECONDS = DateTime.toEpochMillis(STORY_START) / 1000;
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
@@ -85,77 +85,94 @@ push.it(
 	},
 );
 
-const FIVE_PAST = { "retry-after": "Wed, 01 Jan 2098 00:05:00 GMT" };
+const THROTTLED = { body: { error: { status: "RESOURCE_EXHAUSTED" } }, status: 429 };
+const UNAVAILABLE = { body: { error: { status: "UNAVAILABLE" } }, status: 503 };
+const DENIED = { body: { error: { status: "PERMISSION_DENIED" } }, status: 403 };
+const UNTIL_FIVE_PAST = { headers: { "retry-after": "Wed, 01 Jan 2098 00:05:00 GMT" } };
 const REFUSED = "retry: FCM refused the server's credentials or settings: ";
-const GOOGLE_ANSWERS = [
-	["404 unregistered", { body: googleErrors.unregistered, status: 404 }, "completed"],
-	["400 about the token", { body: googleErrors.invalidToken, status: 400 }, "completed"],
-	["404 alone", { body: { error: { status: "NOT_FOUND" } }, status: 404 }, "failed: FCM refused the notification: 404 NOT_FOUND"],
-	["400 about the message", { body: googleErrors.invalidData, status: 400 }, "failed: FCM refused the notification: 400 INVALID_ARGUMENT"],
-	[
-		"429 until 00:05",
-		{ body: { error: { status: "RESOURCE_EXHAUSTED" } }, headers: FIVE_PAST, status: 429 },
-		"retry: FCM answered 429 RESOURCE_EXHAUSTED",
-	],
-	["503 until 00:05", { body: { error: { status: "UNAVAILABLE" } }, headers: FIVE_PAST, status: 503 }, "retry: FCM answered 503 UNAVAILABLE"],
-	["429 alone", { body: { error: { status: "RESOURCE_EXHAUSTED" } }, status: 429 }, "retry: FCM answered 429 RESOURCE_EXHAUSTED"],
-	["503 alone", { body: { error: { status: "UNAVAILABLE" } }, status: 503 }, "retry: FCM is unavailable: 503"],
-	["403", { body: { error: { status: "PERMISSION_DENIED" } }, status: 403 }, `${REFUSED}403 PERMISSION_DENIED`],
-] as const;
 
 push.it(
-	"Google's answer decides whether a phone is forgotten, the author is told, or the message goes out again, and when",
-	[providers],
-	function* ({ deliver, deliveryTo, googleAnswers, googleRefusesTheNextGrant, googleRequests, register, send, stillRegistered, timePasses }) {
-		const waiting = ["429 alone", "429 until 00:05", "503 until 00:05", "503 alone", "403"];
-		const attempts = Effect.suspend(() =>
-			Effect.forEach(waiting, (phone) => Effect.map(googleRequests(phone), (requests) => [phone, requests.length])),
-		).pipe(Effect.map(Object.fromEntries));
-		for (const [phone, answer] of GOOGLE_ANSWERS) {
-			yield* register("alice", phone, { platform: "android" });
-			yield* googleAnswers(phone, answer);
-		}
+	"Google's answer decides whether a phone is forgotten, the author is told or the message goes out again",
+	[
+		providers,
+		googleTurnsAway("unregistered", { body: googleErrors.unregistered, status: 404 }),
+		googleTurnsAway("invalid token", { body: googleErrors.invalidToken, status: 400 }),
+		googleTurnsAway("only 404", { body: { error: { status: "NOT_FOUND" } }, status: 404 }),
+		googleTurnsAway("invalid message", { body: googleErrors.invalidData, status: 400 }),
+		googleTurnsAway("throttled", THROTTLED),
+		googleTurnsAway("unavailable", UNAVAILABLE),
+		googleTurnsAway("denied", DENIED),
+	],
+	function* ({ deliver, deliveryTo, send, stillRegistered }) {
 		yield* send("alice", FERN);
 		yield* answered(deliver());
-		yield* outcomes(GOOGLE_ANSWERS.map(([phone, , delivery]) => [phone, () => deliveryTo(phone), delivery] as const));
-
-		yield* timePasses("59 seconds");
-		const withinMinute = yield* attempts;
-		yield* timePasses("1 second");
-		const afterMinute = yield* attempts;
-		yield* timePasses("239 seconds");
-		const beforeFivePast = yield* attempts;
-		yield* timePasses("1 second");
-		const atFivePast = yield* attempts;
-
-		yield* register("bob", "bob's phone", { platform: "android" });
-		yield* googleAnswers("bob's phone", { body: { error: { status: "UNAUTHENTICATED" } }, status: 401 });
-		yield* send("bob", FERN);
-		yield* answered(deliver());
-		const signedOut = yield* deliveryTo("bob's phone");
-		yield* googleRefusesTheNextGrant();
-		yield* answered(timePasses("1 minute"));
-		const grantRefused = yield* deliveryTo("bob's phone");
-		yield* timePasses("1 minute");
 
 		yield* outcomes([
-			["within a minute", withinMinute, { "403": 2, "429 alone": 1, "429 until 00:05": 1, "503 alone": 2, "503 until 00:05": 1 }],
-			["after a minute", afterMinute, { "429 alone": 2, "429 until 00:05": 1, "503 until 00:05": 1 }],
-			["one second before 00:05", beforeFivePast, { "429 until 00:05": 1, "503 until 00:05": 1 }],
-			["at 00:05", atFivePast, { "429 until 00:05": 2, "503 until 00:05": 2 }],
-			["phones that alice's next message goes to", () => stillRegistered("alice"), GOOGLE_ANSWERS.slice(2).map(([phone]) => phone)],
+			["unregistered", () => deliveryTo("unregistered"), "completed"],
+			["invalid token", () => deliveryTo("invalid token"), "completed"],
+			["only 404", () => deliveryTo("only 404"), "failed: FCM refused the notification: 404 NOT_FOUND"],
+			["invalid message", () => deliveryTo("invalid message"), "failed: FCM refused the notification: 400 INVALID_ARGUMENT"],
+			["throttled", () => deliveryTo("throttled"), "retry: FCM answered 429 RESOURCE_EXHAUSTED"],
+			["unavailable", () => deliveryTo("unavailable"), "retry: FCM is unavailable: 503"],
+			["denied", () => deliveryTo("denied"), `${REFUSED}403 PERMISSION_DENIED`],
 			[
-				"403, access tokens",
-				() => Effect.map(googleRequests("403"), (requests) => requests.map(({ authorization }) => authorization)),
-				["Bearer fcm-access-1", "Bearer fcm-access-1"],
-			],
-			["401", signedOut, `${REFUSED}401 UNAUTHENTICATED`],
-			["401, and Google refuses the new grant", grantRefused, `${REFUSED}the OAuth grant answered 400`],
-			[
-				"401, access tokens",
-				() => Effect.map(googleRequests("bob's phone"), (requests) => requests.map(({ authorization }) => authorization)),
-				["Bearer fcm-access-1", "Bearer fcm-access-2"],
+				"phones that alice's next message goes to",
+				() => stillRegistered("alice"),
+				["only 404", "invalid message", "throttled", "unavailable", "denied"],
 			],
 		]);
+	},
+);
+
+push.it(
+	"a message that Google turned away goes out again at the time that Google names, or else after a minute",
+	[
+		providers,
+		googleTurnsAway("throttled", THROTTLED),
+		googleTurnsAway("denied", DENIED),
+		googleTurnsAway("throttled until 00:05", { ...THROTTLED, ...UNTIL_FIVE_PAST }),
+		googleTurnsAway("unavailable until 00:05", { ...UNAVAILABLE, ...UNTIL_FIVE_PAST }),
+	],
+	function* ({ accessTokens, deliver, send, timePasses, timesSent }) {
+		yield* send("alice", FERN);
+		yield* answered(deliver());
+
+		yield* timePasses("59 seconds");
+		yield* outcomes([["a second before the minute ends", () => timesSent("throttled"), 1]]);
+
+		yield* timePasses("1 second");
+		yield* outcomes([
+			["after a minute", () => timesSent("throttled"), 2],
+			["after a minute, on the token that Google denied", () => accessTokens("denied"), ["Bearer fcm-access-1", "Bearer fcm-access-1"]],
+		]);
+
+		yield* timePasses("239 seconds");
+		yield* outcomes([
+			["a second before 00:05, throttled", () => timesSent("throttled until 00:05"), 1],
+			["a second before 00:05, unavailable", () => timesSent("unavailable until 00:05"), 1],
+		]);
+
+		yield* timePasses("1 second");
+		yield* outcomes([
+			["at 00:05, throttled", () => timesSent("throttled until 00:05"), 2],
+			["at 00:05, unavailable", () => timesSent("unavailable until 00:05"), 2],
+		]);
+	},
+);
+
+push.it(
+	"an access token that Google no longer accepts is replaced, as soon as Google grants a new one",
+	[providers, googleTurnsAway("signed out", { body: { error: { status: "UNAUTHENTICATED" } }, status: 401 })],
+	function* ({ accessTokens, deliver, deliveryTo, googleRefusesTheNextGrant, send, timePasses }) {
+		yield* send("alice", FERN);
+		yield* answered(deliver());
+		yield* outcomes([["signed out", () => deliveryTo("signed out"), `${REFUSED}401 UNAUTHENTICATED`]]);
+
+		yield* googleRefusesTheNextGrant();
+		yield* answered(timePasses("1 minute"));
+		yield* outcomes([["the new grant is refused", () => deliveryTo("signed out"), `${REFUSED}the OAuth grant answered 400`]]);
+
+		yield* timePasses("1 minute");
+		yield* outcomes([["the tokens sent to Google", () => accessTokens("signed out"), ["Bearer fcm-access-1", "Bearer fcm-access-2"]]]);
 	},
 );

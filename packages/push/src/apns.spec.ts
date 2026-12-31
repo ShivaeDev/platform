@@ -4,7 +4,7 @@ import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
-import { providers } from "#test/traits.ts";
+import { appleTurnsAway, providers } from "#test/traits.ts";
 
 const STORY_SECONDS = DateTime.toEpochMillis(STORY_START) / 1000;
 const FERN = { body: "The fern needs water", route: "/notes/fern", title: "Water the plants" } as const;
@@ -58,54 +58,83 @@ push.it(
 
 const UNAVAILABLE = "retry: APNs is unavailable: ";
 const REFUSED = "retry: APNs refused the server's credentials or settings: ";
-const APPLE_ANSWERS = [
-	[410, "Unregistered", "completed"],
-	[400, "BadDeviceToken", "failed: APNs refused the notification: 400 BadDeviceToken for topic com.example.notes on the sandbox host"],
-	[400, "BadCollapseId", "failed: APNs refused the notification: 400 BadCollapseId"],
-	[400, "BadTopic", `${REFUSED}400 BadTopic`],
-	[403, "InvalidProviderToken", `${REFUSED}403 InvalidProviderToken`],
-	[503, "ServiceUnavailable", `${UNAVAILABLE}503 ServiceUnavailable`],
-	[429, "TooManyRequests", "retry: APNs answered 429 TooManyRequests"],
-] as const;
 
 push.it(
-	"Apple's answer decides whether a phone is forgotten, the author is told, or the message goes out again",
-	[providers],
-	function* ({ appleAnswers, appleRequests, appleToken, deliver, deliveryTo, register, send, stillRegistered, timePasses }) {
-		function attempts(phone: string) {
-			return Effect.map(appleRequests(phone), (requests) => requests.length);
-		}
-		for (const [status, reason] of APPLE_ANSWERS) {
-			yield* register("alice", reason);
-			yield* appleAnswers(reason, status, reason);
-		}
+	"Apple's answer decides whether a phone is forgotten, the author is told or the message goes out again",
+	[
+		providers,
+		appleTurnsAway("alice", "gone", 410, "Unregistered"),
+		appleTurnsAway("alice", "of another host", 400, "BadDeviceToken"),
+		appleTurnsAway("alice", "wrong id", 400, "BadCollapseId"),
+		appleTurnsAway("alice", "wrong topic", 400, "BadTopic"),
+		appleTurnsAway("alice", "wrong key", 403, "InvalidProviderToken"),
+		appleTurnsAway("alice", "down", 503, "ServiceUnavailable"),
+		appleTurnsAway("alice", "throttled", 429, "TooManyRequests"),
+	],
+	function* ({ deliver, deliveryTo, send, stillRegistered }) {
 		yield* send("alice", FERN);
 		yield* answered(deliver());
-		yield* outcomes(APPLE_ANSWERS.map(([, reason, delivery]) => [reason, () => deliveryTo(reason), delivery] as const));
+
+		yield* outcomes([
+			["gone", () => deliveryTo("gone"), "completed"],
+			[
+				"of another host",
+				() => deliveryTo("of another host"),
+				"failed: APNs refused the notification: 400 BadDeviceToken for topic com.example.notes on the sandbox host",
+			],
+			["wrong id", () => deliveryTo("wrong id"), "failed: APNs refused the notification: 400 BadCollapseId"],
+			["wrong topic", () => deliveryTo("wrong topic"), `${REFUSED}400 BadTopic`],
+			["wrong key", () => deliveryTo("wrong key"), `${REFUSED}403 InvalidProviderToken`],
+			["down", () => deliveryTo("down"), `${UNAVAILABLE}503 ServiceUnavailable`],
+			["throttled", () => deliveryTo("throttled"), "retry: APNs answered 429 TooManyRequests"],
+			[
+				"phones that alice's next message goes to",
+				() => stillRegistered("alice"),
+				["of another host", "wrong id", "wrong topic", "wrong key", "down", "throttled"],
+			],
+		]);
+	},
+);
+
+push.it(
+	"a message that Apple turned away goes out again after a minute, on the same provider token",
+	[
+		providers,
+		appleTurnsAway("alice", "wrong topic", 400, "BadTopic"),
+		appleTurnsAway("alice", "wrong key", 403, "InvalidProviderToken"),
+		appleTurnsAway("alice", "down", 503, "ServiceUnavailable"),
+		appleTurnsAway("alice", "throttled", 429, "TooManyRequests"),
+	],
+	function* ({ appleRequests, deliver, deliveryTo, send, timePasses }) {
+		yield* send("alice", FERN);
+		yield* answered(deliver());
 
 		yield* timePasses("59 seconds");
-		const throttled = yield* attempts("TooManyRequests");
+		yield* outcomes([["a second before the minute ends", () => deliveryTo("throttled"), "retry: APNs answered 429 TooManyRequests"]]);
+
 		yield* timePasses("1 second");
-		yield* register("bob", "ExpiredProviderToken");
-		yield* appleAnswers("ExpiredProviderToken", 403, "ExpiredProviderToken");
+		const [first, second] = yield* appleRequests("wrong key");
+		yield* outcomes([
+			["throttled", () => deliveryTo("throttled"), "completed"],
+			["wrong topic", () => deliveryTo("wrong topic"), "completed"],
+			["down", () => deliveryTo("down"), "completed"],
+			["wrong key, the token of the second attempt", second?.headers.authorization, first?.headers.authorization],
+		]);
+	},
+);
+
+push.it(
+	"a provider token that Apple calls expired is made anew for the next attempt",
+	[providers, appleTurnsAway("bob", "bob's iPhone", 403, "ExpiredProviderToken")],
+	function* ({ appleRequests, appleToken, deliver, send, timePasses }) {
 		yield* send("bob", FERN);
 		yield* answered(deliver());
 		yield* timePasses("1 minute");
 
-		const [invalid, invalidAgain] = yield* appleRequests("InvalidProviderToken");
-		const [, renewed] = yield* appleRequests("ExpiredProviderToken");
+		const [first, second] = yield* appleRequests("bob's iPhone");
 		yield* outcomes([
-			["phones that alice's next message goes to", () => stillRegistered("alice"), APPLE_ANSWERS.slice(1).map(([, reason]) => reason)],
-			["429, attempts within a minute", throttled, 1],
-			["429, attempts after a minute", () => attempts("TooManyRequests"), 2],
-			["wrong topic, next attempt", () => deliveryTo("BadTopic"), "completed"],
-			["503, next attempt", () => deliveryTo("ServiceUnavailable"), "completed"],
-			["invalid provider token, next attempt", invalidAgain?.headers.authorization, invalid?.headers.authorization],
-			[
-				"expired provider token, the next attempt's token is made for it",
-				() => appleToken(renewed?.headers.authorization),
-				{ claims: { iat: STORY_SECONDS + 120 }, verified: true },
-			],
+			["the first token", () => appleToken(first?.headers.authorization), { claims: { iat: STORY_SECONDS }, verified: true }],
+			["the second token", () => appleToken(second?.headers.authorization), { claims: { iat: STORY_SECONDS + 60 }, verified: true }],
 		]);
 	},
 );

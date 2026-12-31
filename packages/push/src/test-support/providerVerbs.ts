@@ -1,6 +1,5 @@
 import { Effect, Fiber, Schema } from "effect";
 import { TestClock } from "effect/testing";
-import type { FakeHttpReply } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import type { ApnsAnswer } from "#test/fakeApns.ts";
 import { readJwt } from "#test/providerKeys.ts";
 import type { PushEngine } from "#test/pushEngine.ts";
@@ -15,7 +14,12 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 		const { token } = yield* engine.phones.registration(phone);
 		yield* Effect.all([production.answers(token, next), sandbox.answers(token, next)], { discard: true });
 	});
+	const googleRequests = Effect.fnUntraced(function* (phone: string) {
+		const { token } = yield* engine.phones.registration(phone);
+		return (yield* engine.fcm.requests()).filter(({ message }) => message.token === token);
+	});
 	return {
+		accessTokens: (phone: string) => Effect.map(googleRequests(phone), (requests) => requests.map(({ authorization }) => authorization)),
 		appleAnswers: (phone: string, status: number, reason: string, times = 1) => {
 			tell(`Apple will answer ${status} ${reason} for ${phone}${times === 1 ? "" : ` ${times} times`}`);
 			return appleAnswers(
@@ -63,12 +67,6 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 				yield* TestClock.adjust("10 seconds");
 				yield* Fiber.join(delivering);
 			}),
-		googleAnswers: (phone: string, reply: FakeHttpReply) =>
-			Effect.gen(function* () {
-				tell(`Google will answer ${reply.status} for ${phone}`);
-				const { token } = yield* engine.phones.registration(phone);
-				yield* engine.fcm.answers(token, [reply]);
-			}),
 		googleGrants: () =>
 			Effect.map(engine.fcm.grants(), (grants) =>
 				grants.map((body) => {
@@ -80,10 +78,7 @@ export function providerVerbs<E, R>(engine: PushEngine, tell: (line: string) => 
 			tell("Google will refuse the service account's next grant");
 			return engine.fcm.refuseNextGrant();
 		},
-		googleRequests: (phone: string) =>
-			Effect.gen(function* () {
-				const { token } = yield* engine.phones.registration(phone);
-				return (yield* engine.fcm.requests()).filter(({ message }) => message.token === token);
-			}),
+		googleRequests,
+		timesSent: (phone: string) => Effect.map(googleRequests(phone), (requests) => requests.length),
 	};
 }

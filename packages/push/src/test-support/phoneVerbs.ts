@@ -10,6 +10,18 @@ interface PhoneKind {
 	readonly platform?: "android" | "ios";
 }
 
+export const registerPhone = Effect.fnUntraced(function* (
+	engine: PushEngine,
+	owner: string,
+	phone: string,
+	{ apns = "development", platform = "ios" }: PhoneKind = {},
+) {
+	engine.phoneNames.push(phone);
+	const registration = yield* engine.phones.askForPush(phone, platform, apns);
+	yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
+	return registration;
+});
+
 export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 	const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
 		yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
@@ -46,12 +58,10 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 				return (yield* (yield* HttpClient.HttpClient).execute(request)).status;
 			}).pipe(Effect.provide(FetchHttpClient.layer)),
 		received: engine.phones.received,
-		register: (owner: string, phone: string, { apns = "development", platform = "ios" }: PhoneKind = {}) =>
-			Effect.gen(function* () {
-				tell(`${owner} allows notifications on ${phone}, and the app registers it`);
-				engine.phoneNames.push(phone);
-				yield* register(owner, yield* engine.phones.askForPush(phone, platform, apns));
-			}),
+		register: (owner: string, phone: string, kind?: PhoneKind) => {
+			tell(`${owner} allows notifications on ${phone}, and the app registers it`);
+			return Effect.asVoid(registerPhone(engine, owner, phone, kind));
+		},
 		renewKey: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${phone} makes a new device key, and the app registers it for ${owner}`);
