@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import type { RunRequirement } from "@shivaedev/test/types.ts";
+import type { RunRequirement } from "#server/runner/types.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { noteLifetime } from "#test/lifetimeLog.ts";
 

@@ -3,10 +3,10 @@ import { Clock, Context, Effect, Exit, Fiber, Layer, Option, Scope } from "effec
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import { countWords } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type WatchedClock, watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
+import { withLive } from "@shivaedev/test-story/server/withLive.ts";
 import { processOwner, WorkerHost } from "#server/adapters/processOwner.ts";
 import { CleanupClock } from "#server/clocks.ts";
 import { PostgresTestDatabase, type PostgresTestServices } from "#server/database.ts";

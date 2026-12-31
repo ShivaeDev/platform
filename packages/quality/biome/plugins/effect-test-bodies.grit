@@ -9,5 +9,5 @@ JsCallExpression(callee=$test) as $match where {
 		`Effect.gen(function* () { $... })`,
 		JsFunctionBody(statements=[JsReturnStatement(argument=`Effect.gen(function* () { $... })`)])
 	},
-	register_diagnostic(span=$callback, message="A test body that is only Effect.gen is the generator itself: pass the function* to the test, as in it.effect('loads the item', function* () { ... }), and the test helper runs it with Effect.gen. @shivaedev/test/it.ts provides an it whose effect and live testers take one.")
+	register_diagnostic(span=$callback, message="A test body that is only Effect.gen is a story without its kit. Write it with a kit's it, which takes the generator itself, as in orders.it('loads the item', [], function* ({ loads }) { ... }). @shivaedev/test-story says how to make a kit.")
 }

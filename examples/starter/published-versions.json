@@ -36,7 +36,6 @@
 	"@shivaedev/site": "0.3.0",
 	"@shivaedev/skills": "0.12.5",
 	"@shivaedev/sql": "0.78.1",
-	"@shivaedev/test": "0.23.1",
 	"@shivaedev/test-kits": "0.63.3",
 	"@shivaedev/test-sql": "0.37.3",
 	"@shivaedev/test-story": "0.79.12",

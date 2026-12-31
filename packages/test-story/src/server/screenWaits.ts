@@ -1,6 +1,5 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import type { screenElements } from "#server/adapters/screenElements.ts";
 import { NativeFieldRoleTarget } from "#server/adapters/screenQueries.ts";
 import type { ScreenDriverOptions, ScreenTarget } from "#server/screenDriver.ts";
@@ -8,6 +7,7 @@ import { screenLoading } from "#server/screenLoading.ts";
 import { screenNavigation } from "#server/screenNavigation.ts";
 import { targetName } from "#server/targetName.ts";
 import { waitForScreen } from "#server/waitForScreen.ts";
+import { withLive } from "#server/withLive.ts";
 
 type Options = Omit<ScreenDriverOptions, "act" | "root" | "pending"> & {
 	readonly act: NonNullable<ScreenDriverOptions["act"]>;

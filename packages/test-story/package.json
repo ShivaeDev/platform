@@ -49,7 +49,6 @@
 	"dependencies": {
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
-		"@shivaedev/test": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"dom-accessibility-api": "catalog:"
 	},

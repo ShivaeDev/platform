@@ -3,8 +3,8 @@ import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import { describeValue } from "#server/render.ts";
+import { withLive } from "#server/withLive.ts";
 
 export interface UntilOptions {
 	readonly name: string;

@@ -1,4 +1,4 @@
-import type { RunRequirement } from "@shivaedev/test/types.ts";
+import type { RunRequirement } from "#server/runner/types.ts";
 
 export function kitRuns(requirement: RunRequirement | undefined): boolean {
 	return requirement?.configured ?? true;

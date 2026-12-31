@@ -2,7 +2,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Layer, Redacted, Scope } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import { makeEffectIt } from "@shivaedev/test/adapters/makeEffectIt.ts";
+import { makeEffectIt } from "@shivaedev/test-story/server/runner/adapters/makeEffectIt.ts";
 import { makePostgresTestLayer } from "#server/postgres.ts";
 import { withIsolatedDatabase } from "#server/withIsolatedDatabase.ts";
 import { withTestTransaction } from "#server/withTestTransaction.ts";

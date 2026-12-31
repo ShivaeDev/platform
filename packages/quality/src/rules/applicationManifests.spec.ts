@@ -24,7 +24,7 @@ const UNHOISTED = {
 
 const REPEATED_PIECES = [
 	{ entry: "@shivaedev/platform", field: "dependencies", piece: "@shivaedev/sql" },
-	{ entry: "@shivaedev/test-story", field: "devDependencies", piece: "@shivaedev/test" },
+	{ entry: "@shivaedev/test-story", field: "devDependencies", piece: "@shivaedev/test-sql" },
 ] as const;
 
 ruleStory.it(
@@ -48,7 +48,7 @@ ruleStory.it(
 			application("modules/app/package.json", {
 				...platformApp,
 				dependencies: { ...platformApp.dependencies, "@shivaedev/sql": "workspace:*" },
-				devDependencies: { ...platformApp.devDependencies, "@shivaedev/test": "workspace:*" },
+				devDependencies: { ...platformApp.devDependencies, "@shivaedev/test-sql": "workspace:*" },
 			}),
 		),
 	],
@@ -67,7 +67,7 @@ ruleStory.it(
 	"manifests/application lets a library declare its pieces directly without hoisting them",
 	[
 		repositoryHas(...entryPointWorkspace, PLAIN_WORKSPACE, {
-			content: `${JSON.stringify({ dependencies: { "@shivaedev/sql": "workspace:*" }, devDependencies: { "@shivaedev/test": "workspace:*", "@shivaedev/test-story": "workspace:*" }, name: "@shivaedev/library" })}\n`,
+			content: `${JSON.stringify({ dependencies: { "@shivaedev/sql": "workspace:*" }, devDependencies: { "@shivaedev/test-sql": "workspace:*", "@shivaedev/test-story": "workspace:*" }, name: "@shivaedev/library" })}\n`,
 			path: "modules/library/package.json",
 		}),
 	],

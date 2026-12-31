@@ -147,8 +147,8 @@ export const settle = Effect.sleep("1 second");
 
 export const started = Effect.sleep("1 second"); // reported
 `,
-	"packages/test/package.json": '{ "name": "@shivaedev/test" }',
-	"packages/test/src/polling.spec.ts": POLLED_STORY,
+	"packages/test-story/package.json": '{ "name": "@shivaedev/test-story" }',
+	"packages/test-story/src/polling.spec.ts": POLLED_STORY,
 };
 
 ruleStory.it(

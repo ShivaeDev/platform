@@ -1,7 +1,6 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Stream from "effect/Stream";
-import { withLive } from "@shivaedev/test/withLive.ts";
 import { directScreenAct, type ScreenAct, screenAct, screenPerform } from "#server/adapters/screenAct.ts";
 import { screenElements } from "#server/adapters/screenElements.ts";
 import { showComputer } from "#server/adapters/showComputer.ts";
@@ -12,6 +11,7 @@ import { screenWaits, WAIT_TIMEOUT_MS } from "#server/screenWaits.ts";
 import { suggestSettling } from "#server/suggestSettling.ts";
 import { targetName } from "#server/targetName.ts";
 import type { ScreenClock } from "#server/watchedClock.ts";
+import { withLive } from "#server/withLive.ts";
 
 export type ScreenFieldTarget = string | { readonly label: string | RegExp };
 

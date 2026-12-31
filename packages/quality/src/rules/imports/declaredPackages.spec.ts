@@ -4,16 +4,17 @@ import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts"
 
 const SHOP = {
 	"apps/web/node_modules/@shivaedev/platform/package.json": '{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/admin": "2.0.0" } }',
-	"apps/web/node_modules/@shivaedev/test-story/package.json": '{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test": "1.0.0" } }',
+	"apps/web/node_modules/@shivaedev/test-story/package.json":
+		'{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test-sql": "1.0.0" } }',
 	"apps/web/package.json":
 		'{ "name": "@shop/web", "private": true, "dependencies": { "@shivaedev/platform": "1.0.0" }, "devDependencies": { "@shivaedev/test-story": "1.0.0", "@shop/ui": "workspace:*", "react": "19.0.0" }, "imports": { "#auth": "better-auth" } }',
-	"apps/web/src/pages.spec.ts": `import { story } from "@shivaedev/test/story.ts";
+	"apps/web/src/pages.spec.ts": `import { story } from "@shivaedev/test-sql/story.ts";
 import { Button } from "@shop/ui/Button.ts";
 
 export const pages = [story, Button];
 `,
 	"apps/web/src/pages.ts": `import { users } from "@shivaedev/admin/users.ts";
-import { story } from "@shivaedev/test/story.ts"; // reported
+import { story } from "@shivaedev/test-sql/story.ts"; // reported
 import { useState } from "react";
 import { Button } from "@shop/ui/Button.ts"; // reported
 import { signIn } from "#auth";
@@ -22,7 +23,7 @@ import { save } from "#save.ts";
 export const pages = [users, story, useState, Button, signIn, save];
 `,
 	"node_modules/@shivaedev/platform/package.json": '{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/sql": "1.0.0" } }',
-	"node_modules/@shivaedev/test-story/package.json": '{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test": "1.0.0" } }',
+	"node_modules/@shivaedev/test-story/package.json": '{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test-sql": "1.0.0" } }',
 	"node_modules/better-auth/index.js": "export const signIn = 1;\n",
 	"node_modules/better-auth/package.json": '{ "name": "better-auth", "exports": "./index.js" }',
 	"package.json":
@@ -33,17 +34,17 @@ export const pages = [users, story, useState, Button, signIn, save];
 export const old = Effect;
 `,
 	"packages/jobs/package.json": '{ "name": "@shop/jobs", "private": true }',
-	"packages/jobs/src/nightly.spec.ts": `import { story } from "@shivaedev/test/story.ts"; // reported: Imports package "@shivaedev/test" without declaring it in packages/jobs/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. An application can instead add "@shivaedev/test-story" to devDependencies, which brings it. devDependencies are enough for this import.
+	"packages/jobs/src/nightly.spec.ts": `import { story } from "@shivaedev/test-sql/story.ts"; // reported: Imports package "@shivaedev/test-sql" without declaring it in packages/jobs/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. An application can instead add "@shivaedev/test-story" to devDependencies, which brings it. devDependencies are enough for this import.
 
 export const nightly = story;
 `,
 	"packages/jobs/src/nightly.ts": `import { repository } from "@shivaedev/sql/repository.ts"; // reported: Imports package "@shivaedev/sql" without declaring it in packages/jobs/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. An application can instead add "@shivaedev/platform" to dependencies, which brings it. devDependencies are only available to tests, test support and tooling.
-import { story } from "@shivaedev/test/story.ts"; // reported: Imports package "@shivaedev/test" without declaring it in packages/jobs/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are only
+import { story } from "@shivaedev/test-sql/story.ts"; // reported: Imports package "@shivaedev/test-sql" without declaring it in packages/jobs/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are only
 
 export const nightly = [repository, story];
 `,
 	"packages/mail/package.json": '{ "name": "@shop/mail", "private": true, "devDependencies": { "@shivaedev/test-story": "1.0.0" } }',
-	"packages/mail/src/letters.spec.ts": `import { story } from "@shivaedev/test/story.ts"; // reported: Imports package "@shivaedev/test" without declaring it in packages/mail/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are enough for this import.
+	"packages/mail/src/letters.spec.ts": `import { story } from "@shivaedev/test-sql/story.ts"; // reported: Imports package "@shivaedev/test-sql" without declaring it in packages/mail/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are enough for this import.
 
 export const letters = story;
 `,
@@ -70,7 +71,7 @@ import { Button as Own } from "@shop/ui/Button.ts";
 
 export const Button = [join, readFile, useState, clsx, sharp, stock, table, sizes, addSaveHook, Own] satisfies readonly (JSONSchema7 | Point | PointGeometry)[];
 `,
-	"packages/ui/src/sizes.spec.ts": `import { story } from "@shivaedev/test/story.ts"; // reported: Imports package "@shivaedev/test" without declaring it in packages/ui/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are enough for this import.
+	"packages/ui/src/sizes.spec.ts": `import { story } from "@shivaedev/test-sql/story.ts"; // reported: Imports package "@shivaedev/test-sql" without declaring it in packages/ui/package.json. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import. devDependencies are enough for this import.
 
 export const checked = story;
 `,
