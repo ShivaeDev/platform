@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.117.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/account` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/admin` from 0.55.1 to 0.56.0.
+- Update `@shivaedev/chart` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/client` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/contract` from 0.85.0 to 0.86.0.
+- Update `@shivaedev/email` from 0.20.1 to 0.20.2.
+- Update `@shivaedev/feedback` from 0.3.20 to 0.3.21.
+- Update `@shivaedev/form` from 0.31.3 to 0.32.0.
+- Update `@shivaedev/icon` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/identity` from 0.83.0 to 0.84.0.
+- Update `@shivaedev/jobs` from 0.68.1 to 0.69.0.
+- Update `@shivaedev/kit` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/mcp` from 0.27.0 to 0.27.1.
+- Update `@shivaedev/native` from 0.24.9 to 0.25.0.
+- Update `@shivaedev/photos` from 0.3.13 to 0.3.14.
+- Update `@shivaedev/push` from 0.8.10 to 0.8.11.
+- Update `@shivaedev/react` from 0.106.0 to 0.107.0.
+- Update `@shivaedev/server` from 0.83.0 to 0.84.0.
+- Update `@shivaedev/table` from 0.1.0 to 0.2.0.
+- Update `@shivaedev/webhooks` from 0.19.1 to 0.19.2.
+
+### Breaking
+
+- `@shivaedev/form`: What keeps a person's typed text on the device moved to `@shivaedev/client`, so that both view libraries share it. Import `DraftStorage`, `DraftStorageProvider`, `DraftFiles` and `StoredFile` from `@shivaedev/client/DraftStorage`, and `draftSession` and `browserDraftStorage` from `@shivaedev/client/adapters/…`.
+- `@shivaedev/react`: `useBrowserErrors` moved from `react/client/adapters/useBrowserErrors.ts` to `react/client/useBrowserErrors.ts`, and `reportBrowserError` to `client/adapters/browserErrors.ts`. Change the imports.
+- `@shivaedev/react`: The types of the `failures` option moved from `client/failures.ts` to `@shivaedev/client/failureChoices.ts`, where Effect UI reads them too.
+- `@shivaedev/contract`: An app has one connection, so what belongs to it sits on the client that `makeClient` returns, not on each contract's operations. `LiveConnection`, `composeBindings` and `liveBindings` are gone. To keep the connection open, mount the client's `runtime`. To open a new one for a session that changed, call `renewConnection(client, registry)`. To say whose connection it is, set `socketIdentity`, which moved to `@shivaedev/contract/socketIdentity`. For the state of the connection, read `clientActivity(client).connectionStatus`.
+- `@shivaedev/server`: `appHost` no longer takes `config.disablePreemptiveShutdown`, which no app used. Its option types are `HostOptions`, in place of `AppHttpHostOptions` and `HostCoreOptions`.
+- `@shivaedev/server`: `appDatabase` on its own fails with Effect's `ConfigError` when `DATABASE_URL` is wrong. Inside a host the start still stops with `WrongSetting`.
+- `@shivaedev/server`: The type `ModuleLayer` is in `@shivaedev/server/ModuleLayer.ts`, no longer in `AppModule.ts`.
+- `@shivaedev/jobs`: `QueueWorker` and `ScheduledWorker` are one type, `JobRegistration`: a `queue`, and `run`, which does one stored job. Write `JobRegistration` where you named either.
+- `@shivaedev/jobs`: The job that a handler gets has no `signal`. The handler is interrupted when its time is up or its job was given to another worker, so use the signal that `Effect.tryPromise` passes to your call.
+- `@shivaedev/jobs`: The client of `PgBoss` and `JobsClientFactory` has pg-boss's own types. Import them from `pg-boss`: `PgBoss` for `PgBossClient` and `EngineClient`, `ConstructorOptions` for `ClientOptions`, `FindJobsOptions` for `JobReadOptions`, `SendOptions` for `ClientSendOptions`, `Db` for `ClientDatabase`, `Schedule` for `EngineSchedule` and `JobWithMetadata` for `WorkerJob`. `Job` and `JobState` stay in `@shivaedev/jobs/server/job.ts`.
+- `@shivaedev/contract`: Two pieces for a host that serves operations by hand got simpler. `subscribe` returns the stream of updates, so drop the `Stream.unwrap` around it. `authorizeReads` reads the viewer from `CurrentViewer`, so drop its third argument and provide `CurrentViewer` where you passed another one. The schema `QueryUpdate`, `policyContext` and `RunFailure` are gone; the type `QueryUpdate` stays, and `Failure` is what `RunFailure` was.
+
 ## 0.116.0 - 2026-12-31
 
 ### Changed

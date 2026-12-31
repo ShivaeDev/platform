@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.56.0 - 2026-12-31
+
+### Added
+
+- The admin area runs on Effect UI. `adminArea` names its pages and `adminPages` draws them with the menu, and the pages for errors and sessions are ready.
+
 ## 0.55.1 - 2026-12-31
 
 ### Changed

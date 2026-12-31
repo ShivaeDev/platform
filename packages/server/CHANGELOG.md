@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.84.0 - 2026-12-31
+
+### Added
+
+- The metric `sqlStatements` counts what a process has sent to PostgreSQL.
+
+### Changed
+
+- server: an exported trace no longer carries the `client.address` of a request that came from the same machine or through the trusted proxy. A visitor's own address was never exported.
+- server: a call by post that is larger than `maxBodySize` is answered with status 413 instead of 400.
+
+### Breaking
+
+- `appHost` no longer takes `config.disablePreemptiveShutdown`, which no app used. Its option types are `HostOptions`, in place of `AppHttpHostOptions` and `HostCoreOptions`.
+- `appDatabase` on its own fails with Effect's `ConfigError` when `DATABASE_URL` is wrong. Inside a host the start still stops with `WrongSetting`.
+- The type `ModuleLayer` is in `@shivaedev/server/ModuleLayer.ts`, no longer in `AppModule.ts`.
+
 ## 0.83.0 - 2026-12-31
 
 ### Breaking

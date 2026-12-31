@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.122.3 - 2026-12-31
+
+### Changed
+
+- The rule `effect-test-bodies` is gone. It looked only at tests written with `it.effect`, and tests are stories.
+
+### Fixed
+
+- `Command.Service.toLayer` of Effect UI is not taken for the handlers of a contract.
+
 ## 0.122.2 - 2026-12-31
 
 ### Changed

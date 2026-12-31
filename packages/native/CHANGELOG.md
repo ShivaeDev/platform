@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 - 2026-12-31
+
+### Added
+
+- An app on Effect UI runs on the phone. `phonesPart` registers the phone for notifications, and a link that opens the app reaches Effect UI's router.
+
 ## 0.24.9 - 2026-12-31
 
 ### Changed

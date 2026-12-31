@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.67.2 - 2026-12-31
+
+### Fixed
+
+- `update` also raises Platform's CI workflow in an app without `.create-app.json`. Such an app kept the commit it once started with, so it never got the faster CI.
+
 ## 0.67.1 - 2026-12-31
 
 ### Changed

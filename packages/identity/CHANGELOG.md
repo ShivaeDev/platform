@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.0 - 2026-12-31
+
+### Added
+
+- A `SessionMemory` can say with `changedElsewhere` that another window of the browser wrote it.
+
 ## 0.83.0 - 2026-12-31
 
 ### Changed
