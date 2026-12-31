@@ -81,6 +81,7 @@ export const openPage = Effect.fnUntraced(function* (url: string, device: string
 		// Every call of a page goes over the socket that carries its live views.
 		call: <A, E>(use: (client: typeof made.Client.Service) => Effect.Effect<A, E>) => run(Effect.flatMap(made.Client, use)),
 		closes,
+		liveViews: () => shown.size,
 		reopened: Deferred.await(reopened),
 		run,
 		shown: (name: string) => [...(shown.get(name) ?? [])],

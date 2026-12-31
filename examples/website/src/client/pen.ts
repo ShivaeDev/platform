@@ -15,9 +15,8 @@ const Line = Schema.Struct({
 	top: Schema.Int,
 });
 
-// The last line stays here after it is saved. For a moment the creature waits at its end, and a tap close to it is a dot.
+// The last line stays here after it is saved. For a moment a tap close to it is a dot.
 export const Pen = Schema.Struct({
-	dry: Schema.NullOr(Schema.Tuple([Schema.Int, Schema.Int])),
 	isWarm: Schema.Boolean,
 	lines: Schema.Array(Line),
 	made: Schema.Int,
@@ -28,7 +27,7 @@ export const Pen = Schema.Struct({
 type Line = typeof Line.Type;
 type Pen = typeof Pen.Type;
 
-export const RESTS: Pen = { dry: null, isWarm: false, lines: [], made: 0, sending: null, spot: null };
+export const RESTS: Pen = { isWarm: false, lines: [], made: 0, sending: null, spot: null };
 
 const MOST_POINTS = 1500;
 export const A_LINE = 3;
@@ -52,7 +51,7 @@ function begun(pen: Pen, { colour, part }: Pick<Line, "colour" | "part">, { at, 
 		x: place(x),
 		y: place(yInPart),
 	};
-	return { ...pen, dry: null, lines: [...pen.lines, line], made: pen.made + 1, spot: null };
+	return { ...pen, lines: [...pen.lines, line], made: pen.made + 1, spot: null };
 }
 
 function changed(pen: Pen, key: number, change: Partial<Line>): Pen {
@@ -90,10 +89,10 @@ export function touched(
 	touch: Touch,
 ): Pen {
 	if (touch.phase === "away") {
-		return { ...pen, dry: null, isWarm: false, spot: null };
+		return { ...pen, isWarm: false, spot: null };
 	}
 	if (chalk.isDry) {
-		return touch.phase === "down" || touch.phase === "move" ? { ...pen, dry: [touch.x, touch.y] } : pen;
+		return pen;
 	}
 	if (touch.phase === "down") {
 		return begun(pen, chalk, touch);
