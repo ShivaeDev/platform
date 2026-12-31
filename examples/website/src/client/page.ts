@@ -22,9 +22,10 @@ import { ReadClock } from "#client/ReadClock.ts";
 import { replay } from "#client/replay.ts";
 import { goneUnder, hasUnsent, rubsToSave, sending } from "#client/sending.ts";
 import { sheet } from "#client/sheet.ts";
-import { arrived, opened, START, State, spent, wiped } from "#client/state.ts";
-import { tools } from "#client/tools.ts";
-import { isOwn, ownLines, wallNow } from "#client/wallNow.ts";
+import { arrived, begun, opened, START, State, spent, wiped } from "#client/state.ts";
+import { isWiper } from "#client/tools/toolbox.ts";
+import { tools } from "#client/tools/tools.ts";
+import { isNewSince, isOwn, ownLines, wallNow } from "#client/wallNow.ts";
 import { wallOf } from "#client/wallOf.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
@@ -53,11 +54,11 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 			wall: { onChange: () => Message.Arrived(), provider: wallOf(board) },
 		},
 	}).make({
-		init: () => START,
+		init: ($) => $.set(START).run(ReadClock.make().pipe(Command.map((at) => Message.Began({ at })))),
 		subscriptions: ({ model }) => [
 			model.bucket.isEmpty && Subscription.make("drop", Stream.tick(REFILLS).pipe(Stream.drop(1), Stream.as(Message.Dropped()))),
 			// A tick that stops between two rubs would start again with each of them, and send every one by itself.
-			((model.passes.length > 0 && model.tool === "wiper") || hasUnsent(model.passes, model.rubs))
+			((model.passes.length > 0 && isWiper(model.hand.tool)) || hasUnsent(model.passes, model.rubs))
 				&& Subscription.make("wipes", Stream.tick(PIECE_MS).pipe(Stream.as(Message.SentRubs()))),
 		],
 		update: {
@@ -65,7 +66,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				const next = arrived($.model, $.reads.wall);
 				return next.newest === null || next.openedAt > 0 ? next : $.set(next).run(ReadClock.make().pipe(Command.map((at) => Message.Opened({ at }))));
 			},
-			Coloured: ($, { colour }) => $.evolve({ colour }),
+			Began: ($, { at }) => $.set(begun($.model, at)),
 			Dropped: ($) => $.evolve({ bucket: (bucket) => ({ ...bucket, isEmpty: false }) }),
 			Joined: ($) => $.evolve({ joining: false }),
 			LeftReplay: ($) => $.evolve({ replaying: false }),
@@ -84,26 +85,24 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				return $.evolve({ passes: next }).run(wipe({ gone: goneUnder(wallNow($.reads.wall), passes, rubs), rubs: rubsToSave(passes, next) }));
 			},
 			Swiped: ($, { swipe }) => $.set(wiped($.model, $.reads.wall, $.model.bucket.isEmpty ? undefined : swipe)),
-			Took: ($, { tool }) => $.evolve({ tool }),
+			Took: ($, { hand }) => $.evolve({ hand }),
 			TookToken: ($, { left }) => $.set(spent($.model, $.reads.wall, left)),
 		},
-		view: (h, { ahead, bucket, colour, flipped, joining, made, newest, openedAt, passes, replaying, rubs, tookMs, tool: chosen }) => {
+		view: (h, { ahead, bucket, flipped, hand, joining, made, newest, openedAt, passes, replaying, rubs, tookMs }) => {
 			const now = h.reads.wall;
 			const notes = wallNow(now);
 			const here = AsyncResult.getOrElse(h.reads.here, () => undefined);
 			const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
-			const tool = isGuest ? chosen : "none";
+			const tool = isGuest ? hand.tool : "none";
 			const { arrived: saved, others } = ownLines(notes, made);
-			function isNew({ id }: (typeof notes)[number]) {
-				return newest !== null && id > newest;
-			}
+			const isNew = isNewSince(newest);
 			function easelOver(part: (typeof PARTS)[number]) {
 				return (
 					isGuest
 					&& Easel(h, {
 						key: "easel",
 						onEmit: { Made: Message.Made, TookToken: Message.TookToken },
-						props: { ahead, arrived: saved, colour, isDry: bucket.isEmpty, part, passes, tool },
+						props: { ahead, arrived: saved, hand, isDry: bucket.isEmpty, part, passes },
 					})
 				);
 			}
@@ -125,10 +124,10 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 			const wall = h.div
 				.key("wall")
 				.class("wall")
-				.children(h.div.class("board").children(pages), tool === "wiper" && wiper);
+				.children(h.div.class("board").children(pages), isWiper(tool) && wiper);
 			return h.main
-				.class("page", tool)
-				.style({ "--ink": INK[colour] })
+				.class("page", tool !== "none" && "busy")
+				.style({ "--ink": INK[hand.colour] })
 				.children(
 					h.nav(
 						h.b("Platform"),
@@ -136,11 +135,11 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 						h.a.class("link").attr("href", "https://github.com/ShivaeDev/platform").children("GitHub"),
 						h.button.class("link").attr("type", "button").on("click", Message.PressedReplay()).disabled(replaying).children("Replay the day"),
 						isGuest
-							? Tools(h, { onEmit: { Coloured: Message.Coloured, Took: Message.Took }, props: { colour, isDry: bucket.isEmpty, tool } })
+							? Tools(h, { onEmit: { Took: Message.Took }, props: { hand, isDry: bucket.isEmpty } })
 							: joinButton(h, joining, Message.PressedJoin()),
 					),
 					replaying ? Replay(h, { onEmit: { Ended: () => Message.LeftReplay() } }) : wall,
-					dock(h, { isNew, notes, now, openedAt, own: isGuest ? bucket : undefined, tookMs }),
+					h.lazy(dock, now, newest, openedAt, isGuest ? bucket : undefined, tookMs),
 				);
 		},
 	});

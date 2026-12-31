@@ -12,13 +12,15 @@ export function nextSave({ lines, sending }: Pen) {
 		return undefined;
 	}
 	return {
-		lines: waiting.map(({ beganAt, colour, down, sentUpTo, id, part, points, x, y }): typeof Drawn.Type => ({
+		lines: waiting.map(({ beganAt, colour, down, sentUpTo, id, part, points, strength, tool, x, y }): typeof Drawn.Type => ({
 			beganAt,
 			colour,
 			done: !down,
 			id,
 			part,
 			piece: points.slice(sentUpTo.at(-1) ?? 0),
+			strength,
+			tool,
 			x,
 			y,
 		})),

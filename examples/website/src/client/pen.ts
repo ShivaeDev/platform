@@ -1,10 +1,11 @@
 import { Schema } from "effect";
 import type { Touch } from "#client/chalkPointer.ts";
 import { isDot } from "#client/isDot.ts";
-import { MOST_PIECES, type PARTS, Spot } from "#modules/chalk/shapes.ts";
+import { MOST_PIECES, type PARTS, Spot, Stroke } from "#modules/chalk/shapes.ts";
 
 const Line = Schema.Struct({
 	...Spot.fields,
+	...Stroke.fields,
 	beganAt: Schema.DateTimeUtc,
 	down: Schema.Boolean,
 	finished: Schema.Boolean,
@@ -36,7 +37,7 @@ function place(value: number) {
 	return Math.max(-4000, Math.min(5000, value));
 }
 
-function begun(pen: Pen, { colour, part }: Pick<Line, "colour" | "part">, { at, x, y, yInPart }: Touch): Pen {
+function begun(pen: Pen, { colour, part, strength, tool }: Pick<Line, "colour" | "part" | "strength" | "tool">, { at, x, y, yInPart }: Touch): Pen {
 	const line = {
 		beganAt: at,
 		colour,
@@ -47,6 +48,8 @@ function begun(pen: Pen, { colour, part }: Pick<Line, "colour" | "part">, { at, 
 		part,
 		points: [[0, 0] as const],
 		sentUpTo: [],
+		strength,
+		tool,
 		top: y,
 		x: place(x),
 		y: place(yInPart),
@@ -71,21 +74,22 @@ function isFull({ sentUpTo, points }: Line) {
 }
 
 function ended(pen: Pen, line: Line, phase: Touch["phase"]): Pen {
-	const { colour, id, key, part, points, x, y } = line;
+	const { colour, id, key, part, points, tool, x, y } = line;
+	const writes = tool === "chalk" || tool === "pencil";
 	const isSent = id !== null || sentOf(pen, key) !== undefined;
 	if (points.length >= A_LINE && (phase !== "lost" || isSent)) {
 		return { ...changed(pen, key, { down: false }), isWarm: phase !== "leaves" };
 	}
-	if (phase === "up" && isDot(line, pen.isWarm ? pen.lines.at(-2) : undefined)) {
+	if (phase === "up" && (!writes || isDot(line, pen.isWarm ? pen.lines.at(-2) : undefined))) {
 		return changed(pen, key, { down: false, points: [...points, [2, 1], [0, 0]] });
 	}
 	return { ...without(pen, key), isWarm: false, spot: phase === "up" ? { colour, part, x, y } : null };
 }
 
-// A tap is a place to write, unless it is the dot of an i right after a line and close to it. A longer way is a line, and a finger that turns out to scroll the page leaves nothing behind.
+// A tap with chalk or pencil is a place to write, unless it is the dot of an i right after a line and close to it. A longer way is a line, and a finger that turns out to scroll the page leaves nothing behind.
 export function touched(
 	pen: Pen,
-	chalk: { readonly colour: Line["colour"]; readonly isDry: boolean; readonly part: (typeof PARTS)[number] },
+	chalk: Pick<Line, "colour" | "strength" | "tool"> & { readonly isDry: boolean; readonly part: (typeof PARTS)[number] },
 	touch: Touch,
 ): Pen {
 	if (touch.phase === "away") {

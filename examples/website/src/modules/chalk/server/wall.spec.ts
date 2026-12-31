@@ -138,7 +138,7 @@ wall.it(
 		yield* rubs("bob", further);
 
 		yield* outcomes([
-			["the rubs", strangerSeesRubs, ["hero, 3 points long"]],
+			["the rubs", strangerSeesRubs, ["smudge 2 on hero, 3 points long"]],
 			["the wall", strangerSees, ["hello world: live"]],
 		]);
 	},
@@ -149,7 +149,7 @@ wall.it("chalk keeps its colour when its creature gets another one", [guest("ali
 
 	yield* renamesCreature("alice", "Pip");
 
-	expect(yield* colours()).toStrictEqual(["blue chalk of a pink creature"]);
+	expect(yield* colours()).toStrictEqual(["blue spray 3 of a pink creature with bat wings"]);
 });
 
 wall.it("a full wall shows everything of the last 15 minutes", [guest("alice")], function* ({ draws, strangerSees }) {

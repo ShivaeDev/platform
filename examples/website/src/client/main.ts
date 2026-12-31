@@ -9,7 +9,7 @@ import { openApp } from "@shivaedev/client/ui/openApp.ts";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { startGuest } from "@shivaedev/identity/client/startGuest.ts";
-import { creature } from "#client/creature.ts";
+import { creature, NOBODY } from "#client/creature/creature.ts";
 import { noticeCard } from "#client/noticeCard.ts";
 import { page as wall } from "#client/page.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
@@ -25,13 +25,7 @@ const HomePage = page("/", { title: "Platform", view: (h) => checksSession(Home(
 const MissingPage = page("/*", {
 	title: "There is no page here",
 	view: (h, { title }) =>
-		h.main
-			.class("lost")
-			.children(
-				creature(h, { colour: "yellow", hat: "none", name: "" }, "nothing", true),
-				h.h1(title),
-				h.a.attr("href", "/").children("To the start"),
-			),
+		h.main.class("lost").children(creature(h, NOBODY, { how: "asleep" }), h.h1(title), h.a.attr("href", "/").children("To the start")),
 	who: "anybody",
 });
 const app = sessionApp(AppRoute, {

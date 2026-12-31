@@ -29,6 +29,10 @@ export function wallNow({ lines, notes }: Pick<Heard, "lines" | "notes">): reado
 	});
 }
 
+export function isNewSince(newest: number | null) {
+	return ({ id }: Pick<Note, "id">) => newest !== null && id > newest;
+}
+
 // What this window made: the moment at which it began a line, which it knows before the server answers, and the id once it does.
 export function isOwn(made: readonly number[]) {
 	return ({ createdAt, id }: Pick<Note, "createdAt" | "id">) => made.includes(id) || made.includes(createdAt.epochMilliseconds);

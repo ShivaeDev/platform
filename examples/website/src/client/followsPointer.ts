@@ -14,6 +14,7 @@ function follows(node: HTMLElement) {
 			leaves();
 			return;
 		}
+		node.style.setProperty("--sheet", `${target.closest(".wall")?.querySelector(".part")?.clientWidth ?? 0}px`);
 		node.style.translate = `${clientX}px ${clientY}px`;
 		node.dataset.at = "wall";
 	}

@@ -5,15 +5,15 @@ import { sends } from "@shivaedev/client/ui/sends.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { chalkPointer } from "#client/chalkPointer.ts";
 import { PIECE_MS } from "#client/drawing.ts";
-import { ownMarks } from "#client/marks.ts";
 import { answered, dried, nextSave, refused } from "#client/nextSave.ts";
-import { paintsChalk } from "#client/paintsChalk.ts";
+import { ownMarks } from "#client/painting/marks.ts";
+import { paintsChalk } from "#client/painting/paintsChalk.ts";
 import { Pen, RESTS, touched } from "#client/pen.ts";
 import { slate } from "#client/slate.ts";
-import { Tool } from "#client/tools.ts";
+import { Hand, isChalk } from "#client/tools/toolbox.ts";
 import { Passes } from "#client/wiping.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { CHALKS, PARTS } from "#modules/chalk/shapes.ts";
+import { PARTS } from "#modules/chalk/shapes.ts";
 
 const Events = UiSchema.TaggedEnum({ Made: { marks: Schema.Array(Schema.Number) }, TookToken: { left: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
@@ -38,11 +38,10 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 		props: Schema.Struct({
 			ahead: Schema.Number,
 			arrived: Schema.Array(Schema.Int),
-			colour: Schema.Literals(CHALKS),
+			hand: Hand,
 			isDry: Schema.Boolean,
 			part: Schema.Literals(PARTS),
 			passes: Passes,
-			tool: Tool,
 		}),
 	}).make({
 		init: () => RESTS,
@@ -69,7 +68,9 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 			},
 			Touched: ($, { touch }) => {
 				const at = DateTime.add(touch.at, { milliseconds: $.props.ahead });
-				const pen = touched($.model, $.props, { ...touch, at });
+				const { hand, isDry, part } = $.props;
+				const { colour, strength, tool } = hand;
+				const pen = isChalk(tool) ? touched($.model, { colour, isDry, part, strength, tool }, { ...touch, at }) : $.model;
 				if (touch.phase === "down" && !$.props.isDry) {
 					return $.set(pen).emit(Events.Made({ marks: [at.epochMilliseconds] }));
 				}
@@ -82,14 +83,14 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 					.emit(Events.TookToken({ left })),
 		},
 		view: (h, { lines, spot }) => {
-			const { arrived, part, passes, tool } = h.props;
+			const { arrived, hand, part, passes } = h.props;
 			const ahead = lines.filter(({ id, points }) => points.length > 1 && (id === null || !arrived.includes(id)));
 			const marks = ownMarks(
 				ahead,
-				passes.filter((pass) => pass.part === part),
+				passes.filter((pass) => ahead.length > 0 && pass.part === part && pass.tool !== "drop"),
 			);
 			return h.div.class("easel").children(
-				tool === "chalk" && h.span.key("pointer").onMount(chalkPointer().pipe(Mount.map((touch) => Message.Touched({ touch })))),
+				isChalk(hand.tool) && h.span.key("pointer").onMount(chalkPointer().pipe(Mount.map((touch) => Message.Touched({ touch })))),
 				h.canvas.key("lines").class("lines").attr("aria-hidden", "true").onMount(paintsChalk({ marks })),
 				spot !== null
 					&& Slate(h, {

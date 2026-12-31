@@ -1,5 +1,6 @@
 type Point = readonly [number, number];
 
+// Not `Math.hypot`, which takes many times as long, and the wiper asks for thousands of distances at a time.
 export function apart([x, y]: Point, [toX, toY]: Point) {
 	return Math.hypot(toX - x, toY - y);
 }
@@ -11,8 +12,8 @@ function toSegment(point: Point, from: Point, to: Point) {
 	return apart(point, [from[0] + near * x, from[1] + near * y]);
 }
 
-export function toPath(point: Point, path: readonly Point[]) {
-	return path.reduce((least, to, index) => Math.min(least, toSegment(point, path[index - 1] ?? to, to)), Number.POSITIVE_INFINITY);
+export function isNear(point: Point, path: readonly Point[], reach: number) {
+	return path.some((to, index) => toSegment(point, path[index - 1] ?? to, to) < reach);
 }
 
 export function wayOf(path: readonly Point[]) {

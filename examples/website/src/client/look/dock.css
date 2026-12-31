@@ -319,3 +319,24 @@
 		font-size: 11px;
 	}
 }
+/* A phone needs the room for the toolbar, so the bar below keeps only the bucket and the queries. */
+@media (width < 820px) {
+	.mine .count {
+		display: none;
+	}
+	.mine .numbers {
+		grid-template: auto / 1.45fr 1fr;
+		column-gap: 16px;
+	}
+	.mine :is(.saves, .queries) {
+		flex-direction: row-reverse;
+		gap: 8px;
+		align-items: center;
+	}
+	.mine .numbers dt {
+		flex: 1;
+	}
+	.mine .numbers .saves dd {
+		inline-size: 122px;
+	}
+}

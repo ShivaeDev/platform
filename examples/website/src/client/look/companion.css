@@ -13,15 +13,18 @@
 .companion > * {
 	position: absolute;
 }
-/* The tip of the chalk is where the mouse is, and so is the middle of the wiper. */
+/* The tip of the tool is where the mouse is. */
 .companion .creature {
-	inset-block-start: -47px;
-	inset-inline-start: -9px;
-	block-size: 52px;
+	inset-block-start: var(--tip-y);
+	inset-inline-start: var(--tip-x);
+	block-size: var(--high);
 }
-.companion.wiper .creature {
-	inset-block-start: -52px;
-	inset-inline-start: -10px;
+.ring {
+	inline-size: calc(var(--sheet) * var(--wide));
+	aspect-ratio: 1;
+	border: 1.5px solid #eef0ec88;
+	border-radius: 50%;
+	translate: -50% -50%;
 }
 .wiping {
 	inset-block-start: -14px;

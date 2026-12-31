@@ -144,8 +144,7 @@ pre {
 	position: relative;
 }
 /* The creature is the mouse pointer here. */
-.chalk .wall,
-.wiper .wall {
+.busy .wall {
 	touch-action: none;
 	cursor: none;
 }

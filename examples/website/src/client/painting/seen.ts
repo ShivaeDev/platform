@@ -1,5 +1,5 @@
 import { FLIGHT_MS, PIECE_MS } from "#client/drawing.ts";
-import type { Mark } from "#client/marks.ts";
+import type { Mark } from "#client/painting/marks.ts";
 
 // A mark as the canvas has it: since when, and how much of its way was there before.
 export interface Seen {
@@ -27,6 +27,5 @@ const RESTS_MS = 700;
 
 // Whether nothing will change on it for a while. A line or a rub that somebody makes right now gets longer again soon.
 export function isCalm(one: Seen, now: number) {
-	const { how } = one.mark;
-	return progress(one, now) === 1 && how !== "goes" && how !== "fades" && !(one.isLonger && now - one.since < RESTS_MS);
+	return progress(one, now) === 1 && !(one.isLonger && now - one.since < RESTS_MS);
 }

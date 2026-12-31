@@ -1,8 +1,8 @@
 import { Effect, Schema, Stream } from "effect";
 import { Component, Mount } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
-import type { Mark } from "#client/marks.ts";
-import { painter } from "#client/painter.ts";
+import type { Mark } from "#client/painting/marks.ts";
+import { painter } from "#client/painting/painter.ts";
 
 const Marks = Schema.declare((value): value is readonly Mark[] => Array.isArray(value));
 

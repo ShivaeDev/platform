@@ -1,11 +1,13 @@
 import type { Html } from "effect/ui/html";
-import { creature, JANITOR } from "#client/creature.ts";
+import { creature, JANITOR } from "#client/creature/creature.ts";
 import { FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
+import { atTip } from "#client/hands.ts";
 import { INK } from "#client/ink.ts";
 import { letters } from "#client/letters.ts";
 import { linesOf } from "#client/linesOf.ts";
 import { pathsOf } from "#client/pathsOf.ts";
 import type { Rub } from "#client/rubsOn.ts";
+import type { Tool } from "#client/tools/toolbox.ts";
 import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
@@ -28,24 +30,17 @@ function sizeOf({ strokes, text }: Note) {
 	return { letters: Math.max(...lines.map(({ length }) => length)), lines: lines.length, writingMs: 300 + text.length * 55 };
 }
 
-function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: "chalk" | "wiper") {
+function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: Tool) {
 	return h.div
 		.key(holding)
 		.class("flier")
 		.attr("aria-hidden", "true")
-		.children(h.div.children(h.div.class("hovers").children(creature(h, who, holding), h.span(who.name))));
+		.children(h.div.children(h.div.class("hovers").children(creature(h, who, { holding, how: "flies" }), h.span(who.name))));
 }
 
 // The janitor, and in the replay everybody, follows the line itself.
-function following<M>(
-	h: Html.H<M>,
-	who: Parameters<typeof creature>[1],
-	strokes: typeof Strokes.Type,
-	holding: "chalk" | "wiper",
-	writingMs: number,
-) {
+function following<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], strokes: typeof Strokes.Type, holding: Tool, writingMs: number) {
 	const line = pathsOf(strokes).join("");
-	const inHand = h.svg.attrs({ height: "72", overflow: "visible", width: "80", x: "-13", y: "-66" }).children(creature(h, who, holding));
 	return h.div
 		.key(`follows-${holding}`)
 		.class("follows")
@@ -53,12 +48,12 @@ function following<M>(
 		.children(
 			h.svg
 				.attrs({ "aria-hidden": "true", viewBox: viewBoxOf(strokes) })
-				.children(h.g.style({ offsetPath: `path("${line}")` }).children(h.g(inHand))),
+				.children(h.g.style({ offsetPath: `path("${line}")` }).children(h.g(atTip(h, who, holding)))),
 		);
 }
 
 function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; readonly replays: boolean; readonly writingMs: number }) {
-	const { by, stage, strokes } = note;
+	const { by, stage, strokes, tool } = note;
 	if (stage === "swept") {
 		return strokes === null ? flying(h, JANITOR, "wiper") : following(h, JANITOR, strokes, "wiper", how.writingMs);
 	}
@@ -68,7 +63,7 @@ function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; re
 	if (strokes === null) {
 		return flying(h, by, "chalk");
 	}
-	return how.replays ? following(h, by, strokes, "chalk", how.writingMs) : null;
+	return how.replays ? following(h, by, strokes, tool, how.writingMs) : null;
 }
 
 // A saved note says everything that a window needs to show it and to play how it came and went. Lines are on the canvas, and words are text.
