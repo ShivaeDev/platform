@@ -25,15 +25,12 @@ runs:
           --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" \
           --mount type=volume,src=development-postgres,dst=/var/lib/postgresql "$image" > "$RUNNER_TEMP/postgres.log" 2>&1 &
         echo $! > "$RUNNER_TEMP/postgres.pid"
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-      with:
-        node-version-file: .node-version
-        package-manager-cache: false
+    # It installs Node too. `actions/setup-node` copies a Node that the image lacks once more after unpacking it, for up to 12 seconds.
     - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         cache: false
         install: false
-        node-version-file: false
+        node-version-file: .node-version
     - shell: bash
       # Re-verify every entry against the supply-chain policy that local installs trust.
       run: pnpm install --frozen-lockfile --trust-lockfile=false
