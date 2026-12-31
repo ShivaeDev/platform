@@ -12,6 +12,7 @@ final class PushMessage {
     final String json;
     final String kind;
     final String label;
+    final String picture;
     final String route;
     final long sentAt;
     final String set;
@@ -29,6 +30,7 @@ final class PushMessage {
         id = message.getString("i");
         kind = message.optString("k", null);
         label = message.optString("n", null);
+        picture = message.optString("p", null);
         route = message.optString("r", null);
         sentAt = message.optLong("s", System.currentTimeMillis());
         set = message.optString("c", null);

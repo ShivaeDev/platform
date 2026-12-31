@@ -1,35 +1,31 @@
-import type { NativeApp } from "#NativeApp.ts";
 import type { Push } from "#Push.ts";
 import { quoted } from "#projects/push/quoted.ts";
-import { pushLink } from "#pushLink.ts";
 
 function buttonCases(actions: NonNullable<Push["actions"]>): string {
 	return Object.entries(actions)
 		.map(([set, buttons]) => {
 			const drawn = buttons.map(
-				({ id, opens, title }) => `                addButton(context, notice, message, ${quoted(id)}, ${quoted(title)}, ${opens === true});`,
+				({ id, opens, reply, title }) =>
+					`                addButton(context, notice, message, ${quoted(id)}, ${quoted(title)}, ${opens === true}, ${reply === undefined ? "null" : quoted(reply)});`,
 			);
 			return `            case ${quoted(set)}:\n${drawn.join("\n")}\n                break;\n`;
 		})
 		.join("");
 }
 
-// A notification stands under the tag of its message, so a repeated delivery replaces it. A button that opens the app
-// starts its activity directly, because Android 12 and later let no receiver do so.
-export function javaNotices(app: NativeApp, { actions = {} }: Push): string {
-	return `package ${app.id};
+// A notification stands under the tag of its message, so a repeated delivery replaces it.
+export function javaNotices(id: string, { actions = {} }: Push): string {
+	return `package ${id};
 
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
+import android.graphics.Bitmap;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.RemoteInput;
 
 final class PushNotices {
-    static final String TAG = "${app.id}.push.tag";
-
     private PushNotices() {}
 
     private static NotificationManager manager(Context context) {
@@ -37,6 +33,24 @@ final class PushNotices {
     }
 
     static void show(Context context, PushMessage message) {
+        draw(context, message.id, whole(context, message));
+    }
+
+    static void addPicture(Context context, PushMessage message, Bitmap picture) {
+        if (isShown(context, message)) {
+            NotificationCompat.BigPictureStyle style = new NotificationCompat.BigPictureStyle().bigPicture(picture).bigLargeIcon((Bitmap) null);
+            draw(context, message.id, whole(context, message).setLargeIcon(picture).setStyle(style));
+        }
+    }
+
+    // Android waits for an answer to a reply until the notification is drawn again.
+    static void showAgain(Context context, PushMessage message) {
+        if (isShown(context, message)) {
+            show(context, message);
+        }
+    }
+
+    private static NotificationCompat.Builder whole(Context context, PushMessage message) {
         NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
             .setOnlyAlertOnce(true);
         if (message.staysUntil > 0) {
@@ -46,12 +60,11 @@ final class PushNotices {
 ${buttonCases(actions)}            default:
                 break;
         }
-        draw(context, message.id, notice);
+        return notice;
     }
 
     static void showPlaceholder(Context context, String tag, String title, String body) {
-        Intent opens = opens(null).putExtra(TAG, tag);
-        draw(context, tag, notice(context, PushChannels.forPlaceholders(context), title, body, activity(context, tag, opens)));
+        draw(context, tag, notice(context, PushChannels.forPlaceholders(context), title, body, PushRoute.ofPlaceholder(context, tag)));
     }
 
     // Shows what the host answered in place of the message, without a sound and without buttons, because the answer is given.
@@ -86,7 +99,7 @@ ${buttonCases(actions)}            default:
     }
 
     private static NotificationCompat.Builder notice(Context context, PushMessage message, String title, String body) {
-        NotificationCompat.Builder notice = notice(context, PushChannels.of(context, message), title, body, opens(context, message));
+        NotificationCompat.Builder notice = notice(context, PushChannels.of(context, message), title, body, PushRoute.of(context, message));
         // Do Not Disturb lets reminders through where the person allows it.
         return message.isUrgent() ? notice.setWhen(message.sentAt).setCategory(NotificationCompat.CATEGORY_REMINDER) : notice.setWhen(message.sentAt);
     }
@@ -113,25 +126,10 @@ ${buttonCases(actions)}            default:
         manager(context).notify(tag, 0, notice.build());
     }
 
-    // The tag tells the app which notification to take away once it is open, so one that stays goes without.
-    private static PendingIntent opens(Context context, PushMessage message) {
-        Intent intent = opens(message.route);
-        return activity(context, message.id, message.staysUntil > 0 ? intent : intent.putExtra(TAG, message.id));
-    }
-
-    private static Intent opens(String route) {
-        return route == null
-            ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            : new Intent(Intent.ACTION_VIEW, Uri.parse(${quoted(pushLink(app, ""))} + route));
-    }
-
-    private static PendingIntent activity(Context context, String tag, Intent intent) {
-        intent.setClass(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return PendingIntent.getActivity(context, tag.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-    }
-
-    private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, String id, String title, boolean opens) {
-        notice.addAction(0, title, opens ? opens(context, message) : PushAnswer.by(context, message, id));
+    private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, String id, String title, boolean opens, String reply) {
+        PendingIntent pressed = opens ? PushRoute.of(context, message) : PushAnswer.by(context, message, id, reply != null);
+        NotificationCompat.Action.Builder action = new NotificationCompat.Action.Builder(0, title, pressed);
+        notice.addAction(reply == null ? action.build() : action.addRemoteInput(new RemoteInput.Builder(PushAnswer.TEXT).setLabel(reply).build()).build());
     }
 }
 `;

@@ -11,7 +11,9 @@ import { PLUGIN_SERVICE, PUSH_COMPONENTS, PUSH_GRADLE, PUSH_ICON } from "#projec
 import { javaKey } from "#projects/push/java/key.ts";
 import { javaMessage } from "#projects/push/java/message.ts";
 import { javaNotices } from "#projects/push/java/notices.ts";
+import { javaPicture } from "#projects/push/java/picture.ts";
 import { javaPlugin } from "#projects/push/java/plugin.ts";
+import { javaRoute } from "#projects/push/java/route.ts";
 import { javaSeal } from "#projects/push/java/seal.ts";
 import { javaService } from "#projects/push/java/service.ts";
 import { SWIFT_ANSWER } from "#projects/push/swift/answer.ts";
@@ -48,7 +50,9 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				PushChannels: javaChannels(app.id, push),
 				PushKey: javaKey(app.id),
 				PushMessage: javaMessage(app.id),
-				PushNotices: javaNotices(app, push),
+				PushNotices: javaNotices(app.id, push),
+				PushPicture: javaPicture(app.id, host),
+				PushRoute: javaRoute(app),
 				PushSeal: javaSeal(app.id),
 				PushService: javaService(app.id),
 			},
@@ -101,7 +105,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 					swiftStanding(),
 					swiftPlugin(),
 				].join("\n"),
-				[`App/${CODE}/NotificationService.swift`]: swiftService(),
+				[`App/${CODE}/NotificationService.swift`]: swiftService(host),
 				[`App/${CODE}/PushKey.swift`]: swiftKey(app.id),
 				[`App/${CODE}/PushSeal.swift`]: SWIFT_SEAL,
 				[`App/${STANDING_CODE}/PushKey.swift`]: swiftKey(app.id),

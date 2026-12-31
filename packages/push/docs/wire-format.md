@@ -4,7 +4,7 @@ For whoever writes the phone's side without `@shivaedev/native`.
 
 ## The sealed text
 
-The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set, `a` the answer token, `k` the kind of news, `n` its label and `s` the time it was sent. A message that stays also has `e`, the end of its lifetime, and may have `h`, the word beside the camera. `u` is `quiet` or `urgent`, and `o` names a sound of the app. Times are milliseconds since 1970. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An iPhone stacks the notifications of one `k`. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
+The sealed text is `base64(nonce || ciphertext || tag)`: AES-256-GCM with the device key, a random 12-byte nonce, a 16-byte tag and no associated data. This is CryptoKit's `AES.GCM.SealedBox(combined:)`, and Java's `AES/GCM/NoPadding` output with the nonce in front. Inside is UTF-8 JSON with one-letter keys: `i` the message id, `t` the title, `b` the body, and when present `r` the route, `c` the action set, `a` the answer token, `k` the kind of news, `n` its label and `s` the time it was sent. A message that stays also has `e`, the end of its lifetime, and may have `h`, the word beside the camera. `u` is `quiet` or `urgent`, and `o` names a sound of the app. `p` is the address of a picture, or its path on the host. Times are milliseconds since 1970. `SealedMessage` in `@shivaedev/push/wire.ts` describes it. An iPhone stacks the notifications of one `k`. An Android phone uses `i` as the notification's tag, which is what hides a duplicate there.
 
 A decoder on the phone side can check itself against this fixed example. The device key `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=` (the bytes 0 to 31) and the nonce `oKGio6Slpqeoqaqr` (the bytes 0xA0 to 0xAB) seal the plaintext
 
@@ -35,7 +35,7 @@ FCM gets a data message only, so an Android app has to show the notification its
 
 The phone makes 32 random bytes as its key and keeps them out of backups and transfers to another phone. Its registration is `{ platform: "ios", token, key, apns, starts }` or `{ platform: "android", token, key }`, with the key in standard base64. `apns` is `development` for a build from Xcode and `production` otherwise. `starts` is the push-to-start token for `StandingNotice` in hexadecimal digits, `null` where no Live Activity may start, and left out while iOS has not told it yet: the host then keeps the one it knows.
 
-A button posts `{ "answer": <a>, "action": <the button's id> }` as JSON to `/push/answer`:
+A button posts `{ "answer": <a>, "action": <the button's id> }` as JSON to `/push/answer`, with `"text"` for what the person typed:
 
 | Status | The phone                                                    |
 | ------ | ------------------------------------------------------------ |

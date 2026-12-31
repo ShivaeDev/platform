@@ -29,6 +29,7 @@ parts: {
 			usual: [
 				{ id: "log", title: "Log it" },
 				{ id: "other", opens: true, title: "Something else" },
+				{ id: "note", reply: "What did you do?", title: "Write" },
 			],
 		},
 		channel: "Reminders",
@@ -37,7 +38,7 @@ parts: {
 },
 ```
 
-Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app.
+Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app, and with `reply` the person types an answer right there. `reply` is the words in the empty field. On a reminder that stays on an iPhone such a button opens the route, because nobody can type there.
 
 `sounds` is optional and names the app's own sounds, which [a kind of news picks](https://github.com/ShivaeDev/platform/tree/main/packages/push#choose-how-a-kind-makes-itself-noticed). Each is a WAV file with 16-bit PCM, shorter than 30 seconds, because both phones play that.
 

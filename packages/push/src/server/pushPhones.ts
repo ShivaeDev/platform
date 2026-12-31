@@ -17,6 +17,7 @@ export interface ReceivedPush {
 	readonly id?: string;
 	readonly kind?: string;
 	readonly label?: string;
+	readonly picture?: string;
 	readonly route?: string;
 	readonly sentAt?: DateTime.Utc;
 	readonly sound?: string;
@@ -61,9 +62,9 @@ export const pushPhones = Effect.fnUntraced(function* () {
 			}
 			return found.registration;
 		}),
-		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, action: string) {
+		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, action: string, text?: string) {
 			const request = yield* HttpClientRequest.post(new URL(ANSWER_PATH, origin)).pipe(
-				HttpClientRequest.bodyJson({ action, answer: push.answer ?? "" }),
+				HttpClientRequest.bodyJson({ action, answer: push.answer ?? "", ...(text === undefined ? {} : { text }) }),
 				Effect.orDie,
 			);
 			const response = yield* (yield* HttpClient.HttpClient).execute(request);

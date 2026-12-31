@@ -11,6 +11,7 @@ const NAME = /^[a-z][\w-]*$/iu;
 const Button = Schema.Struct({
 	id: Schema.String.check(Schema.isPattern(NAME, { expected: "the id of a button, such as log: letters, digits, - and _, first a letter" })),
 	opens: Schema.optionalKey(Schema.Literal(true)),
+	reply: Schema.optionalKey(line("the words in the empty field that the button shows: one line without a space at either end")),
 	title: line("the text on a button: one line without a space at either end"),
 });
 
@@ -27,6 +28,10 @@ const Buttons = Schema.Array(Button).check(
 	Schema.makeFilter((buttons) => {
 		if (buttons.length === 0 || buttons.length > MOST_BUTTONS) {
 			return `Expected one to ${MOST_BUTTONS} buttons, because Android draws no more`;
+		}
+		const both = buttons.findIndex(({ opens, reply }) => opens === true && reply !== undefined);
+		if (both !== -1) {
+			return { issue: "Expected a button that either opens the app or takes a reply", path: [both, "reply"] };
 		}
 		const again = buttons.findIndex(({ id }, index) => buttons.findIndex((each) => each.id === id) < index);
 		return again === -1 || { issue: "Expected an id that no other button of the set has", path: [again, "id"] };

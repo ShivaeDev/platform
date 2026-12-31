@@ -2,9 +2,12 @@ import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
 import type { Push } from "#Push.ts";
 import { quoted } from "#projects/push/quoted.ts";
 
+// Nobody can type into what stands there, so a button that takes a reply opens the app instead.
 function buttonSets(actions: NonNullable<Push["actions"]>): string {
 	const sets = Object.entries(actions).map(([set, buttons]) => {
-		const drawn = buttons.map(({ id, opens, title }) => `StandingButton(id: ${quoted(id)}, opens: ${opens === true}, title: ${quoted(title)})`);
+		const drawn = buttons.map(
+			({ id, opens, reply, title }) => `StandingButton(id: ${quoted(id)}, opens: ${opens === true || reply !== undefined}, title: ${quoted(title)})`,
+		);
 		return `    ${quoted(set)}: [\n        ${drawn.join(",\n        ")}\n    ]`;
 	});
 	return sets.length === 0 ? "[:]" : `[\n${sets.join(",\n")}\n]`;

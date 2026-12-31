@@ -2,6 +2,7 @@
 export function javaService(id: string): string {
 	return `package ${id};
 
+import android.graphics.Bitmap;
 import android.util.Log;
 import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -28,7 +29,12 @@ public class PushService extends FirebaseMessagingService {
                 return;
             }
             if (key != null && data.containsKey("s")) {
-                PushNotices.show(this, new PushMessage(PushSeal.open(key, data.get("s"))));
+                PushMessage message = new PushMessage(PushSeal.open(key, data.get("s")));
+                PushNotices.show(this, message);
+                Bitmap picture = message.picture == null ? null : PushPicture.load(message.picture);
+                if (picture != null) {
+                    PushNotices.addPicture(this, message, picture);
+                }
                 return;
             }
         } catch (GeneralSecurityException | JSONException unreadable) {

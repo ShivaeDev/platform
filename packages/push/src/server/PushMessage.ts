@@ -6,6 +6,7 @@ interface Told<TData> {
 	readonly body: string;
 	// A message without its own lifetime lives as long as its answers when it has actions, and as the providers decide otherwise.
 	readonly lifetime?: Duration.Input;
+	readonly picture?: `/${string}` | `https://${string}`;
 	readonly route?: `/${string}`;
 	readonly title: string;
 }
@@ -46,6 +47,7 @@ export function sealedMessageOf<TData>(
 		...(message.actions === undefined || answerToken === undefined ? {} : { a: answerToken, c: message.actions.set }),
 		...(message.stays === undefined || expiresAt === undefined ? {} : { e: expiresAt }),
 		...(message.chip === undefined ? {} : { h: message.chip }),
+		...(message.picture === undefined ? {} : { p: message.picture }),
 		...(sound === undefined ? {} : { o: sound }),
 		...(urgency === undefined ? {} : { u: urgency }),
 	};

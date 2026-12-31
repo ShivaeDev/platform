@@ -14,6 +14,7 @@ export interface PushAnswer<TData> {
 	readonly action: string;
 	readonly data: TData;
 	readonly owner: string;
+	readonly text?: string;
 }
 
 const decodeAnswerRequest = Schema.decodeUnknownEffect(Schema.fromJsonString(AnswerRequest));
@@ -34,7 +35,12 @@ export function pushAnswerRoute<TData, E, R>(
 					return HttpServerResponse.empty({ status: 410 });
 				}
 				const data = yield* Schema.decodeEffect(answerJson)(claimed.value.data).pipe(Effect.orDie);
-				const reply = yield* handle({ action: request.action, data, owner: claimed.value.owner });
+				const reply = yield* handle({
+					action: request.action,
+					data,
+					owner: claimed.value.owner,
+					...(request.text === undefined ? {} : { text: request.text }),
+				});
 				return reply === undefined ? HttpServerResponse.empty({ status: 204 }) : yield* HttpServerResponse.json(yield* encodeAnswerReply(reply));
 			});
 			return HttpRouter.add(

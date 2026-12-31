@@ -20,7 +20,7 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			answersAt: attributes(answer, /new URL\("(?<value>[^"]+)"\)/gu),
 			buttons: attributes(notices, /addButton\(context, notice, message, (?<value>.+)\);/gu),
 			channel: attributes(channels, /NotificationChannel\("push", (?<value>.+), Not/gu),
-			replaces: attributes(notices, /draw\(context, (?<value>[^,]+), notice\);/gu),
+			replaces: attributes(notices, /draw\(context, (?<value>[^,]+), whole\(context, message\)\);/gu),
 			settings: yield* textOf(root, "android/app/google-services.json"),
 			sounds: attributes(channels, /case "(?<value>\w+)":/gu),
 		},
@@ -32,6 +32,7 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			extensionVersion: [extension.CFBundleShortVersionString, extension.CFBundleVersion],
 			groups: attributes(service, /threadIdentifier = (?<value>[\w.]+)/gu),
 			keyReadable: [...new Set(attributes(deviceKey, /kSecAttrAccessible: (?<value>\w+)/gu))],
+			replies: attributes(center, /UNTextInputNotificationAction\(identifier: (?<value>.+)\)/gu),
 			sounds: attributes(project, /\/\* (?<value>\w+\.wav) in Resources \*\/,/gu),
 			standing: {
 				allowed: appInfo.includes("<key>NSSupportsLiveActivities</key>\n\t<true/>"),
