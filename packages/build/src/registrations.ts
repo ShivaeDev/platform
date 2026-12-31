@@ -17,6 +17,9 @@ import { initializerOf, propertyOf } from "#moduleCalls.ts";
 
 const APP_MODULE = "@shivaedev/server/AppModule.ts";
 
+// What every form of AppModule may carry, held equal to the server's type by this file's type test.
+export const REGISTRATION_PARTS = ["accountHandOver", "admin", "jobs", "migrations", "ports", "retiredJobs", "services"] as const;
+
 export interface FileRegistrations {
 	readonly file: string;
 	readonly refusals: readonly string[];
@@ -43,14 +46,14 @@ export function isServerPath(file: string): boolean {
 
 // Services are optional, so a registration is known by what it serves: a group and its handlers, or a `module` beside another
 // registration part. Browser code may hold a module too, so a `module` alone counts only as a reference in a server folder.
-function namesModule(literal: ObjectLiteralExpression, inServerCode: boolean, parts: readonly string[]): boolean {
+function namesModule(literal: ObjectLiteralExpression, inServerCode: boolean): boolean {
 	const property = propertyOf(literal, "module");
 	if (property === undefined) {
 		return false;
 	}
 	const module = initializerOf(property);
 	const refersToModule = module !== undefined && (isIdentifier(module) || isPropertyAccessExpression(module));
-	return parts.some((part) => propertyOf(literal, part) !== undefined) || (inServerCode && refersToModule);
+	return REGISTRATION_PARTS.some((part) => propertyOf(literal, part) !== undefined) || (inServerCode && refersToModule);
 }
 
 function registrationObject(expression: Expression | undefined): ObjectLiteralExpression | undefined {
@@ -61,8 +64,8 @@ function registrationObject(expression: Expression | undefined): ObjectLiteralEx
 	return inner !== undefined && isObjectLiteralExpression(inner) ? inner : undefined;
 }
 
-function looksLikeRegistration(literal: ObjectLiteralExpression, inServerCode: boolean, parts: readonly string[]): boolean {
-	return namesModule(literal, inServerCode, parts) || (propertyOf(literal, "group") !== undefined && propertyOf(literal, "handlers") !== undefined);
+function looksLikeRegistration(literal: ObjectLiteralExpression, inServerCode: boolean): boolean {
+	return namesModule(literal, inServerCode) || (propertyOf(literal, "group") !== undefined && propertyOf(literal, "handlers") !== undefined);
 }
 
 type Found = { readonly refusal: string } | { readonly registration: string };
@@ -70,10 +73,9 @@ type Found = { readonly refusal: string } | { readonly registration: string };
 interface Reading {
 	readonly inServerCode: boolean;
 	readonly names: ImportedNames;
-	readonly parts: readonly string[];
 }
 
-function foundIn({ name, variable }: ExportedVariable, { inServerCode, names, parts }: Reading): readonly Found[] {
+function foundIn({ name, variable }: ExportedVariable, { inServerCode, names }: Reading): readonly Found[] {
 	const initializer = withoutParentheses(variable.initializer);
 	if (initializer !== undefined && isSatisfiesExpression(initializer)) {
 		return namesAppModule(initializer.type, names) ? [{ registration: name }] : [];
@@ -90,14 +92,14 @@ function foundIn({ name, variable }: ExportedVariable, { inServerCode, names, pa
 	if (literal === undefined) {
 		return [];
 	}
-	if (looksLikeRegistration(literal, inServerCode, parts)) {
+	if (looksLikeRegistration(literal, inServerCode)) {
 		return [
 			{
 				refusal: `${name} names what it serves but is not written \`satisfies AppModule\`, so the server's module list leaves it out; write \`satisfies AppModule\` after its object, with AppModule imported from ${APP_MODULE}`,
 			},
 		];
 	}
-	const part = inServerCode ? parts.find((each) => propertyOf(literal, each) !== undefined) : undefined;
+	const part = inServerCode ? REGISTRATION_PARTS.find((each) => propertyOf(literal, each) !== undefined) : undefined;
 	return part === undefined
 		? []
 		: [
@@ -111,8 +113,8 @@ function isModuleRegistrationFile(file: string): boolean {
 	return /[\\/]modules[\\/].+[\\/]server[\\/]registration\.tsx?$/u.test(file);
 }
 
-export function registrationsIn(file: string, source: SourceFile, parts: readonly string[]): Omit<FileRegistrations, "file"> {
-	const reading: Reading = { inServerCode: isServerPath(file), names: importedNames(source, APP_MODULE, "AppModule"), parts };
+export function registrationsIn(file: string, source: SourceFile): Omit<FileRegistrations, "file"> {
+	const reading: Reading = { inServerCode: isServerPath(file), names: importedNames(source, APP_MODULE, "AppModule") };
 	const found = exportedVariables(source).flatMap((exported) => foundIn(exported, reading));
 	const refusals = found.flatMap((each) => ("refusal" in each ? [each.refusal] : []));
 	const registrations = found.flatMap((each) => ("registration" in each ? [each.registration] : []));
@@ -127,7 +129,6 @@ export function registrationsIn(file: string, source: SourceFile, parts: readonl
 	};
 }
 
-// Test files and kits may build registrations of their own, which the server's list must never serve.
 export function mayRegister(file: string): boolean {
 	return !(/[\\/]test-support[\\/]/u.test(file) || /\.(?:test|spec)\.tsx?$/u.test(file));
 }

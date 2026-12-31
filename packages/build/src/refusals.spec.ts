@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { refusedModules, serverWithoutAppModule, storedCredentialsReturned } from "#test/generatorGivens.ts";
+import { refusedModules, storedCredentialsReturned } from "#test/generatorGivens.ts";
 import { notesApplication, project } from "#test/project.ts";
 
 const OPERATIONS = "src/modules/refused/operations.ts";
@@ -249,26 +249,6 @@ project.it(
 		yield* outcomes([
 			["what was written", Object.keys(files), []],
 			["the refusals", problems.toSorted(), Object.values(REDACTED).toSorted()],
-		]);
-	},
-);
-
-project.it(
-	"an installed server without an AppModule to read stops generate, naming that file, before a registration can be left out in silence",
-	[notesApplication(), serverWithoutAppModule()],
-	function* ({ generates, writes }) {
-		yield* writes({ "src/server/modules.ts": 'export { modules } from "#generated/server/modules.ts";\n' });
-
-		yield* outcomes([
-			[
-				"generate",
-				() => generates(),
-				{
-					problems: [
-						"node_modules/@shivaedev/server/src/AppModule.ts: declares no AppModule type alias with a property every form of registration may carry, so the generator cannot refuse a registration written without `satisfies AppModule`; install @shivaedev/server and @shivaedev/build from the same Platform release",
-					],
-				},
-			],
 		]);
 	},
 );

@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path } from "effect";
+import { Path } from "effect";
 import { CATALOG_PROJECT } from "#test/catalogProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
 import { projectIn, TSCONFIG, writeFiles } from "#test/fixtureProject.ts";
@@ -94,20 +94,5 @@ export function refusedModules() {
 export function storedCredentialsReturned() {
 	return project.trait("project", "the application's operations return a stored credential or its server-only digest", ({ root }) =>
 		writeFiles(root, { ...SERVER_ONLY_PROJECT, "src/modules/accounts/model.ts": CREDENTIAL_MODEL }),
-	);
-}
-
-// The link to this repository's own @shivaedev/server is removed, never followed, so the package itself is left alone.
-export function serverWithoutAppModule() {
-	return project.trait("page", "the application's installed @shivaedev/server declares no AppModule", ({ root }) =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			yield* fs.remove(path.join(root, "node_modules", "@shivaedev", "server"));
-			yield* writeFiles(root, {
-				"node_modules/@shivaedev/server/package.json": `${JSON.stringify({ exports: { "./*.ts": "./src/*.ts" }, name: "@shivaedev/server", type: "module" })}\n`,
-				"node_modules/@shivaedev/server/src/AppModule.ts": "export type ModuleLayer = Layer.Any;\n",
-			});
-		}),
 	);
 }

@@ -5,7 +5,6 @@ import { digestsOf, lockfileOf, textsOf } from "#inputs.ts";
 import { countedNames, type Run } from "#lastRun.ts";
 import { moduleLists } from "#moduleList.ts";
 import { mayDecide, openProject } from "#project.ts";
-import { registrationPartsOf } from "#registrationParts.ts";
 
 export interface Derivation {
 	readonly awaitsFile: boolean;
@@ -36,9 +35,8 @@ export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string,
 		digests,
 		last: Option.filter(last, (had) => Equal.equals(had.shared, shared) && shared.every((file) => digests.get(file) === had.digests.get(file))),
 	});
-	const parts = yield* registrationPartsOf(project);
-	const lists = yield* moduleLists(project, parts, trees);
-	const listInputs = yield* digestsOf([...parts.texts, ...(yield* textsOf(lists.manifests))]);
+	const lists = yield* moduleLists(project, trees);
+	const listInputs = yield* digestsOf(yield* textsOf(lists.manifests));
 	const decided = new Set([
 		...shared,
 		...candidates.map(({ file }) => file),
