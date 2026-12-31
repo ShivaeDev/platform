@@ -5,20 +5,26 @@ import { stateMarkup } from "#sentState.ts";
 import { placeOf } from "#ui/Place.ts";
 import type { BuiltApp, SessionApp } from "#ui/sessionApp.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
+import { wholePage } from "#ui/wholePage.ts";
 
 export class PrerenderFailure extends Data.TaggedError("PrerenderFailure")<{ readonly message: string }> {}
 
 type Kind = "marketing" | "signedOut";
 
-function kindOf({ audience, marketing, queries, visitors }: AnyPages[string]): Kind | undefined {
+function kindOf({ audience, prerendered, queries, visitors }: AnyPages[string]): Kind | undefined {
 	if (visitors !== undefined) {
 		return kindOf(visitors);
 	}
-	if (marketing === true) {
+	if (prerendered === true) {
 		return "marketing";
 	}
 	return audience === "signedOut" && queries === undefined ? "signedOut" : undefined;
 }
+
+const withCode = Effect.fnUntraced(function* (page: AnyPages[string]) {
+	yield* Effect.orDie(Effect.forEach([page.load, page.visitors?.load], (load) => load ?? Effect.void, { concurrency: "unbounded", discard: true }));
+	return { ...page, ...wholePage(page), visitors: wholePage(page.visitors) };
+});
 
 function hasParameter(path: string): boolean {
 	return /[:*]/u.test(path);
@@ -28,7 +34,6 @@ function plain(markup: string): string {
 	return markup.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 }
 
-// What a chat shows for a link to the page.
 function wordsOf(head: string) {
 	const title = /<title\b[^>]*>(?<text>[^<]*)</u.exec(head)?.groups?.text;
 	const description = /<meta\b(?=[^>]*\bname="description")[^>]*\bcontent="(?<text>[^"]*)"/u.exec(head)?.groups?.text;
@@ -53,13 +58,23 @@ const prerenderPage = Effect.fn("Client.prerenderPage")(function* ({ App, routes
 	return { body: `${html}${stateMarkup(HtmlServer.serializeState(state))}`, head, kind, path, share: wordsOf(head) };
 });
 
-// Writes every page made with `marketing`, and those for visitors such as sign-up, as they look before the app knows who is there.
+// Which file's code an address needs, by the name of its page, so that the browser fetches it together with the app and not after it.
+function namesOf(pages: AnyPages, routes: BuiltApp["routes"]) {
+	return Object.entries(pages).flatMap(([tag, { load, tag: own = tag, visitors }]) => {
+		const { path } = routes.routes[tag] ?? {};
+		return path === undefined || path.endsWith("*") ? [] : [{ page: load && own, path, visitors: visitors?.load && visitors.tag }];
+	});
+}
+
+// Writes every page that is `prerendered`, and those for visitors such as sign-up, as they look before the app knows who is there.
 export const prerenderApp = Effect.fn("Client.prerenderApp")(function* ({ built }: SessionApp<Router.Services>) {
 	const app = yield* built;
-	const pages = Object.entries(app.pages).flatMap(([tag, page]) => {
+	const loaded = yield* Effect.forEach(Object.entries(app.pages), ([tag, page]) => Effect.map(withCode(page), (whole) => [tag, whole] as const));
+	const pages = loaded.flatMap(([tag, page]) => {
 		const kind = kindOf(page);
 		const { path = "/*" } = app.routes.routes[tag] ?? {};
-		return kind === undefined || (kind === "signedOut" && hasParameter(path)) ? [] : [{ kind, path }];
+		const isShared = loaded.find(([other]) => app.routes.routes[other]?.path === path)?.[0] !== tag;
+		return kind === undefined || isShared || (kind === "signedOut" && hasParameter(path)) ? [] : [{ kind, path }];
 	});
 	const parameter = pages.find(({ path }) => hasParameter(path));
 	if (parameter !== undefined) {
@@ -67,5 +82,17 @@ export const prerenderApp = Effect.fn("Client.prerenderApp")(function* ({ built 
 			message: `the page ${parameter.path} has a parameter in its address, and the build writes a page for one fixed address`,
 		});
 	}
-	return yield* Effect.forEach(pages, ({ kind, path }) => prerenderPage(app, path, kind));
+	const names = namesOf(app.pages, app.routes);
+	const finished = yield* Effect.forEach(pages, ({ kind, path }) =>
+		Effect.map(prerenderPage(app, path, kind), (page) => {
+			const named = names.find((each) => each.path === path);
+			return { ...page, code: named?.visitors ?? named?.page };
+		}),
+	);
+	return [
+		...finished,
+		...names.flatMap(({ page: code, path }) =>
+			code === undefined ? [] : [{ body: undefined, code, head: "", kind: "app" as const, path, share: undefined }],
+		),
+	];
 });

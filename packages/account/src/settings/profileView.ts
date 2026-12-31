@@ -3,6 +3,8 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { Auth } from "@shivaedev/client/Auth.ts";
+import type { Asks } from "@shivaedev/client/ui/Asks.ts";
+import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { RunningApp } from "@shivaedev/client/ui/runningApp.ts";
 import type { Send } from "@shivaedev/client/ui/Send.ts";
@@ -24,10 +26,6 @@ interface Asked {
 	readonly props: unknown;
 }
 
-interface Asks {
-	readonly _tag: "QueryAsked";
-}
-
 interface Definition<TProps, C> {
 	readonly name: string;
 	readonly view: (h: Html.H<Asks>, known: Known<TProps>) => C;
@@ -35,7 +33,7 @@ interface Definition<TProps, C> {
 
 type Placed<TProps> = { readonly key?: string } & (unknown extends TProps ? { readonly props?: undefined } : { readonly props: TProps });
 
-type Always = AtomRegistry | Component.Shared<"Session"> | NeedsAccount | Send;
+type Always = AtomRegistry | Component.Shared<"Session"> | ForSignedIn | NeedsAccount | Send;
 
 // R is what this part needs beyond what each of them needs.
 export type ProfileView<TProps = unknown, R = never> = <M>(h: Html.H<M>, placed: Placed<TProps>) => View.Content<M, Always | R>;
@@ -49,7 +47,7 @@ export function profileView({ name, view }: Definition<unknown, View.Content<Ask
 	const Answered = queryView({
 		name: `${name}Answers`,
 		queries: ({ api, auth }: Asked) => ({ offers: offersOf(auth), profile: api.profile.query() }),
-		view: (h, { offers, profile }, { props: { props } }) => !profile.isGuest && view(h, { offers, profile, props }),
+		view: (h, { offers, profile, props }) => !profile.isGuest && view(h, { offers, profile, props }),
 	});
 	const Part = Html.component({
 		message: Schema.Never,

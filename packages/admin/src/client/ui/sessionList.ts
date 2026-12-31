@@ -59,7 +59,7 @@ export function sessionList(sessions: SessionsClient) {
 		events: SessionListEvents,
 		name: "AdminSessionList",
 		queries: ({ cursor }: Shown) => ({ page: sessions.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) }),
-		view: (h, { page }, { props: { cursor, own }, refresh, refreshing }) => {
+		view: (h, { cursor, own, page, refresh, refreshing }) => {
 			const next = Option.getOrUndefined(page.next);
 			return h.div.class("min-w-0 space-y-4").children(
 				Button(h, { variant: "outline" })

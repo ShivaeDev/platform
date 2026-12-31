@@ -7,8 +7,8 @@ websiteBuild.it(
 	function* ({ theBuild }) {
 		expect(yield* theBuild.writes()).toStrictEqual([
 			{ heading: "About us", kind: "marketing", path: "/about", share: { description: "Who we are", title: "Salt & pepper" } },
-			{ heading: "Things for everybody", kind: "marketing", path: "/", share: { description: undefined, title: undefined } },
-			{ heading: "Sign in", kind: "signedOut", path: "/sign-in", share: { description: undefined, title: undefined } },
+			{ heading: "Things for everybody", kind: "marketing", path: "/", share: { description: undefined, title: "Things for everybody" } },
+			{ heading: "Sign in", kind: "signedOut", path: "/sign-in", share: { description: undefined, title: "Sign in" } },
 		]);
 	},
 );

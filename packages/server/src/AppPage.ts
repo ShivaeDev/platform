@@ -1,7 +1,7 @@
 import { Context, Effect, FileSystem, Option, Path } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
-import { prerenderedPages } from "#prerenderedPages.ts";
+import { EVERYWHERE, prerenderedPages } from "#prerenderedPages.ts";
 
 interface BuiltPage {
 	readonly html: string;
@@ -16,7 +16,7 @@ export const appPage = Effect.fn("Server.appPage")(function* (assets: AssetOptio
 		return Option.none<BuiltPage>();
 	}
 	const { origin } = yield* publicOrigin;
-	const built = (yield* prerenderedPages(assets.root)).find(({ kind }) => kind === "app");
+	const built = (yield* prerenderedPages(assets.root)).find((each) => each.path === EVERYWHERE);
 	if (built !== undefined) {
 		return Option.some({ html: built.text, origin });
 	}

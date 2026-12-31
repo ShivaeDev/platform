@@ -4,8 +4,9 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, UiAtom, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { authAnswer } from "@shivaedev/client/ui/authAnswer.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
-import { NotesRoute } from "#test/notes/ui/Route.ts";
+import { NotesRoute, Returning } from "#test/notes/ui/Route.ts";
 import { textField } from "#test/notes/ui/textField.ts";
 
 const Message = UiSchema.TaggedEnum({ Refused: { why: Schema.String }, SignedIn: {}, Submitted: {}, Typed: { value: Schema.String } });
@@ -15,7 +16,7 @@ function why(cause: Cause.Cause<unknown>) {
 	return Predicate.isError(error) ? error.message : "";
 }
 
-export function signInPage({ signIn }: Pick<BrowserAuth, "signIn">) {
+export function signInPages({ signIn }: Pick<BrowserAuth, "signIn">) {
 	// Somebody who typed who they are on one of these pages finds it on the other.
 	const Name = UiAtom.share(Atom.keepAlive(Atom.make("")), { name: "Name" });
 	class SignIn extends Command.Service<SignIn>()("SignIn", { args: { name: Schema.String }, success: Message }) {
@@ -31,10 +32,10 @@ export function signInPage({ signIn }: Pick<BrowserAuth, "signIn">) {
 			),
 		);
 	}
-	return Html.component({
+	const SignInForm = Html.component({
 		message: Message,
 		model: Schema.Struct({ why: Schema.String }),
-		name: "SignInPage",
+		name: "SignInForm",
 		props: Schema.Struct({ heading: Schema.String, returnTo: Schema.optional(Schema.String), signsUp: Schema.Boolean }),
 		reads: { name: Name },
 	})
@@ -62,4 +63,18 @@ export function signInPage({ signIn }: Pick<BrowserAuth, "signIn">) {
 			},
 		})
 		.pipe(Component.provide(SignIn.layer));
+	return {
+		SignIn: page("/sign-in", {
+			search: Returning,
+			title: "Sign in",
+			view: (h) => SignInForm(h, { props: { heading: "Sign in", signsUp: false } }),
+			who: "signedOut",
+		}),
+		SignUp: page("/sign-up", {
+			search: Returning,
+			title: "Create an account",
+			view: (h, { search }) => SignInForm(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } }),
+			who: "signedOut",
+		}),
+	};
 }

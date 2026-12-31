@@ -1,4 +1,6 @@
+import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { bars } from "#test/notes/bars.ts";
@@ -26,7 +28,7 @@ function sameNotebook({ notes }: NotesApi) {
 	return queryView({
 		name: "SameNotebook",
 		queries: (_: { readonly note: Note }) => ({ mine: notes.list.query() }),
-		view: (_, { mine }, { props: { note } }) =>
+		view: (_, { mine, note }) =>
 			mine
 				.filter(({ id, notebook }) => id !== note.id && notebook === note.notebook)
 				.map(({ title }) => title)
@@ -39,12 +41,13 @@ export function editPage(api: NotesApi) {
 	const DeleteNote = deletion(api);
 	const Editor = editor(api);
 	const SameNotebook = sameNotebook(api);
-	return queryView({
-		failures: { NoteLocked: ({ message }) => ({ message: `${message} Ask bob.` }), NoteSyncing: "message" },
-		name: "NotePage",
-		queries: ({ noteId }: { readonly noteId: number }) => ({ note: api.notes.get.query({ id: noteId }) }),
+	return page("/notes/:noteId", {
+		params: { noteId: Schema.NumberFromString },
+		queries: ({ params }) => ({ note: api.notes.get.query({ id: params.noteId }) }),
+		rejections: { NoteLocked: ({ message }) => ({ message: `${message} Ask bob.` }), NoteSyncing: "message" },
+		search: { from: Schema.optional(Schema.String) },
 		title: "Note",
-		view: (h, { note }, { refresh, refreshing }) =>
+		view: (h, { note, refresh, refreshing }) =>
 			h.main(
 				h.h1(note.title),
 				h.button.attr("type", "button").disabled(refreshing).on("click", refresh).children("Refresh"),
@@ -55,5 +58,6 @@ export function editPage(api: NotesApi) {
 				h.section.attr("aria-label", "Same notebook").children(SameNotebook(h, { props: { note } })),
 				h.a.attr("href", NotesRoute.Note.href({ params: { noteId: note.id + 1 } })).children("Next note"),
 			),
+		who: "signedIn",
 	});
 }

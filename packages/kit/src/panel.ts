@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html";
 import type { Dialog as HeadlessDialog } from "effect/ui/kit";
 import { XIcon } from "@shivaedev/icon/XIcon.ts";
 import { Button } from "#Button.ts";
+import { LinkFollowed } from "#LinkFollowed.ts";
 
 export interface PanelOptions<M, C> {
 	// While it saves, nothing closes the panel, so its answer finds the person where they were.
@@ -61,6 +62,12 @@ export function closablePanel<M, const C extends View.Children<M>>(
 		.attr("aria-disabled", busy ? "true" : undefined);
 	return panelFrame(h, parts, {
 		...options,
-		children: () => [panelHeader(h, parts, options), ...children(), parts.close(close).children(XIcon(h))] as const,
+		children: () =>
+			[
+				panelHeader(h, parts, options),
+				...children(),
+				parts.close(close).children(XIcon(h)),
+				LinkFollowed(h, { onEmit: { Followed: () => (busy ? undefined : options.onClose) } }),
+			] as const,
 	});
 }

@@ -53,6 +53,7 @@
 	},
 	"devDependencies": {
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"better-auth": "catalog:",

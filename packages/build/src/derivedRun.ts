@@ -1,4 +1,5 @@
 import { Effect, Equal, Option, Path } from "effect";
+import { clientFiles } from "#clientFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import { generatedModules, moduleFiles } from "#generatedModules.ts";
 import { digestsOf, lockfileOf, textsOf } from "#inputs.ts";
@@ -35,7 +36,9 @@ export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string,
 		digests,
 		last: Option.filter(last, (had) => Equal.equals(had.shared, shared) && shared.every((file) => digests.get(file) === had.digests.get(file))),
 	});
-	const lists = yield* moduleLists(project, trees);
+	const listed = yield* moduleLists(project, trees);
+	const forClient = yield* clientFiles(project, trees, placed);
+	const lists = { ...listed, refusals: [...listed.refusals, ...forClient.refusals], written: [...listed.written, ...forClient.written] };
 	const listInputs = yield* digestsOf(yield* textsOf(lists.manifests));
 	const decided = new Set([
 		...shared,

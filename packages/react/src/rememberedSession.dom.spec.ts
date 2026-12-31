@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { OPENING, UNREACHED } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { has, isAdmin, note, opens } from "#test/notes/traits.ts";
 
@@ -73,7 +74,7 @@ notesApp.it(
 		expect(yield* alice.remembered()).toBeNull();
 
 		yield* alice.reloads();
-		expect(yield* alice.page()).toBe("Something went wrong. Try again. Retry");
+		expect(yield* alice.page()).toBe(UNREACHED);
 	},
 );
 
@@ -85,7 +86,7 @@ notesApp.it(
 		yield* alice.lastUsedAnOlderApp();
 		yield* theServer.holdsNext("session");
 		yield* alice.opensTab("/");
-		expect(yield* alice.page()).toBe("Checking your session…");
+		expect(yield* alice.page()).toBe(OPENING);
 
 		yield* theServer.letsGo("session");
 
@@ -111,7 +112,7 @@ notesApp.it(
 		yield* alice.opensTab("/");
 
 		yield* outcomes([
-			["page", () => alice.page(), "Checking your session…"],
+			["page", () => alice.page(), OPENING],
 			["remembered", () => alice.remembered(), null],
 		]);
 	},

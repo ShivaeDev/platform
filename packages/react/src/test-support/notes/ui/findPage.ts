@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Command, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
@@ -20,10 +21,10 @@ function found({ notes }: NotesApi) {
 
 export function findPage(api: NotesApi) {
 	const Found = found(api);
-	return Html.component({
+	const Find = Html.component({
 		message: Message,
 		model: Schema.Struct({ text: Schema.String }),
-		name: "FindPage",
+		name: "Find",
 		props: Schema.Struct({ route: FindRoute }),
 	}).make({
 		init: ($) => ({ text: $.props.route.search.text ?? "" }),
@@ -43,5 +44,11 @@ export function findPage(api: NotesApi) {
 					.children("Milk"),
 				Found(h, { props: { text } }),
 			),
+	});
+	return page("/find", {
+		search: { text: Schema.optional(Schema.String) },
+		title: "Find a note",
+		view: (h, { search }) => Find(h, { props: { route: NotesRoute.Find({ search }) } }),
+		who: "signedIn",
 	});
 }

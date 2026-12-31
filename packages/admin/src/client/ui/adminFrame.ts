@@ -1,11 +1,16 @@
 import { Schema } from "effect";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
-import { Session } from "@shivaedev/client/ui/Session.ts";
-import type { AdminArea, AdminLink } from "#client/ui/adminArea.ts";
+import { Here } from "@shivaedev/client/ui/Here.ts";
+import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
 
 const MenuLink = Html.ref("AdminMenu.link", "a");
 const Message = UiSchema.TaggedEnum({ Opened: {} });
+
+export interface AdminLink {
+	readonly path: string;
+	readonly title: string;
+}
 
 const LINK =
 	"hover:text-foreground lg:hover:bg-muted flex min-h-11 items-center border-b-2 text-sm whitespace-nowrap lg:min-h-9 lg:rounded-md lg:border-b-0 lg:px-3";
@@ -42,20 +47,20 @@ function menuOf<M>(h: Html.H<M>, links: readonly AdminLink[], open: string) {
 function headingOf<M>(h: Html.H<M>, { below, path, title }: { readonly below: string | null; readonly path: string; readonly title: string }) {
 	return h.header(
 		below !== null && backLink(h, path, below).class("mb-2 min-h-8"),
-		h.h1.class("text-2xl font-semibold tracking-tight sm:text-3xl").children(title),
+		title !== "" && h.h1.class("text-2xl font-semibold tracking-tight sm:text-3xl").children(title),
 	);
 }
 
-export function adminFrame({ menu }: Pick<AdminArea<unknown>, "menu">) {
+export function adminFrame({ menu }: { readonly menu: (session: PermissionSession | null) => readonly AdminLink[] }) {
 	return Html.component({
 		message: Message,
 		model: Schema.Null,
 		name: "AdminFrame",
 		props: Schema.Struct({ below: Schema.NullOr(Schema.String), path: Schema.String, title: Schema.String }),
-		reads: { session: Session },
+		reads: { here: Here },
 		slots: ["page"],
 	}).make({
-		head: ($) => [Head.title($.props.title)],
+		head: ($) => ($.props.title === "" ? [] : [Head.title($.props.title)]),
 		init: ($) => $.set(null).run(showsOpenPage($.props.path)),
 		onPropsChange: (now, before) => (now.path === before.path ? undefined : Message.Opened()),
 		update: { Opened: ($) => $.run(showsOpenPage($.props.path)) },
@@ -66,7 +71,7 @@ export function adminFrame({ menu }: Pick<AdminArea<unknown>, "menu">) {
 				.children(
 					h.aside
 						.class("px-4 pt-3 lg:sticky lg:top-0 lg:self-start lg:px-0 lg:pt-8")
-						.children(backLink(h, "/", "Back to the app").class("min-h-10"), menuOf(h, menu(h.reads.session), path)),
+						.children(backLink(h, "/", "Back to the app").class("min-h-10"), menuOf(h, menu(h.reads.here.session), path)),
 					h.main.class("min-w-0 space-y-6 px-4 pt-6 pb-12 lg:px-0 lg:pt-8").children(headingOf(h, h.props), h.slots.page),
 				);
 		},

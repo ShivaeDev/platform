@@ -13,6 +13,8 @@ const START =
 	'<link rel="preload" as="fetch" crossorigin="use-credentials" href="/api/auth/get-session"/><script>globalThis[Symbol.for("@shivaedev/contract/EarlySocket")]=new WebSocket("/rpc")</script>';
 export const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
 
+export const NOTE_PAGE = APP_PAGE.replace("</head>", '<link rel="modulepreload" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>');
+
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
@@ -38,6 +40,7 @@ const FILES = {
 		origin: "%PUBLIC_ORIGIN%",
 		pages: [
 			{ file: "app.html", kind: "app", path: "*" },
+			{ file: "app.html", kind: "app", path: "/attic/:boxId", scripts: ["/assets/NotePage-a1b2c3d4.js"] },
 			{ file: "index.html", kind: "marketing", path: "/" },
 			{ file: "about.html", kind: "marketing", path: "/about" },
 			{ file: "join/$code.html", kind: "invitation", path: "/join/$code" },

@@ -1,7 +1,9 @@
 import type { Cause, Effect } from "effect";
 import { Command, Component } from "effect/ui";
+import type { CheckedCommand } from "@shivaedev/contract/Bound.ts";
 import { chosenFailure } from "#chosenFailure.ts";
 import type { FailuresOption } from "#failureChoices.ts";
+import type { SignInFor } from "#ui/needs.ts";
 import { Send } from "#ui/Send.ts";
 import type { Notice, SendServices } from "#ui/Sending.ts";
 import { keepWay } from "#ui/sendWays.ts";
@@ -20,12 +22,16 @@ interface Answers<TInput, A, E, M1, M2> {
 type Options<TInput, A, E, M1, M2, TSilent extends boolean> = Answers<TInput, A, E, M1, M2> &
 	FailuresOption<E, TInput, Pick<Notice, "message">, TSilent>;
 
+function needing<TNeeds>() {
+	return <M, R>(sent: Command.Command<M, R>): Command.Command<M, R | TNeeds> => sent;
+}
+
 type Given<T> = Partial<T> extends T ? [options?: T] : [options: T];
 
 // A contract's command for a component to run: `$.run(remove({ id }))`. The corner of the page tells what `says` returns and every failure
 // that the component does not keep to itself.
-export function sends<TInput, A, E, M1 = Component.Noop, M2 = Component.Noop, TSilent extends boolean = false>(
-	command: Sendable<TInput, A, E>,
+export function sends<TInput, A, E, M1 = Component.Noop, M2 = Component.Noop, TSilent extends boolean = false, TChecks = never>(
+	command: CheckedCommand<TChecks> & Sendable<TInput, A, E>,
 	...[options]: Given<Options<TInput, A, E, M1, M2, TSilent>>
 ) {
 	const { onFailure, onSuccess, says, ...choices }: Answers<TInput, A, E, M1, M2> = options ?? {};
@@ -41,5 +47,6 @@ export function sends<TInput, A, E, M1 = Component.Noop, M2 = Component.Noop, TS
 				onFailure: (cause: Cause.Cause<E>) => onFailure?.(cause) ?? Component.noop,
 				onSuccess: (value: A) => onSuccess?.(value) ?? Component.noop,
 			}),
+			needing<SignInFor<TChecks>>(),
 		);
 }

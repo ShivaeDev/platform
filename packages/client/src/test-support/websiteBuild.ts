@@ -1,10 +1,9 @@
 import { Effect, Schema } from "effect";
-import { Head, Route } from "effect/ui";
-import { Html, HtmlHead } from "effect/ui/html";
+import { Route } from "effect/ui";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeAuth } from "#adapters/makeAuth.ts";
 import { connect } from "#ui/connect.ts";
-import { anybody, marketing, type Page, signedIn, signedOut, visitorsSee } from "#ui/pages.ts";
+import { page } from "#ui/page.ts";
 import { prerenderApp } from "#ui/prerenderApp.ts";
 import { sessionApp } from "#ui/sessionApp.ts";
 
@@ -14,33 +13,39 @@ const AppRoute = Route.union({
 	Missing: Route.make("/*"),
 	Reset: Route.make("/reset/:token", { params: { token: Schema.String } }),
 	SignIn: Route.make("/sign-in"),
+	Welcome: Route.make("/"),
 });
-const About = Html.component({ message: Schema.Never, model: Schema.Null, name: "About" }).make({
-	head: () => [Head.title("Salt & pepper"), HtmlHead.meta({ content: "Who we are", name: "description" })],
-	init: () => null,
-	update: ($) => $.model,
+const About = page("/about", {
+	description: "Who we are",
+	prerendered: true,
+	title: "Salt & pepper",
 	view: (h) => h.h1("About us"),
+	who: "anybody",
 });
-const Unwritten = Html.component({ message: Schema.Never, model: Schema.Null, name: "Unwritten" }).make({
-	init: () => null,
-	update: ($) => $.model,
+const Unwritten = page("/about", {
+	prerendered: true,
+	title: "About us",
 	view: () => Effect.runSync(Effect.die(new Error("This page is not written yet"))),
+	who: "anybody",
 });
 
-function built(about: Page<unknown>) {
+function built(about: typeof About) {
 	return prerenderApp(
 		sessionApp(AppRoute, {
 			auth: makeAuth(),
 			client: connect({}).client,
 			pages: {
 				About: about,
-				Home: visitorsSee(
-					signedIn((h) => h.h1("Your things")),
-					marketing((h) => h.h1("Things for everybody")),
-				),
-				Missing: anybody((h) => h.h1("There is no page here")),
-				Reset: signedOut((h) => h.h1("Choose a new password")),
-				SignIn: signedOut((h) => h.h1("Sign in")),
+				Home: page("/", { title: "Your things", view: (h) => h.h1("Your things"), who: "signedIn" }),
+				Missing: page("/*", { title: "Nothing here", view: (h) => h.h1("There is no page here"), who: "anybody" }),
+				Reset: page("/reset/:token", { title: "Choose a new password", view: (h) => h.h1("Choose a new password"), who: "signedOut" }),
+				SignIn: page("/sign-in", { title: "Sign in", view: (h) => h.h1("Sign in"), who: "signedOut" }),
+				Welcome: page("/", {
+					prerendered: true,
+					title: "Things for everybody",
+					view: (h) => h.h1("Things for everybody"),
+					who: "anybody",
+				}),
 			},
 		}),
 	);
@@ -52,10 +57,10 @@ export const websiteBuild = storyKit({
 	stages: [],
 	verbs: () => ({
 		theBuild: {
-			stopsAtAnUnwrittenPage: () => Effect.map(Effect.flip(built(marketing((h) => Unwritten(h, {})))), ({ message }) => message),
+			stopsAtAnUnwrittenPage: () => Effect.map(Effect.flip(built(Unwritten)), ({ message }) => message),
 			writes: () =>
-				Effect.map(built(marketing((h) => About(h, {}))), (pages) =>
-					pages.map(({ body, kind, path, share }) => ({ heading: /<h1>(?<words>[^<]*)/u.exec(body)?.groups?.words, kind, path, share })),
+				Effect.map(built(About), (pages) =>
+					pages.map(({ body, kind, path, share }) => ({ heading: /<h1>(?<words>[^<]*)/u.exec(body ?? "")?.groups?.words, kind, path, share })),
 				),
 		},
 	}),

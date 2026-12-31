@@ -11,6 +11,7 @@ export interface UnexpectedFailure {
 	readonly message: string;
 }
 
+const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
 const MESSAGE_TOO_BIG = 1009;
 
 export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailure {
@@ -19,7 +20,7 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 		return { cause, kind: "tooLarge", message: "What you sent is too large for the server. Try again with something smaller." };
 	}
 	if (Predicate.isTagged(error, "RpcClientError") || Predicate.isTagged(error, "WebSocketRequired")) {
-		return { cause, kind: "connection", message: "Could not reach the server. Check your connection and try again." };
+		return { cause, kind: "connection", message: UNREACHABLE };
 	}
 	// These messages come from the server's handler edge, which has already redacted them.
 	if (isServiceUnavailable(error) || isAuthUnavailable(error)) {
@@ -34,4 +35,9 @@ export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailur
 		return { cause, kind: "unexpected", message: error.message };
 	}
 	return { cause, kind: "unexpected", message: UNEXPECTED_WORDING };
+}
+
+export function unloadedPage(): UnexpectedFailure {
+	const failure = unexpectedFailure(Cause.empty);
+	return failure.kind === "outdated" ? failure : { ...failure, kind: "connection", message: UNREACHABLE };
 }

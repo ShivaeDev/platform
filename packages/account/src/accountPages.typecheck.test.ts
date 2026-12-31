@@ -2,7 +2,7 @@ import { Route } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { anybody, signedIn } from "@shivaedev/client/ui/pages.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Account as AccountContract } from "@shivaedev/identity/generated/Account.ts";
 import { AccountSection } from "#AccountSection.ts";
@@ -12,13 +12,13 @@ import { DataSection } from "#DataSection.ts";
 
 const auth = makeAuth();
 const { client } = connect({ account: AccountContract });
-const Missing = anybody((h) => h.h1("Page not found"));
-const Account = signedIn((h) => AccountSection(h, {}));
+const Missing = page("/*", { title: "Page not found", view: (h, { title }) => h.h1(title), who: "anybody" });
+const Account = page("/account", { title: "Your account", view: (h) => AccountSection(h, {}), who: "signedIn" });
 const missing = Route.make("/*");
 const account = Route.make("/account");
 const AppRoute = Route.union({ ...accountRoutes, Account: account, Missing: missing });
 
-export function page<M>(h: Html.H<M>) {
+export function parts<M>(h: Html.H<M>) {
 	return h.main(
 		// @ts-expect-error the words before a deletion are missing
 		DataSection(h, {}),
@@ -52,7 +52,7 @@ export const visitors = sessionApp(AppRoute, {
 	pages: {
 		...accountPages(AppRoute),
 		// @ts-expect-error a visitor has no account to change
-		Account: anybody((h) => AccountSection(h, {})),
+		Account: page("/account", { title: "Your account", view: (h) => AccountSection(h, {}), who: "anybody" }),
 		Missing,
 	},
 });

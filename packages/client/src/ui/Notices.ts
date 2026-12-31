@@ -19,14 +19,15 @@ interface Posted {
 	readonly id: string;
 	readonly kind: NoticeKind;
 	readonly message: string;
+	readonly stays?: boolean | undefined;
 }
 
 const STAYS = 6000;
 const STAYS_UNTIL_CLOSED = 0;
 const STAYS_WITH_A_BUTTON = 15_000;
 
-function timeoutOf({ button, kind }: Posted) {
-	if (kind === "failure" || button === "newerPage") {
+function timeoutOf({ button, kind, stays }: Posted) {
+	if (stays === true || kind === "failure" || button === "newerPage") {
 		return STAYS_UNTIL_CLOSED;
 	}
 	return button === undefined ? STAYS : STAYS_WITH_A_BUTTON;

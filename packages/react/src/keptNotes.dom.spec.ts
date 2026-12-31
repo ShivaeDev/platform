@@ -156,7 +156,7 @@ notesApp.it(
 		yield* theApp.changesHowNotesLook();
 		yield* theServer.holdsNext("list");
 		yield* alice.opensTab("/");
-		expect(yield* alice.region("Opening")).toBe("Opening…");
+		expect(yield* alice.text()).toContain("Opening…");
 
 		yield* theServer.letsGo("list");
 

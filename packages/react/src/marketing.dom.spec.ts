@@ -9,7 +9,7 @@ const WELCOME = "Notes for everybody";
 const HER_TITLE_BAR =
 	drawnBy === "react"
 		? { description: "Every note you wrote", title: "Your notes · Notes" }
-		: { description: "A place for notes", title: "Your notes" };
+		: { description: "A place for notes", title: "Your notes · Notes" };
 const app = notesApp.traits(appHas("marketing pages"), has("alice", note("Buy milk")));
 
 notesApp.it(

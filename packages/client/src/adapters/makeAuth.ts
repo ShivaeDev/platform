@@ -8,6 +8,13 @@ import type { SessionCredential } from "@shivaedev/identity/client/SessionCreden
 import type { AuthActions } from "#Auth.ts";
 import { authSession } from "#authSession.ts";
 import { hostOrigin } from "#hostOrigin.ts";
+import { returnPath } from "#returnPath.ts";
+
+// The page that somebody wanted before they had to sign up. Anyone can write the address of a link, so only a page of this app counts.
+function wantedPage() {
+	const { href, search } = window.location;
+	return returnPath(new URLSearchParams(search).get("returnTo") ?? "/", href);
+}
 
 // A plugin that only changes requests, such as the one for account preferences.
 interface RequestPlugin {
@@ -38,7 +45,14 @@ export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch
 		...account,
 		signIn: { ...signIn, run: (input) => Effect.tap(signIn.run(input), enters) },
 		signOut: Atom.fn<void>()(() => signOut.run({})),
-		signUp: { ...signUp, run: (input) => Effect.tap(signUp.run(input), ({ signedIn }) => (signedIn ? enters : Effect.void)) },
+		signUp: {
+			...signUp,
+			run: (input) =>
+				Effect.tap(
+					Effect.suspend(() => signUp.run({ "callbackURL": wantedPage(), ...input })),
+					({ signedIn }) => (signedIn ? enters : Effect.void),
+				),
+		},
 	};
 	return { actions, client, session };
 }

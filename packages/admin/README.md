@@ -264,26 +264,30 @@ export function AdminLink() {
 
 ## Use the area on Effect UI
 
-An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) names its admin pages once and spreads them into its routes, its contracts and its pages. The name of each page is the tag of its route:
+An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) writes an admin page like every other [page](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md). Its address starts with `/admin/`, and its `who` is a permission:
 
 ```ts
-import { Route } from "effect/ui";
-import { adminArea } from "@shivaedev/admin/client/ui/adminArea.ts";
-import { adminPages } from "@shivaedev/admin/client/ui/adminPages.ts";
-
-export const area = adminArea({
-	NoteStatistics: { contract: Statistics, path: "/admin/notes", title: "Note statistics" },
+export const StatisticsPage = page("/admin/notes", {
+	queries: () => ({ statistics: api.statistics.read.query() }),
+	title: "Note statistics",
+	view: (h, { statistics }) => h.p(`${statistics.notes} notes`),
+	who: ReadStatistics,
 });
+```
 
-const AppRoute = Route.union({ ...area.routes, List: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
-export const { api, client } = connect({ ...area.contracts, notes: Notes });
+The area brings its routes, its contracts and its ready pages, and `withAdmin` puts everything under `/admin` into one frame with one menu:
+
+```ts
+import { Route, Router } from "effect/ui";
+import { adminContracts } from "@shivaedev/admin/adminContracts.ts";
+import { adminRoutes } from "@shivaedev/admin/adminRoutes.ts";
+import { withAdmin } from "@shivaedev/admin/client/ui/withAdmin.ts";
+
+export const AppRoute = Router.navigable(Route.union({ ...adminRoutes, ...routes }));
+export const { api, client } = connect({ ...adminContracts, notes: Notes, statistics: Statistics });
 
 // the pages of sessionApp
-pages: {
-	...adminPages(area, { api, screens: { NoteStatistics: signedIn((h) => StatisticsPage(h, {})) } }),
-	List: signedIn(ListPage),
-	// …
-},
+pages: withAdmin(api, { ListPage, MissingPage, SignInPage, StatisticsPage }),
 ```
 
 The Overview, People, Errors, Jobs and Sessions are ready. Their charts and tables need two more stylesheets beside the one of `@shivaedev/kit`:
@@ -293,9 +297,9 @@ The Overview, People, Errors, Jobs and Sessions are ready. Their charts and tabl
 @import "@shivaedev/table/table.css";
 ```
 
-A screen of yours under the name of a ready page, such as `AdminJobs`, takes its place. A page of your own without a screen does not compile. The permission of its contract decides who may open it, so `signedIn` is enough here. A page with a `detail` needs a second screen, named after it with `Detail` at the end, and gets the parts of the address as `params`.
+The frame draws the `main`, the heading and the menu, so the page draws neither. The menu starts with Overview and People, goes on with your pages by their address, and ends with Errors, Jobs and Sessions. A page with a parameter, such as `/admin/notes/:id`, has no place in it and leads back to `/admin/notes` instead.
 
-`area.menu(session)` gives the pages that somebody may open, for a link from the app. In `adminPages`, `besideError` shows a component under each error, and `roleNames: { support: "Support team" }` gives the roles other names than their keys.
+A page of yours at the address of a ready one, such as `/admin/jobs`, takes its place. A link to the area is `pageLink(h, AppRoute.AdminPage)`, which is there only for whoever may open one of its pages. As a third argument `withAdmin` takes `besideError`, which shows a component under each error, and `roleNames: { support: "Support team" }`, which gives the roles other names than their keys.
 
 ## When somebody may not open a page
 

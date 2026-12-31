@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { isLoadingPages } from "@shivaedev/client/ui/onDemand.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";
@@ -43,7 +44,7 @@ export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path:
 		act: work.act,
 		activity: tracked.activity,
 		// The sign-out is an HTTP request, which the RPC activity does not see.
-		pending: work.busyOr(() => pages.registry === undefined || pages.registry.get(signOut).waiting || isDialogMoving(container)),
+		pending: work.busyOr(() => pages.registry === undefined || isLoadingPages() || pages.registry.get(signOut).waiting || isDialogMoving(container)),
 		root: container,
 		sync: tracked.sync,
 		tell: browser.tell,

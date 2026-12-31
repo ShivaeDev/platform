@@ -18,7 +18,7 @@ export function runningList(jobs: JobsClient) {
 			const cursor = cursors.at(-1);
 			return { page: jobs.running.query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
 		},
-		view: (h, { page }, { props: { cursors }, ...reading }) =>
+		view: (h, { page, cursors, ...reading }) =>
 			h.div.class("min-w-0 space-y-4").children(
 				partHeading(h, "Running", reading),
 				Table(

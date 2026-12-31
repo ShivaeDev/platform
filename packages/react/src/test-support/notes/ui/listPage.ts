@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
@@ -33,9 +33,9 @@ function line({ notes }: NotesApi) {
 export function listPage(api: NotesApi) {
 	const AddLine = addLine(api);
 	const Line = line(api);
-	return queryView({
-		name: "ListPage",
+	return page("/", {
 		queries: () => ({ mine: api.notes.list.query() }),
+		search: { from: Schema.optional(Schema.String) },
 		title: "Your notes",
 		view: (h, { mine }) =>
 			h.main(
@@ -43,5 +43,6 @@ export function listPage(api: NotesApi) {
 				h.section.attr("aria-label", "New note").children(AddLine(h, { props: { items: [], notebook: "Home" } })),
 				h.ul.attr("aria-label", "Notes").children(...mine.map((note) => Line(h, { key: `${note.id}`, props: { note } }))),
 			),
+		who: "signedIn",
 	});
 }

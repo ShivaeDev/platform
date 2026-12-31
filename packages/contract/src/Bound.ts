@@ -30,17 +30,25 @@ type Run<TPayload, TResult> = (payload: TPayload, options?: RunOptions | Atom.Fn
 
 type DeclaredPayload<R> = R extends { readonly payloadSchema: infer TPayload } ? TPayload : never;
 
+export interface ContractQuery<out A, out E, out TChecks = never> extends Atom.Atom<AsyncResult.AsyncResult<A, E>> {
+	readonly "~@shivaedev/contract/checks"?: TChecks;
+}
+
+export interface CheckedCommand<out TChecks = never> {
+	readonly "~@shivaedev/contract/checks"?: TChecks;
+}
+
 export interface BoundQuery<R, TSelf, TSubscription = never> {
 	readonly name: string;
 	readonly query: (
 		payload: Rpc.Payload<R>,
 		options?: RunOptions,
-	) => Atom.Atom<AsyncResult.AsyncResult<Rpc.Success<R>, Failure<R> | SubscriptionFailure<TSubscription>>>;
+	) => ContractQuery<Rpc.Success<R>, Failure<R> | SubscriptionFailure<TSubscription>, Rpc.Middleware<R>>;
 	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, Failure<R>, TSelf>>;
 	readonly runtime: Atom.AtomRuntime<TSelf>;
 }
 
-export interface BoundCommand<R, TSelf> {
+export interface BoundCommand<R, TSelf> extends CheckedCommand<Rpc.Middleware<R>> {
 	readonly name: string;
 	readonly payload: DeclaredPayload<R>;
 	readonly run: Run<Rpc.Payload<R>, Effect.Effect<Rpc.Success<R>, Failure<R>, TSelf | Reactivity.Reactivity>>;

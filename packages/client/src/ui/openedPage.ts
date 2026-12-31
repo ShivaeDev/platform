@@ -1,50 +1,109 @@
-import { Effect, Schema } from "effect";
-import { Command, Router, UiSchema } from "effect/ui";
+import { Effect } from "effect";
+import { Command, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { Arrived } from "#ui/Arrived.ts";
+import { crashScreen } from "#ui/crashScreen.ts";
+import { Here, type Place } from "#ui/Here.ts";
+import { LoadAgain } from "#ui/LoadAgain.ts";
 import { Look, type LookOfReads } from "#ui/look.ts";
+import { NOT_OPENED } from "#ui/notOpened.ts";
 import { Opening } from "#ui/Opening.ts";
-import { pageState } from "#ui/pageState.ts";
+import { arrives, asksMore, isAsking, PageTurn } from "#ui/PageTurn.ts";
+import { type PageState, pageState } from "#ui/pageState.ts";
 import { type AnyPages, PageShown, type ShownProps, shownPage } from "#ui/shownPage.ts";
+import { wholePage } from "#ui/wholePage.ts";
+import { unloadedPage } from "#unexpectedFailure.ts";
 
-const Message = UiSchema.TaggedEnum({ Asked: {}, Changed: {}, Moved: { from: PageShown } });
+const Message = UiSchema.TaggedEnum({ Asked: {}, Changed: {}, Loaded: {}, Moved: { from: PageShown }, Retried: {} });
+
+const SAID_UNSEEN = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
 
 // It yields, because Effect UI may run the first command of a component before what the component `reads` is connected.
 const Ask = Command.make("Ask", {}, () => Effect.as(Effect.yieldNow, Message.Asked()));
 
 export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) {
-	const ShownPage = shownPage(pages, look);
+	const { Page: ShownPage, Title } = shownPage(pages, look);
 	const State = pageState(pages);
+	const Unloaded = crashScreen(look, unloadedPage);
+	function lost(props: ShownProps): ShownProps {
+		return wholePage(pages[props.as])?.missing === undefined
+			? { ...props, as: missing, page: `${missing} ${props.page}` }
+			: { ...props, gone: true, page: `gone ${props.page}` };
+	}
+	function stood(props: ShownProps, state: PageState, { apart }: PageTurn) {
+		return state === "unloaded" || state === "reloading" ? null : found(state, props, apart);
+	}
+	function found(state: PageState, props: ShownProps, apart: boolean) {
+		if (state === "missing") {
+			return lost(props);
+		}
+		return apart ? { ...props, page: `failed ${props.page}` } : props;
+	}
+	function mayStand({ as, href }: ShownProps, { opens, session }: Place) {
+		return as === missing || opens(href, session);
+	}
 	return Html.component({
 		message: Message,
-		model: Schema.Struct({ before: Schema.NullOr(PageShown), waiting: Schema.Boolean }),
+		model: PageTurn,
 		name: "OpenedPage",
 		props: PageShown,
-		reads: { look: Look, state: { onChange: () => Message.Changed(), provider: State, select: (_: unknown, props: ShownProps) => props } },
+		reads: {
+			here: Here,
+			look: Look,
+			state: { onChange: () => Message.Changed(), provider: State, select: (_: unknown, props: ShownProps) => props },
+			title: { provider: Title, select: (_: unknown, props: ShownProps) => props },
+		},
 	}).make({
-		init: ($) => $.set({ before: null, waiting: true }).run(Ask.make()),
+		head: ({ props, reads }) => (reads.state === "unloaded" || reads.state === "reloading" ? [Head.title(pages[props.as]?.title ?? NOT_OPENED)] : []),
+		init: ($) => $.set({ apart: false, before: null, quiet: false, said: "nothing", visit: 0, waiting: true }).run(Ask.make()),
 		onPropsChange: (_, from) => Message.Moved({ from }),
 		subscriptions: ({ model }) => [model.waiting && Router.unsettled],
 		update: {
-			// The browser may still hold how these queries failed when somebody was here a moment ago, so a page that opens asks once more.
 			Asked: ($) => {
 				const { state } = $.reads;
-				const next = $.evolve({ waiting: state !== "read" }).run(Opening.set(state !== "read"));
-				return state === "failed" || state === "missing" ? next.run(State.refresh($.props)) : next;
+				const waiting = state !== "read";
+				const stands = $.model.before !== null;
+				const { visit } = $.reads.here;
+				const next = $.evolve({ quiet: visit === 0 && waiting && !stands, said: waiting && stands ? "opening" : "nothing", visit, waiting }).run(
+					Opening.set(waiting && stands),
+					...(waiting ? [] : [Arrived.set($.props)]),
+				);
+				return state === "failed" || state === "missing" || state === "unloaded" ? next.run(State.refresh($.props)) : next;
 			},
 			Changed: ($) => {
 				const { state } = $.reads;
-				const waiting = state === "reading" || (state === "rereading" && $.model.waiting);
-				return $.evolve({ waiting }).run(Opening.set(waiting));
+				if (isAsking(state)) {
+					const asking = asksMore($.model, state);
+					return $.set(asking).run(Opening.set(asking.said === "opening"));
+				}
+				return $.set(arrives($.model, state, $.props)).run(Opening.set(false), Arrived.set($.props));
 			},
-			Moved: ($, { from }) => $.set({ before: $.model.waiting ? $.model.before : from, waiting: true }).run(Ask.make()),
+			Loaded: ($) => $.run(State.refresh($.props)),
+			// What the last page had come to is still in `reads` here.
+			Moved: ($, { from }) => {
+				const { before, visit: last, waiting } = $.model;
+				const { visit } = $.reads.here;
+				const stands = waiting ? before : stood(from, $.reads.state, $.model);
+				const isTyping = visit === last && stands?.page === $.props.page;
+				return $.set({ apart: false, before: isTyping ? $.props : stands, quiet: false, said: "nothing", visit, waiting: true }).run(Ask.make());
+			},
+			Retried: ($) => $.run(LoadAgain.make({ load: pages[$.props.as]?.load ?? Effect.void }).pipe(Command.map(() => Message.Loaded()))),
 		},
-		view: (h, { before, waiting }) => {
-			const { look: shown, state } = h.reads;
-			if (state === "reading" || (state === "rereading" && waiting)) {
-				return before === null ? shown.loading(h) : ShownPage(h, { key: "page", props: before });
+		view: (h, { apart, before, said, waiting }) => {
+			const { look: shown, state, title } = h.reads;
+			function page() {
+				if (waiting && isAsking(state)) {
+					return before === null || !mayStand(before, h.reads.here) ? shown.loading(h) : ShownPage(h, { key: "page", props: before });
+				}
+				if (state === "unloaded" || state === "reloading") {
+					const heading = pages[h.props.as]?.title ?? NOT_OPENED;
+					const retrying = h.isRunning(LoadAgain) || state === "reloading";
+					return Unloaded(h, { onEmit: { Retry: () => Message.Retried() }, props: { heading, retrying } });
+				}
+				return ShownPage(h, { key: "page", props: found(state, h.props, apart) });
 			}
-			const props = state === "missing" ? { ...h.props, as: missing, page: `${missing} ${h.props.page}` } : h.props;
-			return ShownPage(h, { key: "page", props });
+			const words = { failed: "That did not work. Try again.", nothing: "", opened: title, opening: "Loading…" };
+			return h.div.attr("style", "display:contents").children(page(), h.p.attrs({ "aria-live": "polite", style: SAID_UNSEEN }).children(words[said]));
 		},
 	});
 }

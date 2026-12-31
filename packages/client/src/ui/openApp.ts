@@ -12,9 +12,12 @@ export interface OpenAppOptions {
 }
 
 // Shows the app in the page for as long as the Layer lives: `openApp(app).pipe(Layer.launch, Effect.runFork)`.
-export function openApp<R>({ mountIn, routes }: SessionApp<R>, options: OpenAppOptions = {}): Layer.Layer<never, never, Exclude<R, Router.Services>> {
+export function openApp<R>(
+	{ linked, mountIn, routes }: SessionApp<R>,
+	options: OpenAppOptions = {},
+): Layer.Layer<never, never, Exclude<R, Router.Services>> {
 	return Layer.suspend(() => {
 		Atom.runtime.addGlobalLayer(browserTracing(options));
-		return Layer.merge(browserErrors, Layer.provide(mountIn(pageRoot()), BrowserRouter.layer({ routes })));
+		return Layer.merge(browserErrors, Layer.provide(Layer.merge(mountIn(pageRoot()), linked), BrowserRouter.layer({ routes })));
 	});
 }
