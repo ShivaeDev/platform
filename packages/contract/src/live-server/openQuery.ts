@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { MomentRecorder } from "@shivaedev/changes/hasPassed.ts";
+import { MomentRecorder } from "@shivaedev/changes/isAhead.ts";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import type { OpenedHints } from "#adapters/openLiveHints.ts";

@@ -11,9 +11,10 @@ export default [
 			anything.except(
 				files(
 					"packages/changes/src/compositeKeys.ts",
-					"packages/changes/src/hasPassed.ts",
+					"packages/changes/src/isAhead.ts",
 					"packages/changes/src/keys.ts",
 					"packages/changes/src/readRecorder.ts",
+					"packages/changes/src/sleepUntil.ts",
 					"packages/changes/src/syncToken.ts",
 					"packages/errors/src/backoff.ts",
 					"packages/errors/src/BoundaryWording.ts",

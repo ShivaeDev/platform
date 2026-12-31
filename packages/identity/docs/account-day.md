@@ -14,7 +14,7 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 export const preferencesRegistration = accountPreferences() satisfies AppModule;
 ```
 
-To take the time zone and the language from the browser or phone at the first sign-in, turn it on in both places:
+To take the time zone and the language from the browser or phone, at the first sign-in or the next time a page opens, turn it on in both places:
 
 ```ts
 const mounted = yield* betterAuthMount(AppAuth, { accountPreferences: true });
@@ -44,14 +44,14 @@ The day of the change ends when the next one starts in the new zone, so it is lo
 import { DateTime } from "effect";
 import { accountDays, zoneOfMoment } from "@shivaedev/identity/accountDays.ts";
 
-const { boundsOfDay, dayOfMoment, zoneOfDay } = accountDays(preferences);
+const { dayOfMoment } = accountDays(preferences);
 const day = dayOfMoment(note.createdAt);
 
 const clock = new Intl.DateTimeFormat(preferences.locale, { timeStyle: "short", timeZone: zoneOfMoment(preferences, note.createdAt) });
 const time = clock.format(DateTime.toDateUtc(note.createdAt));
 ```
 
-Take `zoneOfMoment` for the time that you write beside an entry: lunch at 13:00 in Berlin still says 13:00 after the flight. To show somebody the days of another person, such as a coach the days of a client, send that person's `timezone`, `pastZones` and `dayStart`. `PastZone` in the same file is the schema of one entry.
+Take `zoneOfMoment` for the time that you write beside an entry: lunch at 13:00 in Berlin still says 13:00 after the flight. To show somebody the days of another person, such as a coach the days of a client, send that person's `timezone`, `pastZones` and `dayStart`. `PastZone` and `TimeOfDay` in the same file are the schemas for the last two.
 
 ## Let them type a date and a time
 
@@ -92,8 +92,8 @@ export const ThisWeek = query("thisWeek", {
 
 **The page is right after midnight by itself.** When the person's day ends, the server runs the open query again and sends the new `today` with its rows. There is nothing to write for it.
 
-- **Return `today` with the rows that depend on it,** and compare with it in the page. A page that asks the browser's clock can say "Today" above yesterday's rows. A page with no such query takes `today` from `get` of the preferences.
-- **A command takes the day from the page:** `payload: { day: Day, habitId: Schema.String }`. Somebody who ticks "Today" one second after midnight means the day that they saw.
+- **Return `today` with the rows that depend on it,** and compare with it in the page. A page that asks the browser's clock can say "Today" above yesterday's rows. A page with no such query takes `today` from `get` of the preferences. That is always the day of whoever is signed in, so a coach's page takes the client's from a query of a module that acts for the client.
+- **A command takes the day from the page:** `payload: { day: Day, habitId: Schema.String }`. Somebody who ticks "Today" one second after midnight means the day that they saw. A phone that wakes up in the morning shows the old day until it is connected again, a few seconds at most.
 
 The clock answers for any person, so a job can use it too:
 
@@ -106,6 +106,20 @@ For an app in which a day ends when people go to bed, say when it starts:
 export const preferencesRegistration = accountPreferences({ dayStart: "04:00" }) satisfies AppModule;
 ```
 
+## Let midnight pass in a story
+
+Give the screen's kit `timePasses: page.host.timePasses`. A story starts at noon UTC, and alice, who has saved no zone, lives by UTC:
+
+```ts
+yield* ticksToday();
+yield* timePasses("13 hours");
+yield* findText("Yesterday");
+yield* ticksToday();
+expect(yield* controlTexts("main li")).toStrictEqual(["Yesterday", "Today"]);
+```
+
+Tell it on the open page. A story that asks the server twice gets the new day with its second question, also when an open page would have missed it.
+
 ## Count with days
 
 A `Day` is text such as `2026-12-31`, which sorts and compares by time. It is a schema too, for payloads and rows. `Day.make("2026-12-31")` writes one down; a date cut from an ISO moment is refused by the compiler, because it is the day in UTC.
@@ -116,7 +130,7 @@ import { addDays, Day, daysBetween, formatDay, weekdayOf } from "@shivaedev/iden
 addDays(today, -1); // yesterday
 daysBetween(goal.startedOn, today); // 0 on the first day
 weekdayOf(today) === 7; // from Monday, 1, to Sunday, 7
-formatDay(today, { day: "numeric", locale: preferences.locale, month: "long", weekday: "long" }); // Thursday 31 December
+formatDay(today, { day: "numeric", locale: preferences.locale, month: "long", weekday: "long" }); // Thursday, December 31 for "en"
 ```
 
 To store the weekdays that somebody chose, take the schema `Weekday` from the same file.

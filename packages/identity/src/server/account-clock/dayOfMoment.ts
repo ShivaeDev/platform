@@ -1,5 +1,5 @@
 import { type DateTime, Effect } from "effect";
-import { hasPassed } from "@shivaedev/changes/hasPassed.ts";
+import { MomentRecorder } from "@shivaedev/changes/isAhead.ts";
 import { accountDays } from "#accountDays.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 
@@ -7,6 +7,6 @@ export const dayOfMoment = Effect.fn("AccountClock.dayOfMoment")(function* (acco
 	const days = accountDays(yield* (yield* AccountPreferencesStore).get(account));
 	const day = days.dayOfMoment(moment);
 	// The moment may be now, and then the caller has asked for today in other words.
-	yield* hasPassed(days.boundsOfDay(day).end);
+	(yield* MomentRecorder)(days.boundsOfDay(day).end);
 	return day;
 });

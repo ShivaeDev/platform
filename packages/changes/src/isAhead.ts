@@ -6,10 +6,14 @@ export const MomentRecorder = Context.Reference<(moment: DateTime.Utc) => void>(
 });
 
 // One look at the clock both answers and records, so a moment that comes while the query still reads is never missed.
-export const hasPassed = Effect.fn("Changes.hasPassed")(function* (moment: DateTime.Utc) {
-	if ((yield* Clock.currentTimeMillis) >= moment.epochMilliseconds) {
-		return true;
+export const isAhead = Effect.fnUntraced(function* (moment: DateTime.Utc) {
+	const { epochMilliseconds } = moment;
+	if (Number.isNaN(epochMilliseconds)) {
+		return yield* Effect.die(new Error("isAhead got a moment that is no date; decode it with a schema where it comes in"));
+	}
+	if ((yield* Clock.currentTimeMillis) >= epochMilliseconds) {
+		return false;
 	}
 	(yield* MomentRecorder)(moment);
-	return false;
+	return true;
 });

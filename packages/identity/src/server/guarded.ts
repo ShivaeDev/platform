@@ -1,6 +1,7 @@
 import { Context, Effect } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
+import { MomentRecorder } from "@shivaedev/changes/isAhead.ts";
 import { Identity, type SessionUser, type SignedIn } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
 import { withCaller } from "#server/adapters/withCaller.ts";
@@ -24,11 +25,15 @@ export function guarded<S = never, E = never>(
 	return (effect, call) =>
 		Effect.gen(function* () {
 			const { id } = yield* Identity;
+			const turns = { at: Number.POSITIVE_INFINITY };
+			const admitted = Effect.provideService(admit(call), MomentRecorder, (moment) => {
+				turns.at = Math.min(turns.at, moment.epochMilliseconds);
+			});
 			const now = Effect.gen(function* () {
 				const caller = yield* callerNow(call, id);
-				return Context.merge(caller, yield* admit(call).pipe(withCaller(Effect.succeed(caller))));
+				return Context.merge(caller, yield* admitted.pipe(withCaller(Effect.succeed(caller))));
 			});
-			return yield* effect.pipe(recheckEachUpdate(call.rpc, now), withCaller(admit(call)));
+			return yield* effect.pipe(recheckEachUpdate(call.rpc, now, turns), withCaller(admitted));
 		}).pipe(withSessionUser(call.headers, call.rpc._tag));
 }
 

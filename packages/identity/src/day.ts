@@ -3,20 +3,21 @@ import { DateTime, Option, Schema } from "effect";
 // A date on a person's calendar, such as 2026-12-31. It is text that sorts by time, and it needs no time zone.
 // The brand keeps out a date cut from toISOString, which is the day in UTC, and one with a bare 1 for January.
 export const Day = Schema.String.check(
-	Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u),
+	Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u, { expected: "a date such as 2026-12-31" }),
 	Schema.makeFilter(
 		(value) => {
 			const parsed = DateTime.make(value);
 			return Option.isSome(parsed) && DateTime.formatIsoDateUtc(parsed.value) === value;
 		},
-		{ expected: "an ISO calendar date" },
+		{ expected: "a date that the calendar has" },
 	),
-).pipe(Schema.brand("@shivaedev/identity/Day"));
+)
+	.annotate({ format: "date" })
+	.pipe(Schema.brand("@shivaedev/identity/Day"));
 export type Day = typeof Day.Type;
 
 function midnightOf(day: Day) {
-	const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
-	return DateTime.setPartsUtc(DateTime.fromEpochSeconds(0), { day: date, month, year });
+	return Option.getOrThrow(DateTime.make(day));
 }
 
 export function addDays(day: Day, days: number): Day {

@@ -1,6 +1,7 @@
-import { Clock, type DateTime, Effect, Option, Queue, Stream } from "effect";
+import { type DateTime, Effect, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
+import { sleepUntil } from "@shivaedev/changes/sleepUntil.ts";
 import type { initialize } from "#live-server/initialize.ts";
 
 export interface LiveHint {
@@ -79,16 +80,11 @@ export const openLiveHints = Effect.fnUntraced(function* (
 		}),
 	);
 	wake();
-	const news = Effect.gen(function* () {
-		const left = turning - (yield* Clock.currentTimeMillis);
-		if (left === Number.POSITIVE_INFINITY) {
-			return yield* Queue.take(waiting);
-		}
-		if (Option.isNone(yield* Effect.timeoutOption(Queue.take(waiting), Math.max(left, 0)))) {
-			reason = reason === "resync" ? reason : "changed";
-		}
+	const turned = Effect.gen(function* () {
+		yield* sleepUntil(turning);
+		reason = reason === "resync" ? reason : "changed";
 	});
-	const next = Effect.map(news, (): LiveHint => {
+	const next = Effect.map(Effect.raceFirst(Queue.take(waiting), turned), (): LiveHint => {
 		if (reason !== "confirmed") {
 			turning = Number.POSITIVE_INFINITY;
 		}

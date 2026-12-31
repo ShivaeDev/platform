@@ -20,7 +20,7 @@ Which schema to give a column that is more than plain text or a small number. Wh
 | The column    | You write                                     | You get                                                             |
 | ------------- | --------------------------------------------- | ------------------------------------------------------------------- |
 | `timestamptz` | `Schema.Date` or `Schema.DateTimeUtcFromDate` | A moment, as a `Date` or a `DateTime.Utc`                           |
-| `date`        | `Schema.String`                               | A day as `"2026-09-30"`. No time zone can move it to the day before |
+| `date`        | `Day` of `@shivaedev/identity/day.ts`         | A day as `"2026-09-30"`. No time zone can move it to the day before |
 | `timestamp`   | `Schema.Date`                                 | A moment, if everybody who writes the column writes UTC             |
 
 Take `timestamptz` for a moment. Times arrive with milliseconds, although PostgreSQL stores microseconds. To compare or continue from the exact time, read it [as text](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#read-a-list-page-by-page).

@@ -1,4 +1,5 @@
 import { type Checker, type Program, SymbolFlags, type Type, type Symbol as TypeScriptSymbol } from "typescript/sync";
+import { isBranded } from "#brandForm.ts";
 import type { DeclaredClass } from "#facts.ts";
 import { sameMembers } from "#sameMembers.ts";
 import { declaredAs, exportsOf } from "#typeReading.ts";
@@ -21,11 +22,11 @@ function schemaOf(checker: Checker, symbol: TypeScriptSymbol): ExportedSchema | 
 }
 
 const PACKAGE_OF = /^.*\/node_modules\/(?:@[^/]+\/)?[^/]+\//u;
+const SLOW_TO_READ = /\/node_modules\/@?effect\//u;
 
-// What a service of a package returns can have its schema in another file of that package, which the project never imports.
 function packageFiles(program: Program, reached: readonly string[]): readonly string[] {
 	const packages = new Set(reached.flatMap((file) => PACKAGE_OF.exec(file)?.[0] ?? []));
-	return program.getSourceFileNames().filter((file) => packages.has(PACKAGE_OF.exec(file)?.[0] ?? ""));
+	return program.getSourceFileNames().filter((file) => !SLOW_TO_READ.test(file) && packages.has(PACKAGE_OF.exec(file)?.[0] ?? ""));
 }
 
 export function exportedSchemas(
@@ -50,6 +51,7 @@ export function exportedSchemas(
 	const inPackages = lookup(() => packageFiles(program, reached));
 	return (members) => {
 		const own = inReached(members);
-		return own.length > 0 ? own : inPackages(members);
+		// Only a brand names its schema, which a package's service can return from a file that the project never imports. A template such as `${number}:${number}` can mean something else in the application.
+		return own.length > 0 || !members.every(isBranded) ? own : inPackages(members);
 	};
 }

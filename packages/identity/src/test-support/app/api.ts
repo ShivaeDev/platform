@@ -1,7 +1,7 @@
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { hasPermission } from "@shivaedev/access/permission.ts";
-import { hasPassed } from "@shivaedev/changes/hasPassed.ts";
+import { isAhead } from "@shivaedev/changes/isAhead.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { query } from "@shivaedev/contract/operation.ts";
@@ -25,11 +25,10 @@ import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 
 const Seen = Schema.Record(Schema.String, Schema.Unknown);
 
-const INVITATION_EXPIRES = DateTime.makeUnsafe("2026-12-24T12:00:00Z");
 const OFFICE_CLOSES = DateTime.makeUnsafe("2026-11-04T18:00:00Z");
 const OFFICE_OPENS_AGAIN = DateTime.makeUnsafe("2026-11-05T08:00:00Z");
 const officeIsOpen = Effect.gen(function* () {
-	return !(yield* hasPassed(OFFICE_CLOSES)) || (yield* hasPassed(OFFICE_OPENS_AGAIN));
+	return (yield* isAhead(OFFICE_CLOSES)) || !(yield* isAhead(OFFICE_OPENS_AGAIN));
 });
 
 export const Members = contract("members", {
@@ -44,7 +43,6 @@ export const Members = contract("members", {
 			reads: () => [],
 			success: Schema.Struct({ identity: Seen, session: Schema.Option(Schema.String), user: Seen }),
 		}),
-		query("invitation", { readPolicy: () => Effect.succeed(true), success: Schema.String }),
 		query("officeHours", { readPolicy: () => officeIsOpen, reads: () => [], success: Schema.String }),
 		query("today", { readPolicy: () => Effect.succeed(true), success: Day }),
 		query("dayOfNow", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Day }),
@@ -99,7 +97,6 @@ const applications = {
 	}),
 	members: rpcHandlers(Members.application, {
 		"members.dayOfNow": () => dayOfNow,
-		"members.invitation": () => Effect.map(hasPassed(INVITATION_EXPIRES), (past) => (past ? "expired" : "open")),
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.officeHours": () => Effect.succeed("come in"),
 		"members.profile": () =>

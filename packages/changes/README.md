@@ -86,21 +86,25 @@ A key gives nobody access. Who may read is decided by the query's read policy.
 
 ## When only time changes the answer
 
-An invitation expires and a shop closes although nobody writes anything. Ask with `hasPassed`, and the open page changes at that moment:
+An invitation expires and a shop closes although nobody writes anything. Ask whether the moment is still ahead, and the open page changes when it comes:
 
 ```ts
-import { hasPassed } from "@shivaedev/changes/hasPassed.ts";
+import { isAhead } from "@shivaedev/changes/isAhead.ts";
 
-export const Invitation = query("invitation", {
-	payload: { id: Schema.String },
-	*run({ id }) {
-		const { code, expiresAt } = yield* (yield* Invitations).find(id);
-		return { code: (yield* hasPassed(expiresAt)) ? null : code };
+export const Invitations = query("invitations", {
+	*run() {
+		const { id } = yield* Subject;
+		const sent = yield* (yield* InvitationRows).findMany({ where: { sentBy: id } });
+		return yield* Effect.filter(sent, ({ expiresAt }) => isAhead(expiresAt));
 	},
 });
 ```
 
-When the moment is still to come, the open query runs again as soon as it is there. **`DateTime.now` and `now()` in SQL tell nobody,** so a list of open invitations reads them with their `expiresAt` and filters them with `hasPassed`. A read policy can ask it too, and then a page closes when the access ends.
+`isAhead` is true until the moment and false from then on. An open query that got a yes runs again as soon as the moment is there. **`DateTime.now`, `DateTime.isFuture` and `now()` in SQL tell nobody,** so a page that asks them stays as it was. Where old rows pile up, keep a condition in SQL as well, so that you don't read them all.
+
+- **What nobody may see yet stays out of the answer.** Return `null` for a surprise while its `revealAt` is ahead. A page that gets it and hides it has already given it away.
+- **The command asks again.** A page without a connection still shows the code, so whatever accepts the invitation checks `isAhead(expiresAt)` itself.
+- **Access can end by itself too.** A read policy or a rule for [acting for another person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/acting-for-others.md) that asks `isAhead` closes the open page at that moment. A query does the same when it fails with `Forbidden`. `NotFound` leaves on the page what it had read.
 
 For "today" ask [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them), which knows when the person's day ends.
 

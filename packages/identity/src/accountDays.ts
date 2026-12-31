@@ -14,31 +14,18 @@ export interface AccountZones {
 	readonly timezone: string;
 }
 
-type Zones = Omit<AccountZones, "dayStart">;
-
-const EPOCH = DateTime.fromEpochSeconds(0);
 const UTC = DateTime.zoneMakeOffset(0);
 
-function partsOf(day: Day) {
-	const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
-	return { day: date, month, year };
-}
-
-function inZone(moment: DateTime.Utc, zone: string) {
-	return DateTime.setZone(
-		moment,
-		Option.getOrElse(DateTime.zoneMakeNamed(zone), () => UTC),
-	);
+function zoneNamed(zone: string) {
+	return Option.getOrElse(DateTime.zoneMakeNamed(zone), () => UTC);
 }
 
 function startIn(zone: string, day: Day, dayStart: TimeOfDay) {
-	const [hour = 0, minute = 0] = dayStart.split(":").map(Number);
-	const midnight = DateTime.setParts(inZone(EPOCH, zone), { ...partsOf(day), hour: 0, millisecond: 0, minute: 0, second: 0 });
-	return DateTime.toUtc(DateTime.setParts(midnight, { hour, minute }));
+	return DateTime.toUtc(Option.getOrThrow(DateTime.makeZoned(`${day}T${dayStart}`, { adjustForTimeZone: true, timeZone: zoneNamed(zone) })));
 }
 
 function dayIn(zone: string, moment: DateTime.Utc, dayStart: TimeOfDay) {
-	const day = Day.make(DateTime.formatIsoDate(inZone(moment, zone)));
+	const day = Day.make(DateTime.formatIsoDate(DateTime.setZone(moment, zoneNamed(zone))));
 	return DateTime.isLessThan(moment, startIn(zone, day, dayStart)) ? addDays(day, -1) : day;
 }
 
@@ -54,22 +41,26 @@ function zonesWithDays(pastZones: AccountZones["pastZones"], dayStart: TimeOfDay
 	return zones;
 }
 
-export function zoneOfMoment({ pastZones, timezone }: Zones, moment: DateTime.Utc) {
+export function zoneOfMoment({ pastZones, timezone }: AccountZones, moment: DateTime.Utc) {
 	return pastZones.find(({ until }) => DateTime.isLessThan(moment, until))?.zone ?? timezone;
 }
 
 export interface ClockText {
-	readonly date: string;
+	readonly date: Day;
 	readonly time: string;
 }
 
-export function clockOfMoment(account: Zones, moment: DateTime.Utc): ClockText {
-	const text = DateTime.formatIsoOffset(inZone(moment, zoneOfMoment(account, moment)));
-	return { date: text.slice(0, 10), time: text.slice(11, 16) };
+export function clockOfMoment(account: AccountZones, moment: DateTime.Utc): ClockText {
+	const text = DateTime.formatIsoOffset(DateTime.setZone(moment, zoneNamed(zoneOfMoment(account, moment))));
+	return { date: Day.make(text.slice(0, 10)), time: text.slice(11, 16) };
 }
 
 // An input shows no seconds, so a moment that is left as it was `shown` stays the same moment.
-export function momentOfClock(account: Zones, { date, time }: ClockText, shown?: DateTime.Utc): Option.Option<DateTime.Utc> {
+export function momentOfClock(
+	account: AccountZones,
+	{ date, time }: { readonly date: string; readonly time: string },
+	shown?: DateTime.Utc,
+): Option.Option<DateTime.Utc> {
 	const before = shown && clockOfMoment(account, shown);
 	if (before?.date === date && before.time === time) {
 		return Option.fromUndefinedOr(shown);
@@ -86,11 +77,11 @@ export function momentOfClock(account: Zones, { date, time }: ClockText, shown?:
 
 export function accountDays({ dayStart, pastZones, timezone }: AccountZones) {
 	const past = zonesWithDays(pastZones, dayStart);
-	function zoneOfDay(day: Day) {
-		return past.find(({ lastDay }) => day <= lastDay)?.zone ?? timezone;
-	}
+	const starts = new Map<Day, DateTime.Utc>();
 	function startOfDay(day: Day) {
-		return startIn(zoneOfDay(day), day, dayStart);
+		const start = starts.get(day) ?? startIn(past.find(({ lastDay }) => day <= lastDay)?.zone ?? timezone, day, dayStart);
+		starts.set(day, start);
+		return start;
 	}
 	return {
 		boundsOfDay: (day: Day) => ({ end: startOfDay(addDays(day, 1)), start: startOfDay(day) }),
@@ -101,6 +92,5 @@ export function accountDays({ dayStart, pastZones, timezone }: AccountZones) {
 			}
 			return day;
 		},
-		zoneOfDay,
 	};
 }

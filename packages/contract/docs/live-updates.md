@@ -10,7 +10,7 @@ For someone whose screen shows an old value, or who wants to know what an open l
 
 So a role that somebody took away counts from the next change on, and one person's data never goes to another.
 
-The clock can change an answer too. A query that asks [`hasPassed`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) or for a person's `today` runs again at that moment, as if somebody had written something then.
+The clock can change an answer too. A query that asks [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) or for a person's `today` runs again at that moment, as if somebody had written something then.
 
 **The cost** of a change is one session lookup and one run of the query for every open screen that reads it. A hundred people with the same list open are a hundred runs. Keep it low with a [`bucket`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#let-a-list-refresh-by-itself), which leaves everybody else's lists alone, and with a query that is quick. Changes that arrive while a query runs are answered by one more run.
 
@@ -28,15 +28,15 @@ An update can be missed only while a server is not listening. When it listens ag
 
 ## When a list does not update
 
-| What you see                                             | Look here                                                                                                                                                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| it never updates, and the server logs a warning about it | the query reads with SQL of its own that names no key; [mark what it reads](../README.md#a-query-with-sql-of-its-own)                                                                       |
-| it misses one kind of change                             | that write is raw SQL, a trigger or a cascade; [announce it](https://github.com/ShivaeDev/platform/tree/main/packages/changes#announce-a-write-that-a-repository-does-not-see)              |
-| it misses changes to one of the tables                   | the query has `reads` and leaves that table out                                                                                                                                             |
-| it runs for everybody's changes                          | the column has no `bucket`, or the query does not filter by it                                                                                                                              |
-| it still says "today" or "open" when that is over        | the query asks `DateTime.now`, or SQL asks `now()`; [ask `hasPassed`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) or `AccountClock` |
-| it misses a change of who may read                       | what a read policy reads makes nothing update; the policy is asked at the next change of the data                                                                                           |
-| it fails with `WebSocketRequired`                        | the client has an HTTP protocol, which can only ask once                                                                                                                                    |
+| What you see                                             | Look here                                                                                                                                                                                 |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| it never updates, and the server logs a warning about it | the query reads with SQL of its own that names no key; [mark what it reads](../README.md#a-query-with-sql-of-its-own)                                                                     |
+| it misses one kind of change                             | that write is raw SQL, a trigger or a cascade; [announce it](https://github.com/ShivaeDev/platform/tree/main/packages/changes#announce-a-write-that-a-repository-does-not-see)            |
+| it misses changes to one of the tables                   | the query has `reads` and leaves that table out                                                                                                                                           |
+| it runs for everybody's changes                          | the column has no `bucket`, or the query does not filter by it                                                                                                                            |
+| it still says "today" or "open" when that is over        | the query asks `DateTime.now`, or SQL asks `now()`; [ask `isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) or `AccountClock` |
+| it misses a change of who may read                       | what a read policy reads makes nothing update; the policy is asked at the next change of the data                                                                                         |
+| it fails with `WebSocketRequired`                        | the client has an HTTP protocol, which can only ask once                                                                                                                                  |
 
 ## What it needs
 

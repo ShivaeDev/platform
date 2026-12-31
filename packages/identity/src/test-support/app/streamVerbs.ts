@@ -5,6 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { withSubject } from "@shivaedev/contract/subjectHeader.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
+import { until } from "@shivaedev/test-story/server/until.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
 import { type Caller, type Callers, stored } from "#test/app/callers.ts";
@@ -23,7 +24,6 @@ const STREAMS = {
 	dayOfNow: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "dayOfNow" }] }),
 	desk: (ask: Client) => ask("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	greeting: (ask: Client) => ask("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
-	invitation: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "invitation" }] }),
 	note: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
 	notes: (ask: Client) => ask("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	officeHours: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "officeHours" }] }),
@@ -47,9 +47,9 @@ export function everyStream(words: string) {
 	return Object.fromEntries(EVERY_STREAM.map((name) => [name, words]));
 }
 
-function delivered({ ending, updates }: OpenStream) {
+function delivered({ ending, updates }: OpenStream, name: string) {
 	return Effect.raceFirst(
-		Queue.take(updates),
+		until(Stream.fromEffect(Queue.take(updates)), () => true, { name }),
 		Effect.flatMap(ending, (answer) => Effect.die(`The stream ended: ${String(answer)}`)),
 	);
 }
@@ -66,7 +66,7 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 		);
 		const opened = { ending: Fiber.join(following), updates: received };
 		streams.set(label, opened);
-		yield* delivered(opened);
+		yield* delivered(opened, `the first answer of ${label}`);
 	});
 	function follows(caller: Caller, name: StreamName, label: string = name) {
 		return rpc(caller, (ask) => opens(label, STREAMS[name](ask)), "socket");
@@ -97,7 +97,7 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 		nextUpdate: (name: string) =>
 			Effect.suspend(() => {
 				const stream = streams.get(name);
-				return stream === undefined ? Effect.die(`No stream named ${name} is open`) : delivered(stream);
+				return stream === undefined ? Effect.die(`No stream named ${name} is open`) : delivered(stream, `the next update of ${name}`);
 			}),
 		sessionStorageFails: () => {
 			host.lookups.storage = "down";

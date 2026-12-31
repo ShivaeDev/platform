@@ -9,7 +9,7 @@ it("counts over the ends of months and years, leap days and clock changes", () =
 	expect(daysBetween(Day.make("2026-12-31"), Day.make("2026-12-01"))).toBe(-30);
 });
 
-it("names the weekday from Monday, 1, to Sunday, 7, and writes the same date for a reader anywhere", () => {
+it("names the weekday from Monday, 1, to Sunday, 7, and writes the date in words", () => {
 	expect([28, 29, 30, 31].map((date) => weekdayOf(Day.make(`2026-12-${date}`)))).toStrictEqual([1, 2, 3, 4]);
 	expect(weekdayOf(Day.make("2027-01-03"))).toBe(7);
 	expect(formatDay(Day.make("2026-12-31"), { locale: "en-GB", weekday: "long" })).toBe("Thursday");

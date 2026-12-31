@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
 import { AccountPreferences } from "#AccountPreferences.ts";
-import type { TimeOfDay } from "#accountDays.ts";
+import { TimeOfDay } from "#accountDays.ts";
 import { AccountClock } from "#server/account-clock/service.ts";
 import { DayStart } from "#server/account-preferences/DayStart.ts";
 import { accountPreferencesStore } from "#server/account-preferences/store.ts";
@@ -16,6 +16,6 @@ export function accountPreferences({ dayStart = "00:00" }: AccountPreferencesOpt
 		migrations: { components: [accountPreferenceTables], loader: Effect.succeed([]) },
 		module: AccountPreferences,
 		// Ports, because the ports of other modules may ask which day it is, and one module's services cannot use another's.
-		ports: AccountClock.layer.pipe(Layer.provideMerge(accountPreferencesStore), Layer.provide(Layer.succeed(DayStart, dayStart))),
+		ports: AccountClock.layer.pipe(Layer.provideMerge(accountPreferencesStore), Layer.provide(Layer.succeed(DayStart, TimeOfDay.make(dayStart)))),
 	};
 }
