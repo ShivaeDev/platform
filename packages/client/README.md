@@ -12,7 +12,7 @@ export const auth = makeAuth();
 
 ## Know who is signed in
 
-`auth.session.atom` holds the session, or `null` when nobody is signed in. While the check has no answer it keeps trying, and the atom reads as waiting. A failed check never signs anybody out.
+`auth.session.atom` holds the session, or `null` when nobody is signed in. While the check has no answer it keeps trying, and the atom reads as waiting. A failed check never signs anybody out. Whoever signs in or out on one page of a browser does so on all its open pages.
 
 | What happens                       | The atom                                                     |
 | ---------------------------------- | ------------------------------------------------------------ |
