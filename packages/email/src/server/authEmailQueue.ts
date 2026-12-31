@@ -8,12 +8,11 @@ import type { Letter } from "#server/letter.ts";
 
 export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" | "windows"> {
 	readonly copy?: Partial<AuthEmailCopies>;
-	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
 
-// The ready pages of `react` and `account` for the links are made for this address.
+// The ready pages of `react` and `account` have these addresses.
 const CONFIRMS = "/confirm-email";
-const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
+const paths: Readonly<Record<AuthEmailKind, string>> = {
 	AccountAlreadyExists: "/sign-in",
 	ApproveEmailChange: `${CONFIRMS}?step=approve`,
 	ConfirmAccount: CONFIRMS,
@@ -21,7 +20,7 @@ const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	ResetPassword: "/reset-password",
 };
 
-export function authEmailQueue({ copy, paths, ...windows }: AuthEmailQueueOptions = {}) {
+export function authEmailQueue({ copy, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
 	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { name: authEmailJobs.name });
 	const emails = Effect.gen(function* () {
@@ -35,7 +34,7 @@ export function authEmailQueue({ copy, paths, ...windows }: AuthEmailQueueOption
 					Effect.asVoid,
 					Effect.mapError(() => ({ code: "EMAIL_UNAVAILABLE", message: "Could not queue the authentication email" })),
 				),
-			routes: Record.map({ ...defaultPaths, ...paths }, (path) => new URL(path, origin).href),
+			routes: Record.map(paths, (path) => new URL(path, origin).href),
 		} satisfies BetterAuthEmails;
 	});
 	return { emails, registration: queue.registration };

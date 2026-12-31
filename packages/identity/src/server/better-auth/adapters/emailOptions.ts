@@ -45,7 +45,8 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		}
 		const url = new URL(routes[message._tag]);
 		if (callback && URL.parse(callback, url.origin)?.origin === url.origin) {
-			url.searchParams.set("callbackURL", callback);
+			// Two of the mails end in a sign-in, and every page on the way there calls the wanted one `returnTo`.
+			url.searchParams.set(message._tag === "AccountAlreadyExists" || message._tag === "ResetPassword" ? "returnTo" : "callbackURL", callback);
 		}
 		if ("token" in message) {
 			url.searchParams.set("token", Redacted.value(message.token));

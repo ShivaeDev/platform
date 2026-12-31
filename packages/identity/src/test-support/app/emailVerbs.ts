@@ -17,7 +17,7 @@ interface EmailRequest {
 
 function readable(message: AuthEmail) {
 	const { origin, pathname, searchParams } = new URL(Redacted.value(message.url));
-	const { "callbackURL": returnTo, token, ...query } = Object.fromEntries(searchParams);
+	const { "callbackURL": afterLink, returnTo = afterLink, token, ...query } = Object.fromEntries(searchParams);
 	return {
 		kind: message._tag,
 		page: `${origin}${pathname}`,
@@ -41,7 +41,7 @@ export function emailVerbs({ auth, headersOf, host, state }: Callers) {
 		const link = new URL(Redacted.value((yield* latest(kind)).url));
 		const token = link.searchParams.get("token") ?? "";
 		const path = kind === "ResetPassword" ? `reset-password/${token}` : "verify-email";
-		const { body, headers, status } = yield* auth(`${path}${link.search}`, reader);
+		const { body, headers, status } = yield* auth(`${path}${link.search.replace("returnTo=", "callbackURL=")}`, reader);
 		return { body, location: headers.get("location")?.replace(token, "<the token>"), status };
 	});
 	const asksForEmail = Effect.fnUntraced(function* (name: string, kind: Kind, { newAddress = `${name}-new`, on, returnTo }: EmailRequest = {}) {

@@ -5,23 +5,21 @@ const DOWNLOAD = "Download my dataEverything that is yours, as one file";
 
 account.it("alice gives herself another name and reads it on her account page", [], function* ({ fills, opens, presses, rows, untilUpToDate }) {
 	yield* opens("alice", "/account");
-	yield* outcomes([["rows", () => rows(), ["Namealice", "Emailalice@app.testConfirmed", "Password", "Add Google", DOWNLOAD, "Delete account"]]]);
+	yield* outcomes([["rows", () => rows(), ["Namealice", "Emailalice@app.test", "Password", "Add Google", DOWNLOAD, "Delete account"]]]);
 
 	yield* presses("Name");
 	yield* fills("Name", "Alice Liddell");
 	yield* presses("Save name");
 	yield* untilUpToDate();
 
-	yield* outcomes([
-		["rows", () => rows(), ["NameAlice Liddell", "Emailalice@app.testConfirmed", "Password", "Add Google", DOWNLOAD, "Delete account"]],
-	]);
+	yield* outcomes([["rows", () => rows(), ["NameAlice Liddell", "Emailalice@app.test", "Password", "Add Google", DOWNLOAD, "Delete account"]]]);
 });
 
 account.it(
 	"alice asks for another email address: a wrong password says so beside its field, the right one sends a link and says where to open it",
 	[],
 	function* ({ dialog, fills, mailTo, opens, presses, refusals }) {
-		const explained = "alice@app.test approves the change first, then the new address confirms it.";
+		const explained = "First you approve the change in a mail to alice@app.test. Then you confirm the new address.";
 		yield* opens("alice", "/account");
 		yield* presses("Email");
 		yield* fills("New email", "liddell@app.test");
@@ -39,7 +37,10 @@ account.it(
 			[
 				"dialog",
 				() => dialog(),
-				["Change email", "We sent a link to alice@app.test. Approve the change there, then confirm liddell@app.test from its inbox."],
+				[
+					"Change email",
+					"If liddell@app.test has no account here yet, a link is on its way to alice@app.test. Open it to approve the change. The next link goes to liddell@app.test.",
+				],
 			],
 			["mail", () => mailTo(), "Approve your email change to alice@app.test"],
 		]);
@@ -56,7 +57,7 @@ account.it(
 		yield* presses("Send confirmation link");
 
 		yield* outcomes([
-			["note", () => notes(), ["We sent a confirmation link to ben@app.test."]],
+			["note", () => notes(), ["A link is on its way to ben@app.test."]],
 			["mail", () => mailTo(), "Confirm your account to ben@app.test"],
 		]);
 	},
@@ -94,7 +95,7 @@ account.it(
 		yield* outcomes([
 			["address", () => address(), "/"],
 			["page", () => heading(), "Home"],
-			["notice", () => notices(), ["Your account and everything in it is deleted."]],
+			["notice", () => notices(), ["Your account is deleted."]],
 		]);
 
 		yield* opens("alice", "/account");

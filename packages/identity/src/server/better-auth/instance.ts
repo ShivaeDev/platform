@@ -87,6 +87,8 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 		...storedRoleOptions(yield* emailOptions(guarded, mount.emails, runtime), storedRole(declaration)),
 		...authOptions,
 		logger: libraryLog(options.logger, runtime),
+		// Whoever goes back to the provider and chooses twice ends on a page of the app, which sends on whoever is signed in.
+		"onAPIError": { "errorURL": "/sign-in", ...options.onAPIError },
 		rateLimit: yield* rateLimitOptions(options.rateLimit),
 	});
 	return { auth, gate, nativeOrigins, origin, runtime };

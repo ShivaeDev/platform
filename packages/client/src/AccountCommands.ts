@@ -22,7 +22,7 @@ export interface AccountCommands {
 	readonly changeName?: AccountCommand<{ readonly name: string }>;
 	readonly changePassword?: AccountCommand<{ readonly currentPassword: Redacted.Redacted; readonly newPassword: Redacted.Redacted }>;
 	readonly confirmEmail?: AccountCommand<{ readonly token: string }>;
-	readonly requestPasswordReset?: AccountCommand<{ readonly email: string }>;
+	readonly requestPasswordReset?: AccountCommand<{ readonly email: string; readonly "redirectTo"?: string }>;
 	readonly sendConfirmation?: AccountCommand<{ readonly "callbackURL"?: string; readonly email: string }>;
 	readonly signInOffers?: Atom.Atom<AsyncResult.AsyncResult<SignInOffers, unknown>>;
 	readonly signInWith?: AccountCommand<ProviderPages>;

@@ -1,91 +1,127 @@
 # @shivaedev/account
 
-The account page of an app on [Effect UI](https://effect.website), ready made. A person changes their name, email address and password there, adds and removes a Google account, takes their data along and deletes their account.
+Everything about an account in an app on [Effect UI](https://effect.website), ready made: the pages to sign in, sign up and choose a new password, the page behind the link of a confirmation mail, and the parts of the page where somebody changes their name, email address and password, adds a Google account, takes their data along and deletes their account.
 
 ```ts
-import { Html } from "effect/ui/html";
-import { accountSections } from "@shivaedev/account/accountSections.ts";
+import { Route } from "effect/ui";
+import { AccountSection } from "@shivaedev/account/AccountSection.ts";
+import { accountPages } from "@shivaedev/account/accountPages.ts";
+import { accountRoutes } from "@shivaedev/account/accountRoutes.ts";
+import { DataSection } from "@shivaedev/account/DataSection.ts";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
+import { anybody, signedIn } from "@shivaedev/client/ui/pages.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 
-export const auth = makeAuth();
-export const { api, client } = connect({ account: Account });
+const { client } = connect({ account: Account });
 
-const { AccountSection, DataSection } = accountSections({
-	account: api.account,
-	auth,
-	goes: "Your account and all your notes are removed for good. This cannot be undone.",
+const AppRoute = Route.union({
+	...accountRoutes,
+	Account: Route.make("/account"),
+	Missing: Route.make("/*"),
 });
 
-export function AccountPage<M>(h: Html.H<M>) {
-	return h.main(h.h1("Your account"), AccountSection(h, {}), DataSection(h, {}));
-}
+const WARNING = "Your account and all your notes are removed for good. This cannot be undone.";
+
+export const app = sessionApp(AppRoute, {
+	auth: makeAuth(),
+	client,
+	pages: {
+		...accountPages(AppRoute),
+		Account: signedIn((h) => h.main(h.h1("Your account"), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } }))),
+		Missing: anybody((h) => h.h1("Page not found")),
+	},
+});
 ```
 
-`goes` is what somebody reads before they delete their account. List the page among [the pages of `sessionApp`](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) as `Account: signedIn(AccountPage)`. The server needs identity's [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages).
+The parts find `auth` and the contract in the running app, so you hand them nothing else. What the server offers decides what they show. `warning` is what somebody reads before they delete their account.
 
-## What a person finds there
+The server needs identity's [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) and, for the links, [its mails](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails).
 
-Each line of the page opens a dialog.
+## The pages of somebody who is signed out
+
+`accountPages` makes a page for each of these routes that your app has, and the server decides how people sign in:
+
+| Your app                                | List                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| lets everybody join                     | `...accountRoutes`                                                       |
+| has passwords, and nobody signs up here | `SignIn` and `ResetPassword`, and `ConfirmEmail` for an `AccountSection` |
+| has only providers such as GitHub       | `SignIn: accountRoutes.SignIn`                                           |
+
+They are at `/sign-in`, `/sign-up`, `/reset-password` and `/confirm-email`. Without a link from a mail, `/reset-password` asks for the address to send one to. Below the forms stands a button for each provider that the server offers. Whoever wanted another page first lands there after they have signed in, and everybody else lands on `/`.
+
+An app without `SignUp` still takes a stranger who presses a provider's button, until [the server refuses them](https://github.com/ShivaeDev/platform/tree/main/packages/identity#decide-who-may-sign-in).
+
+A page that friends are invited to is made with `invited(…)` from `@shivaedev/client/ui/pages.ts` instead of `signedIn(…)`. A visitor then comes to `/sign-up` first, not to `/sign-in`.
+
+To give the pages your look, hand `accountPages` one function that draws all of them:
+
+```ts
+import type { Html } from "effect/ui/html";
+import type { SignedOutScreen } from "@shivaedev/account/SignedOutScreen.ts";
+
+function SignedOut<M>(h: Html.H<M>, { content, page, returnTo, title }: SignedOutScreen) {
+	const invited = (page === "SignIn" || page === "SignUp") && returnTo.startsWith("/join/");
+	return h.main.class("signed-out").children(h.h1(invited ? "You’re invited." : title), invited && h.p("Two of you share one list."), content);
+}
+
+// among the pages
+...accountPages(AppRoute, SignedOut),
+```
+
+| It gets    | That is                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `content`  | The form, the buttons, and the words about what just happened, such as where a mail went                |
+| `page`     | What stands there now, such as `"SignUp"` and then `"SignUpSent"`. `SignedOutScreen.ts` lists them all. |
+| `returnTo` | The address that the person asked for before they had to sign in, or `/`                                |
+| `title`    | The heading, such as "Check your inbox". The window has it too, whatever you draw.                      |
+
+To replace a single page, write your own below the spread: `SignIn: signedOut(MySignIn)`.
+
+## The menu and the account page
+
+`UnconfirmedNote(h, {})` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page: `route._tag !== "Account" && UnconfirmedNote(h, {})` in the `shell`.
+
+`SignOutButton(h, {})` signs somebody out, and says so when that did not work.
+
+An app where people change nothing but their password shows that row alone instead of an `AccountSection`:
+
+```ts
+import { PasswordRow } from "@shivaedev/account/PasswordRow.ts";
+import { Settings } from "@shivaedev/kit/Settings.ts";
+import { SettingsGroup } from "@shivaedev/kit/SettingsGroup.ts";
+
+Settings(h, { title: "Your sign-in" }).children(SettingsGroup(h).children(PasswordRow(h, {})));
+```
+
+A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there: `h.a.attr("href", "/account#delete-account").children("Delete my account")`.
+
+## What a person finds
 
 | The person                            | They see                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| has a password                        | Name, email, password, and a line for each provider that the server offers                                    |
+| has a password                        | Name, email, password, and a row for each provider that the server offers                                     |
 | has not confirmed their address       | A note with the button that sends the link again. They can add a provider's account once they have confirmed. |
-| came with Google alone                | A line that sends them a link to set a password, if the server has `sendResetPassword`                        |
+| came with Google alone                | A row that sends them a link to set a password, if the server sends mails                                     |
 | has one way to sign in                | That it is the only one, so it stays                                                                          |
 | deletes an account without a password | A field for their address. They sign in again first if the last time is more than a day ago.                  |
-| is [a guest][guests]                  | Neither part. If a guest can get an account in your app, show the way to it on the page.                      |
+| is [a guest][guests]                  | Neither section. A guest is signed in, so `/sign-up` sends them away until they have signed out.              |
 
 After the deletion they are on `/`, where a notice says that everything is gone.
 
-A line is missing when `auth.actions` lacks its action. Give `accountSections` an `auth` without `changeEmail`, for example, and nobody changes their address.
-
 [guests]: https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md
 
-## Sign in with Google
+## When it does not compile
 
-`signInWays` draws a button for each provider that the server offers. Put it below the form on the pages where somebody signs in or signs up:
-
-```ts
-import { signInWays } from "@shivaedev/account/signInWays.ts";
-
-const SignInWays = signInWays(auth);
-
-// in the view of the page
-SignInWays(h, {});
-```
-
-It says which way was used last in this browser, and why a provider's account was turned away. The person lands on the page they wanted before they had to sign in. Without [Google's keys on the server](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) it draws nothing.
-
-## Confirm the email address
-
-The links in [identity's mails about an address](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails) lead to `/confirm-email`. Add the page to the pages of `sessionApp`:
-
-```ts
-import { confirmEmail } from "@shivaedev/account/confirmEmail.ts";
-
-const ConfirmEmail = confirmEmail(auth);
-
-// among the routes
-ConfirmEmail: Route.make("/confirm-email"),
-
-// among the pages
-ConfirmEmail: anybody((h) => h.main(ConfirmEmail(h, {}))),
-```
-
-| The person                                | They see                                                                                     |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| confirms their address                    | The page where they asked for the mail, with the notice "Email confirmed"                    |
-| approves a change at their old address    | That the next link waits at the new address                                                  |
-| opens a link of somebody else's account   | That the link is for another account. They stay in their own.                                |
-| opens a link that was used or is too old  | That it no longer works. Whoever is signed in and not confirmed can ask for a new one there. |
-| opens it while the server does not answer | That the link still works, and Try again                                                     |
-
-## Give it your look
-
-The page is made of the controls of [`@shivaedev/kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#set-it-up), so it takes the colors that your page gives them.
+| TypeScript says                                                            | Do this                                                                                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Add ConfirmEmail from accountRoutes, because SignUp leads there`          | Add that route to `Route.union`                                                                   |
+| `Take ResetPassword from accountRoutes, because links and mails lead to …` | Use the route from `accountRoutes`, because the server's mails have its address                   |
+| `This page leads to /reset-password, and no route has that address`        | Add the route from `accountRoutes`. An `AccountSection` needs `ConfirmEmail` and `ResetPassword`. |
+| `This page needs somebody who is signed in: make it with signedIn(…)`      | Do so. Visitors have no account to show.                                                          |
+| `This page needs the contract identity.account: …`                         | Name it in `connect({ account: Account })`                                                        |
+| `This page needs the auth that makeAuth() makes`                           | Hand `sessionApp` the auth of `makeAuth()`                                                        |
 
 ## Install
 

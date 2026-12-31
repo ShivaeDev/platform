@@ -2,7 +2,7 @@ import { Effect, Redacted, Schema } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import type { Auth } from "@shivaedev/client/adapters/makeAuth.ts";
+import type { Auth } from "@shivaedev/client/Auth.ts";
 
 const Fields = { email: Schema.String, password: Schema.String };
 const Message = UiSchema.TaggedEnum({

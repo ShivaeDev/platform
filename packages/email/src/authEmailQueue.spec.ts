@@ -54,7 +54,7 @@ authEmails.it(
 );
 
 authEmails.it(
-	"the app's copy and page replace the defaults, with everything in the HTML escaped, and its own window decides when alice gets a second email",
+	"the app's copy replaces the default, with everything in the HTML escaped, and its own window decides when alice gets a second email",
 	[branded, aliceAccount],
 	function* ({ emailsSent, nextEmail, request, timePasses }) {
 		yield* request("ConfirmAccount");
@@ -74,7 +74,7 @@ authEmails.it(
 			["its words", confirmation.html, expect.stringContaining("Welcome, &lt;b&gt;Alice&lt;/b&gt; &amp; Bob's friends.")],
 			["its button", confirmation.html, expect.stringContaining(">Say &quot;Confirm&quot;</a>")],
 			["an email without its own copy", reset.subject, "Reset your password"],
-			["the page that the app named", reset.address, `${APP_ORIGIN}/new-password`],
+			["the page that it opens", reset.address, `${APP_ORIGIN}/reset-password`],
 			["a second confirmation request within the default minute", confirmedAgain, "accepted"],
 			["emails after it", confirmationsLater, 2],
 			["emails after a second reset request, once the app's own window passed", resetsLater, 3],

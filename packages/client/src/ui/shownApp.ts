@@ -1,6 +1,7 @@
 import { Effect, Layer, Option } from "effect";
 import { Command, Head, type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
+import type { Auth } from "#Auth.ts";
 import { appHead } from "#appHead.ts";
 import { installedPage } from "#hostOrigin.ts";
 import { crashLog } from "#ui/crashLog.ts";
@@ -21,7 +22,7 @@ import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts
 import { visitorPages } from "#ui/visitorPages.ts";
 
 export type Routes = Route.Union<Record<string, Route.Any>>;
-export type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
+export type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>> & { readonly auth: Auth };
 
 const Message = UiSchema.TaggedEnum({ Learned: {}, Moved: { place: Place }, Retried: {} });
 
@@ -128,5 +129,8 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		},
 	});
 	// A component does not wait for a Layer of its own, and the app reads the page's registry in its first view.
-	return { App, services: Layer.mergeAll(crashLog, GoTo.layer, Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look))) };
+	return {
+		App,
+		services: Layer.mergeAll(crashLog, GoTo.layer, Layer.provideMerge(forgetsPeople(whoIsThere), pageRegistry(device, look, { auth, client }))),
+	};
 }
