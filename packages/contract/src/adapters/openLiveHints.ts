@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { Effect, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
 import { LiveDispatcher } from "#LiveDispatcher.ts";
@@ -78,6 +78,7 @@ export const openLiveHints = Effect.fn("LiveServer.openLiveHints")(function* (
 			}
 		}),
 	);
-	yield* Queue.offer(queue, { _tag: "Resync" });
+	// A change may already wait in the queue, which holds one hint, so the first read joins it.
+	offer({ _tag: "Resync" });
 	return { replaceKeys, stream: Stream.fromQueue(queue) };
 });
