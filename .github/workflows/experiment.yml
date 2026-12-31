@@ -1,0 +1,42 @@
+name: Experiment
+on:
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  setup:
+    name: ${{ matrix.variant }} ${{ matrix.rep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [ base, nobarrier, tmpfs, barriercommit ]
+        rep: [ 1, 2, 3, 4 ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: disk
+        run: |
+          mount | grep -E ' / | /mnt | /var/lib'; free -g; docker info 2>/dev/null | grep -i -E 'driver|root dir'; docker --version
+      - name: nobarrier
+        if: matrix.variant == 'nobarrier' || matrix.variant == 'barriercommit'
+        run: sudo mount -o remount,nobarrier / && mount | grep ' / '
+      - name: commit
+        if: matrix.variant == 'barriercommit'
+        run: sudo sysctl -w vm.dirty_background_ratio=60 vm.dirty_ratio=80 vm.dirty_expire_centisecs=60000
+      - name: tmpfs
+        if: matrix.variant == 'tmpfs'
+        run: |
+          sudo systemctl stop docker.socket docker containerd
+          sudo mkdir -p /var/lib/docker /var/lib/containerd
+          sudo mount -t tmpfs tmpfs /var/lib/docker
+          sudo mount -t tmpfs tmpfs /var/lib/containerd
+          sudo systemctl start containerd docker
+      - uses: ./.github/actions/setup
+        with:
+          postgres: "true"
+      - run: pnpm db:setup
+      - name: Start vitest once
+        run: pnpm --filter @shivaedev/create-app --filter @shivaedev/server test
