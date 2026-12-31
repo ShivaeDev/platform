@@ -50,9 +50,7 @@
 		"README.md"
 	],
 	"scripts": {
-		"build": "node --eval \"import('node:fs').then(({ rmSync }) => rmSync('dist', { force: true, recursive: true }))\" && pnpm generate && tsc --project tsconfig.build.json",
 		"generate": "shivaedev-build generate",
-		"ready": "pnpm typecheck && pnpm test && pnpm build",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},

@@ -20,7 +20,7 @@ concurrency:
 # The release pull request runs only verify: the merge queue runs every job on the commit that is published.
 # A stuck job holds the merge queue for its limit plus the five minutes GitHub gives it to stop, so each limit is about three times the usual duration.
 # The jobs that a run waits for take ARM machines. The slowest one that GitHub hands out is about a fifth faster than its slowest x64 machine.
-# The packed checks stay on x64, like most machines that install the packages.
+# The full packed starter stays on x64, where most apps are built and run.
 jobs:
   lint:
     if: github.head_ref != 'release/next'
@@ -49,12 +49,19 @@ jobs:
       - name: Load every package's focused-test config before builds
         run: pnpm test:focused-config
       - run: pnpm typecheck
-      # These specs need neither archives nor PostgreSQL, and this job ends long before the last one.
-      - name: Install Chromium for the browser specs
-        if: github.event_name == 'merge_group'
+
+  browsers:
+    if: github.event_name == 'merge_group'
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install Chromium
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
       - name: Test browser-check and site in Chromium
-        if: github.event_name == 'merge_group'
         run: pnpm --filter @shivaedev/browser-check --filter @shivaedev/site test --project slow
 
   tests:
@@ -155,15 +162,15 @@ jobs:
   consumers:
     if: github.event_name == 'merge_group'
     name: packed consumers
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The packed starters build the generated app, so the example app needs no build here. No package reads another's build, so the order is free.
-      - run: pnpm --filter "./packages/*" --no-sort --workspace-concurrency="$CI_WORKSPACE_CONCURRENCY" --if-present build
+      # The install has just generated the files that pnpm build would generate first.
+      - run: pnpm build:packages
       # The packed starters wait for this upload, so the archives are checked after it.
       - name: Pack all package archives
         run: pnpm test:package --prepare .ci/packages
@@ -185,12 +192,14 @@ jobs:
     permissions:
       contents: read
       actions: read
-    runs-on: ${{ vars.PLATFORM_CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PLATFORM_CI_RUNNER || matrix.runner }}
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        variant: [ full, minimal ]
+        include:
+          - { variant: full, runner: ubuntu-latest }
+          - { variant: minimal, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -212,7 +221,7 @@ jobs:
 
   verify:
     if: always()
-    needs: [ lint, typecheck, tests, consumers, published-starter ]
+    needs: [ lint, typecheck, browsers, tests, consumers, published-starter ]
     # GitHub hands out this small machine about three seconds sooner, and every run ends with this job.
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -221,8 +230,8 @@ jobs:
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
           MAY_SKIP: >-
-            ${{ github.head_ref == 'release/next' && '["lint", "typecheck", "tests", "consumers", "published-starter"]'
-            || github.event_name == 'pull_request' && '["consumers", "published-starter"]' || '[]' }}
+            ${{ github.head_ref == 'release/next' && '["lint", "typecheck", "browsers", "tests", "consumers", "published-starter"]'
+            || github.event_name == 'pull_request' && '["browsers", "consumers", "published-starter"]' || '[]' }}
         run: >-
           jq --exit-status --argjson maySkip "$MAY_SKIP"
           'map_values(.result), all(to_entries[]; .value.result == "success" or (.value.result == "skipped" and (.key | IN($maySkip[]))))'
