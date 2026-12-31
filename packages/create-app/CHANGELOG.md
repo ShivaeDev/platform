@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.1 - 2026-12-31
+
+### Changed
+
+- A new app's `AGENTS.md` says how to find a file whose name leaves out the words of its folders. `create-app update` brings the line to existing apps.
+
 ## 0.66.0 - 2026-12-31
 
 ### Added
