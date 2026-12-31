@@ -1,3 +1,4 @@
+import { Option } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { OUTAGE_WORDS } from "#test/app/host.ts";
@@ -25,13 +26,14 @@ app.it(
 );
 
 app.it(
-	"a handler sees alice's identity as her id alone, and her email, name and role only through her session user",
+	"a handler sees alice's identity as her id alone, the session she calls with, and her email, name and role only through her session user",
 	[signedIn("alice")],
-	function* ({ sees, userId }) {
+	function* ({ sees, sessionId, userId }) {
 		const id = yield* userId("alice");
 
 		expect(yield* sees({ bearer: "alice" })).toStrictEqual({
 			identity: { id },
+			session: Option.some(yield* sessionId("alice")),
 			user: {
 				email: "alice@example.test",
 				emailVerified: true,
@@ -113,7 +115,7 @@ app.it(
 				"errors",
 				() => errors(),
 				[
-					"The session provider returned a user without a valid emailVerified, so the request fails with AuthUnavailable. A provider that serves SessionUser returns id, name, email and emailVerified on its user.",
+					"The session provider returned a user without a valid emailVerified, so the request fails with AuthUnavailable. A provider returns id, name, email and emailVerified on its user.",
 				],
 			],
 			["the linked accounts", () => accountReads(caller), AUTH_UNAVAILABLE],
@@ -147,7 +149,7 @@ app.it(
 );
 
 app.it(
-	"a provider's user without providerAccounts reaches the handler, only its reads of the accounts fail, and a log names what is missing",
+	"a provider's session without linkedAccounts reaches the handler, only its reads of the accounts fail, and a log names what is missing",
 	[userWithoutAccounts, signedIn("alice")],
 	function* ({ accountReads, errors }) {
 		yield* outcomes([
@@ -156,7 +158,7 @@ app.it(
 				"errors",
 				() => errors(),
 				[
-					"The session provider returned a user without providerAccounts, so what asks for them fails with AuthUnavailable. A provider that serves SessionUserWithProviderAccounts returns providerAccounts on its user, an Effect of a list of accountId and providerId.",
+					"The session provider returned a session without linkedAccounts, so what asks for them fails with AuthUnavailable. A provider that serves LinkedAccounts returns linkedAccounts beside its user, an Effect of a list of accountId and providerId.",
 				],
 			],
 		]);

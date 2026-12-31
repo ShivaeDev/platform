@@ -55,7 +55,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 	const grants = betterAuthOauthGrants(mounted);
 	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
-	const userOf = admittedUser(mounted);
+	const admitted = admittedUser(mounted);
 	const personalTokens = yield* Effect.serviceOption(PersonalTokenRows);
 	const { origin, roles } = mounted.sessions;
 	const { origin: address } = yield* publicOrigin;
@@ -70,14 +70,14 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 		}
 		if (Option.isSome(personalTokens) && personalTokens.value.recognizes(token)) {
 			const owner = yield* personalTokens.value.use(token).pipe(Effect.catch(providerFailure));
-			return Option.isNone(owner) ? Option.none() : Option.map(yield* userOf(owner.value), (user) => ({ user }));
+			return Option.isNone(owner) ? Option.none() : yield* admitted(owner.value);
 		}
 		const claims = yield* verify(token);
 		if (Option.isNone(claims)) {
 			return Option.none();
 		}
 		const grant = yield* resolveGrant(claims.value.grantId, claims.value.sub, claims.value.clientId);
-		return Option.filter(grant, (live) => live.scopes.includes("mcp")).pipe(Option.map(({ user }) => ({ user })));
+		return Option.filter(grant, (live) => live.scopes.includes("mcp"));
 	});
 	const sessions = Layer.succeed(SessionPolicy, {
 		// An AI client acts with the grants its person has in the browser, and the OAuth endpoints admit the same browser origins.

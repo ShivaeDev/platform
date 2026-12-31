@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { vi } from "vitest";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -114,11 +114,12 @@ export function publicUrl(url: string) {
 }
 
 export const userWithoutEmailVerified = configured("the app's session provider leaves emailVerified off its user", (settings) => {
-	settings.user = ({ id, ...user }) => ({ ...user, emailVerified: undefined, id });
+	const left: Record<string, undefined> = { emailVerified: undefined };
+	settings.session = (session) => ({ ...session, user: { ...session.user, ...left } });
 });
 
-export const userWithoutAccounts = configured("the app's session provider leaves providerAccounts off its user", (settings) => {
-	settings.user = (user) => ({ ...user, providerAccounts: undefined });
+export const userWithoutAccounts = configured("the app's session provider answers without linkedAccounts", (settings) => {
+	settings.session = Struct.omit(["linkedAccounts"]);
 });
 
 export const originRequired = configured("the app refuses a caller that sends no Origin", (settings) => {

@@ -4,14 +4,14 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import type { RoleSet } from "@shivaedev/access/roleSet.ts";
 import type { AuthUnavailable, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { type ProviderAccountValue, SessionUserSchema } from "#identity.ts";
+import { SessionUserSchema } from "#identity.ts";
 import { authCall } from "#server/adapters/authCall.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { sessionHeaders } from "#server/better-auth/bearerSessions.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
 import type { PolicyStorage, SignInGate } from "#server/better-auth/signInGate.ts";
 import { providerFailure } from "#server/providerFailure.ts";
-import type { ProviderAccountsSessionShape, SessionProvider } from "#server/session.ts";
+import type { Session, SessionProvider } from "#server/session.ts";
 
 // Permissions come from the roles alone, and the session says how recent the sign-in is. A person can write fields of those names on their
 // own record, so the record's are left out.
@@ -27,7 +27,6 @@ const AuthCall = Schema.declare((value): value is (options: object) => Promise<u
 function renewal(headers: Headers) {
 	return { disableRefresh: headers.has("cookie") };
 }
-type AccountLookup = Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>;
 
 interface SessionStorage extends PolicyStorage {
 	readonly authCookies: { readonly sessionToken: { readonly name: string } };
@@ -44,14 +43,14 @@ export function mountedSessions(
 	gate: SignInGate | undefined,
 	bearerSessions: boolean,
 	roles?: RoleSet,
-): { readonly roles?: RoleSet; readonly provider: SessionProvider<ProviderAccountsSessionShape> } {
+): { readonly roles?: RoleSet; readonly provider: SessionProvider } {
 	function api(name: "getSession" | "listUserAccounts") {
 		return Schema.decodeUnknownSync(AuthCall)(Reflect.get(auth.api, name));
 	}
 	function storage() {
 		return auth.$context;
 	}
-	function providerAccounts(headers: Headers): AccountLookup {
+	function linkedAccounts(headers: Headers) {
 		return authCall(async () => Schema.decodeUnknownSync(ProviderAccounts)(await api("listUserAccounts")({ headers, query: renewal(headers) }))).pipe(
 			Effect.catch(
 				({ cause }): Effect.Effect<never, AuthUnavailable | Unauthorized> =>
@@ -72,8 +71,9 @@ export function mountedSessions(
 		const { freshAge } = (yield* fromStorage(storage)).sessionConfig;
 		const recent = recentSignIn(found.session.createdAt, freshAge, now);
 		return Option.some({
+			linkedAccounts: linkedAccounts(headers),
 			session: { id: found.session.id },
-			user: { ...found.user, providerAccounts: providerAccounts(headers), recentSignIn: recent },
+			user: { ...found.user, recentSignIn: recent },
 		});
 	});
 	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
@@ -92,7 +92,7 @@ export function mountedSessions(
 		}
 		yield* fromStorage(() => context.internalAdapter.deleteUserSessions(userId));
 		yield* Effect.logInfo("The sign-in policy revoked a user's sessions").pipe(Effect.annotateLogs({ userId }));
-		return Option.none<ProviderAccountsSessionShape>();
+		return Option.none<Session>();
 	});
 	return { ...(roles === undefined ? {} : { roles }), provider: { get: betterAuthSession } };
 }

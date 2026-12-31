@@ -103,6 +103,7 @@ export function recordVerbs(host: Host, { account, headersOf, named, words }: Ca
 				const answer = answered((yield* client(host, headersOf(caller)))("members.profile", undefined));
 				return yield* caller.requestId === undefined ? answer : Effect.withParentSpan(answer, spanOf(caller.requestId));
 			}),
+		sessionId: (name: string) => Effect.sync(() => account(name).session),
 		// What a caller could put inside a message when its request carries no credential.
 		smuggled: (name: string) =>
 			Effect.sync(() => ({ authorization: `Bearer ${account(name).credential}`, cookie: account(name).cookie, origin: host.baseUrl })),

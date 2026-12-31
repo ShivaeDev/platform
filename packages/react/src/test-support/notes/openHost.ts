@@ -3,7 +3,7 @@ import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
-import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";

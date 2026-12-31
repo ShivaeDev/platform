@@ -126,7 +126,7 @@ Its handler may use any service of your host, and the person who calls. TypeScri
 
 The last two need `ServiceUnavailable` and `InternalServerError` in every `failure`, and a tool without them does not compile. Make `success` a `Schema.Struct`, even for a single text, so that the client receives data and not only prose.
 
-When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool. A check that asks [which accounts a person has](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has), such as their GitHub account, works in a tool too, with `SessionUserWithProviderAccounts`.
+When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool. A check that asks [which accounts a person has](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md#read-which-accounts-a-person-has), such as their GitHub account, works in a tool too, with `LinkedAccounts`.
 
 Annotations tell the client how careful to be: `Tool.Readonly`, `Tool.Destructive`, `Tool.Idempotent` for a call that may be repeated, and `Tool.OpenWorld` for one that reaches outside your app. A client may ask the person before a tool that is not read-only. They are only hints and protect nothing.
 

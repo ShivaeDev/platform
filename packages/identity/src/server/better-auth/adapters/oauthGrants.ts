@@ -33,7 +33,7 @@ export async function deleteGrants({ adapter }: GrantStorage, userId: string, cl
 
 export function betterAuthOauthGrants(options: AdmittingAuth & { readonly auth: OauthGrantAuth }) {
 	const { auth } = options;
-	const userOf = admittedUser(options);
+	const admitted = admittedUser(options);
 	return Layer.succeed(OauthGrants, {
 		list: Effect.fn("OauthGrants.list")(function* (userId: string) {
 			const { adapter } = yield* fromStorage(() => auth.$context);
@@ -57,8 +57,8 @@ export function betterAuthOauthGrants(options: AdmittingAuth & { readonly auth: 
 			return consents.map(({ clientId, createdAt, scopes }) => ({ clientId, connectedAt: createdAt, name: names.get(clientId) ?? null, scopes }));
 		}),
 		resolveGrant: Effect.fn("OauthGrants.resolveGrant")(function* (grantId: string, userId: string, clientId: string) {
-			const user = yield* userOf(userId);
-			if (Option.isNone(user)) {
+			const session = yield* admitted(userId);
+			if (Option.isNone(session)) {
 				return Option.none();
 			}
 			const consent = yield* fromStorage(async () =>
@@ -75,7 +75,7 @@ export function betterAuthOauthGrants(options: AdmittingAuth & { readonly auth: 
 				return Option.none();
 			}
 			const { scopes } = yield* Schema.decodeUnknownEffect(Granted)(consent).pipe(Effect.catch(providerFailure));
-			return Option.some({ scopes, user: user.value });
+			return Option.some({ ...session.value, scopes });
 		}),
 		revokeClient: Effect.fn("OauthGrants.revokeClient")(function* (userId: string, clientId: string) {
 			yield* fromStorage(async () => deleteGrants(await auth.$context, userId, clientId));

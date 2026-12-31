@@ -5,7 +5,7 @@ import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import type { Guests } from "#server/better-auth/guestOptions.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SignInProvider } from "#server/better-auth/providerKeys.ts";
-import type { SessionShape } from "#server/session.ts";
+import type { Session } from "#server/session.ts";
 import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import type { AppOptions } from "#test/app/database.ts";
 import type { Membership } from "#test/app/membership.ts";
@@ -31,8 +31,8 @@ export interface AppSettings {
 	> & { readonly session?: { readonly updateAge?: number } };
 	providers: readonly SignInProvider[] | undefined;
 	roles: typeof Roles | undefined;
+	session: (session: Session) => Session;
 	siblingOrigins: readonly string[] | undefined;
-	user: (user: SessionShape["user"]) => SessionShape["user"];
 }
 
 export function appSettings(base: AppOptions): AppSettings {
@@ -50,7 +50,7 @@ export function appSettings(base: AppOptions): AppSettings {
 		options: {},
 		providers: undefined,
 		roles: Roles,
+		session: (session) => session,
 		siblingOrigins: undefined,
-		user: (user) => user,
 	};
 }

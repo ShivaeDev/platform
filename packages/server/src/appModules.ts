@@ -5,7 +5,7 @@ import type { ChecksPermission } from "@shivaedev/admin/page.ts";
 import type { AdminHandlers, AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
-import type { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
+import type { OptionalIdentity, SignedIn } from "@shivaedev/identity/identity.ts";
 import { AccountHandOvers } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import type { Subject } from "@shivaedev/identity/subject.ts";
 import type { JobRegistration } from "@shivaedev/jobs/server/definition.ts";
@@ -51,7 +51,7 @@ type Handlers<TModules extends readonly AppModule[]> =
 	Layers<TModules, "handlers"> | ServedHandlers<TModules[number]> | AdminHandlers<Served<TModules>>;
 type Jobs<TModules extends readonly AppModule[]> = Extract<ModuleField<TModules[number], "jobs">, readonly JobRegistration[]>[number];
 type Ports<TModules extends readonly AppModule[]> = Layers<TModules, "ports">;
-type Caller = Identity | OptionalIdentity | SessionUser | SessionUserWithProviderAccounts | Subject;
+type Caller = OptionalIdentity | SignedIn | Subject;
 type WithoutCaller<TRequirements> = [Extract<TRequirements, Caller>] extends [never]
 	? unknown
 	: { readonly "A service cannot need the caller. Yield the caller in the operation and give the service the values it works with": never };

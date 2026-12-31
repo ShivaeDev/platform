@@ -51,12 +51,12 @@ export function sessions(members: Members): SessionPolicy["Service"] {
 					const device = deviceOf(headers);
 					members.lookups.push(device);
 					return Option.map(Option.fromUndefinedOr(members.devices.get(device)), (id) => ({
+						linkedAccounts: Effect.succeed([{ accountId: `${id}-1`, providerId: "github" }]),
 						user: {
 							email: `${id}@notes.example`,
 							emailVerified: true,
 							id,
 							name: id,
-							providerAccounts: Effect.succeed([{ accountId: `${id}-1`, providerId: "github" }]),
 							role: members.roles.get(id) ?? "member",
 						},
 					}));

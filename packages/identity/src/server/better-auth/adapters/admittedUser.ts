@@ -1,8 +1,8 @@
 import type { AuthContext } from "better-auth";
 import { Clock, Effect, Option } from "effect";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import type { SessionUserWithProviderAccountsValue } from "#identity.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
+import type { Session } from "#server/session.ts";
 
 export interface AdmittingAuth {
 	readonly admitsUser: (userId: string) => Effect.Effect<boolean, AuthUnavailable>;
@@ -25,13 +25,15 @@ export function admittedUser({ admitsUser, auth }: AdmittingAuth) {
 			return Option.none();
 		}
 		const role: unknown = Reflect.get(user, "role");
-		return Option.some<SessionUserWithProviderAccountsValue>({
-			email: user.email,
-			emailVerified: user.emailVerified,
-			id: user.id,
-			name: user.name,
-			providerAccounts: fromStorage(async () => (await auth.$context).internalAdapter.findAccounts(user.id)),
-			...(typeof role === "string" ? { role } : {}),
+		return Option.some<Session>({
+			linkedAccounts: fromStorage(async () => (await auth.$context).internalAdapter.findAccounts(user.id)),
+			user: {
+				email: user.email,
+				emailVerified: user.emailVerified,
+				id: user.id,
+				name: user.name,
+				...(typeof role === "string" ? { role } : {}),
+			},
 		});
 	});
 }
