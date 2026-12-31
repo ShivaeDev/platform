@@ -47,9 +47,6 @@ export function mountedSessions(
 	function api(name: "getSession" | "listUserAccounts") {
 		return Schema.decodeUnknownSync(AuthCall)(Reflect.get(auth.api, name));
 	}
-	function storage() {
-		return auth.$context;
-	}
 	function linkedAccounts(headers: Headers) {
 		return authCall(async () => Schema.decodeUnknownSync(ProviderAccounts)(await api("listUserAccounts")({ headers, query: renewal(headers) }))).pipe(
 			Effect.catch(
@@ -60,39 +57,27 @@ export function mountedSessions(
 			),
 		);
 	}
-	const lookup = Effect.fnUntraced(function* (headers: Headers) {
+	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (incoming: HttpHeaders.Headers) {
+		const { authCookies, internalAdapter, sessionConfig } = yield* fromStorage(() => auth.$context);
+		const headers = bearerSessions ? sessionHeaders(new Headers(incoming), authCookies.sessionToken.name) : new Headers(incoming);
 		const found = yield* authCall(async () =>
 			Schema.decodeUnknownSync(AuthSession)(await api("getSession")({ asResponse: false, headers, query: renewal(headers), returnHeaders: false })),
 		).pipe(Effect.catch((error) => providerFailure(error.cause)));
 		const now = yield* Clock.currentTimeMillis;
 		if (found === null || found.session.expiresAt.getTime() <= now) {
-			return Option.none();
+			return Option.none<Session>();
 		}
-		const { freshAge } = (yield* fromStorage(storage)).sessionConfig;
-		const recent = recentSignIn(found.session.createdAt, freshAge, now);
-		return Option.some({
+		const userId = found.user.id;
+		if (gate !== undefined && !(yield* gate.admitsUser(userId).pipe(Effect.catch(providerFailure)))) {
+			yield* fromStorage(() => internalAdapter.deleteUserSessions(userId));
+			yield* Effect.logInfo("The sign-in policy revoked a user's sessions").pipe(Effect.annotateLogs({ userId }));
+			return Option.none<Session>();
+		}
+		return Option.some<Session>({
 			linkedAccounts: linkedAccounts(headers),
 			session: { id: found.session.id },
-			user: { ...found.user, recentSignIn: recent },
+			user: { ...found.user, recentSignIn: recentSignIn(found.session.createdAt, sessionConfig.freshAge, now) },
 		});
-	});
-	const betterAuthSession = Effect.fn("Identity.betterAuthSession")(function* (headers: HttpHeaders.Headers) {
-		const context = gate !== undefined || bearerSessions ? yield* fromStorage(storage) : undefined;
-		const transport = new Headers(headers);
-		const session = yield* lookup(
-			bearerSessions && context !== undefined ? sessionHeaders(transport, context.authCookies.sessionToken.name) : transport,
-		);
-		if (gate === undefined || Option.isNone(session) || context === undefined) {
-			return session;
-		}
-		const userId = session.value.user.id;
-		const admitted = yield* gate.admitsUser(userId).pipe(Effect.catch(providerFailure));
-		if (admitted) {
-			return session;
-		}
-		yield* fromStorage(() => context.internalAdapter.deleteUserSessions(userId));
-		yield* Effect.logInfo("The sign-in policy revoked a user's sessions").pipe(Effect.annotateLogs({ userId }));
-		return Option.none<Session>();
 	});
 	return { ...(roles === undefined ? {} : { roles }), provider: { get: betterAuthSession } };
 }

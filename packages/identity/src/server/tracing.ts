@@ -38,28 +38,24 @@ function failureTag(cause: Cause.Cause<unknown>, sensitive: SensitiveKey = isSen
 function redactedPayload(payload: unknown, sensitive: SensitiveKey | undefined) {
 	return payload !== undefined && sensitive?.("rpc.payload") === true ? REDACTED : redact(payload, sensitive);
 }
-function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: SensitiveKey | undefined): Effect.Effect<void> {
-	if (Cause.hasInterruptsOnly(cause)) {
-		return Effect.annotateCurrentSpan("rpc.interrupted", true).pipe(
-			Effect.andThen(Effect.logDebug("RPC interrupted")),
-			Effect.annotateLogs({ "rpc.payload": redactedPayload(payload, sensitive) }),
-		);
-	}
-	const annotations = { "rpc.payload": redactedPayload(payload, sensitive) };
-	const mapped = Option.flatMap(Cause.findErrorOption(cause), (error) =>
+function brokenBy(cause: Cause.Cause<unknown>): Option.Option<Cause.Cause<unknown>> {
+	const carried = Option.flatMap(Cause.findErrorOption(cause), (error) =>
 		ErrorReporter.isIgnored(error) && Predicate.hasProperty(error, "cause") && Cause.isCause(error.cause) ? Option.some(error.cause) : Option.none(),
 	);
+	return Option.orElse(carried, () => (Cause.hasDies(cause) ? Option.some(cause) : Option.none()));
+}
+function logFailure(cause: Cause.Cause<unknown>, payload: unknown, sensitive: SensitiveKey | undefined): Effect.Effect<void> {
+	return Effect.annotateLogs(failureLine(cause, sensitive), { "rpc.payload": redactedPayload(payload, sensitive) });
+}
+function failureLine(cause: Cause.Cause<unknown>, sensitive: SensitiveKey | undefined): Effect.Effect<void> {
+	if (Cause.hasInterruptsOnly(cause)) {
+		return Effect.andThen(Effect.annotateCurrentSpan("rpc.interrupted", true), Effect.logDebug("RPC interrupted"));
+	}
 	// A native RPC server composed without the host logs through unmasked loggers, and this layer's sensitive option is its only mask.
-	function defectLogged(defect: Cause.Cause<unknown>) {
-		return Effect.annotateLogs(Effect.logError("RPC defect", redactDiagnosticCause(defect, sensitive)), annotations);
-	}
-	if (Option.isSome(mapped)) {
-		return defectLogged(mapped.value);
-	}
-	if (!Cause.hasDies(cause)) {
-		return Effect.annotateLogs(Effect.logInfo("RPC failure"), { ...annotations, "rpc.failure": failureTag(cause, sensitive) });
-	}
-	return defectLogged(cause);
+	return Option.match(brokenBy(cause), {
+		onNone: () => Effect.annotateLogs(Effect.logInfo("RPC failure"), { "rpc.failure": failureTag(cause, sensitive) }),
+		onSome: (broken) => Effect.logError("RPC defect", redactDiagnosticCause(broken, sensitive)),
+	});
 }
 export function requestTracingLayer(options: RequestTracingOptions = {}): Layer.Layer<RequestTracing> {
 	return Layer.succeed(RequestTracing, (effect, { headers, payload, rpc }) =>
