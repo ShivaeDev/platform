@@ -13,7 +13,7 @@ export const FormMessage = UiSchema.TaggedEnum({
 	Finished: {},
 	Judged: { id: Schema.String, path: Schema.String },
 	Left: { id: Schema.String, path: Schema.String },
-	ReceivedRow: {},
+	ReceivedRow: { before: Values },
 	Refused: { field: Schema.NullOr(Schema.String), message: Schema.String },
 	Restored: Draft.fields,
 	Saved: { value: Schema.Unknown },

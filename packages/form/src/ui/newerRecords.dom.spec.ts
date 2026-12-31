@@ -25,6 +25,22 @@ forms.it(
 );
 
 forms.it(
+	"a field that she changed and put back as it was follows the newer record too, so her save takes nothing back",
+	[noteFrom([first, { ...first, text: "Eggs", title: "Theirs", version: 2 }])],
+	function* ({ got, presses, turns, types, value }) {
+		yield* types("Title", "Mine");
+		yield* types("Title", first.title);
+
+		yield* turns();
+		expect(value({ label: "Title" })).toBe("Theirs");
+
+		yield* types("Text (optional)", "Bread");
+		yield* presses("Save");
+		expect(got()).toStrictEqual([{ ...first, text: "Bread", title: "Theirs", version: 2 }]);
+	},
+);
+
+forms.it(
 	"text typed for one note never reaches the next one, and waits there for her until she comes back",
 	[noteFrom([first, { ...first, id: 2, title: "Second" }, first])],
 	function* ({ got, presses, turns, types, value }) {

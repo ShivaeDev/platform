@@ -16,8 +16,10 @@ export function restored(rules: FormRules, state: FormState, props: FormProps, {
 	};
 }
 
-export function receivedRow(rules: FormRules, state: FormState, props: FormProps): FormState {
-	const next = { ...state, kept: {} };
+// A field that she put back as it was before is not hers to keep, unless a save under way still says otherwise.
+export function receivedRow(rules: FormRules, state: FormState, props: FormProps, before: FormProps["row"]): FormState {
+	const typed = state.sent === null ? rules.unsettled(state, { ...props, row: before }) : state.typed;
+	const next = { ...state, kept: {}, typed };
 	return { ...next, sent: state.sent && { ...state.sent, newer: true }, typed: rules.unsettled(next, props) };
 }
 

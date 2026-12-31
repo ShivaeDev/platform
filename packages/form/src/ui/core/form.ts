@@ -52,7 +52,8 @@ export function formCore(command: FormCommand & Saves) {
 			if (props.turn !== previous.turn) {
 				return FormMessage.Filled({ fills: props.fills.slice(previous.turn - props.turn) });
 			}
-			return Equal.equals(rules.rowOf(props), rules.rowOf(previous)) ? undefined : FormMessage.ReceivedRow();
+			const before = rules.rowOf(previous);
+			return Equal.equals(rules.rowOf(props), before) ? undefined : FormMessage.ReceivedRow({ before });
 		},
 		parts: (p, model) => {
 			function parts() {
@@ -95,7 +96,7 @@ export function formCore(command: FormCommand & Saves) {
 			},
 			Judged: ($, field) => left(rules, $.model, $.props, field),
 			Left: ($, { id, path }) => $.run(afterPress.make({ id, path })),
-			ReceivedRow: ($) => receivedRow(rules, $.model, $.props),
+			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
 			Refused: ($, { field, message }) => {
 				const step = refused($.model, field, message);
 				return $.set(step.state).run(...commandsOf(step));
