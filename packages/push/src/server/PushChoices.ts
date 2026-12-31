@@ -13,7 +13,7 @@ class PushChoice extends Model.Class<PushChoice>("PushChoice")({
 	wanted: Schema.Boolean,
 }) {}
 
-interface Choice {
+export interface Choice {
 	// Left out by whoever only turns the kind on or off, which leaves this as it was.
 	readonly silent?: boolean | undefined;
 	readonly wanted: boolean;
