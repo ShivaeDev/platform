@@ -49,28 +49,33 @@ export function isSensitiveKey(key: string): boolean {
 		|| wordsOf(key).some((word) => SENSITIVE_WORDS.has(word))
 	);
 }
-const AUTH_SCHEME = /\b(?<scheme>Bearer|Basic)\s+[A-Za-z0-9%._~+/-]+=*/giu;
+const AUTH_SCHEME = /(?<lead>\b(?:Bearer|Basic)\s+(?:[\w-]*(?:token|password|secret|credentials?|key)["'\s:=]+)?)[A-Za-z0-9%._~+/-]+=*/giu;
 const JWT = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/gu;
 const PREFIXED_TOKEN =
 	/gh[oprsu]_[A-Za-z0-9]{36,}|github_pat_\w{22,}|[rs]k_(?:live|test)_[A-Za-z0-9]{24,}|A[KS]IA[0-9A-Z]{16}|xox[abps]-[A-Za-z0-9-]{10,}/gu;
-// Schemes other than Bearer and Basic, such as `token` or `Digest`, are only recognisable after the header name.
-const AUTHORIZATION_HEADER = /\b(?<header>authorization:[ \t]*[A-Za-z][\w-]*[ \t]+)[^\s"',;]+/giu;
-function mask(text: string, ranges: ReadonlyArray<readonly [number, number]>): string {
+const AUTHORIZATION_HEADER = /(?<lead>\bauthorization:[ \t]*[A-Za-z][\w-]*[ \t]+)[^\s"',;]+/giu;
+type Range = readonly [start: number, end: number];
+function rangesOf(text: string, pattern: RegExp): Range[] {
+	return Array.from(text.matchAll(pattern), ({ groups, index, 0: found }) => [index + (groups?.lead ?? "").length, index + found.length]);
+}
+function mask(text: string, ranges: readonly Range[]): string {
 	let result = "";
 	let cursor = 0;
-	for (const [start, end] of ranges) {
-		result += `${text.slice(cursor, start)}${REDACTED}`;
-		cursor = end;
+	for (const [start, end] of [...ranges].sort(([left], [right]) => left - right)) {
+		if (start >= cursor) {
+			result += `${text.slice(cursor, start)}${REDACTED}`;
+		}
+		cursor = Math.max(cursor, end);
 	}
 	return result + text.slice(cursor);
 }
+// Every rule reads the text as it was, because one that sees what another has hidden can miss the name a secret stands behind.
 function scrub(text: string, sensitive: SensitiveKey): string {
-	const credentials = mask(text, privateKeyBlocks(text))
-		.replaceAll(AUTH_SCHEME, `$<scheme> ${REDACTED}`)
-		.replaceAll(AUTHORIZATION_HEADER, `$<header>${REDACTED}`)
-		.replaceAll(JWT, REDACTED)
-		.replaceAll(PREFIXED_TOKEN, REDACTED);
-	return mask(credentials, sensitiveAssignmentValues(credentials, sensitive));
+	return mask(text, [
+		...privateKeyBlocks(text),
+		...[AUTH_SCHEME, AUTHORIZATION_HEADER, JWT, PREFIXED_TOKEN].flatMap((pattern) => rangesOf(text, pattern)),
+		...sensitiveAssignmentValues(text, sensitive),
+	]);
 }
 function redactQuotedValues(text: string): string {
 	return text
