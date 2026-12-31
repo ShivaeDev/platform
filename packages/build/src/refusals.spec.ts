@@ -86,6 +86,14 @@ const REFUSALS = {
 		"refused.returnsUnknown: run returns unknown at success, which has no exact wire form; check that the imports behind it exist, since a missing one has this type, or decode the value with a schema",
 } as const;
 
+const COMPILE_ERRORS = [
+	`${OPERATIONS}:6: error TS2305: Module '"#modules/refused/shared.ts"' has no exported member 'soldOut'.`,
+	`${OPERATIONS}:60: error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ reads: () => ListKey<"shared">[]; run(): Generator<Effect.Effect<void, never, never>, any, any>; }' is not assignable to parameter of type 'RunQueryDeclaration<"returnsAny", Void, Effect<void, never, never>, any, never, never>'.`,
+	"src/modules/refused/shared.ts:6: error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.",
+];
+
 const MODULE_REFUSALS = {
 	"a module not exported": "hidden: export the module as a const, such as export const Hidden = defineModule(...)",
 	"a module outside src":
@@ -184,7 +192,54 @@ project.it(
 			...Object.entries(MODULE_REFUSALS).map(([label, message]) => [label, problems.includes(message), true] as const),
 			["registrations and client modules", problems.slice(-mistakes.length), mistakes.map(([file, , refusal]) => `${file}: ${refusal}`)],
 			["generate again, with nothing repaired", () => generates(), { problems }],
-			["messages", problems.length, Object.keys(REFUSALS).length + Object.keys(MODULE_REFUSALS).length + mistakes.length],
+			["what the compiler says of the files behind them", problems.filter((problem) => problem.includes("error TS")), COMPILE_ERRORS],
+			["messages", problems.length, COMPILE_ERRORS.length + Object.keys(REFUSALS).length + Object.keys(MODULE_REFUSALS).length + mistakes.length],
+		]);
+	},
+);
+
+project.it(
+	"generate shows the compile errors behind an operation it cannot read, and how to write one whose run is an arrow",
+	[notesApplication()],
+	function* ({ generates, writes }) {
+		yield* writes({
+			"src/modules/notes/create.ts": `import { Effect, Schema } from "effect";
+import { command } from "@shivaedev/contract/operation.ts";
+import { notes } from "#modules/notes/model.ts";
+import { NotesStore } from "#modules/notes/store.ts";
+
+export const Create = command("create", {
+	invalidates: () => [notes.list],
+	payload: { title: Schema.String },
+	run: ({ title }) => Effect.flatMap(NotesStore, (store) => store.insert(title)),
+});
+`,
+			"src/modules/notes/list.ts": `import { query } from "@shivaedev/contract/operation.ts";
+import { notes } from "#modules/notes/model.ts";
+import { NotesStore } from "#modules/notes/store.ts";
+
+export const List = query("list", {
+	reads: () => [notes.list],
+	*run() {
+		const store = yield* NotesStore;
+		return yield* store.everyNote();
+	},
+});
+`,
+		});
+
+		const { problems } = yield* generates();
+		yield* outcomes([
+			[
+				"the operation whose run is an arrow",
+				problems.find((problem) => problem.startsWith("notes.create:")),
+				"notes.create: run is not a generator method; write it as *run(payload) { ... } and yield* the effects it needs",
+			],
+			[
+				"the mistake in the other operation",
+				problems.filter((problem) => problem.includes("TS2339")).map((problem) => problem.split(" on type")[0]),
+				["src/modules/notes/list.ts:9: error TS2339: Property 'everyNote' does not exist"],
+			],
 		]);
 	},
 );

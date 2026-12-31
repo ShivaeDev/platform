@@ -51,8 +51,10 @@ function refuseUnread(context: OperationReading, label: string, literal: ObjectL
 	const returned = signature === undefined ? undefined : typeArguments(reading.checker, signature.getReturnType())[1];
 	if (returned !== undefined && returned.flags & TypeFlags.Any) {
 		reading.refuse(returned, "success", DECODE_IT);
+	} else if (run !== undefined && !(isMethodDeclaration(run) && run.asteriskToken !== undefined)) {
+		context.refuse(`${label}: run is not a generator method; write it as *run(payload) { ... } and yield* the effects it needs`);
 	} else {
-		context.refuse(`${label}: run's result cannot be read; fix the compile errors on the operation first`);
+		context.refuse(`${label}: run's result cannot be read; fix its compile errors, listed below`);
 	}
 }
 

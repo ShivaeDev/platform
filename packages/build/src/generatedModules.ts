@@ -1,4 +1,5 @@
 import { Array as Arr, Effect, Option, Path } from "effect";
+import { compileErrors } from "#compileErrors.ts";
 import type { ModuleProgram } from "#compiler/moduleProgram.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
@@ -77,12 +78,21 @@ const derivedModule = Effect.fn("Build.derivedModule")(function* (project: Proje
 	}
 	const facts = yield* Effect.sync(() => moduleFacts(opened, file.module, reached));
 	const { planned, refusals } = yield* plan({ output: file.output, root: project.root }, facts);
+	const refused = refusals.length > 0;
 	const module: GeneratedModule = {
 		...file,
 		awaitsFile: false,
-		content: refusals.length > 0 ? Option.none() : Option.some(emit(planned)),
+		content: refused ? Option.none() : Option.some(emit(planned)),
 		inputs,
-		refusals,
+		refusals: refused
+			? [
+					...refusals,
+					...compileErrors(
+						opened,
+						reached.filter((each) => each !== file.module),
+					),
+				]
+			: refusals,
 		unchanged: false,
 	};
 	return module;
