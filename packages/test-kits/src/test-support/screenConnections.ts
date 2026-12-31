@@ -120,6 +120,10 @@ export const screenConnections = storyKit({
 				yield* driver.settle();
 				return () => Effect.sync(() => (Fiber.isFiber(sent) && sent.pollUnsafe() === undefined ? "waiting for its reply" : "done"));
 			}),
+			sessionEnds: () => {
+				story.tell("the session ends and the app leaves the board");
+				shownSession.close();
+			},
 			shown: () => Effect.sync(() => driver.text()),
 			sync: () => driver.sync(),
 		};
