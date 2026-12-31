@@ -8,7 +8,7 @@ export const noticeCard: NoticeView = (h, { action, answer, kind, message, parts
 			parts.message(h.p).children(message),
 			answer !== undefined && parts.answer(h.p).children(answer),
 			h.div.children(
-				action !== undefined && parts.action(Button(h)).disabled(action.pending).on("click", action.press).children(action.label),
-				parts.dismiss(Button(h, { variant: "ghost" })).children("Dismiss"),
+				action !== undefined && parts.action(Button(h, action.label)).disabled(action.pending).on("click", action.press),
+				parts.dismiss(Button(h, "Dismiss", { variant: "ghost" })),
 			),
 		);

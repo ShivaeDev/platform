@@ -9,14 +9,13 @@ export function errorAt({ drawn, form }: Drawing, ...paths: readonly string[]): 
 	return wrong.length === 0 ? undefined : [...new Set(wrong.map(([, words]) => words))].join(". ");
 }
 
-function titled({ label, plan }: Drawable): string {
+export function titled({ label, plan }: Drawable): string {
 	const text = plan.kind === "list" ? plan.item : plan;
 	const more = ["unit" in text ? text.unit : undefined, mayBeBlank(plan) ? "optional" : undefined].filter((word) => word !== undefined);
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 
-// The label, hint and error of a field, for the kit to draw.
-export function wordsOf(drawing: Drawing, drawable: Drawable) {
-	const { options, path } = drawable;
-	return { error: errorAt(drawing, path), hint: options.hint, label: titled(drawable), labelHidden: options.label === "hidden", name: path };
+// What the kit draws around a control: its hint, its error, and whether its label is only heard.
+export function wordsOf(drawing: Drawing, { options: { hint, label }, path }: Drawable) {
+	return { error: errorAt(drawing, path), hint, label };
 }

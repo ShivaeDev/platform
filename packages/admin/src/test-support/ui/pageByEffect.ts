@@ -13,7 +13,7 @@ import { watchedRuntime } from "#test/watchedRuntime.ts";
 
 // A dialog takes the focus and gives it back some painted frames after it opens or closes.
 function isDialogMoving(container: HTMLElement) {
-	const dialog = container.querySelector(".kit-dialog [role=alertdialog]");
+	const dialog = container.querySelector(".kit-question [role=alertdialog]");
 	return dialog !== null && (dialog.matches("[data-closed]") || !dialog.contains(document.activeElement));
 }
 

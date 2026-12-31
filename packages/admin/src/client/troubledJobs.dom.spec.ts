@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsOpen, jobsStory, mailFails, syncUntaken } from "#test/jobsStory.ts";
 
 // React has no words of its own for it.
-const UNREADABLE = expect.stringMatching(/^(?:Something went wrong|The jobs cannot be read right now)\. Try again\. ?Retry/u);
+const UNREADABLE = /^(?:Something went wrong|The jobs cannot be read right now)\. Try again\./u;
 
 jobsStory.it(
 	"the overview names the queue whose jobs no worker takes, instead of calling all jobs fine",
@@ -27,7 +27,7 @@ jobsStory.it(
 		expect(yield* alerts()).toStrictEqual(["Could not retry this job. Refresh and try again."]);
 		yield* opensList("Kept copies");
 		yield* refreshes("Jobs health");
-		expect(yield* alerts()).toStrictEqual([UNREADABLE, UNREADABLE]);
+		expect(yield* alerts()).toStrictEqual([expect.stringMatching(UNREADABLE), expect.stringMatching(UNREADABLE)]);
 		yield* choosesQueue("Scheduled");
 		yield* clicks("Run now");
 		yield* outcomes([

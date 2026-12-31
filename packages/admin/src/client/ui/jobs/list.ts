@@ -24,10 +24,11 @@ export interface Listed {
 
 const WORDS = {
 	deadLettered: {
-		empty: { description: "When a job has used up its tries, a copy of it stays here until the job succeeds.", title: "No kept copies." },
+		empty: "No kept copies.",
+		explained: "When a job has used up its tries, a copy of it stays here until the job succeeds.",
 		title: "Kept copies",
 	},
-	failed: { empty: { description: "A job that fails waits here for another try.", title: "No failed jobs." }, title: "Failed" },
+	failed: { empty: "No failed jobs.", explained: "A job that fails waits here for another try.", title: "Failed" },
 };
 
 function openButton<M>(h: Html.H<M>, at: DateTime.Utc, { onPick, picked }: { readonly onPick: M; readonly picked: boolean }) {
@@ -47,7 +48,7 @@ function copyDetail<M>(h: Html.H<M>, copy: AdminJob) {
 }
 
 export function jobList(jobs: JobsClient, kind: keyof typeof WORDS) {
-	const { empty, title } = WORDS[kind];
+	const { empty, explained, title } = WORDS[kind];
 	return queryView({
 		events: ListEvents,
 		failures: QUEUE_FAILURES,
@@ -61,16 +62,21 @@ export function jobList(jobs: JobsClient, kind: keyof typeof WORDS) {
 			const copy = kind === "deadLettered" ? rows.find(({ id }) => id === picked) : undefined;
 			return h.div.class("min-w-0 space-y-4").children(
 				partHeading(h, title, reading),
-				Table(h, rows, { empty: EmptyState(h, empty), key: `${queue.name} ${kind}`, label: "Jobs and failures", sorts: false }, (column) => [
-					column(
-						"Failed",
-						(job) => Option.getOrElse(job.completedOn, () => job.createdOn),
-						(at, { id }) => openButton(h, at, { onPick: ListEvents.Picked({ id }), picked: id === picked }),
-					),
-					column("Reason", (job) => reasonOf(failureOf(job))),
-					...(queue.subject ?? []).map(({ field, label }) => column(label, ({ data }) => subjectValue(Option.getOrUndefined(data), field))),
-					column.id("Job", (id) => h.span.class("text-muted-foreground font-mono text-xs").children(id)),
-				]),
+				Table(
+					h,
+					rows,
+					{ empty: EmptyState(h, empty, { description: explained }), key: `${queue.name} ${kind}`, label: "Jobs and failures", sorts: false },
+					(column) => [
+						column(
+							"Failed",
+							(job) => Option.getOrElse(job.completedOn, () => job.createdOn),
+							(at, { id }) => openButton(h, at, { onPick: ListEvents.Picked({ id }), picked: id === picked }),
+						),
+						column("Reason", (job) => reasonOf(failureOf(job))),
+						...(queue.subject ?? []).map(({ field, label }) => column(label, ({ data }) => subjectValue(Option.getOrUndefined(data), field))),
+						column.id("Job", (id) => h.span.class("text-muted-foreground font-mono text-xs").children(id)),
+					],
+				),
 				pager(h, {
 					label: "Job pages",
 					next: Option.getOrUndefined(Option.map(page.next, (cursor) => ListEvents.WentOn({ cursor }))),

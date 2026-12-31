@@ -1,7 +1,7 @@
 import { type Effect, Equal, Schema, type Types } from "effect";
 import type { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices } from "@shivaedev/client/ui/Sending.ts";
 import { FormEvents } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
@@ -46,7 +46,7 @@ export type Form<TProps, A, R> = Component.Component<
 	typeof Model.Type,
 	ViewMessage,
 	Saved<A>,
-	R | Send,
+	R | SendCommand,
 	Html.Elements,
 	Record<never, never>,
 	"end"

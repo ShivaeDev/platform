@@ -1,0 +1,48 @@
+import { Effect, Layer, Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { Button } from "#Button.ts";
+import { Dialog } from "#Dialog.ts";
+import { asks, removes } from "#test/answers.ts";
+import { painted } from "#test/painted.ts";
+import { personVerbs } from "#test/personVerbs.ts";
+import { serverVerbs } from "#test/uses/serverVerbs.ts";
+import { services } from "#test/uses/services.ts";
+
+const Message = UiSchema.TaggedEnum({ Dropped: { id: Schema.String }, Started: {} });
+
+const Served = Html.component({ message: Message, model: Schema.Array(Schema.String), name: "Served" }).make({
+	init: () => [],
+	update: { Dropped: ($, { id }) => $.set([...$.model, id]), Started: ($) => $.set(["started"]) },
+	view: (h, said) =>
+		h.main(
+			["a", "b"].map((id) => h.p(Button(h, "Drop", { asks: asks(`Drop ${id}?`), onDone: Message.Dropped({ id }), runs: removes(id) }))),
+			said.length === 0 && Dialog(h, "Welcome", { onClose: Message.Started() }, (close) => Button(h, "Start").on("click", close)),
+			h.output(said.join()),
+		),
+});
+
+// A page that the server drew, and that the browser takes over with what the server sent along.
+export const servedStory = storyKit({
+	*create() {
+		const server = serverVerbs();
+		const root = document.body.appendChild(document.createElement("div"));
+		const { failures, html, state } = yield* HtmlServer.renderToHtml(Served, {}).pipe(Effect.provide(services));
+		root.innerHTML = html;
+		const sent = root.querySelector("button");
+		yield* Layer.build(Layer.provide(HtmlHydrate.hydrate(Served, {}, root, state), services));
+		yield* painted;
+		return { failures, root, sent, server };
+	},
+	inspect: ({ root }) => pageState(root),
+	name: "served page",
+	stages: [],
+	verbs: ({ failures, root, sent, server }, { tell }) => ({
+		...personVerbs(root, tell),
+		...server,
+		failures: () => failures,
+		isWhatTheServerSent: () => root.querySelector("button") === sent,
+	}),
+});

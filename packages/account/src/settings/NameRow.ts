@@ -20,7 +20,7 @@ const NameForm = form(changeName, (own, { save }) => [own.name("Name", { autocom
 const Setting = settingRow<Profile>({
 	content: (h, { name }, { done }) => [NameForm(h, { onEmit: { Saved: () => done() }, props: { name } })],
 	name: "NameSetting",
-	row: ({ name }) => ({ detail: name, label: "Name" }),
+	row: ({ name }) => ({ hint: name, label: "Name" }),
 	title: () => "Change name",
 });
 

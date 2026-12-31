@@ -1,0 +1,35 @@
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import type { FieldOptions } from "#Field.ts";
+import { type FieldAttributes, fieldNotes } from "#fieldNotes.ts";
+import { idOf } from "#naming/idOf.ts";
+
+export interface GroupOptions extends FieldOptions {
+	readonly joined?: boolean | undefined;
+	// One choice counts. Only then can a screen reader hear that the group is required or wrong; otherwise the words say it.
+	readonly one?: boolean | undefined;
+	readonly required?: boolean | undefined;
+}
+
+// Several controls below one label. Returns the box they stand in. `draw` is for controls that each say what is wrong with them.
+export function Group<M, R = never>(
+	h: Html.H<M>,
+	words: string,
+	{ joined, label, one, required, ...said }: GroupOptions = {},
+	draw: (attributes: FieldAttributes) => View.Content<M, R> | readonly View.Content<M, R>[] = () => [],
+) {
+	const { attributes, drawn } = fieldNotes(h, idOf(h, "group", words), said);
+	return h.div
+		.class("kit-choices")
+		.attr("data-joined", joined ? "" : undefined)
+		.children(draw(attributes))
+		.forward((box) =>
+			h.fieldset
+				.class("kit-field")
+				.attrs({
+					"aria-describedby": attributes["aria-describedby"],
+					...(one ? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" } : {}),
+				})
+				.children(h.legend.class(label === "hidden" ? "kit-hidden" : "kit-label").children(words), box, drawn),
+		);
+}

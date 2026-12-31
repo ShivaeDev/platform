@@ -159,25 +159,41 @@ The build writes the pages for visitors too, such as sign-in, and what somebody 
 
 ### Send a command
 
-A component sends a contract's command with `sends`:
+A button of [`@shivaedev/kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) runs a contract's command by itself. `send` gives it the command with its input:
 
 ```ts
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 
-const remove = sends(api.notes.remove, {
-	says: (note) => ({
-		action: { label: "Undo", run: api.notes.restore.run({ note }) },
-		message: `Deleted ${note.title}`,
-	}),
+Button(h, "Delete", {
+	asks: { description: "You can bring it back for a week.", title: "Delete the note?" },
+	runs: send(
+		api.notes.remove,
+		{ id },
+		{
+			says: (note) => ({
+				action: { label: "Undo", run: api.notes.restore.run({ note }) },
+				message: `Deleted ${note.title}`,
+			}),
+		},
+	),
+	variant: "destructive",
 });
-
-// in update
-Deleted: ($, { id }) => $.run(remove({ id })),
 ```
 
 `says` puts a notice in the corner of the page. A command that fails does so by itself, with Retry when the server was out of reach. A command that can fail with a rejection of your own compiles once `failures` says what each one shows: `"message"` for the server's words, `"silent"`, or a function that returns a `message`.
 
-Notices also stand on the pages of a visitor, whose browser connects to your server only once a page of theirs reads or sends something. The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to hear of the answer in the component, and `silent: true` when the component shows every failure itself. Once the component has gone, a silent failure is told in the corner after all, because nobody else would.
+A component that sends a command in its `update`, such as one that saves what somebody drags, makes it once with `sends`, which takes the same options:
+
+```ts
+import { sends } from "@shivaedev/client/ui/sends.ts";
+
+const move = sends(api.notes.move);
+
+// in update
+Dropped: ($, { id, place }) => $.run(move({ id, place })),
+```
+
+Notices also stand on the pages of a visitor, whose browser connects to your server only once a page of theirs reads or sends something. The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to `sends` to hear of the answer in the component, and `silent: true` when the component shows every failure itself. Once the component has gone, a silent failure is told in the corner after all, because nobody else would.
 
 Something else than the sign-out can end a session, such as a page that deletes the account. Put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around what the command runs. The person lands on `/`, and a notice there shows the words you give:
 

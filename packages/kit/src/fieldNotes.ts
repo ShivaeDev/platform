@@ -1,18 +1,31 @@
 import type { Html } from "effect/ui/html";
+import type { Said } from "#Said.ts";
 
 export interface FieldNotes {
-	readonly error?: string | undefined;
-	readonly hint?: string | undefined;
-	readonly name: string;
+	readonly error?: Said;
+	readonly hint?: Said;
 }
 
-export function fieldNotes<M>(h: Html.H<M>, { error, hint, name }: FieldNotes) {
+// What ties a control to its label, hint and error. `id` tells the fields of one page apart.
+export function fieldNotes<M>(h: Html.H<M>, id: string, { error, hint }: FieldNotes) {
 	const notes = [
-		hint === undefined ? undefined : { id: h.id(name, "hint"), look: "kit-hint", words: hint },
-		error === undefined ? undefined : { id: h.id(name, "error"), look: "kit-error", words: error },
+		hint ? { id: `${id}-hint`, look: "kit-hint", words: hint } : undefined,
+		error ? { id: `${id}-error`, look: "kit-error", words: error } : undefined,
 	].filter((note) => note !== undefined);
 	return {
-		describedBy: notes.length === 0 ? undefined : notes.map(({ id }) => id).join(" "),
-		drawn: notes.map(({ id, look, words }) => h.p.class(look).attr("id", id).key(id).children(words)),
+		attributes: {
+			"aria-describedby": notes.length === 0 ? undefined : notes.map((note) => note.id).join(" "),
+			"aria-invalid": error ? ("true" as const) : undefined,
+			id,
+		},
+		drawn: notes.map((note) =>
+			h.p
+				.class(note.look)
+				.attrs({ id: note.id, role: note.look === "kit-error" ? "alert" : undefined })
+				.key(note.id)
+				.children(note.words),
+		),
 	};
 }
+
+export type FieldAttributes = ReturnType<typeof fieldNotes>["attributes"];

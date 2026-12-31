@@ -1,0 +1,54 @@
+import { Effect, Exit, Layer, Scope } from "effect";
+import { TestClock } from "effect/testing";
+import { BrowserHost } from "effect/ui/html";
+import { pageState } from "@shivaedev/test-story/server/pageState.ts";
+import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { painted } from "#test/painted.ts";
+import { personVerbs } from "#test/personVerbs.ts";
+import { type SaidView, saidPage } from "#test/saidPage.ts";
+import { slowClosing } from "#test/slowClosing.ts";
+import { tapsOf } from "#test/tapsOf.ts";
+import { serverVerbs } from "#test/uses/serverVerbs.ts";
+import { services } from "#test/uses/services.ts";
+
+// Each story draws its own small page and does to it what a person or the server does on some day.
+const story = storyKit({
+	*create() {
+		const page = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
+		const root = document.body.appendChild(document.createElement("div"));
+		return { page, root, server: serverVerbs() };
+	},
+	inspect: ({ root }) => pageState(root),
+	name: "drawn page",
+	stages: ["draws"],
+	verbs: ({ page, root, server }, { tell }) => {
+		const person = personVerbs(root, tell);
+		return {
+			...person,
+			...server,
+			happens: (what: string) =>
+				person.acts(`${what} happens elsewhere`, () => {
+					const box = root.querySelector("textarea");
+					if (box !== null) {
+						box.value = what;
+						box.dispatchEvent(new InputEvent("input", { bubbles: true }));
+					}
+				}),
+			leaves: () => Effect.andThen(Scope.close(page, Exit.void), painted),
+			passes: (time: "3 seconds") => Effect.andThen(TestClock.adjust(time), painted),
+			slides: () => slowClosing,
+			tapsTwice: tapsOf(person),
+		};
+	},
+});
+
+function draws(view: SaidView) {
+	return story.trait("draws", "a page of its own", ({ page, root }) =>
+		Effect.gen(function* () {
+			yield* Layer.buildWithScope(Layer.provide(BrowserHost.mount(saidPage(view), {}, root), services), page);
+			yield* painted;
+		}),
+	);
+}
+
+export const drawnStory = { draws, it: story.it };
