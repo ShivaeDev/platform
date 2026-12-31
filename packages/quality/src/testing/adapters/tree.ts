@@ -33,8 +33,8 @@ export function linkEffect(root: string): void {
 }
 
 export function linkCompiler(root: string): void {
-	mkdirSync(join(root, "node_modules", "@typescript"), { recursive: true });
-	symlinkSync(join(packageRoot, "node_modules", "@typescript", "native"), join(root, "node_modules", "@typescript", "native"), "dir");
+	mkdirSync(join(root, "node_modules"), { recursive: true });
+	symlinkSync(join(packageRoot, "node_modules", "typescript"), join(root, "node_modules", "typescript"), "dir");
 }
 
 export const DEFAULT_FILES: readonly SeedFile[] = [

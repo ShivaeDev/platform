@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { websiteBuild } from "#test/website/build.ts";
