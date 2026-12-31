@@ -36,6 +36,7 @@ import { noBarrel } from "#rules/noBarrel.ts";
 import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { authSql } from "#rules/stories/authSql.ts";
+import { checksSomething } from "#rules/stories/checksSomething.ts";
 import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { storyEngine } from "#rules/stories/engine.ts";
 import { globalRetries } from "#rules/stories/globalRetries.ts";
@@ -97,6 +98,7 @@ export const builtInRules = [
 	testsFollow,
 	testsColocated,
 	storySpecs,
+	checksSomething,
 	adapterOnlyFakes,
 	globalRetries,
 	rawServers,
