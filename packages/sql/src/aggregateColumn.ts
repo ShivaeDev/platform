@@ -8,9 +8,10 @@ export const aggregateColumn = Effect.fnUntraced(function* (fieldAt: (key: strin
 	return Effect.fnUntraced(function* (name: string, expression: object) {
 		const [[operation, key]] = yield* Schema.decodeUnknownEffect(Expression)(Object.entries(expression));
 		const field = operation === "count" && key === "*" ? undefined : yield* fieldAt(key);
-		const order = sql`${sql.literal(operation)}(${field === undefined ? sql`*` : sql`${sql(key)}`})`;
+		const value = sql`${sql.literal(operation)}(${field === undefined ? sql`*` : sql`${sql(key)}`})`;
+		// The driver hands a bigint over as text, and a double as the number that a count is.
 		return field === undefined || operation === "count"
-			? { column: sql`cast(${order} as text) as ${sql(name)}`, order, schema: Schema.NumberFromString }
-			: { column: sql`${order} as ${sql(name)}`, order, schema: Schema.NullOr(field) };
+			? { column: sql`cast(${value} as double precision) as ${sql(name)}`, schema: Schema.Number }
+			: { column: sql`${value} as ${sql(name)}`, schema: Schema.NullOr(field) };
 	});
 });

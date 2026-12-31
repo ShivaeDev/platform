@@ -1,6 +1,5 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import type { Fragment } from "effect/sql/Statement";
 
 const Limit = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0));
 const decodeLimit = Schema.decodeUnknownEffect(Limit);
@@ -9,10 +8,7 @@ interface Order {
 	readonly field: string;
 }
 
-export const makeQueryClauses = Effect.fnUntraced(function* (
-	fieldAt: (key: string) => Effect.Effect<unknown, Schema.SchemaError>,
-	column?: (key: string) => Fragment,
-) {
+export const makeQueryClauses = Effect.fnUntraced(function* (fieldAt: (key: string) => Effect.Effect<unknown, Schema.SchemaError>) {
 	const sql = yield* SqlClient.SqlClient;
 	function orderClause(orderBy: Order | readonly Order[] | undefined) {
 		if (orderBy === undefined) {
@@ -24,7 +20,7 @@ export const makeQueryClauses = Effect.fnUntraced(function* (
 		}
 		return Effect.map(
 			Effect.forEach(entries, ({ field, direction }) =>
-				Effect.as(fieldAt(field), sql`${column?.(field) ?? sql`${sql(field)}`} ${sql.literal(direction === "desc" ? "desc" : "asc")}`),
+				Effect.as(fieldAt(field), sql`${sql(field)} ${sql.literal(direction === "desc" ? "desc" : "asc")}`),
 			),
 			(columns) => sql`order by ${sql.csv(columns)}`,
 		);

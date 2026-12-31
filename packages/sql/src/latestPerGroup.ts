@@ -28,12 +28,12 @@ export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tab
 	}
 
 	return Effect.fnUntraced(function* (query: LatestPerGroup<Model.Any>, order: Fragment, rowLimit: number) {
-		yield* Effect.forEach(query.partitionBy, fieldAt);
+		const fields = yield* Effect.forEach(query.partitionBy, fieldAt);
 		const predicate = yield* where(query.where);
 		const partitions = sql.csv(query.partitionBy.map((key) => sql`${sql(key)}`));
 		const keys = Object.keys(model.fields);
 		const columns = sql.csv(keys.map((column) => sql`${sql(column)}`));
-		const pinned = yield* pinnedGroups(model, query.partitionBy, query.where).pipe(Effect.provideService(SqlClient.SqlClient, sql));
+		const pinned = yield* pinnedGroups(fields, query.partitionBy, query.where);
 		if (pinned !== undefined && pinned.groups.length === 0) {
 			return [];
 		}

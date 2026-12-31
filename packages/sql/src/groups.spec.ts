@@ -33,6 +33,12 @@ queries.it("a summary counts the rows of each group and gives its smallest and l
 				{ file: "b.test.ts", longest: 9 },
 			],
 		],
+		[
+			"the file with the most tests",
+			() =>
+				results.aggregate({ aggregates: { tests: { count: "*" } }, groupBy: ["file"], limit: 1, orderBy: [{ direction: "desc", field: "tests" }] }),
+			[{ file: "a.test.ts", tests: 3 }],
+		],
 	]);
 });
 
