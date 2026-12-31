@@ -1,3 +1,4 @@
+type PackageWords = ReadonlySet<string>;
 type Uses = ReadonlyMap<string, ReadonlySet<string>>;
 
 interface Update {
@@ -10,7 +11,7 @@ const IMPORT = /\b(?:import|export)\s+(?<names>[^;"]*?)\s*from\s*"(?<module>@shi
 const RELEASE = /^## (?<version>\d+\.\d+\.\d+)[^\n]*\n(?<text>(?:(?!^## ).*(?:\n|$))*)/gmu;
 const BREAKING = /^### Breaking\n(?<entries>(?:(?!^### ).*(?:\n|$))*)/mu;
 
-function words(text: string) {
+export function words(text: string) {
 	return text.match(/[A-Za-z_]\w*/gu) ?? [];
 }
 
@@ -23,7 +24,7 @@ function newer(version: string, than: string) {
 }
 
 // Maps each module and each of its imported names, as `package name`, to the files that import it.
-export function frameworkUses(files: ReadonlyMap<string, string>): Uses {
+function frameworkUses(files: ReadonlyMap<string, string>): Uses {
 	const uses = new Map<string, Set<string>>();
 	for (const [file, source] of files) {
 		for (const { groups } of source.matchAll(IMPORT)) {
@@ -36,23 +37,55 @@ export function frameworkUses(files: ReadonlyMap<string, string>): Uses {
 	return uses;
 }
 
-function filesConcerned(entry: string, name: string, uses: Uses) {
-	const code = [...entry.matchAll(/`(?<code>[^`]+)`/gu)].map(({ groups }) => groups?.code ?? "").join(" ");
-	const owner = /^- `(?<owner>@shivaedev\/[\w-]+)`:/u.exec(entry)?.groups?.owner ?? name;
+function codeOf(entry: string) {
+	return [...entry.matchAll(/`(?<code>[^`]+)`/gu)].map(({ groups }) => groups?.code ?? "").join(" ");
+}
+
+function filesConcerned(entry: string, owner: string, uses: Uses) {
+	const code = codeOf(entry);
 	const modules = [...uses.keys()].filter(
 		(use) => use.endsWith(".ts") && (code.includes(use) || (packageOf(use) === owner && code.includes(use.slice(owner.length + 1)))),
 	);
 	return new Set([...modules, ...words(code).map((word) => `${owner} ${word}`)].flatMap((use) => [...(uses.get(use) ?? [])]));
 }
 
-export function breakingChanges(updates: readonly Update[], uses: Uses) {
+function ownerOf(entry: string, name: string) {
+	return /^- `(?<owner>@shivaedev\/[\w-]+)`:/u.exec(entry)?.groups?.owner ?? name;
+}
+
+function goneNames(entry: string, before: PackageWords | undefined, after: PackageWords | undefined) {
+	return words(codeOf(entry)).filter((word) => before?.has(word) === true && after?.has(word) !== true);
+}
+
+// An entry that only takes away names is nothing to an app that uses none of them.
+export function breakingChanges(
+	updates: readonly Update[],
+	sources: ReadonlyMap<string, string>,
+	before: ReadonlyMap<string, PackageWords>,
+	after: ReadonlyMap<string, PackageWords>,
+) {
+	const uses = frameworkUses(sources);
+	const wordsOfFiles = [...sources].map(([file, source]) => ({ file, source, words: new Set(words(source)) }));
 	const entries = updates.flatMap(({ changelog, from, name }) =>
 		[...changelog.matchAll(RELEASE)]
 			.filter(({ groups }) => newer(groups?.version ?? "", from))
 			.flatMap(({ groups }) => (BREAKING.exec(groups?.text ?? "")?.groups?.entries ?? "").split(/\n(?=- )/u))
 			.map((entry) => entry.trim())
 			.filter((entry) => entry.startsWith("- "))
-			.map((entry) => ({ entry, files: [...filesConcerned(entry, name, uses)].toSorted((one, other) => (one < other ? -1 : 1)) })),
+			.map((entry) => {
+				const owner = ownerOf(entry, name);
+				const gone = goneNames(entry, before.get(owner), after.get(owner));
+				const using = wordsOfFiles
+					.filter(({ source, words: found }) => source.includes(`"${owner}/`) && gone.some((word) => found.has(word)))
+					.map(({ file }) => file);
+				const importing = filesConcerned(entry, owner, uses);
+				return { entry, gone: gone.length > 0, importing: [...sources.keys()].filter((file) => importing.has(file)), using };
+			}),
 	);
-	return { concerned: entries.filter(({ files }) => files.length > 0), total: entries.length };
+	const concerned = entries.filter(({ importing }) => importing.length > 0);
+	return {
+		toChange: concerned.filter(({ using }) => using.length > 0).map(({ entry, using }) => ({ entry, files: using })),
+		toRead: concerned.filter(({ gone }) => !gone).map(({ entry, importing }) => ({ entry, files: importing })),
+		total: entries.length,
+	};
 }
