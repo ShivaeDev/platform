@@ -1,12 +1,10 @@
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { AreaChart } from "#AreaChart.ts";
-import { BarChart } from "#BarChart.ts";
-import { LineChart } from "#LineChart.ts";
+import { Chart } from "#Chart.ts";
 import { Sparkline } from "#Sparkline.ts";
 
-const Message = UiSchema.TaggedEnum({ Picked: { day: Schema.String }, Walked: { steps: Schema.Number } });
+const Message = UiSchema.TaggedEnum({ Broke: {}, Picked: { day: Schema.String }, Walked: { steps: Schema.Number } });
 
 const WEEK = [
 	{ by: "Bus", car: 4, day: "Mon", steps: 4000, train: 12 },
@@ -21,21 +19,24 @@ const JOBS = [
 	{ began: 60, name: "Publish the packages", ran: 40, waited: 0 },
 ];
 
-function seconds(value: number) {
-	return value < 60 ? `${value}s` : `${Math.round((value / 60) * 10) / 10}m`;
-}
-
 export const ChartsPage = Html.component({
 	message: Message,
-	model: Schema.Struct({ extra: Schema.Array(Schema.Number), picked: Schema.String }),
+	model: Schema.Struct({ broken: Schema.Boolean, extra: Schema.Array(Schema.Number), picked: Schema.String }),
 	name: "ChartsPage",
 }).make({
-	init: () => ({ extra: [], picked: "" }),
+	init: () => ({ broken: false, extra: [], picked: "" }),
 	update: {
+		Broke: ($) => $.evolve({ broken: (broken) => !broken }),
 		Picked: ($, { day }) => $.evolve({ picked: day }),
 		Walked: ($, { steps }) => $.evolve({ extra: [...$.model.extra, steps] }),
 	},
-	view: (h, { extra, picked }) => {
+	view: (h, { broken, extra, picked }) => {
+		function inKilometres(value: number) {
+			if (broken) {
+				throw new Error("The page has no words for this");
+			}
+			return `${value} km`;
+		}
 		const walked = [...WEEK, ...extra.map((steps, index) => ({ by: "Foot", car: 0, day: `Day ${index + 5}`, steps, train: 0 }))];
 		return h.main(
 			h.h1(picked === "" ? "This week" : picked),
@@ -43,87 +44,54 @@ export const ChartsPage = Html.component({
 				.attr("type", "button")
 				.on("click", Message.Walked({ steps: 12_000 }))
 				.children("Walk"),
+			h.button.attr("type", "button").on("click", Message.Broke()).children("Break or mend"),
 			h.section(
-				LineChart(h, walked, {
-					href: ({ day }) => `/days/${day}`,
-					key: "steps",
-					label: "Steps this week",
-					onPick: ({ day }) => Message.Picked({ day }),
-					series: [{ name: "Steps", value: ({ steps }) => steps }],
-					x: ({ day }) => day,
-				}),
+				Chart(
+					h,
+					walked,
+					{ href: ({ day }) => `/days/${day}`, label: "Steps this week", onPick: ({ day }) => Message.Picked({ day }), x: ({ day }) => day },
+					({ line }) => [line.steps("Steps", { unfinished: ({ day }) => day.startsWith("Day") })],
+				),
 			),
 			h.section(
-				BarChart(h, WEEK, {
-					key: "kilometres",
-					label: "Kilometres this week",
-					series: [
-						{ name: "By train", value: ({ train }) => train },
-						{ name: "By car", value: ({ car }) => car },
+				Chart(h, WEEK, { label: "Kilometres this week", words: inKilometres, x: ({ day }) => day }, ({ bar }) => [
+					bar.train("By train"),
+					bar.car("By car"),
+				]),
+			),
+			h.section(
+				Chart(
+					h,
+					WEEK,
+					{
+						details: ({ by }) => h.p(`Mostly by ${by.toLowerCase()}`),
+						label: "All kilometres this week",
+						x: ({ day }) => day,
+					},
+					({ bar }) => [bar.train("Train"), bar.car("Car")],
+				),
+			),
+			h.section(
+				Chart(
+					h,
+					JOBS,
+					{
+						label: "Jobs of the run",
+						sideways: true,
+						x: ({ name }) => name,
+					},
+					({ bar }) => [
+						bar("Waited", ({ began, waited }) => [Duration.seconds(began), Duration.seconds(began + waited)], { color: "var(--quiet)" }),
+						bar("Ran", ({ began, ran, waited }) => [Duration.seconds(began + waited), Duration.seconds(began + waited + ran)]),
 					],
-					words: (value) => `${value} km`,
-					x: ({ day }) => day,
-				}),
+				),
 			),
 			h.section(
-				BarChart(h, WEEK, {
-					key: "all-kilometres",
-					label: "All kilometres this week",
-					series: [
-						{ name: "Train", value: ({ train }) => train },
-						{ name: "Car", value: ({ car }) => car },
-					],
-					stacked: true,
-					tip: ({ by, day }) => [h.b(day), h.p(`Mostly by ${by.toLowerCase()}`)],
-					x: ({ day }) => day,
-				}),
-			),
-			h.section(
-				BarChart(h, JOBS, {
-					key: "jobs",
-					label: "Jobs of the run",
-					series: [
-						{ color: "var(--quiet)", name: "Waited", value: ({ waited }) => waited },
-						{ name: "Ran", value: ({ ran }) => ran },
-					],
-					sideways: true,
-					stacked: true,
-					start: ({ began }) => began,
-					steps: [15, 30, 60, 120],
-					words: seconds,
-					x: ({ name }) => name,
-				}),
-			),
-			h.section(
-				AreaChart(h, WEEK, {
-					key: "stacked",
-					label: "Kilometres, stacked",
-					series: [
-						{ name: "Train", value: ({ train }) => train },
-						{ name: "Car", value: ({ car }) => car },
-					],
-					stacked: true,
-					x: ({ day }) => day,
-				}),
-			),
-			h.section(
-				LineChart(
+				Chart(
 					h,
 					[80.2, 80.6, 80.1, 79.4, 79.9, 79.2, 78.8, 78.9].map((weight, index) => ({ at: index * index, weight })),
-					{
-						at: ({ at }) => at,
-						curve: "smooth",
-						fit: true,
-						key: "weight",
-						label: "Weight",
-						points: "both",
-						series: [
-							{ name: "Weight", value: ({ weight }) => weight },
-							{ dashed: true, name: "Goal", value: () => 79 },
-						],
-						words: (value) => `${value.toFixed(1)} kg`,
-						x: ({ at }) => `Day ${at}`,
-					},
+					{ at: ({ at }) => at, label: "Weight", words: (value) => `${value.toFixed(1)} kg`, x: ({ at }) => `Day ${at}`, zero: false },
+					({ line }) => [line.weight("Weight"), line("Goal", () => 79, { dashed: true })],
 				),
 			),
 			h.p("Coverage ", Sparkline(h, [3, 5, 4, 6, 8, 7, 9]), " 94%"),

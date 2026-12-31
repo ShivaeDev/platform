@@ -1,43 +1,42 @@
-import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import type { Series } from "#ChartOptions.ts";
+import type { Content } from "#ChartOptions.ts";
 import { percent } from "#percent.ts";
+import type { readingsOf } from "#readings.ts";
+import { swatch } from "#swatch.ts";
+import { linesOf } from "#textOf.ts";
 
-interface MarkedRow<Row, T> {
+interface Tip<T> {
 	readonly at: number;
-	readonly href: string | undefined;
+	readonly details: T | undefined;
 	readonly name: string;
-	readonly row: Row;
-	readonly shown: readonly { readonly color: string; readonly series: Series<Row> }[];
-	readonly sideways: boolean;
-	readonly tip: ((row: Row) => T) | undefined;
-	readonly words: (value: number) => string;
+	readonly readings: ReturnType<typeof readingsOf>;
+}
+interface Link {
+	readonly at: number;
+	readonly href: string;
+	readonly name: string;
 }
 
-export function swatch<M>(h: Html.H<M>, color: string) {
-	return h.span.class("chart-swatch").style({ background: color });
+export function rowTip<M, T extends Content<M>>(h: Html.H<M>, { at, details, name, readings }: Tip<T>) {
+	return h.div
+		.key("tip")
+		.class("chart-tip")
+		.attrs({ "aria-hidden": "true", "data-before": at > 0.5 ? "" : undefined })
+		.style({ "--at": percent(at) })
+		.children(
+			h.div.class("chart-tip-name").children(name),
+			readings.length === 0 && h.div.key("none").children("no value"),
+			readings.map(({ mark, words }) => h.div.class("chart-tip-line").key(mark.key).children(swatch(h, mark), h.b(words), h.span(mark.name))),
+			details !== undefined && h.div.key("details").children(linesOf(details).map((line, index) => h.div.key(`${index}`).children(line))),
+		);
 }
 
-function valuesOf<M, Row, T>(h: Html.H<M>, { name, row, shown, words }: MarkedRow<Row, T>) {
-	return [
-		h.div.class("chart-tip-name").children(name),
-		...shown.map(({ color, series }) => {
-			const found = series.value(row) ?? undefined;
-			return found !== undefined && h.div.class("chart-tip-line").children(swatch(h, color), h.b(words(found)), h.span(series.name));
-		}),
-	];
-}
-
-export function markedRow<M, Row, T extends View.Children<M>>(h: Html.H<M>, marked: MarkedRow<Row, T>) {
-	const { at, href, name, row, sideways, tip } = marked;
-	const place = sideways ? { top: percent(at) } : { left: percent(at) };
-	return [
-		href !== undefined && h.a.key("link").class("chart-link").style(place).attrs({ "aria-label": name, href }),
-		h.div
-			.key("tip")
-			.class("chart-tip")
-			.attrs({ "aria-hidden": "true", "data-before": at > 0.5 ? "" : undefined })
-			.style(place)
-			.children(tip === undefined ? valuesOf(h, marked) : tip(row)),
-	];
+// There before anybody marks a row, and still there when the mark goes, so that focus on it is never lost.
+// A mouse clicks the row. A finger is wider than a row, so it taps the tip, which is a part of the link.
+export function rowLink<M, T extends ReturnType<typeof rowTip<M, Content<M>>> | undefined>(h: Html.H<M>, { at, href, name }: Link, tip: T) {
+	return h.a
+		.key("link")
+		.class("chart-link")
+		.attrs({ "aria-label": name, "data-marked": tip === undefined ? undefined : "", href })
+		.children(h.span.class("chart-strip").style({ "--at": percent(at) }), tip);
 }
