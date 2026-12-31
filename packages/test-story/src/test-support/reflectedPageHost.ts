@@ -2,7 +2,7 @@ import { Context, Deferred, Effect, Layer, Queue, Schema } from "effect";
 import { HttpServer } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { contract } from "@shivaedev/contract/contract.ts";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { appHost } from "@shivaedev/server/appHost.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
@@ -18,7 +18,7 @@ export const reflectedPageHost = Effect.gen(function* () {
 	const page: { title: string; update: Deferred.Deferred<void> | undefined } = { title: "First page", update: undefined };
 	const updating = yield* Queue.unbounded<void>();
 	const reactivity = yield* Reactivity.make;
-	const live = yield* Layer.build(liveServerLayer).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
+	const live = yield* Layer.build(LiveServer.layer).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
 	const services = yield* Layer.build(
 		appHost({
 			config: { port: 0 },

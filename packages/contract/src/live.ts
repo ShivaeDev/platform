@@ -1,6 +1,5 @@
-import { Cause, Effect, Option, Queue, Schema, type Stream } from "effect";
+import { Cause, Effect, Option, Queue, type Stream } from "effect";
 import * as Atom from "effect/reactivity/Atom";
-import { Key } from "@shivaedev/changes/keys.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
 import { readHeld, updateHeld } from "#heldAtoms.ts";
 import { liveAttempt } from "#liveAttempt.ts";
@@ -9,11 +8,6 @@ import type { SubscriptionEvent } from "#queryUpdate.ts";
 import type { QueryReadDenied } from "#readPolicyErrors.ts";
 import { retryOnChange } from "#retryOnChange.ts";
 
-export const LiveHint = Schema.Union([
-	Schema.Struct({ _tag: Schema.Literal("Changed"), keys: Schema.Array(Key) }),
-	Schema.Struct({ _tag: Schema.Literal("Resync") }),
-]);
-export type LiveHint = typeof LiveHint.Type;
 export interface LiveStatus<E> {
 	readonly connection: "connecting" | "live" | "reconnecting" | "failed";
 	readonly failure: Option.Option<Cause.Cause<E | QueryReadDenied>>;

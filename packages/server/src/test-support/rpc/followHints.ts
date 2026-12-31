@@ -1,18 +1,10 @@
-import { Effect, Fiber, Predicate, Queue, Stream } from "effect";
-import type { LiveHint } from "@shivaedev/contract/live.ts";
+import { Effect, Fiber, Queue, Stream } from "effect";
+import type { LiveHint } from "@shivaedev/contract/adapters/openLiveHints.ts";
 import type { QueryUpdate } from "@shivaedev/contract/queryUpdate.ts";
 import { answered, words } from "@shivaedev/test-story/server/answers.ts";
 
-function keyWords(key: unknown) {
-	if (Predicate.hasProperty(key, "_tag") && key._tag === "List") {
-		return "the list";
-	}
-	return Predicate.hasProperty(key, "id") ? String(key.id) : JSON.stringify(key);
-}
-
-export function hintWords(hint: QueryUpdate | LiveHint) {
-	const name = words(hint._tag);
-	return hint._tag === "Changed" ? `${name} ${hint.keys.map(keyWords).join(" and ")}` : name;
+function hintWords(hint: QueryUpdate | LiveHint) {
+	return "reason" in hint ? hint.reason : words(hint._tag);
 }
 
 export const followHints = Effect.fnUntraced(function* <E, R>(stream: Stream.Stream<QueryUpdate | LiveHint, E, R>, initialResults = 1) {
@@ -23,7 +15,7 @@ export const followHints = Effect.fnUntraced(function* <E, R>(stream: Stream.Str
 		Stream.runForEach((hint) =>
 			Effect.sync(() => {
 				hints.push(hintWords(hint));
-				if (hint._tag === "Result") {
+				if ("_tag" in hint && hint._tag === "Result") {
 					values.set(hint.queryIndex, hint.value);
 				}
 			}).pipe(Effect.andThen(Queue.offer(queue, hintWords(hint)))),

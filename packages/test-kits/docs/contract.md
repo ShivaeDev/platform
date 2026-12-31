@@ -8,7 +8,7 @@ For someone whose story has a client of a contract: a screen with live queries, 
 
 - Pass the contract or a merge of contracts, never `Contract.application`, whose queries lack their live stream.
 - Build a repository that publishes its commits inside the handlers Layer. It then shares the host's `Reactivity`, and its commits reach the live queries.
-- For a transport of your own, `yield* liveHost(group, handlers, { protocol })` gives the group and handlers as the host serves them. Pass `"websocket"` for a socket: over `"http"` the host refuses live queries with `WebSocketRequired`. To let live queries follow a `Reactivity` that the story already has, pass a `channel` built on it: `liveServerLayer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity)))`.
+- For a transport of your own, `yield* liveHost(group, handlers, { protocol })` gives the group and handlers as the host serves them. Pass `"websocket"` for a socket: over `"http"` the host refuses live queries with `WebSocketRequired`. To let live queries follow a `Reactivity` that the story already has, pass a `channel` built on it: `LiveServer.layer.pipe(Layer.provideMerge(Layer.succeed(Reactivity.Reactivity, reactivity)))`.
 
 `layerMemoryProtocol(group)` from `@shivaedev/test-kits/contract/testing.ts` is the plain RPC connection beneath it. You provide the group's handlers and middleware yourself. When the host lists `config.sensitiveKeys`, pass the same `sensitiveKeys` to it.
 

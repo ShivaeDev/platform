@@ -4,9 +4,8 @@ import { Deferred, Effect, Layer, PubSub, Queue, Schema, Stream } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
-import { compareQueries } from "@shivaedev/contract/compareQueries.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
-import type { LiveHint } from "@shivaedev/contract/live.ts";
+import { newAnswers } from "@shivaedev/contract/newAnswers.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { querySubscription } from "@shivaedev/contract/querySubscription.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
@@ -46,7 +45,7 @@ export const readPageHost = Effect.gen(function* () {
 		readGate = undefined;
 	}
 	const opened = yield* PubSub.unbounded<number>();
-	const changes = yield* PubSub.unbounded<LiveHint>();
+	const changes = yield* PubSub.unbounded<number>();
 	const get = Effect.fnUntraced(function* () {
 		if (readGate !== undefined) {
 			yield* Queue.offer(reading, undefined);
@@ -63,20 +62,15 @@ export const readPageHost = Effect.gen(function* () {
 		"page.write": ({ id, title }) =>
 			Effect.gen(function* () {
 				firstTitle = title;
-				yield* PubSub.publish(changes, { _tag: "Changed", keys: [{ _tag: "Item", collection: "pages", id }] });
+				yield* PubSub.publish(changes, id);
 				return title;
 			}),
 	});
 	const handlers = Layer.merge(
 		application,
-		changesHandlerLayer(ReadPage, () => ({ queries }, options) => {
-			const id = queries[0]?.payload.id ?? 1;
-
-			const related = Stream.fromPubSub(changes).pipe(
-				Stream.filter(
-					(hint) => hint._tag === "Changed" && hint.keys.some((key) => key._tag === "Item" && queries.some(({ payload }) => payload.id === key.id)),
-				),
-			);
+		changesHandlerLayer(ReadPage, () => ({ queries: [reference] }, options) => {
+			const { id } = reference.payload;
+			const related = Stream.fromPubSub(changes).pipe(Stream.filter((changed) => changed === id));
 			return Stream.unwrap(
 				Effect.gen(function* () {
 					yield* PubSub.publish(opened, id);
@@ -85,12 +79,10 @@ export const readPageHost = Effect.gen(function* () {
 					if (reply === "defect") {
 						return Stream.die(new Error("Live page stream failed"));
 					}
-					const subscription = yield* querySubscription(options.rpc, queries, yield* CurrentViewer);
-					const compare = compareQueries(subscription, ({ query: { name } }) => (name === "get" ? get() : second()));
-					return Stream.concat(Stream.succeed({ _tag: "Resync" } as const), related).pipe(
-						Stream.mapEffect((hint) => compare(hint)),
-						Stream.flatMap(Stream.fromIterable),
-					);
+					const { request } = yield* querySubscription(options.rpc, reference, yield* CurrentViewer);
+					const answers = newAnswers(request);
+					const run = reference.query === "get" ? get : second;
+					return Stream.concat(Stream.succeed(id), related).pipe(Stream.mapEffect(() => Effect.flatMap(run(), answers.compare)));
 				}),
 			);
 		}).pipe(Layer.provide(application)),

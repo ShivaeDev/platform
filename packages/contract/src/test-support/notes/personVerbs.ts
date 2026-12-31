@@ -84,10 +84,10 @@ export function personVerbs(app: NotesApp, person: Person, tell: (line: string) 
 				Effect.flatMap(subscription, ({ finished }) => finished),
 				sentence,
 			),
-		listens: (questions: readonly Question[], door?: Door) => {
-			tell(`${person} listens to ${questions.join(" and ")} in one subscription${door === undefined ? "" : ` by ${door}`}`);
+		listens: (question: Question, door?: Door) => {
+			tell(`${person} listens to ${question}${door === undefined ? "" : ` by ${door}`}`);
 			return answered(
-				Effect.flatMap(page(door), ({ listens }) => listens(questions)).pipe(
+				Effect.flatMap(page(door), ({ listens }) => listens(question)).pipe(
 					Effect.map((viewer) => {
 						open = viewer;
 						return "listening";

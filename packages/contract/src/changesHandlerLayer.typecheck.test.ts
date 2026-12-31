@@ -1,15 +1,12 @@
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { type Rpc, RpcMiddleware } from "effect/rpc";
 import { expectTypeOf } from "vitest";
-import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { changesHandlerLayer } from "#changesHandlerLayer.ts";
 import { contract } from "#contract.ts";
 import { LiveServer } from "#live-server/service.ts";
 import { subscribe } from "#live-server/subscribe.ts";
 import { query } from "#operation.ts";
 import { querySubscription } from "#querySubscription.ts";
-import type { MissingReadPolicy, QueryReadDenied } from "#readPolicyErrors.ts";
-import type { WebSocketRequired } from "#WebSocketRequired.ts";
 
 class Database extends Context.Service<Database, boolean>()("@shivaedev/contract/test/ChangesDatabase") {}
 class Reader extends Context.Service<Reader, bigint>()("@shivaedev/contract/test/ChangesReader") {}
@@ -29,22 +26,15 @@ const Api = contract("custom", {
 	],
 });
 declare const live: Context.Service.Shape<typeof LiveServer>;
-const handlers = changesHandlerLayer(Api, (rpc) => {
-	const pending = querySubscription(rpc, [], Option.none());
-	expectTypeOf<Effect.Services<typeof pending>>().toEqualTypeOf<Database>();
-	expectTypeOf<Effect.Error<typeof pending>>().toEqualTypeOf<
-		Unavailable | InternalServerError | ServiceUnavailable | MissingReadPolicy | QueryReadDenied | WebSocketRequired
-	>();
-	return ({ queries }) => {
-		expectTypeOf(queries).toEqualTypeOf<readonly { readonly query: "read"; readonly payload: { readonly id: number } }[]>();
-		return Stream.unwrap(
-			Effect.gen(function* () {
-				const subscription = yield* querySubscription(rpc, queries, Option.none());
-				const value = yield* Reader;
-				return Stream.unwrap(subscribe(subscription, () => Effect.succeed(value))).pipe(Stream.provideService(LiveServer, live));
-			}),
-		);
-	};
+const handlers = changesHandlerLayer(Api, (rpc) => ({ queries }) => {
+	expectTypeOf(queries).toEqualTypeOf<readonly [{ readonly query: "read"; readonly payload: { readonly id: number } }]>();
+	return Stream.unwrap(
+		Effect.gen(function* () {
+			const subscription = yield* querySubscription(rpc, queries[0], Option.none());
+			const value = yield* Reader;
+			return Stream.unwrap(subscribe(subscription, () => Effect.succeed(value))).pipe(Stream.provideService(LiveServer, live));
+		}),
+	);
 });
 expectTypeOf<Layer.Success<typeof handlers>>().toEqualTypeOf<Rpc.Handler<"custom.$changes">>();
 expectTypeOf<Layer.Services<typeof handlers>>().toEqualTypeOf<Database | Reader>();

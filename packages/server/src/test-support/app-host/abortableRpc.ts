@@ -2,7 +2,7 @@ import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
-import { liveServerLayer } from "@shivaedev/contract/live-server/layer.ts";
+import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { appDatabase } from "#appDatabase.ts";
 import { appHost } from "#appHost.ts";
 import { hostCrypto } from "#hostCrypto.ts";
@@ -70,7 +70,7 @@ export function abortableRpc(mode: "transaction" | "subscription") {
 			);
 		}
 		state.build = () => {
-			const singleConnection = liveServerLayer.pipe(
+			const singleConnection = LiveServer.layer.pipe(
 				Layer.provideMerge(Reactivity.layer),
 				Layer.provideMerge(PgClient.layer({ applicationName: table, maxConnections: 1, url: databaseUrl })),
 			);

@@ -2,7 +2,6 @@ import { Cause, Effect, Exit, Schema, Stream } from "effect";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { SqlClient } from "effect/sql";
-import { LiveHint } from "@shivaedev/contract/live.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
@@ -44,7 +43,7 @@ export const AbortApi = RpcGroup.make(
 	Rpc.make("rows", { success: Schema.Array(Schema.Struct({ value: Schema.String })) }),
 	Rpc.make("commit", { success: Schema.Void }),
 	Rpc.make("reject", { error: Schema.String, success: Schema.Void }),
-	Rpc.make("watch", { payload: { password: Schema.String }, stream: true, success: LiveHint }),
+	Rpc.make("watch", { payload: { password: Schema.String }, stream: true, success: Schema.Struct({ _tag: Schema.String }) }),
 );
 export const CHANGED_KEY = "abort_items";
 export function abortHandlers(state: ClientAbortState) {
@@ -78,6 +77,7 @@ export function abortHandlers(state: ClientAbortState) {
 		watch: () =>
 			Stream.unwrap(Effect.flatMap(LiveServer, (changes) => changes.register([{ _tag: "List", collection: CHANGED_KEY }]))).pipe(
 				Stream.flatMap(({ stream }) => stream),
+				Stream.map(({ reason }) => ({ _tag: reason })),
 				Stream.onExit((exit) =>
 					Effect.sync(() => {
 						state.interrupted = Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause);

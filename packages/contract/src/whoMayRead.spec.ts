@@ -10,30 +10,28 @@ notesApp.it(
 	function* ({ alice, bob, erin, olivia, theServer, theVisitor }) {
 		yield* outcomes([
 			["erin asks for alice's notes", () => erin.asks("alice's notes"), `${DENIED} of`],
-			["erin watches them", () => erin.listens(["alice's notes"]), `${DENIED} of`],
+			["erin watches them", () => erin.listens("alice's notes"), `${DENIED} of`],
 			["a visitor asks for them", () => theVisitor.asks("alice's notes"), `${DENIED} of`],
 			["a visitor asks for the notice board, a contract written by hand", () => theVisitor.asksForBoard(), `${DENIED} read`],
-			["a visitor watches them", () => theVisitor.listens(["alice's notes"]), `${DENIED} of`],
+			["a visitor watches them", () => theVisitor.listens("alice's notes"), `${DENIED} of`],
 			["alice asks for every note", () => alice.asks("every note"), `${DENIED} all`],
-			["alice watches every note", () => alice.listens(["every note"]), `${DENIED} all`],
+			["alice watches every note", () => alice.listens("every note"), `${DENIED} all`],
 			["a visitor asks for a query that names no policy", () => theVisitor.asks("my notes"), `${DENIED} mine`],
-			["a visitor watches it", () => theVisitor.listens(["my notes"]), `${DENIED} mine`],
-			["alice watches her own and bob's in one subscription", () => alice.listens(["alice's notes", "bob's notes"]), `${DENIED} of`],
-			["bob watches alice's and every note in one subscription", () => bob.listens(["every note", "alice's notes"]), `${DENIED} all`],
+			["a visitor watches it", () => theVisitor.listens("my notes"), `${DENIED} mine`],
 			["read so far", () => theServer.wasRead(), []],
 			["alice asks for her notes", () => alice.asks("alice's notes"), "Buy milk"],
 			["bob asks for them", () => bob.asks("alice's notes"), "Buy milk"],
 			["bob asks for the notice board", () => bob.asksForBoard(), "alice: Buy milk, bob: Call mum"],
-			["bob watches them", () => bob.listens(["alice's notes"]), "listening"],
+			["bob watches them", () => bob.listens("alice's notes"), "listening"],
 			["bob hears", () => bob.heard(1), ["Buy milk"]],
 			["olivia asks for every note", () => olivia.asks("every note"), "alice: Buy milk, bob: Call mum"],
-			["olivia watches every note", () => olivia.listens(["every note"]), "listening"],
+			["olivia watches every note", () => olivia.listens("every note"), "listening"],
 			["alice asks for the query that names no policy", () => alice.asks("my notes"), "Buy milk"],
 		]);
 	},
 );
 
-const WITHDRAWN = "query read denied: Read no longer allowed for subscribed queries";
+const WITHDRAWN = "query read denied: Read not allowed for query of";
 const ended = `failed with ${WITHDRAWN}`;
 
 notesApp.it(
@@ -58,25 +56,27 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a subscription to several queries ends whole when bob loses one of them, and a change to notes a person does not watch never reaches them",
+	"a person whose access ends is told so at each change of what they watched, and a change to notes a person does not watch never reaches them",
 	[wrote("alice", "Buy milk"), wrote("bob", "Call mum"), mayRead("bob", "alice")],
 	function* ({ alice, bob, erin, theServer }) {
-		yield* bob.listens(["bob's notes", "alice's notes"]);
-		yield* bob.heard(2);
-		yield* erin.listens(["my notes"]);
+		yield* bob.listens("alice's notes");
+		yield* bob.heard(1);
+		yield* erin.listens("my notes");
 		yield* erin.heard(1);
 		yield* theServer.takesAccessFrom("bob", "alice");
 
 		yield* alice.writes("Plan bob's surprise");
-		const afterAlice = yield* bob.heard(3);
+		const afterAlice = yield* bob.heard(2);
 		yield* bob.writes("Pay the rent");
+		yield* alice.writes("Order the cake");
 		yield* erin.writes("Water the plants");
 
 		yield* outcomes([
-			["bob after alice's note", afterAlice, ["Call mum", "Buy milk", WITHDRAWN]],
-			["bob after his own note", () => bob.heard(4), ["Call mum", "Buy milk", WITHDRAWN, WITHDRAWN]],
+			["bob after alice's note", afterAlice, ["Buy milk", WITHDRAWN]],
+			["bob after his own note and her next", () => bob.heard(3), ["Buy milk", WITHDRAWN, WITHDRAWN]],
 			["erin", () => erin.heard(2), ["", "Water the plants"]],
-			["read for them", () => theServer.wasRead(), ["bob's notes", "alice's notes", "erin's own notes", "erin's own notes"]],
+			["questions to the roster, one for each update", () => theServer.rosterAsked(), Array.from({ length: 3 }, () => "may bob read alice's notes?")],
+			["read for them", () => theServer.wasRead(), ["alice's notes", "erin's own notes", "erin's own notes"]],
 		]);
 	},
 );
@@ -140,14 +140,14 @@ notesApp.it(
 	"while the roster is down, asking, watching and an open subscription answer that the app is unavailable, never that bob is denied or allowed",
 	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
 	function* ({ alice, bob, erin, theServer }) {
-		yield* bob.listens(["alice's notes"]);
+		yield* bob.listens("alice's notes");
 		yield* theServer.rosterGoesDown();
 		yield* alice.writes("Order the cake");
 
 		yield* outcomes([
 			["bob's open subscription", () => bob.listeningEnds(), RESTING],
 			["bob asks", () => bob.asks("alice's notes"), RESTING],
-			["bob watches", () => bob.listens(["alice's notes"]), RESTING],
+			["bob watches", () => bob.listens("alice's notes"), RESTING],
 			["erin asks", () => erin.asks("alice's notes"), RESTING],
 			["read for him", () => theServer.wasRead(), ["alice's notes"]],
 		]);
@@ -195,7 +195,7 @@ notesApp.it(
 );
 
 notesApp.it("watching over plain HTTP answers that it needs the socket", [wrote("alice", "Buy milk")], function* ({ alice }) {
-	expect(yield* alice.listens(["alice's notes"], "post")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
+	expect(yield* alice.listens("alice's notes", "post")).toBe("failed with web socket required: notes.$changes needs the WebSocket protocol");
 });
 
 notesApp.it(

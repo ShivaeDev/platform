@@ -10,6 +10,8 @@ A change crosses five packages: `sql` writes and announces it, `changes` holds t
 2. `transact` collects the keys, each one once. Just before the commit it sends `NOTIFY` on the connection that writes. So PostgreSQL delivers it only when the commit lands, and forgets it on a rollback.
 3. After a command's handler returns, the host sends the keys of its `invalidates` that no commit of the handler has sent already, in a transaction of their own. If that fails, the command still succeeds, because it is already saved. The server logs `A command is saved, but open pages were not told`, and the queries of those keys keep their old value until their next change or `Resync`.
 
+PostgreSQL lets only one transaction with a `NOTIFY` commit at a time. On a disk that needs a millisecond to save, that allows about 800 writes a second for the whole database, however many connections there are.
+
 A `NOTIFY` holds less than 8,000 bytes. A longer list of keys becomes several, and a key that is too long by itself fails the transaction before it commits.
 
 ## From the notification to the query
@@ -29,10 +31,11 @@ The keys can change from run to run, since a query can read another row the next
 
 ## From the query to the screen
 
-A change that reaches an open query costs one session lookup, two calls of the read policy and one run. The first call decides whether anything may be sent. The second belongs to the run, which is the same handler that answers an ordinary call. Nothing about the session is kept between two updates, so a sign-out counts at the next change.
+A change that reaches an open query costs one session lookup, one call of the read policy and one run. The run is the same handler that answers an ordinary call, and that handler asks the policy before it reads. Nothing about the session is kept between two updates, so a sign-out counts at the next change. The first run of a query needs no lookup of its own, because the call that opened it has just made one.
 
 - **One run at a time.** Each open query has one run and at most one waiting. What arrives during a run joins the waiting one. A hundred quick changes cost two runs.
-- **No sharing.** Two people with the same query have two runs, each with its own session and policy. There is no limit on how many run at once.
+- **No sharing.** Two people with the same query have two runs, each with its own session and policy. There is no limit on how many run at once, because the database pool already lets only a few of their statements through at a time. A write that 1,000 open lists read reaches the last of them in under a second on one core.
+- **One stream for each query.** A page opens a stream for every query it shows, all over the same connection.
 - **Only what is new is sent.** The server keeps a hash of the last answer for each open query, not the answer. If the hash is the same, the browser gets `Unchanged`.
 - **A refusal clears the hash.** When the person may read again, the same answer is sent again.
 
