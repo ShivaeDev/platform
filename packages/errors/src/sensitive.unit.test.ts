@@ -28,6 +28,8 @@ it.each([
 	["a name after another secret name", "token: password: hunter2", "token: <redacted> <redacted>"],
 	["a command-line option", "deploy --otp=123456 failed", "deploy --otp=<redacted> failed"],
 	["a Bearer credential", "sent Bearer abc.def and failed", "sent Bearer <redacted> and failed"],
+	["a sentence that names the token first", "Invalid bearer token: abc.def", "Invalid bearer token: <redacted>"],
+	["a token that a sentence quotes", 'The bearer token "abc.def" expired', 'The bearer token "<redacted>" expired'],
 	["an authorization header of another scheme", "proxy-authorization: Digest abc.def", "proxy-authorization: <redacted> <redacted>"],
 	["a JWT", "rejected eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2lnbmF0dXJl", "rejected <redacted>"],
 	["a GitHub token", `push failed with ghp_${random.slice(0, 36)} here`, "push failed with <redacted> here"],
