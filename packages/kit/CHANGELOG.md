@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0 - 2026-12-31
+
+### Added
+
+- `Button`, `IconButton`, `ListRow`, `Switch` and `Checkbox` take `asks`, `runs`, `onDone` and `disabled`. They ask first, wait, ignore a second press, and say what went wrong. `disabled` also takes the words that say why.
+- `Popover` opens beside its button and leaves the page usable, and `Meter` shows how much of something is reached.
+
+### Changed
+
+- Every variable that `kit.css` sets for itself starts with `--kit-`, so an app's own `--ink` or `--line` no longer changes a control.
+- A `Popover` grows up to 24rem wide instead of 20rem.
+
+### Fixed
+
+- A `Dialog` or a `Popover` closes once somebody follows a link in it.
+- A page for visitors with a button or a dialog that needs somebody signed in does not compile, and neither does one that needs a contract the app has not named.
+
+### Breaking
+
+- Every control is `Control(h, words, options, contents)`. The words moved out of the options and the children: `Button(h).children("Save")` is `Button(h, "Save")`, `IconButton(h, { label: "Delete" }).children(TrashIcon(h))` is `IconButton(h, "Delete", { icon: TrashIcon })`, `Card(h, { title: "Price" })` is `Card(h, "Price")`, and `Badge`, `ButtonLink`, `EmptyState`, `Failure`, `Loading` and `Notice` take theirs in the same place.
+- `Input`, `Textarea` and `Select` bring their own label, hint and error, so `Field(h, { control: Input(h), error, label: "Title", name: "title" })` is `Input(h, "Title", { error })`. `Field` and `Group` are left for a control of your own. `DrawnField` and `fieldAttributes` are gone.
+- `Choices` and `Select` take their values as pairs, such as `Choices(h, "Show", [["day", "Day"], ["week", "Week"]], { onPick, value })`. For a group in which a person takes several, put `Choice`s into a `Group`.
+- `Confirm` is the option `asks` of the control that starts it, and `runs` and `onDone` take the place of the messages and the state around it: `Button(h, "Delete", { asks: { description, title }, onDone, runs })`. A button that runs is busy by itself.
+- `Dialog(h, title, { button }, (close) => contents)` opens from its button and keeps by itself whether it is open. Without `button` it takes `onClose`, and the page draws it only while it is open. `open`, `busy` and `children` are gone. `Sheet` is the same `Dialog`, with `from: "left"` for a menu of pages.
+- `Menu(h, { button }, items)` holds `Button`, `ButtonLink`, `Checkbox`, `Dialog` and `h.hr` instead of `sections` with items of their own.
+- `Settings`, `SettingsGroup`, `SettingsRow` and `SettingsNote` are `List`, `ListRow` and `ListLink`. `Tabs` is `Choices`, with what it shows below it. `Tooltip` is the name of an `IconButton` or the words of `disabled`; more to read is a `Popover`. `Actions` is `Row`. `Skeleton` is `Loading`.
+
 ## 0.3.0 - 2026-12-31
 
 ### Added

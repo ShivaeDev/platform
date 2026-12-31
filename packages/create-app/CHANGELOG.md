@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.68.0 - 2026-12-31
+
+### Added
+
+- A page is one file. `create-app resource bookmarks` writes the page with its form, its list and its story, and tells you the line that links it in the menu.
+
+### Changed
+
+- After an update, the breaking changes that took away a name your app still uses come first, and those that only took away names it never used are left out.
+
+### Breaking
+
+- `pnpm create @shivaedev/app` makes an app whose screens are drawn with Effect UI, without React. An app with React screens stays as it is: `update` leaves its screens alone and still brings the server's changes and newer packages.
+
 ## 0.67.4 - 2026-12-31
 
 ### Changed

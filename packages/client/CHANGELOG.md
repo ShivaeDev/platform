@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 - 2026-12-31
+
+### Added
+
+- `send(command, input)` gives a control of `@shivaedev/kit` a contract's command to run.
+- `pageLink` marks where somebody is and is not there for whoever may not open the page. `backLink` leads back to where somebody came from. A view is given `goTo`, and `Here` says where somebody is.
+- The next page's code and answers are asked for as soon as a finger or the pointer is on its link, and a screen reader hears when a page opens, loads or fails.
+
+### Breaking
+
+- `Send` from `ui/Send.ts` is `SendCommand` from `ui/SendCommand.ts`. Only code that reads commands by their tag names it.
+- `SignOut` fails with `StillSignedIn`, which has a `message`, instead of the bare error of the session.
+- On Effect UI, `page(path, { who, queries, title, view })` from `@shivaedev/client/ui/page.ts` defines a page. `signedIn`, `allowed`, `invited`, `signedOut`, `anybody`, `marketing`, `visitorsSee` and `framed` are gone from `ui/pages.ts`. Instead of `Note: signedIn(NotePage, ({ params }) => params)` with a `queryView`, write `NotePage: page("/notes/:id", { queries: ({ params }) => …, title, view, who: "signedIn" })`. A permission is `who: ReadNotes`, `marketing` is `prerendered: true`, `framed` is `frame`, and in place of `visitorsSee` two pages have the same address, one of them for visitors.
+- `queryView` gives `view` one object, so `(h, { note }, { refresh, props })` is `(h, { id, note, refresh })`.
+
 ## 0.4.0 - 2026-12-31
 
 ### Added

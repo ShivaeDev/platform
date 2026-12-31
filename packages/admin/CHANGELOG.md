@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.57.0 - 2026-12-31
+
+### Added
+
+- The Overview, People and Jobs pages are ready on Effect UI too, and `withAdmin` brings them. They need `@shivaedev/chart` and `@shivaedev/table`, and the stylesheet of each.
+- `withAdmin` takes `roleNames`, which gives the roles on the People page other names than their keys.
+
+### Changed
+
+- A question about a person, a session or a job stays open and says what went wrong when its command fails.
+
+### Fixed
+
+- A `space-y-*` keeps its distance around a component of Effect UI too, such as a `Button` between two cards. The stylesheet that the build adds to an app carries this.
+
+### Breaking
+
+- On Effect UI, admin pages are pages with an address below `/admin/`, and `adminArea` and `adminPages` are gone. Spread `adminRoutes` into `Route.union` and `adminContracts` into `connect`, and hand all pages of the app to `withAdmin(api, pages)`.
+
 ## 0.56.2 - 2026-12-31
 
 ### Changed

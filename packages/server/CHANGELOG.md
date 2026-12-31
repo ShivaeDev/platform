@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.0 - 2026-12-31
+
+### Added
+
+- The code of the page at an address comes together with the app's own.
+
 ## 0.84.2 - 2026-12-31
 
 ### Fixed
