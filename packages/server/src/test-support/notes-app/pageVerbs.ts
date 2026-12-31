@@ -18,6 +18,10 @@ function asked(device: string, of: string = personOf(device)): Asked {
 	return { of, ...(of === personOf(device) ? {} : { subject: of }) };
 }
 
+function isStoppedCall({ message }: { readonly message: unknown }) {
+	return String(message).startsWith("RPC interrupted");
+}
+
 // What people do and see on the pages they have open. A device opens its page with the first thing it does there.
 export function pageVerbs(app: NotesApp, tell: (line: string) => void) {
 	const page = Effect.fnUntraced(function* (device: string, door: Door = device.endsWith("phone") ? "phone" : "socket") {
@@ -48,13 +52,16 @@ export function pageVerbs(app: NotesApp, tell: (line: string) => void) {
 		return on(device, (opened) => opened.watch(named(question, of), live(opened, question, asked(device, of))));
 	}
 	// The host learns that a browser is gone only from its connection, which can take a moment.
-	const interrupted = app.first.logs.untilLogged(({ message }) => String(message).startsWith("RPC interrupted"), {
-		name: "the host stops the call",
+	const stopsCalls = Effect.fnUntraced(function* <E, R>(act: Effect.Effect<unknown, E, R>, calls: number) {
+		const { logs } = app.first;
+		const all = logs.logs.filter(isStoppedCall).length + calls;
+		yield* act;
+		yield* logs.untilLogged(() => logs.logs.filter(isStoppedCall).length >= all, { name: `the host stops ${calls} of the page's calls` });
 	});
 	return {
 		closes: (device: string) => {
 			tell(`${device} closes the page`);
-			return on(device, ({ closes }) => Effect.andThen(closes, interrupted));
+			return on(device, ({ closes, liveViews }) => stopsCalls(closes, liveViews()));
 		},
 		comeBack: (devices: readonly string[]) => together(devices, (device) => on(device, ({ reopened }) => reopened)),
 		downloads: (device: string) => {
@@ -85,8 +92,7 @@ export function pageVerbs(app: NotesApp, tell: (line: string) => void) {
 			const list = `${personOf(device)}'s list`;
 			const writing = yield* Effect.forkChild(on(device, ({ call }) => call((client) => client("notes.write", { list, text })), "post"));
 			yield* waitForBlockedSessions(pid);
-			yield* Fiber.interrupt(writing);
-			yield* interrupted;
+			yield* stopsCalls(Fiber.interrupt(writing), 1);
 			yield* release;
 		}, Effect.scoped),
 		opens: (devices: readonly string[], questions: readonly Question[]) => {
