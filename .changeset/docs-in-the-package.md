@@ -9,4 +9,4 @@
 
 ### Changed
 
-- `@shivaedev/create-app`: The `CLAUDE.md` of an app sends agents to the documentation in `node_modules`, names the commands for an update and for a new module, and says that a list without its owner shows everybody's rows.
+- `@shivaedev/create-app`: The `CLAUDE.md` of an app sends agents to the documentation in `node_modules` and names the commands for an update and for a new module.
