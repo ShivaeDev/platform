@@ -12,6 +12,10 @@ When goals conflict, they win in this order:
 4. **The failure fixes itself.** A failure carries everything an agent needs to find and fix the cause without rerunning anything.
 5. **Small and native.** Vitest and Effect stay visible; the package wraps them thinly.
 
+## The runner below the stories
+
+`src/server/runner/` runs an Effect as a Vitest test, and `storyIt` is built on it. Every tester composes `makeEffectIt` instead of copying its lifetimes or clocks. The Layer belongs to a test file and closes before that file completes; what a body opens belongs to its one test. An `it` that takes no kit is not offered: a test is a story, or a plain Vitest test in a `.unit` file.
+
 ## Writing the kit's own stories
 
 The package's own kits in `src/test-support/` follow the skill's [rules for verbs and readouts](../skills/skills/story-testing/kits.md#what-goes-where) exactly as an application kit must, because the guides teach from them. A fixture that runs a whole scenario in one verb, hides an assertion or relies on an engine default teaches every reader that shape.

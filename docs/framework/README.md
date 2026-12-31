@@ -84,7 +84,6 @@ An app takes these for itself, most of them as development dependencies. The sta
 | [build](../../packages/build/README.md)                   | Writes the typed client of your modules and sets up Vite, Vitest and `pnpm dev`. |
 | [test-story](../../packages/test-story/README.md)         | Tests that read like a short story and run the real thing.                       |
 | [test-kits](../../packages/test-kits/README.md)           | A signed-in person, an inbox, a phone or a Discord server for those stories.     |
-| [test](../../packages/test/README.md)                     | The runner below the stories, for a plain Effect test.                           |
 | [test-sql](../../packages/test-sql/README.md)             | A clean PostgreSQL database for every test.                                      |
 | [quality](../../packages/quality/README.md)               | The checks every change passes, with the rules already chosen.                   |
 | [local-postgres](../../packages/local-postgres/README.md) | One PostgreSQL on your machine for all your apps. Platform brings it.            |

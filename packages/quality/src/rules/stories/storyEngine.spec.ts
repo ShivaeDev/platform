@@ -6,8 +6,8 @@ const SHOP = {
 	"node_modules/ulid/index.d.ts": "export function createId(): string;\n",
 	"node_modules/ulid/package.json": '{ "name": "ulid", "types": "./index.d.ts" }',
 	"package.json": '{ "name": "@shop/orders", "type": "module", "imports": { "#test/*": "./src/test-support/*" }, "workspaces": ["packages/*"] }',
-	"packages/test/package.json": '{ "name": "@shivaedev/test" }',
-	"packages/test/src/running.spec.ts": `import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+	"packages/test-story/package.json": '{ "name": "@shivaedev/test-story" }',
+	"packages/test-story/src/running.spec.ts": `import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 storyKit({}).it("starts and stops", [], () => {});
 `,

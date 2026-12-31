@@ -21,7 +21,7 @@ const PUBLISHED = {
 	"packages/wildcard/src/server/testing/helper.ts": HELPER,
 	"packages/wildcard/src/testing.ts": HELPER,
 	...Object.fromEntries(
-		["test", "test-story", "test-sql", "test-kits", "vitest-rerun", "quality", "build"].map((name) => [
+		["test-story", "test-sql", "test-kits", "vitest-rerun", "quality", "build"].map((name) => [
 			`packages/${name}/package.json`,
 			`{ "name": "@shivaedev/${name}", "exports": { "./*.ts": "./src/*.ts" }, "peerDependencies": { "@shivaedev/test-story": "workspace:*" } }`,
 		]),
@@ -39,7 +39,6 @@ ruleStory.it(
 );
 
 const TEST_PACKAGES = {
-	"@shivaedev/test": "1.0.0",
 	"@shivaedev/test-kits": "1.0.0",
 	"@shivaedev/test-sql": "1.0.0",
 	"@shivaedev/test-story": "1.0.0",

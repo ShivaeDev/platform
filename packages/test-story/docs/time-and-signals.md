@@ -106,6 +106,14 @@ const ready = yield* until(
 
 When the signal may already have come, use a stream that starts with the current value, such as `SubscriptionRef.changes` or `AtomRegistry.toStream`. A wait that finds nothing within 5 seconds of real time, or whose stream ends, fails with the `name` you gave it and the last value it saw. When the engine offers a `Deferred` or a queue, wait for that directly.
 
+A process or a device outside the story often gives no signal, so its kit has to ask again and again. Under a clock that stands still `Effect.sleep` never ends; `withLive` runs one Effect in real time and leaves the story's clock where it is:
+
+```ts
+import { withLive } from "@shivaedev/test-story/server/withLive.ts";
+
+yield* withLive(Effect.sleep("10 millis"));
+```
+
 These helpers already have a wait of their own:
 
 - `untilLogged` on a [log recorder](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md#log-lines) and `untilSpan` on an [OTLP receiver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md#telemetry-that-an-app-exports).
