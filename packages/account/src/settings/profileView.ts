@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import type { Auth } from "@shivaedev/client/Auth.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { RunningApp } from "@shivaedev/client/ui/runningApp.ts";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
@@ -35,7 +35,7 @@ interface Definition<TProps, C> {
 
 type Placed<TProps> = { readonly key?: string } & (unknown extends TProps ? { readonly props?: undefined } : { readonly props: TProps });
 
-type Always = AtomRegistry | Component.Shared<"Session"> | NeedsAccount | Send;
+type Always = AtomRegistry | Component.Shared<"Session"> | NeedsAccount | SendCommand;
 
 // R is what this part needs beyond what each of them needs.
 export type ProfileView<TProps = unknown, R = never> = <M>(h: Html.H<M>, placed: Placed<TProps>) => View.Content<M, Always | R>;
@@ -63,7 +63,9 @@ export function profileView({ name, view }: Definition<unknown, View.Content<Ask
 		view: (h) => {
 			const { app } = h.reads;
 			const api = app?.client.clientFor(Account);
-			return h.div.children(app !== undefined && api !== undefined && Answered(h, { props: { api, auth: app.auth, props: h.props.given } }));
+			return h.div
+				.style({ display: "contents" })
+				.children(app !== undefined && api !== undefined && Answered(h, { props: { api, auth: app.auth, props: h.props.given } }));
 		},
 	});
 	return (h, { key, props }) => Part(h, { key, props: { given: props } });

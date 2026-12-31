@@ -30,6 +30,6 @@ export const SignInAccountSetting = settingRow<Shown>({
 			? "This is your only way to sign in. Add another one first to remove it."
 			: `You can then no longer sign in with ${email ?? name}. Your account stays.`,
 	name: "SignInAccountSetting",
-	row: ({ account: { email, name } }) => ({ detail: email ?? undefined, label: name }),
+	row: ({ account: { email, name } }) => ({ hint: email, label: name }),
 	title: ({ account: { name } }) => name,
 });

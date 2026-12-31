@@ -24,14 +24,14 @@ function activityOf<M>(h: Html.H<M>, { activeDays, days, numbers, operations, us
 				...numbers.map(({ amount, name }) => [name, amountText(amount)] as const),
 			]),
 			dayChart(h, "Uses by day", days),
-			Card(h, { description: "uses in 30 days", title: "By feature" }).children(operationShares(h, operations, "Nothing in the last 30 days.")),
+			Card(h, "By feature", { description: "uses in 30 days" }).children(operationShares(h, operations, "Nothing in the last 30 days.")),
 		);
 }
 
 export function personView(users: UsersClient, roleName: RoleName) {
 	const Deletion = deletion(users);
-	const RoleChoice = roleChoice(users, roleName);
-	function account<M>(h: Html.H<M>, { activity, canChangeRoles, roles, user }: PersonDetail) {
+	function account<M>(h: Html.H<M>, person: PersonDetail) {
+		const { activity, canChangeRoles, user } = person;
 		const lastActive = Option.map(activity, ({ lastActiveAt }) =>
 			Option.match(lastActiveAt, { onNone: () => "Not in 90 days", onSome: (at) => timestamp(h, at) }),
 		);
@@ -45,7 +45,7 @@ export function personView(users: UsersClient, roleName: RoleName) {
 					h.p.class("text-muted-foreground text-sm wrap-anywhere").children(user.email),
 				),
 				facts(h, [
-					["Role", canChangeRoles ? RoleChoice(h, { props: { roles, user } }) : roleName(user.role)],
+					["Role", canChangeRoles ? roleChoice(h, users, person, roleName) : roleName(user.role)],
 					["Joined", timestamp(h, user.createdAt)],
 					...Option.toArray(lastActive).map((shown) => ["Last active", shown] as const),
 				]),

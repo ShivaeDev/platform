@@ -56,7 +56,7 @@ const FirstPassword = settingRow<Profile>({
 	],
 	description: ({ email }) => `We send a link to ${email}. You choose the password there. Then you are signed out everywhere and sign in again.`,
 	name: "FirstPasswordSetting",
-	row: () => ({ detail: "Not set", label: "Password" }),
+	row: () => ({ hint: "Not set", label: "Password" }),
 	title: () => "Set a password",
 });
 

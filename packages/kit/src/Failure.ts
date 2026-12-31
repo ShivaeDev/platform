@@ -3,7 +3,6 @@ import { Button } from "#Button.ts";
 
 export interface FailureOptions<M> {
 	readonly heading?: string | undefined;
-	readonly message: string;
 	// Missing where another try cannot help.
 	readonly retry?: M | undefined;
 	readonly retrying?: boolean | undefined;
@@ -11,19 +10,18 @@ export interface FailureOptions<M> {
 	readonly whole?: boolean | undefined;
 }
 
-export function Failure<M>(h: Html.H<M>, { heading, message, retry, retryLabel = "Retry", retrying = false, whole = false }: FailureOptions<M>) {
-	const again =
-		retry !== undefined
-		&& Button(h, { variant: whole ? "default" : "outline" })
-			.attr("aria-disabled", retrying ? "true" : undefined)
-			.on("click", () => (retrying ? undefined : retry))
-			.children(retryLabel);
+export function Failure<M>(
+	h: Html.H<M>,
+	words: string,
+	{ heading, retry, retryLabel = "Retry", retrying = false, whole = false }: FailureOptions<M> = {},
+) {
+	const again = retry !== undefined && Button(h, retryLabel, { disabled: retrying, variant: whole ? "default" : "outline" }).on("click", retry);
 	return (whole ? h.main : h.div)
 		.class("kit-state")
 
 		.children(
-			heading !== undefined && (whole ? h.h1 : h.h2).class("kit-state-title").children(heading),
-			h.p.class("kit-state-words").attr("role", "alert").children(message),
+			heading !== undefined && (whole ? h.h1 : h.p).class("kit-state-title").children(heading),
+			h.p.class("kit-state-words").attr("role", "alert").children(words),
 			again && h.div.class("kit-state-actions").children(again),
 		);
 }

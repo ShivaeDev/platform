@@ -1,4 +1,4 @@
-import type { Html } from "effect/ui/html";
+import type { Icon } from "@shivaedev/kit/Icon.ts";
 
 const GOOGLE = [
 	[
@@ -14,11 +14,11 @@ const GOOGLE = [
 ] as const;
 
 // Google asks for its own mark, in its own colors, on a button that leads to it.
-export function providerMark<M>(h: Html.H<M>, provider: string) {
-	return (
-		provider === "google"
-		&& h.svg
-			.attrs({ "aria-hidden": "true", height: "20", viewBox: "0 0 48 48", width: "20" })
-			.children(GOOGLE.map(([fill, d]) => h.path.attrs({ d, fill })))
-	);
+const googleMark: Icon = (h) =>
+	h.svg
+		.attrs({ "aria-hidden": "true", height: "20", viewBox: "0 0 48 48", width: "20" })
+		.children(GOOGLE.map(([fill, d]) => h.path.attrs({ d, fill })));
+
+export function providerMark(provider: string) {
+	return provider === "google" && googleMark;
 }

@@ -12,7 +12,19 @@ import { asksClaude } from "#test/asksClaude.ts";
 import { browserOf, joins, opensAddress, signsIn } from "#test/bookmark.ts";
 import { HELD_MAIL, type JobsEngine, jobsEngine } from "#test/jobsEngine.ts";
 import { Mail, Private, Sync } from "#test/jobsPages.ts";
-import { idOf, nameOf, pageOf, rowOf, shownAlerts, shownDetail, shownFigures, shownPaging, shownQueues, shownRows } from "#test/jobsReadouts.ts";
+import {
+	idOf,
+	JOB_LIST,
+	nameOf,
+	pageOf,
+	rowOf,
+	shownAlerts,
+	shownDetail,
+	shownFigures,
+	shownPaging,
+	shownQueues,
+	shownRows,
+} from "#test/jobsReadouts.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
 import { jobsPostgresLayer, testDatabase } from "#test/postgresLayer.ts";
 import { ScheduledWorker } from "#test/ScheduledWorker.ts";
@@ -112,7 +124,11 @@ export const jobsStory = storyKit({
 				const { opener, row } = rowOf(engine, name);
 				return Effect.andThen(driver.within(row).click({ name: opener, role: "button" }), driver.settle());
 			},
-			opensList: (name: "Failed" | "Kept copies" | "Running") => clicks(name, "tab"),
+			opensList: (name: "Failed" | "Kept copies" | "Running") => {
+				const { container, driver } = pageOf(engine);
+				const hasTabs = container.querySelector("[role=tab]") !== null;
+				return Effect.andThen(driver.click(hasTabs ? { name, role: "tab" } : { label: name }), driver.settle());
+			},
 			opensOverview: () => {
 				story.tell("Ada opens the overview");
 				return Effect.map(openTeamPage(engine, "Ada", "/admin"), (page) => {
@@ -138,10 +154,10 @@ export const jobsStory = storyKit({
 			}, Effect.scoped),
 			refreshes: (section: "Jobs health" | "Job detail" | "Job list") => {
 				const { driver } = pageOf(engine);
-				const target = section === "Job list" ? '[role="tabpanel"]' : `section[aria-label="${section}"]`;
+				const target = section === "Job list" ? JOB_LIST : `section[aria-label="${section}"]`;
 				return Effect.andThen(driver.within(target).click({ name: "Refresh", role: "button" }), driver.settle());
 			},
-			refreshesOffline: () => pageOf(engine).driver.within('[role="tabpanel"]').click({ name: "Refresh", role: "button" }),
+			refreshesOffline: () => pageOf(engine).driver.within(JOB_LIST).click({ name: "Refresh", role: "button" }),
 			retriesDirectly: (queue: string, name: string, person: Member = "Ada") => {
 				story.tell(`${person} sends the request that retries ${name} in ${queue}`);
 				return asks(person, "retry", queue, engine.ids.get(name) ?? UNKNOWN_JOB);

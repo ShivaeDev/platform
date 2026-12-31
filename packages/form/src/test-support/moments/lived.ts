@@ -1,6 +1,6 @@
 import { Cause, Effect, Schema } from "effect";
 import { Story } from "effect/ui/testing";
-import { Send } from "@shivaedev/client/ui/Send.ts";
+import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { propsOf } from "#test/moments/explored.ts";
 import { FormEvents, FormMessage } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
@@ -33,11 +33,11 @@ export function lived(moves: readonly Move[]) {
 		const saved = { ...sent, version: server.version + 1 };
 		server = move === "refused" ? server : saved;
 		if (move !== "answered") {
-			story.fail(Send, Cause.fail("offline"));
+			story.fail(SendCommand, Cause.fail("offline"));
 			return;
 		}
 		unsaved = unsaved?.trim() === sent.title ? undefined : unsaved;
-		story.resolve(Send, saved).emitted(FormEvents.Saved({ value: saved }));
+		story.resolve(SendCommand, saved).emitted(FormEvents.Saved({ value: saved }));
 	}
 	function happens(move: Exclude<Move, "answered" | "answer lost" | "refused">) {
 		if (move === "saves") {
@@ -62,7 +62,7 @@ export function lived(moves: readonly Move[]) {
 			answers(move, sent);
 		} else {
 			if (sent !== undefined) {
-				story.keepPending(Send);
+				story.keepPending(SendCommand);
 			}
 			happens(move);
 		}
@@ -71,7 +71,7 @@ export function lived(moves: readonly Move[]) {
 		}
 	}
 	if (sentNow() !== undefined) {
-		story.keepPending(Send);
+		story.keepPending(SendCommand);
 	}
 	story.props(propsOf(server));
 	const { dirty, drafts, saving } = shown();

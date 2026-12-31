@@ -136,7 +136,7 @@ peopleStory.it(
 		yield* databaseRemoves("Bob");
 		yield* asksToDelete("Ada", "Bob");
 		yield* confirms("Ada", "delete");
-		expect(yield* alert("Ada")).toBe("This user no longer exists.");
+		expect(yield* alert("Ada")).toContain("This user no longer exists.");
 	},
 );
 

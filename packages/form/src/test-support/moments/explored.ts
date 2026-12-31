@@ -1,7 +1,7 @@
 import { Cause, Effect, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Story } from "effect/ui/testing";
-import { Send } from "@shivaedev/client/ui/Send.ts";
+import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { afterPress } from "#adapters/afterPress.ts";
 import { FormMessage } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
@@ -23,13 +23,13 @@ export function explored(payload: Schema.Struct<Schema.Struct.Fields>, row: Valu
 	const fits = Schema.is(Schema.toType(payload));
 	return Story.explore(Form, props, {
 		commands: [
-			[Send, { error: [Cause.fail("offline")], success: ({ input }) => [valuesIn(input)?.input] }],
+			[SendCommand, { error: [Cause.fail("offline")], success: ({ input }) => [valuesIn(input)?.input] }],
 			[afterPress, { success: ({ id, path }) => [FormMessage.Judged({ id, path })] }],
 			[moveFocus, { success: [Component.noop] }],
 		],
 		depth: 40,
 		invariant: ({ model, pending }) => {
-			const saves = pending.filter(({ command }) => command.name === "Send").length;
+			const saves = pending.filter(({ command }) => command.name === "SendCommand").length;
 			return saves <= 1 && (model.sent !== null) === (saves === 1);
 		},
 		messages: [...messages, FormMessage.Submitted()],

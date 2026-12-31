@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Tabs } from "@shivaedev/kit/Tabs.ts";
+import { Choices } from "@shivaedev/kit/Choices.ts";
 import { jobDetail } from "#client/ui/jobs/detail.ts";
 import { jobList } from "#client/ui/jobs/list.ts";
 import type { JobsClient } from "#client/ui/jobs/queueFailures.ts";
@@ -9,6 +9,11 @@ import { runningList } from "#client/ui/jobs/runningList.ts";
 import { RegisteredQueue } from "#jobs/entry.ts";
 
 const Kind = Schema.Literals(["deadLettered", "failed", "running"]);
+const LISTS = [
+	["failed", "Failed"],
+	["deadLettered", "Kept copies"],
+	["running", "Running"],
+] as const;
 const Message = UiSchema.TaggedEnum({
 	Chosen: { kind: Kind },
 	Picked: { id: Schema.String },
@@ -43,21 +48,15 @@ export function queueLists(jobs: JobsClient) {
 				},
 				props: { cursors, picked, queue },
 			};
-			const detail = picked !== null && Detail(h, { key: picked, props: { id: picked, queue: queue.name } });
-			return Tabs(h, {
-				label: "Job lists",
-				onSelect: (chosen) => Message.Chosen({ kind: chosen }),
-				tabs: [
-					{
-						children: () => [h.div.class("grid grid-cols-[minmax(0,1fr)] gap-6").children(Failed(h, listed), detail)],
-						label: "Failed",
-						value: "failed",
-					},
-					{ children: () => [h.div.children(Copies(h, listed))], label: "Kept copies", value: "deadLettered" },
-					{ children: () => [h.div.children(Running(h, listed))], label: "Running", value: "running" },
-				],
-				value: kind,
-			});
+			return h.div
+				.class("min-w-0 space-y-4")
+				.children(
+					Choices(h, "Job lists", LISTS, { onPick: (chosen) => Message.Chosen({ kind: chosen }), value: kind }),
+					h.section
+						.attr("aria-label", "Job list")
+						.children(kind === "failed" && Failed(h, listed), kind === "deadLettered" && Copies(h, listed), kind === "running" && Running(h, listed)),
+					kind === "failed" && picked !== null && Detail(h, { key: picked, props: { id: picked, queue: queue.name } }),
+				);
 		},
 	});
 }

@@ -36,6 +36,11 @@ function orderOf(value: unknown, text: string, inWords: boolean) {
 	return inWords || isCode || isList(value) ? text : value;
 }
 
+// A control tells itself from the others each time that it becomes a node, so a cell becomes one here and never again.
+function drawnOnce<M>(content: Content<M>) {
+	return typeof content === "string" ? content : View.children([content]);
+}
+
 export type Told<M> = [first?: Look<M> | Words<M>, last?: Look<M>];
 
 interface Source {
@@ -67,8 +72,8 @@ export function columnOf<M>({ joins = false, key, name, valueIn }: Source, ...[f
 		if (isMissing(value) || (value === false && words === undefined)) {
 			return missing;
 		}
-		const content = contentOf(value, row);
-		if (content === "" || (typeof content !== "string" && View.children([content]).length === 0)) {
+		const content = drawnOnce(contentOf(value, row));
+		if (content.length === 0) {
 			return missing;
 		}
 		const text = textOf(content) || (isPlain(value) ? `${value}` : "");

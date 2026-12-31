@@ -1,7 +1,7 @@
 import { Cause, Effect, Option } from "effect";
 import { Command } from "effect/ui";
 import { messageOf } from "@shivaedev/client/chosenFailure.ts";
-import { Send } from "@shivaedev/client/ui/Send.ts";
+import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices, SendWay } from "@shivaedev/client/ui/Sending.ts";
 import { keepWay } from "@shivaedev/client/ui/sendWays.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
@@ -47,7 +47,7 @@ export function saveCommand({ name, run }: Saves, { once }: SaveOnce, { settle }
 		says: undefined,
 	});
 	return (save: Save) =>
-		Send.make({ command: name, input: save, way }).pipe(
+		SendCommand.make({ command: name, input: save, way }).pipe(
 			Command.match({ onFailure: refusalOf, onSuccess: (value: unknown) => FormMessage.Saved({ value }) }),
 		);
 }

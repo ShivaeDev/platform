@@ -17,7 +17,8 @@ function roleIn(row: HTMLElement) {
 
 export function controlsOn({ container }: OpenPage) {
 	return [...container.querySelectorAll<HTMLButtonElement | HTMLSelectElement>("main button, main select")].map(
-		(control) => `${control.getAttribute("aria-label")}${control.disabled ? " (disabled)" : ""}`,
+		(control) =>
+			`${control.getAttribute("aria-label") ?? (control instanceof HTMLSelectElement ? control.labels[0]?.textContent : undefined)}${control.disabled ? " (disabled)" : ""}`,
 	);
 }
 
@@ -52,7 +53,12 @@ export function shownSession(page: OpenPage, name: string) {
 }
 
 export function alertOn({ container }: OpenPage) {
-	return [...container.querySelectorAll('[role="alert"]')].map(({ textContent }) => textContent).join(" ") || "no alert";
+	return (
+		[...container.querySelectorAll('[role="alert"], [aria-label="Notifications"] [role="alertdialog"] p')]
+			.map(({ textContent }) => textContent)
+			.toSorted((one, other) => one.localeCompare(other))
+			.join(" ") || "no alert"
+	);
 }
 
 export function focusedOn({ container }: OpenPage) {
@@ -61,10 +67,10 @@ export function focusedOn({ container }: OpenPage) {
 }
 
 export function questionOn({ container }: OpenPage) {
-	const question = container.querySelector("fieldset, [role=alertdialog]:not([data-closed])");
+	const question = container.querySelector("fieldset, .kit-question [role=alertdialog]:not([data-closed])");
 	if (question === null) {
 		return "no question";
 	}
-	const words = [...question.querySelectorAll("h2, p")].map(({ textContent }) => textContent).join(" ");
+	const words = [...question.querySelectorAll("h1, h2, p")].map(({ textContent }) => textContent).join(" ");
 	return `${words}${question.contains(document.activeElement) ? "" : " (not focused)"}`;
 }

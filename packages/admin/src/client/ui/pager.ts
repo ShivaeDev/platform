@@ -13,11 +13,7 @@ interface Pages<M> {
 
 export function pager<M>(h: Html.H<M>, { label, next, page, previous, refreshing, things = "" }: Pages<M>) {
 	function button(words: string, message: M | undefined) {
-		const usable = message !== undefined && !refreshing;
-		return Button(h, { variant: "outline" })
-			.attr("aria-disabled", usable ? undefined : "true")
-			.on("click", () => (usable ? message : undefined))
-			.children(`${words}${things}`);
+		return Button(h, `${words}${things}`, { disabled: message === undefined || refreshing, variant: "outline" }).on("click", () => message);
 	}
 	return h.nav
 		.class("mt-4 flex flex-wrap items-center gap-3")
