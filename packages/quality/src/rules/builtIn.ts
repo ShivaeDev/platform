@@ -28,6 +28,7 @@ import { manifestsApplication } from "#rules/manifestsApplication.ts";
 import { manifestsDependencyPins } from "#rules/manifestsDependencyPins.ts";
 import { manifestsExportsShape } from "#rules/manifestsExportsShape.ts";
 import { manifestsNoTestKits } from "#rules/manifestsNoTestKits.ts";
+import { manifestsReplacedPackages } from "#rules/manifestsReplacedPackages.ts";
 import { manifestsSorted } from "#rules/manifestsSorted.ts";
 import { manifestsValid } from "#rules/manifestsValid.ts";
 import { maxDepth } from "#rules/maxDepth.ts";
@@ -91,6 +92,7 @@ export const builtInRules = [
 	manifestsExportsShape,
 	manifestsNoTestKits,
 	manifestsApplication,
+	manifestsReplacedPackages,
 	namedAfterExport,
 	folderNames,
 	distinctCase,

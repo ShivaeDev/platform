@@ -1,4 +1,4 @@
-import { DateTime, type Duration, Effect, Fiber, Layer } from "effect";
+import { DateTime, type Duration, Effect, Fiber, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { namedHost } from "@shivaedev/contract/namedHost.ts";
@@ -189,14 +189,6 @@ export const nativeShell = storyKit({
 				yield* screen().click({ name: "Sign in", role: "button" });
 				yield* settles;
 			}),
-			signsOutWithTraces: Effect.fnUntraced(function* () {
-				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer(BROWSER_TRACES_PATH);
-				yield* screen().click({ name: "Sign out", role: "button" });
-				story.tell("the page sends the traces of her session to the host");
-				yield* withLive(Effect.timeout(arrived, "3 seconds"));
-				yield* release;
-				yield* settles;
-			}),
 			silenceEnds: () => {
 				story.tell("the silent plugin answers after all");
 				return silenceOf(shell).ends;
@@ -212,6 +204,14 @@ export const nativeShell = storyKit({
 					`the page turns ${theme}`,
 					Effect.sync(() => void document.documentElement.classList.toggle("dark", theme === "dark")),
 				),
+			tracesArriveOnSignOut: Effect.fnUntraced(function* () {
+				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer(BROWSER_TRACES_PATH);
+				yield* screen().click({ name: "Sign out", role: "button" });
+				const traces = yield* withLive(Effect.timeoutOption(arrived, "3 seconds"));
+				yield* release;
+				yield* settles;
+				return Option.isSome(traces);
+			}),
 			transitionEnds: (css: string) =>
 				Effect.andThen(
 					inHead(`<style>${css}</style>`),

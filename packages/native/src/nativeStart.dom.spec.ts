@@ -103,8 +103,8 @@ nativeShell.it(
 nativeShell.it(
 	"the traces of alice's session reach the host from the phone",
 	[installed("iOS", { login: "alice" })],
-	function* ({ signsOutWithTraces }) {
-		yield* signsOutWithTraces();
+	function* ({ tracesArriveOnSignOut }) {
+		expect(yield* tracesArriveOnSignOut()).toBe(true);
 	},
 );
 
