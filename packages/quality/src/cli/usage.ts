@@ -12,8 +12,8 @@ ci                Check pnpm peers, then run the application scripts lint, typec
 setup             Install the git pre-commit hook, shared by every worktree, and the merge driver for quality-baseline.jsonl.
                   Keeps a hook that is not quality's. Does nothing in a folder without its own .git.
 lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_REMOTE is true or --full is given.
-                  A fast run names the deep rules and deep halves it skipped and sets aside the baseline entries and exceptions they own.
-                  With --rule, run only the named rules, deep halves included. That is not the whole gate.
+                  A fast run says how many deep rules and deep halves it skipped and sets aside the baseline entries and exceptions they own.
+                  With --rule, run only the named rules, deep halves included, and print all that they accept. That is not the whole gate.
                   Exits 1 on an error-level violation, a file over its baseline, a stale exception
                   or a baseline entry for an unknown rule.
 fix               Sort every package.json, apply Biome's lint fixes, unsafe ones included, its assist actions and formatting, then format again.

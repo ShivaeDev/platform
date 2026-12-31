@@ -7,9 +7,10 @@ const known = knownRules(["local/fixed", "local/todo", "structure/max-lines"], {
 
 function context(overrides: Partial<ReportContext> = {}): ReportContext {
 	return {
+		alone: false,
 		checked: 12,
 		configFile: "quality.config.ts",
-		descriptions: new Map([["structure/max-lines", "Keep each module to one job."]]),
+		descriptions: new Map([["structure/max-lines", "Keep each module to one job.\n\nGenerated files are exempt."]]),
 		rules: known,
 		...overrides,
 	};
@@ -20,7 +21,7 @@ function long(file: string, lines: number) {
 }
 
 describe("render", () => {
-	it("groups errors by rule, states the rule's guidance and its exception entry once and locates each violation", () => {
+	it("groups errors by rule, states the rule's guidance once and locates each violation", () => {
 		const text = render(
 			evaluate([long("src/b.ts", 200), violation({ file: "src/a.ts", line: 3, rule: "local/fixed" }), long("src/a.ts", 160)], [], [], known),
 			context(),
@@ -33,13 +34,45 @@ describe("render", () => {
 					"  Keep each module to one job.",
 					"  src/a.ts  160 lines exceeds the 150-line limit.",
 					"  src/b.ts  200 lines exceeds the 150-line limit.",
-					'  For a permanent exception, add to exceptions in quality.config.ts: {"files":["src/a.ts"],"reason":"Explain why this exception is permanent.","rules":["structure/max-lines"]}.',
 				].join("\n"),
 				"quality: failed with 3 errors. 12 source files checked.",
-				"Check a rule alone with `quality lint --rule <id>`.",
-				"For moved files, carry their existing debt with `quality baseline prune`.",
+				"`quality lint --rule <id>` checks one rule and says what it accepts.",
 			].join("\n\n"),
 		);
+	});
+
+	it("says what a rule accepts and how to except a file for good when that rule is checked alone", () => {
+		const text = render(evaluate([long("src/a.ts", 160)], [], [], known), context({ alone: true }));
+		expect(text).toBe(
+			[
+				[
+					"error structure/max-lines (1)",
+					"  Keep each module to one job.",
+					"  Generated files are exempt.",
+					"  src/a.ts  160 lines exceeds the 150-line limit.",
+					'  For a permanent exception, add to exceptions in quality.config.ts: {"files":["src/a.ts"],"reason":"Explain why this exception is permanent.","rules":["structure/max-lines"]}.',
+				].join("\n"),
+				"quality: failed with 1 error. 12 source files checked.",
+			].join("\n\n"),
+		);
+	});
+
+	it("tells how to carry debt along when a baselined file moved", () => {
+		const outcome = evaluate([long("src/new.ts", 160)], [], [{ count: 10, file: "src/old.ts", rule: "structure/max-lines" }], known);
+		expect(render(outcome, context())).toContain("For moved files, carry their existing debt with `quality baseline prune`.");
+	});
+
+	it("sends the author to the fixes of Biome when a finding is one of its own", () => {
+		function closing(rule: string) {
+			return render(evaluate([violation({ file: "src/a.ts", rule })], [], [], known), context())
+				.split("\n\n")
+				.slice(2);
+		}
+		expect(closing("biome/lint/style/useConst")).toStrictEqual([
+			"`quality fix` repairs what Biome can.",
+			"`quality lint --rule <id>` checks one rule and says what it accepts.",
+		]);
+		expect(closing("biome/plugin")).toStrictEqual(["`quality lint --rule <id>` checks one rule and says what it accepts."]);
 	});
 
 	it("ends a pass without the hint to record findings again", () => {
@@ -67,8 +100,6 @@ describe("render", () => {
 				"note quality-baseline.jsonl: 1 stale entry\n  These pass. Lower them with `quality baseline prune`.\n  structure/max-lines src/gone.ts has no violations left.",
 				"error quality.config.ts exceptions: 1 stale entry\n  Every registered exception must still apply. Remove the entries whose exception is gone.\n  local/todo src/a.ts (legacy) matches no violation.",
 				"quality: failed with 2 stale entries. 12 source files checked.",
-				"Check a rule alone with `quality lint --rule <id>`.",
-				"For moved files, carry their existing debt with `quality baseline prune`.",
 			].join("\n\n"),
 		);
 	});

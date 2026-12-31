@@ -14,7 +14,7 @@ export const lint = Effect.fn("Cli.lint")(
 		const session = yield* openSession(cwd, config, set, rules);
 		const evaluated = evaluate(session.violations, session.registry, session.baseline.entries, session.config);
 		const outcome = { ...evaluated, staleRegistry: [...evaluated.staleRegistry, ...session.staleRegistry] };
-		const context = yield* reportContext(session.config, session.inventory.sources.length);
+		const context = yield* reportContext(session.config, session.inventory.sources.length, rules.length > 0);
 		const halves = session.config.active.flatMap((rule) => (rule.deepHalf === undefined ? [] : [`${rule.id} ${rule.deepHalf.name}`]));
 		const deep = [
 			...(set === "full" ? session.config.active.filter((rule) => rule.depth === "deep").map((rule) => rule.id) : session.config.skipped),

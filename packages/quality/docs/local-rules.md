@@ -36,6 +36,7 @@ export const hasChangelog = defineRule({
 });
 ```
 
+- `description` is printed above the findings. Keep it to a sentence or two; what follows a blank line, such as the cases that the rule accepts, is printed only with `--rule`.
 - `registrable: false` refuses exceptions in the config.
 - `depth: "deep"` runs the rule only in CI and with `--full`. Use it for a check that takes seconds.
 - `subject` on a finding names the thing it is about, so that an exception can allow one of several in a file.

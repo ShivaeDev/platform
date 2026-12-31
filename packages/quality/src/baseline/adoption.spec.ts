@@ -11,7 +11,7 @@ Recorded findings by rule:
   comments/no-todo: 1 finding (new since previous baseline)
   structure/max-lines: 6 findings
 `;
-const GROWN = /src\/longer\.ts is over its baseline: 4 against 3 baselined\.[\s\S]*carry their existing debt with `quality baseline prune`\./u;
+const GROWN = /src\/longer\.ts is over its baseline: 4 against 3 baselined\./u;
 const LOOSE =
 	/note quality-baseline\.jsonl: 2 stale entries[\s\S]*src\/long\.ts has no violations left\.[\s\S]*src\/longer\.ts allows more than is left: 2 against 3 baselined\./u;
 

@@ -90,6 +90,6 @@ export const importsManifest = defineRule({
 		return findings.flat();
 	}),
 	description:
-		"Imports of other packages follow the importing package's manifest; devDependencies are available only to tests, test support and tooling, except that a private package may bundle an external package from them, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code.",
+		"Imports of other packages follow the importing package's manifest; devDependencies are for tests, test support and tooling.\n\ndevDependencies are available only to tests, test support and tooling, except that a private package may bundle an external package from them, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code.",
 	id: "imports/manifest",
 });

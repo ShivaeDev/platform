@@ -6,6 +6,7 @@ import { plural } from "#report/plural.ts";
 import { staleSections } from "#report/staleSections.ts";
 
 export interface ReportContext {
+	readonly alone: boolean;
 	readonly checked: number;
 	readonly configFile: string;
 	readonly descriptions: ReadonlyMap<string, string>;
@@ -21,8 +22,10 @@ function regressionNote(regression: Regression): string {
 }
 
 function heading(rule: string, violations: readonly Violation[], context: ReportContext): readonly string[] {
-	const description = context.descriptions.get(rule);
-	return [`error ${rule} (${violations.length})`, ...(description === undefined ? [] : [`  ${description}`])];
+	const [wanted, ...accepted] = context.descriptions.get(rule)?.split("\n\n") ?? [];
+	return [`error ${rule} (${violations.length})`, ...(wanted === undefined ? [] : [wanted]), ...(context.alone ? accepted : [])]
+		.join("\n  ")
+		.split("\n");
 }
 
 function detailed(violations: readonly Violation[], regressions: ReadonlyMap<string, Regression>): readonly string[] {
@@ -30,14 +33,14 @@ function detailed(violations: readonly Violation[], regressions: ReadonlyMap<str
 		const first = inFile[0];
 		const regression = first === undefined ? undefined : regressions.get(keyOf(first.rule, first.file));
 		return [
-			...inFile.map((violation) => `  ${locate(violation)}  ${violation.message}`),
+			...new Set(inFile.map((violation) => `  ${locate(violation)}  ${violation.message}`)),
 			...(regression === undefined ? [] : [regressionNote(regression)]),
 		];
 	});
 }
 
-function exception([first]: readonly Violation[], { configFile, rules }: ReportContext): readonly string[] {
-	const hint = first === undefined ? undefined : exceptionHint(rules, configFile, first);
+function exception([first]: readonly Violation[], { alone, configFile, rules }: ReportContext): readonly string[] {
+	const hint = first === undefined || !alone ? undefined : exceptionHint(rules, configFile, first);
 	return hint === undefined ? [] : [`  ${hint}`];
 }
 
@@ -66,10 +69,14 @@ function summary(outcome: Outcome, context: ReportContext): string {
 	return `${verdict}. ${plural(context.checked, "source file")} checked${suppressed}.`;
 }
 
-function nextSteps(outcome: Outcome): readonly string[] {
-	return passes(outcome)
-		? []
-		: ["Check a rule alone with `quality lint --rule <id>`.", "For moved files, carry their existing debt with `quality baseline prune`."];
+function nextSteps(outcome: Outcome, { alone }: ReportContext): readonly string[] {
+	return [
+		...(outcome.errors.some(({ rule }) => /^biome\/(?!plugin)/u.test(rule)) ? ["`quality fix` repairs what Biome can."] : []),
+		...(outcome.errors.length > 0 && !alone ? ["`quality lint --rule <id>` checks one rule and says what it accepts."] : []),
+		...(outcome.errors.length > 0 && outcome.looseBaseline.length > 0
+			? ["For moved files, carry their existing debt with `quality baseline prune`."]
+			: []),
+	];
 }
 
 function regressionsOf(outcome: Outcome): ReadonlyMap<string, Regression> {
@@ -81,7 +88,7 @@ export function render(outcome: Outcome, context: ReportContext): string {
 		...ruleSections(outcome.errors, context, regressionsOf(outcome)),
 		...staleSections(outcome, `${context.configFile} exceptions`),
 		summary(outcome, context),
-		...nextSteps(outcome),
+		...nextSteps(outcome, context),
 	].join("\n\n");
 }
 

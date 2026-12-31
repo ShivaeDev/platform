@@ -16,8 +16,8 @@ There are no warnings and no switches. You repair a finding. Two exits exist: ol
 
 ## Repair a finding
 
-1. Read both parts. The text under the rule's name says what the rule wants and what it accepts. The line with the file says what is wrong there and how to repair it.
-2. Change the code, then check that rule alone:
+1. Read both parts. The text under the rule's name says what the rule wants. The line with the file says what is wrong there and how to repair it.
+2. Change the code, then check that rule alone. This also prints everything that the rule accepts:
 
    ```sh
    quality lint --rule effect/failure-honesty
@@ -31,7 +31,7 @@ There are no warnings and no switches. You repair a finding. Two exits exist: ol
 
    It formats, sorts every `package.json` and applies Biome's fixes, also the ones Biome calls unsafe. A fix that can change what the code does is left to you, and the finding stays. Read the diff before you commit. `quality fix src/value.ts` touches only the files and folders you name.
 
-A lint on your machine skips the slow checks, and its last line names them. CI runs all of them, so a lint that passes here can fail there. `quality lint --full` runs everything now.
+A lint on your machine skips the slow checks, and its last line says so. CI runs all of them, so a lint that passes here can fail there. `quality lint --full` runs everything now.
 
 Do not record a finding in code you just wrote. The baseline is for old code that a new rule reports, when a repository adopts or upgrades Quality.
 
@@ -130,7 +130,7 @@ export default defineConfig({
 });
 ```
 
-If a rule allows this, the entry to copy stands below its findings. The rules for Effect code, suppressions and several others do not. An entry that no longer matches a finding fails the lint, so exceptions do not outlive their reason.
+If a rule allows this, `quality lint --rule <id>` prints the entry to copy below its findings. The rules for Effect code, suppressions and several others do not. An entry that no longer matches a finding fails the lint, so exceptions do not outlive their reason.
 
 Findings of Biome work the same way, with the id that the report prints, such as `biome/lint/security/noDangerouslySetInnerHtml`. Do not turn a rule off in `biome.json`; Quality reports that. To keep Biome out of a folder, such as a logo you may not alter:
 

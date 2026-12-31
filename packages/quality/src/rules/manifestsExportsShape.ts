@@ -102,7 +102,7 @@ export const manifestsExportsShape = defineRule({
 			return findings.flat();
 		}),
 	description:
-		"Packages export modules through one file-preserving wildcard without null blocks; declared #*.ts and #test/* imports preserve the source and test-support roots, and a source condition comes first in its block, so TypeScript reads the sources whether or not built output exists. Private packages may export ./src/* through ./*, or ./* when they have no src/ folder, and map #test/* into their own test tree.",
+		"Packages export modules through one file-preserving wildcard without null blocks.\n\nDeclared #*.ts and #test/* imports preserve the source and test-support roots, and a source condition comes first in its block, so TypeScript reads the sources whether or not built output exists. Private packages may export ./src/* through ./*, or ./* when they have no src/ folder, and map #test/* into their own test tree.",
 	id: "manifests/exports-shape",
 	registrable: false,
 });

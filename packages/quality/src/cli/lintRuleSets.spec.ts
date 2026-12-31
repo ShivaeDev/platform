@@ -5,15 +5,12 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 import { withMatchers } from "#testing/assertThat.ts";
 
 const WORKSPACE = [qualityInstalled(), effectInstalled(), repositoryHas(...lintedPackages)];
-const DEEP_CHECKS =
-	"7 deep checks (biome scanner half, effect/adapter-bridges, effect/boundary typed half, effect/service-parameters, local/days, local/notes reviews, suppressions/no-double-cast typed half)";
-
 function reported(report: string, findings: readonly string[]): readonly string[] {
 	return findings.filter((finding) => report.includes(finding));
 }
 
 repositoryStory.it(
-	"a local lint reports what the fast checks find, names the deep checks it left to CI with the command that runs them, and passes beside their recorded debt",
+	"a local lint reports what the fast checks find, counts the deep checks it left to CI and names the command that runs them, and passes beside their recorded debt",
 	WORKSPACE,
 	function* ({ outcome, reads, runs, stderr, stdout }) {
 		const { stdout: report } = yield* runs("lint", "--config", "quality.config.ts");
@@ -23,7 +20,7 @@ repositoryStory.it(
 			[
 				"closing line",
 				report.trimEnd().split("\n").at(-1),
-				`quality: fast run skipped ${DEEP_CHECKS}; CI runs them. Run \`quality lint --full --config quality.config.ts\` to check now.`,
+				"quality: left 7 slow checks to CI. `quality lint --full --config quality.config.ts` runs them now.",
 			],
 		]);
 
@@ -46,7 +43,7 @@ repositoryStory.it(
 );
 
 repositoryStory.it(
-	"a lint in CI reports what the deep checks find too, and names them",
+	"a lint in CI reports what the deep checks find too",
 	[...WORKSPACE, environmentSets({ "CI": "true" })],
 	function* ({ runs }) {
 		const { stdout: report } = yield* runs("lint");
@@ -54,7 +51,6 @@ repositoryStory.it(
 		yield* outcomes([
 			["fast findings", reported(report, FAST_FINDINGS), FAST_FINDINGS],
 			["deep findings", reported(report, DEEP_FINDINGS), DEEP_FINDINGS],
-			["closing line", report.trimEnd().split("\n").at(-1), `quality: full run ran ${DEEP_CHECKS}.`],
 		]);
 	},
 	CLI_TIMEOUT,
