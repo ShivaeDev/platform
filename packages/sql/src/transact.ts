@@ -5,6 +5,7 @@ import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
 import { type BeforeCommit as CommitHook, makeChannel } from "@shivaedev/changes/channel.ts";
 import type { Publish } from "@shivaedev/changes/publish.ts";
+import { changedUnderneath } from "#changedUnderneath.ts";
 import { flatten, type Invalidation, keysOf } from "#invalidationKeys.ts";
 
 export interface AnnouncementOptions {
@@ -100,11 +101,13 @@ export const transact: {
 	Effect.fn("Sql.transact")(function* <A, E, R, TError>(effect: Effect.Effect<A, E, R>, options?: TransactOptions<TError>) {
 		const sql = yield* SqlClient.SqlClient;
 		const native = yield* Effect.serviceOption(sql.transactionService);
-		const transacted = invalidations.within((body, boundary) =>
+		const once = invalidations.within((body, boundary) =>
 			native._tag === "Some"
 				? sql.withTransaction(body)
 				: boundary.restore(sql.withTransaction(Effect.tap(body, () => sql.afterCommit(boundary.committed)))),
 		)(effect);
+		// A nested part would meet the same clash again, because only a new transaction is sure to see what the others saved.
+		const transacted = native._tag === "Some" ? once : Effect.catchCauseIf(once, changedUnderneath, () => once);
 		if (options === undefined) {
 			return yield* transacted;
 		}

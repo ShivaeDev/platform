@@ -126,6 +126,66 @@ transactions.it(
 );
 
 transactions.it(
+	"work that meets somebody else's change runs once more and answers from what is there now",
+	[watching("orders:1", "first look")],
+	function* ({ announce, announced, closeOrder, inContestedTransaction, orders, saveOrder }) {
+		const saved = yield* inContestedTransaction({ saves: 1 }, function* (othersChange) {
+			const found = yield* orders();
+			yield* othersChange;
+			if (found.includes(1)) {
+				yield* announce([orderKeys.item(1)]);
+				return "already there";
+			}
+			yield* announce(["first look"]);
+			yield* saveOrder(1);
+			return "saved";
+		});
+		const closed = yield* inContestedTransaction({ removes: 1 }, function* (othersChange) {
+			const found = yield* orders();
+			yield* othersChange;
+			if (!found.includes(1)) {
+				return "no such order";
+			}
+			yield* closeOrder(1);
+			return "closed";
+		});
+
+		expect(saved).toStrictEqual({ answer: "already there", runs: 2 });
+		expect(closed).toStrictEqual({ answer: "no such order", runs: 2 });
+		yield* outcomes([
+			["woken readers", () => announced(), ["orders:1"]],
+			["stored orders", () => orders(), []],
+		]);
+	},
+);
+
+transactions.it(
+	"a mistake of one's own is told after a second run, and a refusal of the application after the first",
+	[],
+	function* ({ inContestedTransaction, inTransaction, orders, rejects, saveOrder }) {
+		const taken = yield* inContestedTransaction({ saves: 1 }, function* (othersChange) {
+			yield* othersChange;
+			yield* saveOrder(1);
+		});
+		const nested = yield* inContestedTransaction({ saves: 2 }, function* (othersChange) {
+			yield* othersChange;
+			return yield* inTransaction(function* () {
+				yield* saveOrder(2);
+			});
+		});
+		const refused = yield* inContestedTransaction({ saves: 3 }, function* (othersChange) {
+			yield* othersChange;
+			yield* rejects();
+		});
+
+		expect(taken).toStrictEqual({ answer: "failed with storage unavailable after a unique violation", runs: 2 });
+		expect(nested).toStrictEqual({ answer: "failed with storage unavailable after a unique violation", runs: 1 });
+		expect(refused).toStrictEqual({ answer: "failed with rejected", runs: 1 });
+		expect(yield* orders()).toStrictEqual([1, 2, 3]);
+	},
+);
+
+transactions.it(
 	"an announcement that could never wait for a commit dies",
 	[watching("orders")],
 	function* ({ announce, announced, inForeignTransaction, inLeftoverFiber, inTransaction, orders, saveOrder }) {
