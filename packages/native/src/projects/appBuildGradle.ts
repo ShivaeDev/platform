@@ -23,23 +23,16 @@ androidComponents {
 }
 
 export function appBuildGradle(id: string, parts: readonly ProjectPart[]): string {
-	const keychain = `${id}-android-upload`;
 	return `apply plugin: 'com.android.application'
 
 def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 ${refusal(parts)}def storePath = System.getenv('ANDROID_SIGNING_STORE_FILE')
 def signingAlias = System.getenv('ANDROID_SIGNING_KEY_ALIAS')
-def signingPassword = null
-if (releaseRequested) {
-    if (storePath && signingAlias) {
-        def lookup = ['security', 'find-generic-password', '-s', '${keychain}', '-a', signingAlias, '-w'].execute()
-        def found = lookup.text.trim()
-        signingPassword = lookup.waitFor() == 0 ? found : null
-    }
-    if (!signingPassword) {
-        throw new GradleException('A release build needs ANDROID_SIGNING_STORE_FILE, ANDROID_SIGNING_KEY_ALIAS and the keystore password in the login Keychain, as service ${keychain} with the alias as its account.')
-    }
+def passwordPath = System.getenv('ANDROID_SIGNING_PASSWORD_FILE')
+if (releaseRequested && !(storePath && signingAlias && passwordPath)) {
+    throw new GradleException('Make a release with: pnpm shivaedev-native release android')
 }
+def signingPassword = releaseRequested ? file(passwordPath).text.trim() : null
 
 android {
     namespace = "${id}"

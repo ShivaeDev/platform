@@ -231,7 +231,7 @@ People see the app's newest facts without opening it, and a button on a widget c
 
 ## Release to testers
 
-On a Mac, from a checkout with everything in a commit:
+From a checkout with everything in a commit, on a Mac or, for Android, also on Linux:
 
 ```sh
 pnpm shivaedev-native release android --build 8 --version 1.2.0
