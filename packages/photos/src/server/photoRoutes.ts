@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerRespondable } from "effect/http";
+import { HttpRouter } from "effect/http";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
-import { withSessionUser } from "@shivaedev/identity/server/session.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { addPhoto } from "#server/addPhoto.ts";
 import { type MaySee, showPhoto } from "#server/showPhoto.ts";
@@ -19,22 +19,15 @@ export function photoRoutes<E, R, EOpen = never, ROpen = never>(
 	maySee: MaySee<E, R>,
 	{ forEverybody = nobody }: PhotoRouteOptions<EOpen, ROpen> = {},
 ) {
-	const add = HttpRouter.add(
-		"POST",
-		PHOTOS_PATH,
-		Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) => addPhoto().pipe(withSessionUser(headers, `POST ${PHOTOS_PATH}`))).pipe(
-			Effect.catchTag("RequestBodyTooLarge", (error) => HttpServerRespondable.toResponse(error)),
-			Effect.catchTag(["AuthUnavailable", "BadRequest", "Forbidden", "TooManyRequests", "Unauthorized"], (refused) =>
-				Effect.succeed(problemResponse(refused)),
+	return Layer.merge(
+		httpRoute("POST", PHOTOS_PATH, "signedIn", addPhoto()),
+		// Who may see a photo is decided for each one, so it is no httpRoute.
+		HttpRouter.add(
+			"GET",
+			`${PHOTOS_PATH}/:id`,
+			showPhoto(maySee, forEverybody).pipe(
+				Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(problemResponse(refused))),
 			),
 		),
 	);
-	const show = HttpRouter.add(
-		"GET",
-		`${PHOTOS_PATH}/:id`,
-		showPhoto(maySee, forEverybody).pipe(
-			Effect.catchTag(["AuthUnavailable", "Forbidden", "NotFound"], (refused) => Effect.succeed(problemResponse(refused))),
-		),
-	);
-	return Layer.merge(add, show);
 }

@@ -43,6 +43,7 @@ import { storyEngine } from "#rules/stories/engine.ts";
 import { globalRetries } from "#rules/stories/globalRetries.ts";
 import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
+import { openRoutes } from "#rules/stories/openRoutes.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
 import { rawSql } from "#rules/stories/rawSql.ts";
@@ -109,6 +110,7 @@ export const builtInRules = [
 	queueSql,
 	authSql,
 	rawSql,
+	openRoutes,
 	specHelpers,
 	namedValues,
 	domainOutcomes,

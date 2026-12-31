@@ -1,25 +1,19 @@
-import { type Cause, Clock, Effect } from "effect";
+import { Clock, Effect, References } from "effect";
 import { SecureRandom } from "effect/crypto/SecureRandom";
-import { HttpEffect, HttpRouter, HttpServerError, HttpServerRequest } from "effect/http";
+import { HttpEffect, HttpRouter, HttpServerRequest } from "effect/http";
+import { callerLogged } from "@shivaedev/identity/server/callerLogged.ts";
+import { logDefect, streamLogged } from "#routeDefect.ts";
 
-function responseLogger(started: number, annotations: Readonly<Record<string, string>>): HttpEffect.PreResponseHandler {
+function responseLogger(started: number, annotations: Readonly<Record<string, unknown>>): HttpEffect.PreResponseHandler {
 	return (_request, response) =>
 		Effect.gen(function* () {
 			const finished = yield* Clock.currentTimeMillis;
-			yield* Effect.logInfo("HTTP request").pipe(
+			yield* callerLogged(Effect.logInfo("HTTP request")).pipe(
 				Effect.annotateLogs({ ...annotations, "http.duration": finished - started, "http.status": response.status }),
 			);
 			return response;
 		});
 }
-
-// A failure that the route answers on purpose and a request that was broken off have a status other than 500.
-const logDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
-	const [{ status }] = yield* HttpServerError.causeResponse(cause);
-	if (status === 500) {
-		yield* Effect.logError("Route defect", cause);
-	}
-});
 
 export const routeRequestLogging = HttpRouter.middleware(
 	Effect.map(
@@ -27,13 +21,22 @@ export const routeRequestLogging = HttpRouter.middleware(
 		(random) => (effect) =>
 			Effect.gen(function* () {
 				const request = yield* HttpServerRequest.HttpServerRequest;
-				const { route } = yield* HttpRouter.RouteContext;
+				const matched = yield* HttpRouter.RouteContext;
 				const started = yield* Clock.currentTimeMillis;
-				const requestId = yield* random.uuidV4();
-				const annotations = { "http.method": request.method, "http.route": route.path, requestId };
+				// An app's own middleware may have named the request already.
+				const { requestId = yield* random.uuidV4() } = yield* References.CurrentLogAnnotations;
+				const annotations = { "http.method": request.method, "http.route": matched.route.path, requestId };
+				const logged = responseLogger(started, annotations);
 				return yield* effect.pipe(
-					Effect.tapCause((cause) => Effect.annotateLogs(logDefect(cause), annotations)),
-					Effect.ensuring(HttpEffect.appendPreResponseHandler(responseLogger(started, annotations))),
+					Effect.tapCause(logDefect),
+					Effect.map((response) => streamLogged(response, annotations)),
+					Effect.annotateLogs(annotations),
+					Effect.ensuring(
+						// Outside its route a line shows the route itself as an address with ids, so /api/playerMessages became /api/:id.
+						HttpEffect.appendPreResponseHandler((asked, response) =>
+							Effect.provideService(logged(asked, response), HttpRouter.RouteContext, matched),
+						),
+					),
 				);
 			}),
 	),

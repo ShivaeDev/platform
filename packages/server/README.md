@@ -174,50 +174,43 @@ aliasHosts: ["example.com"],
 
 ## Add a route of your own
 
-A download, a feed or a library's own API is a route beside your calls. It can use the app's services:
+If the data can go through an [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme), use one: it stays live and needs no address. A download, a feed or a library's own API is a route beside your operations. `httpRoute` takes what Effect's `HttpRouter.add` takes, and before the handler who may call it:
 
 ```ts
 import { Effect } from "effect";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpServerResponse } from "effect/http";
+import { SessionUser } from "@shivaedev/identity/identity.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
 
-export const feed = HttpRouter.add(
+export const ordersCsv = httpRoute(
 	"GET",
-	"/feed.json",
+	"/api/orders.csv",
+	"signedIn",
 	Effect.gen(function* () {
-		const notes = yield* PublicNotes;
-		return yield* HttpServerResponse.json(yield* notes.latest());
+		const { id } = yield* SessionUser;
+		return HttpServerResponse.text(yield* ordersAsCsv(id), { contentType: "text/csv" });
 	}),
 );
 ```
 
-Return it from `web` as `routes`, and several with `Layer.mergeAll`.
+| Who                                                                                                                               | Who gets in                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `"signedIn"`                                                                                                                      | Everybody with an account. The handler finds the caller in `SessionUser`.                                                  |
+| `ReadOrders`, a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) | People who have it, also those who may read only their own orders. `ReadOrders.any` lets in only who may read everybody's. |
+| `"anybody"`                                                                                                                       | The whole internet. For a link in a mail or a call from another service, the handler checks the code itself.               |
 
-**A route is open to everybody until you close it.** Your operations' policies do not cover it. If the data can go through an [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme), use one. For a download that needs an address of its own, let the route ask who is calling:
+Somebody who isn't signed in gets 401, and somebody without the permission, or a page of another site, gets 403. Return the route from `web` as `routes`, and several with `Layer.mergeAll`. Start the address with `/api/`, because `pnpm dev` answers most others with your page. A `GET` only reads: a link on another site can open it as the person who clicks.
 
-```ts
-import { Effect } from "effect";
-import { HttpRouter, HttpServerRequest } from "effect/http";
-import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
-import { requirePermission } from "@shivaedev/identity/server/requirePermission.ts";
-import { withSessionUser } from "@shivaedev/identity/server/session.ts";
+- **Refuse** with an error from `@shivaedev/errors/taxonomy.ts`: `new NotFound({ message: "No such order" })` answers 404, and the caller reads the message. A value that doesn't fit its Schema answers 400 by itself.
+- **Read a body** with [`readBoundedBody`](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body), which also says how to allow a larger one.
+- **A code in the address**, such as `/api/calendar/:code`, stays out of the log and the traces.
+- **No cache keeps an answer** unless you set `cache-control`, and HTML or SVG runs no scripts unless you set `content-security-policy`.
+- **A route that visitors open too** is for `"anybody"`, and asks `resolveSession(headers, "GET /api/me")` from `@shivaedev/identity/server/session.ts` who is there. It answers an `Option`.
+- **A page of another site** can read the answer of a route for `"anybody"` when the handler ends in `.pipe(HttpMiddleware.cors())`.
 
-export const download = HttpRouter.add(
-	"GET",
-	"/orders.csv",
-	Effect.gen(function* () {
-		const { headers } = yield* HttpServerRequest.HttpServerRequest;
-		return yield* requirePermission(ReadOrders).pipe(
-			Effect.andThen(ordersAsCsv),
-			withSessionUser(headers, "GET /orders.csv"),
-			Effect.catchTag(["AuthUnavailable", "Forbidden", "Unauthorized"], (refused) => Effect.succeed(problemResponse(refused))),
-		);
-	}),
-);
-```
+Link to a download with `<a href="/api/orders.csv" download>`. Without `download`, somebody whose session has ended leaves your app for a page of JSON. An installed app signs in without a cookie, so there fetch the file with `hostFetch` from `@shivaedev/contract/adapters/hostFetch.ts`.
 
-Somebody who is not signed in gets 401, and somebody without the permission, or a page of another site, gets 403. `ordersAsCsv` is your handler. It finds the caller in `SessionUser`. Leave out `requirePermission` if everybody who is signed in may have the file.
-
-Mount a library that brings a Fetch handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and read a body yourself with [`readBoundedBody`](https://github.com/ShivaeDev/platform/tree/main/packages/http#read-a-request-body).
+For the signed calls of a service such as Stripe or GitHub, use [`webhookRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). A library that brings a Fetch handler becomes a handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler).
 
 ### What a link to a page shows
 
@@ -289,16 +282,16 @@ In a story it starts from the same seed each time, so the story can expect the e
 
 ## Find out what went wrong
 
-| You look for                        | Where it is                                                                                                                                                                                                          |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                                           |
-| what fails, and how often           | The [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) of the admin area lists every error that the web server or the worker logs, and a mail tells you of each new one. |
-| a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed or its answer did not fit its schema, with a `requestId`.                                                                            |
-| a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.                                 |
-| a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                                        |
-| a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name.                         |
-| everything is slow or hangs         | PostgreSQL's log, on Railway in the database's service, names each query that took over a second or waited that long for a lock, without its values. A new app sets this in `postgresSettings`.                      |
-| an error in a browser               | The log, the Errors page and the trace, once your client reports it as below. They name the source file and line.                                                                                                    |
+| You look for                        | Where it is                                                                                                                                                                                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| whether the app is well             | `GET /health` answers 200 when the database answers within two seconds, and 503 otherwise.                                                                                                                                                                            |
+| what fails, and how often           | The [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) of the admin area lists every error that the web server or the worker logs, and a mail tells you of each new one.                                                  |
+| a call that failed                  | The log says `RPC failure` when it was refused and `RPC defect` when it crashed or its answer did not fit its schema, with a `requestId`.                                                                                                                             |
+| a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.                                                                                  |
+| a request to your own route         | One line `HTTP request` with its route, status and duration. When the route failed or its download broke off, `Route defect` with the same `requestId` has the reason. A database or service that is away for a moment is the warning `Route infrastructure failure`. |
+| a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name.                                                                          |
+| everything is slow or hangs         | PostgreSQL's log, on Railway in the database's service, names each query that took over a second or waited that long for a lock, without its values. A new app sets this in `postgresSettings`.                                                                       |
+| an error in a browser               | The log, the Errors page and the trace, once your client reports it as below. They name the source file and line.                                                                                                                                                     |
 
 The person sees none of the cause. A crash tells them `Something went wrong. Try again.`, and a database that is away `The service is unavailable. Try again later.`. Say it in your app's own words with `wording`:
 
