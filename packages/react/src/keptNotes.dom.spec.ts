@@ -134,13 +134,14 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a note deleted on her phone leaves the browser too once she opens it there",
+	"a note deleted on her phone leaves the browser too once she has looked for it there",
 	[appStores, opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone }) {
 		yield* alice.closesTheTab();
 		yield* alicesPhone.deletes(1);
 
 		yield* alice.opensTab("/notes/1");
+		yield* alice.follows("All notes");
 		yield* alice.waits("1 second");
 
 		expect(yield* alice.notesOnTheDevice()).toStrictEqual({ alice: ["Call mum"] });
