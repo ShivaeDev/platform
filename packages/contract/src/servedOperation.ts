@@ -75,7 +75,7 @@ export type ServedCommandOf<TName extends string, TPayload extends Schema.Top | 
 >;
 
 // Object keys are sorted, so invalidates is checked before run and cannot see its result: it is called without one, and
-// keys computed from the result are contributed inside run with commandResult.
+// run announces what it learns with invalidateOnCommit.
 export type RunCommandDeclaration<TName extends string, TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> = RunDeclaration<
 	TPayload,
 	TYielded,
