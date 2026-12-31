@@ -4,13 +4,15 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { Router } from "effect/ui";
 import { browserErrors } from "@shivaedev/client/adapters/browserErrors.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import type { Drawing, Drawn } from "#test/notes/drawing.ts";
+import { openNotices } from "@shivaedev/client/ui/Notices.ts";
+import { type Drawing, type Drawn, NOTICE } from "#test/notes/drawing.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import { notesApp } from "#test/notes/ui/app.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 
 export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, parts, path, socket, work }: Drawing) {
 	let registry: AtomRegistry | undefined;
+	let persons: AtomRegistry | undefined;
 	// The page's own registry shows itself to whoever reads the session.
 	const atom = Atom.transform(auth.session.atom, (get) => {
 		registry = get.registry;
@@ -23,8 +25,16 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 		client,
 		device,
 		onConnect: (made) => {
+			persons = made;
 			work.connected(client, made);
-			made.mount(Atom.make((get) => get.addFinalizer(() => work.disconnected(made))));
+			made.mount(
+				Atom.make((get) =>
+					get.addFinalizer(() => {
+						persons = undefined;
+						work.disconnected(made);
+					}),
+				),
+			);
 		},
 		parts,
 	});
@@ -45,6 +55,9 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 	if (registry === undefined) {
 		return yield* Effect.die(new Error("The app never asked who is signed in"));
 	}
+	function noticesIn() {
+		return container.querySelector("[aria-label=Notifications]");
+	}
 	const drawn: Drawn = {
 		history: {
 			go: history.go,
@@ -53,7 +66,8 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 				return { href: url, pathname: new URL(url, "http://notes.example").pathname };
 			},
 		},
-		noticesIn: () => container.querySelector("[aria-label=Notifications]"),
+		isCornerBehind: () => Object.keys(persons?.get(openNotices) ?? {}).length !== (noticesIn()?.querySelectorAll(NOTICE).length ?? 0),
+		noticesIn,
 		sent: undefined,
 		view: {
 			container,

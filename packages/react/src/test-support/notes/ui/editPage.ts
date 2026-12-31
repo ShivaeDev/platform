@@ -1,15 +1,13 @@
-import { Option, Schema } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { Head, UiSchema } from "effect/ui";
+import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { live } from "@shivaedev/client/ui/live.ts";
+import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { sends } from "@shivaedev/client/ui/sends.ts";
 import { bars } from "#test/notes/bars.ts";
 import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { clearText } from "#test/notes/ui/clearText.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
-import { shown } from "#test/notes/ui/shown.ts";
 import { textField } from "#test/notes/ui/textField.ts";
 
 const Shown = Schema.toType(Note);
@@ -85,39 +83,36 @@ function chart<Msg>(h: Html.H<Msg>, text: string) {
 	return drawn !== undefined && h.figure.attr("aria-label", "Chart").children(drawn);
 }
 
+function sameNotebook({ notes }: NotesApi) {
+	return queryView({
+		name: "SameNotebook",
+		queries: (_: { readonly note: Note }) => ({ mine: notes.list.query() }),
+		view: (_, { mine }, { props: { note } }) =>
+			mine
+				.filter(({ id, notebook }) => id !== note.id && notebook === note.notebook)
+				.map(({ title }) => title)
+				.join(", "),
+	});
+}
+
 export function editPage(api: NotesApi) {
 	const ClearText = clearText(api);
 	const Editor = editor(api);
-	const Mine = live(api.notes.list);
-	const One = live(api.notes.get);
-	return Html.component({
-		message: Schema.Never,
-		model: Schema.Null,
+	const SameNotebook = sameNotebook(api);
+	return queryView({
+		failures: { NoteLocked: ({ message }) => ({ message: `${message} Ask bob.` }), NoteSyncing: "message" },
 		name: "NotePage",
-		props: Schema.Struct({ noteId: Schema.Number }),
-		reads: {
-			mine: { provider: Mine, select: () => undefined },
-			note: { provider: One, select: (_: null, { noteId }: { readonly noteId: number }) => ({ id: noteId }) },
-		},
-	}).make({
-		head: () => [Head.title("Note")],
-		init: () => null,
-		update: ($) => $.model,
-		view: (h) =>
-			shown(h, h.reads.note, (note) =>
-				h.main(
-					h.h1(note.title),
-					Editor(h, { props: { note } }),
-					ClearText(h, { props: { note } }),
-					chart(h, note.text),
-					h.section.attr("aria-label", "Same notebook").children(
-						Option.getOrElse(AsyncResult.value(h.reads.mine), () => [])
-							.filter(({ id, notebook }) => id !== note.id && notebook === note.notebook)
-							.map(({ title }) => title)
-							.join(", "),
-					),
-					h.a.attr("href", NotesRoute.Note.href({ params: { noteId: note.id + 1 } })).children("Next note"),
-				),
+		queries: ({ noteId }: { readonly noteId: number }) => ({ note: api.notes.get.query({ id: noteId }) }),
+		title: "Note",
+		view: (h, { note }, { refresh, refreshing }) =>
+			h.main(
+				h.h1(note.title),
+				h.button.attr("type", "button").disabled(refreshing).on("click", refresh).children("Refresh"),
+				Editor(h, { props: { note } }),
+				ClearText(h, { props: { note } }),
+				chart(h, note.text),
+				h.section.attr("aria-label", "Same notebook").children(SameNotebook(h, { props: { note } })),
+				h.a.attr("href", NotesRoute.Note.href({ params: { noteId: note.id + 1 } })).children("Next note"),
 			),
 	});
 }

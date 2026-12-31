@@ -74,5 +74,5 @@ export const notesApp = storyKit({
 	},
 });
 
-// A story about notices, the look of a failure or a page that waits for its data, which the app drawn with Effect UI does not have yet.
+// A story about a part of the app that the app drawn with Effect UI does not have yet.
 export const onlyInReact = notesApp.it.runIf({ configured: drawnBy === "react", requirement: "it is about a part that only the React app has" });

@@ -3,13 +3,14 @@ import { Component, type Route, Router, UiAtom, UiSchema, type View } from "effe
 import { BrowserHost, Html } from "effect/ui/html";
 import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
-import { failureView } from "#ui/failureView.ts";
 import { GoTo } from "#ui/GoTo.ts";
+import { defaultLook } from "#ui/look.ts";
+import { openedPage } from "#ui/openedPage.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
 import { personPages } from "#ui/personPages.ts";
 import type { PagesOf, SessionAppNeeds, SessionAppOptions } from "#ui/SessionAppOptions.ts";
-import { type AnyPages, shownPage } from "#ui/shownPage.ts";
+import type { AnyPages } from "#ui/shownPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
 
 type Routes = Route.Union<Record<string, Route.Any>>;
@@ -22,7 +23,8 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 		auth,
 		client,
 		device = Layer.empty,
-		failure = failureView,
+		failure = defaultLook.failure,
+		loading = defaultLook.loading,
 		notices = {},
 		onConnect,
 		opening = openingWords,
@@ -34,8 +36,9 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
-	const ShownPage = shownPage(pages, failure);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { failure, notices, shell });
+	const look = { failure, loading, words: notices.words ?? defaultLook.words };
+	const ShownPage = openedPage(pages, missing, look);
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { look, notices, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
@@ -88,7 +91,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 				return ShownPage(h, { props: { as, page, route } });
 			},
 		})
-		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, pageRegistry(device))));
+		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, pageRegistry(device, look))));
 }
 
 export interface SessionApp<out R> {

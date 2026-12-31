@@ -60,7 +60,7 @@ const app = sessionApp(AppRoute, {
 	client,
 	pages: {
 		Everything: allowed(ReadEverything, (h) => EverythingPage(h, {})),
-		List: signedIn((h) => ListPage(h, {})),
+		List: signedIn(ListPage),
 		Missing: anybody((h) => h.h1("There is no page here")),
 		SignIn: signedOut((h) => SignInPage(h, {})),
 	},
@@ -72,7 +72,28 @@ openApp(app).pipe(Layer.launch, Effect.runFork);
 
 A route without a page does not compile, and neither does a page whose component needs a service that nobody provides. The route for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
 
-A component reads a contract's query with `live`, and it stays up to date for as long as it is on the screen:
+A page or a part of one draws what a contract's queries answer with `queryView`:
+
+```ts
+import { queryView } from "@shivaedev/client/ui/queryView.ts";
+
+export const NotePage = queryView({
+	failures: { NoteLocked: ({ owner }) => ({ message: `Ask ${owner} to unlock it.` }) },
+	name: "NotePage",
+	queries: ({ id }: { readonly id: number }) => ({ note: api.notes.get.query({ id }) }),
+	title: "Note",
+	view: (h, { note }) => h.main(h.h1(note.title), h.p(note.body)),
+});
+
+// among the pages of sessionApp
+Note: signedIn(NotePage, ({ params }) => params),
+```
+
+`view` runs once every query has answered, and again whenever an answer changes. A query that can fail with a rejection of your own compiles once `failures` says what each one shows. `title` makes it a page. Such a page opens when its queries have answered, and the page before it stays until then. One that the server doesn't find or doesn't allow shows the page for `/*`.
+
+A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`.
+
+A component with a model of its own reads a query with `live`, and it stays up to date for as long as it is on the screen:
 
 ```ts
 const Mine = live(api.notes.list);
@@ -126,12 +147,20 @@ notices: {
 },
 ```
 
-A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. Such a component leaves its place empty, so give one that may fail a `fallback` where you draw it. Pass `failure` to `sessionApp` for words of your own:
+A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. Such a component leaves its place empty, so give one that may fail a `fallback` where you draw it.
+
+`failure` on `sessionApp` draws what crashed or could not be read, for a whole page or a part of one, and `loading` draws what is still on its way:
 
 ```ts
-failure: (h, { retry, retrying }) =>
-	h.main(h.p.attr("role", "alert").children("This page broke."), h.button.on("click", retry).disabled(retrying).children("Try again")),
+failure: (h, { heading, message, retry, retrying, whole }) => {
+	const words = h.p.attr("role", "alert").children(message);
+	const again = retry !== undefined && h.button.on("click", retry).disabled(retrying).children("Try again");
+	return whole ? h.main(heading !== undefined && h.h1(heading), words, again) : h.div(words, again);
+},
+loading: (h) => h.p.attr("role", "status").children("One moment…"),
 ```
+
+There is no `retry` where another try brings the same answer. A shell that reads `Opening` can show a bar while the next page is on its way.
 
 A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
 

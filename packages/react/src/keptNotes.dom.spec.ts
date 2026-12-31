@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp, onlyInReact } from "#test/notes/story.ts";
+import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
@@ -20,7 +20,7 @@ notesApp.it(
 	},
 );
 
-onlyInReact(
+notesApp.it(
 	"a note she goes back to after more than five minutes loads again, and the page she came from stays until it is there",
 	[notes, opens("alice", "/notes/1")],
 	function* ({ alice, theServer }) {
@@ -28,9 +28,15 @@ onlyInReact(
 		yield* alice.waits("6 minutes");
 		yield* theServer.holdsNext("read");
 		yield* alice.goesBack();
-		expect(yield* alice.page()).toBe("Your notes");
+		yield* outcomes([
+			["opening", () => alice.region("Opening"), "Opening…"],
+			["page", () => alice.page(), "Your notes"],
+		]);
 		yield* theServer.letsGo("read");
-		expect(yield* alice.page()).toBe("Buy milk");
+		yield* outcomes([
+			["opening", () => alice.region("Opening"), ""],
+			["page", () => alice.page(), "Buy milk"],
+		]);
 	},
 );
 
@@ -147,7 +153,7 @@ notesApp.it(
 	},
 );
 
-onlyInReact(
+notesApp.it(
 	"notes kept by an older app that the new one cannot read load as if none were there",
 	[appStores, opens("alice", "/")],
 	function* ({ alice, theApp, theServer }) {

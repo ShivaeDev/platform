@@ -14,6 +14,7 @@ import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
 import type { AppPart } from "#ui/AppPart.ts";
 import type { AppClient } from "#ui/connect.ts";
+import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
 import { PageRegistry, refusedSession, type VisitorAuth } from "#ui/visitor.ts";
 
@@ -68,6 +69,7 @@ function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, 
 export function personLayer(
 	services: PersonServices,
 	person: string,
+	look: LookOfReads,
 ): Layer.Layer<AtomRegistry.AtomRegistry | ContractsClient | Reactivity.Reactivity, never, PageRegistry> {
 	const { client, onConnect, parts } = services;
 	return Layer.effectContext(
@@ -83,6 +85,7 @@ export function personLayer(
 						return sessionNow(services, page)?.user.id === person ? Effect.void : Effect.provide(clearStoredQueries(person), device);
 					}),
 			);
+			registry.set(lookOfReads, look);
 			connects(services, registry, person);
 			const heard = watches(services, registry, page, person);
 			onConnect?.(registry);

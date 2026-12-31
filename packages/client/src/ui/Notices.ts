@@ -1,17 +1,17 @@
-import { Context, Effect, Layer, Scope } from "effect";
+import { Context, Effect, Layer, Record, Scope } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Toaster } from "effect/ui/kit";
 import type { NoticeKind } from "#ui/noticeView.ts";
 
-interface Button {
+interface NoticeButton {
 	readonly label: string;
 	readonly pending: boolean;
 	readonly run: Effect.Effect<void>;
 }
 
 interface Posted {
-	readonly button?: Omit<Button, "pending"> | undefined;
+	readonly button?: Omit<NoticeButton, "pending"> | undefined;
 	readonly id: string;
 	readonly kind: NoticeKind;
 	readonly message: string;
@@ -28,8 +28,10 @@ function timeoutOf(kind: NoticeKind, hasButton: boolean) {
 	return hasButton ? STAYS_WITH_A_BUTTON : STAYS;
 }
 
-// A toast holds plain data, so what its button does waits here under the toast's id.
-export const noticeButtons = Atom.make<Readonly<Record<string, Button | undefined>>>({}).pipe(Atom.keepAlive);
+type OpenNotices = Readonly<Record<string, { readonly button?: NoticeButton | undefined }>>;
+
+// The notices that stand in the corner. A toast holds plain data, so what its button does waits here under the toast's id.
+export const openNotices = Atom.make<OpenNotices>({}).pipe(Atom.keepAlive);
 
 // What the corner of the page tells somebody for as long as they are signed in. It outlives the page that caused it.
 export class Notices extends Context.Service<
@@ -47,22 +49,29 @@ export class Notices extends Context.Service<
 			const registry = yield* AtomRegistry.AtomRegistry;
 			const scope = yield* Scope.Scope;
 			const toaster = yield* Toaster;
-			function setButton(id: string, button: Button | undefined) {
-				return Effect.sync(() => registry.set(noticeButtons, { ...registry.get(noticeButtons), [id]: button }));
+			function buttonOf(id: string) {
+				return registry.get(openNotices)[id]?.button;
+			}
+			function open(id: string, button?: NoticeButton) {
+				return Effect.sync(() => registry.set(openNotices, { ...registry.get(openNotices), [id]: { button } }));
 			}
 			return {
 				answer: (id, words) =>
 					Effect.andThen(
 						Effect.suspend(() => {
-							const button = registry.get(noticeButtons)[id];
-							return button === undefined ? Effect.void : setButton(id, { ...button, pending: false });
+							const button = buttonOf(id);
+							return button === undefined ? Effect.void : open(id, { ...button, pending: false });
 						}),
 						toaster.update({ description: words, id, timeout: STAYS_WITH_A_BUTTON }),
 					),
-				close: (id) => Effect.andThen(setButton(id, undefined), toaster.close(id)),
+				close: (id) =>
+					Effect.andThen(
+						Effect.sync(() => registry.set(openNotices, Record.remove(registry.get(openNotices), id))),
+						toaster.close(id),
+					),
 				post: ({ button, id, kind, message }) =>
 					Effect.andThen(
-						setButton(id, button && { ...button, pending: false }),
+						open(id, button && { ...button, pending: false }),
 						toaster.add({
 							id,
 							priority: kind === "failure" ? "high" : "low",
@@ -73,11 +82,11 @@ export class Notices extends Context.Service<
 					),
 				press: (id) =>
 					Effect.suspend(() => {
-						const button = registry.get(noticeButtons)[id];
+						const button = buttonOf(id);
 						if (button === undefined || button.pending) {
 							return Effect.void;
 						}
-						const waits = Effect.andThen(setButton(id, { ...button, pending: true }), toaster.update({ id, timeout: STAYS_UNTIL_CLOSED }));
+						const waits = Effect.andThen(open(id, { ...button, pending: true }), toaster.update({ id, timeout: STAYS_UNTIL_CLOSED }));
 						return Effect.andThen(waits, Effect.forkIn(button.run, scope));
 					}),
 			};

@@ -1,6 +1,7 @@
 import type { Layer } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Connected } from "@shivaedev/client/ui/connect.ts";
+import { failureView } from "@shivaedev/client/ui/failureView.ts";
 import { allowed, anybody, signedIn, signedOut } from "@shivaedev/client/ui/pages.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
@@ -8,6 +9,7 @@ import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import type { Notes } from "#test/notes/Notes.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { editPage } from "#test/notes/ui/editPage.ts";
+import { failureScreen, listFailure, listLoading } from "#test/notes/ui/failures.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
 import { menu } from "#test/notes/ui/menu.ts";
 import { noticeCard } from "#test/notes/ui/noticeCard.ts";
@@ -33,17 +35,14 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 		auth: { actions: auth, session: auth.session },
 		client,
 		device,
-		failure: (h, { retry, retrying }) => {
+		failure: (h, failed) => {
+			if (!failed.whole) {
+				return parts.own.has("look for its lists") ? listFailure(h, failed) : failureView(h, failed);
+			}
 			breaks(parts, "failure screen");
-			return h.main(
-				h.p
-					.attr("role", "alert")
-					.children(
-						"Something went wrong. Try again. Your notes are safe. ",
-						h.button.attr("type", "button").disabled(retrying).on("click", retry).children("Retry"),
-					),
-			);
+			return parts.own.has("failure screen") ? failureScreen(h, failed) : failureView(h, failed);
 		},
+		...(parts.own.has("look for its lists") ? { loading: listLoading } : {}),
 		notices: {
 			view: noticeCard,
 			words: ({ kind, message }) => (kind === "unexpected" ? `${message} Your notes are safe.` : message),
@@ -57,11 +56,11 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 			: {}),
 		pages: {
 			Account: signedIn((h) => AccountPage(h, {})),
-			Everything: allowed(ReadEverything, (h) => EverythingPage(h, {})),
+			Everything: allowed(ReadEverything, EverythingPage),
 			Help: anybody((h) => HelpPage(h, {})),
-			List: signedIn((h) => ListPage(h, {})),
+			List: signedIn(ListPage),
 			Missing: anybody((h) => h.h1("There is no page here")),
-			Note: signedIn((h, { params }) => NotePage(h, { props: params })),
+			Note: signedIn(NotePage, ({ params }) => params),
 			Notebooks: signedIn((h) => h.main(h.h1("Notebooks"))),
 			SignIn: signedOut((h) => SignInPage(h, { props: { heading: "Sign in", signsUp: false } })),
 			SignUp: signedOut((h, { search }) => SignInPage(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } })),
