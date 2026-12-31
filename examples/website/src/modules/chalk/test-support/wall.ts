@@ -5,7 +5,7 @@ import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
 import { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import type { Chalk } from "#modules/chalk/shapes.ts";
+import type { Chalk, Rub } from "#modules/chalk/shapes.ts";
 import { app } from "#server/app.ts";
 import { web } from "#server/web.ts";
 import { postgres } from "#test-support/postgres.ts";
@@ -16,9 +16,9 @@ const pageOf = Effect.fnUntraced(function* ({ protocol }: Pick<Effect.Success<Re
 	return yield* makeClient({ board: Board, visitor: Visitor }, { protocol }).client;
 });
 
-function left({ gone, strokes, text }: typeof Chalk.Type) {
-	const words = [...(text ?? "")].filter((_, index) => !gone.includes(index)).join("");
-	return strokes === null ? words || "no words" : `a line of ${strokes.flat().length - gone.length} points`;
+function left({ rubs, strokes, text }: typeof Chalk.Type) {
+	const worn = rubs.map(({ points }) => `, rubbed ${points.length} points long`).join("");
+	return `${strokes === null ? (text ?? "no words") : `a line of ${strokes.flat().length} points`}${worn}`;
 }
 
 function read(notes: readonly (typeof Chalk.Type)[]) {
@@ -40,6 +40,11 @@ export const wall = storyKit({
 			const page = pages.get(name);
 			return page === undefined ? Effect.die(new Error(`Give the story guest("${name}")`)) : Effect.succeed(page);
 		}
+		const noteWith = Effect.fnUntraced(function* (words: string) {
+			const { notes } = yield* stranger["board.shown"]();
+			const note = notes.find(({ text }) => text?.includes(words));
+			return note ?? (yield* Effect.die(new Error(`${JSON.stringify(words)} is not on the wall`)));
+		});
 		return {
 			colours: () =>
 				Effect.map(stranger["board.shown"](), ({ notes }) => notes.map(({ by, colour }) => `${colour} chalk of a ${by.colour} creature`)),
@@ -66,19 +71,18 @@ export const wall = storyKit({
 				yield* (yield* pageFor(name))["visitor.dress"]({ colour: "pink", hat: "top", name: next });
 			}),
 			replay: () => Effect.map(stranger["board.today"](), read),
+			rubs: Effect.fn("WallStory.rubs")(function* (name: string, words: string, points: (typeof Rub.Type)["points"]) {
+				story.tell(`${name} rubs over ${JSON.stringify(words)} along ${points.length} points`);
+				const { id } = yield* noteWith(words);
+				yield* (yield* pageFor(name))["visitor.wipe"]({ rubs: [{ gone: false, id, key: "first pass", points, size: 100 }] });
+			}),
 			strangerSees: () => Effect.map(stranger["board.shown"](), ({ notes }) => read(notes)),
 			strangerWatches: () =>
 				Effect.map(stranger["board.growing"](), ({ lines }) => lines.map(({ strokes }) => strokes.map((piece) => piece.map(([x]) => x)))),
 			wipes: Effect.fn("WallStory.wipes")(function* (name: string, words: string) {
-				story.tell(`${name} moves the wiper over ${JSON.stringify(words)}`);
-				const { notes } = yield* stranger["board.shown"]();
-				const note = notes.find(({ text }) => text?.includes(words));
-				if (note === undefined) {
-					return yield* Effect.die(new Error(`${JSON.stringify(words)} is not on the wall`));
-				}
-				const from = note.text?.indexOf(words) ?? 0;
-				const gone = Array.from({ length: words.length }, (_, index) => from + index);
-				yield* (yield* pageFor(name))["visitor.wipe"]({ rubs: [{ gone, id: note.id }] });
+				story.tell(`${name} wipes ${JSON.stringify(words)} away`);
+				const { id } = yield* noteWith(words);
+				yield* (yield* pageFor(name))["visitor.wipe"]({ rubs: [{ gone: true, id, key: "all", points: [], size: 100 }] });
 			}),
 			writes: Effect.fn("WallStory.writes")(function* (name: string, text: string) {
 				story.tell(`${name} writes ${JSON.stringify(text)}`);

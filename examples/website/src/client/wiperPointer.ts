@@ -2,47 +2,54 @@ import { Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { ON_A_CONTROL } from "#client/chalkPointer.ts";
 import { keepsText } from "#client/keepsText.ts";
-import type { Swipe } from "#client/rubbedBy.ts";
-import { PARTS } from "#modules/chalk/shapes.ts";
 
 type Spot = readonly [number, number];
 
-const RADIUS = 22;
-const STEP = 14;
+// Where the wiper is on each note under it, in the note's own units. `marks` are the middles of a text's letters, which only the browser knows.
+export interface Swipe {
+	readonly touches: readonly {
+		readonly id: number;
+		readonly marks: readonly Spot[];
+		readonly size: number;
+		readonly x: number;
+		readonly y: number;
+	}[];
+}
+
+const RADIUS = 24;
+const STEP = 12;
 
 function onTheWay([x, y]: Spot, [toX, toY]: Spot): Spot[] {
 	const steps = Math.max(1, Math.ceil(Math.hypot(toX - x, toY - y) / STEP));
 	return Array.from({ length: steps }, (_, step) => [x + ((toX - x) * (step + 1)) / steps, y + ((toY - y) * (step + 1)) / steps]);
 }
 
-function touches({ bottom, left, right, top }: DOMRect, spots: readonly Spot[]) {
-	return spots.some(([x, y]) => x > left - RADIUS && x < right + RADIUS && y > top - RADIUS && y < bottom + RADIUS);
+function middlesOf(line: SVGTextElement): Spot[] {
+	return Array.from({ length: line.getNumberOfChars() }, (_, index) => line.getExtentOfChar(index)).map(({ height, width, x, y }) => [
+		x + width / 2,
+		y + height / 2,
+	]);
 }
 
-// Only the browser knows where a letter is.
-function lettersIn(note: HTMLElement, spots: readonly Spot[]) {
-	const words = note.querySelector(".words");
-	if (words === null || !touches(words.getBoundingClientRect(), spots)) {
-		return [];
-	}
-	const letters = [...words.querySelectorAll<HTMLElement>("[data-at]:not(.gone)")].filter((letter) => {
-		const { height, left, top, width } = letter.getBoundingClientRect();
-		return spots.some(([x, y]) => Math.hypot(left + width / 2 - x, top + height / 2 - y) < RADIUS);
-	});
-	return letters.length === 0 ? [] : [{ gone: letters.map(({ dataset }) => Number(dataset.at)), id: Number(note.dataset.note) }];
-}
-
-function swipeOf(wall: Element, spots: readonly Spot[]): Swipe {
-	const parts = PARTS.flatMap((part) => {
-		const node = wall.querySelector(`.part.${part}:not(.flipped)`);
-		if (node === null) {
+function touchesOf(wall: Element, [x, y]: Spot): Swipe["touches"] {
+	return [...wall.querySelectorAll<HTMLElement>(".part:not(.flipped) > [data-note]")].flatMap((note) => {
+		const svg = note.querySelector<SVGSVGElement>(".marks > svg");
+		const box = svg?.getBoundingClientRect();
+		if (!(svg && box) || x < box.left - RADIUS || x > box.right + RADIUS || y < box.top - RADIUS || y > box.bottom + RADIUS) {
 			return [];
 		}
-		const { height, left, top, width } = node.getBoundingClientRect();
-		const scale = 1000 / width;
-		return [{ part, radius: RADIUS * scale, spots: spots.map(([x, y]) => [(x - left) * scale, (y - top) * scale] as const), tall: height * scale }];
+		const { baseVal } = svg.viewBox;
+		const scale = baseVal.width / box.width;
+		return [
+			{
+				id: Number(note.dataset.note),
+				marks: [...svg.querySelectorAll("text")].flatMap(middlesOf),
+				size: Math.round(2 * RADIUS * scale),
+				x: Math.round(baseVal.x + (x - box.left) * scale),
+				y: Math.round(baseVal.y + (y - box.top) * scale),
+			},
+		];
 	});
-	return { letters: [...wall.querySelectorAll<HTMLElement>(".part:not(.flipped) > .note")].flatMap((note) => lettersIn(note, spots)), parts };
 }
 
 function listens(wall: HTMLElement, report: (swipe: Swipe) => void) {
@@ -51,12 +58,15 @@ function listens(wall: HTMLElement, report: (swipe: Swipe) => void) {
 	let last: Spot | undefined;
 	function lifts() {
 		last = undefined;
+		report({ touches: [] });
 	}
 	function moves({ clientX, clientY }: PointerEvent) {
 		if (last !== undefined) {
 			const spots = onTheWay(last, [clientX, clientY]);
 			last = [clientX, clientY];
-			report(swipeOf(wall, spots));
+			for (const spot of spots) {
+				report({ touches: touchesOf(wall, spot) });
+			}
 		}
 	}
 	function begin(event: PointerEvent) {

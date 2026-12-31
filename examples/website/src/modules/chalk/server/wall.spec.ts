@@ -117,15 +117,17 @@ wall.it(
 	},
 );
 
-wall.it("the wiper takes only the letters that it touched", [guest("alice"), guest("bob")], function* ({ jobsRun, strangerSees, wipes, writes }) {
+wall.it("everybody sees how far bob rubbed, and the note stays", [guest("alice"), guest("bob")], function* ({ jobsRun, rubs, strangerSees, writes }) {
 	yield* writes("alice", "hello world");
 	yield* jobsRun();
-	yield* wipes("bob", "world");
-	expect(yield* strangerSees()).toStrictEqual(["hello : live"]);
+	yield* rubs("bob", "world", [
+		[0, 50],
+		[100, 50],
+	]);
 
-	yield* wipes("alice", "hello");
+	yield* rubs("bob", "world", [[200, 50]]);
 
-	expect(yield* strangerSees()).toStrictEqual([" : wiped"]);
+	expect(yield* strangerSees()).toStrictEqual(["hello world, rubbed 3 points long: live"]);
 });
 
 wall.it("chalk keeps its colour when its creature gets another one", [guest("alice")], function* ({ colours, draws, renamesCreature }) {

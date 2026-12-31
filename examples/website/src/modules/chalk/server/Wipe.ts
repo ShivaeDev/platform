@@ -2,23 +2,26 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { isWipedAway } from "#modules/chalk/marks.ts";
 import { ownCreature } from "#modules/chalk/server/ownCreature.ts";
 import { NoteRows } from "#modules/chalk/server/repositories.ts";
-import { Rub } from "#modules/chalk/shapes.ts";
+import { MOST_RUBS, Rub } from "#modules/chalk/shapes.ts";
 
-const rub = Effect.fn("Chalk.rub")(function* ({ gone: rubbed, id }: typeof Rub.Type, wiperId: number) {
+const MOST_POINTS = 2000;
+
+// A rub goes on at the end of the one with its key, like a line that somebody draws, and leaves the note itself as it is.
+const rub = Effect.fn("Chalk.rub")(function* ({ gone, id, key, points, size }: typeof Rub.Type, wiperId: number) {
 	const rows = yield* NoteRows;
 	const note = yield* rows.findOne({ where: { id, stage: "live" } });
 	if (Option.isNone(note)) {
 		return;
 	}
 	const now = yield* DateTime.now;
-	const { strokes, text } = note.value;
-	const { length } = strokes === null ? (text ?? "") : strokes.flat();
-	const gone = [...new Set([...note.value.gone, ...rubbed.filter((index) => index >= 0 && index < length)])];
-	const rest = isWipedAway({ gone, strokes, text }) ? ({ endedAt: now, stage: "wiped" } as const) : ({ endedAt: null, stage: "live" } as const);
-	yield* rows.update({ gone, id, wipedAt: now, wiperId, ...rest }, { columns: ["endedAt", "gone", "stage", "wipedAt", "wiperId"] });
+	const before = note.value.rubs.find((each) => each.key === key);
+	const others = note.value.rubs.filter((each) => each !== before).slice(1 - MOST_RUBS);
+	const rubs =
+		points.length === 0 ? note.value.rubs : [...others, { key, points: [...(before?.points ?? []), ...points].slice(0, MOST_POINTS), size }];
+	const rest = gone ? ({ endedAt: now, stage: "wiped" } as const) : ({ endedAt: null, stage: "live" } as const);
+	yield* rows.update({ id, rubs, wipedAt: now, wiperId, ...rest }, { columns: ["endedAt", "rubs", "stage", "wipedAt", "wiperId"] });
 }, transact());
 
 export const Wipe = command("wipe", {

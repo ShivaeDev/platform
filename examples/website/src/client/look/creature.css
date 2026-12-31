@@ -20,8 +20,9 @@
 .flier {
 	position: absolute;
 	inset-block: 0 1.4em;
-	inset-inline: 0;
+	inset-inline-start: 0;
 	z-index: 5;
+	inline-size: calc(var(--letters) * 0.45em);
 	pointer-events: none;
 	animation:
 		glides 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) backwards,
@@ -129,14 +130,12 @@
 	display: block;
 	overflow: visible;
 }
-.follows g:has(> .creature) {
+.follows > svg > g {
 	animation: follows var(--lasts) var(--starts) linear both;
 	offset-rotate: 0deg;
 }
-.follows .creature {
-	inline-size: var(--follower);
-	block-size: calc(var(--follower) * 0.9);
-	transform: translate(-16%, -90%);
+.follows > svg > g > g {
+	transform: scale(var(--follower));
 }
 @keyframes comes {
 	from {

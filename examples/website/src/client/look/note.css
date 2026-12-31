@@ -1,10 +1,10 @@
 .part {
 	--letter: clamp(23px, 5.6cqw, 34px);
-	--follower: 100px;
+	--follower: 1.25;
 }
 .part.hero {
 	--letter: clamp(23px, 3.3cqw, 40px);
-	--follower: 50px;
+	--follower: 0.65;
 }
 /* Chalk from a wide screen moves to the left on a narrow one before it runs off the page. */
 .note {
@@ -44,19 +44,26 @@
 	opacity: 1;
 }
 .words {
-	inline-size: max-content;
-	margin: 0;
-	font: inherit;
-}
-.words .line {
 	display: block;
+	block-size: auto;
+	overflow: visible;
+	font-size: 1em;
+	fill: currentcolor;
+}
+.words text {
+	font-size: 100px;
 	white-space: pre;
 }
-.words .line > span {
-	transition: opacity 0.25s;
+.rubs {
+	fill: none;
+	stroke: #000;
+	stroke-opacity: 0.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
-.words .gone {
+.wiped .marks {
 	opacity: 0;
+	transition: opacity 0.4s;
 }
 .strokes {
 	display: block;
@@ -82,26 +89,28 @@
 	opacity: 0.75;
 }
 
-.fresh .line > span {
+.fresh .words tspan {
 	animation: appears 0.05s var(--starts) backwards;
 }
 .fresh .strokes path {
 	stroke-dasharray: 1;
 	animation: draws var(--lasts) var(--starts) linear backwards;
 }
-.goes .marks {
-	mask:
-		var(--grain),
-		linear-gradient(100deg, transparent 0 33%, #000 66%) 100% 0 / 300% 100%;
-	mask-composite: intersect;
-	animation: vanishes 1.1s 0.9s linear forwards;
+.goes .words tspan {
+	animation: leaves 0.12s var(--starts) forwards;
 }
-.goes {
-	animation: leaves 0s 3s forwards;
+.goes .strokes [pathLength] {
+	stroke-dasharray: 1 2;
+	animation: undraws var(--lasts) var(--starts) linear both;
 }
 @keyframes appears {
 	from {
-		opacity: 0;
+		fill-opacity: 0;
+	}
+}
+@keyframes leaves {
+	to {
+		fill-opacity: 0;
 	}
 }
 @keyframes draws {
@@ -109,15 +118,11 @@
 		stroke-dashoffset: 1;
 	}
 }
-@keyframes vanishes {
-	to {
-		mask-position:
-			0 0,
-			0 0;
+@keyframes undraws {
+	from {
+		stroke-dashoffset: 0;
 	}
-}
-@keyframes leaves {
 	to {
-		visibility: hidden;
+		stroke-dashoffset: -1.1;
 	}
 }

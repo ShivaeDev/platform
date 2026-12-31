@@ -8,6 +8,6 @@ type Marks = Pick<typeof Note.insert.Type, "createdAt" | "liveAt" | "stage" | "s
 
 export const putUp = Effect.fn("Chalk.putUp")(function* (spot: typeof Spot.Type, marks: Marks) {
 	const { id: creatureId, userId } = yield* ownCreature;
-	const untouched = { checkedAt: null, endedAt: null, gone: [], wipedAt: null, wiperId: null };
+	const untouched = { checkedAt: null, endedAt: null, rubs: [], wipedAt: null, wiperId: null };
 	return yield* (yield* NoteRows).insert({ ...untouched, ...spot, ...marks, creatureId, userId });
 });

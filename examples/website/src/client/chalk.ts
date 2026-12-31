@@ -3,8 +3,8 @@ import { creature, JANITOR } from "#client/creature.ts";
 import { drawing, FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
 import { INK } from "#client/ink.ts";
 import { letters } from "#client/letters.ts";
+import { linesOf } from "#client/linesOf.ts";
 import { pathsOf } from "#client/pathsOf.ts";
-import { linesOf } from "#modules/chalk/marks.ts";
 import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
@@ -17,10 +17,10 @@ export interface Showing<M> {
 
 function sizeOf({ strokes, text }: Note) {
 	if (text === null) {
-		return { letters: 0, lines: 3, writingMs: Math.min(2600, 500 + (strokes?.flat().length ?? 0) * 16) };
+		return { letters: 0, lines: 1, writingMs: Math.min(2600, 500 + (strokes?.flat().length ?? 0) * 16) };
 	}
 	const lines = linesOf(text);
-	return { letters: Math.max(...lines.map(({ words }) => words.length)), lines: lines.length, writingMs: 300 + text.length * 55 };
+	return { letters: Math.max(...lines.map(({ length }) => length)), lines: lines.length, writingMs: 300 + text.length * 55 };
 }
 
 function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: "chalk" | "wiper") {
@@ -31,24 +31,31 @@ function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: "
 		.children(h.div.children(h.div.class("hovers").children(creature(h, who, holding), h.span(who.name))));
 }
 
-// In the replay the creature follows the line that it draws.
-function following<M>(h: Html.H<M>, { by }: Note, strokes: typeof Strokes.Type, writingMs: number) {
-	const line = pathsOf(strokes, []).join("");
+// The janitor, and in the replay everybody, follows the line itself.
+function following<M>(
+	h: Html.H<M>,
+	who: Parameters<typeof creature>[1],
+	strokes: typeof Strokes.Type,
+	holding: "chalk" | "wiper",
+	writingMs: number,
+) {
+	const line = pathsOf(strokes).join("");
+	const inHand = h.svg.attrs({ height: "72", overflow: "visible", width: "80", x: "-13", y: "-66" }).children(creature(h, who, holding));
 	return h.div
-		.key("follows")
+		.key(`follows-${holding}`)
 		.class("follows")
 		.style({ ...placeOf(strokes), "--lasts": `${writingMs}ms`, "--starts": `${FLIGHT_MS}ms` })
 		.children(
 			h.svg
 				.attrs({ "aria-hidden": "true", viewBox: viewBoxOf(strokes) })
-				.children(h.g.style({ offsetPath: `path("${line}")` }).children(creature(h, by, "chalk"))),
+				.children(h.g.style({ offsetPath: `path("${line}")` }).children(h.g(inHand))),
 		);
 }
 
 function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; readonly replays: boolean; readonly writingMs: number }) {
 	const { by, stage, strokes } = note;
 	if (stage === "swept") {
-		return flying(h, JANITOR, "wiper");
+		return strokes === null ? flying(h, JANITOR, "wiper") : following(h, JANITOR, strokes, "wiper", how.writingMs);
 	}
 	if (!how.fresh) {
 		return null;
@@ -56,29 +63,30 @@ function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; re
 	if (strokes === null) {
 		return flying(h, by, "chalk");
 	}
-	return how.replays ? following(h, note, strokes, how.writingMs) : null;
+	return how.replays ? following(h, by, strokes, "chalk", how.writingMs) : null;
 }
 
 // A saved note says everything that a window needs to show it and to play how it came and went. All of it is CSS.
 export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, wipes }: Showing<M>) {
-	const { by, colour, gone, id, stage, strokes, text, x, y } = note;
+	const { by, colour, id, stage, strokes, text, x, y } = note;
 	if (strokes === null && text === null) {
 		return null;
 	}
 	const goes = stage === "swept";
 	const fresh = !goes && isFresh(note);
-	const { letters: longest, lines, writingMs } = sizeOf(note);
-	const marks =
-		strokes === null ? letters(h, text ?? "", gone, writingMs) : drawing(h, strokes, gone, replays ? { starts: FLIGHT_MS, writingMs } : undefined);
+	const { letters: longest, lines, writingMs: written } = sizeOf(note);
+	const writingMs = goes ? written * 0.6 : written;
+	const timing = { starts: FLIGHT_MS, writingMs };
+	const marks = strokes === null ? letters(h, note, timing) : drawing(h, strokes, note, replays || goes ? timing : undefined);
 	return h.div
 		.key(`note-${id}`)
-		.class("note", fresh && "fresh", goes && "goes")
+		.class("note", fresh && "fresh", goes && "goes", stage === "wiped" && "wiped")
 		.attr("data-note", `${id}`)
 		.style({
 			"--ink": INK[colour],
 			"--letters": `${longest}`,
 			"--lines": `${lines}`,
-			"--writing": `${goes ? 1100 : writingMs}ms`,
+			"--writing": `${writingMs}ms`,
 			"--x": `${x / 10}%`,
 			"--y": `${y / 10}%`,
 		})

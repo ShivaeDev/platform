@@ -1,7 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature.ts";
 import { INK } from "#client/ink.ts";
-import { linesOf } from "#modules/chalk/marks.ts";
 import type { Chalk, Face } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
@@ -16,35 +15,25 @@ interface Hand {
 	readonly who: typeof Face.Type;
 }
 
-function placeIn({ strokes, text }: Note, index: number) {
-	const point = strokes?.flat()[index];
-	if (point !== undefined) {
-		return { left: `${point[0] / 10}cqw`, top: `${point[1] / 10}cqw` };
-	}
-	const lines = linesOf(text ?? "");
-	const row = Math.max(
-		0,
-		lines.findLastIndex(({ at }) => at <= index),
-	);
-	return { left: `${(index - (lines[row]?.at ?? 0)) * 0.42}em`, top: `${row + 0.5}em` };
-}
-
 function draws(note: Note): Hand[] {
 	const { by, liveAt, stage, strokes } = note;
 	if (strokes === null || (stage !== "drawing" && stage !== "live")) {
 		return [];
 	}
+	const [x, y] = strokes.flat().at(-1) ?? [0, 0];
 	const at = liveAt?.epochMilliseconds ?? Number.POSITIVE_INFINITY;
-	return [{ at, holding: "chalk", note, rests: `${note.id} ${stage}`, who: by, ...placeIn(note, strokes.flat().length - 1) }];
+	return [{ at, holding: "chalk", left: `${x / 10}cqw`, note, rests: `${note.id} ${stage}`, top: `${y / 10}cqw`, who: by }];
 }
 
 function wipes(note: Note): Hand[] {
-	const { gone, wipedAt, wiper } = note;
-	const last = gone.at(-1);
+	const { rubs, strokes, wipedAt, wiper } = note;
+	const last = rubs.at(-1)?.points.at(-1);
 	if (wiper === null || wipedAt === null || last === undefined) {
 		return [];
 	}
-	return [{ at: wipedAt.epochMilliseconds, holding: "wiper", note, rests: `${note.id} ${gone.length}`, who: wiper, ...placeIn(note, last) }];
+	const [x, y] = last;
+	const place = strokes === null ? { left: `${x / 100}em`, top: `${y / 100}em` } : { left: `${x / 10}cqw`, top: `${y / 10}cqw` };
+	return [{ at: wipedAt.epochMilliseconds, holding: "wiper", note, rests: `${note.id} ${wipedAt.epochMilliseconds}`, who: wiper, ...place }];
 }
 
 interface Watched {
