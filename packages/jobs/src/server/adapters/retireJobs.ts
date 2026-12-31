@@ -1,10 +1,10 @@
 import { Effect } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 import type { JobRegistration } from "#server/definition.ts";
 import { toPgBossError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
 
-export const retireJobs = Effect.fnUntraced(function* (client: PgBossClient, jobs: readonly JobRegistration[], retired: readonly string[]) {
+export const retireJobs = Effect.fnUntraced(function* (client: PgBoss, jobs: readonly JobRegistration[], retired: readonly string[]) {
 	const active = new Set(jobs.flatMap(({ queue }) => [queue.name, deadLetterQueueName(queue.name)]));
 	if (retired.some((name) => active.has(name))) {
 		return yield* toPgBossError("register", new TypeError("Retired queues must not be registered or used as dead-letter queues"));

@@ -1,11 +1,11 @@
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 import type { DatabaseEngine } from "#test/postgres/databaseEngine.ts";
 import { notifyWork } from "#test/workers.ts";
 
-function observeStops(engine: DatabaseEngine, client: PgBossClient): PgBossClient {
+function observeStops(engine: DatabaseEngine, client: PgBoss): PgBoss {
 	const offWork = client.offWork.bind(client);
 	const stop = client.stop.bind(client);
-	const watched: Pick<PgBossClient, "offWork" | "stop"> = {
+	const watched: Pick<PgBoss, "offWork" | "stop"> = {
 		offWork: (name, options) => {
 			engine.pgBossStops.push(`stop working ${name}`);
 			notifyWork(engine.work);
@@ -20,7 +20,7 @@ function observeStops(engine: DatabaseEngine, client: PgBossClient): PgBossClien
 	return Object.assign(client, watched);
 }
 
-export function observed(engine: DatabaseEngine, client: PgBossClient): PgBossClient {
+export function observed(engine: DatabaseEngine, client: PgBoss): PgBoss {
 	engine.clientsCreated += 1;
 	return observeStops(engine, client);
 }

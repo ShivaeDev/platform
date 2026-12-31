@@ -1,6 +1,6 @@
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 
 export interface JobsConnection {
-	readonly client: PgBossClient;
+	readonly client: PgBoss;
 	readonly schema: string;
 }

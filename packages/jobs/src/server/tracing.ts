@@ -1,5 +1,5 @@
 import { Effect, Option, Schema, Tracer } from "effect";
-import type { WorkerJob } from "#server/job.ts";
+import type { JobWithMetadata } from "pg-boss";
 
 const TracedPayload = Schema.Struct({
 	_tag: Schema.Literal("@shivaedev/jobs/TracedPayload"),
@@ -25,7 +25,7 @@ export function payloadOf(data: unknown): unknown {
 	return isTracedPayload(data) ? data.payload : data;
 }
 
-export function traceJob<A, E, R>(effect: Effect.Effect<A, E, R>, job: WorkerJob<unknown>, queue: string) {
+export function traceJob<A, E, R>(effect: Effect.Effect<A, E, R>, job: JobWithMetadata<unknown>, queue: string) {
 	return Effect.withSpan(Effect.annotateLogs(effect, { "job.id": job.id, "job.queue": queue }), queue, {
 		attributes: {
 			"job.attempt": job.retryCount + 1,

@@ -7,6 +7,9 @@ import { maskingLogs } from "#server/maskingLogs.ts";
 import type { PgBossOptions } from "#server/service.ts";
 import { STOP_TIMEOUT } from "#server/stopTimeout.ts";
 
+// pg-boss hands its options on to pg's pool, although its types do not name these two.
+const POOL = { idleTimeoutMillis: 60_000, maxLifetimeSeconds: 600 };
+
 export const acquireClient = Effect.fnUntraced(function* ({ connectionString, max, schema }: PgBossOptions) {
 	const url = Redacted.value(connectionString ?? (yield* Config.Redacted("DATABASE_URL")));
 	const clientFactory = yield* JobsClientFactory;
@@ -16,11 +19,10 @@ export const acquireClient = Effect.fnUntraced(function* ({ connectionString, ma
 			catch: (error) => toPgBossError("start", error),
 			try: () =>
 				clientFactory({
+					...POOL,
 					...(max === undefined ? {} : { max }),
 					...(schema === undefined ? {} : { schema }),
 					connectionString: url,
-					idleTimeoutMillis: 60_000,
-					maxLifetimeSeconds: 600,
 					migrate: false,
 					useListenNotify: true,
 				}),

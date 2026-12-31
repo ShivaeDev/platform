@@ -1,12 +1,12 @@
 import { Effect } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 import { ensureQueue } from "#server/adapters/ensureQueue.ts";
 import { storedQueues } from "#server/adapters/storedQueues.ts";
 import type { JobRegistration } from "#server/definition.ts";
 import { PgBossQueueOptionsError, toPgBossError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
 
-export const ensureQueues = Effect.fnUntraced(function* (client: PgBossClient, jobs: readonly JobRegistration[]) {
+export const ensureQueues = Effect.fnUntraced(function* (client: PgBoss, jobs: readonly JobRegistration[]) {
 	if (new Set(jobs.map(({ queue }) => queue.name)).size !== jobs.length) {
 		return yield* toPgBossError("register", new TypeError("pg-boss job names must be unique"));
 	}

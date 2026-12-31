@@ -1,20 +1,15 @@
 import { Effect, Option } from "effect";
-import type { ClientSendOptions } from "#server/adapters/client.ts";
+import type { Db, SendOptions } from "pg-boss";
 import { transactionDb } from "#server/adapters/transactionDb.ts";
-import type { ClientDatabase } from "#server/ClientDatabase.ts";
 import { toPgBossError } from "#server/error.ts";
 import { PgBoss } from "#server/PgBoss.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
-interface SendOptions extends ClientSendOptions {
+interface JobOptions extends SendOptions {
 	readonly refusesWhileWaiting: boolean;
 }
 
-export const enqueue = Effect.fn("PgBossOperations.enqueue")(function* (
-	name: string,
-	data: object,
-	{ refusesWhileWaiting, ...options }: SendOptions,
-) {
+export const enqueue = Effect.fn("PgBossOperations.enqueue")(function* (name: string, data: object, { refusesWhileWaiting, ...options }: JobOptions) {
 	const { client, schema } = yield* PgBoss;
 	const db = yield* transactionDb;
 	async function send() {
@@ -34,7 +29,7 @@ export const enqueue = Effect.fn("PgBossOperations.enqueue")(function* (
 
 // The waiting job does the work of the refused one, so it must read what this transaction writes. A worker skips a locked job, and this lock
 // lasts until the commit.
-async function holdWaiting(db: ClientDatabase, schema: string, name: string, key = "") {
+async function holdWaiting(db: Db, schema: string, name: string, key = "") {
 	const { rows } = await db.executeSql(
 		`SELECT id FROM ${quotedSchema(schema)}.job WHERE name = $1 AND COALESCE(singleton_key, '') = $2 AND state < 'active' FOR KEY SHARE`,
 		[name, key],

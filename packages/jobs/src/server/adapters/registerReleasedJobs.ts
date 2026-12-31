@@ -1,6 +1,6 @@
 import { Effect, Option, Scope } from "effect";
+import type { PgBoss as PgBossDriver } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
-import type { PgBossClient } from "#server/adapters/client.ts";
 import { retireJobs } from "#server/adapters/retireJobs.ts";
 import { startWorkers } from "#server/adapters/startWorkers.ts";
 import type { JobRegistration } from "#server/definition.ts";
@@ -11,7 +11,7 @@ import type { PgBoss } from "#server/PgBoss.ts";
 const ready = Effect.logInfo("Worker ready to take jobs");
 
 export const registerReleasedJobs = Effect.fnUntraced(function* <R>(
-	client: PgBossClient,
+	client: PgBossDriver,
 	jobs: readonly JobRegistration<R>[],
 	schema: string,
 	retired: readonly string[],

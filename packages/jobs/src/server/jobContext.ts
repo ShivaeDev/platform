@@ -1,7 +1,7 @@
+import type { JobWithMetadata } from "pg-boss";
 import type { JobContext } from "#server/definition.ts";
-import type { WorkerJob } from "#server/job.ts";
 
-export function jobContext(job: WorkerJob<unknown>): JobContext {
+export function jobContext(job: JobWithMetadata<unknown>): JobContext {
 	return {
 		expireInSeconds: job.expireInSeconds,
 		id: job.id,
