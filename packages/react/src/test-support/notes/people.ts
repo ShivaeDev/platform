@@ -73,8 +73,11 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 			}
 		}
 	}
-	function confirms(token: string) {
+	function confirms(token: string, headers: Headers.Headers) {
 		const link = links.get(token);
+		if (link !== undefined && Option.exists(current(headers), ({ user }) => user.id !== link.person)) {
+			return HttpServerResponse.text("INVALID_USER", { status: 401 });
+		}
 		links.delete(token);
 		if (link === undefined) {
 			return HttpServerResponse.text("INVALID_TOKEN", { status: 401 });
@@ -116,7 +119,9 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		HttpRouter.add(
 			"POST",
 			"/confirm-email",
-			Effect.flatMap(Effect.orDie(HttpServerRequest.schemaBodyJson(Confirmation)), ({ token }) => answers("confirm-email", () => confirms(token))),
+			Effect.flatMap(Effect.orDie(HttpServerRequest.schemaBodyJson(Confirmation)), ({ token }) =>
+				answers("confirm-email", (headers) => confirms(token, headers)),
+			),
 		),
 		HttpRouter.add(
 			"POST",

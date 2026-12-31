@@ -12,6 +12,8 @@ import { authSession as readSession } from "@shivaedev/identity/client/adapters/
 class AuthRefused extends Schema.TaggedError<AuthRefused>()("AuthRefused", { message: Schema.String }) {}
 
 // The browser's side of signing in and out, as an auth library would give it to the app.
+const isRefusal = Schema.is(Schema.Literals(["INVALID_TOKEN", "INVALID_USER"]));
+
 export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRuntime) {
 	const ask = Effect.fnUntraced(function* (path: string, init?: RequestInit) {
 		const response = yield* Effect.tryPromise((signal) => fetch(path, { ...init, signal }));
@@ -28,7 +30,7 @@ export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRunt
 		confirmEmail: accountCommand("confirmEmail", { token: Schema.String }, ({ token }) =>
 			Effect.mapError(
 				ask("/confirm-email", { body: JSON.stringify({ token }), headers: { "content-type": "application/json" }, method: "POST" }),
-				(cause) => new AuthFailure({ cause, code: cause.message === "INVALID_TOKEN" ? "INVALID_TOKEN" : "UNKNOWN" }),
+				(cause) => new AuthFailure({ cause, code: isRefusal(cause.message) ? cause.message : "UNKNOWN" }),
 			),
 		),
 		deleteAccount: ask("/delete-account", { method: "POST" }),

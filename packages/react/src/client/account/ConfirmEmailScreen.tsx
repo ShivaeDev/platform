@@ -24,12 +24,13 @@ interface ConfirmEmailScreenProps {
 	readonly session: RegisteredSession | undefined;
 }
 
-type Stage = "approved" | "checking" | "confirmed" | "spent" | "unanswered";
+type Stage = "approved" | "checking" | "confirmed" | "foreign" | "spent" | "unanswered";
 
 const WORDS: Readonly<Record<Stage, { readonly description: string; readonly title: string }>> = {
 	approved: { description: "Now open the link we sent to your new address.", title: "Change approved" },
 	checking: { description: "One moment.", title: "Confirming your email…" },
 	confirmed: { description: "One moment.", title: "Confirming your email…" },
+	foreign: { description: "Sign out of this account first. Then open the link again.", title: "This link is for another account" },
 	spent: { description: "This link has expired or was already used.", title: "This link doesn't work anymore" },
 	unanswered: { description: "The server did not answer. Your link still works.", title: "We couldn't confirm your email" },
 };
@@ -37,6 +38,8 @@ const WORDS: Readonly<Record<Stage, { readonly description: string; readonly tit
 const decodeUnconfirmed = Schema.decodeUnknownOption(
 	Schema.Struct({ user: Schema.Struct({ email: Schema.String, emailVerified: Schema.Literal(false) }) }),
 );
+
+const isForAnotherAccount = Schema.is(Schema.Struct({ code: Schema.Literal("INVALID_USER") }));
 
 function stageOf(result: AsyncResult.AsyncResult<unknown, unknown>, token: string, approves: boolean): Stage {
 	if (token === "") {
@@ -48,10 +51,11 @@ function stageOf(result: AsyncResult.AsyncResult<unknown, unknown>, token: strin
 	if (AsyncResult.isSuccess(result)) {
 		return approves ? "approved" : "confirmed";
 	}
-	const again = Option.exists(
-		Cause.findErrorOption(result.cause),
-		Predicate.or(Predicate.isTagged("AuthUnavailable"), Predicate.isTagged("TooManyRequests")),
-	);
+	const failure = Cause.findErrorOption(result.cause);
+	if (Option.exists(failure, isForAnotherAccount)) {
+		return "foreign";
+	}
+	const again = Option.exists(failure, Predicate.or(Predicate.isTagged("AuthUnavailable"), Predicate.isTagged("TooManyRequests")));
 	return again ? "unanswered" : "spent";
 }
 
@@ -82,6 +86,7 @@ function Confirmation({ frame: Frame, search, session }: ConfirmEmailScreenProps
 		approved: <Way onPress={handleContinue}>Continue</Way>,
 		checking: null,
 		confirmed: null,
+		foreign: <Way onPress={handleContinue}>Continue</Way>,
 		spent: <Spent next={next} onContinue={handleContinue} session={session} />,
 		unanswered: <Way onPress={handleRetry}>Try again</Way>,
 	};

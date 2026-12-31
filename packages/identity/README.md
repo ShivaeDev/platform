@@ -237,9 +237,9 @@ const signUp = useCreate(useAuth().signUp, {
 });
 ```
 
-The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` and `INVALID_TOKEN` for a link that is spent.
+The codes to tell apart are `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`, `INVALID_TOKEN` for a link that is spent, and `INVALID_USER` for one that belongs to another account than the one that is signed in.
 
-**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. When the mail could not be sent, their next try sends one. The host creates the table for this count.
+**The mails** behind these calls are declared once, with [`authEmailQueue`](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails), and given to the mount as `emails`. A person gets at most one mail of a kind per minute; asking again within it succeeds and sends nothing. Only a second ask for a new address is refused with `RATE_LIMITED`, because the mail that is on its way leads to the first one. When the mail could not be sent, their next try sends one. The host creates the table for this count.
 
 **A new email address** needs `user: { changeEmail: { enabled: true } }` in the options. Somebody whose old address is confirmed first agrees by a link sent there, and then confirms the new one by a link sent to it. Somebody whose old address was never confirmed only confirms the new one. The address changes with that last link and counts as confirmed. An app without this option leaves `changeEmail` out of its `actions`.
 

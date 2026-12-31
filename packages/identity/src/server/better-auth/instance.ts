@@ -10,12 +10,14 @@ import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHooks } from "#server/better-auth/adapters/effectHooks.ts";
-import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
+import { emailOptions, waitFor } from "#server/better-auth/adapters/emailOptions.ts";
 import { endAccessOnNewPassword } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import { newAddressLimit } from "#server/better-auth/adapters/newAddressLimit.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
+import { refuseOtherPerson } from "#server/better-auth/adapters/refuseOtherPerson.ts";
 import { roleSeedHooks } from "#server/better-auth/adapters/roleSeedHooks.ts";
 import { signInPolicy } from "#server/better-auth/adapters/signInPolicy.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
@@ -69,6 +71,8 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true })]),
 			accountChanges,
 			confirmNewAddress,
+			refuseOtherPerson,
+			...(mount.emails === undefined ? [] : [yield* newAddressLimit(waitFor(mount.emails, "ApproveEmailChange"), runtime)]),
 			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.
 			databaseHooksPlugin("declared-hooks", options.databaseHooks),
 			databaseHooksPlugin("announced-changes", effectHooks(runtime, changeHooks)),

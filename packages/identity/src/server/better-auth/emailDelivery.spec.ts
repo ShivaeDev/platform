@@ -62,13 +62,14 @@ app.it(
 );
 
 app.it(
-	"a second request within a minute is accepted but sends nothing, even for another address, and holds back no other person or kind",
+	"a second request within a minute is accepted but sends nothing, one for another new address is refused, and neither holds back another person or kind",
 	[sendsEmails(), ...people],
 	function* ({ asksForEmail, sentEmails, timePasses }) {
 		const firstEmails = ["ApproveEmailChange to bob", "ResetPassword to bob", "ResetPassword to alice"];
 		yield* outcomes([
 			["bob wants a new address", () => asksForEmail("bob", "ApproveEmailChange"), "accepted"],
-			["bob wants yet another", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bob-other" }), "accepted"],
+			["bob wants yet another", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bob-other" }), "RATE_LIMITED"],
+			["bob wants an address that alice has", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "alice" }), "RATE_LIMITED"],
 			["bob forgot his password", () => asksForEmail("bob", "ResetPassword"), "accepted"],
 			["alice forgot hers", () => asksForEmail("alice", "ResetPassword"), "accepted"],
 			["the emails", () => sentEmails(), firstEmails],

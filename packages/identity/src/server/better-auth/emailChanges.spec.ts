@@ -107,3 +107,25 @@ app.it(
 		expect(yield* storedEmails()).toStrictEqual(["alice@example.test"]);
 	},
 );
+
+app.it(
+	"bob mistypes his new address: he is told to wait before he corrects it, and then gets a mail for the right one",
+	[sendsEmails(), passwordMember("bob")],
+	function* ({ asksForEmail, mailbox, opensLink, storedEmails, timePasses }) {
+		yield* outcomes([
+			["the typo", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bbo" }), "accepted"],
+			["corrected at once", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bobby" }), "RATE_LIMITED"],
+		]);
+		yield* opensLink("ApproveEmailChange");
+		yield* timePasses("1 minute");
+
+		yield* outcomes([["corrected later", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bobby" }), "accepted"]]);
+		yield* opensLink("ApproveEmailChange");
+		yield* opensLink("ConfirmNewAddress");
+
+		yield* outcomes([
+			["the address", () => storedEmails(), ["bobby@example.test"]],
+			["who was written to", () => mailbox().map(({ to }) => to), ["bob@example.test", "bbo@example.test", "bob@example.test", "bobby@example.test"]],
+		]);
+	},
+);

@@ -5,10 +5,11 @@ import {
 	oauthProviderAuthServerMetadata,
 	type Scope,
 } from "@better-auth/oauth-provider";
-import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { Effect, Schema } from "effect";
 import { authRefusals } from "#authRefusal.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
+import { presentSession } from "#server/better-auth/adapters/presentSession.ts";
 import type { ServedPlugin } from "#server/better-auth/servedPlugin.ts";
 
 export type OauthResourceOptions = Omit<OAuthOptions<Scope[]>, "resources" | "clientRegistrationDefaultResources"> & {
@@ -37,10 +38,8 @@ const isGuestSession = Schema.is(Schema.Struct({ user: Schema.Struct({ isAnonymo
 
 // A guest is gone after a day, and a program would then act for nobody. Every token needs a consent, so no consent means no token.
 const refuseGuest = {
-	handler: createAuthMiddleware(async ({ context, headers }) => {
-		// A bearer session becomes readable only after the before hooks, so reading it needs its own dispatch.
-		const session = await dispatchAuthEndpoint(getSession(), { asResponse: false, context, headers, query: { disableRefresh: true } });
-		if (isGuestSession(session)) {
+	handler: createAuthMiddleware(async (ctx) => {
+		if (isGuestSession(await presentSession(ctx))) {
 			throw new APIError("FORBIDDEN", { code: authRefusals.guestNeedsAccount.wire, message: "Connecting a program needs an account of your own" });
 		}
 	}),

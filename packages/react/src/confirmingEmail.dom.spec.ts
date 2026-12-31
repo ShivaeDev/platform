@@ -60,6 +60,18 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"bob opens the link of alice's mail where he is signed in, and reads that it is for another account",
+	[linkSignsIn, opens("bob", LINK)],
+	function* ({ bob }) {
+		yield* outcomes([
+			["page", () => bob.page(), "This link is for another account"],
+			["what happened", () => bob.region("What happened"), "Sign out of this account first. Then open the link again."],
+			["notices", () => bob.notices(), []],
+		]);
+	},
+);
+
 notesApp.it("an old link leads bob, who is signed out, to sign-in", [visits("bob", "/confirm-email?token=from-an-old-mail")], function* ({ bob }) {
 	yield* bob.presses("Continue");
 

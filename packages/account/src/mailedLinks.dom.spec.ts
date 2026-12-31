@@ -58,6 +58,21 @@ account.it(
 	},
 );
 
+account.it(
+	"grace opens the link of ben's mail where she is signed in, and stays in her own account",
+	[],
+	function* ({ heading, mailedLink, opens, presses, rows }) {
+		yield* opens("ben", "/account");
+		yield* presses("Send confirmation link");
+		yield* opens("grace", yield* mailedLink());
+		yield* outcomes([["page", () => heading(), "This link is for another account"]]);
+
+		yield* presses("Continue");
+
+		yield* outcomes([["whose account", () => Effect.map(rows(), ([name]) => name), "Namegrace"]]);
+	},
+);
+
 account.it("ben opens a link that no longer works, and asks for a new one there", [], function* ({ heading, mailTo, notes, opens, presses }) {
 	yield* opens("ben", "/confirm-email?token=from-an-old-mail");
 	yield* outcomes([["page", () => heading(), "This link doesn't work anymore"]]);
