@@ -7,7 +7,7 @@ export const Delete = command("delete", {
 	payload: NoteVersion,
 	*run({ id, version }) {
 		const repository = yield* NotesRepository;
-		yield* ownedNote(id);
-		yield* repository.delete(id, version);
+		const { userId } = yield* ownedNote(id);
+		yield* repository.delete({ id, userId }, version);
 	},
 });

@@ -42,7 +42,7 @@ export default appTestConfig();
 
 The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
 
-The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page.
+The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page. Your code that the first page needs is one file, and so is what four or more lazy pages share, because a phone takes longer to open many small files than a few larger ones.
 
 The second is `vitest.config.ts`. It reads `.env.local` from the folder that Vitest starts in, when there is one, so `pnpm vitest` and an editor test with the same settings as your test script; a variable that is already set wins. [Quality](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains the test projects and how to run with fewer workers.
 

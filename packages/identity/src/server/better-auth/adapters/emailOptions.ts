@@ -1,14 +1,14 @@
 import type { BetterAuthOptions } from "better-auth";
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { countAttempt, forgetAttempts } from "@shivaedev/rate-limit/rateLimit.ts";
 import { receivesNoMail } from "#receivesNoMail.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
+import { readEmailToken } from "#server/better-auth/emailToken.ts";
 
 type Outgoing = { [TKind in AuthEmail["_tag"]]: Omit<Extract<AuthEmail, { readonly _tag: TKind }>, "url"> }[AuthEmail["_tag"]];
 
-const Verification = Schema.Struct({ updateTo: Schema.optionalKey(Schema.String) });
 const SignUp = Schema.Struct({ "callbackURL": Schema.optionalKey(Schema.String) });
 
 function continuation(url: string) {
@@ -74,8 +74,7 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		emailVerification: {
 			...options.emailVerification,
 			sendVerificationEmail: ({ user, token, url }, request) => {
-				const payload = token.split(".")[1] ?? "";
-				const { updateTo } = Schema.decodeUnknownSync(Schema.fromJsonString(Verification))(Buffer.from(payload, "base64url").toString("utf8"));
+				const { updateTo } = Option.getOrThrow(readEmailToken(token));
 				return send(
 					updateTo === undefined
 						? { _tag: "ConfirmAccount", token: Redacted.make(token), user }
