@@ -1,4 +1,4 @@
-import type { Effect } from "effect";
+import { Effect } from "effect";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -6,6 +6,7 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyStart } from "#host/adapters/storyStart.ts";
+import { requireIndexes } from "#host/requireIndexes.ts";
 import { storyMigration } from "#host/storyMigration.ts";
 
 export function appTestDatabase<const TApp extends AppDescription>(app: TApp) {
@@ -16,7 +17,7 @@ export function appTestDatabase<const TApp extends AppDescription>(app: TApp) {
 		clock: storyStart,
 		layer: makePostgresTestLayer({
 			...clientOptions({ url: runIf.url }),
-			initialize: (url) => storyMigration(app, url),
+			initialize: (url) => Effect.andThen(storyMigration(app, url), requireIndexes()),
 		}),
 		runIf,
 	};

@@ -32,6 +32,7 @@ export default Effect.gen(function* () {
 		title text not null,
 		user_id text not null references \${sql(userReference.table)} (\${sql(userReference.column)}) on delete cascade
 	)\`;
+	yield* sql\`create index on \${sql("${table}")} (user_id)\`;
 });
 `;
 }
