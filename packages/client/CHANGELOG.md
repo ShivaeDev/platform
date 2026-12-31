@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-31
+
+### Added
+
+- A ready part that a package brings names what it needs from the app: `makeAuth()`, a contract in `connect`, or a page at an address. An app that lacks one does not compile, and TypeScript says what to add.
+
+### Breaking
+
+- Import the types `Auth` and `AuthActions` from `@shivaedev/client/Auth.ts` instead of `@shivaedev/client/adapters/makeAuth.ts`.
+
 ## 0.3.0 - 2026-12-31
 
 ### Added

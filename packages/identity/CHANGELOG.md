@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.85.0 - 2026-12-31
+
+### Added
+
+- The offers to sign in say with `resetsPassword` whether the server mails a link to choose a password.
+- `requestPasswordReset` takes `redirectTo`, the page to go on to after the new password. The mail has it as `returnTo`.
+
+### Changed
+
+- The offers to sign in list every provider of the server, also those from `socialProviders` in the options of Better Auth, so their buttons appear by themselves.
+
+### Fixed
+
+- Somebody who goes back to the provider's page and chooses twice ends on your page to sign in, not on an error page of Better Auth.
+- A wrong password with a username says "The username or the password is incorrect."
+- The mails about an existing account and a forgotten password bring the person to the page that they wanted.
+
+### Breaking
+
+- `password` in the offers to sign in says only that the server has passwords. Read `resetsPassword` to know whether it can mail a link.
+
 ## 0.84.1 - 2026-12-31
 
 ### Fixed

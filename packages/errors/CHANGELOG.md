@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.3 - 2026-12-31
+
+### Fixed
+
+- The address of a failed request shows a code of capital letters as `:id`, such as an invitation in `/join/KQWERTYU`.
+
 ## 0.26.2 - 2026-12-31
 
 ### Fixed

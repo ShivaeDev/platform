@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.122.5 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/heavy-lock` from 0.14.1 to 0.14.2.
+- Update `@shivaedev/test-story` from 0.81.1 to 0.81.2.
+
 ## 0.122.4 - 2026-12-31
 
 ### Changed
