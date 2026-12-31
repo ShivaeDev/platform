@@ -11,11 +11,13 @@ import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
 import { MARKETING_PAGES, PRICING_PAGES } from "#test/pages.ts";
 import { fileText, type ProjectEngine, removeFile, replaceInFile, saveFile } from "#test/projectFile.ts";
+import { readPage } from "#test/readPage.ts";
 import { serverCodeFiles } from "#test/serverCodeFiles.ts";
 import { STYLED_PAGE } from "#test/styledPage.ts";
 import { viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
 const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
+const PageKinds = Schema.fromJsonString(Schema.Struct({ pages: Schema.Array(Schema.Struct({ file: Schema.String, kind: Schema.String })) }));
 const PathList = Schema.fromJsonString(Schema.Struct({ paths: Schema.Array(Schema.String) }));
 
 const runningDevServer = Effect.fn("BuildStory.runningDevServer")(function* (engine: ProjectEngine) {
@@ -102,6 +104,15 @@ export const project = storyKit({
 			return module.transformResult === null ? "invalidated" : "transformed";
 		}),
 		// The width and height that a PNG states in its first bytes.
+		pageKinds: () =>
+			fileText(engine, "dist/prerendered/manifest.json").pipe(
+				Effect.flatMap(Schema.decodeEffect(PageKinds)),
+				Effect.map(({ pages }) => Object.fromEntries(pages.map(({ file, kind }) => [file, kind]))),
+			),
+		pagesForSearchEngines: () =>
+			Effect.map(fileText(engine, "dist/prerendered/sitemap.xml"), (text) =>
+				[...text.matchAll(/<loc>(?<address>.*?)<\/loc>/gu)].map(({ groups }) => groups?.address),
+			),
 		pictureSize: Effect.fn("BuildStory.pictureSize")(function* (file: string) {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
@@ -117,6 +128,7 @@ export const project = storyKit({
 			const texts = yield* Effect.forEach(files, (file) => Effect.map(fs.readFileString(path.join(folder, file)), (text) => [file, text] as const));
 			return Object.fromEntries(texts);
 		}),
+		prerenderedPage: (file: string) => Effect.map(fileText(engine, `dist/prerendered/${file}`), readPage),
 		prerenderedPaths: Effect.fn("BuildStory.prerenderedPaths")(function* () {
 			const text = yield* fileText(engine, "dist/prerendered.json");
 			return text === "missing" ? "no list" : yield* Schema.decodeEffect(PathList)(text);
