@@ -30,7 +30,7 @@ function appleAssociation({ id }: NativeApp, { appleTeam, links }: Association) 
 	};
 }
 
-export function nativeAssociation(app: NativeApp) {
+export function associationRoutes(app: NativeApp) {
 	const { association } = app;
 	return HttpRouter.use((router) =>
 		association === undefined

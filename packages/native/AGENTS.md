@@ -23,6 +23,6 @@ For a new major version of a plugin, read its migration page to the end and say 
 
 ## Parts in several folders
 
-Read [the contract of `updates`](src/feed/AGENTS.md) before you change `src/server/feed`, `src/server/nativeUpdates.ts` or the part in `src/client/parts`, and [the contract of `push`](src/projects/push/AGENTS.md) before you change its part there.
+Read [the contract of `updates`](src/feed/AGENTS.md) before you change `src/server/feed` or the part in `src/client/parts`, and [the contract of `push`](src/projects/push/AGENTS.md) before you change its part there.
 
 Sessions, origin checks and CORS for the phone's page belong to [identity](../identity/docs/other-origins.md#a-phone-shell-that-you-built-yourself) and [server](../server/README.md); this package only hands them the origins.

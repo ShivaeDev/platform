@@ -45,7 +45,7 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringContaining("set the variable GOOGLE_SERVICES_FILE"),
 			expect.stringContaining("Install a JDK from 21 to 27 and set JAVA_HOME to it; no Java runs here"),
 			expect.stringMatching(/Install the Android SDK.*set ANDROID_HOME/u),
-			expect.stringContaining("Deploy the site with nativeUpdates among its routes; https://notes.acme.app answered 404"),
+			expect.stringContaining("Deploy the site with nativeRoutes among its routes; https://notes.acme.app answered 404"),
 		],
 	],
 	[

@@ -109,12 +109,12 @@ import { nativeApp } from "#nativeApp.ts";
 export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), options: {} });
 ```
 
-`nativeAssociation` serves the two files by which the phones know that app and site belong together. Without `association` in the declaration it serves nothing:
+`nativeRoutes` serves what the phones ask your host for: the two files by which they know that app and site belong together, and newer pages once you use [the `updates` part](#update-the-page-without-a-store-release):
 
 ```ts
-import { nativeAssociation } from "@shivaedev/native/server/nativeAssociation.ts";
+import { nativeRoutes } from "@shivaedev/native/server/nativeRoutes.ts";
 
-return { routes: Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp)), sessions } satisfies WebOptions;
+return { routes: Layer.mergeAll(mounted.routes, nativeRoutes(nativeApp)), sessions } satisfies WebOptions;
 ```
 
 The page's address on the phone is `app.` before your host without its `www.`, here `app.notes.example.com`. Serve nothing there: Android answers every request to it from the app.

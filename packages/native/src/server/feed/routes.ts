@@ -3,7 +3,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import { AskingPhone, phoneName } from "#feed/AskingPhone.ts";
-import { FEED_FILE, FEED_PATH, Feed, UPDATE_FOLDER } from "#feed/PageRelease.ts";
+import { FEED_FILE, FEED_PATH, Feed } from "#feed/PageRelease.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
 const NOTHING = HttpServerResponse.empty({ status: 404 });
@@ -12,7 +12,7 @@ const decodeFeed = Schema.decodeEffect(Schema.fromJsonString(Feed));
 
 // Serves what shivaedev-native updates build made. A host without an update, such as a preview's, answers that it has none and says so when
 // it starts, so a phone can tell it from a host that forgot these routes.
-export function nativeUpdates(app: NativeApp, folder: string = UPDATE_FOLDER) {
+export function feedRoutes(app: NativeApp, folder: string) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
 			if (app.parts?.updates === undefined) {
