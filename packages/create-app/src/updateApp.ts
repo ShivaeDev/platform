@@ -14,6 +14,7 @@ import { updateChecks } from "#updateChecks.ts";
 import { updateManifest, withoutManifest } from "#updateManifest.ts";
 import { appWorkspace, updatePins } from "#updatePins.ts";
 import { withKeptFiles } from "#withKeptFiles.ts";
+import { withKeptVolume } from "#withKeptVolume.ts";
 
 const RELEASE_AGE = /^minimumReleaseAge:/mu;
 
@@ -68,7 +69,7 @@ const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: stri
 	const now = yield* appTemplate(current, minimal, workspace);
 	const onReact = yield* isReactApp(target, current);
 	const { after: next, before } = onReact ? yield* besideScreens(was, now) : { after: now, before: was };
-	const after = yield* withKeptFiles(target, before, next);
+	const after = yield* withKeptVolume(before, yield* withKeptFiles(target, before, next));
 	const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
 	yield* updateManifest(target, before, after);
 	yield* applyChanges(target, repository, patch, current);
