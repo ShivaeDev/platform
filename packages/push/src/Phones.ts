@@ -33,13 +33,14 @@ const News = query("news", {
 	*run() {
 		const { id } = yield* Identity;
 		const chosen = yield* (yield* PushChoices).ofOwner(id);
-		return (yield* PushNews).map(({ detail, kind, label, quiet, startsOff }) => ({
+		return (yield* PushNews).map(({ detail, kind, label, quiet, sound, startsOff }) => ({
 			chosen: chosen.has(kind),
 			detail: detail ?? null,
 			kind,
 			label,
 			quiet,
 			silent: chosen.get(kind)?.silent ?? false,
+			sound: sound ?? null,
 			wanted: chosen.get(kind)?.wanted ?? !startsOff,
 		}));
 	},

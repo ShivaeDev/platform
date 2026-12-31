@@ -5,6 +5,7 @@ import { clientModule } from "@shivaedev/react/client/module.ts";
 import { useQuery } from "@shivaedev/react/client/resultState.ts";
 import { phonesModule } from "#client/phonesModule.ts";
 import { NotesScreen } from "#test/shell/client/NotesScreen.tsx";
+import { Reminders } from "#test/shell/client/Reminders.tsx";
 import { Settings } from "#test/shell/client/Settings.tsx";
 import { SignIn } from "#test/shell/client/SignIn.tsx";
 import { Notes } from "#test/shell/notes.ts";
@@ -33,6 +34,7 @@ const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 				staticData: { signedIn: true },
 			}),
 			createRoute({ component: Settings, getParentRoute: () => root, path: "/settings", staticData: { signedIn: true } }),
+			createRoute({ component: Reminders, getParentRoute: () => root, path: "/reminders", staticData: { signedIn: true } }),
 			join,
 		];
 	},

@@ -31,12 +31,12 @@ This package is the server's half. The phone's half, with the buttons and the qu
 
 ## Name each kind of news
 
-`news` holds everything the app may tell its people, each kind once. For each, in this order, a person chooses whether it comes with a sound, silently or not at all, and once the first of a kind has arrived, Android lists it under its `label` in the phone's settings, where they give it its own sound and vibration. **The key is what their choice is stored under**, so a renamed key forgets it.
+`news` holds everything the app may tell its people, each kind once. A person chooses for each, in this order: on Android in the phone's settings, which list it under its `label` with a sound and a vibration of its own, and on an iPhone in the app, with a sound, silently or not at all. **The key is what their choice is stored under**, so a renamed key forgets it.
 
 | Field       | What it is                                                                       |
 | ----------- | -------------------------------------------------------------------------------- |
 | `label`     | The words beside the switch                                                      |
-| `detail`    | Optional. A line below them, for what the label does not say                     |
+| `detail`    | Optional. A line below them. Leave it out when the label says it all             |
 | `message`   | Turns what you send about into the message, with the screen that a tap opens     |
 | `startsOff` | Optional. `true` when nobody gets this kind until they turn it on                |
 | `urgency`   | Optional. [How it makes itself noticed](#choose-how-a-kind-makes-itself-noticed) |

@@ -38,7 +38,7 @@ parts: {
 },
 ```
 
-Once the first of a kind of news has arrived, Android's settings list the kind under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app, and with `reply` the person types an answer right there. `reply` is the words in the empty field. On a reminder that stays on an iPhone such a button opens the route, because nobody can type there.
+Once the person allows notifications, Android's settings list each kind of news under the label that your host gives it. `channel` is the name of one more entry there, for messages that the phone could not open. `actions` is optional and names sets of one to three buttons, from which a message picks one by its name. A button answers your host in the background; with `opens: true` it opens the message's route in the app, and with `reply` the person types an answer right there. `reply` is the words in the empty field. On a reminder that stays on an iPhone such a button opens the route, because nobody can type there.
 
 `sounds` is optional and names the app's own sounds, which [a kind of news picks](https://github.com/ShivaeDev/platform/tree/main/packages/push#choose-how-a-kind-makes-itself-noticed). Each is a WAV file with 16-bit PCM, shorter than 30 seconds, because both phones play that.
 
@@ -59,7 +59,7 @@ The app never asks by itself. The two pieces below ask for you. For a screen of 
 
 ## Let people choose
 
-`NotificationSection` lets a person choose "With sound", "Silent" or "Off" for each kind of news that [your host's `definePush`](https://github.com/ShivaeDev/platform/tree/main/packages/push#name-each-kind-of-news) names. A quiet kind has a switch. Put it on the page with the account's settings, where it looks like `AccountSection`:
+`NotificationSection` lets a person choose which of the kinds of news that [your host's `definePush`](https://github.com/ShivaeDev/platform/tree/main/packages/push#name-each-kind-of-news) names they get. Put it on the page with the account's settings, where it looks like `AccountSection`:
 
 ```tsx
 import { NotificationSection } from "@shivaedev/native/client/NotificationSection.ts";
@@ -69,7 +69,33 @@ export function Settings() {
 }
 ```
 
-Before the person allowed notifications it shows one row that asks them, and after a no it says to allow them in the phone's settings. On the web it shows nothing. It needs `phonesModule`, which the next part adds.
+Before the person allowed notifications it shows one row that asks them, and after a no it shows one that opens the phone's settings. On the web it shows nothing. It needs `phonesModule`, which [a later part](#tell-your-host-which-phone-it-is) adds.
+
+| Phone   | What each kind has in the app                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iPhone  | "With sound", "Silent" or "Off", because iOS has no settings for one kind. A quiet kind has a switch                                                       |
+| Android | Nothing, because the phone's own settings have a sound and a switch for each kind. A kind that starts off, or that somebody chose in the app, has a switch |
+
+A last row opens the phone's settings for the app's notifications.
+
+For a list of your own, use the rows one by one. `kind` is the key in `definePush`:
+
+```tsx
+import { NotificationRow } from "@shivaedev/native/client/NotificationRow.ts";
+import { NotificationSettingsRow } from "@shivaedev/native/client/NotificationSettingsRow.ts";
+import { SettingsGroup } from "@shivaedev/react/client/settingsRows.ts";
+
+export function Reminders() {
+	return (
+		<SettingsGroup>
+			<NotificationRow kind="reminders" />
+			<NotificationSettingsRow />
+		</SettingsGroup>
+	);
+}
+```
+
+Until the person allowed notifications, `NotificationRow` is a switch that is off, and turning it on asks them. For a button of your own, `useAction(openPhoneSettings)` from `@shivaedev/native/client/phoneSettings.ts` opens the phone's settings. It does nothing where the `phoneSettings` atom there is `undefined`: on the web, and in a store build from before `openPhoneSettings`.
 
 To ask beside the thing itself, such as below the first note, draw your own question with `useNotificationOffer` and the key of the kind:
 

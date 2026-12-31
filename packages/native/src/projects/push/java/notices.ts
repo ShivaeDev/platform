@@ -54,8 +54,7 @@ final class PushNotices {
 
     private static NotificationCompat.Builder whole(Context context, PushMessage message) {
         NotificationCompat.Builder notice = notice(context, message, message.title, message.body)
-            .setOnlyAlertOnce(true)
-            .setSilent(message.silent);
+            .setOnlyAlertOnce(true);
         if (message.staysUntil > 0) {
             PushStanding.stay(notice, message);
         }
@@ -96,7 +95,7 @@ ${buttonCases(actions)}            default:
             Notification old = shown.getNotification();
             long endsAt = PushStanding.endsAt(old);
             if (endsAt > 0 && PushChannels.isOf(old.getChannelId(), message.kind) && PushStanding.sentAt(old) < message.sentAt) {
-                draw(context, shown.getTag(), whole(context, message.inPlaceOf(shown.getTag(), endsAt)));
+                draw(context, shown.getTag(), whole(context, message.inPlaceOf(shown.getTag(), endsAt)).setSilent(true));
             }
         }
     }

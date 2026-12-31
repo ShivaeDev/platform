@@ -18,7 +18,6 @@ final class PushMessage {
     final String route;
     final long sentAt;
     final String set;
-    final boolean silent;
     final String sound;
     final long staysUntil;
     final String title;
@@ -39,7 +38,6 @@ final class PushMessage {
         route = message.optString("r", null);
         sentAt = message.optLong("s", System.currentTimeMillis());
         set = message.optString("c", null);
-        silent = message.optBoolean("q", false);
         sound = message.optString("o", null);
         staysUntil = message.optLong("e", 0);
         title = message.getString("t");

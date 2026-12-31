@@ -6,6 +6,7 @@ import { phonePush, type TokenNews } from "#client/parts/adapters/phonePush.ts";
 import { failureReports } from "#client/parts/failureReports.ts";
 import type { KeptPush } from "#client/parts/PushPlugins.ts";
 import { resumes } from "#client/parts/resumes.ts";
+import { offerPhoneSettings } from "#client/phoneSettings.ts";
 import { offerPush, type PushPermission } from "#client/pushPermission.ts";
 
 const TOKEN_LIMIT = "20 seconds";
@@ -37,6 +38,9 @@ const watchPush = Effect.fn("Native.watchPush")(function* (shell: PhoneShell) {
 		);
 	}).pipe(Effect.tapError(report));
 	const show = yield* offerPush(ask);
+	if (phone.settings !== undefined) {
+		yield* offerPhoneSettings(phone.settings);
+	}
 
 	function change(next: PushPermission) {
 		if (!Equal.equals(next, shown)) {

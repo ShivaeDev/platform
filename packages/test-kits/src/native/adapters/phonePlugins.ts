@@ -114,7 +114,10 @@ export function phonePlugins(phone: Phone, events: AppEvents, history: PageHisto
 		platform: {
 			getPlatform: () => (phone.system === "iOS" ? "ios" : "android"),
 			isNativePlatform: () => true,
-			PluginHeaders: [{ methods: phone.hasShareSheet ? [{ name: "share" }] : [], name: NATIVE_PAGE }],
+			PluginHeaders: [
+				{ methods: phone.hasShareSheet ? [{ name: "share" }] : [], name: NATIVE_PAGE },
+				...parts.flatMap(({ plugin }) => (plugin === undefined ? [] : [{ methods: plugin.methods.map((name) => ({ name })), name: plugin.name }])),
+			],
 		},
 		storage: secureStorage(phone),
 	};

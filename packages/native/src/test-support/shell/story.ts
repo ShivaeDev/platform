@@ -257,20 +257,22 @@ interface Installed {
 	readonly login?: string;
 	readonly notifications?: FakePushOptions["permission"];
 	readonly opened?: boolean;
+	readonly opensSettings?: false;
 	readonly retries?: boolean;
 }
 
 export function installed(
 	system: PhoneSystem,
-	{ account, hostDeclares, link, login, notifications = "unasked", opened = true, retries = false }: Installed = {},
+	{ account, hostDeclares, link, login, notifications = "unasked", opened = true, opensSettings, retries = false }: Installed = {},
 ) {
 	const keeps = login === undefined ? "with no login saved" : `with ${login}'s login saved`;
 	const how = opened ? `opened ${link === undefined ? "from its icon" : `by the link ${link}`}` : "not opened yet";
 	const knows = account === undefined ? "" : `, where ${account} has an account`;
 	const declares = hostDeclares === undefined ? "" : ", whose auth declares another app's pages";
+	const older = opensSettings === undefined ? "" : " in a build that cannot open the phone's settings";
 	return nativeShell.trait(
 		"phone",
-		`${system} has the notes app ${keeps}, ${how}; its host is running${knows}${declares}; notifications are ${notifications}`,
+		`${system} has the notes app${older} ${keeps}, ${how}; its host is running${knows}${declares}; notifications are ${notifications}`,
 		function* (shell) {
 			const host = yield* hostDeclares === undefined ? SharedHost : openHost({ ...DECLARED, origin: "https://other.example.com" });
 			yield* host.beginsStory;
@@ -278,7 +280,7 @@ export function installed(
 			if (account !== undefined) {
 				yield* host.register(account);
 			}
-			shell.push = fakePush({ permission: notifications });
+			shell.push = fakePush({ opensSettings, permission: notifications });
 			shell.phone = yield* installedPhone({
 				app: DECLARED,
 				client: () => connectionActivity(notesClient),

@@ -112,10 +112,11 @@ engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, p
 
 ### Notifications
 
-`fakePush` from `@shivaedev/test-kits/native/adapters/fakePush.ts` is what the page sees of the phone's notifications with the [`push` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#send-notifications). `permission` is what the person answered at an earlier start. `asksPerson: false` is Android 12 or older, which never asks.
+`fakePush` from `@shivaedev/test-kits/native/adapters/fakePush.ts` is what the page sees of the phone's notifications with the [`push` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#send-notifications). `permission` is what the person answered at an earlier start. `asksPerson: false` is Android 12 or older, which never asks, and `opensSettings: false` a store build from before the app could open the phone's settings.
 
 - `personAnswers("allows")` answers the phone's question, and fails the story when none is open. `personSets("denied")` changes the permission in the settings, and the app learns of it when the person returns.
 - `changesToken(token)` gives the phone another address, and `givesNoToken(reason)` makes later registrations fail.
+- `settingsOpened()` counts how often the app opened the phone's settings, and `kindsInSettings()` lists the kinds of news that Android's settings name.
 - `questions()` lists how each question was answered, with `"waits"` for an open one, and `addresses()` the address of each registration. One that `changesToken` hands out is missing until the app registers again.
 
 A tap on a notification is a link: `phone.opensLink(pushLink(nativeApp, "/notes/fern"))` with `pushLink` from `@shivaedev/native/pushLink.ts`. Give the link to `closesAndReopens` when the app was closed.

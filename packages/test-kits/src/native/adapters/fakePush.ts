@@ -2,12 +2,14 @@ import type { PermissionStatus, PushNotificationsPlugin } from "@capacitor/push-
 import { Effect, Layer } from "effect";
 import { type KeptPush, PushPlugins } from "@shivaedev/native/client/parts/PushPlugins.ts";
 import type { PhoneSystem } from "#native/adapters/phonePlugins.ts";
+import { fakePhoneSettings } from "#native/fakePhoneSettings.ts";
 
 type Permission = "denied" | "granted" | "unasked";
 
 export interface FakePushOptions {
 	// Android 12 and older let every app send and ask the person nothing.
 	readonly asksPerson?: boolean;
+	readonly opensSettings?: boolean | undefined;
 	readonly permission?: Permission;
 }
 
@@ -31,10 +33,11 @@ function statusOf(permission: Permission): PermissionStatus {
 
 // The phone's notifications as far as the page sees them: what the person allows, the phone's address and the key. Give it to installedPhone as
 // one of its parts. A permission that is granted or denied from the start is one that the person gave the app at an earlier start.
-export function fakePush({ asksPerson = true, permission = "unasked" }: FakePushOptions = {}) {
+export function fakePush({ asksPerson = true, opensSettings = true, permission = "unasked" }: FakePushOptions = {}) {
 	const listeners = new Map<string, Set<(event: never) => void>>();
 	const phone: Phone = { allowed: permission, key: permission === "granted", refusal: "", token: "phone-token-1" };
 	const addresses: string[] = [];
+	const settings = fakePhoneSettings(opensSettings);
 	const questions: ("allows" | "refuses" | "waits")[] = [];
 	let waiting: Waiting | undefined;
 	function tell(name: string, event: object) {
@@ -86,6 +89,7 @@ export function fakePush({ asksPerson = true, permission = "unasked" }: FakePush
 		};
 	}
 	return {
+		...settings.seen,
 		addresses: (): readonly string[] => [...addresses],
 		changesToken: (token: string) =>
 			Effect.sync(() => {
@@ -104,6 +108,7 @@ export function fakePush({ asksPerson = true, permission = "unasked" }: FakePush
 		layer: (system: PhoneSystem) =>
 			Layer.succeed(PushPlugins, {
 				kept: {
+					...settings.calls,
 					make: () => {
 						phone.key = true;
 						return Promise.resolve(kept(system));

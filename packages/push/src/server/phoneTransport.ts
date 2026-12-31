@@ -1,4 +1,4 @@
-import { DateTime, Effect, Queue } from "effect";
+import { DateTime, Effect, Queue, Struct } from "effect";
 import { Aead, SecureRandom } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
 import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
@@ -53,7 +53,7 @@ export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<s
 	const show = Effect.fnUntraced(function* (target: Phone, { placeholder, sealed }: Pick<PushDelivery, "placeholder" | "sealed">, channel?: string) {
 		const push: ReceivedPush = yield* unseal(target.registration.key, sealed).pipe(
 			Effect.provideService(Aead.Aead, aead),
-			Effect.map(shownFrom),
+			Effect.map((message) => shownFrom(target.registration.platform === "android" ? Struct.omit(message, ["q"]) : message)),
 			Effect.catchTag("UnreadableSeal", () => Effect.succeed({ body: placeholder.body, title: placeholder.title })),
 		);
 		target.received.push(push);

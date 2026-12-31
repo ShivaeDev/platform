@@ -21,6 +21,7 @@ class ${NATIVE_PUSH}: CAPPlugin, CAPBridgedPlugin {
     let jsName = "${NATIVE_PUSH}"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "make", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise)
     ]
 
@@ -40,6 +41,18 @@ class ${NATIVE_PUSH}: CAPPlugin, CAPBridgedPlugin {
 
     @objc func read(_ call: CAPPluginCall) {
         call.resolve(Self.kept(PushKey.read()))
+    }
+
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let settings = URL(string: UIApplication.openNotificationSettingsURLString) else {
+                call.reject("iOS names no place for the app's notification settings")
+                return
+            }
+            UIApplication.shared.open(settings) { opened in
+                opened ? call.resolve() : call.reject("iOS did not open the app's notification settings")
+            }
+        }
     }
 
     private static func kept(_ key: Data?) -> [String: Any] {
