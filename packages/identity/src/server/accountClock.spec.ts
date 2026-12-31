@@ -47,7 +47,7 @@ app.it(
 		yield* storesEventsAt(Object.keys(around));
 
 		yield* outcomes([
-			["days from logicalDay", () => logicalDays("alice", Object.keys(around)), around],
+			["days from dayOfMoment", () => logicalDays("alice", Object.keys(around)), around],
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", { from: "2026-03-07", to: "2026-03-08" }), around],
 			["the day", () => dayRange("alice", "2026-03-08"), { end: "2026-03-09T06:30:00.000Z", start: "2026-03-08T07:30:00.000Z" }],
 		]);
@@ -65,14 +65,14 @@ app.it(
 		};
 
 		yield* outcomes([
-			["days from logicalDay", () => logicalDays("alice", Object.keys(around)), around],
+			["days from dayOfMoment", () => logicalDays("alice", Object.keys(around)), around],
 			["the day", () => dayRange("alice", "2026-11-01"), { end: "2026-11-02T06:30:00.000Z", start: "2026-11-01T05:30:00.000Z" }],
 		]);
 	},
 );
 
 app.it(
-	"alice's days start at 04:00 through both clock changes, PostgreSQL puts her events in the same days as logicalDay, and a trend counts 0 for a day without events",
+	"alice's days start at 04:00 through both clock changes, PostgreSQL puts her events in the same days as dayOfMoment, and a trend counts 0 for a day without events",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
 	function* ({ dailyCounts, dayRange, daysOfEvents, dayWindow, logicalDays, storesEventsAt }) {
 		const expected = { ...springForward, ...fallBack };
@@ -81,7 +81,7 @@ app.it(
 
 		yield* outcomes([
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", { from: "2026-03-06", to: "2026-11-02" }), expected],
-			["days from logicalDay", () => logicalDays("alice", instants), expected],
+			["days from dayOfMoment", () => logicalDays("alice", instants), expected],
 			[
 				"the window over the 23-hour day",
 				() => dayWindow("alice", { from: "2026-03-07", to: "2026-03-08" }),
@@ -106,12 +106,12 @@ app.it("a window that runs backwards or spans more than 366 days is refused in w
 		[
 			"backwards",
 			() => dayWindow("alice", { from: "2026-03-09", to: "2026-03-08" }),
-			"A logical-day window runs forward from its first day and spans at most 366 days; 2026-03-09 to 2026-03-08 does not",
+			"A window of days runs forward from its first day and spans at most 366 days; 2026-03-09 to 2026-03-08 does not",
 		],
 		[
 			"ten years",
 			() => dayWindow("alice", { from: "2026-01-01", to: "2036-01-01" }),
-			"A logical-day window runs forward from its first day and spans at most 366 days; 2026-01-01 to 2036-01-01 does not",
+			"A window of days runs forward from its first day and spans at most 366 days; 2026-01-01 to 2036-01-01 does not",
 		],
 	]);
 });

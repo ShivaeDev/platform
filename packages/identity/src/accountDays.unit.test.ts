@@ -1,12 +1,13 @@
 import { DateTime, Option } from "effect";
 import { expect, it } from "vitest";
 import { accountDays, clockOfMoment, momentOfClock } from "#accountDays.ts";
+import { Day } from "#day.ts";
 
 function utc(text: string) {
 	return DateTime.toUtc(DateTime.makeUnsafe(text));
 }
 
-const BERLIN = { pastZones: [], timezone: "Europe/Berlin" };
+const BERLIN = { dayStart: "00:00", pastZones: [], timezone: "Europe/Berlin" } as const;
 // They flew from Berlin to Los Angeles and changed the zone at 13:00 there.
 const FLOWN = { pastZones: [{ until: utc("2026-11-10T21:00:00Z"), zone: "Europe/Berlin" }], timezone: "America/Los_Angeles" };
 
@@ -37,14 +38,15 @@ it("keeps a moment that is left as it was shown, with its seconds and in an hour
 
 it("keeps every finished day of a journey in the zone where it was spent, however many zones came after", () => {
 	const journey = {
+		dayStart: "00:00",
 		pastZones: [
 			{ until: utc("2026-11-05T12:00:00Z"), zone: "Europe/Berlin" },
 			{ until: utc("2026-11-10T12:00:00Z"), zone: "Asia/Bangkok" },
 		],
 		timezone: "America/Los_Angeles",
-	};
-	const { zoneOfDay } = accountDays(journey, 0);
-	expect(["2026-11-05", "2026-11-06", "2026-11-10", "2026-11-11"].map(zoneOfDay)).toStrictEqual([
+	} as const;
+	const { zoneOfDay } = accountDays(journey);
+	expect(["2026-11-05", "2026-11-06", "2026-11-10", "2026-11-11"].map((day) => zoneOfDay(Day.make(day)))).toStrictEqual([
 		"Europe/Berlin",
 		"Asia/Bangkok",
 		"Asia/Bangkok",

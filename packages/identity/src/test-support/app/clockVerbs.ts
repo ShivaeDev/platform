@@ -2,11 +2,16 @@ import { DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { zoneOfMoment } from "#accountDays.ts";
 import type { AccountPreferenceValues } from "#accountPreferenceValues.ts";
+import { Day } from "#day.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
 
 interface Range {
 	readonly from: string;
 	readonly to: string;
+}
+
+function daysIn({ from, to }: Range) {
+	return { from: Day.make(from), to: Day.make(to) };
 }
 
 const events = Effect.gen(function* () {
@@ -17,7 +22,7 @@ const events = Effect.gen(function* () {
 
 export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }: Callers) {
 	function daysTable(name: string, range: Range) {
-		return Effect.flatMap(clock.days(idOf(name), range), (days) => days.table("days"));
+		return Effect.flatMap(clock.days(idOf(name), daysIn(range)), (days) => days.table("days"));
 	}
 	return {
 		// What the app writes beside an entry of each time.
@@ -42,10 +47,15 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 			return rows.map(({ count, day }) => `${day}: ${count}`);
 		}),
 		dayRange: (name: string, day: string) =>
-			Effect.map(clock.dayRange(idOf(name), day), ({ end, start }) => ({ end: DateTime.formatIso(end), start: DateTime.formatIso(start) })),
+			Effect.map(clock.boundsOfDay(idOf(name), Day.make(day)), ({ end, start }) => ({
+				end: DateTime.formatIso(end),
+				start: DateTime.formatIso(start),
+			})),
 		daysOf: (names: readonly string[], instant?: string) => {
-			const at = instant === undefined ? undefined : DateTime.makeUnsafe(instant);
-			return Effect.all(Object.fromEntries(names.map((name) => [name, clock.logicalDay(idOf(name), at)])));
+			function dayOf(id: string) {
+				return instant === undefined ? clock.today(id) : clock.dayOfMoment(id, DateTime.makeUnsafe(instant));
+			}
+			return Effect.all(Object.fromEntries(names.map((name) => [name, dayOf(idOf(name))])));
 		},
 		daysOfEvents: Effect.fnUntraced(function* (name: string, range: Range) {
 			const sql = yield* events;
@@ -57,7 +67,7 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 			return Object.fromEntries(rows.map(({ at, day }) => [at, day]));
 		}),
 		dayWindow: (name: string, range: Range) =>
-			clock.days(idOf(name), range).pipe(
+			clock.days(idOf(name), daysIn(range)).pipe(
 				Effect.map(({ days, end, start }) => ({
 					days: days.map((day) => `${day.day} ${DateTime.formatIso(day.start)} ${DateTime.formatIso(day.end)}`),
 					end: DateTime.formatIso(end),
@@ -66,7 +76,7 @@ export function clockVerbs({ answerTo, host: { clock, preferences }, idOf, rpc }
 				Effect.catchTag("DayWindowLimit", ({ message }) => Effect.succeed(message)),
 			),
 		logicalDays: (name: string, instants: readonly string[]) =>
-			Effect.all(Object.fromEntries(instants.map((instant) => [instant, clock.logicalDay(idOf(name), DateTime.makeUnsafe(instant))]))),
+			Effect.all(Object.fromEntries(instants.map((instant) => [instant, clock.dayOfMoment(idOf(name), DateTime.makeUnsafe(instant))]))),
 		movesTo: (name: string, timezone: string) =>
 			rpc({ cookie: name }, (ask) => ask("identity.accountPreferences.set", { locale: "en-US", timezone, units: "imperial" })),
 		preferencesOf: (caller: Caller) => answerTo(caller, (ask) => ask("identity.accountPreferences.get", undefined)),

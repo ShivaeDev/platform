@@ -84,6 +84,26 @@ export const longTitles = Effect.fn("Notes.longTitles")(function* () {
 
 A key gives nobody access. Who may read is decided by the query's read policy.
 
+## When only time changes the answer
+
+An invitation expires and a shop closes although nobody writes anything. Ask with `hasPassed`, and the open page changes at that moment:
+
+```ts
+import { hasPassed } from "@shivaedev/changes/hasPassed.ts";
+
+export const Invitation = query("invitation", {
+	payload: { id: Schema.String },
+	*run({ id }) {
+		const { code, expiresAt } = yield* (yield* Invitations).find(id);
+		return { code: (yield* hasPassed(expiresAt)) ? null : code };
+	},
+});
+```
+
+When the moment is still to come, the open query runs again as soon as it is there. **`DateTime.now` and `now()` in SQL tell nobody,** so a list of open invitations reads them with their `expiresAt` and filters them with `hasPassed`. A read policy can ask it too, and then a page closes when the access ends.
+
+For "today" ask [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them), which knows when the person's day ends.
+
 ## Tables with an id of several columns
 
 Build the id with `compositeId`, with the values in the order of the repository's `idColumn`:

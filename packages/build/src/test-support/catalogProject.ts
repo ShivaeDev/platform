@@ -1,6 +1,7 @@
 import { moduleWith } from "#test/moduleWith.ts";
 
 const PREAMBLE = `import { type Brand, Effect, type Schema } from "effect";
+import { today } from "@acme/days/clock.ts";
 import type { Id } from "#modules/catalog/ids.ts";
 import type { Blob, ItemCode, ItemPrice, StoredComputed } from "#modules/catalog/model.ts";
 
@@ -46,19 +47,39 @@ const RETURNED = {
 	node: '<NodeId>("root")',
 	price: "({ cents: 1 } as ItemPrice)",
 	prices: "<Record<ItemCode, number>>({})",
+	reached: "(today)",
 	settings: "<Schema.JsonObject>({})",
 	slug: `<\`slug-\${string}\`>("slug-a")`,
 	stored: "({ parts: [1, 2], total: 3 } as unknown as StoredComputed)",
 };
 
 // An application's catalog. Its ids are branded, one imported through a renaming re-export; its slug is a template and its node ids
-// are names or a template that the operations write as their own alias; its stored totals, blobs and prices are brands.
+// are names or a template that the operations write as their own alias; its stored totals, blobs and prices are brands. The day it returns is a brand of an installed package, whose schema it never imports.
 export const catalogProject: Readonly<Record<string, string>> = {
 	...moduleWith("catalog", {
 		operations: Object.fromEntries(Object.entries(RETURNED).map(([operation, value]) => [operation, `return yield* Effect.succeed${value};`])),
 		preamble: PREAMBLE,
 		wire: "generated",
 	}),
+	"node_modules/@acme/days/clock.d.ts": `import type { Day } from "./day.js";
+
+export declare const today: Day;
+`,
+	"node_modules/@acme/days/clock.js": `import { Day } from "./day.js";
+
+export const today = Day.make("2026-11-10");
+`,
+	"node_modules/@acme/days/day.d.ts": `import { Schema } from "effect";
+
+export declare const Day: Schema.brand<Schema.String, "Day">;
+export type Day = typeof Day.Type;
+`,
+	"node_modules/@acme/days/day.js": `import { Schema } from "effect";
+
+export const Day = Schema.String.pipe(Schema.brand("Day"));
+`,
+	"node_modules/@acme/days/package.json": `{ "exports": { "./*.ts": { "types": "./*.d.ts", "default": "./*.js" } }, "name": "@acme/days", "type": "module" }
+`,
 	"src/modules/catalog/ids.ts": `export { ItemId as Id } from "#modules/catalog/model.ts";
 `,
 	"src/modules/catalog/model.ts": `import { Predicate, Schema } from "effect";

@@ -74,6 +74,7 @@ project.it(
 			["an item code", "catalog", "code", "item-a b"],
 			["a lookup that finds an item code", "catalog", "lookup", "item-a"],
 			["a lookup that finds none", "catalog", "lookup", "none"],
+			["a day, branded in a package that the operation names no schema of", "catalog", "reached", "2026-11-10"],
 			["a slug", "catalog", "slug", "slug-a"],
 			["a stored total", "catalog", "stored", { parts: [1, 2.5], total: 3.5 }],
 			["a blob of JSON", "catalog", "attachment", { kind: ["a", 1, null, true] }],

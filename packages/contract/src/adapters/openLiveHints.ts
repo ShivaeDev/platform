@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from "effect";
+import { Clock, type DateTime, Effect, Option, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
 import type { initialize } from "#live-server/initialize.ts";
@@ -17,6 +17,7 @@ export const openLiveHints = Effect.fnUntraced(function* (
 	const waiting = yield* Queue.sliding<void>(1);
 	let reason: LiveHint["reason"] = "resync";
 	let synced = new Set<number>();
+	let turning = Number.POSITIVE_INFINITY;
 	const listening = new Map<string, () => void>();
 	function wake() {
 		Queue.offerUnsafe(waiting, undefined);
@@ -48,6 +49,9 @@ export const openLiveHints = Effect.fnUntraced(function* (
 			}
 		}
 	}
+	function turnsAt(moment: DateTime.Utc) {
+		turning = Math.min(turning, moment.epochMilliseconds);
+	}
 	// The number joins the change that already waits, so it stays behind every rerun that change causes.
 	function sync(id: number) {
 		synced.add(id);
@@ -75,13 +79,25 @@ export const openLiveHints = Effect.fnUntraced(function* (
 		}),
 	);
 	wake();
-	const next = Effect.map(Queue.take(waiting), (): LiveHint => {
+	const news = Effect.gen(function* () {
+		const left = turning - (yield* Clock.currentTimeMillis);
+		if (left === Number.POSITIVE_INFINITY) {
+			return yield* Queue.take(waiting);
+		}
+		if (Option.isNone(yield* Effect.timeoutOption(Queue.take(waiting), Math.max(left, 0)))) {
+			reason = reason === "resync" ? reason : "changed";
+		}
+	});
+	const next = Effect.map(news, (): LiveHint => {
+		if (reason !== "confirmed") {
+			turning = Number.POSITIVE_INFINITY;
+		}
 		const hint = { reason, synced: [...synced] };
 		reason = "confirmed";
 		synced = new Set();
 		return hint;
 	});
-	return { listen, listenOnly, stream: Stream.fromEffectRepeat(next) };
+	return { listen, listenOnly, stream: Stream.fromEffectRepeat(next), turnsAt };
 });
 
 export type OpenedHints = Effect.Success<ReturnType<typeof openLiveHints>>;

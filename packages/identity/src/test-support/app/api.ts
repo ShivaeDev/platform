@@ -1,12 +1,14 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { hasPermission } from "@shivaedev/access/permission.ts";
+import { hasPassed } from "@shivaedev/changes/hasPassed.ts";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
 import { Account } from "#Account.ts";
 import { AccountPreferences } from "#AccountPreferences.ts";
+import { Day } from "#day.ts";
 import { Account as AccountClient } from "#generated/Account.ts";
 import { AccountPreferences as AccountPreferencesClient } from "#generated/AccountPreferences.ts";
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
@@ -14,6 +16,7 @@ import { CurrentSession, Identity, LinkedAccounts, OptionalIdentity, SessionUser
 import { AuthenticatedUser, MaybeAuthenticated } from "#middleware.ts";
 import { ManageSessions } from "#roles.ts";
 import { Sessions } from "#Sessions.ts";
+import { AccountClock } from "#server/account-clock/service.ts";
 import { authenticatedUserLayer } from "#server/authenticatedUserLayer.ts";
 import { maybeAuthenticatedLayer } from "#server/maybeAuthenticatedLayer.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
@@ -21,6 +24,13 @@ import { Doors, doorHandlers } from "#test/app/doors.ts";
 import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 
 const Seen = Schema.Record(Schema.String, Schema.Unknown);
+
+const INVITATION_EXPIRES = DateTime.makeUnsafe("2026-12-24T12:00:00Z");
+const OFFICE_CLOSES = DateTime.makeUnsafe("2026-11-04T18:00:00Z");
+const OFFICE_OPENS_AGAIN = DateTime.makeUnsafe("2026-11-05T08:00:00Z");
+const officeIsOpen = Effect.gen(function* () {
+	return !(yield* hasPassed(OFFICE_CLOSES)) || (yield* hasPassed(OFFICE_OPENS_AGAIN));
+});
 
 export const Members = contract("members", {
 	queries: [
@@ -34,6 +44,10 @@ export const Members = contract("members", {
 			reads: () => [],
 			success: Schema.Struct({ identity: Seen, session: Schema.Option(Schema.String), user: Seen }),
 		}),
+		query("invitation", { readPolicy: () => Effect.succeed(true), success: Schema.String }),
+		query("officeHours", { readPolicy: () => officeIsOpen, reads: () => [], success: Schema.String }),
+		query("today", { readPolicy: () => Effect.succeed(true), success: Day }),
+		query("dayOfNow", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Day }),
 	],
 }).middleware(AuthenticatedUser);
 
@@ -70,18 +84,30 @@ const readAccounts = Effect.flatMap(LinkedAccounts, ({ list }) => list).pipe(
 	Effect.catch((error) => Effect.succeed(error._tag)),
 );
 
+const dayOfCaller = Effect.gen(function* () {
+	return yield* (yield* AccountClock).today((yield* SessionUser).id);
+}).pipe(Effect.orDie);
+
+const dayOfNow = Effect.gen(function* () {
+	return yield* (yield* AccountClock).dayOfMoment((yield* SessionUser).id, yield* DateTime.now);
+}).pipe(Effect.orDie);
+
 const applications = {
 	linked: rpcHandlers(Linked.application, {
 		"linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]),
 		"linked.repositories": () => Effect.map(SessionUser, ({ name }) => `the repositories of ${name}`),
 	}),
 	members: rpcHandlers(Members.application, {
+		"members.dayOfNow": () => dayOfNow,
+		"members.invitation": () => Effect.map(hasPassed(INVITATION_EXPIRES), (past) => (past ? "expired" : "open")),
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
+		"members.officeHours": () => Effect.succeed("come in"),
 		"members.profile": () =>
 			Effect.gen(function* () {
 				yield* Effect.logInfo("handled");
 				return { identity: { ...(yield* Identity) }, session: yield* CurrentSession, user: { ...(yield* SessionUser) } };
 			}),
+		"members.today": () => dayOfCaller,
 	}),
 	public: rpcHandlers(Public.application, {
 		"public.greeting": () => Effect.map(OptionalIdentity, (identity) => `hello ${Option.isNone(identity) ? "anonymous" : identity.value.id}`),

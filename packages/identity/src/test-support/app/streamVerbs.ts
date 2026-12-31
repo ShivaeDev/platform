@@ -16,15 +16,23 @@ type Client = Effect.Success<ReturnType<typeof client>>;
 
 const STREAMS = {
 	accounts: (ask: Client) => ask("linked.$changes", { queries: [{ payload: undefined, query: "accounts" }] }),
+	dayOfAccount: (ask: Client) =>
+		ask("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
+			Stream.map((update) => (update._tag === "Result" ? { ...update, value: update.value.today } : update)),
+		),
+	dayOfNow: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "dayOfNow" }] }),
 	desk: (ask: Client) => ask("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 	greeting: (ask: Client) => ask("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
+	invitation: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "invitation" }] }),
 	note: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
 	notes: (ask: Client) => ask("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
+	officeHours: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "officeHours" }] }),
 	preferences: (ask: Client) =>
 		ask("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
 			Stream.map((update) => (update._tag === "Result" ? { ...update, value: update.value.timezone } : update)),
 		),
 	repositories: (ask: Client) => ask("linked.$changes", { queries: [{ payload: undefined, query: "repositories" }] }),
+	today: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "today" }] }),
 	vault: (ask: Client) => ask("vault.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 };
 type StreamName = keyof typeof STREAMS;

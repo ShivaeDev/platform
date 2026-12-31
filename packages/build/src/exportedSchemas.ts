@@ -20,23 +20,36 @@ function schemaOf(checker: Checker, symbol: TypeScriptSymbol): ExportedSchema | 
 	return declared === undefined ? undefined : { declared, type: checker.getTypeOfSymbol(decoded) };
 }
 
-// The schemas exported by the files a module reaches, which are looked up when the first type that travels by name asks for one.
+const PACKAGE_OF = /^.*\/node_modules\/(?:@[^/]+\/)?[^/]+\//u;
+
+// What a service of a package returns can have its schema in another file of that package, which the project never imports.
+function packageFiles(program: Program, reached: readonly string[]): readonly string[] {
+	const packages = new Set(reached.flatMap((file) => PACKAGE_OF.exec(file)?.[0] ?? []));
+	return program.getSourceFileNames().filter((file) => packages.has(PACKAGE_OF.exec(file)?.[0] ?? ""));
+}
+
 export function exportedSchemas(
 	checker: Checker,
 	program: Program,
 	reached: readonly string[],
 ): (members: readonly Type[]) => readonly DeclaredClass[] {
-	let found: readonly ExportedSchema[] | undefined;
-	function all() {
-		if (found === undefined) {
-			const sources = reached.flatMap((file) => program.getSourceFile(file) ?? []);
-			const symbols = new Set(sources.flatMap((source) => exportsOf(checker, source).map(([, symbol]) => symbol)));
-			found = [...symbols].flatMap((symbol) => schemaOf(checker, symbol) ?? []);
-		}
-		return found;
+	function lookup(files: () => readonly string[]) {
+		let found: readonly ExportedSchema[] | undefined;
+		return (members: readonly Type[]) => {
+			if (found === undefined) {
+				const sources = files().flatMap((file) => program.getSourceFile(file) ?? []);
+				const symbols = new Set(sources.flatMap((source) => exportsOf(checker, source).map(([, symbol]) => symbol)));
+				found = [...symbols].flatMap((symbol) => schemaOf(checker, symbol) ?? []);
+			}
+			return found.flatMap((schema) =>
+				sameMembers(checker, schema.type.isUnionType() ? schema.type.getTypes() : [schema.type], members) ? [schema.declared] : [],
+			);
+		};
 	}
-	return (members) =>
-		all().flatMap((schema) =>
-			sameMembers(checker, schema.type.isUnionType() ? schema.type.getTypes() : [schema.type], members) ? [schema.declared] : [],
-		);
+	const inReached = lookup(() => reached);
+	const inPackages = lookup(() => packageFiles(program, reached));
+	return (members) => {
+		const own = inReached(members);
+		return own.length > 0 ? own : inPackages(members);
+	};
 }
