@@ -1,37 +1,7 @@
-import { Effect, type Layer, type Schema } from "effect"
-import type { Module } from "@shivaedev/contract/defineModule.ts"
-import type { Command, Query } from "@shivaedev/contract/operation.ts"
-import type { NotFound } from "@shivaedev/errors/taxonomy.ts"
-import type { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts"
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
-import { appModules } from "@shivaedev/server/appModules.ts"
-import { webHost } from "@shivaedev/server/webHost.ts"
+import type { AppDescription } from "@shivaedev/server/AppDescription.ts"
+import { modules } from "./types-large-modules.js"
 
 // The compiler gives up on a statement after five million steps, and the host of a large app then becomes `any`. The largest app has
-// 23 modules and 220 operations; these are 30 and 300. A failure here says that the work grows with the square of the operations again.
-type Id = Schema.Struct<{ readonly id: Schema.String }>
-type Row<T extends string> = Schema.Struct<{ readonly area: Schema.Literal<T>; readonly id: Schema.String; readonly name: Schema.String }>
-type Rejections = { readonly NotFound: typeof NotFound }
-type Runs = { readonly run: (payload: never) => Effect.Effect<unknown, unknown, unknown> }
-type Read<TArea extends string, TName extends string> = Query<TName, Id, Row<`${TArea}.${TName}`>, Rejections> & Runs
-type Write<TArea extends string, TName extends string> = Command<TName, Id, Row<`${TArea}.${TName}`>, Rejections> & Runs
-type Operations<T extends string> = readonly [
-  Read<T, "a">, Read<T, "b">, Read<T, "c">, Read<T, "d">, Read<T, "e">,
-  Write<T, "f">, Write<T, "g">, Write<T, "h">, Write<T, "i">, Write<T, "j">,
-]
-type Requires<T extends string> = { readonly [TName in Operations<T>[number]["name"]]: `tables/${T}` }
-
-declare const sessions: SessionPolicy["Service"]
-declare function area<const T extends string>(name: T): {
-  readonly module: Module<T, Operations<T>, Requires<T>, typeof MaybeAuthenticated>
-  readonly services: Layer.Layer<`tables/${T}`>
-}
-
-export function largeApp(): Layer.Layer<never, unknown> {
-  const modules = appModules([
-    area("m1"), area("m2"), area("m3"), area("m4"), area("m5"), area("m6"), area("m7"), area("m8"), area("m9"), area("m10"),
-    area("m11"), area("m12"), area("m13"), area("m14"), area("m15"), area("m16"), area("m17"), area("m18"), area("m19"), area("m20"),
-    area("m21"), area("m22"), area("m23"), area("m24"), area("m25"), area("m26"), area("m27"), area("m28"), area("m29"), area("m30"),
-  ])
-  return webHost({ database: {}, modules }, Effect.succeed({ sessions }))
-}
+// 25 modules and 223 operations, these are 70 and 700. This file comes before the modules, so that this one statement has to work out
+// their types, as it does in an app when many checkers share the files. A failure here means that each operation costs far more again.
+export const app = { database: {}, modules } satisfies AppDescription

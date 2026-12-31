@@ -1,6 +1,7 @@
 import { Effect, Layer, Option } from "effect";
 import { type Rpc, RpcGroup } from "effect/rpc";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
+import type { RpcsOf } from "@shivaedev/contract/RpcsOf.ts";
 import { permissionOf } from "#page.ts";
 
 // A module's services exist only in its type, and AdminHandlers reads them from there.
@@ -26,7 +27,7 @@ function repeatedTag(modules: readonly AdminModule[]): string | undefined {
 export function adminPages<const TModules extends readonly AdminModule[]>(
 	...modules: TModules
 ): {
-	readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<TModules[number]>>;
+	readonly group: RpcGroup.RpcGroup<RpcsOf<TModules[number]>>;
 	readonly handlers: Layer.Layer<
 		Layer.Success<AdminHandlers<TModules[number]>>,
 		Layer.Error<AdminHandlers<TModules[number]>>,

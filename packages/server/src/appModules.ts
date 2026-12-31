@@ -4,6 +4,7 @@ import type { Migrator } from "effect/sql";
 import type { ChecksPermission } from "@shivaedev/admin/page.ts";
 import type { AdminHandlers, AdminModule } from "@shivaedev/admin/server/adminPages.ts";
 import { type AnyModule, type ModuleHandlers, moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
+import type { RpcsOf } from "@shivaedev/contract/RpcsOf.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import type { OptionalIdentity, SignedIn } from "@shivaedev/identity/identity.ts";
 import { AccountHandOvers } from "@shivaedev/identity/server/AccountHandOvers.ts";
@@ -65,7 +66,7 @@ export function appModules<const TModules extends readonly AppModule[]>(
 	{
 		readonly jobs: readonly Jobs<TModules>[];
 		readonly retiredJobs: readonly string[];
-		readonly group: RpcGroup.RpcGroup<RpcGroup.Rpcs<Groups<TModules> | Served<TModules>>>;
+		readonly group: RpcGroup.RpcGroup<RpcsOf<Groups<TModules> | Served<TModules>>>;
 		readonly handlers: Layer.Layer<Layer.Success<Handlers<TModules>>, Layer.Error<Handlers<TModules>>, Layer.Services<Handlers<TModules>>>;
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,

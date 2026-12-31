@@ -39,6 +39,7 @@ const RETURNED = {
 	empties: "<Empty>({ keyless: {}, object: {}, partial: {}, unmarked: {} })",
 	handPrice: "({ cents: 1 } as PriceOfItem)",
 	history: "<Schema.JsonArray>([])",
+	invitation: '(Math.random() > 2 ? { state: "over" as const, why: "expired" } : { name: "Tea", state: "open" as const })',
 	item: "(1 as Id)",
 	links: "<Linked>({ parent: null })",
 	lookup: '<ItemCode | "none">("none")',

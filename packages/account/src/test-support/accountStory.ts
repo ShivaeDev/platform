@@ -83,6 +83,14 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					const { hash, pathname, search } = new URL(answer.headers.get("location") ?? "", host.origin);
 					yield* visits(browser, `${pathname}${search}${hash}`);
 				}),
+				comesBack: Effect.fnUntraced(function* () {
+					story.tell("the browser's back button brings the page as it was left");
+					for (const visibilityState of ["hidden", "visible"]) {
+						Object.defineProperty(document, "visibilityState", { configurable: true, value: visibilityState });
+						document.dispatchEvent(new Event("visibilitychange"));
+					}
+					yield* siteOf(engine).screen.settle();
+				}),
 				dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-sheet :is(h1, p:not(.kit-error))")),
 				everywhere: () => Effect.sync(() => textsIn(siteOf(engine), "nav a, nav button, main h1, main h2, main p, main button, main a, main label")),
 				fills: (label: string, value: string) => siteOf(engine).screen.enter({ label }, value),
@@ -105,6 +113,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				}),
 				notes: () => Effect.sync(() => textsIn(siteOf(engine), "main [role=group] > .kit-hint, main [role=status]")),
 				notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notices] p")),
+				off: () => Effect.sync(() => textsIn(siteOf(engine), "main button:is(:disabled, [aria-disabled=true])")),
 				opens: Effect.fnUntraced(function* (person: Person, path: string) {
 					story.tell(`${person} opens ${path}`);
 					yield* visits(yield* browserOf(person), path);

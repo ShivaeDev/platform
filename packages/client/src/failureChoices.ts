@@ -16,6 +16,12 @@ export type HandleAppRejections<TTags extends string, E, TInput, TOutcome> = {
 	readonly [TTag in TTags]: FailureChoice<Tagged<E, TTag>, TInput, TOutcome>;
 } & FailureHandlers<E, TInput, TOutcome>;
 
+// Its words are written for the person: a form shows them beside the field, and a button in the corner of the page.
+export interface FieldRejected {
+	readonly field: string;
+	readonly message: string;
+}
+
 export type FailuresOption<E, TInput, TOutcome, TSilent extends boolean, TRouted = never> = { readonly silent?: TSilent } & (TSilent extends true
 	? { readonly failures?: FailureHandlers<E, TInput, TOutcome> }
 	: [Unhandled<E, TRouted>] extends [never]

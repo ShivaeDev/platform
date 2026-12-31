@@ -1,6 +1,7 @@
 import { Effect, Layer, type Scope } from "effect";
 import { type Rpc, RpcGroup } from "effect/rpc";
 import type { ReadPolicyGuard } from "@shivaedev/contract/ReadPolicyGuard.ts";
+import type { RpcsOf } from "@shivaedev/contract/RpcsOf.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import type { AppJob } from "#AppJob.ts";
@@ -15,7 +16,7 @@ import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
 type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<Part<TApp, "auth">>;
-type Rpcs<TApp, TWeb = never> = RpcGroup.Rpcs<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
+type Rpcs<TApp, TWeb = never> = RpcsOf<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
 type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
 type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
 type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;

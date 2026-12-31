@@ -2,7 +2,7 @@ import type { Cause, Effect } from "effect";
 import { Command, Component } from "effect/ui";
 import type { CheckedCommand } from "@shivaedev/contract/Bound.ts";
 import { chosenFailure } from "#chosenFailure.ts";
-import type { FailuresOption } from "#failureChoices.ts";
+import type { FailuresOption, FieldRejected } from "#failureChoices.ts";
 import type { SignInFor } from "#ui/needs.ts";
 import { SendCommand } from "#ui/SendCommand.ts";
 import type { Notice, SendServices } from "#ui/Sending.ts";
@@ -20,7 +20,7 @@ interface Answers<TInput, A, E, M1, M2> {
 }
 
 type Options<TInput, A, E, M1, M2, TSilent extends boolean> = Answers<TInput, A, E, M1, M2> &
-	FailuresOption<E, TInput, Pick<Notice, "message">, TSilent>;
+	FailuresOption<E, TInput, Pick<Notice, "message">, TSilent, FieldRejected>;
 
 function needing<TNeeds>() {
 	return <M, R>(sent: Command.Command<M, R>): Command.Command<M, R | TNeeds> => sent;
