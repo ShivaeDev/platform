@@ -41,7 +41,7 @@ function forPerson(audience: Audience, { checking, session }: Extract<Visitor, {
 	}
 	if (typeof audience === "function") {
 		const href = audience(session);
-		return href === undefined ? missing : go(href);
+		return href === undefined || href === url ? missing : go(href);
 	}
 	return typeof audience === "object" && !can(session, audience.permission) ? missing : show;
 }

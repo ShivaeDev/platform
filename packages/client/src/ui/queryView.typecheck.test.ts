@@ -4,7 +4,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
-import { signedIn } from "#ui/pages.ts";
+import { page } from "#ui/page.ts";
 import { queryView } from "#ui/queryView.ts";
 
 class NoteLocked extends Schema.TaggedError<NoteLocked>()("NoteLocked", { message: Schema.String, owner: Schema.String }) {}
@@ -26,10 +26,15 @@ const NotePage = queryView({
 // @ts-expect-error Nothing says what a locked note shows.
 queryView({ name: "NotePage", queries: () => ({ note: note(1) }), view: (h, values) => h.h1(values.note.title) });
 
-export const page = signedIn(NotePage, ({ params }: { readonly params: { readonly noteId: number } }) => params);
+export const whole = page("/notes/:noteId", {
+	params: { noteId: Schema.NumberFromString },
+	title: "Note",
+	view: (h, { params }) => NotePage(h, { props: params }),
+	who: "signedIn",
+});
 
-// @ts-expect-error The page needs to know which note.
-export const withoutNote = signedIn(NotePage);
+// @ts-expect-error The view needs to know which note.
+export const withoutNote = page("/note", { title: "Note", view: (h) => NotePage(h, {}), who: "signedIn" });
 
 const Told = UiSchema.TaggedEnum({ Picked: { title: Schema.String } });
 const Picker = queryView({

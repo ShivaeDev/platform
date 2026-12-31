@@ -23,7 +23,7 @@ export function jobDetail(jobs: JobsClient) {
 		failures: QUEUE_FAILURES,
 		name: "AdminJobDetail",
 		queries: ({ id, queue }: { readonly id: string; readonly queue: string }) => ({ found: jobs.job.query({ id, queue }) }),
-		view: (h, { found }, reading) =>
+		view: (h, { found, ...reading }) =>
 			h.section
 				.class("min-w-0 scroll-mt-[calc(1rem+var(--safe-top,0px))] space-y-4")
 				.attr("aria-label", "Job detail")

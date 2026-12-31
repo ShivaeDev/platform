@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_PAGE, STARTED_PAGE } from "#test/notes-app/siteFiles.ts";
+import { APP_PAGE, NOTE_PAGE, STARTED_PAGE } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
@@ -18,6 +18,7 @@ notesApp.it(
 	function* ({ asksFor }) {
 		yield* outcomes([
 			["a page of the app", () => asksFor("/notes", { headers: page }), APP],
+			["a page with code of its own, which comes along", () => asksFor("/attic/7?edit=1", { headers: page }), { ...APP, body: NOTE_PAGE }],
 			["a page with a hash in its name", () => asksFor("/release-a1b2c3d4.html"), { ...APP, body: "the release notes" }],
 			["a script", () => asksFor("/assets/app-a1b2c3d4.js"), FOREVER],
 			["a style", () => asksFor("/assets/app-DiwrgTda.css?version=2"), FOREVER],

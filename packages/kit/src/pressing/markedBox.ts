@@ -6,12 +6,13 @@ import { idOf } from "#naming/idOf.ts";
 import type { Turning } from "#pressing/Pressing.ts";
 import { pressed } from "#pressing/pressed.ts";
 import type { Unless } from "#pressing/pressedButton.ts";
+import type { Settled } from "#pressing/Settled.ts";
 
 export type BoxOptions<M, A, R> = FieldNotes & Turning<M, A, R>;
 
 export type MarkedBox<M, R, A = never> = Html.VoidElement<
 	M,
-	NoInfer<R>,
+	Settled<R>,
 	NoInfer<Unless<A, Html.EventsOf<"input">, "change">>,
 	HTMLInputElement,
 	"input"

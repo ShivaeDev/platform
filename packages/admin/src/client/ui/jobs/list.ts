@@ -57,7 +57,7 @@ export function jobList(jobs: JobsClient, kind: keyof typeof WORDS) {
 			const cursor = cursors.at(-1);
 			return { page: jobs[kind].query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
 		},
-		view: (h, { page }, { props: { cursors, picked, queue }, ...reading }) => {
+		view: (h, { cursors, page, picked, queue, ...reading }) => {
 			const rows: readonly AdminJob[] = page.jobs;
 			const copy = kind === "deadLettered" ? rows.find(({ id }) => id === picked) : undefined;
 			return h.div.class("min-w-0 space-y-4").children(

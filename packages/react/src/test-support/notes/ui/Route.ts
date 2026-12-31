@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Route } from "effect/ui";
 
-const Returning = { returnTo: Schema.optional(Schema.String) };
+export const Returning = { returnTo: Schema.optional(Schema.String) };
 
 export const NotesRoute = Route.union({
 	About: Route.make("/about"),
@@ -16,4 +16,6 @@ export const NotesRoute = Route.union({
 	Notebooks: Route.make("/notebooks"),
 	SignIn: Route.make("/sign-in", { search: Returning }),
 	SignUp: Route.make("/sign-up", { search: Returning }),
+	VisitorsHelp: Route.make("/help"),
+	Welcome: Route.make("/", { search: { from: Schema.optional(Schema.String) } }),
 });

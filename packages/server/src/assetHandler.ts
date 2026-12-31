@@ -29,10 +29,15 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 	const path = yield* Path.Path;
 	const index = path.join(path.resolve(options.root), "index.html");
 	const pages = yield* prerenderedPages(options.root);
-	const app = pages
+	const written = pages.filter(({ kind }) => kind !== "app");
+	const apps = pages
 		.filter(({ kind }) => kind === "app")
-		.map(({ response, text, type }) => ({ response, started: HttpServerResponse.setBody(response, HttpBody.text(startedPage(text), type)) }))[0];
-	const staticFile = Effect.fnUntraced(function* (visiting: ReturnType<typeof askedByVisitor>) {
+		.map(({ addresses, response, text, type }) => ({
+			addresses,
+			response,
+			started: HttpServerResponse.setBody(response, HttpBody.text(startedPage(text), type)),
+		}));
+	const staticFile = Effect.fnUntraced(function* (visiting: ReturnType<typeof askedByVisitor>, pathname: string) {
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const platform = yield* Effect.provideService(packedFiles, HttpPlatform.HttpPlatform, host);
 		let file: string | undefined;
@@ -56,6 +61,7 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		}
 		// Observe the selected file so SPA fallbacks and conditional responses share its policy.
 		const headers = yield* assetHeaders(file);
+		const app = apps.find(({ addresses }) => addresses.test(pathname));
 		if (file !== index || app === undefined) {
 			return HttpServerResponse.setHeaders(response, headers);
 		}
@@ -68,12 +74,12 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 			return HttpServerResponse.empty({ status: 404 });
 		}
 		const visiting = yield* Effect.cached(askedByVisitor());
-		const page = pages.find(({ addresses }) => addresses.test(pathname));
+		const page = written.find(({ addresses }) => addresses.test(pathname));
 		if (page === undefined || !builtFor(page, searchParams)) {
-			return yield* staticFile(visiting);
+			return yield* staticFile(visiting, pathname);
 		}
 		if (page.visitors && !(yield* visiting)) {
-			return HttpServerResponse.setHeader(yield* staticFile(visiting), "vary", "Cookie");
+			return HttpServerResponse.setHeader(yield* staticFile(visiting, pathname), "vary", "Cookie");
 		}
 		return HttpServerResponse.setHeaders(page.response, pageHeaders(page.visitors));
 	}).pipe(Effect.catch(HttpServerRespondable.toResponse));

@@ -6,6 +6,7 @@ import { idsOf } from "#naming/idsOf.ts";
 import { nameOf } from "#naming/nameOf.ts";
 import type { Picking } from "#pressing/Pressing.ts";
 import { pressOf } from "#pressing/pressOf.ts";
+import type { Settled } from "#pressing/Settled.ts";
 
 interface Picked<M, V> {
 	readonly busy: "true" | undefined;
@@ -19,12 +20,12 @@ export function picked<M, V, A, R, R2>(
 	words: string,
 	{ onDone, onPick, runs, value }: Picking<M, V, A, R> & { readonly value: V | null },
 	draw: (picked: Picked<M, V>) => View.BuilderRef<M, R2>,
-): View.BuilderRef<M, NoInfer<R> | R2> | View.Element<M, NoInfer<R> | R2> {
+): View.BuilderRef<M, Settled<R> | R2> | View.Element<M, Settled<R> | R2> {
 	if (runs === undefined) {
 		return draw({ busy: undefined, chosen: value, onPick });
 	}
 	const about = value === null ? "" : idsOf(runs(value).args);
-	return Holder<M, NoInfer<R> | R2>(h, nameOf(h, { about, kind: "change", said: "", words }), {
+	return Holder<M, Settled<R> | R2>(h, nameOf(h, { about, kind: "change", said: "", words }), {
 		control: ({ running, tell, wants }) =>
 			draw({
 				busy: running ? "true" : undefined,

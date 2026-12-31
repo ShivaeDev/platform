@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { makeAuth } from "#adapters/makeAuth.ts";
 import { connect } from "#ui/connect.ts";
-import { anybody, signedIn } from "#ui/pages.ts";
+import { page } from "#ui/page.ts";
 import { sessionApp } from "#ui/sessionApp.ts";
 
 const AppRoute = Route.union({
@@ -14,21 +14,24 @@ const AppRoute = Route.union({
 });
 const auth = makeAuth();
 const { client } = connect({});
-const missing = anybody((h) => h.h1("There is no page here"));
+const Missing = page("/*", { title: "Nothing here", view: (h) => h.h1("There is no page here"), who: "anybody" });
+const List = page("/", { title: "Your notes", view: (h) => h.h1("Your notes"), who: "anybody" });
+const Note = page("/notes/:noteId", {
+	params: { noteId: Schema.NumberFromString },
+	title: "Note",
+	view: (h, { params }) => h.h1(params.noteId.toFixed(0)),
+	who: "anybody",
+});
 const container = document.body;
 
-const whole = sessionApp(AppRoute, {
-	auth,
-	client,
-	pages: { List: signedIn((h) => h.h1("Your notes")), Missing: missing, Note: signedIn((h, { params }) => h.h1(params.noteId.toFixed(0))) },
-});
+const whole = sessionApp(AppRoute, { auth, client, pages: { List, Missing, Note } });
 expectTypeOf(whole.mountIn(container)).toEqualTypeOf<Layer.Layer<never, never, Router.Services>>();
 
 export const withoutNote = sessionApp(AppRoute, {
 	auth,
 	client,
 	// @ts-expect-error The route for a note has no page.
-	pages: { List: signedIn((h) => h.h1("Your notes")), Missing: missing },
+	pages: { List, Missing },
 });
 
 class Printer extends Context.Service<Printer, { readonly print: Effect.Effect<void> }>()("@shivaedev/client/Printer") {}
@@ -51,7 +54,7 @@ const PrintPage = Html.component({ message: Message, model: Schema.Null, name: "
 const printing = sessionApp(AppRoute, {
 	auth,
 	client,
-	pages: { List: signedIn((h) => PrintPage(h, {})), Missing: missing, Note: missing },
+	pages: { List: page("/", { title: "Printing", view: (h) => PrintPage(h, {}), who: "anybody" }), Missing, Note },
 });
 // @ts-expect-error Nobody provides Print, which the page runs.
 export const withoutPrint: Layer.Layer<never, never, Router.Services> = printing.mountIn(container);

@@ -1,15 +1,41 @@
 import { Schema } from "effect";
+import { Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { handCrashOn } from "#adapters/handCrashOn.ts";
 import { guarded } from "#ui/guarded.ts";
+import { Here } from "#ui/Here.ts";
 import type { LookOfReads } from "#ui/look.ts";
 import type { Page } from "#ui/pages.ts";
+import { pageTitle } from "#ui/pageTitle.ts";
+import { wholePage } from "#ui/wholePage.ts";
 
 export type AnyPages = Readonly<Record<string, Page<unknown>>>;
 
-// The name of the page it is, what tells it from another of the same name, and the route it reads.
-export const PageShown = Schema.Struct({ as: Schema.String, page: Schema.String, route: Schema.Any });
+// The name of the page it is, what tells it from another of the same name, and the route it reads. One that is `gone` has words of its own.
+export const PageShown = Schema.Struct({
+	as: Schema.String,
+	gone: Schema.optional(Schema.Boolean),
+	href: Schema.String,
+	page: Schema.String,
+	path: Schema.String,
+	route: Schema.Any,
+});
 export type ShownProps = typeof PageShown.Type;
+
+const Renamed = UiSchema.TaggedEnum({ Asked: {} });
+
+const frames = new WeakMap<object, number>();
+let numbered = 0;
+
+function numberOf(frame: object = shownPage) {
+	const known = frames.get(frame);
+	if (known !== undefined) {
+		return known;
+	}
+	numbered += 1;
+	frames.set(frame, numbered);
+	return numbered;
+}
 
 export function shownPage(pages: AnyPages, look: LookOfReads) {
 	const Plain = Html.component({
@@ -17,20 +43,73 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 		model: Schema.Null,
 		name: "Page",
 		props: Schema.Struct({ as: Schema.String, route: Schema.Any }),
+		reads: { here: Here },
 	}).make({
 		init: () => null,
 		update: ($) => $.model,
-		view: (h) => handCrashOn(pages[h.props.as]?.view(h, h.props.route) ?? h.div),
+		view: (h) => {
+			const page = wholePage(pages[h.props.as]);
+			const { href, session } = h.reads.here;
+			return handCrashOn(page?.view?.(h, h.props.route, { framed: (page.frame ?? page.around) !== undefined, href, session }) ?? h.div);
+		},
 	});
-	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, page, route }, guard) =>
-		Plain(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),
+	function gone(h: Html.H<never>, page: Page<unknown> | undefined) {
+		const whole = (page?.frame ?? page?.around) === undefined;
+		return (
+			page?.missing
+			&& look.failure(h, { heading: whole ? page.missing.title : undefined, message: page.missing.message, retrying: false, retryLabel: "", whole })
+		);
+	}
+	const Gone = Html.component({
+		message: Schema.Never,
+		model: Schema.Null,
+		name: "MissingThing",
+		props: Schema.Struct({ as: Schema.String, route: Schema.Any }),
+	}).make({
+		head: ({ props }) => [Head.title(wholePage(pages[props.as])?.missing?.title ?? "")],
+		init: () => null,
+		update: ($) => $.model,
+		view: (h) => h.div.attr("style", "display:contents").children(gone(h, wholePage(pages[h.props.as]))),
+	});
+	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, gone: isGone, page, route }, guard) =>
+		(isGone === true ? Gone : Plain)(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),
 	);
-	return Html.component({ message: Schema.Never, model: Schema.Null, name: "FramedPage", props: PageShown }).make({
+	const Framed = Html.component({
+		message: Schema.Never,
+		model: Schema.Null,
+		name: "FramedPage",
+		props: Schema.Struct({ ...PageShown.fields, title: Schema.String }),
+	}).make({
 		init: () => null,
 		update: ($) => $.model,
 		view: (h) => {
-			const shown = Guarded(h, { props: h.props });
-			return pages[h.props.as]?.frame?.(h, shown) ?? shown;
+			const { title, ...props } = h.props;
+			const page = wholePage(pages[props.as]);
+			const shown = Guarded(h, { props });
+			const framed = page?.frame?.(h, shown, props.route, title);
+			const inside =
+				framed === undefined
+					? shown
+					: h.div
+							.key(`frame ${numberOf(page?.frame)}`)
+							.attr("style", "display:contents")
+							.children(framed);
+			return page?.around?.(h, inside, props.route, title) ?? inside;
 		},
 	});
+	const Title = pageTitle(pages);
+	const Named = Html.component({
+		message: Renamed,
+		model: Schema.String,
+		name: "NamedPage",
+		props: PageShown,
+		reads: { title: { provider: Title, select: (_: unknown, props: ShownProps) => props } },
+	}).make({
+		init: () => "",
+		// What the last answers had named the page is still in `reads` here, and stands until the next ones are there.
+		onPropsChange: () => Renamed.Asked(),
+		update: ($) => $.reads.title || $.model,
+		view: (h, before) => handCrashOn(Framed(h, { props: { ...h.props, title: h.reads.title || before } })),
+	});
+	return { Page: guarded("GuardedWhole", PageShown, look, (h, props, guard) => Named(h, { ...guard, props })), Title };
 }

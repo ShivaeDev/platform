@@ -15,3 +15,7 @@ export const NOTICE_SECONDS = drawnBy === "react" ? 60 : 15;
 export function labelOf(label: string) {
 	return drawnBy === "effect-ui" && label === "Text" ? "Text (optional)" : label;
 }
+
+export const OPENING = drawnBy === "react" ? "Checking your session…" : "Opening…";
+export const NOT_OPENED = drawnBy === "react" ? undefined : "Could not open this page";
+export const UNREACHED = NOT_OPENED ?? "Something went wrong. Try again. Retry";

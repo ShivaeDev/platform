@@ -2,23 +2,21 @@ import type { Layer } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Connected } from "@shivaedev/client/ui/connect.ts";
 import { failureView } from "@shivaedev/client/ui/failureView.ts";
-import { allowed, anybody, marketing, signedIn, signedOut, visitorsSee } from "@shivaedev/client/ui/pages.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import type { Notes } from "#test/notes/Notes.ts";
-import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { editPage } from "#test/notes/ui/editPage.ts";
 import { failureScreen, listFailure, listLoading } from "#test/notes/ui/failures.ts";
 import { findPage } from "#test/notes/ui/findPage.ts";
-import { helpPage } from "#test/notes/ui/helpPage.ts";
+import { helpPage, VisitorsHelpPage } from "#test/notes/ui/helpPage.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
-import { AboutPage, Welcome } from "#test/notes/ui/marketingPages.ts";
+import { AboutPage, WelcomePage } from "#test/notes/ui/marketingPages.ts";
 import { menu } from "#test/notes/ui/menu.ts";
 import { noticeCard } from "#test/notes/ui/noticeCard.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
-import { signInPage } from "#test/notes/ui/signInPage.ts";
-import { AccountPage, everythingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
+import { signInPages } from "#test/notes/ui/signInPages.ts";
+import { AccountPage, everythingPage, FiguresPage, MissingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
 
 interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 	readonly auth: BrowserAuth;
@@ -28,14 +26,8 @@ interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 }
 
 export function notesApp({ api, auth, client, device, onConnect, parts }: NotesAppOptions) {
-	const EverythingPage = everythingPage(api);
-	const FindPage = findPage(api);
-	const HelpPage = helpPage(api);
 	const ListPage = listPage(api);
 	const Menu = menu(api, client, parts);
-	const NotebooksPage = notebooksPage(api);
-	const NotePage = editPage(api);
-	const SignInPage = signInPage(auth);
 	return sessionApp(NotesRoute, {
 		auth: { actions: auth, session: auth.session },
 		client,
@@ -60,23 +52,20 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 				}
 			: {}),
 		pages: {
-			About: marketing((h) => AboutPage(h, {})),
-			Account: signedIn((h) => AccountPage(h, {})),
-			Everything: allowed(ReadEverything, EverythingPage),
-			Figures: allowed(ReadEverything, (h) => h.main(h.h1("Notes per person"))),
-			Find: signedIn((h, route) => FindPage(h, { props: { route } })),
-			Help: anybody((h) => HelpPage(h, {})),
-			List: parts.own.has("marketing pages")
-				? visitorsSee(
-						signedIn(ListPage),
-						marketing((h) => Welcome(h, {})),
-					)
-				: signedIn(ListPage),
-			Missing: anybody((h) => h.h1("There is no page here")),
-			Note: signedIn(NotePage, ({ params }) => params),
-			Notebooks: signedIn(NotebooksPage),
-			SignIn: signedOut((h) => SignInPage(h, { props: { heading: "Sign in", signsUp: false } })),
-			SignUp: signedOut((h, { search }) => SignInPage(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } })),
+			About: AboutPage,
+			Account: AccountPage,
+			Everything: everythingPage(api),
+			Figures: FiguresPage,
+			Find: findPage(api),
+			Help: helpPage(api),
+			List: ListPage,
+			Missing: MissingPage,
+			Note: editPage(api),
+			Notebooks: notebooksPage(api),
+			...signInPages(auth),
+			VisitorsHelp: VisitorsHelpPage,
+			// Without a page of its own for visitors, the app has the list at both names of "/".
+			Welcome: parts.own.has("marketing pages") ? WelcomePage : ListPage,
 		},
 		parts: parts.own.has("warm list") ? [{ warm: [api.notes.list.query()] }] : [],
 		shell: (h, page) => {

@@ -76,6 +76,3 @@ export const notesApp = storyKit({
 
 // A story about a part of the app that the app drawn with Effect UI does not have yet.
 export const onlyInReact = notesApp.it.runIf({ configured: drawnBy === "react", requirement: "it is about a part that only the React app has" });
-
-// What a visitor of the React app sends is answered outside of what this kit waits for.
-export const onlyWithEffectUi = notesApp.it.runIf({ configured: drawnBy === "effect-ui", requirement: "it waits for what a visitor sends" });

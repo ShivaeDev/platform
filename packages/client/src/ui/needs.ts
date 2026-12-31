@@ -1,4 +1,7 @@
 import type { Component, View } from "effect/ui";
+import type { ContractQuery } from "@shivaedev/contract/Bound.ts";
+import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
 import type { Page, PersonOnly } from "#ui/pages.ts";
 
 // What a ready part of a page needs of the app around it. These are only types: a part names them among its requirements, and `sessionApp`
@@ -11,7 +14,15 @@ export interface NeedsContract<out TName extends string> {
 	readonly "~@shivaedev/client/NeedsContract": TName;
 }
 
-interface AtPath<out TPath extends string> {
+export interface ForSignedIn {
+	readonly "~@shivaedev/client/ForSignedIn": true;
+}
+
+export type SignInFor<TChecks> = [Extract<TChecks, AuthenticatedUser | PermissionCheck>] extends [never] ? never : ForSignedIn;
+
+export type ChecksOf<TQuery> = [0] extends [1 & TQuery] ? never : TQuery extends ContractQuery<unknown, unknown, infer TChecks> ? TChecks : never;
+
+export interface AtPath<out TPath extends string> {
 	readonly "~@shivaedev/client/PageAt": TPath;
 }
 
@@ -25,7 +36,7 @@ interface Lacks<R> {
 		| (R extends AtPath<infer TPath> ? `This page leads to ${TPath}, and no route has that address` : never)
 		| (R extends NeedsContract<infer TName> ? `This page needs the contract ${TName}: name it in connect({ … })` : never)
 		| (R extends NeedsAuth ? "This page needs the auth that makeAuth() makes" : never)
-		| (R extends Component.Shared<"Session"> ? "This page needs somebody who is signed in: make it with signedIn(…)" : never);
+		| (R extends Component.Shared<"Session"> ? 'This page needs somebody who is signed in: give it who: "signedIn"' : never);
 }
 
 type Sentence<R, TGiven> = [Lacks<Exclude<R, TGiven>>["sentence"]] extends [never] ? unknown : Lacks<Exclude<R, TGiven>>["sentence"];

@@ -1,41 +1,43 @@
-import { Route } from "effect/ui";
+import { Schema } from "effect";
+import { Route, Router } from "effect/ui";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { anybody, signedIn, signedOut } from "@shivaedev/client/ui/pages.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import type { VisitorAuth } from "@shivaedev/client/ui/visitor.ts";
-import { adminArea } from "#client/ui/adminArea.ts";
-import { adminPages } from "#client/ui/adminPages.ts";
-import { Tasks } from "#generated/test-support/Tasks.ts";
+import { adminContracts } from "#adminContracts.ts";
+import { adminRoutes } from "#adminRoutes.ts";
+import { withAdmin } from "#client/ui/withAdmin.ts";
 import { homePage } from "#test/ui/homePage.ts";
+import { MissingPage, SignInPage } from "#test/ui/otherPages.ts";
+import { standInPages } from "#test/ui/standInPages.ts";
 
-const area = adminArea({
-	AdminTasks: { contract: Tasks, detail: { path: "/admin/tasks/$title", title: "Task" }, path: "/admin/tasks", title: "Tasks" },
-});
-const SiteRoute = Route.union({ ...area.routes, Home: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
+const own = { HomePage: Route.make("/"), MissingPage: Route.make("/*"), SignInPage: Route.make("/sign-in") };
+const PlainRoute = Route.union(own);
+const AdminRoute = Router.navigable(
+	Route.union({
+		...adminRoutes,
+		...own,
+		EveryErrorPage: Route.make("/admin/errors"),
+		EveryJobPage: Route.make("/admin/jobs"),
+		EveryNumberPage: Route.make("/admin/overview"),
+		EveryUserPage: Route.make("/admin/users"),
+		TaskPage: Route.make("/admin/tasks/:title", { params: { title: Schema.String } }),
+		TasksPage: Route.make("/admin/tasks"),
+	}),
+);
+const links = [
+	["Overview", AdminRoute.AdminOverviewPage],
+	["People", AdminRoute.AdminUsersPage],
+	["Tasks", AdminRoute.TasksPage],
+	["Errors", AdminRoute.AdminErrorsPage],
+	["Jobs", AdminRoute.AdminJobsPage],
+	["Sessions", AdminRoute.AdminSessionsPage],
+] as const;
 
-// An app that draws every admin page itself.
+// An app that draws every admin page itself, or has no admin area.
 export function standInSite(auth: VisitorAuth, hasArea: boolean) {
-	const { api, client } = connect(area.contracts, { url: "memory://admin-area" });
-	const Home = homePage(hasArea ? area.menu : () => []);
-	return sessionApp(SiteRoute, {
-		auth,
-		client,
-		pages: {
-			...adminPages(area, {
-				api,
-				screens: {
-					AdminErrors: signedIn((h) => h.h2("Every error")),
-					AdminJobs: signedIn((h) => h.h2("Every job")),
-					AdminOverview: signedIn((h) => h.h2("Every number")),
-					AdminTasks: signedIn((h) => h.h2("Open tasks")),
-					AdminTasksDetail: signedIn((h) => h.h2("One task")),
-					AdminUsers: signedIn((h) => h.h2("Every user")),
-					AdminUsersDetail: signedIn((h) => h.h2("One user")),
-				},
-			}),
-			Home: signedIn((h) => Home(h, {})),
-			Missing: anybody((h) => h.h1("Page not found")),
-			SignIn: signedOut((h) => h.h1("Sign in")),
-		},
-	});
+	const { api, client } = connect(adminContracts, { url: "memory://admin-area" });
+	const others = { MissingPage, SignInPage };
+	return hasArea
+		? sessionApp(AdminRoute, { auth, client, pages: withAdmin(api, { ...others, ...standInPages, HomePage: homePage(links) }) })
+		: sessionApp(PlainRoute, { auth, client, pages: { ...others, HomePage: homePage([]) } });
 }

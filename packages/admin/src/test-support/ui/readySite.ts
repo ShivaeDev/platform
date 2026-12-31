@@ -1,15 +1,17 @@
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { Route } from "effect/ui";
 import { connect } from "@shivaedev/client/ui/connect.ts";
-import { anybody, signedOut } from "@shivaedev/client/ui/pages.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import type { VisitorAuth } from "@shivaedev/client/ui/visitor.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
-import { adminArea } from "#client/ui/adminArea.ts";
-import { adminPages } from "#client/ui/adminPages.ts";
+import { adminContracts } from "#adminContracts.ts";
+import { adminRoutes } from "#adminRoutes.ts";
+import { withAdmin } from "#client/ui/withAdmin.ts";
+import { MissingPage, SignInPage } from "#test/ui/otherPages.ts";
 
-const area = adminArea({});
-const SiteRoute = Route.union({ ...area.routes, Home: Route.make("/"), Missing: Route.make("/*"), SignIn: Route.make("/sign-in") });
+const SiteRoute = Route.union({ ...adminRoutes, HomePage: Route.make("/"), MissingPage: Route.make("/*"), SignInPage: Route.make("/sign-in") });
+const HomePage = page("/", { title: "Home without admin", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" });
 
 // An app whose admin area has the ready pages and none of its own.
 export function readySite(
@@ -18,17 +20,7 @@ export function readySite(
 	onConnect: (registry: AtomRegistry) => void,
 	roleNames: Readonly<Record<string, string>>,
 ) {
-	const { api, client } = connect(area.contracts, options);
-	const app = sessionApp(SiteRoute, {
-		auth,
-		client,
-		onConnect,
-		pages: {
-			...adminPages(area, { api, roleNames, screens: {} }),
-			Home: anybody((h) => h.h1("Home without admin")),
-			Missing: anybody((h) => h.h1("Page not found")),
-			SignIn: signedOut((h) => h.h1("Sign in")),
-		},
-	});
-	return { app, client };
+	const { api, client } = connect(adminContracts, options);
+	const pages = withAdmin(api, { HomePage, MissingPage, SignInPage }, { roleNames });
+	return { app: sessionApp(SiteRoute, { auth, client, onConnect, pages }), client };
 }

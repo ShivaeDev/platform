@@ -10,7 +10,7 @@ export function jobsScreen(jobs: JobsClient) {
 		failures: HEALTH_FAILURES,
 		name: "AdminJobs",
 		queries: (_: { readonly asked: string | undefined }) => ({ health: jobs.health.query(), queues: jobs.queues.query() }),
-		view: (h, { health, queues }, { props: { asked }, ...reading }) =>
+		view: (h, { asked, health, queues, ...reading }) =>
 			h.div.class("min-w-0 space-y-8").children(
 				h.section
 					.class("min-w-0 space-y-4")

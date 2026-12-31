@@ -82,7 +82,7 @@ export function formParts(p: Tools, { drafts, saving }: ShownForm) {
 				.checked(among === undefined ? picks(path, value) : holds(drafts, path, value))
 				.on("change", changed(path, among === undefined ? value : toggled(drafts, path, value, among), sets)),
 		),
-		root: p.part("form", (form) => form.ref(formRef).attr("novalidate", "").on("submit", FormMessage.Submitted())),
+		root: p.part("form", (form) => form.ref(formRef).attrs({ method: "post", novalidate: "" }).on("submit", FormMessage.Submitted())),
 		// Not the button's own `disabled`, which drops the focus of whoever pressed it. A dialog stays open while something in it is busy.
 		save: p.part("button", (button) =>
 			button.attrs({ "aria-busy": saving ? "true" : undefined, "aria-disabled": saving ? "true" : undefined, type: "submit" }),

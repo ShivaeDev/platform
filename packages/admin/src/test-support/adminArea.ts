@@ -76,7 +76,9 @@ export const adminArea = storyKit({
 		menuOf: (person: Person, app: "an app with an admin area" | "an app without one" = "an app with an admin area") => {
 			story.tell(`${person} opens the home page of ${app}, whose own menu links to the admin pages`);
 			return Effect.scoped(
-				Effect.map(visit(person, "/", app === "an app with an admin area"), ({ container }) => textsOf(container, "ul[aria-label='Admin pages'] li")),
+				Effect.map(visit(person, "/", app === "an app with an admin area"), ({ container }) =>
+					textsOf(container, "ul[aria-label='Admin pages'] li, nav[aria-label='Admin pages'] a"),
+				),
 			);
 		},
 		opens: Effect.fnUntraced(function* (person: Person, path: string) {

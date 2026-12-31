@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { NOT_OPENED } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { appHas, appHasBroken, has, note, opens, opensTheInstalledApp, pagesFailWith } from "#test/notes/traits.ts";
 
@@ -52,7 +53,7 @@ notesApp.it(
 	function* ({ alice, theApp, theServer }) {
 		yield* alice.presses("Retry");
 		yield* outcomes([
-			["screen", () => alice.failureScreen(), { heading: undefined, says: WRONG }],
+			["screen", () => alice.failureScreen(), { heading: NOT_OPENED, says: WRONG }],
 			["errors the server heard of", () => theServer.errorsHeard(), heard("The menu is broken", "The menu is broken")],
 		]);
 		yield* theApp.isFixed();
@@ -69,7 +70,7 @@ notesApp.it(
 	function* ({ alice, theApp }) {
 		yield* theApp.breaksIts("menu");
 		yield* alice.follows("All notes");
-		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: WRONG });
+		expect(yield* alice.failureScreen()).toStrictEqual({ heading: NOT_OPENED, says: WRONG });
 		yield* theApp.isFixed();
 
 		yield* alice.goesBack();
@@ -89,7 +90,7 @@ notesApp.it(
 	],
 	function* ({ alice, theServer }) {
 		yield* outcomes([
-			["screen", () => alice.failureScreen(), { heading: undefined, says: expect.stringMatching(/^Something went wrong\. Try again\./u) }],
+			["screen", () => alice.failureScreen(), { heading: NOT_OPENED, says: expect.stringMatching(/^Something went wrong\. Try again\./u) }],
 			[
 				"errors the server heard of",
 				() => theServer.errorsHeard(),

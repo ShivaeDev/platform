@@ -4,8 +4,9 @@ import { ORIGIN, pictureTags, shareTags, wordTags } from "#shareTags.ts";
 
 export const RenderedPage = Schema.Struct({
 	body: Schema.optional(Schema.String),
+	code: Schema.optional(Schema.String),
 	head: Schema.String,
-	kind: Schema.Literals(["invitation", "marketing", "signedOut"]),
+	kind: Schema.Literals(["app", "invitation", "marketing", "signedOut"]),
 	path: Schema.String,
 	share: Schema.optional(
 		Schema.Struct({
@@ -20,8 +21,12 @@ export type RenderedPage = typeof RenderedPage.Type;
 export interface PrerenderedDocument {
 	readonly file: string;
 	readonly html: string;
-	readonly kind: RenderedPage["kind"] | "app";
+	readonly kind: RenderedPage["kind"];
 	readonly path: string;
+}
+
+interface ListedPage extends Pick<PrerenderedDocument, "file" | "kind" | "path"> {
+	readonly scripts?: readonly string[];
 }
 
 export interface PagePicture {
@@ -94,8 +99,8 @@ export function prerenderedDocument(template: string, page: RenderedPage, pictur
 	return Result.succeed({ file: fileOf(page.path), html, kind: page.kind, path: page.path });
 }
 
-export function manifestOf(documents: readonly Pick<PrerenderedDocument, "file" | "kind" | "path">[]): string {
-	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, kind, path }) => ({ file, kind, path })) }, undefined, "\t")}\n`;
+export function manifestOf(documents: readonly ListedPage[]): string {
+	return `${JSON.stringify({ origin: ORIGIN, pages: documents.map(({ file, kind, path, scripts }) => ({ file, kind, path, scripts })) }, undefined, "\t")}\n`;
 }
 
 export function pathsOf(documents: readonly PrerenderedDocument[]): string {

@@ -5,7 +5,14 @@ const signIn = files("packages/client/src/adapters/makeAuth.ts");
 const client = folders("packages/client/src");
 const identity = [
 	folders("packages/identity/src/client"),
-	files("packages/identity/src/PermissionSession.ts", "packages/identity/src/authRefusal.ts", "packages/identity/src/signInOffers.ts"),
+	files(
+		"packages/identity/src/PermissionSession.ts",
+		"packages/identity/src/authRefusal.ts",
+		"packages/identity/src/signInOffers.ts",
+		"packages/identity/src/identity.ts",
+		"packages/identity/src/middleware.ts",
+		"packages/identity/src/permissionMiddleware.ts",
+	),
 ] as const;
 
 export default [

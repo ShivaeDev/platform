@@ -70,7 +70,7 @@ export function sessionList(sessions: SessionsClient) {
 		events: SessionListEvents,
 		name: "AdminSessionList",
 		queries: ({ cursor }: Shown) => ({ page: sessions.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) }),
-		view: (h, { page }, { props: { cursor, own }, refresh, refreshing }) => {
+		view: (h, { cursor, own, page, refresh, refreshing }) => {
 			const list = h.ul.class("bg-card min-w-0 divide-y rounded-lg border").attr("aria-label", "Sessions");
 			const rows = page.sessions.map((session) =>
 				sessionRow(h, sessions.revoke, { onRevoked: SessionListEvents.Revoked({ id: session.id }), own, session }),

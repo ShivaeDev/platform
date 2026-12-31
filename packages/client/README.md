@@ -34,64 +34,84 @@ export const session = authSession(readSession);
 
 ## Open an app on Effect UI
 
-Name each page once, together with who may see it. `sessionApp` sends a visitor to sign in and back again, keeps one person's data from the next, and shows the page.
+A `page` says its address, who may see it, what it reads and what it draws. `sessionApp` shows it, sends a visitor to sign in and back again, and keeps one person's data from the next.
 
 ```ts
-import { Effect, Layer } from "effect";
-import { Route } from "effect/ui";
+import { Effect, Layer, Schema } from "effect";
+import { Route, Router } from "effect/ui";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
-import { allowed, anybody, signedIn, signedOut } from "@shivaedev/client/ui/pages.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
+import { pageLink } from "@shivaedev/client/ui/pageLink.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 
-const AppRoute = Route.union({
-	Everything: Route.make("/everything"),
-	List: Route.make("/"),
-	Missing: Route.make("/*"),
-	SignIn: Route.make("/sign-in"),
-});
-
-const auth = makeAuth();
+export const AppRoute = Router.navigable(
+	Route.union({
+		ListPage: Route.make("/"),
+		MissingPage: Route.make("/*"),
+		NotePage: Route.make("/notes/:id", { params: { id: Schema.NumberFromString } }),
+		SignInPage: Route.make("/sign-in"),
+	}),
+);
 export const { api, client } = connect({ notes: Notes });
 
-const app = sessionApp(AppRoute, {
-	auth,
+const ListPage = page("/", {
+	queries: () => ({ notes: api.notes.list.query() }),
+	title: "Notes",
+	view: (h, { notes, title }) =>
+		h.main(
+			h.h1(title),
+			notes.map((note) =>
+				h.a
+					.key(`${note.id}`)
+					.attr("href", AppRoute.NotePage.href({ params: { id: note.id } }))
+					.children(note.title),
+			),
+		),
+	who: "signedIn",
+});
+
+const NotePage = page("/notes/:id", {
+	params: { id: Schema.NumberFromString },
+	queries: ({ params }) => ({ note: api.notes.get.query(params) }),
+	rejections: { NoteLocked: ({ owner }) => ({ message: `Ask ${owner} to unlock it.` }) },
+	title: ({ note }) => note.title,
+	view: (h, { note, title }) => h.main(h.h1(title), h.p(note.body)),
+	who: "signedIn",
+});
+
+const MissingPage = page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" });
+
+export const app = sessionApp(AppRoute, {
+	auth: makeAuth(),
 	client,
-	pages: {
-		Everything: allowed(ReadEverything, (h) => EverythingPage(h, {})),
-		List: signedIn(ListPage),
-		Missing: anybody((h) => h.h1("There is no page here")),
-		SignIn: signedOut((h) => SignInPage(h, {})),
-	},
-	shell: (h, page) => h.div(Menu(h, {}), page),
+	pages: { ListPage, MissingPage, NotePage, SignInPage },
+	shell: (h, shown) => h.div(h.nav.attr("aria-label", "Main").children(pageLink(h, AppRoute.ListPage).children("Notes")), shown),
 });
 
 openApp(app).pipe(Layer.launch, Effect.runFork);
 ```
 
-A route without a page does not compile, and neither does a page whose component needs a service that nobody provides. The route for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
+An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
 
-A page or a part of one draws what a contract's queries answer with `queryView`:
+A route without a page does not compile, and neither does a page that reads for somebody signed in and lets visitors in. The page for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
+
+The next page opens when its queries have answered, and the page before it stays until then. The queries start as soon as a finger or the pointer is on a link to the page. A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure.
+
+A part of a page, or a menu, reads with `queryView`:
 
 ```ts
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 
-export const NotePage = queryView({
-	failures: { NoteLocked: ({ owner }) => ({ message: `Ask ${owner} to unlock it.` }) },
-	name: "NotePage",
-	queries: ({ id }: { readonly id: number }) => ({ note: api.notes.get.query({ id }) }),
-	title: "Note",
-	view: (h, { note }) => h.main(h.h1(note.title), h.p(note.body)),
+export const NoteCount = queryView({
+	name: "NoteCount",
+	queries: () => ({ notes: api.notes.list.query() }),
+	view: (h, { notes }) => h.span(`${notes.length} notes`),
 });
-
-// among the pages of sessionApp
-Note: signedIn(NotePage, ({ params }) => params),
 ```
 
-`view` runs once every query has answered, and again whenever an answer changes. A query that can fail with a rejection of your own compiles once `failures` says what each one shows. `title` makes it a page. Such a page opens when its queries have answered, and the page before it stays until then. One that the server doesn't find or doesn't allow shows the page for `/*`. The queries start as soon as a finger or the pointer is on a link to the page.
-
-A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. A part whose props change, such as the text of a search, also keeps the last answer until the next one is there, so give it a `key` where new props mean another thing. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`. `events` names what the view can tell the component around it, which listens with `onEmit`. What only a menu needs from the server is a `queryView` in the menu.
+A page draws it with `NoteCount(h, {})`. One with `queries: ({ id }: { readonly id: number }) => …` gets `props: { id }` where it is drawn. When those change, such as the text of a search, the last answer stays until the next one is there, so give it a `key` where new props mean another thing. What `view` gets has a `refresh` message for a button, and `refreshing`. `events` names what the view can tell the component around it, which listens with `onEmit`. A query that can fail with a rejection of your own compiles once `failures` says what each one shows.
 
 A component with a model of its own reads a query with `live`, and it stays up to date for as long as it is on the screen:
 
@@ -110,36 +130,39 @@ export const Count = Html.component({
 });
 ```
 
-Pages that belong together share a frame, such as a menu beside them. `framed` puts it around a page, and it stays in place when somebody goes from one of its pages to the next. `leadsTo` is for an address that only sends people on:
+`frame` on a page stands around it, such as a menu beside several pages, and stays in place when somebody goes from one of them to the next. `leadsTo` is for an address that only sends people on, and where it gives `undefined` stands the page for `/*`:
 
 ```ts
-import { framed, leadsTo, signedIn } from "@shivaedev/client/ui/pages.ts";
+import { leadsTo } from "@shivaedev/client/ui/pages.ts";
 
 // among the pages of sessionApp
-Mail: framed(signedIn(MailPage), (h, page) => SettingsFrame(h, { slots: { page } })),
-Settings: leadsTo((session) => (session === null ? undefined : "/settings/mail")),
+SettingsPage: leadsTo((session) => (session === null ? undefined : "/settings/mail")),
 ```
 
-An address for which `leadsTo` gives `undefined` shows the page for `/*`.
-
-`shell` gets the page's route as its third argument, for a menu that marks where somebody is or a page that needs the whole window. A shell that puts its menu beside the page on a computer asks `atComputer` from `@shivaedev/client/ui/atComputer.ts` among its subscriptions. It answers with `true` in a window of at least 1024 px with a mouse, and again whenever that changes:
+A component that needs to know where somebody is, such as a shell that steps aside on a page that takes the whole window, reads `Here` from `@shivaedev/client/ui/Here.ts`: it has the `path`, the `route` and the `session`. A shell that puts its menu beside the page on a computer asks `atComputer` from `@shivaedev/client/ui/atComputer.ts` among its subscriptions. It answers with `true` in a window of at least 1024 px with a mouse, and again whenever that changes:
 
 ```ts
 subscriptions: () => [atComputer((wide) => ShellMessage.Resized({ wide }))],
 ```
 
-`Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
+`SignOut` signs somebody out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
 
 ### A page that is there before JavaScript
 
-`marketing` is for a page that everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. `visitorsSee` gives one address two pages, one of your own and one for visitors:
+`prerendered: true` is for a page that everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. Two pages may share one address when one is for visitors and the other for people:
 
 ```ts
-import { marketing, signedIn, visitorsSee } from "@shivaedev/client/ui/pages.ts";
+const WelcomePage = page("/", {
+	description: "Notes that everybody at home can read.",
+	prerendered: true,
+	title: "Notes for your household",
+	view: (h, { title }) => h.main(h.h1(title)),
+	who: "anybody",
+});
 
-// among the pages of sessionApp
-About: marketing((h) => AboutPage(h, {})),
-Home: visitorsSee(signedIn(NotesPage), marketing((h) => WelcomePage(h, {}))),
+// among the pages of sessionApp, each with its own Route.make("/")
+ListPage,
+WelcomePage,
 ```
 
 These pages stand outside the `shell`. Somebody who is signed in and comes back to `/` sees the visitors' page for the moment that theirs needs. An installed app opens on sign-in instead. Switch it on with one file, `src/client/prerender.ts`, that exports the pages of the app you made with `sessionApp`:
@@ -151,7 +174,7 @@ import { app } from "#client/app.ts";
 export const prerender = prerenderApp(app);
 ```
 
-The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The title and the description that a page sets in its `head` are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a marketing page with a parameter in its address, stops the build and is named.
+The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
 
 ### Light and dark
 

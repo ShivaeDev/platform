@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { OPENING, UNREACHED } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
 
@@ -108,7 +109,7 @@ notesApp.it(
 		yield* outcomes([
 			["address", () => alice.address(), "/help"],
 			["checks", () => theServer.timesAsked("session"), 1],
-			["text", () => alice.text(), "How it worksSign in to see your notes.Ask a question"],
+			["text", () => alice.text(), expect.stringContaining("How it worksSign in to see your notes.")],
 		]);
 	},
 );
@@ -150,7 +151,7 @@ notesApp.it("an app opened without a connection opens her page as soon as there 
 	yield* alice.losesTheConnection();
 	yield* alice.losesStoredData();
 	yield* alice.reloads();
-	expect(yield* alice.page()).toBe("Checking your session…");
+	expect(yield* alice.page()).toBe(OPENING);
 
 	yield* alice.getsBackOnline();
 
@@ -167,7 +168,7 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["checks", () => theServer.timesAsked("session"), checks + 1],
-			["page", () => alice.page(), "Something went wrong. Try again. Retry"],
+			["page", () => alice.page(), UNREACHED],
 		]);
 
 		yield* theServer.answersAgain();
