@@ -79,7 +79,9 @@ const openTab = Effect.fnUntraced(function* (
 		socket: { ...socket, runtime: factory },
 		work,
 	};
-	const { history, isCornerBehind, noticesIn, sent, view } = yield* drawnBy === "effect-ui" ? drawnByEffectUi(drawing) : drawnByReact(drawing);
+	const { announced, history, isCornerBehind, noticesIn, sent, view } = yield* drawnBy === "effect-ui"
+		? drawnByEffectUi(drawing)
+		: drawnByReact(drawing);
 	dropsFocus(view.container);
 	submitsForms(view.container, () => {
 		connection.reloads = true;
@@ -130,6 +132,7 @@ const openTab = Effect.fnUntraced(function* (
 		);
 	});
 	return {
+		announced,
 		becomes,
 		closes: Effect.andThen(Effect.sync(hidesPage), Effect.andThen(drafts.closes, view.unmount)),
 		driver,

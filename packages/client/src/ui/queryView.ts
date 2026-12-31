@@ -8,9 +8,9 @@ import type { FailureChoices, FailuresOption } from "#failureChoices.ts";
 import { type Answers, answersOf, type Queries, watched } from "#ui/answers.ts";
 import { tellingRefreshes } from "#ui/failedRefreshes.ts";
 import { Look, type LookOfReads } from "#ui/look.ts";
-import { readFailure } from "#ui/readFailure.ts";
+import { isDenied, readFailure } from "#ui/readFailure.ts";
 
-const Message = UiSchema.TaggedEnum({ AskedAgain: {} });
+const Message = UiSchema.TaggedEnum({ AskedAgain: {}, Changed: {} });
 type Message = typeof Message.Type;
 
 type ResultIn<TQuery> = TQuery extends Atom.Atom<infer TResult> ? TResult : never;
@@ -30,7 +30,6 @@ type Drawn = View.Content<Message, unknown> | false | string;
 interface Definition<TProps, TQueries, C> {
 	readonly name: string;
 	readonly queries: (props: TProps) => TQueries;
-	// Makes it a page: the title of the window, and the heading where the page cannot be read.
 	readonly title?: string;
 	readonly view: (h: Html.H<Message>, values: Values<TQueries>, reading: Reading<TProps>) => C;
 }
@@ -40,6 +39,11 @@ type Placed<TProps> = { readonly key?: string } & (unknown extends TProps ? { re
 export interface QueryView<TProps, out R = never> {
 	readonly queries: (props: TProps) => Queries;
 	<Msg>(h: Html.H<Msg>, placed: Placed<TProps>): View.Content<Msg, AtomRegistry.AtomRegistry | R>;
+}
+
+interface Asked {
+	readonly given: unknown;
+	readonly stays: boolean;
 }
 
 function failed(h: Html.H<Message>, look: LookOfReads, answers: Extract<Answers, { _tag: "Failed" }>, { failures, title }: Shown) {
@@ -56,7 +60,7 @@ function failed(h: Html.H<Message>, look: LookOfReads, answers: Extract<Answers,
 type Shown = Definition<unknown, Queries, View.Content<Message> | false | string> & Pick<FailureChoices, "failures">;
 
 // Shows what a contract's queries answer, and says so while they are on their way or cannot be read. As a page it opens once they have
-// answered, and until then the page before it stays.
+// answered, and until then the page before it stays. Its `title` names the window, and heads the page when that cannot be read.
 export function queryView<const TQueries extends Queries, C extends Drawn, TProps = unknown>(
 	definition: Definition<TProps, TQueries, C> &
 		Omit<FailuresOption<ErrorIn<TQueries[keyof TQueries]>, void, { readonly message: string }, false>, "silent">,
@@ -64,28 +68,39 @@ export function queryView<const TQueries extends Queries, C extends Drawn, TProp
 export function queryView(definition: Shown): QueryView<unknown> {
 	const { name, queries, title, view } = definition;
 	const Answered = UiAtom.family(
-		Atom.family((props: unknown) => answersOf(queries(props), (query) => tellingRefreshes(watched(query), definition.failures))),
+		Atom.family(({ given, stays }: Asked) =>
+			answersOf(queries(given), (query) => tellingRefreshes(watched(query), { failures: definition.failures, showsOther: stays })),
+		),
 		{ name: `${name}Answers` },
 	);
 	const Component = Html.component({
 		message: Message,
-		model: Schema.Null,
+		model: Schema.Struct({ before: Schema.NullOr(Schema.Any) }),
 		name,
 		props: Schema.Struct({ given: Schema.Any }),
-		reads: { answers: { provider: Answered, select: (_: null, { given }: { readonly given: unknown }) => given }, look: Look },
+		reads: {
+			answers: {
+				provider: Answered,
+				select: ({ before }: { readonly before: unknown }, { given }: { readonly given: unknown }) => ({ given, stays: before !== null }),
+			},
+			look: Look,
+		},
 	}).make({
 		head: () => (title === undefined ? [] : [Head.title(title)]),
-		init: () => null,
-		update: ($) => $.run(Answered.refresh($.props.given)),
-		view: (h) => {
+		init: () => ({ before: null }),
+		onPropsChange: () => Message.Changed(),
+		update: {
+			AskedAgain: ($) => $.run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
+			// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs.
+			Changed: ($) => ($.reads.answers._tag === "Read" ? $.set({ before: $.reads.answers.values }) : $.model),
+		},
+		view: (h, { before }) => {
 			const { answers, look } = h.reads;
-			if (answers._tag === "Reading") {
-				return look.loading(h);
+			const values = answers._tag === "Read" ? answers.values : before;
+			if (values === null || (answers._tag === "Failed" && isDenied(answers.cause))) {
+				return answers._tag === "Failed" ? failed(h, look, answers, definition) : look.loading(h);
 			}
-			if (answers._tag === "Failed") {
-				return failed(h, look, answers, definition);
-			}
-			const { values, waiting } = answers;
+			const waiting = answers._tag === "Reading" || answers.waiting;
 			return h.div
 				.attr("style", "display:contents")
 				.children(view(h, values, { props: h.props.given, refresh: Message.AskedAgain(), refreshing: waiting }));

@@ -16,6 +16,7 @@ import { type PersonServices, personLayer } from "#ui/personLayer.ts";
 import { Send } from "#ui/Send.ts";
 import { Session } from "#ui/Session.ts";
 import { SignOut } from "#ui/SignOut.ts";
+import type { PageRegistry } from "#ui/visitor.ts";
 
 export type Shell = (
 	h: Html.H<never>,
@@ -31,12 +32,13 @@ class Ready extends Command.Service<Ready>()("Ready", { success: Known }) {
 }
 
 interface Looks {
+	readonly ahead: Layer.Layer<never, never, AtomRegistry.AtomRegistry | PageRegistry>;
 	readonly look: LookOfReads;
 	readonly notices: NoticeOptions;
 	readonly shell?: Shell | undefined;
 }
 
-export function personPages(ShownPage: ReturnType<typeof openedPage>, services: PersonServices, { look, notices, shell }: Looks) {
+export function personPages(ShownPage: ReturnType<typeof openedPage>, services: PersonServices, { ahead, look, notices, shell }: Looks) {
 	const { place, view = noticeView } = notices;
 	const Corner = noticeCorner(view, place);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
@@ -65,6 +67,7 @@ export function personPages(ShownPage: ReturnType<typeof openedPage>, services: 
 	return Component.provide(WithSession, ({ session }) =>
 		Layer.mergeAll(Ready.layer, Send.for(look.words), PressNotice.layer, SignOut.for(services.auth, services.parts)).pipe(
 			Layer.merge(failedRefreshes),
+			Layer.merge(ahead),
 			Layer.provideMerge(Notices.layer),
 			Layer.provideMerge(Toaster.layer),
 			Layer.provideMerge(personLayer(services, session.user.id, look)),

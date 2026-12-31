@@ -5,6 +5,7 @@ import { live } from "@shivaedev/client/ui/live.ts";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
+import { notebookList } from "#test/notes/ui/notebookList.ts";
 
 const still = { init: () => null, update: ($: { readonly model: null }) => $.model };
 
@@ -12,6 +13,15 @@ export const AccountPage = Html.component({ message: Schema.Never, model: Schema
 	...still,
 	view: (h) => h.main(h.h1("Your account"), h.output.attr("aria-label", "Signed in as").children(h.reads.session.user.name)),
 });
+
+export function notebooksPage({ notes }: NotesApi) {
+	return queryView({
+		name: "NotebooksPage",
+		queries: () => ({ mine: notes.list.query() }),
+		title: "Your notebooks",
+		view: (h, { mine }) => h.main(h.h1("Your notebooks"), notebookList(h, mine)),
+	});
+}
 
 export function helpPage({ notes }: NotesApi) {
 	return Html.component({

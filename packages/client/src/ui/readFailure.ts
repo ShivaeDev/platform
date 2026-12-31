@@ -33,9 +33,13 @@ export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices
 	return { message: wordsOf(cause, choices, words), retries: canRetry(errorIn(cause)) };
 }
 
-export function isMissing(cause: Cause.Cause<unknown>): boolean {
+export function isDenied(cause: Cause.Cause<unknown>): boolean {
 	const error = errorIn(cause);
-	return isNotFound(error) || isForbidden(error) || Predicate.isTagged(error, "QueryReadDenied");
+	return isForbidden(error) || Predicate.isTagged(error, "QueryReadDenied");
+}
+
+export function isMissing(cause: Cause.Cause<unknown>): boolean {
+	return isDenied(cause) || isNotFound(errorIn(cause));
 }
 
 // While the connection is lost the query waits for the socket, and the app says that it is reconnecting.
