@@ -11,7 +11,7 @@ export function errorsScreen(errors: ContractClient<typeof ErrorsPage.contract>,
 		queries: () => ({ rows: errors.list.query() }),
 		view: (h, { rows }) =>
 			rows.length === 0
-				? EmptyState(h, { description: "When something in the app fails, it shows up here.", title: "No errors." })
+				? EmptyState(h, "No errors.", { description: "When something in the app fails, it shows up here." })
 				: h.ul
 						.class("grid min-w-0 gap-4")
 						.attr("aria-label", "Errors")

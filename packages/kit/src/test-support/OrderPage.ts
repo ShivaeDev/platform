@@ -7,15 +7,13 @@ import { Button } from "#Button.ts";
 import { Card } from "#Card.ts";
 import { Checkbox } from "#Checkbox.ts";
 import { Choice } from "#Choice.ts";
-import { Choices } from "#Choices.ts";
-import { DrawnField } from "#DrawnField.ts";
 import { Field } from "#Field.ts";
+import { Group } from "#Group.ts";
 import { IconButton } from "#IconButton.ts";
 import { Input } from "#Input.ts";
 import { Notice } from "#Notice.ts";
 import { Select } from "#Select.ts";
 import { Switch } from "#Switch.ts";
-import { Textarea } from "#Textarea.ts";
 
 const Message = UiSchema.TaggedEnum({
 	Cleared: {},
@@ -39,22 +37,22 @@ const Model = Schema.Struct({
 	tried: Schema.Boolean,
 });
 
+const CARRIERS: readonly (readonly [string, string])[] = [
+	["Post", "Post"],
+	["Courier", "Courier"],
+];
 const EMPTY: typeof Model.Type = { by: "Post", gift: false, mail: false, name: "", note: "", sent: false, size: "", tried: false };
 
 function noteField(h: Html.H<typeof Message.Type>, note: string) {
-	return DrawnField(h, {
-		draw: (attributes) =>
-			h.div(
-				Textarea(h)
-					.attrs(attributes)
-					.value(note)
-					.on("input", ({ value }) => Message.Wrote({ note: value })),
-				`${20 - note.length} letters left`,
-			),
-		label: "Note",
-		labelHidden: true,
-		name: "note",
-	});
+	return Field(h, "Note", { label: "hidden" }, (attributes) =>
+		h.div(
+			h.textarea
+				.attrs(attributes)
+				.value(note)
+				.on("input", ({ value }) => Message.Wrote({ note: value })),
+			`${20 - note.length} letters left`,
+		),
+	);
 }
 
 export const OrderPage = Html.component({ message: Message, model: Model, name: "OrderPage" }).make({
@@ -73,45 +71,32 @@ export const OrderPage = Html.component({ message: Message, model: Model, name: 
 		h.main(
 			h.h1("Order a mug"),
 			h.form.on("submit", Message.Sent()).children(
-				Field(h, {
-					control: Input(h)
-						.value(model.name)
-						.on("input", ({ value }) => Message.Typed({ name: value })),
-					error: model.tried && model.name === "" ? "Who is it for?" : undefined,
-					hint: "It stands on the mug",
-					label: "Name",
-					name: "name",
-				}),
-				Field(h, {
-					control: Select(h)
-						.value(model.by)
-						.on("change", ({ value }) => Message.Shipped({ by: value }))
-						.children(h.option("Post"), h.option("Courier")),
-					label: "Sent by",
-					name: "by",
-				}),
+				Input(h, "Name", { error: model.tried && model.name === "" ? "Who is it for?" : undefined, hint: "It stands on the mug" })
+					.value(model.name)
+					.on("input", ({ value }) => Message.Typed({ name: value })),
+				Select(h, "Sent by", CARRIERS, { onPick: (by) => Message.Shipped({ by }), value: model.by }),
 				noteField(h, model.note),
-				Choices(h, { error: model.tried && model.size === "" ? "Pick a size" : undefined, label: "Size", name: "size", required: true }).children(
+				Group(h, "Size", { error: model.tried && model.size === "" ? "Pick a size" : undefined, one: true, required: true }).children(
 					["Small", "Large"].map((size) =>
-						Choice(h, { group: "size", word: size })
+						Choice(h, size, { group: "size" })
 							.checked(model.size === size)
 							.on("change", Message.Picked({ size })),
 					),
 				),
-				Checkbox(h, "Wrap it as a gift", { hint: "In blue paper", name: "gift" })
+				Checkbox(h, "Wrap it as a gift", { hint: "In blue paper" })
 					.checked(model.gift)
 					.on("change", ({ checked }) => Message.Gifted({ gift: checked })),
 				Switch(h, "Mail me when it leaves")
 					.checked(model.mail)
 					.on("change", ({ checked }) => Message.Mailed({ mail: checked })),
-				IconButton(h, { label: "Start over" }).on("click", Message.Cleared()).children(TrashIcon(h)),
-				Button(h).attr("type", "submit").children("Order"),
+				IconButton(h, "Start over", { icon: TrashIcon }).on("click", Message.Cleared()),
+				Button(h, "Order").attr("type", "submit"),
 			),
-			model.sent && Notice(h).children("Ordered"),
-			Card(h, { description: "What we make", title: "Your mug" }).children(
-				Badge(h).children(model.size === "" ? "No size yet" : model.size),
-				model.gift && Badge(h).children("Gift"),
-				model.mail && Badge(h).children("Mail"),
+			model.sent && Notice(h, "Ordered"),
+			Card(h, "Your mug", { description: "What we make" }).children(
+				Badge(h, model.size === "" ? "No size yet" : model.size),
+				model.gift && Badge(h, "Gift"),
+				model.mail && Badge(h, "Mail"),
 				h.p(`By ${model.by}`),
 				h.p(model.note),
 			),

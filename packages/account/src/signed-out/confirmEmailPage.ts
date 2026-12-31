@@ -65,8 +65,8 @@ export function confirmEmailPage(Screen: SignedOutPart) {
 						.attr("aria-busy", stage === "checking" || stage === "confirmed" ? "true" : undefined)
 						.children(
 							email !== null && ConfirmationNote(h, { props: { email, next: returnTo } }),
-							stage === "unanswered" && Button(h).on("click", Message.Asked()).children("Try again"),
-							goesOn && Button(h).on("click", Message.Continued()).children("Continue"),
+							stage === "unanswered" && Button(h, "Try again").on("click", Message.Asked()),
+							goesOn && Button(h, "Continue").on("click", Message.Continued()),
 						),
 				},
 			});

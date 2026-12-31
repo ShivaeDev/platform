@@ -36,11 +36,11 @@ function fromAnotherPage<M, C extends View.Content<M, unknown>>(h: Html.H<M>, co
 		.class("text-muted-foreground hover:text-foreground text-sm")
 		.attrs({ "aria-label": `${title}: open the page`, href: path })
 		.children("Open →");
-	return Permitted(h, { key: path, props: { permission }, slots: { otherwise: h.span, part: Card(h, { action: open, title }).children(content) } });
+	return Permitted(h, { key: path, props: { permission }, slots: { otherwise: h.span, part: Card(h, title, { action: open }).children(content) } });
 }
 
 function whoStays<M>(h: Html.H<M>, stayed: Overview["stayed"]) {
-	return Card(h, { description: "joined in the last 90 days", title: "Who stays" }).children(
+	return Card(h, "Who stays", { description: "joined in the last 90 days" }).children(
 		stayed.length === 0
 			? quiet(h, "Shows how many new people came back, two weeks after they joined.")
 			: shares(
@@ -55,7 +55,7 @@ function whoStays<M>(h: Html.H<M>, stayed: Overview["stayed"]) {
 }
 
 function phoneList<M>(h: Html.H<M>, phones: Overview["phones"]) {
-	return Card(h, { description: "times opened in 7 days", title: "Phones" }).children(
+	return Card(h, "Phones", { description: "times opened in 7 days" }).children(
 		h.ul.class("space-y-1 text-sm").children(
 			...phones.map(({ amount, name }) =>
 				h.li
@@ -89,11 +89,11 @@ export function overviewScreen({ errors, jobs, overview }: Clients) {
 						whoStays(h, stayed),
 						fromAnotherPage(h, LatestErrors(h, {}), { path: ErrorsPage.path, permission: ReadErrors, title: "Failed lately" }),
 						fromAnotherPage(h, TroubledJobs(h, {}), { path: JobsPage.path, permission: ReadJobs, title: "Jobs that need attention" }),
-						Card(h, { description: "uses in 30 days", title: "Used most" }).children(operationShares(h, mostUsed, "Nobody has used anything yet.")),
-						leastUsed.length > 0 && Card(h, { description: "uses in 30 days", title: "Used least" }).children(operationShares(h, leastUsed, "")),
-						Card(h, { description: "uses in 30 days", title: "Who uses it most" }).children(heavyUsers(h, "all", users)),
+						Card(h, "Used most", { description: "uses in 30 days" }).children(operationShares(h, mostUsed, "Nobody has used anything yet.")),
+						leastUsed.length > 0 && Card(h, "Used least", { description: "uses in 30 days" }).children(operationShares(h, leastUsed, "")),
+						Card(h, "Who uses it most", { description: "uses in 30 days" }).children(heavyUsers(h, "all", users)),
 						...numbers.map(({ amount, name, people: behind }) =>
-							Card(h, { description: `${amountText(amount)} in 30 days`, title: name }).children(heavyUsers(h, name, behind)),
+							Card(h, name, { description: `${amountText(amount)} in 30 days` }).children(heavyUsers(h, name, behind)),
 						),
 						phones.length > 0 && phoneList(h, phones),
 					),

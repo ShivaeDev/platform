@@ -2,7 +2,7 @@ import type { Cause, Effect } from "effect";
 import { Command, Component } from "effect/ui";
 import { chosenFailure } from "#chosenFailure.ts";
 import type { FailuresOption } from "#failureChoices.ts";
-import { Send } from "#ui/Send.ts";
+import { SendCommand } from "#ui/SendCommand.ts";
 import type { Notice, SendServices } from "#ui/Sending.ts";
 import { keepWay } from "#ui/sendWays.ts";
 
@@ -36,7 +36,7 @@ export function sends<TInput, A, E, M1 = Component.Noop, M2 = Component.Noop, TS
 		says: says && ((value: A, input: TInput) => says(value, input)),
 	});
 	return (input: TInput) =>
-		Send.make({ command: command.name, input, way }).pipe(
+		SendCommand.make({ command: command.name, input, way }).pipe(
 			Command.match({
 				onFailure: (cause: Cause.Cause<E>) => onFailure?.(cause) ?? Component.noop,
 				onSuccess: (value: A) => onSuccess?.(value) ?? Component.noop,

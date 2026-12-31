@@ -13,8 +13,8 @@ listStory.it("a page says that it loads, that it failed and that there is nothin
 
 	yield* presses("The server answers");
 	yield* outcomes([
-		["the heading", () => text("h2"), "No notes yet"],
-		["what to do", () => text("h2 ~ div"), "Write one"],
+		["the heading", () => text(".kit-state-title"), "No notes yet"],
+		["what to do", () => text(".kit-state-actions"), "Write one"],
 	]);
 });
 

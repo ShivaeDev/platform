@@ -1752,12 +1752,24 @@ importers:
         specifier: workspace:*
         version: link:../icon
     devDependencies:
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@shivaedev/form':
+        specifier: workspace:*
+        version: link:../form
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
+      '@shivaedev/table':
+        specifier: workspace:*
+        version: link:../table
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story

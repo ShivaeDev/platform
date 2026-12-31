@@ -3,13 +3,13 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { NeedsAuth, PageAt } from "@shivaedev/client/ui/needs.ts";
-import type { Send } from "@shivaedev/client/ui/Send.ts";
+import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import { receivesNoMail } from "@shivaedev/identity/receivesNoMail.ts";
 import { ConfirmationNote } from "#settings/ConfirmationNote.ts";
 import { OffersMeanwhile } from "#ways/offers.ts";
 
-type Needed = AtomRegistry | Component.Shared<"Session"> | NeedsAuth | PageAt<"/confirm-email"> | Send;
+type Needed = AtomRegistry | Component.Shared<"Session"> | NeedsAuth | PageAt<"/confirm-email"> | SendCommand;
 
 const Note = Html.component({
 	message: Schema.Never,

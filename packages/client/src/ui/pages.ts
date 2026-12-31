@@ -7,10 +7,10 @@ import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import type { Queries } from "#ui/answers.ts";
 import type { Audience, LeadsTo } from "#ui/decide.ts";
 import type { QueryView } from "#ui/queryView.ts";
-import type { Send } from "#ui/Send.ts";
+import type { SendCommand } from "#ui/SendCommand.ts";
 import type { SignOut } from "#ui/SignOut.ts";
 
-export type PersonOnly = Component.Shared<"Session"> | ContractsClient | Reactivity | Send | SignOut;
+export type PersonOnly = Component.Shared<"Session"> | ContractsClient | Reactivity | SendCommand | SignOut;
 
 export interface Page<in TRoute, out R = never> {
 	readonly audience: Audience;
@@ -64,18 +64,18 @@ export function invited<TRoute>(view: ErasedView<TRoute>, propsOf?: (route: TRou
 	return page("invited", view, propsOf);
 }
 
-export function signedOut<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, Send>>;
+export function signedOut<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, SendCommand>>;
 export function signedOut<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return page("signedOut", view);
 }
 
-export function anybody<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, Send>>;
+export function anybody<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, SendCommand>>;
 export function anybody<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return page("anybody", view);
 }
 
 // For anybody, and written as finished HTML by the build, so a search engine and a phone on a slow line read it before the app is there.
-export function marketing<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, Send>>;
+export function marketing<TRoute, C extends AnyContent>(view: Draws<TRoute, C>): Page<TRoute, Exclude<View.Requirements<C>, SendCommand>>;
 export function marketing<TRoute>(view: ErasedView<TRoute>): Page<TRoute> {
 	return { ...page("anybody", view), marketing: true };
 }

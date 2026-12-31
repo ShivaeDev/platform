@@ -16,8 +16,12 @@ function endParts(parts: readonly AppPart[]) {
 	);
 }
 
+class StillSignedIn extends Schema.TaggedError<StillSignedIn>()("StillSignedIn", {}) {
+	override readonly message = "Could not sign out. Try again.";
+}
+
 // Any component of a person's page runs it. The page stays until the server has signed them out, and a refusal leaves everything as it was.
-export class SignOut extends Command.Service<SignOut>()("SignOut", { error: Schema.Literal("stillSignedIn"), success: Schema.Void }) {
+export class SignOut extends Command.Service<SignOut>()("SignOut", { error: StillSignedIn, success: Schema.Void }) {
 	static readonly for = ({ actions, session }: VisitorAuth, parts: readonly AppPart[]) =>
 		this.toLayer(
 			Effect.gen(function* () {
@@ -26,7 +30,7 @@ export class SignOut extends Command.Service<SignOut>()("SignOut", { error: Sche
 				const signedOut = Effect.provideService(authAnswer(actions.signOut, undefined), AtomRegistry.AtomRegistry, page);
 				const ends = endsSession({ session }, signedOut).pipe(
 					Effect.provideService(PageRegistry, page),
-					Effect.mapError(() => "stillSignedIn" as const),
+					Effect.mapError(() => new StillSignedIn()),
 					Effect.asVoid,
 				);
 				// The page that runs this goes with the session, and must not take the end of it along.

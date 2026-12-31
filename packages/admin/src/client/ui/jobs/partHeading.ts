@@ -7,11 +7,10 @@ interface Reading<M> {
 }
 
 export function partHeading<M>(h: Html.H<M>, title: string, { refresh, refreshing }: Reading<M>) {
-	return h.div.class("flex items-center justify-between gap-4").children(
-		h.h2.class("min-w-0 text-lg font-semibold wrap-anywhere").children(title),
-		Button(h, { variant: "outline" })
-			.attr("aria-disabled", refreshing ? "true" : undefined)
-			.on("click", () => (refreshing ? undefined : refresh))
-			.children("Refresh"),
-	);
+	return h.div
+		.class("flex items-center justify-between gap-4")
+		.children(
+			h.h2.class("min-w-0 text-lg font-semibold wrap-anywhere").children(title),
+			Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),
+		);
 }

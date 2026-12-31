@@ -1,7 +1,6 @@
 import type { Html } from "effect/ui/html";
-import type { FieldNotes } from "#fieldNotes.ts";
-import { markedBox } from "#markedBox.ts";
+import { type BoxOptions, markedBox } from "#pressing/markedBox.ts";
 
-export function Checkbox<M>(h: Html.H<M>, word: string, notes?: FieldNotes) {
-	return markedBox(h, word, notes).class("kit-checkbox");
+export function Checkbox<M, A = never, R = never>(h: Html.H<M>, words: string, options: BoxOptions<M, A, R> = {}) {
+	return markedBox(h, words, options, "kit-checkbox");
 }

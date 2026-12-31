@@ -35,8 +35,11 @@ export function rejection(id: number) {
 }
 
 export function shownAlerts({ container }: OpenPage) {
-	return texts(container.ownerDocument.body, '[role="alert"], [role="alertdialog"]');
+	// On Effect UI a notice in the corner is a dialog, and its words stand beside the button that sends it away.
+	return texts(container.ownerDocument.body, '[role="alert"], [role="alertdialog"] p');
 }
+
+export const JOB_LIST = '[role="tabpanel"], section[aria-label="Job list"]';
 
 export function shownFigures({ container }: OpenPage, section: "Jobs health" | "Queue counts") {
 	const shown = container.querySelector(`section[aria-label="${section}"]`);
@@ -48,7 +51,7 @@ export function shownQueues({ container }: OpenPage) {
 }
 
 export function shownRows(engine: JobsEngine): readonly Readonly<Record<string, string>>[] {
-	return [...pageOf(engine).container.querySelectorAll('[role="tabpanel"] tbody tr')].map((row) => {
+	return [...pageOf(engine).container.querySelectorAll(`:is(${JOB_LIST}) tbody tr`)].map((row) => {
 		const cells = tableCells(row);
 		return { ...cells, Job: nameOf(engine, cells.Job ?? "") };
 	});
@@ -70,9 +73,9 @@ function isOff(button: HTMLButtonElement | undefined) {
 
 export function shownPaging({ container }: OpenPage) {
 	const [previous, next] = ["Previous", "Next"].map((name) =>
-		[...container.querySelectorAll<HTMLButtonElement>('[role="tabpanel"] button')].find(({ textContent }) => textContent === name),
+		[...container.querySelectorAll<HTMLButtonElement>(`:is(${JOB_LIST}) button`)].find(({ textContent }) => textContent === name),
 	);
-	return `${isOff(previous) ? "" : "Previous, "}${next?.previousElementSibling?.textContent}${isOff(next) ? "" : ", Next"}`;
+	return `${isOff(previous) ? "" : "Previous, "}${next?.closest("nav, div")?.textContent.match(/Page \d+/u)?.[0]}${isOff(next) ? "" : ", Next"}`;
 }
 
 export function shownDetail(engine: JobsEngine) {

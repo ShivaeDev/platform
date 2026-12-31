@@ -25,7 +25,7 @@ export function runningList(jobs: JobsClient) {
 					h,
 					page.jobs,
 					{
-						empty: EmptyState(h, { description: "A job shows up here while it runs.", title: "No running jobs." }),
+						empty: EmptyState(h, "No running jobs.", { description: "A job shows up here while it runs." }),
 						label: "Running jobs and their deadlines",
 						sorts: false,
 					},
