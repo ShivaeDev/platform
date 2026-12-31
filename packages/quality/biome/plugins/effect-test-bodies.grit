@@ -1,8 +1,9 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-`$test($title, $callback, $...)` where {
+JsCallExpression(callee=$test) as $match where {
 	$test <: r"(?s)(?:it|test)(?:\.[A-Za-z.]+(?:\(.*\))?)?",
+	$match <: `$_($title, $callback, $...)`,
 	$callback <: JsArrowFunctionExpression(body=$body),
 	$body <: or {
 		`Effect.gen(function* () { $... })`,

@@ -16,7 +16,7 @@ const CHECKS = [
 	{ id: "effect/context-capture", prepare: contextCaptureCheck },
 	{ id: "effect/service-model", prepare: serviceModelCheck },
 	{ id: "effect/service-parameters", prepare: serviceParameterCheck },
-	{ id: "suppressions/no-double-cast", prepare: typedCastCheck },
+	{ id: "suppressions/hidden-casts", prepare: typedCastCheck },
 ] as const;
 
 export type CheckId = (typeof CHECKS)[number]["id"];

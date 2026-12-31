@@ -499,7 +499,7 @@
 				"useSimplifiedBooleanReturn": "error",
 				"useSingleTopLevelHeading": "error",
 				"useStringStartsEndsWith": "error",
-				"useSvgViewBox": "error",
+				"useSvgViewBox": "off",
 				"useTailwindShorthandClasses": "error",
 				"useTailwindSortedClasses": { "fix": "safe", "level": "error" },
 				"useTailwindVariablesShorthand": "error",

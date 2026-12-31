@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { noDoubleCast } from "#rules/suppressions/noDoubleCast.ts";
+import { hiddenCasts } from "#rules/suppressions/hiddenCasts.ts";
 import { nativeCastTypes } from "#test/nativeCastTypes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 
@@ -113,7 +113,7 @@ ruleStory.it(
 	"JSON, an SQL row, a Context or a readonly field that takes a type nobody checked is reported with its repair, except in adapters/ and test-support/",
 	[nativeCastTypes, repositoryShows(SHOP)],
 	function* ({ check, marked }) {
-		yield* check(noDoubleCast);
+		yield* check(hiddenCasts);
 
 		expect(yield* marked()).toStrictEqual(SHOP);
 	},
