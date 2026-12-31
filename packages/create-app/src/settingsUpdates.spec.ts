@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { packageJson, pieces, pins } from "#test/settingEdits.ts";
 import { updates } from "#test/updates.ts";
 import { appCommits, createdWith010, installedChangelog, published010, starterAt010, starterAt020, starterPins } from "#test/updateTraits.ts";
 
@@ -7,7 +8,7 @@ updates.it(
 	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
 	[
 		starterAt010("ships a switch that nothing uses and a slider that only its own page uses", {
-			"pnpm-workspace.copy.yaml": (source) => source.replace(/lucide-react: .*/u, "lucide-react: 1.0.0"),
+			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.0.0" }),
 			"src/client/ui/slider.tsx": "export const Slider = 1;\n",
 			"src/client/ui/switch.tsx": "export const Switch = 1;\n",
 			"src/client/Volume.ts": 'import { Slider } from "#client/ui/slider.tsx";\nexport const volume = Slider;\n',
@@ -15,18 +16,16 @@ updates.it(
 		createdWith010("--minimal"),
 		published010,
 		appCommits("adds a font, a script and a screen with the switch, and has its own start script", {
-			"package.json": (source) =>
-				source
-					.replace(/"start": .*/u, '"start": "node my-start.ts",')
-					.replace('"typecheck":', '"ship": "node ship.ts",\n"typecheck":')
-					.replace('"dependencies": {', '"dependencies": {\n"fontsource-inter": "catalog:",'),
-			"pnpm-workspace.yaml": (source) => source.replace("  lucide-react:", "  fontsource-inter: 5.0.0\n  lucide-react:"),
+			"package.json": packageJson({
+				dependencies: { "fontsource-inter": "catalog:" },
+				scripts: { ship: "node ship.ts", start: "node my-start.ts" },
+			}),
+			"pnpm-workspace.yaml": pins({ "fontsource-inter": "5.0.0" }),
 			"src/client/Lamp.ts": 'import { Switch } from "#client/ui/switch.tsx";\nexport const lamp = Switch;\n',
 		}),
 		starterAt020("raises an icon pin beside the font, adds a script beside my-app's, changes start and drops both components", {
-			"package.json": (source) =>
-				source.replace(/"start": .*/u, '"start": "node starter-start.ts",').replace('"typecheck":', '"ship:check": "node check.ts",\n"typecheck":'),
-			"pnpm-workspace.copy.yaml": (source) => source.replace(/lucide-react: .*/u, "lucide-react: 1.5.0"),
+			"package.json": packageJson({ scripts: { "ship:check": "node check.ts", start: "node starter-start.ts" } }),
+			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "1.5.0" }),
 			"src/client/ui/slider.tsx": null,
 			"src/client/ui/switch.tsx": null,
 			"src/client/Volume.ts": "export const volume = 1;\n",
@@ -41,7 +40,7 @@ updates.it(
 			["my-app's start", () => file("package.json"), expect.stringContaining('"start": "node my-start.ts"')],
 			["my-app's script", () => file("package.json"), expect.stringContaining('"ship": "node ship.ts"')],
 			["the starter's new script", () => file("package.json"), expect.stringContaining('"ship:check": "node check.ts"')],
-			["both pins", () => file("pnpm-workspace.yaml"), expect.stringContaining("  fontsource-inter: 5.0.0\n  lucide-react: 1.5.0\n")],
+			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?lucide-react"?: 1\.5\.0\n/u)],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
 		]);
@@ -121,27 +120,25 @@ updates.it(
 	[
 		starterPins("previous", "1.0.0"),
 		starterAt010("does not use heavy-lock yet and pins react-table at 9.0.0", {
-			"package.json": (source) => source.replace(/\t\t"@shivaedev\/heavy-lock": .*\n/u, ""),
-			"pnpm-workspace.copy.yaml": (source) => source.replace(/react-table": .*/u, 'react-table": 9.0.0'),
+			"package.json": packageJson({ devDependencies: { "@shivaedev/heavy-lock": null } }),
+			"pnpm-workspace.copy.yaml": pins({ "@tanstack/react-table": "9.0.0" }),
 		}),
 		createdWith010("--minimal"),
 		published010,
 		appCommits(
 			"adds the github piece and one of its own, raises deploy past the next release and still pins react-table and webhooks, which nothing uses",
 			{
-				"package.json": (source) =>
-					source.replace('"dependencies": {', '"dependencies": {\n"@shivaedev/github": "catalog:framework",\n"@acme/own": "catalog:framework",'),
+				"package.json": packageJson({ dependencies: { "@acme/own": "catalog:framework", "@shivaedev/github": "catalog:framework" } }),
 				"pnpm-workspace.yaml": (source) =>
-					source
-						.replace('"@shivaedev/deploy": "1.0.0"', '"@shivaedev/deploy": 1.10.0')
-						.replace(/"@base-ui\/react": .*\n/u, (pin) => `${pin}  "@tanstack/react-table": 9.0.0\n`)
-						.concat('    # Issues live on GitHub.\n    "@shivaedev/github": 1.0.0\n    "@acme/own": 3.0.0\n    "@shivaedev/webhooks": 1.0.0\n'),
+					pieces({ "@shivaedev/deploy": "1.10.0" })(pins({ "@tanstack/react-table": "9.0.0" })(source)).concat(
+						'    # Issues live on GitHub.\n    "@shivaedev/github": 1.0.0\n    "@acme/own": 3.0.0\n    "@shivaedev/webhooks": 1.0.0\n',
+					),
 			},
 		),
 		starterPins("current", "1.9.0"),
-		starterAt020("uses heavy-lock and has a newer Base UI", {
-			"package.json": (source) => source.replace('"devDependencies": {', '"devDependencies": {\n"@shivaedev/heavy-lock": "workspace:*",'),
-			"pnpm-workspace.copy.yaml": (source) => source.replace(/"@base-ui\/react": .*/u, '"@base-ui/react": 9.9.9'),
+		starterAt020("uses heavy-lock and has a newer icon library", {
+			"package.json": packageJson({ devDependencies: { "@shivaedev/heavy-lock": "workspace:*" } }),
+			"pnpm-workspace.copy.yaml": pins({ "lucide-react": "9.9.9" }),
 		}),
 	],
 	function* ({ answer, file, frameworkPins, unusedPins, update }) {
@@ -166,7 +163,7 @@ updates.it(
 			],
 			["pins nothing refers to", () => unusedPins(), []],
 			["my-app's comment", () => file("pnpm-workspace.yaml"), expect.stringContaining("    # Issues live on GitHub.\n")],
-			["Base UI", () => file("pnpm-workspace.yaml"), expect.stringContaining('"@base-ui/react": 9.9.9')],
+			["the starter's newer pin", () => file("pnpm-workspace.yaml"), expect.stringMatching(/"?lucide-react"?: 9\.9\.9/u)],
 		]);
 	},
 );
