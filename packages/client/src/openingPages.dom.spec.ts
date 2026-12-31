@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { keepsLoansAndOpens, lost, opens, shelf } from "#test/shelf/story.ts";
+import { keepsLoansAndOpens, lost, opens, shelf, unanswered } from "#test/shelf/story.ts";
 
 shelf.it(
 	"of three links pressed one after the other the last one counts, also when the first is answered last",
@@ -30,6 +30,26 @@ shelf.it(
 		yield* outcomes([
 			["where", () => ada.isAt(), { address: "/books/one", heading: "text of one", window: "text of one" }],
 			["what she typed", () => ada.written("Note"), "half a no"],
+		]);
+	},
+);
+
+const STILL_LOADING = expect.stringContaining("Still loading. Your connection may be slow or gone.");
+
+shelf.it(
+	"the first page she opens says after a while that nothing comes, until it is there",
+	[unanswered("one"), opens("/books/one")],
+	function* (verbs) {
+		const { ada, passes, theServer } = verbs;
+		yield* passes("5 seconds");
+		yield* outcomes([["waiting", () => ada.sees(), STILL_LOADING]]);
+
+		yield* theServer.letsGo("one");
+		yield* passes("1 second");
+
+		yield* outcomes([
+			["heading", () => ada.isAt(), expect.objectContaining({ heading: "text of one" })],
+			["told", () => ada.sees(), expect.not.stringContaining("Still loading")],
 		]);
 	},
 );
