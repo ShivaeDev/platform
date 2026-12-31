@@ -1,4 +1,3 @@
-import { posix } from "node:path";
 import { Effect } from "effect";
 import {
 	type CallExpression,
@@ -16,11 +15,9 @@ import {
 	NodeFlags,
 	type SourceFile,
 } from "typescript/ast";
-import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
-import { isApplication } from "#manifests/entryPoints.ts";
 import { isMigrationFile } from "#naming/isMigrationFile.ts";
-import { isTestCode } from "#naming/testName.ts";
-import { defineRule, type RuleInputs, type SourceFile as Source } from "#rule.ts";
+import { defineRule, type SourceFile as Source } from "#rule.ts";
+import { applicationSources } from "#rules/stories/applicationSources.ts";
 import { nodesWhere, syntaxFindings, unwrapped } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
@@ -72,22 +69,12 @@ function rawTexts(source: SourceFile): readonly CallExpression[] {
 	});
 }
 
-const applicationSources = Effect.fn("RawSql.applicationSources")(function* (inputs: RuleInputs) {
-	const manifests = yield* Effect.forEach(manifestFiles(inputs), (path) =>
-		Effect.map(readPackageManifest(inputs.readText, path), (manifest) => [posix.dirname(path), isApplication(manifest)] as const),
-	);
-	const applications = new Map(manifests);
-	function inApplication(directory: string): boolean {
-		return applications.get(directory) ?? (directory !== "." && inApplication(posix.dirname(directory)));
-	}
-	function builds({ path, text }: Source): boolean {
-		return NAMES_RAW.test(text) && REACHES_SQL.test(text) && !(isTestCode(path) || isMigrationFile(path)) && inApplication(posix.dirname(path));
-	}
-	return inputs.sources.filter(builds);
-});
+function buildsSql({ path, text }: Source) {
+	return NAMES_RAW.test(text) && REACHES_SQL.test(text) && !isMigrationFile(path);
+}
 
 export const rawSql = defineRule({
-	check: (inputs) => Effect.flatMap(applicationSources(inputs), (sources) => syntaxFindings(sources, rawTexts, MESSAGE)),
+	check: (inputs) => Effect.flatMap(applicationSources(inputs, buildsSql), (sources) => syntaxFindings(sources, rawTexts, MESSAGE)),
 	description:
 		"An application gives sql.unsafe and sql.literal only text that is written out in the same file, so nothing a person sends becomes SQL. Migrations and tests are left alone.",
 	id: "boundaries/raw-sql",

@@ -37,7 +37,7 @@ const JOBS: ReadonlyArray<readonly [instead: string, names: readonly string[]]> 
 		["@auth/core", "@clerk/backend", "@clerk/clerk-react", "argon2", "bcrypt", "bcryptjs", "express-session", "lucia", "next-auth", "passport"],
 	],
 	[
-		"The host of @shivaedev/server serves the app. Write a query or a command in a module, and add a route of your own only for a caller that is not your app.",
+		"The host of @shivaedev/server serves the app. Write a query or a command in a module, and a route of your own with httpRoute from @shivaedev/identity/server/httpRoute.ts only for a caller that is not your app.",
 		["@nestjs/core", "@trpc/client", "@trpc/server", "express", "fastify", "hono", "koa", "socket.io", "socket.io-client"],
 	],
 	[

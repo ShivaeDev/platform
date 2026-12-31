@@ -36,7 +36,7 @@ export const AppAuth = defineAuth({
 
 ### Requests that name no website
 
-Programs send no `Origin`. `missing: "allow"` lets them ask, and they still need a login. `missing: "reject"` keeps out everything that is not a browser, and also your own scripts and servers.
+Programs send no `Origin`. `missing: "allow"` lets them ask, and they still need a login. `missing: "reject"` keeps them out, your own scripts and servers included. A browser names no website either when somebody opens a link, so with `"reject"` a [route of your own](../../server/README.md#add-a-route-of-your-own) for people who are signed in cannot be a link.
 
 ## A phone shell that you built yourself
 

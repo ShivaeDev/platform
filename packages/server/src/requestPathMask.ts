@@ -1,7 +1,8 @@
 import { Context, Option } from "effect";
-import { HttpRouter, HttpServerRequest } from "effect/http";
+import { HttpServerRequest } from "effect/http";
 import { maskedAddress, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 import { REDACTED, type SensitiveKey, withTextMask } from "@shivaedev/errors/sensitive.ts";
+import { routeIn } from "#requestRoute.ts";
 
 type TextMask = (text: string) => string;
 
@@ -17,7 +18,8 @@ function pathMask(url: string, route: string | undefined): TextMask | undefined 
 		return (text) => replaceWhole(text, url, REDACTED);
 	}
 	const path = new URL(url, "http://host.invalid").pathname;
-	const shown = maskedAddress(path, route);
+	const underPrefix = route !== undefined && route !== "/*" && route.endsWith("/*");
+	const shown = underPrefix ? route : maskedAddress(path, route);
 	const forms = [...new Set([path, decoded(path)])].filter((form) => form !== shown);
 	return forms.length === 0 ? undefined : (text) => forms.reduce((masked, form) => replaceWhole(masked, form, shown), text);
 }
@@ -29,7 +31,7 @@ export function requestTextMask(context: Context.Context<never>): TextMask | und
 	if (Option.isNone(request)) {
 		return undefined;
 	}
-	const route = Option.getOrUndefined(Option.map(Context.getOption(context, HttpRouter.RouteContext), ({ route: matched }) => matched.path));
+	const route = routeIn(context);
 	const byRoute = masks.get(request.value) ?? new Map<string, TextMask | undefined>();
 	masks.set(request.value, byRoute);
 	const key = route ?? "";
