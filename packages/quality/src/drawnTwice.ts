@@ -15,7 +15,7 @@ export function drawnTwice(test: TestUserConfig, stories: readonly string[], onl
 			}
 			const alone = onlyWithEffect.map(fileOf);
 			const include = [...stories.map(fileOf), ...alone];
-			const exclude = [...(project.test.exclude ?? []), ...alone];
+			const exclude = [...(project.test.exclude ?? []), ...alone.map((file) => `**/${file}`)];
 			return [
 				{ ...project, test: { ...project.test, exclude, provide: { drawnBy: "react" } } },
 				{ ...project, test: { ...project.test, include, name: "dom-effect-ui", provide: { drawnBy: "effect-ui" } } },
