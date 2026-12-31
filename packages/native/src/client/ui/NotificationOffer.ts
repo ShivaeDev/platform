@@ -5,7 +5,6 @@ import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Card } from "@shivaedev/kit/Card.ts";
-import { keepsPlace } from "@shivaedev/kit/keepsPlace.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import type { Kind } from "@shivaedev/push/Kind.ts";
 import { decline, phoneFails, turnOn } from "#client/ui/commands.ts";
@@ -31,7 +30,7 @@ const Offer = Html.component({
 		const { phone } = h.reads;
 		const { description, kind, words, yes } = h.props;
 		const news = phone && offeredKind(phone, kind);
-		return keepsPlace(h).children(
+		return h.div.children(
 			news !== undefined
 				&& Card(h, words, { description }).children(
 					Row(h).children(

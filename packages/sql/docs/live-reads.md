@@ -8,7 +8,7 @@ Which write makes which query run again. In a [live query](https://github.com/Sh
 | `where: { id: { in: [7, 8] } }`              | note 7 or 8 is written                                                                                                          |
 | `where: { userId: "alice" }`                 | a note of Alice's is written, or a note comes to her or leaves                                                                  |
 | `where: { userId: "alice", done: false }`    | the same. `done` does not narrow it                                                                                             |
-| `where: { title: "Milk" }`, or no `where`    | any note of anybody is written                                                                                                  |
+| `where: { title: "Milk", userId: anyone }`   | any note of anybody is written                                                                                                  |
 | `where: { userId: null }` or `{ not: null }` | any note of anybody is written                                                                                                  |
 | ``readSql(Row)`select …` `` without a key    | never, unless you [say what it reads](https://github.com/ShivaeDev/platform/tree/main/packages/changes#name-what-a-query-reads) |
 

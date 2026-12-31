@@ -3,7 +3,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import * as Socket from "effect/socket/Socket";
 import type { Router } from "effect/ui";
-import { isLoadingPages } from "@shivaedev/client/ui/onDemand.ts";
+import { isLoadingPages } from "@shivaedev/client/ui/loadCode.ts";
 import type { SessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";

@@ -16,5 +16,6 @@ export function keyValues([column = "", ...others]: readonly string[], key: unkn
 
 export const rowWithKey = Effect.map(
 	SqlClient.SqlClient,
-	(sql) => (idColumns: readonly string[], values: Values) => sql.and(idColumns.map((column) => sql`${sql(column)} = ${values[column]}`)),
+	(sql) => (idColumns: readonly string[], values: Values) =>
+		sql.and(idColumns.map((column) => (values[column] === null ? sql`${sql(column)} is null` : sql`${sql(column)} = ${values[column]}`))),
 );

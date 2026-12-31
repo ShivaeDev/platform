@@ -181,3 +181,15 @@ export function givesProjectsToBob(ending?: Effect.Effect<void, HandOverRefused>
 }
 
 export const deletesWithoutRoles = configured("the app deletes accounts without roles and without a hand-over", { roles: undefined });
+
+export const sharedFlat = tables(
+	"alice and bob live in one flat, and each added something to its list",
+	["flatMembers"],
+	`create table flats (id text primary key);
+	create table flat_members (user_id text primary key references "user" (id) on delete cascade, flat_id text not null references flats (id) on delete cascade);
+	create table flat_items (id integer primary key, flat_id text not null references flats (id) on delete cascade, added_by text references "user" (id) on delete set null,
+		unique (id, flat_id));
+	insert into flats values ('hill');
+	insert into flat_members values (:alice, 'hill'), (:bob, 'hill');
+	insert into flat_items values (1, 'hill', :alice), (2, 'hill', :bob)`,
+);

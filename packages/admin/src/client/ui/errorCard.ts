@@ -5,14 +5,20 @@ import { Html } from "effect/ui/html";
 import { send } from "@shivaedev/client/ui/send.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
+import { Facts } from "@shivaedev/kit/Facts.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { readReason } from "#client/readReason.ts";
-import { facts } from "#client/ui/facts.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 import type { ErrorsPage } from "#errors/Page.ts";
 import { ErrorsRow } from "#errors/Row.ts";
 
-// Shown inside each error on the Errors page, for an app that knows more about it.
-export type BesideError = <M>(h: Html.H<M>, errorId: string) => View.Content<M, AtomRegistry.AtomRegistry>;
+// A part of the app's own that stands inside each error, for an app that knows more about it.
+export type BesideError<R = never> = <M>(
+	h: Html.H<M>,
+	placed: { readonly props: { readonly errorId: string } },
+) => View.Content<M, AtomRegistry.AtomRegistry | R>;
+
+// It is a prop, because a view that writes it in place makes another one each time it draws, and the cards have to stay.
+const Beside = Schema.declare((value): value is BesideError => typeof value === "function");
 
 function reasonBox<M>(h: Html.H<M>, reason: string) {
 	const { cause, frames } = readReason(reason);
@@ -31,22 +37,23 @@ function reasonBox<M>(h: Html.H<M>, reason: string) {
 	);
 }
 
-export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, beside: BesideError | undefined) {
+export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>) {
 	return Html.component({
 		message: Schema.Never,
 		model: Schema.Null,
 		name: "AdminError",
-		props: Schema.Struct({ error: Schema.toType(ErrorsRow) }),
+		props: Schema.Struct({ beside: Schema.UndefinedOr(Beside), error: Schema.toType(ErrorsRow) }),
 	}).make({
 		init: () => null,
 		update: ($) => $.model,
 		view: (h) => {
 			const { firstAt, id, lastAt, place, reason, requestId, times, what } = h.props.error;
+			const { beside } = h.props;
 			const headline = place ?? what;
 			return h.li.class("bg-card min-w-0 space-y-3 rounded-lg border p-4 wrap-anywhere").children(
 				h.div.class("flex flex-wrap items-start justify-between gap-3").children(
 					h.div
-						.class("min-w-0")
+						.class("min-w-0 flex-1 basis-40")
 						.children(
 							h.p.class("font-medium").children(headline),
 							place !== null && h.p.class("text-muted-foreground mt-0.5 text-sm").children(what),
@@ -56,14 +63,14 @@ export function errorCard(errors: ContractClient<typeof ErrorsPage.contract>, be
 						variant: "outline",
 					}).attr("aria-label", `Repaired: ${headline}`),
 				),
-				facts(h, [
+				Facts(h, [
 					["Happened", times === 1 ? "once" : `${times} times`],
-					["First", timestamp(h, firstAt)],
-					["Last", timestamp(h, lastAt)],
+					["First", Timestamp(h, firstAt)],
+					["Last", Timestamp(h, lastAt)],
 				]),
 				reasonBox(h, reason),
 				requestId !== null && h.p.class("text-muted-foreground text-xs").children(`Request ${requestId}`),
-				beside?.(h, id),
+				beside?.(h, { props: { errorId: id } }),
 			);
 		},
 	});

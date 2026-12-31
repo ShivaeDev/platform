@@ -119,3 +119,16 @@ app.it(
 		]);
 	},
 );
+
+app.it(
+	"a tool of an agent behind a route finds the person of the session, whoever the page says it is",
+	[signedInAs({ alice: "member", bob: "guest" })],
+	function* ({ helperKnows }) {
+		yield* outcomes([
+			["alice", () => helperKnows(alice), "alice"],
+			["bob", () => helperKnows({ cookie: "bob" }), "bob"],
+			["a stranger", () => helperKnows({}), unauthorized],
+			["a page of another site", () => helperKnows({ ...alice, from: "https://attacker.example" }), forbidden],
+		]);
+	},
+);

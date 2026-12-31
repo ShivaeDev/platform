@@ -4,8 +4,8 @@ import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { type QueryState, useQuery } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { failedJobs } from "#client/failedJobs.ts";
+import { nameTitle } from "#client/nameTitle.ts";
 import { Panel } from "#client/Panel.tsx";
-import { queueTitle } from "#client/queueTitle.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import type { JobsHealth } from "#jobs/schemas.ts";
 import { ReadJobs } from "#permissions.ts";
@@ -43,7 +43,7 @@ function TroubledQueues({ queues }: { readonly queues: readonly Queue[] }) {
 			{troubled.map((queue) => (
 				<li key={queue.name}>
 					<Link className="flex min-h-11 items-center justify-between gap-4" search={{ queue: queue.name }} to={JobsPage.path}>
-						<span className="min-w-0 wrap-anywhere underline underline-offset-4">{queueTitle(queue.name)}</span>
+						<span className="min-w-0 wrap-anywhere underline underline-offset-4">{nameTitle(queue.name)}</span>
 						<span className="whitespace-nowrap tabular-nums">{troubleOf(queue)}</span>
 					</Link>
 				</li>

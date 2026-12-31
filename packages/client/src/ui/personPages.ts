@@ -44,12 +44,22 @@ export function personPages(
 	services: PersonServices,
 	{ ahead, Corner, isBare, look, places: { isAt, opens }, shell }: Looks,
 ) {
+	const besides = services.parts.flatMap(({ beside }) => beside ?? []);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
 		init: () => null,
 		update: ($) => $.model,
 		view: (h) => {
 			const page = ShownPage(h, { props: h.props });
-			return shell === undefined || isBare(h.props.as) ? page : shell(h, page);
+			if (isBare(h.props.as)) {
+				return page;
+			}
+			const shown = shell === undefined ? page : shell(h, page);
+			return besides.length === 0
+				? shown
+				: h.div.attr("style", "display:contents").children(
+						shown,
+						besides.map((beside) => beside(h)),
+					);
 		},
 	});
 	const GuardedFrame = guarded("GuardedFrame", Schema.Struct(Shown), look, (h, props, guard) => Frame(h, { ...guard, props }));

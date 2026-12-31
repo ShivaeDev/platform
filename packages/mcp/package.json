@@ -56,6 +56,7 @@
 	},
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/http": "workspace:*",
@@ -69,6 +70,7 @@
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/form": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
@@ -94,6 +96,7 @@
 		"@effect/atom-react": "catalog:",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/form": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
@@ -111,6 +114,9 @@
 			"optional": true
 		},
 		"@shivaedev/form": {
+			"optional": true
+		},
+		"@shivaedev/kit": {
 			"optional": true
 		},
 		"@shivaedev/react": {

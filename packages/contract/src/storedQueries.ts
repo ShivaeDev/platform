@@ -10,7 +10,8 @@ export interface OpenedQueryStorage {
 	readonly user: string;
 }
 
-// An operation's schemas may need services, so each step is an Effect that the query runtime's services run.
+// An operation's schemas may need services, so each step is an Effect that the query runtime's services run. Building the codecs takes
+// milliseconds on a phone, so only the queries a page opens pay for theirs.
 export interface StoredForm<A> {
 	readonly decode: (raw: string) => Effect.Effect<A, Schema.SchemaError, unknown>;
 	readonly encode: (value: A) => Effect.Effect<string, Schema.SchemaError, unknown>;
@@ -23,14 +24,17 @@ function jsonText<TSchema extends Schema.Top>(schema: TSchema) {
 	return Schema.fromJsonString(Schema.toCodecJson(schema));
 }
 
-// Building the codecs takes milliseconds on a phone, so only the queries a page opens pay for theirs.
 const storedCodecs = memoize((query: QueryShape) => ({
 	decode: Schema.decodeUnknownEffect(jsonText(query.success)),
 	encode: Schema.encodeUnknownEffect(jsonText(query.success)),
 	payload: Schema.encodeUnknownEffect(jsonText(query.payload)),
 }));
 
-export function storedForm(tag: string, query: QueryShape, value: unknown, subject: string | undefined): StoredForm<unknown> {
+// What an admin reads is about other people, who may take it back, so it stays off the admin's device.
+export function storedForm(tag: string, query: QueryShape, value: unknown, subject: string | undefined): StoredForm<unknown> | undefined {
+	if (tag.startsWith("admin.")) {
+		return undefined;
+	}
 	const { decode, encode, payload } = storedCodecs(query);
 	return {
 		decode,

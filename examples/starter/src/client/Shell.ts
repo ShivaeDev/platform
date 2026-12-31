@@ -20,7 +20,6 @@ function phoneHeader<M>(h: Html.H<M>) {
 		);
 }
 
-// The menu of whoever is signed in: at the left on a computer, behind a button on a phone.
 export const Shell = Html.component({
 	message: Message,
 	model: Schema.Struct({ computer: Schema.Boolean }),
@@ -36,13 +35,17 @@ export const Shell = Html.component({
 		const isAdmin = h.reads.here.path.startsWith("/admin");
 		return h.div.children(
 			h.reads.opening && h.div.class("bg-primary fixed inset-x-0 top-(--safe-top) z-20 h-0.5 motion-safe:animate-pulse"),
-			!computer && phoneHeader(h),
+			!(computer || isAdmin) && phoneHeader(h),
 			computer
 				&& !isAdmin
 				&& h.aside
 					.class("fixed inset-y-0 left-0 flex w-56 flex-col justify-between overflow-y-auto border-r p-3")
 					.children(MainMenu(h), ThemePicker(h, {})),
-			h.div.class(computer && !isAdmin && "pl-56").children(h.slots.page),
+			// What stands before it comes and goes, and the page has to stay the same one.
+			h.div
+				.key("page")
+				.class(computer && !isAdmin && "pl-56")
+				.children(h.slots.page),
 		);
 	},
 });

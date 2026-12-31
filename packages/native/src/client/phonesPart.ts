@@ -13,7 +13,10 @@ const untilTheHostHears = backoff("1 second", "30 seconds");
 
 // The host has to hear of the phone again at each start, after each sign-in and with each new session, because a new
 // password removes it there.
-export function phonesPart(phones: ContractClient<typeof Phones>, { runtime }: Pick<AppClient, "runtime">): Required<AppPart> {
+export function phonesPart(
+	phones: ContractClient<typeof Phones>,
+	{ runtime }: Pick<AppClient, "runtime">,
+): Required<Pick<AppPart, "beforeSignOut" | "warm">> {
 	return {
 		beforeSignOut: runtime.fn<void>()((_, get) => {
 			const permission = get(pushPermission);

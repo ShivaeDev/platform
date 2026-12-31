@@ -12,6 +12,7 @@ import type { LayerPart, Part } from "#ModuleLayer.ts";
 import { phoneCounts } from "#phoneCounts.ts";
 import type { ReadyPages } from "#readyPages.ts";
 import { servedHost } from "#servedHost.ts";
+import { unheldPermissions } from "#unheldPermissions.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
@@ -86,5 +87,12 @@ const NO_PAGES = { group: RpcGroup.make(), handlers: Layer.empty, services: Laye
 
 const pagesFor = Effect.fnUntraced(function* ({ auth }: AppDescription, modules: DescribedModules, jobs: readonly AppJob[]) {
 	// Without roles nobody could hold a page's permission, and only an app with a sign-in has the optional Better Auth and pg-boss.
-	return auth?.roles === undefined ? NO_PAGES : yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(modules, jobs);
+	if (auth?.roles === undefined) {
+		return NO_PAGES;
+	}
+	const unheld = unheldPermissions(modules.group, auth.roles);
+	if (unheld.length > 0) {
+		return yield* Effect.die(new Error(`No role lists ${unheld.join(", ")}, so nobody can use what asks for it. Add each to a role in src/roles`));
+	}
+	return yield* (yield* Effect.promise(() => import("#readyPages.ts"))).readyPages(modules, jobs);
 });

@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 import type { Chalk, Face } from "#modules/chalk/shapes.ts";
 
-export const PIP: typeof Face.Type = {
+const PIP: typeof Face.Type = {
 	coat: "plain",
 	colour: "pink",
 	face: "smile",

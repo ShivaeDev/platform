@@ -89,6 +89,20 @@ shelf.it(
 );
 
 shelf.it(
+	"a book that she deletes herself is not reported as gone while the next page is on its way",
+	[opens("/books/one")],
+	function* ({ ada, theServer }) {
+		yield* theServer.holds("home");
+
+		yield* ada.presses("Delete");
+
+		expect(yield* ada.sees()).not.toContain("There is no one");
+		yield* theServer.letsGo("home");
+		expect(yield* ada.isAt()).toStrictEqual({ address: "/", heading: "Your books", window: "Your books" });
+	},
+);
+
+shelf.it(
 	"a page that cannot be read says so under its own name, and is asked for again when she comes back to it",
 	[opens("/books/one")],
 	function* ({ ada, theServer }) {
@@ -200,3 +214,20 @@ for (const [part, address] of [
 		]);
 	});
 }
+
+shelf.it(
+	"what a part keeps for a person is there when she comes back, and gone for the next person and after she signs out",
+	[opens("/memo")],
+	function* ({ ada }) {
+		yield* ada.presses("Keep the memo");
+		yield* ada.follows("Your books");
+		yield* ada.landsOn("/memo");
+		expect(yield* ada.sees()).toContain("Kept: buy tea");
+
+		yield* ada.becomes("Bob");
+		expect(yield* ada.sees()).toContain("Kept: nothing");
+
+		yield* ada.becomes("Ada");
+		expect(yield* ada.sees()).toContain("Kept: nothing");
+	},
+);

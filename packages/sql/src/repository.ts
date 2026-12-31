@@ -9,14 +9,15 @@ import { type DeletedRows, makeDeletedRows } from "#deletedRows.ts";
 import { loadColumnKeyFor, type RepositoryBuild, refuseKeyFields } from "#encryptedKeys.ts";
 import { type InsertOrFind, makeInsertOrFind } from "#insertOrFind.ts";
 import { makeFindById } from "#makeFindById.ts";
+import { keeperColumns } from "#markedColumns.ts";
 import type { KeyColumn, PrimaryKey, VersionColumn } from "#PrimaryKey.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
 import { type RepositoryOptions, type RepositoryTable, resolveRepositoryOptions, validateRepositoryCollection } from "#repositoryCollection.ts";
-import type { FindManyFilter } from "#repositoryFilter.ts";
 import { makeQueries } from "#repositoryQueries.ts";
 import type { Repository, VersionedRepository } from "#repositoryShapes.ts";
 import { repositoryWrites } from "#repositoryWrites.ts";
+import type { Where } from "#WhoseRows.ts";
 
 type Key<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof Row<TModel>, string>;
 type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
@@ -26,21 +27,17 @@ export interface OrderBy<TModel extends Model.Any> {
 	readonly field: Key<TModel>;
 }
 
-export interface FindMany<TModel extends Model.Any, TKey extends Key<TModel>> {
-	readonly limit?: number;
+export type FindOne<TModel extends Model.Any, TKey extends Key<TModel>> = Where<TModel> & {
 	readonly orderBy?: OrderBy<TModel> | readonly [OrderBy<TModel>, ...OrderBy<TModel>[]];
 	readonly select?: readonly [TKey, ...TKey[]];
-	readonly where?: FindManyFilter<TModel>;
-}
+};
+export type FindMany<TModel extends Model.Any, TKey extends Key<TModel>> = FindOne<TModel, TKey> & { readonly limit?: number };
 
-export type FindOne<TModel extends Model.Any, TKey extends Key<TModel>> = Omit<FindMany<TModel, TKey>, "limit">;
-
-export interface LatestPerGroup<TModel extends Model.Any> {
+export type LatestPerGroup<TModel extends Model.Any> = Where<TModel> & {
 	readonly limit: number;
 	readonly orderBy: readonly [OrderBy<TModel>, ...OrderBy<TModel>[]];
 	readonly partitionBy: readonly [Key<TModel>, ...Key<TModel>[]];
-	readonly where?: FindManyFilter<TModel>;
-}
+};
 
 export class OptimisticConcurrencyError extends Data.TaggedError("OptimisticConcurrencyError")<{
 	readonly tableName: string;
@@ -116,13 +113,15 @@ const build = Effect.fnUntraced(function* (model: Model.Any, options: AnyOptions
 	const { conflictColumns, idColumn, tableName, versionColumn } = resolved;
 	const { fields } = model;
 	const keepsDeleted = options.keepsDeleted === true;
-	const idColumns = (typeof idColumn === "object" ? idColumn : [idColumn]).map(String);
-	yield* refuseKeyFields(tableName, fields, { conflictColumns, idColumns });
+	const keyColumns = (typeof idColumn === "object" ? idColumn : [idColumn]).map(String);
+	// Changes are announced under the declared key, which the client knows. The database is asked for whose the row is as well.
+	const idColumns = [...new Set([...keyColumns, ...keeperColumns(fields)])];
+	yield* refuseKeyFields(tableName, fields, { conflictColumns, idColumns: keyColumns });
 	yield* validateRepositoryCollection(fields, resolved);
 	yield* declareModel(model, tableName, { keepsDeleted });
 	yield* loadColumnKeyFor(fields);
-	const changes = yield* repositoryChanges(model, tableName, idColumns);
-	const recordRead = makeRecordRead(model, { idColumns, tableName });
+	const changes = yield* repositoryChanges(model, tableName, keyColumns);
+	const recordRead = makeRecordRead(model, { idColumns: keyColumns, tableName });
 	const shared = {
 		changes,
 		conflict: (id: unknown, expectedVersion: number, reason: "missing" | "stale") =>
@@ -134,7 +133,8 @@ const build = Effect.fnUntraced(function* (model: Model.Any, options: AnyOptions
 		versionColumn,
 	};
 	const findById = yield* makeFindById(model, shared);
-	const conflictWrites = conflictColumns === undefined ? undefined : yield* makeConflictWrites(model, { ...shared, conflictColumns });
+	const conflictWrites =
+		conflictColumns === undefined ? undefined : yield* makeConflictWrites(model, { ...shared, conflictColumns, idColumns: keyColumns });
 	return {
 		...(yield* makeQueries(model, shared)),
 		...(yield* repositoryWrites(model, shared)),

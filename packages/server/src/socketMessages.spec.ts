@@ -71,10 +71,19 @@ host.it(
 	},
 );
 
-host.it("an app answers over a compressed socket", [], function* ({ opensSocket, socketAnswer, socketSends }) {
-	expect(yield* opensSocket()).toBe("permessage-deflate");
+host.it(
+	"an app compresses its long answers and keeps no compressor for a page that stays open",
+	[],
+	function* ({ compressorsBesideTheClients, opensSocket, socketAnswer, socketSends }) {
+		expect(yield* opensSocket()).toBe("permessage-deflate");
 
-	yield* socketSends("a long note ".repeat(200));
+		yield* socketSends("a long note ".repeat(200));
+		yield* socketSends("another note ".repeat(200));
 
-	expect(yield* socketAnswer()).toContain("a long note ");
-});
+		yield* outcomes([
+			["the first answer", () => socketAnswer(), expect.stringContaining("a long note ")],
+			["the second", () => socketAnswer(), expect.stringContaining("another note ")],
+			["compressors beside the client's own", () => compressorsBesideTheClients(), 0],
+		]);
+	},
+);

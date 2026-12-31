@@ -1,4 +1,5 @@
 import { DateTime, Effect, Schema } from "effect";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
 const Stayed = Schema.Struct({ joined: Schema.Int, stayed: Schema.Int, weeks: Schema.Int });
@@ -9,7 +10,7 @@ export const whoStayed = Effect.fn("Usage.whoStayed")(function* (signUps: Readon
 	const people = JSON.stringify([...signUps].map(([id, joined]) => ({ day: DateTime.formatIsoDateUtc(joined), id })));
 	return yield* readSql(Stayed)`
 		select weeks, count(*)::int as joined, count(*) filter (where exists (
-			select from app_usage where person_id = person.id and kind = 'operation' and day >= start and day < start + 7
+			select from app_usage where ${anyone} and person_id = person.id and kind = 'operation' and day >= start and day < start + 7
 		))::int as stayed
 		from jsonb_to_recordset(${people}::text::jsonb) as person (id text, day date)
 		cross join (values (1), (4), (8)) as later (weeks)

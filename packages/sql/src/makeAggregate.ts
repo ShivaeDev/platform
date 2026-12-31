@@ -32,7 +32,7 @@ export function makeAggregate(model: Model.Any, options: AggregateOptions): Effe
 
 const build = Effect.fnUntraced(function* (model: Model.Any, { recordRead, tableName }: AggregateOptions) {
 	const sql = yield* SqlClient.SqlClient;
-	const { fieldAt, where } = yield* makeFilter(model);
+	const { fieldAt, rowsOf } = yield* makeFilter(model);
 	const selectAggregate = yield* aggregateColumn(fieldAt);
 	return Effect.fnUntraced(
 		function* (query: AggregateQuery) {
@@ -52,7 +52,7 @@ const build = Effect.fnUntraced(function* (model: Model.Any, { recordRead, table
 			const clauses = yield* makeQueryClauses((key) =>
 				fields.has(key) ? Effect.succeed(fields.get(key)) : Effect.fail(unexpectedKey(Result.ast, key)),
 			).pipe(Effect.provideService(SqlClient.SqlClient, sql));
-			const predicate = yield* where(query.where);
+			const predicate = yield* rowsOf(query.where);
 			const order = yield* clauses.orderClause(query.orderBy);
 			const limit = yield* clauses.limitClause(query.limit);
 			yield* recordRead(query.where);

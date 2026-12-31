@@ -1,32 +1,21 @@
 import type { Schema } from "effect";
 import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
 import type { CaseFields, CaseNames } from "#ui/types/CaseFields.ts";
-import type { Constant, ElementOf, Fields, Fixed, IsText, Key, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
+import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
 import type { Choices, IsMoment, IsSecret, Look, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
+import type { Bound, Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsOf.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
 
-type Bound = "a control";
+// `unknown` is what is left of a control that does not compile, whose own error says why.
+type HasBound<R> = unknown extends R ? true : Bound extends ShownIn<R> ? true : false;
 
-interface Own<T> {
-	readonly input: (box: View.PartTarget<"input" | "textarea">) => View.BuilderRef<never, Shows<Bound>>;
-	readonly pick: (
-		option: View.ContainerBuilder<never, never, Html.Events, HTMLLabelElement, "label">,
-		value: Value<T>,
-		name: string,
-	) => View.ContainerBuilder<never, Shows<Bound>, Record<never, never>, HTMLLabelElement, "label">;
-	readonly value: T | undefined;
-}
-
-type HasBound<R> = 0 extends 1 & R ? true : Bound extends ShownIn<R> ? true : false;
-
-type Draw<P extends string, T> = <C extends View.Content<never, unknown>>(
+type Draw<P extends string, T, Kind> = <C extends View.Content<never, unknown>>(
 	label: string,
-	draw: (control: Own<T>) => C,
+	draw: (control: Own<T, [Kind] extends [never] ? "text" : Kind>) => C,
 	look?: Look,
 ) => HasBound<View.Requirements<C>> extends true
-	? Piece<P, Exclude<View.Requirements<C>, Shows<string>>>
+	? Piece<P | Exclude<ShownIn<View.Requirements<C>>, Bound>, Exclude<View.Requirements<C>, Shows<string>>>
 	: { readonly "draws nothing a person can use": P };
 
 type Complete<TMissing, TPiece> = [TMissing] extends [never] ? TPiece : { readonly "has no control": TMissing };
@@ -50,6 +39,8 @@ interface TextField<P extends string, T, All> {
 	(label: string, choices: Choices<T>, more?: Look & Sets<T, All>): Piece<P>;
 }
 
+type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)") => Piece<P>;
+
 type ItemsField<P extends string, T> =
 	Fixed<T> extends true
 		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look) => Piece<P>
@@ -57,7 +48,7 @@ type ItemsField<P extends string, T> =
 			? { (label: string, look?: Look): Piece<P>; (label: string, choices: Choices<T>, look?: Look): Piece<P> }
 			: IsMoment<T> extends true
 				? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
-				: unknown;
+				: NoControl<P>;
 
 type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = [Value<T>] extends [boolean]
 	? (label: string, more?: Look & Sets<boolean, All>) => Piece<P>
@@ -69,9 +60,15 @@ type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]>
 				? TextField<P, T, All>
 				: [Value<T>] extends [Key]
 					? (label: string, words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>, more?: Look & Sets<T, All>) => Piece<P>
-					: unknown;
+					: NoControl<P>;
 
-type Labelled<P extends string, S extends Fields[string], All> = [CaseNames<S>] extends [never]
+type Labelled<P extends string, S extends Fields[string], All> = [KindOf<S>] extends [never]
+	? Implied<P, S, All>
+	: (label: NobodyTypes<KindOf<S>>) => Piece<P>;
+
+type NobodyTypes<Kind> = Kind extends `${infer Name} by ${infer Control}` ? `Nobody types a ${Name}: write .draw(label, ${Control})` : never;
+
+type Implied<P extends string, S extends Fields[string], All> = [CaseNames<S>] extends [never]
 	? [ElementOf<S>] extends [never]
 		? SingleField<P, S, All>
 		: ItemsField<P, ElementOf<S>>
@@ -83,6 +80,6 @@ interface Read<out T> {
 
 export type FormFields<F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
 	readonly [K in keyof F & string as Constant<F[K]["Type"]> extends true ? never : K]: [StructOf<F[K]>] extends [never]
-		? Labelled<`${P}${K}`, F[K], All> & { readonly draw: Draw<`${P}${K}`, F[K]["Type"]> } & Read<F[K]["Type"]>
+		? Labelled<`${P}${K}`, F[K], All> & { readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>> } & Read<F[K]["Type"]>
 		: FormFields<StructOf<F[K]>, `${P}${K}.`, All>;
 };

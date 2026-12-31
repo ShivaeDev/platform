@@ -1,6 +1,7 @@
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -27,19 +28,16 @@ const initialize = Effect.gen(function* () {
 		yield* rows.insertVoid({ ...row, channel: null, sealed: null, withdrawn: false });
 	});
 	const changed = Effect.fn("PushStanding.changed")(function* (id: string, sealed: string) {
-		yield* sql`update push_standing set sealed = ${sealed} where id = ${id}`;
+		yield* sql`update push_standing set sealed = ${sealed} where ${anyone} and id = ${id}`;
 	});
 	const find = Effect.fn("PushStanding.find")(function* (id: string) {
-		return yield* rows.findById(id).pipe(
-			Effect.map(Option.some),
-			Effect.catchTag("NoSuchElementError", () => Effect.succeed(Option.none<StandingRow>())),
-		);
+		return yield* rows.findOne({ where: { id, owner: anyone } });
 	});
 	const forget = Effect.fn("PushStanding.forget")(function* (id: string) {
-		yield* rows.delete(id);
+		yield* rows.delete({ id, owner: anyone });
 	});
 	const opened = Effect.fn("PushStanding.opened")(function* (id: string, channel: string) {
-		yield* sql`update push_standing set channel = ${channel} where id = ${id}`;
+		yield* sql`update push_standing set channel = ${channel} where ${anyone} and id = ${id}`;
 	});
 	const standing = Effect.fn("PushStanding.standing")(function* (standingOwner: string, kind: string) {
 		return yield* rows.findMany({ where: { kind, owner: standingOwner, withdrawn: false } });

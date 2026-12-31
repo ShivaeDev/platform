@@ -32,8 +32,12 @@ export function consentCalls() {
 	const consent = authCall((answer: { readonly accept: boolean; readonly "oauth_query": string }, signal) =>
 		client.oauth2.consent(answer, { signal }),
 	);
+	function answers(answer: Parameters<typeof consent>[0]) {
+		return Effect.mapError(consent(answer), accountRefusal({}));
+	}
 	return {
-		answer: authAction((answer: Parameters<typeof consent>[0]) => Effect.mapError(consent(answer), accountRefusal({}))),
+		answer: authAction(answers),
+		answers,
 		// The server checks the signature over the whole query first, so what the page shows is what the program asked for.
 		request: Atom.family((query: string) =>
 			Atom.make(
@@ -48,12 +52,21 @@ export function consentCalls() {
 	};
 }
 
+const OWN_COMPUTER = new Set(["127.0.0.1", "[::1]", "localhost"]);
+
+// Behind a scheme of its own a program can write any host, such as evil://claude.ai, so only the scheme says where the answer goes.
+function placeOf({ host, hostname, protocol }: URL) {
+	if (protocol !== "https:" && protocol !== "http:") {
+		return `An app on this device (${protocol})`;
+	}
+	return OWN_COMPUTER.has(hostname) ? `This computer (${host})` : host;
+}
+
 function readRequest(query: string, name: string | undefined): Option.Option<ConsentRequest> {
 	const request = new URLSearchParams(query);
 	const address = Option.fromNullishOr(URL.parse(request.get("redirect_uri") ?? ""));
-	return Option.map(address, ({ host, protocol }) => ({
-		// Behind a scheme of its own a program can write any host, such as evil://claude.ai, so only the scheme says where the answer goes.
-		answersTo: protocol === "https:" || protocol === "http:" ? host : protocol,
+	return Option.map(address, (found) => ({
+		answersTo: placeOf(found),
 		name,
 		staysConnected: (request.get("scope") ?? "").split(" ").includes("offline_access"),
 	}));

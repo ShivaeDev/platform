@@ -3,6 +3,7 @@ import { openRoutes } from "#rules/stories/openRoutes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 
 const ROUTES = `import { Effect, Layer } from "effect";
+import { AgUiServer } from "effect/ai";
 import { HttpRouter, HttpServerResponse, HttpStaticServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
@@ -15,6 +16,7 @@ export const routes = Layer.mergeAll(
 	HttpRouter.addAll([HttpRouter.route("GET", "/api/bills.csv", orders)]), // reported
 	HttpStaticServer.layer({ root: "exports" }), // reported
 	HttpApiBuilder.layer(Bills), // reported
+	AgUiServer.layerHttp({ agent, path: "/api/help" }), // reported
 	Layer.effectDiscard(Effect.flatMap(HttpRouter.HttpRouter, (router) => router.add("GET", "/api/taxes.csv", orders))), // reported
 	httpRoute("GET", "/api/customers.csv", "signedIn", orders),
 	HttpRouter.middleware((effect) => effect, { global: true }),

@@ -29,7 +29,7 @@ src/modules/books/
 		Repository.ts         reads and writes the table
 		List.ts               one operation
 		Create.ts             another one
-		registration.ts       tells the server about the module
+		registration.ts       gives the module its services and its table
 		lifecycle.spec.ts     the server's stories
 	client/
 		Page.ts               the page: its address, what it reads and what it shows
@@ -93,10 +93,10 @@ class StoredItem extends Model.Class<StoredItem>("StoredBooksItem")({
 	userId: owner(bucket(Schema.String)),
 }) {}
 
-const makeBooksRepository = makeRepository(StoredItem, { collection: keys, idColumn: ["id", "userId"] });
+const makeBooksRepository = makeRepository(StoredItem, { collection: keys });
 ```
 
-`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. `idColumn` asks for both values wherever one book is read, changed or deleted, so code that takes an id from the browser and forgets whose book it is does not compile. A list asks for nothing: there the `where` below is up to you.
+`owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. From then on every read, change and delete names the person too, so code that takes an id from the browser and forgets whose book it is does not compile.
 
 ## 3. Write what she can do
 

@@ -40,16 +40,11 @@ export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: M
 			url: "http://localhost/rpc",
 		}),
 	);
+	const history = createMemoryHistory({ initialEntries: [address] });
 	const view = yield* render(
-		<SessionApp
-			app={tracked.app}
-			auth={{ signOut: Atom.fn<void>()(() => Effect.void) }}
-			history={createMemoryHistory({ initialEntries: [address] })}
-			notices={NoticeHost}
-			session={session}
-		/>,
+		<SessionApp app={tracked.app} auth={{ signOut: Atom.fn<void>()(() => Effect.void) }} history={history} notices={NoticeHost} session={session} />,
 	);
-	return screenDriver({
+	const screen = screenDriver({
 		act: reactAct,
 		activity: tracked.activity,
 		pending: () => view.registry.get(session.atom).waiting,
@@ -58,4 +53,17 @@ export const openMcpPage = Effect.fnUntraced(function* (host: McpHost, person: M
 		tell,
 		transport: fetch.pending,
 	});
+	function goes(step: () => void) {
+		return Effect.andThen(
+			Effect.promise(() => reactAct(async () => step())),
+			Effect.suspend(screen.settle),
+		);
+	}
+	return {
+		...screen,
+		leavesAndReturns: Effect.andThen(
+			goes(() => history.push("/connected-apps")),
+			goes(() => history.back()),
+		),
+	};
 });

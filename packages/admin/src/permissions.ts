@@ -1,7 +1,7 @@
-import { permission } from "@shivaedev/access/permission.ts";
+import { adminPermission } from "@shivaedev/access/permission.ts";
 
-export const ReadErrors = permission("errors.read");
-export const ReadUsage = permission("usage.read");
-export const ReadUsers = permission("users.read");
-export const ReadJobs = permission("jobs.read");
-export const RetryJobs = permission("jobs.retry");
+export const ReadErrors = adminPermission("errors.read");
+export const ReadUsage = adminPermission("usage.read");
+export const ReadUsers = adminPermission("users.read");
+export const ReadJobs = adminPermission("jobs.read");
+export const RetryJobs = adminPermission("jobs.retry");

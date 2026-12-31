@@ -1,12 +1,14 @@
 import { Cause, Option, Predicate } from "effect";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { isForbidden, isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
+import { isForbidden, isInternalServerError, isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { chosenFailure, messageOf } from "#chosenFailure.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import { unexpectedFailure } from "#unexpectedFailure.ts";
 
 export interface ReadFailure {
+	readonly crash?: string | undefined;
+	readonly gone: boolean;
 	readonly message: string;
 	readonly outdated: boolean;
 	readonly retries: boolean;
@@ -23,16 +25,23 @@ function canRetry(error: unknown) {
 
 export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords): ReadFailure {
 	const error = errorIn(cause);
+	const gone = isNotFound(error);
 	const retries = canRetry(error);
 	const chosen = chosenFailure(error, undefined, choices);
 	if (chosen !== undefined && chosen._tag !== "silent") {
-		return { message: chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome), outdated: false, retries };
+		return { gone, message: chosen._tag === "message" ? chosen.message : messageOf(chosen.outcome), outdated: false, retries };
 	}
 	if (failureKind(error) !== "framework") {
-		return { message: messageOf(error), outdated: false, retries };
+		return { gone, message: messageOf(error), outdated: false, retries };
 	}
 	const failure = unexpectedFailure(cause);
-	return { message: words(failure), outdated: failure.kind === "outdated", retries };
+	return {
+		crash: isInternalServerError(error) ? error.requestId : undefined,
+		gone,
+		message: words(failure),
+		outdated: failure.kind === "outdated",
+		retries,
+	};
 }
 
 export function isDenied(cause: Cause.Cause<unknown>): boolean {

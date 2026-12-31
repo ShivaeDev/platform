@@ -21,7 +21,8 @@
 	.table-root {
 		--line: var(--border, color-mix(in oklab, currentcolor 18%, transparent));
 		--quiet: var(--muted-foreground, color-mix(in oklab, currentcolor 65%, transparent));
-		--surface: var(--card, Canvas);
+		/* A page whose tables stand on no card says what they stand on. */
+		--surface: var(--table-on, var(--card, Canvas));
 		--tint: transparent;
 		inline-size: 100%;
 		container-type: inline-size;

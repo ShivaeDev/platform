@@ -1,13 +1,14 @@
 import { Codegen } from "effect";
 import { generatedFile } from "#generatedFile.ts";
 import { importOf } from "#importOf.ts";
+import { WITH_ADMIN } from "#pages/adminArea.ts";
 import { copiedCode, headerFor, importsIn } from "#pages/copied.ts";
 import type { WrittenPage } from "#pages/written.ts";
 
 const ON_DEMAND = importOf("@shivaedev/client/ui/onDemand.ts", "onDemand");
 
-export function pagesFile(pages: readonly (WrittenPage & { readonly specifier: string })[]): string {
-	const imports = [...(pages.length === 0 ? [] : [ON_DEMAND]), ...pages.flatMap(({ who }) => importsIn(who))];
+export function pagesFile(pages: readonly (WrittenPage & { readonly specifier: string })[], hasAdmin: boolean): string {
+	const imports = [...(hasAdmin ? [WITH_ADMIN] : []), ...(pages.length === 0 ? [] : [ON_DEMAND]), ...pages.flatMap(({ who }) => importsIn(who))];
 	return generatedFile(headerFor("every page, each loaded when somebody goes there"), imports, (file) => {
 		const all = file.declare("pages", { exact: true });
 		const lines = pages.map(({ address, name, prerendered, specifier, title, who }) => {
@@ -21,6 +22,7 @@ export function pagesFile(pages: readonly (WrittenPage & { readonly specifier: s
 			];
 			return Codegen.code`\t${name}: ${file.addImport(ON_DEMAND)}({ ${Codegen.join(known, ", ")} }),\n`;
 		});
-		file.define(all, [Codegen.code`export const ${all} = {\n${lines}};`]);
+		const listed = Codegen.code`{\n${lines}}`;
+		file.define(all, [Codegen.code`export const ${all} = ${hasAdmin ? Codegen.code`${file.addImport(WITH_ADMIN)}(${listed})` : listed};`]);
 	});
 }

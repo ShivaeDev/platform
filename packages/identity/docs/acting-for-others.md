@@ -68,5 +68,5 @@ Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tre
 
 - **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same.
 - **`SessionUser` stays the coach,** so a row can say who wrote it.
-- **When the coach is no longer allowed,** the next request is refused. With the next change, an open screen shows the refusal instead of the data, and the browser forgets its copy. For access that ends at a time, let `allows` ask [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer), and the screen closes at that moment.
+- **When the coach is no longer allowed,** the next request is refused. With the next change of the data, an open screen shows the refusal in its place, and the browser forgets its copy. For access that ends at a time, let `allows` ask [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer), and the screen closes at that moment.
 - **When access ends, so does every way back.** In the transaction that ends it, withdraw the open invitations between the two as well. Otherwise an older link lets the coach in again.

@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { consentStory } from "#test/consentStory.ts";
+import { drawnBy } from "#test/drawnBy.ts";
 
 const DONE = "Done.\nYou can go back to your program.";
 const NOTHING_WAITS = "No connection is waiting\nThis request is not complete or has expired. Connect again from your program.";
@@ -9,7 +10,7 @@ Program
 Claude
 It chose this name itself.
 Your answer goes to
-localhost:8123
+This computer (localhost:8123)
 Signed in as
 Ada · ada@app.test
 It can
@@ -17,7 +18,7 @@ use the tools of Notes as you
 read your notes
 add and remove notes
 stay connected without asking you again
-What it reads goes to whoever runs the program.
+What it reads goes to whoever runs the program. You can end this at any time under Connected apps.
 Allow only if you started this yourself just now.
 Not nowAllow`;
 
@@ -65,8 +66,8 @@ consentStory.it(
 	function* ({ makesAnotherToken, makesToken, presses }) {
 		yield* makesToken("Morning briefing");
 		yield* outcomes([
-			["her page once she copies the first", () => presses("Copy"), expect.stringContaining("Copied.")],
-			["her page with the second", () => makesAnotherToken("Evening briefing"), expect.not.stringContaining("Copied.")],
+			["her page once she copies the first", () => presses("Copy"), expect.stringContaining("Copied")],
+			["her page with the second", () => makesAnotherToken("Evening briefing"), expect.not.stringMatching(/Copied\.|Copied .*Evening/u)],
 		]);
 	},
 );
@@ -106,6 +107,17 @@ consentStory.it(
 	},
 );
 
+consentStory.it(
+	"a token that Ada made is gone from her page once she has left it, also after Back",
+	[],
+	function* ({ leavesAndReturns, makesToken }) {
+		yield* outcomes([
+			["her page", () => makesToken("Morning briefing"), expect.stringContaining("story_pat_")],
+			["after Back", () => leavesAndReturns(), expect.stringMatching(/Create token(?!.*story_pat_)/su)],
+		]);
+	},
+);
+
 consentStory.it("Ada answers not now, and the program gets no token", [], function* ({ asks, opens, presses, toolsOfProgram }) {
 	yield* asks({ name: null });
 	yield* outcomes([
@@ -114,7 +126,7 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 			"what it can do",
 			() => opens(),
 			expect.stringContaining(
-				"It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nWhat it reads goes to whoever runs the program.\nAllow only",
+				"It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nWhat it reads goes to whoever runs the program. You can end this at any time under Connected apps.\nAllow only",
 			),
 		],
 		["her answer", () => presses("Not now"), DONE],
@@ -142,7 +154,11 @@ consentStory.it(
 		yield* outcomes([
 			["somebody changed it", () => opens("another address for her answer"), NOTHING_WAITS],
 			["it is missing", () => opens("no request"), NOTHING_WAITS],
-			["it goes to a program on her computer", () => opens(), expect.stringContaining("Your answer goes to\ncursor:\nSigned in as")],
+			[
+				"it goes to a program on her computer",
+				() => opens(),
+				expect.stringContaining("Your answer goes to\nAn app on this device (cursor:)\nSigned in as"),
+			],
 		]);
 		yield* passes("11 minutes");
 		yield* outcomes([
@@ -160,6 +176,38 @@ consentStory.it(
 		yield* outcomes([
 			["at once", () => connectsSignedOut("1 second"), "signed in, on to /consent"],
 			["after eleven minutes", () => connectsSignedOut("11 minutes"), "signed in on /sign-in"],
+		]);
+	},
+);
+
+consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+	"a click that falls through to the page from a window that lay over it does not allow the program, and half a second later Ada can",
+	[],
+	function* ({ asks, opens, passes, presses, windowAboveCloses }) {
+		yield* asks({ name: "Claude" });
+		yield* opens();
+		yield* windowAboveCloses();
+		yield* outcomes([["the click that falls through", () => presses("Allow"), expect.stringContaining("Allow only if")]]);
+		yield* passes("1 second");
+		yield* outcomes([["her own click", () => presses("Allow"), DONE]]);
+	},
+);
+
+consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+	"Ada, who hears the page, stays in the list when a program or a token leaves it",
+	[],
+	function* ({ connectsAnAssistant, focused, makesAnotherToken, makesToken, opensConnectedApps, presses }) {
+		yield* connectsAnAssistant();
+		yield* opensConnectedApps();
+		yield* presses("Disconnect Claude");
+		const disconnected = yield* focused();
+		yield* makesToken("Morning");
+		yield* makesAnotherToken("Evening");
+		yield* presses("Remove Morning");
+
+		yield* outcomes([
+			["after the last program", disconnected, "Connected nowNothing is connected yet."],
+			["after one of two tokens", () => focused(), "Remove Evening"],
 		]);
 	},
 );

@@ -6,6 +6,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useCallback, useContext, useState } from "react";
 import type { BoundOperation } from "@shivaedev/client/boundOperation.ts";
 import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
+import { mayNotRead } from "@shivaedev/contract/retainQuery.ts";
 import { type ActionOptions, type OperationActionOptions, useActionSource } from "#client/actionCompletion.ts";
 import type { FailuresChecked } from "#client/failures.ts";
 import { useFinishedWork } from "#client/useFinishedWork.ts";
@@ -70,10 +71,10 @@ export function useQueryState<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E
 	const refresh = useAtomRefresh(atom);
 	const failed = AsyncResult.cause(result);
 	usePermissionFailure(failed);
-	const shown = Option.isSome(data) || options.loaded === true;
+	const denied = Option.exists(failed, (each) => mayNotRead(atom, each));
+	const shown = !denied && (Option.isSome(data) || options.loaded === true);
 	useRefreshFailures(failed, refresh, options.failures, shown);
-	const denied = Option.exists(failed, (each) => Option.exists(Cause.findErrorOption(each), Predicate.isTagged("QueryReadDenied")));
-	const cause = shown && !denied ? Option.none() : failed;
+	const cause = shown ? Option.none() : failed;
 	return {
 		...state(result, data, cause),
 		denied,

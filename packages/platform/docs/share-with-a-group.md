@@ -38,11 +38,11 @@ yield* sql`create table flat_members (
 yield* sql`create index flat_members_flat_idx on flat_members (flat_id)`;
 ```
 
-`bucket` marks the column whose rows people look at together:
+`owner` marks the person whose membership this is. It is in the copy of their data and goes with their account. `sharedWith` marks the group, and `bucket` tells a change in this flat from one in another:
 
 ```ts
 class StoredMember extends Model.Class<StoredMember>("StoredFlatMember")({
-	flatId: bucket(Schema.Int),
+	flatId: sharedWith(bucket(Schema.Int)),
 	joinedAt: Schema.DateTimeUtcFromDate,
 	userId: owner(Schema.String),
 }) {}
@@ -77,29 +77,35 @@ A query uses `findOwnFlat` and answers with nothing for somebody who is new. A c
 
 ## 3. What the group shares
 
-A thing to buy has the flat as its owner. Who added it is only something to show. With the flat in `idColumn`, a row is found, changed and deleted by its id together with the flat, and leaving the flat out does not compile:
+A thing to buy belongs to the flat, so mark the flat with `sharedWith`. Every list then names the flat, and one thing is found, changed and deleted by its id together with the flat. Code that leaves the flat out does not compile:
 
 ```ts
 class StoredItem extends Model.Class<StoredItem>("StoredShoppingItem")({
 	addedBy: Schema.NullOr(Schema.String),
-	flatId: bucket(Schema.Int),
+	flatId: sharedWith(bucket(Schema.Int)),
 	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 	name: ItemName.fields.name,
 }) {}
 
 export const ShoppingRepository = defineRepository({
 	id: "app/ShoppingRepository",
-	initialize: makeRepository(StoredItem, { collection: items, idColumn: ["id", "flatId"] }),
+	initialize: makeRepository(StoredItem, { collection: items }),
 });
 ```
 
-`addedBy` may be empty, because the milk stays on the list when the person who wrote it deletes their account: `on delete set null` in the migration.
+This table has no `owner`. That mark is for a row that goes when one person deletes their account:
 
-A list has to name the flat itself. [Nothing stops you](./security.md#yours) if you forget it:
+- On `addedBy`, it would take Ada's milk off Ben's list together with her account. She only wrote it, so leave `addedBy` unmarked and nullable, with `on delete set null` in the migration.
+- On `flatId`, it would look for a person with the flat's id, and the things would be in nobody's copy.
 
 ```ts
-const things = yield* shopping.findMany({ orderBy: { direction: "asc", field: "id" }, where: { flatId } });
+const flatId = yield* ownFlat();
+yield* shopping.findMany({ orderBy: { direction: "asc", field: "id" }, where: { flatId } });
+yield* shopping.update({ flatId, id, name }, { columns: ["name"] });
+yield* shopping.delete({ flatId, id });
 ```
+
+The compiler sees that you name a flat, not whose it is. Take `flatId` from `ownFlat`, also for an `insert`, and never from the payload.
 
 To show who added something, ask `UserDirectory` for [the names](../../identity/README.md#point-your-tables-at-a-person).
 
@@ -155,7 +161,7 @@ The `invitation` query shows a stranger with the link what they join, so let it 
 
 ## 5. Leave and remove
 
-Removing somebody also changes the code, or the old link would let them back in:
+Removing somebody also changes the code, or the old link would let them back in. When the last one leaves, the flat goes too, because nobody could reach or delete its things any more:
 
 ```ts
 export const Remove = command("remove", {
@@ -166,7 +172,10 @@ export const Remove = command("remove", {
 		const flatId = yield* ownFlat();
 		yield* Effect.gen(function* () {
 			yield* members.delete({ flatId, userId });
-			yield* flats.update({ id: flatId, inviteCode: yield* inviteCode }, { columns: ["inviteCode"] });
+			if ((yield* members.count({ where: { flatId } })) === 0) {
+				return yield* flats.delete(flatId);
+			}
+			yield* flats.updateVoid({ id: flatId, inviteCode: yield* inviteCode }, { columns: ["inviteCode"] });
 		}).pipe(transact());
 	},
 });
@@ -192,5 +201,21 @@ Three stories cover what matters. Ada looks at the screen, and the others act th
 
 - The key of a membership is `(flat_id, user_id)`, and `conflictColumns` names both.
 - The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
-- An id from the browser proves nothing. In place of `ownFlat()`, a `memberOf(flatId)` looks for the membership of whoever asks. Each query and each command calls it first.
-- `memberOf` fails with `Forbidden`, also for a group that does not exist, so that nobody learns which ones do. `Forbidden` takes the list off the screen of somebody who is removed while it is open. After `NotFound` a page keeps showing what it had read before.
+- An id from the browser proves nothing. In place of `ownFlat()`, each query and each command calls `memberOf` first. It gives the id back, so that everything after it uses the one that was checked:
+
+```ts
+export const memberOf = Effect.fn("Flat.memberOf")(function* (asked: number) {
+	const members = yield* MembersRepository;
+	const { id: userId } = yield* SessionUser;
+	const [member] = yield* members.findMany({ limit: 1, where: { flatId: asked, userId } });
+	return member === undefined ? yield* new Forbidden({ message: "You are not in this flat" }) : member.flatId;
+});
+
+const flatId = yield* memberOf(payload.flatId);
+```
+
+`memberOf` fails with `Forbidden`, also for a group that does not exist, so that nobody learns which ones do. `Forbidden` takes the list off the screen of somebody who is removed while it is open. After `NotFound` a page keeps showing what it had read before.
+
+Write one story with a stranger who sends the other flat's id, for each command that takes one, `insert` and `delete` included.
+
+A list of what is mine or my household's is two reads, `{ userId }` and `{ householdId: { in: mine } }`, put together by id. A screen then updates for these rows only.

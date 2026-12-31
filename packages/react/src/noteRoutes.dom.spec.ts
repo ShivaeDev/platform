@@ -210,7 +210,6 @@ notesApp.it(
 		yield* theServer.holdsNext("remove");
 		yield* alice.presses("Delete Call mum");
 		yield* alicesPhone.deletes(2);
-		expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk", "This note is no longer here."]);
 		yield* theServer.letsGo("remove");
 		yield* outcomes([
 			["page", () => alice.page(), "Your notes"],

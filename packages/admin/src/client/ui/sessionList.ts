@@ -7,9 +7,9 @@ import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { SessionListInput, SignedInSession } from "@shivaedev/identity/signedInSessions.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
-import { facts } from "#client/ui/facts.ts";
+import { Facts } from "@shivaedev/kit/Facts.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { pager } from "#client/ui/pager.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 import type { SessionsPage } from "#sessions/Page.ts";
 
 export type SessionsClient = ContractClient<typeof SessionsPage.contract>;
@@ -40,7 +40,7 @@ function sessionRow<M>(h: Html.H<M>, revoke: SessionsClient["revoke"], { onRevok
 		.children(
 			h.div.class("flex flex-wrap items-start justify-between gap-3").children(
 				h.div
-					.class("min-w-0")
+					.class("min-w-0 flex-1 basis-40")
 					.children(
 						h.p.class("font-medium").children(user.name),
 						h.p.class("text-muted-foreground text-sm").children(user.email),
@@ -57,10 +57,10 @@ function sessionRow<M>(h: Html.H<M>, revoke: SessionsClient["revoke"], { onRevok
 					variant: "outline",
 				}).attr("aria-label", `Revoke session for ${user.email}`),
 			),
-			facts(h, [
-				["Started", timestamp(h, startedAt)],
-				["Last activity", timestamp(h, lastActivityAt)],
-				["Expires", timestamp(h, expiresAt)],
+			Facts(h, [
+				["Started", Timestamp(h, startedAt)],
+				["Last activity", Timestamp(h, lastActivityAt)],
+				["Expires", Timestamp(h, expiresAt)],
 			]),
 		);
 }

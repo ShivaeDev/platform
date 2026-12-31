@@ -1,13 +1,13 @@
 import { Option } from "effect";
 import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
+import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { Table } from "@shivaedev/table/Table.ts";
 import { timeLeftText } from "#client/timeLeftText.ts";
 import { ListEvents, type Listed } from "#client/ui/jobs/list.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { type JobsClient, QUEUE_FAILURES } from "#client/ui/jobs/queueFailures.ts";
 import { pager } from "#client/ui/pager.ts";
-import { timestamp } from "#client/ui/timestamp.ts";
 
 export function runningList(jobs: JobsClient) {
 	return queryView({
@@ -33,8 +33,8 @@ export function runningList(jobs: JobsClient) {
 						column.id("Job", (id) => h.span.class("font-mono text-xs").children(id)),
 						column.queue("Queue"),
 						column.attempt("Attempt"),
-						column.startedOn("Started", (at) => timestamp(h, at)),
-						column.deadline("Deadline", (at) => timestamp(h, at)),
+						column.startedOn("Started", (at) => Timestamp(h, at)),
+						column.deadline("Deadline", (at) => Timestamp(h, at)),
 						column.timeLeft("Time left", timeLeftText),
 					],
 				),

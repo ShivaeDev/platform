@@ -5,7 +5,7 @@ import { AdminSelect } from "#client/AdminSelect.tsx";
 import { EmptyState } from "#client/EmptyState.ts";
 import { failedJobs } from "#client/failedJobs.ts";
 import { JobsQueueView } from "#client/JobsQueueView.tsx";
-import { queueTitle } from "#client/queueTitle.ts";
+import { nameTitle } from "#client/nameTitle.ts";
 import { RunScheduleControl } from "#client/RunScheduleControl.tsx";
 import type { RegisteredQueue } from "#jobs/entry.ts";
 import type { JobsHealth } from "#jobs/schemas.ts";
@@ -64,5 +64,5 @@ function QueueChoice({
 
 function QueueOption({ failed, name }: { readonly failed: number; readonly name: string }) {
 	const failures = failed === 0 ? "" : ` (${failed} failed)`;
-	return <option value={name}>{`${queueTitle(name)}${failures}`}</option>;
+	return <option value={name}>{`${nameTitle(name)}${failures}`}</option>;
 }

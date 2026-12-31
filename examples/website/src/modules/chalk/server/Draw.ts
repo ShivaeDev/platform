@@ -3,8 +3,8 @@ import { command } from "@shivaedev/contract/operation.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/janitor.ts";
 import { begunAt } from "#modules/chalk/server/begunAt.ts";
-import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/server/janitor.ts";
 import { Sweep } from "#modules/chalk/server/jobs.ts";
 import { putUp } from "#modules/chalk/server/putUp.ts";
 import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
@@ -36,7 +36,7 @@ const goOn = Effect.fn("Chalk.goOn")(function* (id: number, { done, piece }: Pic
 	const strokes = piece.length === 0 ? line.value.strokes : [...line.value.strokes, piece].slice(0, MOST_PIECES);
 	yield* lines.update({ done, noteId: id, strokes, updatedAt: now });
 	if (done) {
-		yield* notes.update({ id, liveAt: now, stage: "live", strokes }, { columns: ["liveAt", "stage", "strokes"] });
+		yield* notes.update({ id, liveAt: now, stage: "live", strokes, userId }, { columns: ["liveAt", "stage", "strokes"] });
 	}
 	return { id };
 });

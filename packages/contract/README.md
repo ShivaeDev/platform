@@ -162,13 +162,13 @@ src/modules/notes/
 	model.ts                  payloads and errors, for both sides
 	server/List.ts            one operation
 	server/Rename.ts
-	server/registration.ts    the module, its services and its migrations
+	server/registration.ts    its services and its migrations
 src/generated/modules/notes/Notes.ts
 ```
 
 - `middleware: AuthenticatedUser` gives `run` the `SessionUser` and answers `Unauthorized` to everybody who is not signed in.
 - `wire` comes from the generated file. It holds the schemas that travel between server and browser, written from the types of `run`. **Never edit it, and never write it by hand.**
-- You list the module nowhere. [The build finds its registration](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list), which also gives it its services; when one is missing, the server does not compile.
+- Export the module and it is served. [Its registration](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) gives it its services; when one is missing, the server does not compile.
 
 The dev server and `pnpm lint` write the generated file. After you change an operation, the compiler can say that it is stale:
 
@@ -182,13 +182,15 @@ The dev server and `pnpm lint` write the generated file. After you change an ope
 
 A query answers anybody who is signed in. `readPolicy` changes that. It gets the payload and who is asking, and returns whether that is allowed.
 
-A query that everybody may read:
+A query that everybody may read. [`anyone`](https://github.com/ShivaeDev/platform/blob/main/packages/sql/README.md#say-whose-rows-you-mean) says that it shows the notes of all people:
 
 ```ts
+import { anyone } from "@shivaedev/sql/anyone.ts";
+
 export const Published = query("published", {
 	readPolicy: () => Effect.succeed(true),
 	*run() {
-		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { published: true } });
+		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { published: true, userId: anyone } });
 	},
 });
 ```
@@ -206,7 +208,7 @@ const ManageNotes = permission("notes.manage");
 export const All = query("all", {
 	readPolicy: permissionReadPolicy(ManageNotes.any),
 	*run() {
-		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"] });
+		return yield* (yield* NotesRepository).findMany({ select: ["id", "title"], where: { userId: anyone } });
 	},
 });
 ```

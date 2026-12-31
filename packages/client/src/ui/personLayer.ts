@@ -1,11 +1,14 @@
 import { Context, Effect, Layer, Option } from "effect";
+import { KeyValueStore } from "effect/persistence";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
+import { forgetSteps } from "@shivaedev/contract/lastSteps.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { OnTheirWay } from "@shivaedev/contract/OnTheirWay.ts";
 import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
@@ -20,6 +23,7 @@ import { clientServices } from "#ui/clientServices.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
+import { personStore } from "#ui/personStore.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
 import { runningApp } from "#ui/runningApp.ts";
 import { PageRegistry, refusedSession } from "#ui/visitor.ts";
@@ -91,7 +95,13 @@ export function personLayer(
 			}
 			const drafts = yield* Effect.acquireRelease(
 				Effect.sync(() => draftSession(person, page.get(pageDrafts))),
-				({ drop }) => Effect.sync(() => isStillThere() || drop()),
+				({ drop }) =>
+					Effect.sync(() => {
+						if (!isStillThere()) {
+							drop();
+							forgetSteps();
+						}
+					}),
 			);
 			drafts.sweep();
 			const registry = yield* Effect.acquireRelease(
@@ -121,7 +131,12 @@ export function personLayer(
 				registry.mount(query);
 			}
 			const context = yield* Effect.provideService(clientServices(client), AtomRegistry.AtomRegistry, registry);
-			return context.pipe(Context.add(CommandRefused, heard), Context.add(PersonDrafts, drafts));
+			return context.pipe(
+				Context.add(CommandRefused, heard),
+				Context.add(OnTheirWay, new Map()),
+				Context.add(PersonDrafts, drafts),
+				Context.add(KeyValueStore.KeyValueStore, personStore(drafts)),
+			);
 		}),
 	);
 }

@@ -34,7 +34,7 @@ export function roleVerbs({ answerTo, auth, host, idOf, named, rpc }: Callers) {
 				Effect.all({
 					books: answered(ask("books.read", undefined)),
 					notes: answered(ask("notes.read", undefined)),
-					sessions: answered(Effect.as(ask("identity.sessions.list", { limit: 1 }), "listed")),
+					sessions: answered(Effect.as(ask("admin.sessions.list", { limit: 1 }), "listed")),
 					shredder: answered(ask("notes.shred", undefined)),
 				}),
 			),

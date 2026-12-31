@@ -51,7 +51,7 @@ app.it(
 		const alice = {
 			email: "alice@example.test",
 			name: "alice",
-			permissions: ["roles.assign"],
+			permissions: ["admin.roles.assign"],
 			role: "deputy",
 			row: { seededUserId: "alice" },
 			sameUser: true,

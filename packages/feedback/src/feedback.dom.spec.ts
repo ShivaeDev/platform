@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { drawnBy } from "#test/drawnBy.ts";
 import { feedbackStory, pageFailsWith, withoutMail } from "#test/feedbackStory.ts";
 
 const WORDS = "The date is wrong";
@@ -29,10 +30,10 @@ feedbackStory.it(
 				[
 					{
 						// The page of a test run lives as long as its worker, so the steps of earlier stories can come first.
-						"Before": expect.stringMatching(/(?:^|, )\/, \/notes\/\$noteId, notes\.rename$/u),
+						"Before": expect.stringMatching(/(?:^|, )\/, \/notes\/[$:]noteId, notes\.rename$/u),
 						"From": "bob@app.test",
 						"from": "bob",
-						"Page": "/notes/$noteId",
+						"Page": expect.stringMatching(/^\/notes\/[$:]noteId$/u),
 						"quoted": `You wrote:\r\n> ${WORDS}`,
 						"text": WORDS,
 					},
@@ -88,29 +89,39 @@ feedbackStory.it(
 	function* ({ cards, clicks, errorRecorded, opens, text, writes }) {
 		yield* opens("bob", "/torn/1");
 		yield* errorRecorded();
+		const announced = yield* text();
 		yield* writes("I only opened it");
 		yield* clicks("Send");
 		expect(yield* text()).toContain("Thank you.");
 
 		yield* opens("ada", "/admin/errors");
 		yield* outcomes([
+			["what bob reads before he sends", announced, expect.stringContaining("ErrorWhich one broke this page")],
 			["the errors page", () => text(), expect.stringContaining("the page is torn")],
-			["what people wrote about it", () => cards("What people wrote about it"), [{ from: "bob", Page: "/torn/$noteId", text: "I only opened it" }]],
+			[
+				"what people wrote about it",
+				() => cards("What people wrote about it"),
+				[{ from: "bob", Page: expect.stringMatching(/^\/torn\/[$:]noteId$/u), text: "I only opened it" }],
+			],
 		]);
 	},
 );
 
 feedbackStory.it(
-	"when the server fails to answer a page, bob's words stand beside the server's error",
+	"when the server fails to answer a page, bob's words stand beside the server's error and beside no other",
 	[],
 	function* ({ cards, clicks, errorRecorded, opens, writes }) {
+		yield* opens("bob", "/torn/1");
+		yield* errorRecorded();
 		yield* opens("bob", "/archive/1");
 		yield* errorRecorded();
 		yield* writes("I looked for my old note");
 		yield* clicks("Send");
 
 		yield* opens("ada", "/admin/errors");
-		expect(yield* cards("What people wrote about it")).toMatchObject([{ Page: "/archive/$noteId", text: "I looked for my old note" }]);
+		expect(yield* cards("What people wrote about it")).toMatchObject([
+			{ Page: expect.stringMatching(/^\/archive\/[$:]noteId$/u), text: "I looked for my old note" },
+		]);
 	},
 );
 
@@ -127,12 +138,14 @@ feedbackStory.it(
 		yield* clicks("Tell us");
 		const answered = yield* text();
 		yield* clicks("Close");
+		const closed = yield* text();
 		yield* presses("Print", 4);
 
 		yield* outcomes([
 			["after the button that reacts", reacting, expect.not.stringContaining("Is something not working?")],
 			["after the dead button", dead, expect.stringContaining("Is something not working?")],
 			["after his yes", answered, expect.stringContaining("What works, what gets in the way, what is missing?")],
+			["after he closed it", closed, expect.not.stringContaining("What works, what gets in the way, what is missing?")],
 			["after more presses", () => text(), expect.not.stringContaining("Is something not working?")],
 		]);
 	},
@@ -152,6 +165,29 @@ withoutMail.it(
 			["the sixth", sixth, "failed with too many requests"],
 			["the inbox", () => cards("Feedback received"), ["five", "four", "three", "two", "one"].map((text) => ({ text }))],
 			["bob reads the inbox", () => readsInbox("bob"), "failed with forbidden"],
+		]);
+	},
+);
+
+feedbackStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+	"bob, who hears the page, stays beside the thanks on a crash screen, comes back to the page after a question that opened by itself, and reads what is missing",
+	[pageFailsWith("the page is torn")],
+	function* ({ clicks, focused, opens, presses, text, writes }) {
+		yield* opens("bob", "/torn/1");
+		yield* clicks("Send");
+		const missing = yield* text();
+		yield* writes("I only opened it");
+		yield* clicks("Send");
+		const thanked = yield* focused();
+		yield* opens("bob", "/notes/1");
+		yield* presses("Print", 4);
+		yield* clicks("Tell us");
+		yield* clicks("Close");
+
+		yield* outcomes([
+			["without words", missing, expect.stringContaining("Write a few words")],
+			["after Send", thanked, "Tell us what happened"],
+			["after the question", () => focused(), "A noteRenameStar0 starsPrintSend feedback"],
 		]);
 	},
 );

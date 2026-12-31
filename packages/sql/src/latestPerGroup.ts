@@ -19,7 +19,7 @@ function groupMasks(input: readonly (readonly unknown[])[]) {
 
 export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tableName: string) {
 	const sql = yield* SqlClient.SqlClient;
-	const { fieldAt, where } = yield* makeFilter(model);
+	const { fieldAt, rowsOf, where } = yield* makeFilter(model);
 	function groupSource(groups: readonly (readonly unknown[])[], partitionBy: readonly string[]) {
 		const partitions = sql.csv(partitionBy.map((key) => sql`${sql(key)}`));
 		const values = sql.join(" union ", false)(groups.map((group) => sql`select ${sql.csv(group.map((value) => sql`${value}`))}`));
@@ -29,7 +29,7 @@ export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tab
 
 	return Effect.fnUntraced(function* (query: LatestPerGroup<Model.Any>, order: Fragment, rowLimit: number) {
 		const fields = yield* Effect.forEach(query.partitionBy, fieldAt);
-		const predicate = yield* where(query.where);
+		const predicate = yield* rowsOf(query.where);
 		const partitions = sql.csv(query.partitionBy.map((key) => sql`${sql(key)}`));
 		const keys = Object.keys(model.fields);
 		const columns = sql.csv(keys.map((column) => sql`${sql(column)}`));

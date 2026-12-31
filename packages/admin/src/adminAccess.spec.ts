@@ -58,7 +58,7 @@ adminStory.it(
 			[
 				"a page that the host serves itself",
 				servesItsOwnUsersPage,
-				"Error: Duplicate admin RPC tag: admin.users.list. The host serves this page itself, so take its module out of the app's registrations",
+				"Error: Duplicate admin RPC tag: admin.users.list. A ready page of the admin area has a module with this name; give yours another one",
 			],
 			[
 				"a page without a permission",

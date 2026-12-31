@@ -3,6 +3,7 @@ import { accountsModule } from "#test/accountsModule.ts";
 import { catalogProject } from "#test/catalogProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
 import { projectIn, TSCONFIG, writeFiles } from "#test/fixtureProject.ts";
+import { LOANS_PROJECT } from "#test/loansProject.ts";
 import { MISPLACED_MODULES } from "#test/misplacedModules.ts";
 import { NEW_APPLICATION } from "#test/newApplication.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
@@ -76,6 +77,12 @@ export const newApplication = project.trait(
 		engine.root = yield* projectIn(path.join(engine.root, "modules", "my-app"));
 		yield* writeFiles(engine.root, NEW_APPLICATION);
 	},
+);
+
+export const loansApplication = project.trait(
+	"project",
+	"an application whose accounts have roles has a page of loans in its admin area, and the module behind it",
+	({ root }) => writeFiles(root, LOANS_PROJECT),
 );
 
 // For each operation what its author wrote, and what generate says about it.

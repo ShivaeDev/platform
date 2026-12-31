@@ -21,3 +21,14 @@ export function importedNames(source: SourceFile, module: string, name: string):
 		namespaces: new Set(bindings.flatMap((binding) => (isNamespaceImport(binding) ? [binding.name.text] : []))),
 	};
 }
+
+// What a file imports from its own project, whose imports start with "#" or ".".
+export function importedFromProject(source: SourceFile): ReadonlySet<string> {
+	return new Set(
+		source.statements.flatMap((statement) => {
+			const bindings = isImportDeclaration(statement) ? statement.importClause?.namedBindings : undefined;
+			const isOwn = isImportDeclaration(statement) && isStringLiteral(statement.moduleSpecifier) && /^[#.]/u.test(statement.moduleSpecifier.text);
+			return isOwn && bindings !== undefined && isNamedImports(bindings) ? bindings.elements.map((element) => element.name.text) : [];
+		}),
+	);
+}

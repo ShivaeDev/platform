@@ -21,6 +21,8 @@
 	/* Layout */
 
 	.kit-stack {
+		--kit-beside: start;
+
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
@@ -591,9 +593,102 @@
 		}
 	}
 
+	/* Photos and other pictures that somebody chose. What can be done about one stands upon it, so a thumb finds it and no line below is needed. */
+	.kit-tiles,
+	.kit-tiles > ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+		gap: 0.5rem;
+		inline-size: 100%;
+		max-inline-size: 26rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	/* The button that adds one stands in line with them. */
+	.kit-tiles > ul {
+		display: contents;
+	}
+	.kit-tiles > p {
+		grid-column: 1 / -1;
+	}
+	.kit-tiles[data-one] {
+		grid-template-columns: minmax(0, 8rem);
+	}
+	/* Three of them stand side by side on a phone. */
+	.kit-row > .kit-field:has(.kit-tiles[data-one]) {
+		flex-basis: 5.5rem;
+	}
+	.kit-tile {
+		position: relative;
+		aspect-ratio: 1;
+		overflow: hidden;
+		background: var(--muted);
+		border-radius: calc(var(--kit-radius, 0.5rem) + 0.25rem);
+
+		/* The empty one is all button. */
+		& > .kit-button:only-child {
+			--kit-icon: 1.5rem;
+			flex-direction: column;
+			gap: 0.25rem;
+			inline-size: 100%;
+			block-size: 100%;
+			padding: 0.25rem;
+			line-height: 1.25rem;
+			white-space: normal;
+			border-style: dashed;
+			border-radius: inherit;
+		}
+		& .kit-icon-button {
+			--kit-fill: rgb(0 0 0 / 0.6);
+			--kit-ink: #fff;
+			position: absolute;
+			inset-block-end: 0.25rem;
+			inset-inline-end: 0.25rem;
+			border-radius: 999px;
+
+			@media (hover: hover) {
+				&:hover:not(:disabled, [aria-disabled="true"]) {
+					--kit-fill: rgb(0 0 0 / 0.8);
+					--kit-ink: #fff;
+				}
+			}
+		}
+		/* Far from the one that chooses another, so a thumb does not take it for that. */
+		& > img + .kit-contents .kit-icon-button,
+		& > :first-child + .kit-contents .kit-icon-button {
+			inset-block: 0.25rem auto;
+		}
+		& > .kit-button[data-size="sm"] {
+			position: absolute;
+			inset-block-end: 0.25rem;
+			inset-inline-start: 0.25rem;
+		}
+		&[data-failed] > img {
+			opacity: 0.4;
+		}
+		&[aria-busy="true"]::after {
+			position: absolute;
+			inset: 0;
+			inline-size: 1.5rem;
+			block-size: 1.5rem;
+			margin: auto;
+			content: "";
+			border: 3px solid #fff;
+			border-block-start-color: transparent;
+			border-radius: 999px;
+			filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+			animation:
+				kit-appear 0.15s 0.3s backwards,
+				kit-turn 0.8s linear infinite;
+		}
+	}
+
 	/* What a page is made of */
 
 	.kit-card {
+		--table-on: initial;
+
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
@@ -608,7 +703,7 @@
 	}
 	.kit-card-header {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 0.5rem;
 		align-items: start;
 		padding-inline: 1.5rem;
@@ -618,6 +713,7 @@
 		font-size: 1rem;
 		font-weight: 600;
 		line-height: 1.25rem;
+		overflow-wrap: anywhere;
 	}
 	.kit-card-header > .kit-hint {
 		grid-column: 1;
@@ -637,6 +733,72 @@
 
 		& > .kit-card-content {
 			padding-inline: 1rem;
+		}
+	}
+
+	.kit-figures {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin: 0;
+	}
+	/* Two stand beside each other on a phone. One whose value is longer takes the room of both before a number breaks. */
+	.kit-figure {
+		flex: 1 1 8.5rem;
+		max-inline-size: 100%;
+		padding-block: 0.75rem;
+		padding-inline: 1rem;
+		overflow-wrap: break-word;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+
+		& > dt {
+			font-size: 0.875rem;
+			line-height: 1.25rem;
+			color: var(--muted-foreground);
+		}
+		& > dd {
+			margin-block: 0.25rem 0;
+			margin-inline: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			line-height: 2rem;
+		}
+	}
+
+	/* On a phone each is one line, its name before it. */
+	.kit-facts {
+		display: grid;
+		grid-template-columns: fit-content(45%) minmax(0, 1fr);
+		gap: 0.5rem 1rem;
+		min-inline-size: 0;
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		overflow-wrap: anywhere;
+
+		& > div {
+			display: grid;
+			grid-template-columns: subgrid;
+			grid-column: span 2;
+			align-items: baseline;
+		}
+		@media (width >= 40rem) {
+			grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+			gap: 0.75rem;
+
+			& > div {
+				display: block;
+				grid-column: auto;
+			}
+		}
+		& dt {
+			color: var(--muted-foreground);
+		}
+		& dd {
+			margin: 0;
 		}
 	}
 
@@ -788,6 +950,9 @@
 		& > :first-child {
 			flex: 1;
 			min-inline-size: 0;
+		}
+		& > :first-child:not(.kit-list-row, .kit-check, .kit-contents) {
+			margin-block: 0.5rem;
 		}
 		/* What takes the tap reaches the edge itself. */
 		&:has(.kit-list-row),
@@ -1115,6 +1280,10 @@
 	}
 
 	.kit-popup {
+		/* It opens inside the row or the page that asked, whose places are not its own. */
+		--kit-beside: initial;
+		--table-on: initial;
+
 		position: relative;
 		display: flex;
 		flex-direction: column;

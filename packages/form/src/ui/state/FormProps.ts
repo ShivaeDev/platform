@@ -1,5 +1,6 @@
 import { Schema, SchemaTransformation } from "effect";
 import { type Drawn, nothingDrawn } from "#ui/state/Drawn.ts";
+import { Fills } from "#ui/state/Fill.ts";
 
 const Values = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -13,7 +14,7 @@ const DrawnLast = Schema.Null.pipe(
 
 export const FormProps = Schema.Struct({
 	drawn: DrawnLast,
-	fills: Schema.Array(Values),
+	fills: Fills,
 	key: Schema.String,
 	row: Values,
 	turn: Schema.Number,

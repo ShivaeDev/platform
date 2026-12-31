@@ -12,6 +12,8 @@ export interface Sets<T, All> {
 
 export interface Typing extends Look {
 	readonly autocomplete?: "email" | "name" | "one-time-code" | "username";
+	// In a text of several lines, as in a chat: Enter saves, and Shift with Enter starts a new line.
+	readonly enter?: "saves" | undefined;
 	readonly placeholder?: string;
 }
 

@@ -21,6 +21,8 @@ import { modules } from "#generated/client/modules.ts";
 export const appModules = [...modules, feedbackModule, adminApp({ screens: [...adminScreens, feedbackScreen] })] as const;
 ```
 
+An app on Effect UI [names a part and the pages of the inbox](https://github.com/ShivaeDev/platform/blob/main/packages/feedback/docs/effect-ui.md) instead of these modules, and its buttons are there too.
+
 That is the whole setup. `pnpm migrate` makes the table, and the crash page and the inbox at `/admin/feedback` are there.
 
 ## Place the button

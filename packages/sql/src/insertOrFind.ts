@@ -1,7 +1,7 @@
 import { type Cause, Effect, Option, type Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
-import type { KeyColumn, PrimaryKey } from "#PrimaryKey.ts";
+import type { KeyColumn, PrimaryKey, RowColumn } from "#PrimaryKey.ts";
 import { keyOf } from "#rowKey.ts";
 import type { UpsertRow } from "#upsertResult.ts";
 import type { WriteInput } from "#WriteInput.ts";
@@ -20,7 +20,7 @@ export interface InsertOrFindWrite<TModel extends Model.Any, TKey extends keyof 
 export type InsertOrFind<TModel extends Model.Any, TId extends PrimaryKey<TModel>, TConflict extends readonly PropertyKey[]> = [
 	TConflict[number],
 ] extends [KeyColumn<TModel, TId>]
-	? InsertOrFindWrite<TModel, KeyColumn<TModel, TId>>
+	? InsertOrFindWrite<TModel, RowColumn<TModel, TId>>
 	: unknown;
 
 export function makeInsertOrFind<R>(options: {

@@ -64,7 +64,9 @@ project.it(
 		]);
 
 		yield* writes(NOTES_REGISTRATION);
-		expect(yield* listRewritten("server")).toContain("export const modules = [\n\tnotesRegistration,\n] as const;\n");
+		expect(yield* listRewritten("server")).toContain(
+			"export const modules = [\n\tnotesRegistration,\n\t{ module: Notes },\n\t{ module: Tags },\n] as const;\n",
+		);
 		yield* writes(NOTES_CLIENT_MODULE);
 		yield* outcomes([
 			["the client's module list", () => listRewritten("client"), expect.stringContaining("export const modules = [\n\tnotesModule,\n] as const;\n")],

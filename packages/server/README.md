@@ -87,12 +87,12 @@ export const notes = {
 | Field                 | What it brings                                                                                                                                      |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ports`               | services from outside that a test may want to replace                                                                                               |
-| `admin`               | its [admin pages](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme)                                                            |
+| `admin`               | what a package has for the [admin area](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) beside its `module`                  |
 | `jobs`, `retiredJobs` | its [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app)                                               |
 | `accountHandOver`     | what happens to shared data [before an account is deleted](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/personal-data.md) |
 | `group`, `handlers`   | operations that you serve by hand, in place of `module`                                                                                             |
 
-Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either: a new module folder is found by itself.
+Write `satisfies AppModule`, not `: AppModule`. Then the compiler tells you when a module uses a service that no part of the app provides. With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) you need no list either, and leave out `module`: whatever module a file of your app exports is served.
 
 ## Run your jobs
 
@@ -211,7 +211,7 @@ On a route that isn't for anybody, somebody who isn't signed in gets 401, and so
 
 Link to a download with `<a href="/api/orders.csv" download>`. Without `download`, somebody whose session has ended leaves your app for a page of JSON. An installed app signs in without a cookie, so there fetch the file with `hostFetch` from `@shivaedev/contract/adapters/hostFetch.ts`.
 
-For the signed calls of a service such as Stripe or GitHub, use [`webhookRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). A library that brings a Fetch handler becomes a handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler).
+For the signed calls of a service such as Stripe or GitHub, use [`webhookRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). A library that brings a Fetch handler becomes a handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and an agent with [`agentRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#answer-with-an-agent).
 
 ### What a link to a page shows
 

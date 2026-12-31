@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Memo } from "#test/shelf/Memo.ts";
 import { Returning, ShelfRoute, Words } from "#test/shelf/Route.ts";
 import { page } from "#ui/page.ts";
 
@@ -11,6 +12,7 @@ export const plainPages = {
 	}),
 	FilePage: page("/files/*", { title: ({ params }) => params["*"], view: (h, { title }) => h.main(h.h1(title)), who: "signedIn" }),
 	JoinPage: page("/join/:code", { title: ({ params }) => `Join with ${params.code}`, view: (h, { title }) => h.main(h.h1(title)), who: "invited" }),
+	MemoPage: page("/memo", { title: "Memo", view: (h, { title }) => h.main(h.h1(title), Memo(h, {})), who: "signedIn" }),
 	MissingPage: page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
 	SignInPage: page("/sign-in", {
 		search: Returning,

@@ -36,7 +36,7 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 					value={field.value}
 				/>
 			</label>
-			<GoesAlong />
+			<GoesAlong crash={crash} />
 			<SendFailure cause={send.cause} />
 			<button
 				className="bg-primary text-primary-foreground min-h-11 justify-self-end rounded-md px-4 font-medium disabled:opacity-50"
@@ -49,7 +49,19 @@ export function FeedbackForm({ crash, label }: { readonly crash?: string; readon
 	);
 }
 
-function GoesAlong() {
+function CrashAlong({ crash }: { readonly crash: string | undefined }) {
+	if (crash === undefined) {
+		return null;
+	}
+	return (
+		<>
+			<dt>Error</dt>
+			<dd>Which one broke this page</dd>
+		</>
+	);
+}
+
+function GoesAlong({ crash }: { readonly crash: string | undefined }) {
 	return (
 		<dl aria-label="Sent along" className="text-muted-foreground grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
 			<dt>From</dt>
@@ -60,6 +72,7 @@ function GoesAlong() {
 			<dd>Your last steps in the app, without what you typed</dd>
 			<dt>App</dt>
 			<dd>The version that runs now</dd>
+			<CrashAlong crash={crash} />
 		</dl>
 	);
 }

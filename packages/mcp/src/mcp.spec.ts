@@ -285,7 +285,7 @@ startStory.it("an app that names something twice for two audiences does not star
 		).map(([kind, name]) => [
 			`the same ${kind}`,
 			() => starts(kind),
-			`MCP ${kind} ${name} is registered by both audience 1 (every signed-in caller) and audience 2 (admin.tools any); give it a name unique across the endpoint's audiences`,
+			`MCP ${kind} ${name} is registered by both audience 1 (every signed-in caller) and audience 2 (tools.use any); give it a name unique across the endpoint's audiences`,
 		]),
 	);
 });
