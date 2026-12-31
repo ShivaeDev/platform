@@ -19,10 +19,9 @@ runs:
       if: inputs.postgres == 'true'
       shell: bash
       # The module that starts the container cannot load before the install. `pnpm db:setup` takes the container that it finds.
-      # The container uses the machine's own network, because a published port passes every statement through one more process.
       run: |
         image=$(grep --only-matching --max-count=1 'postgres:[^"]*@sha256:[0-9a-f]*' packages/local-postgres/src/server/localContainer.ts)
-        nohup docker run --detach --quiet --name development-postgres --network host --env PGPORT=55432 \
+        nohup docker run --detach --quiet --name development-postgres --publish 127.0.0.1:55432:5432 \
           --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" \
           --mount type=volume,src=development-postgres,dst=/var/lib/postgresql "$image" > "$RUNNER_TEMP/postgres.log" 2>&1 &
         echo $! > "$RUNNER_TEMP/postgres.pid"
