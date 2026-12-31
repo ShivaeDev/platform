@@ -11,11 +11,12 @@ const Note = Schema.Struct({
 });
 const Message = UiSchema.TaggedEnum({
 	Arrived: { note: Note },
-	Chose: { ids: Schema.Array(Schema.String) },
 	Counted: { id: Schema.String, words: Schema.Number },
+	Deleted: { ids: Schema.Array(Schema.String) },
 	Kept: { ids: Schema.Array(Schema.String) },
 });
 
+const KINDS = { idea: "Idea", list: "List" };
 const NOTES: readonly (typeof Note.Type)[] = [
 	{ id: "milk", kind: "list", title: "Shopping for note 10", words: 30 },
 	{ id: "knee", kind: "idea", title: "Shopping for note 9", words: null },
@@ -25,39 +26,47 @@ const NOTES: readonly (typeof Note.Type)[] = [
 
 export const NotesPage = Html.component({
 	message: Message,
-	model: Schema.Struct({ chosen: Schema.Array(Schema.String), notes: Schema.Array(Note) }),
+	model: Schema.Struct({ notes: Schema.Array(Note) }),
 	name: "NotesPage",
 }).make({
-	init: () => ({ chosen: [], notes: NOTES }),
+	init: () => ({ notes: NOTES }),
 	update: {
 		Arrived: ($, { note }) => $.evolve({ notes: (notes) => [...notes, note] }),
-		Chose: ($, { ids }) => $.evolve({ chosen: ids }),
 		Counted: ($, { id, words }) => $.evolve({ notes: (notes) => notes.map((note) => (note.id === id ? { ...note, words } : note)) }),
+		Deleted: ($, { ids }) => $.evolve({ notes: (notes) => notes.filter(({ id }) => !ids.includes(id)) }),
 		Kept: ($, { ids }) => $.evolve({ notes: (notes) => notes.filter(({ id }) => ids.includes(id)) }),
 	},
-	view: (h, { chosen, notes }) => {
+	view: (h, { notes }) => {
 		const happens = [
 			["Somebody adds a note", Message.Arrived({ note: { id: "tent", kind: "idea", title: "A better tent", words: 50 } })],
 			["The knee note is counted", Message.Counted({ id: "knee", words: 500 })],
 			["The shopping list is deleted", Message.Kept({ ids: ["knee", "trip", "cats"] })],
 			["All notes are deleted", Message.Kept({ ids: [] })],
 		] as const;
-		return h.main(
+		return h.section(
 			happens.map(([name, message]) => h.button.key(name).attr("type", "button").on("click", message).children(name)),
-			h.output.children(chosen.join(", ")),
 			Table(
 				h,
 				notes,
-				{ chosen, empty: "Write your first note.", label: "Notes", onChoose: (ids) => Message.Chose({ ids }), search: true },
-				(columns) => [
-					columns.title("Title", (title, { id }) => h.a.attr("href", `/notes/${id}`).children(title), { wraps: true }),
-					columns.kind("Kind", { idea: "Idea", list: "List" }, { filters: true }),
-					columns.words("Words", { none: "Counting…" }),
+				{
+					empty: "Write your first note.",
+					label: "Notes",
+					search: true,
+					ticked: (chosen) =>
+						h.button
+							.attr("type", "button")
+							.on("click", Message.Deleted({ ids: chosen.map(({ id }) => id) }))
+							.children(`Delete ${chosen.map(({ id }) => id).join(", ")}`),
+				},
+				(column) => [
+					column.title("Title", (title, { id }) => h.a.attr("href", `/notes/${id}`).children(title)),
+					column.kind("Kind", KINDS, { filters: true }),
+					column.words("Words", { none: "Counting…" }),
 				],
 			),
-			Table(h, notes, { group: ({ kind }) => kind, label: "Short list", showFirst: 2 }, (columns, own) => [
-				columns.title("Title", { sorted: "down" }),
-				own("Read", ({ id }) => h.button.attr("type", "button").children(`Read ${id}`), { headed: false }),
+			Table(h, notes, { group: ({ kind }) => KINDS[kind], label: "Short list", showFirst: 2 }, (column) => [
+				column.title("Title", { sorts: "down" }),
+				column("Read", ({ id }) => h.button.attr("type", "button").children(`Read ${id}`), { heading: "hidden" }),
 			]),
 		);
 	},

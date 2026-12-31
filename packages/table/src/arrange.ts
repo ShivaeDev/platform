@@ -1,40 +1,91 @@
-import type { ReadColumn } from "#readColumns.ts";
-import { wordsOf } from "#readColumns.ts";
-import type { TableState } from "#TableState.ts";
+import { DateTime, Duration } from "effect";
+import { choicesOf } from "#choicesOf.ts";
+import type { ReadColumn } from "#ReadColumn.ts";
+import type { Line } from "#readRows.ts";
+import { type Sort, type TableState, wordsPicked } from "#TableState.ts";
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-function compare(left: unknown, right: unknown) {
-	if (typeof left === "string" && typeof right === "string") {
-		return collator.compare(left, right);
+function rankOf(value: unknown) {
+	if (DateTime.isDateTime(value)) {
+		return DateTime.toEpochMillis(value);
 	}
-	return Number(left) - Number(right);
+	if (Duration.isDuration(value)) {
+		return Duration.toMillis(value);
+	}
+	if (typeof value === "string") {
+		return value.trim() === "" || Number.isNaN(Number(value)) ? value : Number(value);
+	}
+	if (typeof value === "number") {
+		return value;
+	}
+	return typeof value === "boolean" || typeof value === "bigint" || (value instanceof Date && !Number.isNaN(value.getTime()))
+		? Number(value)
+		: undefined;
 }
 
-function sortedBy(rows: readonly object[], value: (row: object) => unknown, way: "down" | "up") {
+function compare(left: number | string, right: number | string) {
+	if (typeof left === "number") {
+		return typeof right === "number" ? left - right : -1;
+	}
+	return typeof right === "number" ? 1 : collator.compare(left, right);
+}
+
+function sortedBy<M>(lines: readonly Line<M>[], place: number, way: "down" | "up") {
 	const sign = way === "down" ? -1 : 1;
-	const known = rows.map((row) => ({ row, value: value(row) ?? undefined }));
-	const missing = known.filter((each) => each.value === undefined);
-	const present = known.filter((each) => each.value !== undefined).sort((left, right) => sign * compare(left.value, right.value));
-	return [...present, ...missing].map(({ row }) => row);
+	const ranked = lines.map((line) => ({ line, rank: rankOf(line.cells[place]?.value) }));
+	const known = ranked.flatMap(({ line, rank }) => (rank === undefined ? [] : [{ line, rank }]));
+	known.sort((left, right) => sign * compare(left.rank, right.rank));
+	return [...known, ...ranked.filter(({ rank }) => rank === undefined)].map(({ line }) => line);
 }
 
-export function sorts<M>({ look, value }: ReadColumn<M>, rows: readonly object[]) {
-	return look.sorts ?? rows.some((row) => ["bigint", "boolean", "number", "string"].includes(typeof value(row)) || value(row) instanceof Date);
+export function hasOrder<M>(lines: readonly Line<M>[], place: number) {
+	return lines.some(({ cells }) => rankOf(cells[place]?.value) !== undefined);
 }
 
-export function arrange<M>(rows: readonly object[], columns: readonly ReadColumn<M>[], { filters, search, sort }: typeof TableState.Type) {
-	const words = search.trim().toLowerCase();
-	const picked = columns.filter(({ name }) => (filters[name]?.length ?? 0) > 0);
-	const matching = rows.filter(
-		(row) =>
-			picked.every((column) => filters[column.name]?.includes(wordsOf(column, row)))
-			&& (words === "" || columns.some((column) => wordsOf(column, row).toLowerCase().includes(words))),
+function plain(words: string) {
+	// Only Latin accents: in Japanese or Hindi such a mark makes another letter. A formatted time has a narrow space in it.
+	return words
+		.normalize("NFKD")
+		.replace(/[\u0300-\u036f]/gu, "")
+		.replace(/\s+/gu, " ")
+		.toLowerCase();
+}
+
+// Somebody who reads 1,204 types 1204.
+function says(text: string, words: string) {
+	const read = plain(text);
+	return read.includes(words) || read.replace(/(?<=\d)[ ,.'’](?=\d{3}(?!\d))/gu, "").includes(words);
+}
+
+type Order = NonNullable<typeof Sort.Type>;
+
+export function matchingLines<M>(
+	lines: readonly Line<M>[],
+	columns: readonly ReadColumn<M>[],
+	state: typeof TableState.Type,
+	group?: (row: object) => string,
+) {
+	const words = plain(state.search.trim());
+	const filters = columns.map(({ key }) => wordsPicked(state, key));
+	const searched = columns.map(({ look }) => look.heading !== "hidden");
+	return lines.filter(
+		({ cells, row }) =>
+			filters.every((picked, place) => picked.length === 0 || choicesOf(cells[place]).some((each) => picked.includes(each)))
+			&& (words === ""
+				|| cells.some(({ text }, place) => searched[place] === true && says(text, words))
+				|| (group !== undefined && says(group(row), words))),
 	);
-	const by = columns.find(({ name }) => name === sort?.name);
-	return sort === null || by === undefined ? matching : sortedBy(matching, by.value, sort.way);
 }
 
-export function choicesOf<M>(rows: readonly object[], column: ReadColumn<M>, picked: readonly string[]) {
-	return [...new Set([...rows.map((row) => wordsOf(column, row)), ...picked])].sort(collator.compare);
+export function inOrder<M>(lines: readonly Line<M>[], columns: readonly ReadColumn<M>[], orders: readonly Order[]) {
+	return orders.reduceRight((sorted, { key, way }) => {
+		const place = columns.findIndex((column) => column.key === key);
+		return place === -1 ? sorted : sortedBy(sorted, place, way);
+	}, lines);
+}
+
+export function choicesFor<M>(lines: readonly Line<M>[], place: number, picked: readonly string[]) {
+	const all = new Set([...lines.flatMap(({ cells }) => choicesOf(cells[place])), ...picked]);
+	return [...all].filter((words) => words !== "").sort(collator.compare);
 }

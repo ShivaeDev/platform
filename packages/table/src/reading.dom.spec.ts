@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { notesStory } from "#test/notesStory.ts";
+import { tableStory } from "#test/tableStory.ts";
 
 const TITLES = 0;
 const KNEE = "Shopping for note 9";
@@ -7,7 +7,7 @@ const MILK = "Shopping for note 10";
 const TRIP = "Packing for the trip";
 const CATS = "Names for cats";
 
-notesStory.it(
+tableStory.it(
 	"a press on a heading sorts by the value, another turns it around, and a note without words stays at the end",
 	[],
 	function* ({ column, order, sort }) {
@@ -32,7 +32,7 @@ notesStory.it(
 	},
 );
 
-notesStory.it("in a sorted table a note moves when its words are counted, and a new one takes its place", [], function* ({ column, press, sort }) {
+tableStory.it("in a sorted table a note moves when its words are counted, and a new one takes its place", [], function* ({ column, press, sort }) {
 	yield* sort("Notes", "Words");
 	yield* press("The knee note is counted");
 	expect(column("Notes", TITLES)).toStrictEqual([CATS, MILK, TRIP, KNEE]);
@@ -41,7 +41,7 @@ notesStory.it("in a sorted table a note moves when its words are counted, and a 
 	expect(column("Notes", TITLES)).toStrictEqual([CATS, MILK, "A better tent", TRIP, KNEE]);
 });
 
-notesStory.it(
+tableStory.it(
 	"a person narrows the table by words and by kind, is told when nothing is left, and gets everything back with one press",
 	[],
 	function* ({ column, enter, press, text, tick }) {
@@ -59,33 +59,42 @@ notesStory.it(
 	},
 );
 
-notesStory.it(
+tableStory.it(
 	"ticking everything takes only the notes that match, and a note that somebody deletes is no longer among the ticked ones",
 	[],
 	function* ({ chosen, enter, press, tick, ticks }) {
 		yield* enter({ label: "Search" }, "note");
 		yield* tick("Choose all");
 		yield* enter({ label: "Search" }, "");
-		expect([chosen(), ticks("Notes")]).toStrictEqual(["milk, knee", 2]);
+		expect([chosen(), ticks("Notes")]).toStrictEqual(["Delete milk, knee", 2]);
 
 		yield* press("The shopping list is deleted");
 		yield* tick("Choose Names for cats");
-		expect([chosen(), ticks("Notes")]).toStrictEqual(["knee, cats", 2]);
+		expect([chosen(), ticks("Notes")]).toStrictEqual(["Delete knee, cats", 2]);
 
 		yield* tick("Choose Names for cats");
-		expect(chosen()).toBe("knee");
+		expect(chosen()).toBe("Delete knee");
 	},
 );
 
-notesStory.it("a long table shows its first rows in groups and stays open while notes come in", [], function* ({ column, press }) {
-	expect(column("Short list", TITLES)).toStrictEqual(["list 2", MILK, "idea 2", KNEE]);
+tableStory.it("a long table shows its first rows in groups and stays open while notes come in", [], function* ({ column, press }) {
+	expect(column("Short list", TITLES)).toStrictEqual(["List 2 rows", MILK, "Idea 2 rows", KNEE]);
 
 	yield* press("Show 2 more");
 	yield* press("Somebody adds a note");
-	expect(column("Short list", TITLES)).toStrictEqual(["list 2", MILK, CATS, "idea 3", KNEE, TRIP, "A better tent"]);
+	expect(column("Short list", TITLES)).toStrictEqual(["List 2 rows", MILK, CATS, "Idea 3 rows", KNEE, TRIP, "A better tent"]);
 });
 
-notesStory.it("a table whose last note is deleted says what to do", [], function* ({ press, text }) {
+tableStory.it("a table whose last note is deleted says what to do", [], function* ({ press, text }) {
 	yield* press("All notes are deleted");
 	expect(text()).toContain("Write your first note.");
+});
+
+tableStory.it("choosing none empties every box", [], function* ({ chosen, press, tick, ticks }) {
+	yield* tick("Choose Names for cats");
+	yield* tick("Choose Packing for the trip");
+	expect([chosen(), ticks("Notes")]).toStrictEqual(["Delete trip, cats", 2]);
+
+	yield* press("Choose none");
+	expect([chosen(), ticks("Notes")]).toStrictEqual([undefined, 0]);
 });

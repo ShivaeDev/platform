@@ -1,26 +1,29 @@
-import type { Content } from "#Look.ts";
+interface TickedRowsNeedAnId {
+	readonly never: never;
+}
 
-export interface TableOptions<M, Row, P> {
-	readonly chosen?: readonly string[] | undefined;
-	readonly empty?: Content<M> | undefined;
+interface SayTheFirstOrderOnItsColumn {
+	readonly never: never;
+}
+
+export interface TableOptions<Row, E> {
+	readonly empty?: E | undefined;
 	readonly group?: ((row: Row) => string) | undefined;
-	readonly highlighted?: ((row: Row) => boolean) | undefined;
+	// For tables with the same label, or one whose label changes.
 	readonly key?: string | undefined;
 	readonly label: string;
-	readonly onChoose?: ((ids: readonly string[]) => M) | undefined;
-	// What each row shows on a phone in place of its columns.
-	readonly onPhone?: ((row: Row) => P) | undefined;
 	readonly search?: boolean | undefined;
 	readonly showFirst?: number | undefined;
+	// `false` where the rows are one page of many, or their order says something.
+	readonly sorts?: false | SayTheFirstOrderOnItsColumn | undefined;
 }
 
-export interface OptionsWithId<M, Row, P> extends TableOptions<M, Row, P> {
-	readonly id?: ((row: Row, place: number) => number | string) | undefined;
+export interface OptionsWithTicks<Row, E, T> extends TableOptions<Row, E> {
+	readonly ticked?: ((rows: readonly Row[]) => T) | undefined;
 }
 
-// The name is what an agent reads first when `id` is missing.
-export interface RowsWithoutIdNeedAnIdOption<M, Row, P> extends TableOptions<M, Row, P> {
-	readonly id: (row: Row, place: number) => number | string;
+interface OptionsWithoutTicks<Row, E> extends TableOptions<Row, E> {
+	readonly ticked?: TickedRowsNeedAnId | undefined;
 }
 
-export type OptionsFor<M, Row, P> = Row extends { readonly id: number | string } ? OptionsWithId<M, Row, P> : RowsWithoutIdNeedAnIdOption<M, Row, P>;
+export type OptionsFor<Row, E, T> = [Row] extends [{ readonly id: number | string }] ? OptionsWithTicks<Row, E, T> : OptionsWithoutTicks<Row, E>;
