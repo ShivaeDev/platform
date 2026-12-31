@@ -54,7 +54,7 @@ function refuseUnread(context: OperationReading, label: string, literal: ObjectL
 	} else if (run !== undefined && !(isMethodDeclaration(run) && run.asteriskToken !== undefined)) {
 		context.refuse(`${label}: run is not a generator method; write it as *run(payload) { ... } and yield* the effects it needs`);
 	} else {
-		context.refuse(`${label}: run's result cannot be read; fix its compile errors, listed below`);
+		context.refuse(`${label}: run's result cannot be read; fix its compile errors, listed above`);
 	}
 }
 
