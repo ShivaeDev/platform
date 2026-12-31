@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { packageJson, pieces, pins } from "#test/settingEdits.ts";
@@ -104,6 +105,32 @@ import type { NotFound } from "@shivaedev/errors/taxonomy.ts";
   Imported in src/server/weather.ts
 `),
 			],
+		]);
+	},
+);
+
+updates.it(
+	"an app that create-app did not make gets the release's packages and the breaking changes, and nothing of the starter",
+	[
+		starterPins("previous", "1.0.0"),
+		createdWith010("--minimal"),
+		appCommits("has no record of create-app and calls an outside API", {
+			".create-app.json": null,
+			"src/server/weather.ts": 'import { makeApiClient } from "@shivaedev/http/apiClient.ts";\n',
+		}),
+		starterPins("current", "1.9.0"),
+		starterAt020("brings a new file", { "added.txt": "starter file\n" }),
+		installedChangelog("@shivaedev/platform", CHANGELOG),
+	],
+	function* ({ answer, exists, frameworkPins, update }) {
+		yield* update();
+
+		yield* outcomes([
+			["platform's pin", () => Effect.map(frameworkPins(), (pinned) => pinned["@shivaedev/platform"]), "1.9.0"],
+			["breaking changes", () => answer(), expect.stringContaining("1 of 3 breaking changes name something this app imports.")],
+			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
+			["the starter's new file", () => exists("added.txt"), false],
+			["the record", () => exists(".create-app.json"), false],
 		]);
 	},
 );

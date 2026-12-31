@@ -111,17 +111,18 @@ const prepareManifest = Effect.fn("CreateApp.prepareManifest")(function* (source
 	return manifestJson(prepared);
 });
 
-export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (
-	path: string,
-	content: Uint8Array,
-	versions: Readonly<Record<string, string>>,
-	commit: string,
-) {
+interface Release {
+	readonly commit: string;
+	readonly peers: (workspace: string) => string;
+	readonly versions: Readonly<Record<string, string>>;
+}
+
+export const prepareFile = Effect.fn("CreateApp.prepareFile")(function* (path: string, content: Uint8Array, { commit, peers, versions }: Release) {
 	if (path === "package.json") {
 		return bytesOf(yield* prepareManifest(textOf(content), versions));
 	}
 	if (path === "pnpm-workspace.copy.yaml") {
-		return bytesOf(frameworkCatalog(textOf(content), versions));
+		return bytesOf(frameworkCatalog(peers(textOf(content)), versions));
 	}
 	if (path === "tsconfig.json") {
 		return bytesOf(textOf(content).replaceAll('["@shivaedev/source"]', "[]"));

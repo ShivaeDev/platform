@@ -35,8 +35,16 @@ function catalogBlocks(workspace: string) {
 	return new Map([...workspace.matchAll(CATALOGS)].map(([block]) => [catalogOf(block), block]));
 }
 
-export function frameworkPins(workspace: string) {
-	return pinsOf(catalogBlocks(workspace).get("framework") ?? "");
+export function catalogPins(workspace: string) {
+	return new Map([...catalogBlocks(workspace).values()].flatMap((block) => [...pinsOf(block)]));
+}
+
+// An application can add a library that a framework package works with and the starter does not use, such as a Capacitor plugin.
+export function withPeers(starter: string, repository: string, peers: ReadonlySet<string>) {
+	const own = catalogPins(starter);
+	const added = [...catalogPins(repository)].filter(([name]) => peers.has(name) && !own.has(name));
+	const lines = added.map(([name, version]) => `  ${JSON.stringify(name)}: ${version}\n`).join("");
+	return starter.replace(CATALOGS, (block) => (catalogOf(block) === "" ? `${block.trimEnd()}\n${lines}` : block));
 }
 
 function catalogReferences(source: string, catalog = "") {
@@ -55,11 +63,10 @@ export function referencedCatalogs(workspace: string, manifest: string, app = ""
 }
 
 export function raisePins(workspace: string, sources: string, starter: string) {
-	const released = catalogBlocks(starter);
+	const versions = catalogPins(starter);
 	return workspace.replace(CATALOGS, (block) => {
 		const catalog = catalogOf(block);
 		const references = catalogReferences(sources, catalog);
-		const versions = pinsOf(released.get(catalog) ?? "");
 		const current = pinsOf(block);
 		const kept = keepPins(block, (name) => references.has(name))
 			.split("\n")
