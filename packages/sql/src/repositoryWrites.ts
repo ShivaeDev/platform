@@ -12,7 +12,6 @@ import { keyOf, keyValues, rowWithKey, valuesOf } from "#rowKey.ts";
 
 const Version = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0));
 const decodeVersion = Schema.decodeUnknownEffect(Version);
-const filterRecord = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
 
 type Values = Readonly<Record<string, unknown>>;
 
@@ -81,7 +80,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, o
 		if (versionColumn !== undefined || (idColumns.length === 1 && isRowKey(key))) {
 			return yield* writtenRow(key, yield* Effect.flatMap(encodeRowKey(key), valuesOf), statement);
 		}
-		return yield* written(statement(yield* where(yield* restrictingFilter(yield* filterRecord(input)))));
+		return yield* written(statement(yield* where(yield* restrictingFilter(input))));
 	});
 	function operation(name: string) {
 		return <A, E, R>(effect: Effect.Effect<A, E, R>) => changes.write(effect).pipe(Effect.withSpan(`${tableName}.${name}`));

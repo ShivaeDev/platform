@@ -15,15 +15,17 @@ export interface DefinedEntryRequired {
 	readonly "a delete needs one defined filter entry, or allRows": never;
 }
 
+const decodeFilter = Schema.decodeUnknownEffect(Schema.Record(Schema.PropertyKey, Schema.Unknown));
+
 // The read filter drops undefined entries, so a delete filter without a defined one would match the whole table.
-export function restrictingFilter<TFilter extends Readonly<Record<string, unknown>> & Partial<TupleFilter<Model.Any>> & Partial<AllRows>>(
-	input: TFilter,
-): Effect.Effect<TFilter, Schema.SchemaError> {
-	return input[everyRow] === true || Object.values(input).some((value) => value !== undefined) || input[tupleFilter] !== undefined
-		? Effect.succeed(input)
-		: Effect.fail(
-				new Schema.SchemaError(
-					new SchemaIssue.InvalidValue({ message: "A delete filter needs at least one defined entry; pass allRows to delete every row" }),
-				),
-			);
-}
+export const restrictingFilter = Effect.fnUntraced(function* (input: unknown) {
+	const filter: Readonly<Record<string, unknown>> & Partial<TupleFilter<Model.Any>> & Partial<AllRows> = yield* decodeFilter(input);
+	if (filter[everyRow] !== true && filter[tupleFilter] === undefined && Object.values(filter).every((value) => value === undefined)) {
+		return yield* Effect.fail(
+			new Schema.SchemaError(
+				new SchemaIssue.InvalidValue({ message: "A delete filter needs at least one defined entry; pass allRows to delete every row" }),
+			),
+		);
+	}
+	return filter;
+});
