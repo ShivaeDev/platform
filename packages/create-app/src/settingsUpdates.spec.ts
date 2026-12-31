@@ -3,7 +3,16 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { packageJson, pieces, pins } from "#test/settingEdits.ts";
 import { updates } from "#test/updates.ts";
-import { appCommits, createdWith010, installedChangelog, published010, starterAt010, starterAt020, starterPins } from "#test/updateTraits.ts";
+import {
+	appCommits,
+	createdWith010,
+	installedChangelog,
+	lockfileHoldsYoung,
+	published010,
+	starterAt010,
+	starterAt020,
+	starterPins,
+} from "#test/updateTraits.ts";
 
 updates.it(
 	"an update joins the settings that my-app and the starter changed side by side, says which of my-app's own it kept, and keeps a dropped starter file that my-app's screen imports",
@@ -131,6 +140,31 @@ updates.it(
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
 			["the starter's new file", () => exists("added.txt"), false],
 			["the record", () => exists(".create-app.json"), false],
+		]);
+	},
+);
+
+updates.it(
+	"an app that took every new version of a package waits 7 days after its next update, and older versions replace those in its lockfile that are younger",
+	[
+		starterPins("previous", "1.0.0"),
+		createdWith010("--minimal"),
+		appCommits("has no record of create-app and no wait for new versions", {
+			".create-app.json": null,
+			"pnpm-workspace.yaml": (source) => source.replace(/^minimumReleaseAge:.*\n/mu, ""),
+		}),
+		starterPins("current", "1.9.0"),
+		starterAt020("is unchanged", {}),
+		lockfileHoldsYoung("seroval", "@acme/dates"),
+	],
+	function* ({ answer, file, update }) {
+		yield* update();
+
+		yield* outcomes([
+			["setting", () => file("pnpm-workspace.yaml"), expect.stringMatching(/^minimumReleaseAge: 10080\n/u)],
+			["what is new", () => answer(), expect.stringContaining("pnpm now takes no version of a package before it is 7 days old")],
+			["replaced versions", () => answer(), expect.stringContaining("older versions took their place:\nseroval@1.9.12\n@acme/dates@1.9.12\n")],
+			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
 		]);
 	},
 );

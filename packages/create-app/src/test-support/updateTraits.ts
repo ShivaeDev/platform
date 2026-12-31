@@ -44,6 +44,14 @@ export const trustDowngrade = updates.trait("current", "the registry rejects a t
 	}),
 );
 
+export function lockfileHoldsYoung(...names: readonly string[]) {
+	return updates.trait("current", `my-app's lockfile holds versions of ${names.join(" and ")} that are two days old`, (engine) =>
+		Effect.sync(() => {
+			engine.processes.young.push(...names);
+		}),
+	);
+}
+
 export function appCommits(described: string, change: Change) {
 	return updates.trait("customized", `my-app ${described} and commits it`, (engine) =>
 		Effect.suspend(() => {

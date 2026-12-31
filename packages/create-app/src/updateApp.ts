@@ -12,6 +12,8 @@ import { updateManifest, withoutManifest } from "#updateManifest.ts";
 import { appWorkspace, updatePins } from "#updatePins.ts";
 import { withKeptFiles } from "#withKeptFiles.ts";
 
+const RELEASE_AGE = /^minimumReleaseAge:/mu;
+
 const applyPatch = Effect.fn("CreateApp.applyPatch")(function* (
 	target: string,
 	repository: string,
@@ -82,6 +84,9 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	if (!generated) {
 		yield* updatePins(target, current);
 		yield* Console.log(`This app has no ${GENERATION_FILE}, so only its packages are raised and nothing of the starter is merged.`);
+	}
+	if (!RELEASE_AGE.test(workspace) && RELEASE_AGE.test(yield* appWorkspace(target))) {
+		yield* Console.log("pnpm now takes no version of a package before it is 7 days old: minimumReleaseAge in pnpm-workspace.yaml.");
 	}
 	const failures = yield* updateChecks(target);
 	yield* reportBreaking(target, workspace);

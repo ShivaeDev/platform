@@ -13,6 +13,13 @@ export const appWorkspace = Effect.fn("CreateApp.appWorkspace")(function* (targe
 	return (yield* fs.exists(path)) ? yield* fs.readFileString(path) : "";
 });
 
+// An app from before the starter waited 7 days for a version gets the wait, with the packages that are exempt from it.
+function withReleaseAge(workspace: string, starter: string) {
+	const lines = starter.match(/^minimumReleaseAge(?:Exclude)?:.*\n/gmu) ?? [];
+	const missing = lines.filter((line) => !workspace.includes(`${line.slice(0, line.indexOf(":") + 1)}`));
+	return `${missing.join("")}${workspace}`;
+}
+
 export const updatePins = Effect.fn("CreateApp.updatePins")(function* (target: string, current: Template) {
 	const source = yield* appWorkspace(target);
 	const sources = yield* runCommand(
@@ -23,7 +30,8 @@ export const updatePins = Effect.fn("CreateApp.updatePins")(function* (target: s
 	if (sources.exitCode > 1) {
 		return yield* new CreateAppError({ message: `Could not read the references to the catalogs: ${sources.stderr.trim()}` });
 	}
-	const updated = raisePins(source, sources.stdout, yield* templateText(current, WORKSPACE));
+	const starter = yield* templateText(current, WORKSPACE);
+	const updated = withReleaseAge(raisePins(source, sources.stdout, starter), starter);
 	if (updated === source) {
 		return;
 	}

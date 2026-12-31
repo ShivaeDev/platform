@@ -2,6 +2,9 @@ packages: []
 
 trustPolicy: no-downgrade
 
+# A hacked release is usually found within days, so pnpm takes no version of a package before it is 7 days old.
+minimumReleaseAge: 10080
+
 # Framework releases must be usable together as soon as they publish, and the TypeScript pin may be two days old.
 minimumReleaseAgeExclude: [ "@shivaedev/*", typescript, "@typescript/typescript-*" ]
 
