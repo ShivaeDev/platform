@@ -51,16 +51,10 @@ export const releases = storyKit({
 	layer: NodeServices.layer,
 	name: "releases of the notes app",
 	stages: ["world"],
-	verbs: (world, story) => ({
-		addsAppToPlay: () => {
-			story.tell("the app's author makes the app in Play Console");
-			return Effect.sync(() => world.play.apps.set(world.app.id, { builds: [], draft: true, inReview: false, tracks: new Map() }));
-		},
+	verbs: (world) => ({
+		addsAppToPlay: () => Effect.sync(() => world.play.apps.set(world.app.id, { builds: [], draft: true, inReview: false, tracks: new Map() })),
 		builds: () => Effect.sync(() => world.calls.map(nameOf).filter((name) => ["-exportArchive", "archive", "gradle"].includes(name))),
-		interruptsRelease: (platform: Platform) => {
-			story.tell(`the app's author presses Ctrl-C while ${world.silent} does not answer`);
-			return interruptRelease(world, platform);
-		},
+		interruptsRelease: (platform: Platform) => interruptRelease(world, platform),
 		openEdits: () => Effect.sync(() => world.play.edits.size),
 		playTracks: () =>
 			Effect.sync(() =>
@@ -71,25 +65,11 @@ export const releases = storyKit({
 					]),
 				),
 			),
-		releases: (platform: Platform, options: ReleaseOptions = {}) => {
-			story.tell(`the app's author releases ${platform} build ${options.build ?? 8}${options.dryRun === true ? " as a dry run" : ""}`);
-			return runRelease(world, platform, options);
-		},
-		releasesFromShell: (platform: Platform) => {
-			story.tell(
-				`the app's author releases ${platform} build 8 in a shell${world.silent === undefined ? "" : ` and presses Ctrl-C during ${world.silent}`}`,
-			);
-			return runFromShell(world, platform);
-		},
+		releases: (platform: Platform, options: ReleaseOptions = {}) => runRelease(world, platform, options),
+		releasesFromShell: (platform: Platform) => runFromShell(world, platform),
 		reviewRunning: () => Effect.sync(() => world.play.apps.get(world.app.id)?.inReview ?? false),
-		runs: (...args: readonly string[]) => {
-			story.tell(`the app's author runs shivaedev-native ${args.join(" ")}`);
-			return runCli(world, args);
-		},
-		savesPlayKey: () => {
-			story.tell("the app's author saves the key of a service account and names it in PLAY_SERVICE_ACCOUNT_FILE");
-			return Effect.sync(() => world.environment.set("PLAY_SERVICE_ACCOUNT_FILE", `${world.folder}/keys/play.json`));
-		},
+		runs: (...args: readonly string[]) => runCli(world, args),
+		savesPlayKey: () => Effect.sync(() => world.environment.set("PLAY_SERVICE_ACCOUNT_FILE", `${world.folder}/keys/play.json`)),
 		secretsIn: (text: string) => Effect.sync(() => secretsIn(text)),
 		secretsInArguments: () =>
 			Effect.sync(() => world.calls.flatMap((call) => secretsIn(call.args.join(" ")).map((secret) => `${secret} for ${nameOf(call)}`))),

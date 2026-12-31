@@ -95,9 +95,8 @@ export const publishedUpdates = storyKit({
 	layer: NodeServices.layer,
 	name: "published updates of the notes app",
 	stages: ["declared"],
-	verbs: (engine, story) => ({
+	verbs: (engine) => ({
 		archive: Effect.fn("NativeStory.archive")(function* () {
-			story.tell("a phone downloads the archive that the release names");
 			const response = yield* Effect.flatMap(hostOf(engine), (host) =>
 				Effect.promise(() => fetch(`${host}${archivePath(engine.release?.archive ?? "")}`)),
 			);
@@ -113,16 +112,14 @@ export const publishedUpdates = storyKit({
 			const sha256 = Buffer.from(yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes))).toString("hex");
 			return { cached: response.headers.get("cache-control"), files: new Map(files), sha256 };
 		}),
-		builds: (what: "with its key" | "without a key" | "with another key" = "with its key") => {
-			story.tell(`the app's author runs shivaedev-native updates build ${what}`);
-			return Effect.gen(function* () {
+		builds: (what: "with its key" | "without a key" | "with another key" = "with its key") =>
+			Effect.gen(function* () {
 				if (what === "with another key") {
 					const other = yield* makeKeys(engine, "../keys/other.pem");
 					return yield* build(engine, typeof other === "string" ? undefined : other.key);
 				}
 				return yield* build(engine, what === "with its key" ? engine.key : undefined);
-			});
-		},
+			}),
 		builtSiteFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist"))),
 		embeddedPage: Effect.fn("NativeStory.embeddedPage")(function* () {
 			const fs = yield* FileSystem.FileSystem;
@@ -132,7 +129,6 @@ export const publishedUpdates = storyKit({
 			return pageVersion(plugins.CapacitorUpdater.version).page;
 		}),
 		feed: Effect.fn("NativeStory.feed")(function* () {
-			story.tell("a phone asks the host for an update");
 			const response = yield* Effect.flatMap(hostOf(engine), (host) => Effect.promise(() => fetch(`${host}${FEED_PATH}`)));
 			if (!response.ok) {
 				return { status: response.status };
@@ -144,13 +140,11 @@ export const publishedUpdates = storyKit({
 			return { cached: response.headers.get("cache-control"), release: engine.release };
 		}),
 		hostBuilds: Effect.fn("NativeStory.hostBuilds")(function* () {
-			story.tell("a host's build without git runs vite build and then shivaedev-native updates build, with NATIVE_UPDATE_KEY among its variables");
 			const key = engine.key ?? "";
 			yield* buildSite(engine, key);
 			return yield* runCommandLine(rootOf(engine), ["updates", "build"], { "NATIVE_UPDATE_KEY": key, "PATH": yield* nodeAlone() });
 		}),
 		hostStarts: Effect.fn("NativeStory.hostStarts")(function* (publicUrl?: string) {
-			story.tell(`the host starts with what the build left${publicUrl === undefined ? "" : `, at ${publicUrl}`}`);
 			const parts = engine.app.parts?.updates;
 			const app = parts === undefined ? defineNativeApp(notes.app) : defineNativeApp({ ...notes.app, parts: { updates: parts } });
 			const { counted, errors, url } = yield* startHost(app, `${rootOf(engine)}/dist-updates`, publicUrl);
@@ -158,25 +152,17 @@ export const publishedUpdates = storyKit({
 			engine.host = url;
 			return errors;
 		}),
-		makesKeys: (file: string) => {
-			story.tell(`the app's author runs shivaedev-native updates keys ${file}`);
-			return makeKeys(engine, file);
-		},
+		makesKeys: (file: string) => makeKeys(engine, file),
 		phonesAsk: Effect.fn("NativeStory.phonesAsk")(function* (...questions: readonly string[]) {
-			story.tell(`phones ask the host with ${questions.join(" and ")}`);
 			const host = yield* hostOf(engine);
 			yield* Effect.forEach(questions, (question) => Effect.promise(() => fetch(`${host}${FEED_PATH}?${question}`)));
 			return engine.counted;
 		}),
 		publishedFiles: () => Effect.flatMap(Path.Path, (path) => filesUnder(path.join(rootOf(engine), "dist-updates"))),
 		status: Effect.fn("NativeStory.status")(function* (path: string) {
-			story.tell(`somebody asks the host for ${path}`);
 			return yield* Effect.flatMap(hostOf(engine), (host) => Effect.promise(async () => (await fetch(`${host}${path}`)).status));
 		}),
-		syncs: () => {
-			story.tell("the app's author runs shivaedev-native sync android");
-			return runInStory(rootOf(engine), ["sync", "android"]);
-		},
+		syncs: () => runInStory(rootOf(engine), ["sync", "android"]),
 	}),
 });
 
