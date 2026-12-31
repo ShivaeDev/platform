@@ -1,8 +1,7 @@
-import { Option, Schema } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { live } from "@shivaedev/client/ui/live.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
 import { SignOut } from "@shivaedev/client/ui/SignOut.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import type { Notes } from "#test/shell/notes.ts";
@@ -23,27 +22,29 @@ const DIALOGS = [
 	{ button: "Upgrade", ignoresEscape: true, label: "Upgrade to go on", role: "dialog" },
 ] as const;
 
+const LeaveButton = Html.component({ message: Message, model: Schema.Null, name: "LeaveButton" }).make({
+	init: () => null,
+	update: {
+		Answered: ($) => $.model,
+		Left: ($) => $.run(SignOut.make().pipe(Command.match({ onFailure: () => Message.Answered(), onSuccess: () => Message.Answered() }))),
+	},
+	view: (h) => h.button.attr("type", "button").on("click", Message.Left()).children("Sign out"),
+});
+
 export function listPage(notes: ContractClient<typeof Notes>) {
-	return Html.component({
-		message: Message,
-		model: Schema.Null,
-		name: "ListPage",
-		reads: { titles: { provider: live(notes.list), select: () => undefined } },
-	}).make({
-		init: () => null,
-		update: {
-			Answered: ($) => $.model,
-			Left: ($) => $.run(SignOut.make().pipe(Command.match({ onFailure: () => Message.Answered(), onSuccess: () => Message.Answered() }))),
-		},
-		view: (h) =>
+	return page("/", {
+		queries: () => ({ titles: notes.list.query() }),
+		title: "Your notes",
+		view: (h, { title, titles }) =>
 			h.main(
-				h.h1("Your notes"),
-				h.ul.children(...Option.getOrElse(AsyncResult.value(h.reads.titles), () => []).map((title) => h.li.key(title).children(title))),
+				h.h1(title),
+				h.ul.children(...titles.map((each) => h.li.key(each).children(each))),
 				...DIALOGS.map((props) => OwnDialog(h, { key: props.button, props })),
 				DialogWithMenu(h, {}),
 				BrowserDialog(h, {}),
-				h.button.attr("type", "button").on("click", Message.Left()).children("Sign out"),
+				LeaveButton(h, {}),
 				h.a.attr("href", ShellRoute.Settings.href()).children("Settings"),
 			),
+		who: "signedIn",
 	});
 }

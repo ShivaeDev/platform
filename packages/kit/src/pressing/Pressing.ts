@@ -1,7 +1,5 @@
 import type { Command } from "effect/ui";
 
-// `confirm` is the word on the button that does it, and without it the words of the button that asks. `destructive` is `false` for what is not
-// lost, such as a consent or a price.
 export interface Question {
 	readonly cancel?: string | undefined;
 	readonly confirm?: string | undefined;
@@ -10,12 +8,24 @@ export interface Question {
 	readonly title: string;
 }
 
-type Asked<A, R> = <T>(told: { readonly onFailure: (words: string) => T; readonly onSuccess: (value: A) => T }) => Command.Command<T, R>;
+// What a control tells `send` of the press. `by` is the `h` it is drawn with: a part of client that draws with it hears `onDone` also when the
+// control has gone by then, and then `heard` says that nobody else has to tell it.
+export interface PressedBy<A, T> {
+	readonly asks: boolean;
+	readonly by: object;
+	// The box or the choice, whose next value takes the place of this one. `next` is what somebody chose before this one was answered: the control
+	// runs it after the answer, and where the control has gone by then, it is up to `send`.
+	readonly of?: { readonly next?: Command.Command<unknown, unknown> | undefined } | undefined;
+	readonly onDone: (value: A) => unknown;
+	readonly onFailure: (words: string, elsewhere: boolean) => T;
+	readonly onSuccess: (value: A, heard: boolean, shown?: Command.Command<void, unknown>) => T;
+}
 
-// `send(api.notes.remove, { id })` of client, or a Command.Service of your own whose error has a `message`. tsc prints this name where `runs` gets the bare command.
+type Asked<A, R> = <T>(told: PressedBy<A, T>) => Command.Command<T, R>;
+
 export type SendWithItsInput<A, R> =
 	| (Command.Unmatched<A, { readonly message: string }, R, "Effect"> & { readonly asked?: undefined })
-	| (Command.Unmatched<A, unknown, R, "Effect"> & { readonly asked: Asked<A, R> })
+	| (Command.Unmatched<A, unknown, R, "Effect"> & { readonly asked: Asked<A, R>; readonly silent?: undefined })
 	| (Command.Issued<A, R, never, "Effect"> & { readonly asked?: undefined });
 
 interface Running<M, A, S> {

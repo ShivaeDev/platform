@@ -1,8 +1,9 @@
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
+import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
 import { noticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
 import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
@@ -17,7 +18,13 @@ const context = Layer.effectContext(AtomRegistry.AtomRegistry.use((registry) => 
 export const Corner = noticeCorner(noticeView, undefined);
 export const services = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
 	Layer.provideMerge(
-		Layer.mergeAll(context, Reactivity.layer, Layer.effect(PageRegistry, AtomRegistry.AtomRegistry), Layer.succeed(PersonDrafts, undefined)),
+		Layer.mergeAll(
+			GoTo.toLayer(() => Effect.void),
+			context,
+			Reactivity.layer,
+			Layer.effect(PageRegistry, AtomRegistry.AtomRegistry),
+			Layer.succeed(PersonDrafts, undefined),
+		),
 	),
 	Layer.provideMerge(AtomRegistry.layer),
 );

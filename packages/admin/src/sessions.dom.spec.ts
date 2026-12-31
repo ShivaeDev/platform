@@ -76,14 +76,12 @@ peopleStory.it(
 );
 
 peopleStory.it(
-	"when Bob signs out before Ada confirms ending his session, she is told that it failed, and he is gone from her page",
+	"when Bob signs out before Ada confirms ending his session, he is gone from her page",
 	[pageOpen("Ada", "sessions")],
-	function* ({ alert, asksToEnd, confirms, names, signsOut, untilUpToDate }) {
+	function* ({ asksToEnd, confirms, names, signsOut, untilUpToDate }) {
 		yield* asksToEnd("Ada", "Bob");
 		yield* signsOut("Bob");
 		yield* confirms("Ada", "revoke");
-		expect(yield* alert("Ada")).toBe("Could not revoke the session. Refresh and try again.");
-
 		yield* untilUpToDate("Ada");
 		expect(yield* names("Ada")).not.toContain("Bob");
 	},

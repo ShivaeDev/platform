@@ -35,10 +35,10 @@ export function accountPages({ routes }: Routes<Record<string, Route.Any>>, fram
 	type H = Html.H<never>;
 	const pages = {
 		// Whoever is signed in reaches the pages behind a mailed link too, or a person who came with a provider could never choose a password.
-		ConfirmEmail: { audience: "anybody", view: (h: H, { search }: RouteOf<"ConfirmEmail">) => ConfirmEmail(h, { props: search }) },
+		ConfirmEmail: { audience: "anybody", view: (h: H, { search }: RouteOf<"ConfirmEmail">) => ConfirmEmail(h, search) },
 		ResetPassword: {
 			audience: "anybody",
-			view: (h: H, { search }: RouteOf<"ResetPassword">) => ResetPassword(h, { key: search.token ?? "asks", props: search }),
+			view: (h: H, { search }: RouteOf<"ResetPassword">) => ResetPassword(h, { ...search, key: search.token ?? "asks" }),
 		},
 		SignIn: { audience: "signedOut", view: (h: H, { search }: RouteOf<"SignIn">) => SignIn(h, { props: search }) },
 		SignUp: { audience: "signedOut", view: (h: H, { search }: RouteOf<"SignUp">) => SignUp(h, { props: search }) },

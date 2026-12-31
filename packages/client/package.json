@@ -52,6 +52,9 @@
 		"@shivaedev/identity": "workspace:*"
 	},
 	"devDependencies": {
+		"@shivaedev/form": "workspace:*",
+		"@shivaedev/icon": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",

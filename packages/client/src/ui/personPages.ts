@@ -4,6 +4,7 @@ import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { withServices } from "#adapters/withServices.ts";
+import { connectionNotice } from "#ui/connectionNotice.ts";
 import { partsOfDevice } from "#ui/deviceParts.ts";
 import { guarded } from "#ui/guarded.ts";
 import { Here, type Places } from "#ui/Here.ts";
@@ -90,7 +91,7 @@ export function personPages(
 	]);
 	return Component.provide(WithSession, ({ session }) => {
 		const parts = [...services.parts, ...partsOfDevice(services.client)];
-		return Layer.mergeAll(Ready.layer, SignOut.for(services.auth, parts), newerPageNotice, ahead).pipe(
+		return Layer.mergeAll(Ready.layer, SignOut.for(services.auth, parts), newerPageNotice, connectionNotice(services.client), ahead).pipe(
 			Layer.provideMerge(noticeServices(look.words, withServices<SendServices>())),
 			Layer.provideMerge(personLayer({ ...services, parts }, session.user.id, look)),
 		);

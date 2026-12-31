@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html";
-import type { Titled } from "@shivaedev/client/ui/page.ts";
+import type { Titled } from "@shivaedev/client/ui/PageDefinition.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { appName } from "#client/ui/appName.ts";
 import { ConnectedPrograms } from "#client/ui/ConnectedPrograms.ts";

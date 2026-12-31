@@ -16,7 +16,7 @@ removalsStory.it(
 
 removalsStory.it("a button that goes after somebody clicked beside it brings no focus back", [], function* ({ clicksOn, focused, goes, uses }) {
 	uses("One");
-	clicksOn("Text");
+	yield* clicksOn("Text");
 	yield* goes("One");
 	yield* outcomes([["focus", () => focused(), "nothing"]]);
 });
@@ -27,6 +27,6 @@ removalsStory.it(
 	function* ({ focused, goes, uses }) {
 		uses("field");
 		yield* goes("field");
-		yield* outcomes([["focus", () => focused(), "main"]]);
+		yield* outcomes([["focus", () => focused(), "div"]]);
 	},
 );

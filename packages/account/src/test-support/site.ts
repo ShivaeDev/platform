@@ -31,12 +31,12 @@ export function site() {
 			...accountPages(SiteRoute),
 			Account: page("/account", {
 				title: "Your account",
-				view: (h, { title }) => h.main(h.h1(title), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } })),
+				view: (h, { title }) => h.main(h.h1(title), AccountSection(h), DataSection(h, { warning: WARNING })),
 				who: "signedIn",
 			}),
 			Home: page("/", { title: "Home", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
 			Missing: page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
-			Notes: page("/notes", { title: "Your notes", view: (h, { title }) => h.main(h.h1(title), UnconfirmedNote(h, {})), who: "signedIn" }),
+			Notes: page("/notes", { title: "Your notes", view: (h, { title }) => h.main(h.h1(title), UnconfirmedNote(h)), who: "signedIn" }),
 		},
 	});
 }

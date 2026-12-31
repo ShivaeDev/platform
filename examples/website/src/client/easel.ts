@@ -1,7 +1,7 @@
 import { DateTime, Schema, Stream } from "effect";
-import { Mount, Subscription, UiSchema } from "effect/ui";
+import { Command, Mount, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { chalkPointer } from "#client/chalkPointer.ts";
 import { PIECE_MS } from "#client/drawing.ts";
@@ -13,7 +13,7 @@ import { slate } from "#client/slate.ts";
 import { Hand, isChalk } from "#client/tools/toolbox.ts";
 import { Passes } from "#client/wiping.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { PARTS } from "#modules/chalk/shapes.ts";
+import { type Drawn, PARTS } from "#modules/chalk/shapes.ts";
 
 const Events = UiSchema.TaggedEnum({ Made: { marks: Schema.Array(Schema.Number) }, TookToken: { left: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
@@ -29,7 +29,9 @@ const Message = UiSchema.TaggedEnum({
 // What this window draws next to one part of the page. It shows a line at once and sends the new points of it while the chalk moves.
 export function easel(visitor: ContractClient<typeof Visitor>) {
 	const Slate = slate(visitor);
-	const draw = sends(visitor.draw, { onFailure: () => Message.Refused(), onSuccess: (saved) => Message.Answered(saved) });
+	function draw(lines: readonly (typeof Drawn.Type)[]) {
+		return send(visitor.draw, { lines }).pipe(Command.match({ onFailure: () => Message.Refused(), onSuccess: (saved) => Message.Answered(saved) }));
+	}
 	return Html.component({
 		events: Events,
 		message: Message,
@@ -64,7 +66,7 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 					return dried($.model);
 				}
 				const next = nextSave($.model);
-				return next === undefined ? $.model : $.evolve({ sending: next.sending }).run(draw({ lines: next.lines }));
+				return next === undefined ? $.model : $.evolve({ sending: next.sending }).run(draw(next.lines));
 			},
 			Touched: ($, { touch }) => {
 				const at = DateTime.add(touch.at, { milliseconds: $.props.ahead });
@@ -75,7 +77,7 @@ export function easel(visitor: ContractClient<typeof Visitor>) {
 					return $.set(pen).emit(Events.Made({ marks: [at.epochMilliseconds] }));
 				}
 				const next = touch.phase === "up" && !$.props.isDry ? nextSave(pen) : undefined;
-				return next === undefined ? pen : $.set({ ...pen, sending: next.sending }).run(draw({ lines: next.lines }));
+				return next === undefined ? pen : $.set({ ...pen, sending: next.sending }).run(draw(next.lines));
 			},
 			Wrote: ($, { id, left }) =>
 				$.evolve({ spot: null })

@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
-import { live } from "@shivaedev/client/ui/live.ts";
+import { asResult } from "@shivaedev/client/ui/asResult.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Popover } from "@shivaedev/kit/Popover.ts";
@@ -15,26 +15,16 @@ import { Hand } from "#client/tools/toolbox.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 
 const Events = UiSchema.TaggedEnum({ Took: { hand: Hand } });
-const Message = UiSchema.TaggedEnum({ Took: { hand: Hand } });
 
 // What a visitor has: a creature with its wardrobe, and the tools.
 export function tools(visitor: ContractClient<typeof Visitor>) {
 	const Dress = dressForm(visitor);
-	return Html.component({
+	return part("Tools", {
 		events: Events,
-		message: Message,
-		model: Schema.Null,
-		name: "Tools",
-		props: Schema.Struct({ hand: Hand, isDry: Schema.Boolean }),
-		reads: { mine: { provider: live(visitor.mine), select: () => undefined } },
-	}).make({
-		init: () => null,
-		update: {
-			Took: ($, { hand }) => $.emit(Events.Took({ hand })),
-		},
-		view: (h) => {
-			const mine = AsyncResult.getOrElse(h.reads.mine, () => undefined);
-			const { hand, isDry } = h.props;
+		props: { hand: Hand, isDry: Schema.Boolean },
+		queries: () => ({ answer: asResult(visitor.mine.query()) }),
+		view: (h, { answer, hand, isDry }) => {
+			const mine = AsyncResult.getOrElse(answer, () => undefined);
 			const { strength, tool } = hand;
 			return h.div
 				.class("tools")
@@ -48,7 +38,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 							{ button: Button(h, mine.name, { icon: (icon) => creature(icon, mine), variant: "outline" }).class("own") },
 							(close) => Dress(h, { onEmit: { Saved: () => close }, props: mine }),
 						),
-					toolbar(h, hand, (next) => Message.Took({ hand: next })),
+					toolbar(h, hand, (next) => Events.Took({ hand: next })),
 				);
 		},
 	});

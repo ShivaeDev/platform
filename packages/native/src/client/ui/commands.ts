@@ -18,9 +18,9 @@ function chosen(choice: Chosen) {
 
 export const choose = { name: "Phones.choose", run: chosen };
 
-export const askPerson = { name: "Phones.askPerson", run: (_: undefined) => askedForPush };
+export const askPerson = { name: "Phones.askPerson", run: (_: object) => askedForPush };
 
-export const openSettings = { name: "Phones.openSettings", run: (_: undefined) => openedPhoneSettings };
+export const openSettings = { name: "Phones.openSettings", run: (_: object) => openedPhoneSettings };
 
 export const decline = {
 	name: "Phones.decline",
@@ -42,4 +42,4 @@ export const turnOn = {
 	}),
 };
 
-export const phoneFails = { failures: { NativeFailed: () => ({ message: "That did not work. Try again later." }) } };
+export const phoneFails = { rejections: { NativeFailed: () => "That did not work. Try again later." } };

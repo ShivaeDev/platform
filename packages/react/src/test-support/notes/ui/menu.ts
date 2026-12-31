@@ -1,12 +1,11 @@
-import { Option, Schema } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { Command, UiAtom, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { can } from "@shivaedev/client/can.ts";
 import type { AppClient } from "@shivaedev/client/ui/connect.ts";
-import { live } from "@shivaedev/client/ui/live.ts";
 import { Opening } from "@shivaedev/client/ui/Opening.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { Session } from "@shivaedev/client/ui/Session.ts";
 import { SignOut } from "@shivaedev/client/ui/SignOut.ts";
 import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
@@ -20,20 +19,7 @@ import { ThemePicker } from "#test/notes/ui/ThemePicker.ts";
 const Message = UiSchema.TaggedEnum({ Left: {}, Pressed: {}, Stayed: {} });
 
 function notebooks({ notes }: NotesApi) {
-	return Html.component({
-		message: Schema.Never,
-		model: Schema.Null,
-		name: "Notebooks",
-		reads: { mine: { provider: live(notes.list), select: () => undefined } },
-	}).make({
-		init: () => null,
-		update: ($) => $.model,
-		view: (h) =>
-			notebookList(
-				h,
-				Option.getOrElse(AsyncResult.value(h.reads.mine), () => []),
-			),
-	});
+	return part("Notebooks", { queries: () => ({ mine: notes.list.query() }), view: (h, { mine }) => notebookList(h, mine) });
 }
 
 function signOutWords(leaving: boolean, stayed: boolean) {
@@ -69,7 +55,7 @@ export function menu(api: NotesApi, client: AppClient, { own, theme }: AppParts)
 				h.a.attr("href", NotesRoute.Notebooks.href()).children("Notebooks"),
 				h.a.attr("href", NotesRoute.Account.href()).children("Your account"),
 				can(h.reads.session, ReadEverything) && h.a.attr("href", NotesRoute.Everything.href()).children("Everybody's notes"),
-				own.has("notebooks in the menu") && Notebooks(h, {}),
+				own.has("notebooks in the menu") && Notebooks(h),
 				theme !== undefined && ThemePicker(h, {}),
 				h.button
 					.attrs({ "aria-disabled": `${leaving}`, type: "button" })

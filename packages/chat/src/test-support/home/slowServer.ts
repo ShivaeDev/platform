@@ -1,6 +1,6 @@
 import { Effect, Fiber, Scope } from "effect";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { type Line, Post } from "#test/home/DanaPage.ts";
-import { painted } from "#test/painted.ts";
 
 // What becomes of a message: it arrives, it is refused, or it arrives and the answer is lost on its way back.
 export type Outcome = "arrives" | "arrives, the answer is lost" | "is refused";

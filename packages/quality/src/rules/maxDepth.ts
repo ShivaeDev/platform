@@ -1,7 +1,7 @@
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 
 const DECLARATION = /\.d\.[cm]?ts$/u;
-const DRAWS = /from "(?:effect\/ui(?:\/html)?|@shivaedev\/client\/ui\/(?:page|queryView)\.ts)"/u;
+const DRAWS = /from "(?:effect\/ui(?:\/html)?|@shivaedev\/client\/ui\/(?:page|part)\.ts)"/u;
 const REPAIR = "Extract a named function, component or constant.";
 
 // The formatter spends two tabs on each element of Effect UI and one on an element of React.

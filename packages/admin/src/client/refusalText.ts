@@ -1,7 +1,7 @@
 import { Cause, Option, Predicate } from "effect";
 
 function says(message: string) {
-	return () => ({ message });
+	return () => message;
 }
 
 // The reasons that a person can do something about, by the tag of the failure.
@@ -18,7 +18,7 @@ export const DELETION_REFUSALS = {
 function refusalText(cause: Cause.Cause<unknown>, refusals: Readonly<Record<string, ReturnType<typeof says>>>, otherwise: string) {
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 	const tag = Predicate.hasProperty(error, "_tag") ? String(error._tag) : "";
-	return (Object.hasOwn(refusals, tag) ? refusals[tag]?.().message : undefined) ?? otherwise;
+	return (Object.hasOwn(refusals, tag) ? refusals[tag]?.() : undefined) ?? otherwise;
 }
 
 export function roleRefusal(cause: Cause.Cause<unknown>) {

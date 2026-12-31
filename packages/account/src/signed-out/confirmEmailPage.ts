@@ -1,17 +1,15 @@
-import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { identity } from "effect";
+import { Command, Component } from "effect/ui";
 import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { accountRoutes } from "#accountRoutes.ts";
-import { ConfirmationAnswer, confirmationAnswer } from "#confirmation/answer.ts";
+import { type ConfirmationAnswer, confirmationAnswer } from "#confirmation/answer.ts";
 import { wantedPage } from "#pageAddress.ts";
 import { ConfirmationNote } from "#settings/ConfirmationNote.ts";
 import type { SignedOutPart } from "#signed-out/screen.ts";
-
-const Message = UiSchema.TaggedEnum({ Answered: { answer: ConfirmationAnswer }, Asked: {}, Continued: {} });
 
 const WORDS = {
 	approved: ["ConfirmEmailApproved", "Change approved", "Now open the link we sent to your new address."],
@@ -22,40 +20,30 @@ const WORDS = {
 	unanswered: ["ConfirmEmailUnanswered", "We couldn't confirm your email", "Check your connection and try again. Your link still works."],
 } as const;
 
-const Search = Schema.Struct(accountRoutes.ConfirmEmail.search);
-
-function linkIn({ step, token = "" }: typeof Search.Type) {
-	return { approves: step === "approve", token };
+function confirms({ step, token = "" }: { readonly step?: string; readonly token?: string }) {
+	return send(
+		confirmationAnswer,
+		{ approves: step === "approve", token },
+		{ says: ({ stage }) => (stage === "confirmed" ? "Email confirmed" : undefined) },
+	);
 }
 
-const confirms = sends(
-	{ name: "Account.confirmEmail", run: confirmationAnswer },
-	{
-		onSuccess: (answer) => Message.Answered({ answer }),
-		says: ({ stage }) => (stage === "confirmed" ? { message: "Email confirmed" } : undefined),
-	},
-);
-
 export function confirmEmailPage(Screen: SignedOutPart) {
-	return Html.component({
-		message: Message,
-		model: Schema.Struct({ answer: Schema.NullOr(ConfirmationAnswer) }),
-		name: "ConfirmEmailPage",
-		props: Search,
-	}).make({
-		init: ($) => $.set({ answer: null }).run(confirms(linkIn($.props))),
-		update: {
-			Answered: ($, { answer }) => {
-				const next = $.set({ answer });
-				return answer.stage === "confirmed" ? next.run(GoTo.make({ href: wantedPage($.props.callbackURL) })) : next;
-			},
-			Asked: ($) => $.set({ answer: null }).run(confirms(linkIn($.props))),
-			Continued: ($) => $.run(GoTo.make({ href: wantedPage($.props.callbackURL) })),
-		},
-		view: (h, { answer }) => {
+	return part("ConfirmEmailPage", {
+		props: accountRoutes.ConfirmEmail.search,
+		starts: ({ "callbackURL": wanted, set, ...link }, before) =>
+			before === undefined
+			&& confirms(link).pipe(
+				Command.match({
+					onFailure: () => Component.noop,
+					onSuccess: (answer) => set({ answer }, ...(answer.stage === "confirmed" ? [GoTo.make({ href: wantedPage(wanted) })] : [])),
+				}),
+			),
+		state: { answer: identity<ConfirmationAnswer | null>(null) },
+		view: (h, { answer, "callbackURL": wanted, goTo, set, ...link }) => {
 			const stage = answer?.stage ?? "checking";
 			const [page, title, words] = WORDS[stage];
-			const returnTo = wantedPage(h.props.callbackURL);
+			const returnTo = wantedPage(wanted);
 			const email = stage === "spent" ? (answer?.sendsTo ?? null) : null;
 			const goesOn = email === null && (stage === "approved" || stage === "foreign" || stage === "spent");
 			return Screen(h, {
@@ -65,8 +53,8 @@ export function confirmEmailPage(Screen: SignedOutPart) {
 						.attr("aria-busy", stage === "checking" || stage === "confirmed" ? "true" : undefined)
 						.children(
 							email !== null && ConfirmationNote(h, { props: { email, next: returnTo } }),
-							stage === "unanswered" && Button(h, "Try again").on("click", Message.Asked()),
-							goesOn && Button(h, "Continue").on("click", Message.Continued()),
+							stage === "unanswered" && Button(h, "Try again", { onDone: (again) => set({ answer: again }), runs: confirms(link) }),
+							goesOn && Button(h, "Continue").on("click", goTo(returnTo)),
 						),
 				},
 			});

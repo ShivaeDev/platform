@@ -1,5 +1,7 @@
+import { Predicate } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import type { Me } from "#holding/Held.ts";
 import { Holder } from "#holding/Holder.ts";
 import type { Tell } from "#holding/teller.ts";
 import { toldMenu } from "#menu/rowsOf.ts";
@@ -33,7 +35,12 @@ interface Control<M, P, R> {
 	readonly words: string;
 }
 
-// Puts what a press does around the message that the page chained on: a disabled control sends nothing, and one that asks sends it after the yes.
+// "Stop" takes the place of "Run" while that runs, and is not the same button with other words. `send` has the name of the command in its input.
+function doingOf(command: { readonly args: unknown; readonly name: string } | undefined) {
+	const args = command?.args;
+	return Predicate.hasProperty(args, "command") ? `${args.command}` : `${command?.name}`;
+}
+
 export function pressed<M, A, R, P, R2>(h: Html.H<M>, press: AnyPressing<M, A, R>, control: Control<M, P, R2>): Drawn<M, R | R2> {
 	const { asks, disabled, onDone, runs } = press;
 	const { checked, draw, element, handler, payload, wanted, words } = control;
@@ -41,10 +48,11 @@ export function pressed<M, A, R, P, R2>(h: Html.H<M>, press: AnyPressing<M, A, R
 	function made(on: boolean) {
 		return typeof runs === "function" ? runs(on) : runs;
 	}
-	function pressing(tell: Tell, event: P, wants?: boolean) {
-		return pressOf({ asks, onDone, runs: made(wants === true), sends: messageOf(handler, event), wants, words }, tell);
+	function pressing(tell: Tell, event: P, wants?: boolean, of?: Me) {
+		return pressOf({ asks, by: h, of, onDone, runs: made(wants === true), sends: messageOf(handler, event), wants, words }, tell);
 	}
-	const sent = [made(true)?.args, messageOf(handler, payload(true))];
+	const command = made(true);
+	const sent = [command?.args, messageOf(handler, payload(true))];
 	const about = idsOf(...sent);
 	const said = [asks ? `${asks.title} ${asks.description}` : "", dataOf(...sent)].join(" ").trim();
 	function named(kind: string) {
@@ -76,8 +84,8 @@ export function pressed<M, A, R, P, R2>(h: Html.H<M>, press: AnyPressing<M, A, R
 	if (!("asks" in press || "runs" in press)) {
 		return draw(calm);
 	}
-	return Holder<M, R | R2>(h, named(wanted === undefined ? "click" : "change"), {
-		control: ({ running, tell, wants }) =>
+	return Holder<M, R | R2>(h, named(`${wanted === undefined ? "click" : "change"} ${doingOf(command)}`), {
+		control: ({ me, running, tell, wants }) =>
 			draw({
 				...calm,
 				...(!isOff && {
@@ -86,7 +94,7 @@ export function pressed<M, A, R, P, R2>(h: Html.H<M>, press: AnyPressing<M, A, R
 						"aria-disabled": running && wanted === undefined ? "true" : undefined,
 						"aria-haspopup": asks && wanted === undefined ? "dialog" : undefined,
 					},
-					handler: (event: P) => tell({ _tag: "Pressed", press: pressing(tell, event, wanted?.(event)) }),
+					handler: (event: P) => tell({ _tag: "Pressed", press: pressing(tell, event, wanted?.(event), wanted && me) }),
 				}),
 				wants: typeof wants === "boolean" ? wants : undefined,
 			}),

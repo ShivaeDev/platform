@@ -80,9 +80,6 @@ export function spent(state: typeof State.Type, now: Heard, left: number): typeo
 
 export function arrived(state: typeof State.Type, now: Heard): typeof State.Type {
 	const { lastSave, newest, tookMs } = state;
-	if (newest === null && !now.isWhole) {
-		return state;
-	}
 	const { at, sent } = newestSave(now);
 	return {
 		...withRubs(state, now),

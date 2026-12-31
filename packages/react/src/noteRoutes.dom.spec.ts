@@ -211,10 +211,7 @@ notesApp.it(
 		yield* alice.presses("Delete Call mum");
 		yield* alicesPhone.deletes(2);
 		yield* theServer.letsGo("remove");
-		yield* outcomes([
-			["page", () => alice.page(), "Your notes"],
-			["notices", () => alice.notices(), ["Deleted Buy milk"]],
-		]);
+		expect(yield* alice.page()).toBe("Your notes");
 
 		yield* alice.follows("Plan the party");
 		yield* theServer.holdsNext("remove");

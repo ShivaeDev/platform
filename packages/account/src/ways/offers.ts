@@ -15,11 +15,9 @@ export const offersOf = Atom.family(({ actions: { signInOffers } }: Auth) =>
 );
 
 // `undefined` while the server has not said it. A signed-out page does not wait: it shows its form until it hears that nobody has a password.
-export const OffersMeanwhile = UiAtom.share(
-	Atom.make((get): SignInOffers | undefined => {
-		const app = get(runningApp);
-		const answer = app === undefined ? AsyncResult.initial(true) : get(app.auth.actions.signInOffers);
-		return AsyncResult.isSuccess(answer) ? answer.value : undefined;
-	}),
-	{ name: "SignInOffers" },
-);
+export const offersMeanwhile = Atom.make((get): SignInOffers | undefined => {
+	const app = get(runningApp);
+	const answer = app === undefined ? AsyncResult.initial(true) : get(app.auth.actions.signInOffers);
+	return AsyncResult.isSuccess(answer) ? answer.value : undefined;
+});
+export const OffersMeanwhile = UiAtom.share(offersMeanwhile, { name: "SignInOffers" });

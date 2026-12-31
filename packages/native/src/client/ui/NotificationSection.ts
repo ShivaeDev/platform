@@ -1,10 +1,11 @@
-import { Schema } from "effect";
+import { Predicate, Schema } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { RunningApp } from "@shivaedev/client/ui/runningApp.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { contents } from "@shivaedev/kit/contents.ts";
 import { List } from "@shivaedev/kit/List.ts";
 import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import type { Kind } from "@shivaedev/push/Kind.ts";
@@ -12,9 +13,13 @@ import { type Below as BelowKinds, newsRows } from "#client/ui/newsRows.ts";
 import { permissionRow } from "#client/ui/permissionRow.ts";
 import { type NeedsPhone, PhoneNewsNow } from "#client/ui/phoneNews.ts";
 
-const ReadingNews = queryView({
-	name: "ReadingNews",
-	queries: ({ phones }: { readonly phones: ContractClient<typeof Phones> }) => ({ news: phones.news.query() }),
+function isPhones(is: unknown): is is ContractClient<typeof Phones> {
+	return Predicate.isObject(is);
+}
+
+const ReadingNews = part("ReadingNews", {
+	props: { phones: Schema.declare(isPhones) },
+	queries: ({ phones }) => ({ news: phones.news.query() }),
 	view: () => false,
 });
 
@@ -44,11 +49,11 @@ export function NotificationSection<M>(h: Html.H<M>, { below = {} }: { readonly 
 	return Section(h, {
 		view: ({ phone, phones }) => {
 			if (phone === undefined || phones === undefined) {
-				return h.div;
+				return contents(h);
 			}
 			const { kinds, status } = phone;
-			const told = kinds === undefined ? [ReadingNews(h, { props: { phones } })] : newsRows(h, phone, kinds, below);
-			return h.div.children(List(h, "Notifications").children(...(status === "on" ? told : [permissionRow(h, phone, status)])));
+			const told = kinds === undefined ? [ReadingNews(h, { phones })] : newsRows(h, phone, kinds, below);
+			return contents(h).children(List(h, "Notifications").children(...(status === "on" ? told : [permissionRow(h, phone, status)])));
 		},
 	});
 }

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
-import { painted } from "#test/painted.ts";
 
 const HEARD = "[role=status], [aria-live=polite]";
 

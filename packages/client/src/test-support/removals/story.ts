@@ -1,6 +1,7 @@
 import { Effect } from "effect";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { watchLostFocus } from "#adapters/lostFocus.ts";
+import { focusStays } from "#adapters/focusStays.ts";
 
 const PAGE = "<main><p>Text</p><div><input><button>One</button><button>Two</button><button>Three</button></div></main>";
 
@@ -11,8 +12,6 @@ function control(words: string) {
 	}
 	return found;
 }
-
-const frame = Effect.promise(() => new Promise(requestAnimationFrame));
 
 function focused() {
 	const now = document.activeElement;
@@ -28,7 +27,7 @@ export const removalsStory = storyKit({
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				document.body.innerHTML = PAGE;
-				return { stops: watchLostFocus() };
+				return { stops: focusStays() };
 			}),
 			({ stops }) => Effect.sync(stops),
 		),
@@ -41,13 +40,14 @@ export const removalsStory = storyKit({
 			if (document.activeElement instanceof HTMLElement) {
 				document.activeElement.blur();
 			}
-			control(words).click();
+			control(words).dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+			return painted;
 		},
 		focused,
 		goes: (words: string) => {
 			story.tell(`${words} goes`);
 			control(words).remove();
-			return Effect.andThen(frame, frame);
+			return painted;
 		},
 		holdsEnter: () => {
 			const held = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", repeat: true });

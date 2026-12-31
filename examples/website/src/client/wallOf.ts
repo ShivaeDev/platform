@@ -1,56 +1,52 @@
-import { Array as Arr } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
-import { UiAtom } from "effect/ui";
-import { live } from "@shivaedev/client/ui/live.ts";
+import { Array as Arr, Schema } from "effect";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import type { SetOrGoTo } from "@shivaedev/client/ui/Asks.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { answerOf, type Heard } from "#client/wallNow.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
-
-function valuesOf<A, E>(results: readonly AsyncResult.AsyncResult<A, E>[]) {
-	return results.flatMap((result) => (AsyncResult.isSuccess(result) ? [result.value] : []));
-}
 
 function newestFirst(first: number, last: number) {
 	return first > last ? [] : Arr.range(first, last).toReversed();
 }
 
-// Everything on the wall as one value. Each block of notes or rubs is a query of its own, so the server sends again only the block that changed.
-export function wallOf(board: ContractClient<typeof Board>) {
-	const [blocks, growing, rubs, shown] = [live(board.blocks), live(board.growing), live(board.rubs), live(board.shown)];
-	const wall = Atom.make((get): Heard => {
-		const [now] = valuesOf([get(blocks.family(undefined))]);
-		const [lines] = valuesOf([get(growing.family(undefined))]);
-		if (now === undefined || lines === undefined) {
-			return { answers: [], isWhole: false, lines: [], notes: [], rubs: [] };
-		}
-		const noteBlocks = newestFirst(now.firstNotes, now.lastNotes).map((block) => get(shown.family({ block })));
-		const rubBlocks = newestFirst(now.firstRubs, now.lastRubs).map((block) => get(rubs.family({ block })));
-		const [someNotes, someRubs] = [valuesOf(noteBlocks), valuesOf(rubBlocks)];
-		return {
-			answers: [
-				answerOf(
-					lines,
-					lines.lines.map(({ updatedAt }) => updatedAt),
-				),
-				...someNotes.map((block) =>
+// Draws with everything on the wall. Each block of notes or rubs is a query of its own, so the server sends again only the block that changed.
+export function wallOf<C extends View.Content<SetOrGoTo, unknown>>(
+	board: ContractClient<typeof Board>,
+	view: (h: Html.H<SetOrGoTo>, wall: Heard) => C,
+) {
+	const Whole = part("Wall", {
+		props: { firstNotes: Schema.Int, firstRubs: Schema.Int, lastNotes: Schema.Int, lastRubs: Schema.Int },
+		queries: ({ firstNotes, firstRubs, lastNotes, lastRubs }) => ({
+			growing: board.growing.query(),
+			notes: newestFirst(firstNotes, lastNotes).map((block) => board.shown.query({ block })),
+			rubs: newestFirst(firstRubs, lastRubs).map((block) => board.rubs.query({ block })),
+		}),
+		view: (h, { growing, notes, rubs }) =>
+			view(h, {
+				answers: [
 					answerOf(
-						block,
-						block.notes.flatMap(({ createdAt, liveAt, text }) => (text === null || liveAt === null ? [] : [createdAt])),
+						growing,
+						growing.lines.map(({ updatedAt }) => updatedAt),
 					),
-				),
-				...someRubs.map((block) =>
-					answerOf(
-						block,
-						block.rubs.map(({ rubbedAt }) => rubbedAt),
+					...notes.map((block) =>
+						answerOf(
+							block,
+							block.notes.flatMap(({ createdAt, liveAt, text }) => (text === null || liveAt === null ? [] : [createdAt])),
+						),
 					),
-				),
-			],
-			isWhole: someNotes.length === noteBlocks.length && someRubs.length === rubBlocks.length,
-			lines: lines.lines,
-			notes: someNotes.flatMap(({ notes }) => notes),
-			rubs: someRubs.flatMap((block) => block.rubs),
-		};
+					...rubs.map((block) =>
+						answerOf(
+							block,
+							block.rubs.map(({ rubbedAt }) => rubbedAt),
+						),
+					),
+				],
+				lines: growing.lines,
+				notes: notes.flatMap((block) => block.notes),
+				rubs: rubs.flatMap((block) => block.rubs),
+			}),
 	});
-	return UiAtom.share(wall, { name: "Wall" });
+	return part("Blocks", { queries: () => ({ blocks: board.blocks.query() }), view: (h, { blocks }) => Whole(h, blocks) });
 }

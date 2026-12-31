@@ -1,8 +1,9 @@
+import type * as Atom from "effect/reactivity/Atom";
 import type { Component, Route, View } from "effect/ui";
-import type { Unhandled } from "#failureChoices.ts";
-import type { Query } from "#ui/answers.ts";
 import type { ChecksOf, ForHolder, ForSignedIn, Granted, PermissionsOf, SignInFor } from "#ui/needs.ts";
+import type { Wording } from "#ui/rejections.ts";
 import type { SignOut } from "#ui/SignOut.ts";
+import type { StuckState } from "#ui/StuckState.ts";
 
 export type ForVisitors = "anybody" | "signedOut";
 
@@ -24,11 +25,13 @@ type NeedsSignIn<TQueries> = {
 type Said<TPermission> = TPermission extends `${infer TName}:${infer TStrength}` ? (TStrength extends "any" ? `${TName}.any` : TName) : never;
 
 // Each of these is what the error says at `who`, so its words name what to write there.
-export type WhoFor<TWho, TQueries, C> = [Exclude<PermissionsIn<TQueries, C>, Granted<TWho>>] extends [never]
+export type WhoFor<TWho, TQueries, C, TStarts = never> = [Exclude<PermissionsIn<TQueries, C>, Granted<TWho>>] extends [never]
 	? TWho extends ForVisitors
 		? [ReadsPerson<C>] extends [never]
 			? [NeedsSignIn<TQueries>] extends [never]
-				? TWho
+				? [Extract<TStarts, ForSignedIn>] extends [never]
+					? TWho
+					: "signedIn: what `starts` sends is only for people who are signed in"
 				: `signedIn: only people who are signed in may read ${NeedsSignIn<TQueries> & string}`
 			: "signedIn: a part of the view is only for people who are signed in"
 		: TWho
@@ -45,38 +48,56 @@ export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinishe
 	: TFinished;
 
 type Failed<E, TTag> = Extract<E, { readonly _tag: TTag }>;
-type Told<E, TTag> = "message" | ((error: Failed<E, TTag>) => { readonly message: string });
 type TagOf<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : never;
-type FailureOf<E, TTag> = TTag extends "NotFound" ? "write `missing` beside `view` instead: it says what stands there" : Told<E, TTag>;
-export type RejectionsOf<E> = { readonly [TTag in Unhandled<E>]: FailureOf<E, TTag> } & {
-	readonly [TTag in Exclude<TagOf<E>, Unhandled<E>>]?: FailureOf<E, TTag>;
-};
+type FailureOf<E, TTag> = TTag extends "NotFound"
+	? "write `missing` beside `view` instead: it says what stands there"
+	: Wording<Failed<E, TTag>, undefined>;
+export type RejectionsOf<E> = { readonly [TTag in TagOf<E>]?: FailureOf<E, TTag> };
 
-type Keys = "description" | "frame" | "missing" | "params" | "prerendered" | "queries" | "rejections" | "search" | "title" | "view" | "who";
+type Keys =
+	| "description"
+	| "frame"
+	| "missing"
+	| "starts"
+	| "params"
+	| "prerendered"
+	| "queries"
+	| "rejections"
+	| "search"
+	| "state"
+	| "title"
+	| "view"
+	| "who";
 export type OnlyKnown<TKey extends string> = {
 	readonly [K in TKey]: K extends Keys ? unknown : K extends "failures" ? "write `rejections`, which a page has in its place" : `a page has no ${K}`;
 };
 
-type Taken = "goTo" | "params" | "refresh" | "refreshing" | "search" | "session" | "title";
+type Taken = "coming" | "goTo" | "params" | "refresh" | "refreshing" | "search" | "sending" | "session" | "set" | "title";
 
 // What a page leaves out is said at its address: at the definition TypeScript would print all of it first.
 // It waits for the view, because an error before that leaves the view's own arguments without types.
 type Unasked<TQueries> = {
-	[K in keyof TQueries]: [0] extends [1 & TQueries[K]] ? never : TQueries[K] extends Query | null ? never : K;
+	[K in keyof TQueries]: [0] extends [1 & TQueries[K]]
+		? never
+		: TQueries[K] extends Atom.Atom<unknown> | null | readonly Atom.Atom<unknown>[]
+			? never
+			: K;
 }[keyof TQueries] &
 	string;
 
-export type Complete<TPath, TKey, E, C, TQueries, TQuery = keyof TQueries> = [Unasked<TQueries>] extends [never]
-	? Asked<TPath, TKey, E, C, TQuery>
+export type Complete<TPath, TKey, C, TQueries, TState, TQuery = Extract<keyof TQueries, keyof TState | Taken> | Extract<keyof TState, Taken>> = [
+	Unasked<TQueries>,
+] extends [never]
+	? Asked<TPath, TKey, C, TState, TQuery>
 	: `${Unasked<TQueries>} is no query: write .query(…) after it, or null for one that is not asked`;
-type Asked<TPath, TKey, E, C, TQuery> =
+type Asked<TPath, TKey, C, TState, TQuery> =
 	unknown extends View.Requirements<C>
 		? TPath
-		: [Extract<TQuery, Taken>] extends [never]
-			? [Unrefused<TKey, E> | Unsaid<TKey>] extends [never]
+		: [TQuery] extends [never]
+			? [StuckState<TState> | Unsaid<TKey>] extends [never]
 				? TPath
-				: FirstOf<Unsaid<TKey>, Unrefused<TKey, E>>
-			: `rename the query ${Extract<TQuery, Taken>}: the page has a ${Extract<TQuery, Taken>} of its own`;
+				: FirstOf<Unsaid<TKey>, StuckState<TState>>
+			: `rename ${TQuery & string}: the view already gets a ${TQuery & string}`;
 
 type FirstOf<TFirst, TSecond> = [TFirst] extends [never] ? TSecond : TFirst;
 
@@ -86,11 +107,3 @@ type TitleOrView<TKey> = "title" extends TKey
 		? never
 		: "view is missing: draw the page"
 	: "title is missing: name the window";
-
-type Unrefused<TKey, E> = [0] extends [1 & Unhandled<E>]
-	? never
-	: [Unhandled<E>] extends [never]
-		? never
-		: "rejections" extends TKey
-			? never
-			: `rejections is missing: say what ${Unhandled<E>} shows`;

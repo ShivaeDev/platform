@@ -1,7 +1,7 @@
 import { Context, Deferred, Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { inBrowser, type Tells } from "#inBrowser.ts";
-import { painted } from "#test/painted.ts";
 
 const Steps = Schema.Struct({ steps: Schema.Int });
 

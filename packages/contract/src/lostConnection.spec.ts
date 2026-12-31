@@ -153,3 +153,26 @@ notesApp.it(
 		expect(yield* alice.sees("my notes")).toBe("One");
 	},
 );
+
+notesApp.it(
+	"a note that was on its way when the phone froze the app ends as a lost connection within three seconds after alice wakes it hours later",
+	[],
+	function* ({ alice, theServer }) {
+		yield* alice.opens("my notes");
+		yield* theServer.holds("replies");
+		const writing = yield* Effect.forkScoped(alice.writes("One"));
+		yield* theServer.untilHeld();
+		yield* alice.entersTunnel();
+		yield* alice.comesBack("visibilitychange");
+		yield* alice.waits("2500 millis");
+		const answer = yield* Fiber.join(writing);
+		yield* theServer.letsGo("replies");
+		yield* alice.reconnects();
+		yield* alice.untilShows("my notes", "One");
+
+		yield* outcomes([
+			["her command ends", () => answer, "failed with rpc client error: SocketReadError: An error occurred during Read"],
+			["saved", () => theServer.keepsNotes(), ["One"]],
+		]);
+	},
+);

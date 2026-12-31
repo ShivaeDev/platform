@@ -24,7 +24,7 @@ import type { Fields } from "#ui/types/fieldKinds.ts";
 import type { Apart, Missing, PropsOf } from "#ui/types/PropsOf.ts";
 import type { Left } from "#ui/types/Shows.ts";
 
-interface CommandOf<F extends Fields, A, R> {
+export interface CommandOf<F extends Fields, A, R> {
 	readonly name: string;
 	readonly payload: Schema.Struct<F>;
 	readonly run: (input: Schema.Struct.Type<F>) => Effect.Effect<A, unknown, R>;
@@ -36,7 +36,7 @@ interface Saved<out A> {
 	readonly value: A;
 }
 
-type Ui<A, F extends Fields> = Pieces<A, Partial<Schema.Struct.Type<F>>>;
+export type Ui<A, F extends Fields> = Pieces<A, Partial<Schema.Struct.Type<F>>>;
 
 const MOST_FILLS_AT_ONCE = 9;
 const Given = Schema.Record(Schema.String, Schema.Unknown);

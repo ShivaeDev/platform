@@ -73,15 +73,14 @@ It asks once on each phone, and only for a kind that is on. Offer a kind that `s
 
 ## Show whether anything arrives
 
-`notificationsArrive` is true while this phone gets at least one kind. Name it among the `queries` of a `queryView`:
+`notificationsArrive` is true while this phone gets at least one kind. Name it among the `queries` of a `part` or a page:
 
 ```ts
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { ListLink } from "@shivaedev/kit/ListLink.ts";
 import { notificationsArrive } from "@shivaedev/native/client/ui/notificationsArrive.ts";
 
-export const RemindersLink = queryView({
-	name: "RemindersLink",
+export const RemindersLink = part("RemindersLink", {
 	queries: () => ({ arrive: notificationsArrive }),
 	view: (h, { arrive }) => ListLink(h, "Reminders", { href: "/settings/reminders", value: arrive ? "On" : "Off" }),
 });

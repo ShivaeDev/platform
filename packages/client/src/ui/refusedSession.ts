@@ -32,15 +32,27 @@ function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 }
 
 // A read that fails leaves what stood there before, unless the person may no longer see it.
-function withPrevious<A, E>(query: Query, result: AsyncResult.AsyncResult<A, E>, previous: Option.Option<AsyncResult.AsyncResult<A, E>>) {
-	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !mayNotRead(query, result.cause);
-	return keeps ? AsyncResult.failureWithPrevious(result.cause, { previous, waiting: result.waiting }) : result;
+function withPrevious<A, E>(
+	query: Atom.Atom<unknown>,
+	result: AsyncResult.AsyncResult<A, E>,
+	previous: Option.Option<AsyncResult.AsyncResult<A, E>>,
+) {
+	if (!AsyncResult.isFailure(result)) {
+		return result;
+	}
+	if (mayNotRead(query, result.cause)) {
+		return AsyncResult.failure<A, E>(result.cause, { waiting: result.waiting });
+	}
+	return Option.isNone(result.previousSuccess) ? AsyncResult.failureWithPrevious(result.cause, { previous, waiting: result.waiting }) : result;
 }
 
 // A server that refuses a query because nobody is signed in has the session asked for once more. One it refuses again needs a new sign-in.
-export function watchingSession<A, E>(query: Atom.Atom<AsyncResult.AsyncResult<A, E>>): Atom.Atom<AsyncResult.AsyncResult<A, E>> {
+export function watchingSession<A, E>(
+	query: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
+	asked: Atom.Atom<unknown> = query,
+): Atom.Atom<AsyncResult.AsyncResult<A, E>> {
 	return Atom.transform(query, (get) => {
-		const result = withPrevious(query, get(query), get.self<AsyncResult.AsyncResult<A, E>>());
+		const result = withPrevious(asked, get(query), get.self<AsyncResult.AsyncResult<A, E>>());
 		const watch = get(sessionWatch);
 		if (watch === undefined || result.waiting) {
 			return result;
