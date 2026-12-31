@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { changeSettings } from "#test/app/settings.ts";
 import { app } from "#test/app/story.ts";
 
 const tables = Effect.gen(function* () {
@@ -31,18 +32,8 @@ export function hooksWriteNotes({ refuse }: { readonly refuse?: string } = {}) {
 				joining = name;
 			});
 		}
-		settings.mount = {
-			...settings.mount,
-			databaseHooks: {
-				account: { create: { before: beforeAccount } },
-				user: {
-					create: {
-						after: ({ name }) => note(`the user ${name}`),
-						before: remember,
-					},
-				},
-			},
-		};
+		const user = { create: { after: ({ name }: { readonly name: string }) => note(`the user ${name}`), before: remember } };
+		changeSettings(settings, { mount: { databaseHooks: { account: { create: { before: beforeAccount } }, user } } });
 	});
 }
 
@@ -51,10 +42,9 @@ export const signOutDuringRefresh = app.trait(
 	"every check of the session at the auth route renews it, and a sign-out in another tab deletes the session meanwhile",
 	function* ({ settings }) {
 		const storage = yield* authTestDatabase;
-		settings.options = { ...settings.options, session: { updateAge: 0 } };
-		settings.mount = {
-			...settings.mount,
-			databaseHooks: { session: { update: { before: () => Effect.orDie(storage.deleteSessions) } } },
-		};
+		changeSettings(settings, {
+			mount: { databaseHooks: { session: { update: { before: () => Effect.orDie(storage.deleteSessions) } } } },
+			options: { session: { updateAge: 0 } },
+		});
 	},
 );

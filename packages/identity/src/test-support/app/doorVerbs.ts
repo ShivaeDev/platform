@@ -1,10 +1,8 @@
 import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { type Caller, type Callers, NATIVE_ORIGIN } from "#test/app/callers.ts";
-import { authRequest, client } from "#test/app/clients.ts";
-import type { Host } from "#test/app/host.ts";
+import type { Caller, Callers } from "#test/app/callers.ts";
 import { emailOf } from "#test/app/people.ts";
+import { NATIVE_ORIGIN } from "#test/app/settings.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 import { refusalWords } from "#test/refusalWords.ts";
 import { socketUpgrade } from "#test/socketUpgrade.ts";
@@ -30,7 +28,7 @@ function refused({ body, status }: Answered) {
 	return status === HttpStatus.fromLiteral("Forbidden") ? `forbidden: ${refusalWords(body)}` : `unexpected answer ${status} ${body}`;
 }
 
-export function doorVerbs(host: Host, { headersOf, named, remember, words }: Callers, tell: (line: string) => void) {
+export function doorVerbs({ account, answerTo, auth, headersOf, host, named, state }: Callers) {
 	let last: Answered | undefined;
 	function kept(answer: Effect.Effect<Answered>) {
 		return Effect.tap(answer, (value) =>
@@ -47,117 +45,102 @@ export function doorVerbs(host: Host, { headersOf, named, remember, words }: Cal
 		const owner = /"identity":\{"id":"(?<name>[^"]+)"\}/u.exec(named(answer.body))?.groups?.name;
 		return owner === undefined ? refused(answer) : `${owner}'s profile`;
 	}
-	const doors = {
-		lastCors: () => Effect.sync(() => (last === undefined ? "no response yet" : corsOf(last.headers))),
+	function preflight(path: string, origin: string) {
+		return Effect.promise(async () => {
+			const { headers, status } = await fetch(`${host.baseUrl}${path}`, {
+				headers: { "access-control-request-headers": REQUESTED_HEADERS, "access-control-request-method": "POST", origin },
+				method: "OPTIONS",
+			});
+			return { allowHeaders: headers.get("access-control-allow-headers") ?? "none", ...corsOf(headers), status };
+		});
+	}
+	function profile(caller: Caller, transport: "HTTP" | "socket" = "HTTP") {
+		if (transport === "socket") {
+			return Effect.map(
+				answerTo(
+					caller,
+					(ask) =>
+						Effect.map(ask("members.profile", undefined, { headers: caller.message ?? {} }), ({ identity }) => `${String(identity.id)}'s profile`),
+					{ transport },
+				),
+				named,
+			);
+		}
+		// The host answers a refused origin before RPC, so the story reads the raw response.
+		const request = Effect.promise(async () => {
+			const response = await fetch(`${host.baseUrl}/rpc`, {
+				body: `${JSON.stringify({ _tag: "Request", headers: Object.entries(caller.message ?? {}), id: "0", payload: null, tag: "members.profile" })}\n`,
+				headers: { "content-type": "application/ndjson", ...headersOf(caller) },
+				method: "POST",
+			});
+			return { body: await response.text(), headers: response.headers, status: response.status };
+		});
+		return Effect.map(kept(request), profileWords);
+	}
+	function session(caller: Caller) {
+		return Effect.map(kept(auth("get-session", caller)), (answer) =>
+			answer.body === "null" ? "no session" : (/"user":\{.*?"id":"(?<name>[^"]+)"/u.exec(named(answer.body))?.groups?.name ?? refused(answer)),
+		);
+	}
+	function signIn(name: string, from: string = host.baseUrl) {
+		const answers = kept(auth("sign-in/email", { from }, { email: emailOf(name), password: CURRENT_PASSWORD }));
+		return Effect.map(answers, (answer) => ({
+			answer: answer.status === HttpStatus.fromLiteral("OK") ? "signed in" : refused(answer),
+			cookie: /session_token=[^;]+;.*(?<kind>HttpOnly(?:; Secure)?)/iu.exec(answer.headers.get("set-cookie") ?? "")?.groups?.kind ?? "none",
+			credential: answer.headers.get("set-auth-token") === null ? "none" : "issued",
+		}));
+	}
+	function lastCors() {
+		return last === undefined ? "no response yet" : corsOf(last.headers);
+	}
+	function opensSocket(origin: string) {
+		return socketUpgrade(`${host.baseUrl.replace(/^http/u, "ws")}/rpc?auth=frame`, origin);
+	}
+	return {
+		everyDoor: (origin: string, name: string) => {
+			const bearer = { bearer: name, from: origin };
+			const cookie = { cookie: name, from: origin };
+			return Effect.all({
+				authPreflight: preflight("/api/auth/sign-in/email", origin),
+				profileByBearer: profile(bearer),
+				profileByCookie: profile(cookie),
+				profileByForgedMessage: profile({ ...cookie, message: { origin: host.baseUrl } }),
+				profileCors: Effect.sync(lastCors),
+				rpcPreflight: preflight("/rpc", origin),
+				sessionByBearer: session(bearer),
+				sessionByCookie: session(cookie),
+				sessionCors: Effect.sync(lastCors),
+				signIn: signIn(name, origin),
+				socket: opensSocket(origin),
+			});
+		},
+		lastCors,
 		// Page script can read the body and this header but no HttpOnly cookie, so these are the places a session token could leak.
-		lastTokens: () =>
-			Effect.sync(() => ({
-				body: /"token":"[^"]+"/u.test(last?.body ?? "") ? "returned" : "none",
-				header: last?.headers.has("set-auth-token") === true ? "returned" : "none",
-			})),
-		preflight: (path: string, origin: string) =>
-			Effect.gen(function* () {
-				tell(`${origin} sends a CORS preflight for POST ${path}`);
-				const { headers, status } = yield* Effect.promise(() =>
-					fetch(`${host.baseUrl}${path}`, {
-						headers: { "access-control-request-headers": REQUESTED_HEADERS, "access-control-request-method": "POST", origin },
-						method: "OPTIONS",
-					}),
-				);
-				return { allowHeaders: headers.get("access-control-allow-headers") ?? "none", ...corsOf(headers), status };
-			}),
-		profile: (caller: Caller, transport: "HTTP" | "socket" = "HTTP") =>
-			Effect.gen(function* () {
-				tell(`${words(caller)} reads the profile over ${transport}`);
-				if (transport === "socket") {
-					const rpc = yield* client(host, headersOf(caller), "socket");
-					const answer = yield* answered(rpc("members.profile", undefined, { headers: caller.message ?? {} }));
-					return typeof answer === "string" ? answer : `${named(String(answer.identity.id))}'s profile`;
-				}
-				// The host answers a refused origin before RPC, so the story reads the raw response.
-				const answer = yield* kept(
-					Effect.promise(async () => {
-						const response = await fetch(`${host.baseUrl}/rpc`, {
-							body: `${JSON.stringify({ _tag: "Request", headers: Object.entries(caller.message ?? {}), id: "0", payload: null, tag: "members.profile" })}\n`,
-							headers: { "content-type": "application/ndjson", ...headersOf(caller) },
-							method: "POST",
-						});
-						return { body: await response.text(), headers: response.headers, status: response.status };
-					}),
-				);
-				return profileWords(answer);
-			}),
+		lastTokens: () => ({
+			body: /"token":"[^"]+"/u.test(last?.body ?? "") ? "returned" : "none",
+			header: last?.headers.has("set-auth-token") === true ? "returned" : "none",
+		}),
+		opensSocket,
+		preflight,
+		profile,
 		providerPostsBack: (provider: string, origin: string) =>
-			Effect.gen(function* () {
-				tell(`the browser posts ${provider}'s answer to its callback from ${origin}`);
-				const response = yield* Effect.promise(() =>
-					fetch(`${host.baseUrl}/api/auth/callback/${provider}`, {
-						body: new URLSearchParams({ code: "answer", state: "started" }),
-						headers: { origin },
-						method: "POST",
-						redirect: "manual",
-					}),
-				);
+			Effect.promise(async () => {
+				const response = await fetch(`${host.baseUrl}/api/auth/callback/${provider}`, {
+					body: new URLSearchParams({ code: "answer", state: "started" }),
+					headers: { origin },
+					method: "POST",
+					redirect: "manual",
+				});
 				const target = response.headers.get("location");
 				return target === null ? `refused with HTTP ${response.status}` : `sent on to ${new URL(target).pathname}`;
 			}),
-		session: (caller: Caller) =>
-			Effect.gen(function* () {
-				tell(`${words(caller)} reads the session through the auth route`);
-				const answer = yield* kept(authRequest(host, "get-session", headersOf(caller)));
-				if (answer.body === "null") {
-					return "no session";
-				}
-				return /"user":\{.*?"id":"(?<name>[^"]+)"/u.exec(named(answer.body))?.groups?.name ?? refused(answer);
-			}),
-		sessionLookups: () => Effect.sync(() => host.lookups.sessions),
-		signIn: (name: string, from = host.baseUrl) =>
-			Effect.gen(function* () {
-				tell(`${name} signs in with a password from ${from}`);
-				const answer = yield* kept(authRequest(host, "sign-in/email", { origin: from }, { email: emailOf(name), password: CURRENT_PASSWORD }));
-				return {
-					answer: answer.status === HttpStatus.fromLiteral("OK") ? "signed in" : refused(answer),
-					cookie: /session_token=[^;]+;.*(?<kind>HttpOnly(?:; Secure)?)/iu.exec(answer.headers.get("set-cookie") ?? "")?.groups?.kind ?? "none",
-					credential: answer.headers.get("set-auth-token") === null ? "none" : "issued",
-				};
-			}),
-		signsInAgain: (name: string) =>
-			Effect.gen(function* () {
-				tell(`${name} signs in again from the phone, which still sends the old bearer`);
-				const headers = headersOf({ bearer: name, from: NATIVE_ORIGIN });
-				const answer = yield* authRequest(host, "sign-in/email", headers, { email: emailOf(name), password: CURRENT_PASSWORD });
-				remember(`${name}'s new session`, name, answer.headers.get("set-auth-token") ?? "none");
-			}),
+		session,
+		signIn,
+		signsInAgain: Effect.fnUntraced(function* (name: string) {
+			const answer = yield* auth("sign-in/email", { bearer: name, from: NATIVE_ORIGIN }, { email: emailOf(name), password: CURRENT_PASSWORD });
+			state.accounts.set(`${name}'s new session`, { ...account(name), credential: answer.headers.get("set-auth-token") ?? "none" });
+		}),
 		signsOut: (caller: Caller) =>
-			Effect.gen(function* () {
-				tell(`${words(caller)} signs out through the auth route`);
-				const answer = yield* authRequest(host, "sign-out", headersOf(caller), {});
-				return answer.status === HttpStatus.fromLiteral("OK") ? "signed out" : refused(answer);
-			}),
-		socketUpgrade: (origin: string) => {
-			tell(`a WebView at ${origin} opens the RPC socket for first-frame authentication`);
-			return socketUpgrade(`${host.baseUrl.replace(/^http/u, "ws")}/rpc?auth=frame`, origin);
-		},
-	};
-	return {
-		...doors,
-		everyDoor: (origin: string, name: string) =>
-			Effect.gen(function* () {
-				const bearer = { bearer: name, from: origin };
-				const cookie = { cookie: name, from: origin };
-				return {
-					authPreflight: yield* doors.preflight("/api/auth/sign-in/email", origin),
-					profileByBearer: yield* doors.profile(bearer),
-					profileByCookie: yield* doors.profile(cookie),
-					profileByForgedMessage: yield* doors.profile({ ...cookie, message: { origin: host.baseUrl } }),
-					profileCors: yield* doors.lastCors(),
-					rpcPreflight: yield* doors.preflight("/rpc", origin),
-					sessionByBearer: yield* doors.session(bearer),
-					sessionByCookie: yield* doors.session(cookie),
-					sessionCors: yield* doors.lastCors(),
-					signIn: yield* doors.signIn(name, origin),
-					socket: yield* doors.socketUpgrade(origin),
-				};
-			}),
+			Effect.map(auth("sign-out", caller, {}), (answer) => (answer.status === HttpStatus.fromLiteral("OK") ? "signed out" : refused(answer))),
 	};
 }

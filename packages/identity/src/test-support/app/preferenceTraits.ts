@@ -23,7 +23,5 @@ export function movedTo(people: Readonly<Record<string, string>>) {
 
 export function dayStartsAt(time: `${number}:${number}`) {
 	const [hours = 0, minutes = 0] = time.split(":").map(Number);
-	return configured(`the app starts each day at ${time}`, (settings) => {
-		settings.dayStart = hours * 60 + minutes;
-	});
+	return configured(`the app starts each day at ${time}`, { dayStart: hours * 60 + minutes });
 }

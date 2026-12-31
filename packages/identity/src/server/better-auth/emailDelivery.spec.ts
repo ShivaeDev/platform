@@ -25,7 +25,7 @@ app.it(
 
 		const alice = { carriesItsToken: true, query: { from: "email" }, ...further, to: "alice@example.test" };
 		const bob = { carriesItsToken: true, newAddress: "bob-new@example.test", query: {}, ...further };
-		expect(yield* mailbox()).toStrictEqual([
+		expect(mailbox()).toStrictEqual([
 			{ ...alice, kind: "ConfirmAccount", page: `${APP_PAGE}/confirm-the-account` },
 			{ ...alice, kind: "ResetPassword", page: `${APP_PAGE}/new-password` },
 			{ kind: "AccountAlreadyExists", page: `${APP_PAGE}/sign-in`, query: { from: "email" }, ...further, to: "alice@example.test" },
@@ -33,10 +33,10 @@ app.it(
 			{ ...bob, kind: "ConfirmNewAddress", page: `${APP_PAGE}/confirm-the-address`, to: "bob-new@example.test" },
 		]);
 		yield* hostStops();
-		const secrets = yield* mailSecrets();
+		const secrets = mailSecrets();
 		yield* outcomes([
 			["where the app wrote the emails down", () => diagnosticMentions("ConfirmNewAddress"), ["logs", "spans"]],
-			["where their links and tokens stand", () => Effect.forEach(secrets, diagnosticMentions), Array.from({ length: 9 }, () => [])],
+			["where their links and tokens stand", () => secrets.map((secret) => diagnosticMentions(secret)), Array.from({ length: 9 }, () => [])],
 		]);
 	},
 );
@@ -64,7 +64,7 @@ app.it(
 app.it(
 	"a second request within a minute is accepted but sends nothing, even for another address, and holds back no other person or kind",
 	[sendsEmails(), ...people],
-	function* ({ asksForEmail, sentEmails, windowsPass }) {
+	function* ({ asksForEmail, sentEmails, timePasses }) {
 		const firstEmails = ["ApproveEmailChange to bob", "ResetPassword to bob", "ResetPassword to alice"];
 		yield* outcomes([
 			["bob wants a new address", () => asksForEmail("bob", "ApproveEmailChange"), "accepted"],
@@ -74,12 +74,12 @@ app.it(
 			["the emails", () => sentEmails(), firstEmails],
 		]);
 
-		yield* windowsPass("50 seconds");
+		yield* timePasses("50 seconds");
 		yield* asksForEmail("bob", "ResetPassword");
-		expect(yield* sentEmails()).toStrictEqual(firstEmails);
-		yield* windowsPass("10 seconds");
+		expect(sentEmails()).toStrictEqual(firstEmails);
+		yield* timePasses("10 seconds");
 		yield* asksForEmail("bob", "ResetPassword");
-		expect(yield* sentEmails()).toStrictEqual([...firstEmails, "ResetPassword to bob"]);
+		expect(sentEmails()).toStrictEqual([...firstEmails, "ResetPassword to bob"]);
 	},
 );
 
@@ -114,12 +114,12 @@ app.it(
 	"an email that the mail service refused leaves the next request free, so alice asks again and gets it",
 	[sendsEmails(), ...people],
 	function* ({ asksForEmail, mailServiceIs, sentEmails }) {
-		yield* mailServiceIs("down");
+		mailServiceIs("down");
 		yield* outcomes([
 			["while the mail is down", () => asksForEmail("alice", "ResetPassword"), "MAIL_UNAVAILABLE"],
 			["once more", () => asksForEmail("alice", "ResetPassword"), "MAIL_UNAVAILABLE"],
 		]);
-		yield* mailServiceIs("up");
+		mailServiceIs("up");
 		yield* outcomes([
 			["alice again", () => asksForEmail("alice", "ResetPassword"), "accepted"],
 			["and again", () => asksForEmail("alice", "ResetPassword"), "accepted"],
@@ -131,15 +131,15 @@ app.it(
 app.it(
 	"an email still on its way when bob leaves counts as sent until its window is over",
 	[sendsEmails(), ...people],
-	function* ({ asksForEmail, callerLeaves, sentEmails, windowsPass }) {
+	function* ({ asksForEmail, callerLeaves, sentEmails, timePasses }) {
 		yield* outcomes([
 			["bob, who leaves", () => callerLeaves("the app's mail service", asksForEmail("bob", "ResetPassword")), "interrupted"],
 			["bob again", () => asksForEmail("bob", "ResetPassword"), "accepted"],
 			["the emails", () => sentEmails(), []],
 		]);
 
-		yield* windowsPass("1 minute");
+		yield* timePasses("1 minute");
 		yield* asksForEmail("bob", "ResetPassword");
-		expect(yield* sentEmails()).toStrictEqual(["ResetPassword to bob"]);
+		expect(sentEmails()).toStrictEqual(["ResetPassword to bob"]);
 	},
 );

@@ -99,11 +99,11 @@ app.it(
 app.it(
 	"once Google refuses the app's secret bob is sent back, and the log has one error that says so, while his wrong password is none",
 	[googleAnswers, googleKeyReplaced, passwordMember("bob")],
-	function* ({ errorsLogged, googleSignIn, passwordSignIn }) {
+	function* ({ errors, googleSignIn, passwordSignIn }) {
 		yield* outcomes([
 			["Google", () => googleSignIn("bob"), "invalid_code"],
 			["a wrong password", () => passwordSignIn("bob", { password: "wrong-password" }), "INVALID_EMAIL_OR_PASSWORD"],
-			["errors", () => errorsLogged(), ["A sign-in provider refused the app or did not answer"]],
+			["errors", () => errors(), ["A sign-in provider refused the app or did not answer"]],
 		]);
 	},
 );

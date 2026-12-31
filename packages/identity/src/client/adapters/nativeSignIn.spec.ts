@@ -63,7 +63,7 @@ app.it(
 	[alice],
 	function* ({ shellChecksSession, shellLocks, shellSignsIn, storedCredentialSession }) {
 		yield* shellSignsIn("alice");
-		yield* shellLocks();
+		shellLocks();
 
 		yield* outcomes([
 			["session check", () => shellChecksSession(), "no session"],

@@ -8,11 +8,9 @@ import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
-import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { inHost } from "#test/app/accountDataVerbs.ts";
-import type { Callers } from "#test/app/callers.ts";
+import { type Callers, stored } from "#test/app/callers.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
-import type { Host } from "#test/app/host.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 import { roleKeys, type UserCursor, userKeys } from "#users.ts";
 
@@ -39,27 +37,23 @@ function inTransaction<A, E, R>(change: Effect.Effect<A, E, R>) {
 	return transact({ onSqlError: () => new AuthUnavailable({ message: "Could not assign the role" }) })(change);
 }
 
-export function directoryVerbs(host: Host, { account, named }: Callers, tell: (line: string) => void) {
+export function directoryVerbs({ host, idOf: userId, named }: Callers) {
 	const { directory } = host;
 	const everyone = Effect.map(directory.list({ limit: 100 }), ({ users }) => users.map(rowWords).toSorted());
-	const assign = Effect.fnUntraced(function* (userId: string, role: string) {
-		return (yield* directory.assignRole(userId, role)) ? "assigned" : "unchanged";
+	const assign = Effect.fnUntraced(function* (person: string, role: string) {
+		return (yield* directory.assignRole(person, role)) ? "assigned" : "unchanged";
 	});
 	function idOf(name: string) {
-		return name === "nobody" ? NOBODY : account(name).user.id;
+		return name === "nobody" ? NOBODY : userId(name);
 	}
 	return {
 		addressesOf: Effect.fnUntraced(function* (...names: string[]) {
 			const found = yield* directory.addresses(names.map(idOf));
 			return names.map((name) => found.get(idOf(name)) ?? "no address");
 		}),
-		assigns: (name: string, role: string) => {
-			tell(`${name} is made ${role} in the people list`);
-			return answered(assign(idOf(name), role));
-		},
+		assigns: (name: string, role: string) => answered(assign(idOf(name), role)),
 		// The app's own transaction, which keeps the change only when its other work succeeds.
 		assignsInTransaction: Effect.fnUntraced(function* (name: string, role: string, ending: "commits" | "rolls back") {
-			tell(`the app makes ${name} ${role} in a transaction that ${ending}`);
 			const announced: unknown[] = [];
 			const answer = yield* assign(idOf(name), role).pipe(
 				Effect.tap(() => (ending === "commits" ? Effect.void : Effect.fail("the app's other work failed"))),
@@ -70,7 +64,6 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			return { announced: announced.map((key) => named(String(key))), answer };
 		}),
 		assignsWhile: Effect.fnUntraced(function* <A, R>(name: string, role: string, other: Effect.Effect<A, never, R>) {
-			tell(`${name} is made ${role}, and another change begins before that is committed`);
 			const changed = yield* Deferred.make<void>();
 			const later = yield* Effect.forkScoped(Effect.andThen(Deferred.await(changed), other));
 			const answer = yield* assign(idOf(name), role).pipe(
@@ -80,16 +73,12 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 			);
 			return { other: yield* Fiber.join(later), [name]: answer };
 		}),
-		migrates: () => {
-			tell("the app migrates its auth tables with a default role");
-			return migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: host.base });
-		},
+		migrates: () => migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: host.base }),
 		namesOf: Effect.fnUntraced(function* (...names: string[]) {
 			const found = yield* directory.names(names.map(idOf));
 			return names.map((name) => found.get(idOf(name)) ?? "nobody by that id");
 		}),
 		pagesThroughPeople: Effect.fnUntraced(function* (limit: number) {
-			tell(`someone pages through the people list by ${limit}`);
 			const pages: (readonly string[])[] = [];
 			let cursor: typeof UserCursor.Type | undefined;
 			do {
@@ -101,15 +90,13 @@ export function directoryVerbs(host: Host, { account, named }: Callers, tell: (l
 		}),
 		people: () => answered(everyone),
 		removes: (name: string) => {
-			tell(`${name} is deleted from the people list`);
 			const deletion = directory.deleteUser(idOf(name)).pipe(Effect.provideService(AccountDeletion, host.deletion));
 			return inHost(host, answered(Effect.as(deletion, "deleted")));
 		},
-		roleColumn: () => Effect.flatMap(authTestDatabase, (storage) => storage.roleColumn),
+		roleColumn: () => stored(({ roleColumn }) => roleColumn),
 		roleOf: (name: string) => answered(directory.role(idOf(name))),
 		// What a page shows that someone left open, one value for each time it is drawn.
 		watchesPeople: Effect.fnUntraced(function* (name: string) {
-			tell(`a page stays open with the people list and ${name}'s role`);
 			const reactivity = yield* Reactivity.Reactivity;
 			const list = yield* reactivity.query(readKeys([userKeys.list]), everyone);
 			const role = yield* reactivity.query(readKeys([roleKeys.item(idOf(name))]), directory.role(idOf(name)));

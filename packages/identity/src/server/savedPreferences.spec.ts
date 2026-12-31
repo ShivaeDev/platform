@@ -10,7 +10,7 @@ app.it(
 	"alice's first sign-in from the phone app passes its auth preflight and stores the phone's timezone and locale, and bob keeps the defaults",
 	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice", "bob")],
 	function* ({ deviceLocale, preferencesOf, shellPreflight, shellSignsIn }) {
-		const locale = yield* deviceLocale();
+		const locale = deviceLocale();
 		yield* outcomes([["alice, before", () => preferencesOf({ cookie: "alice" }), DEFAULTS]]);
 
 		yield* shellSignsIn("alice");
@@ -31,8 +31,8 @@ app.it(
 	"a sign-in that sent no timezone is made up for when the app first reads the session",
 	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice")],
 	function* ({ deviceLocale, preferencesOf, shellChecksSession, shellHolds }) {
-		const locale = yield* deviceLocale();
-		yield* shellHolds("alice");
+		const locale = deviceLocale();
+		shellHolds("alice");
 
 		yield* outcomes([
 			["alice, before", () => preferencesOf({ cookie: "alice" }), DEFAULTS],
@@ -63,9 +63,9 @@ app.it(
 app.it(
 	"alice's open page follows the timezone she saves, and bob's page is not read again for it",
 	[signedIn("alice", "bob")],
-	function* ({ followsPreferences, movesTo, nextUpdate }) {
-		yield* followsPreferences("alice");
-		yield* followsPreferences("bob");
+	function* ({ follows, movesTo, nextUpdate }) {
+		yield* follows({ cookie: "alice" }, "preferences", "alice's preferences");
+		yield* follows({ cookie: "bob" }, "preferences", "bob's preferences");
 
 		yield* movesTo("alice", "Asia/Tokyo");
 		yield* outcomes([["alice's page, after her first save", () => nextUpdate("alice's preferences"), "Asia/Tokyo"]]);

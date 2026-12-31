@@ -37,11 +37,8 @@ export const transport = storyKit({
 	create: () => logRecorder,
 	name: "RPC transport",
 	stages: [],
-	verbs: (recorder, story) => ({
-		localRequestFrom: (address: string | undefined, host = "localhost") => {
-			story.tell(`a request to ${host} from ${address ?? "an unknown peer"} reaches the RPC guard`);
-			return guard(address, host).pipe(Effect.provide(recorder.layer));
-		},
+	verbs: (recorder) => ({
+		localRequestFrom: (address: string | undefined, host = "localhost") => guard(address, host).pipe(Effect.provide(recorder.layer)),
 		warnings: () => Effect.sync(() => recorder.logs.map(({ message }) => String(message))),
 	}),
 });

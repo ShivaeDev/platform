@@ -8,7 +8,8 @@ import { mountedUserProvisioning } from "#server/better-auth/mountedUserProvisio
 import { UserProvisioning } from "#server/UserProvisioning.ts";
 import { DEFAULT_ROLE, GUESTS } from "#test/app/database.ts";
 import { Roles } from "#test/app/roles.ts";
-import { app } from "#test/app/story.ts";
+import { changeSettings } from "#test/app/settings.ts";
+import { app, configured } from "#test/app/story.ts";
 
 export const guestsMayTry = app.trait(
 	"configured",
@@ -24,11 +25,10 @@ export const guestsMayTry = app.trait(
 			state.accounts.set("Nora", { cookie: "", credential: "", session: "", user: nora });
 			yield* sql`insert into notes (title, share_token, user_id) values (${`${name}'s note, made in ${timezone}`}, 'token', ${id}), ('Nora''s note', 'token', ${nora.id})`;
 		}).pipe(Effect.provide([mountedUserProvisioning(auth), accountPreferencesStore]), Effect.scoped, Effect.orDie);
-		settings.guests = GUESTS;
-		settings.mount = { ...settings.mount, prepareGuest };
+		changeSettings(settings, { guests: GUESTS, mount: { prepareGuest } });
 	},
 );
 
-export const guestsCannotBePrepared = app.trait("configured", "making the first data of a guest fails", ({ settings }) => {
-	settings.mount = { ...settings.mount, prepareGuest: Effect.fail({ code: "NOT_PREPARED", message: "There is no example today" }) };
+export const guestsCannotBePrepared = configured("making the first data of a guest fails", {
+	mount: { prepareGuest: Effect.fail({ code: "NOT_PREPARED", message: "There is no example today" }) },
 });

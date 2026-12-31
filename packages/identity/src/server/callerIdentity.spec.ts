@@ -2,8 +2,7 @@ import { Option } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { OUTAGE_WORDS } from "#test/app/host.ts";
-import { signedInAs } from "#test/app/memberTraits.ts";
-import { app, signedIn, userWithoutAccounts, userWithoutEmailVerified } from "#test/app/story.ts";
+import { app, signedIn, signedInAs, userWithoutAccounts, userWithoutEmailVerified } from "#test/app/story.ts";
 import { everyStream } from "#test/app/streamVerbs.ts";
 
 const ALICE_GITHUB = [{ accountId: "1001", providerId: "github" }];
@@ -29,11 +28,11 @@ app.it(
 	"a handler sees alice's identity as her id alone, the session she calls with, and her email, name and role only through her session user",
 	[signedIn("alice")],
 	function* ({ sees, sessionId, userId }) {
-		const id = yield* userId("alice");
+		const id = userId("alice");
 
 		expect(yield* sees({ bearer: "alice" })).toStrictEqual({
 			identity: { id },
-			session: Option.some(yield* sessionId("alice")),
+			session: Option.some(sessionId("alice")),
 			user: {
 				email: "alice@example.test",
 				emailVerified: true,
@@ -66,29 +65,29 @@ app.it(
 		announceChange,
 		followsEverything,
 		greeting,
+		logged,
 		messageShown,
 		openedDoors,
 		opensEveryDoor,
-		providerFailures,
 		sees,
 		sessionStorageFails,
 		streamEndings,
 	}) {
-		const failure = { cookie: "<redacted>", logged: "Authentication provider failed", message: "database closed" };
+		const failure = { cookie: "<redacted>", message: "database closed" };
 		const page = { cookie: "alice", from: "the app" };
 		yield* followsEverything(page);
 
-		yield* sessionStorageFails();
+		sessionStorageFails();
 
 		yield* outcomes([
 			["her own details", () => sees({ cookie: "alice" }), AUTH_UNAVAILABLE],
 			["greeting", () => greeting({ cookie: "alice" }), AUTH_UNAVAILABLE],
 			[
 				"provider failures",
-				() => providerFailures(),
+				() => logged("Authentication provider failed"),
 				[
-					{ ...failure, method: "members.profile" },
-					{ ...failure, method: "public.greeting" },
+					{ failure, method: "members.profile" },
+					{ failure, method: "public.greeting" },
 				],
 			],
 			[
@@ -139,7 +138,7 @@ app.it(
 	"only the request itself says who calls and from where: an RPC message that carries alice's cookie or bearer signs nobody in",
 	[signedIn("alice")],
 	function* ({ profile, smuggled }) {
-		const message = yield* smuggled("alice");
+		const message = smuggled("alice");
 		yield* outcomes([
 			["over HTTP", () => profile({ message }), UNAUTHORIZED],
 			["over the socket", () => profile({ message }, "socket"), UNAUTHORIZED],

@@ -42,9 +42,9 @@ app.it(
 app.it(
 	"alice's day that starts at 02:30 begins at 03:30 when the spring change skips that time",
 	[dayStartsAt("02:30"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ dayRange, daysOfEvents, logicalDays, recordsEvents }) {
+	function* ({ dayRange, daysOfEvents, logicalDays, storesEventsAt }) {
 		const around = { "2026-03-08T07:15:00.000Z": "2026-03-07", "2026-03-08T07:30:00.000Z": "2026-03-08" };
-		yield* recordsEvents(Object.keys(around));
+		yield* storesEventsAt(Object.keys(around));
 
 		yield* outcomes([
 			["days from logicalDay", () => logicalDays("alice", Object.keys(around)), around],
@@ -74,10 +74,10 @@ app.it(
 app.it(
 	"alice's days start at 04:00 through both clock changes, PostgreSQL puts her events in the same days as logicalDay, and a trend counts 0 for a day without events",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "America/New_York" })],
-	function* ({ dailyCounts, dayRange, daysOfEvents, dayWindow, logicalDays, recordsEvents }) {
+	function* ({ dailyCounts, dayRange, daysOfEvents, dayWindow, logicalDays, storesEventsAt }) {
 		const expected = { ...springForward, ...fallBack };
 		const instants = Object.keys(expected);
-		yield* recordsEvents(instants);
+		yield* storesEventsAt(instants);
 
 		yield* outcomes([
 			["days grouped in PostgreSQL", () => daysOfEvents("alice", { from: "2026-03-06", to: "2026-11-02" }), expected],
@@ -119,7 +119,7 @@ app.it("a window that runs backwards or spans more than 366 days is refused in w
 app.it(
 	"alice lands in Bangkok and changes her timezone from Berlin's: breakfast at eight there counts for the new day and the late evening before goes with it, while the finished days and the time on every older entry stay as they were",
 	[dayStartsAt("04:00"), signedIn("alice"), livesIn({ alice: "Europe/Berlin" })],
-	function* ({ clockTimes, daysOfEvents, dayWindow, logicalDays, movesTo, recordsEvents, timePasses }) {
+	function* ({ clockTimes, daysOfEvents, dayWindow, logicalDays, movesTo, storesEventsAt, timePasses }) {
 		const yesterday = "2026-11-03T21:30:00.000Z";
 		const lunch = "2026-11-04T12:00:00.000Z";
 		const lateEvening = "2026-11-04T21:30:00.000Z";
@@ -128,7 +128,7 @@ app.it(
 		const window = { from: "2026-11-03", to: "2026-11-05" };
 		const before = { [breakfast]: "2026-11-04", [lateEvening]: "2026-11-04", [lunch]: "2026-11-04", [yesterday]: "2026-11-03" };
 		const after = { ...before, [breakfast]: "2026-11-05", [lateEvening]: "2026-11-05" };
-		yield* recordsEvents(instants);
+		yield* storesEventsAt(instants);
 		yield* timePasses("750 minutes");
 		yield* outcomes([["days by Berlin's time", () => logicalDays("alice", instants), before]]);
 

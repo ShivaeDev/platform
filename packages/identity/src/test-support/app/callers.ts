@@ -1,8 +1,8 @@
-import { Tracer } from "effect";
-import type { Account } from "#test/app/people.ts";
-
-export const NATIVE_ORIGIN = "capacitor://localhost";
-export const ANDROID_ORIGIN = "https://localhost";
+import { Effect, Tracer } from "effect";
+import { answered, errorWords } from "@shivaedev/test-story/server/answers.ts";
+import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
+import { authRequest, client } from "#test/app/clients.ts";
+import { type State, started } from "#test/app/state.ts";
 
 export type Forgery = "unsigned" | "tampered" | "cookie value";
 
@@ -29,7 +29,16 @@ export function requestHeaders(requestId: string) {
 	return { traceparent: `00-${traceId}-${spanId}-01`, "x-request-id": requestId };
 }
 
-export function callers(baseUrl: () => string, accounts: Map<string, Account>) {
+type Client = Effect.Success<ReturnType<typeof client>>;
+type Storage = Effect.Success<typeof authTestDatabase>;
+
+export function stored<A, E, R>(read: (storage: Storage) => Effect.Effect<A, E, R>) {
+	return Effect.flatMap(authTestDatabase, read);
+}
+
+export function callers(state: State) {
+	const { accounts } = state;
+	const host = started(state);
 	function account(name: string) {
 		const value = accounts.get(name);
 		if (value === undefined) {
@@ -46,24 +55,33 @@ export function callers(baseUrl: () => string, accounts: Map<string, Account>) {
 			unsigned: token,
 		}[kind];
 	}
-	return {
-		account,
-		headersOf: (caller: Caller): Record<string, string> => ({
-			...(caller.from === undefined ? {} : { origin: caller.from === "the app" ? baseUrl() : caller.from }),
+	function headersOf(caller: Caller): Record<string, string> {
+		return {
+			...(caller.from === undefined ? {} : { origin: caller.from === "the app" ? host.baseUrl : caller.from }),
 			...(caller.bearer === undefined ? {} : { authorization: `Bearer ${account(caller.bearer).credential}` }),
 			...(caller.forged === undefined ? {} : { authorization: `Bearer ${forged(caller.forged)}` }),
 			...(caller.cookie === undefined ? {} : { cookie: account(caller.cookie).cookie }),
 			...(caller.requestId === undefined ? {} : requestHeaders(caller.requestId)),
-		}),
+		};
+	}
+	function rpc<A, E, R>(caller: Caller, call: (operations: Client) => Effect.Effect<A, E, R>, transport?: "socket") {
+		return Effect.flatMap(client(host, headersOf(caller), transport), call);
+	}
+	return {
+		account,
+		answerTo: <A, E, R>(
+			caller: Caller,
+			call: (operations: Client) => Effect.Effect<A, E, R>,
+			{ transport, words = errorWords }: { readonly transport?: "socket"; readonly words?: (error: unknown) => string } = {},
+		) => answered(rpc(caller, call, transport), words),
+		auth: (path: string, caller: Caller, body?: unknown) => authRequest(host, path, headersOf(caller), body),
+		headersOf,
+		host,
+		idOf: (name: string) => account(name).user.id,
 		// Every readout names people, so a story never compares generated ids.
 		named: (text: string) => [...accounts].reduce((named, [name, { user }]) => named.replaceAll(user.id, name), text),
-		remember: (label: string, name: string, credential: string) => {
-			accounts.set(label, { ...account(name), credential });
-		},
-		words: (caller: Caller) => {
-			const parts = Object.entries(caller).map(([key, value]) => `${key} ${typeof value === "string" ? value : JSON.stringify(value)}`);
-			return parts.length === 0 ? "a caller without a credential" : `a caller with ${parts.join(", ")}`;
-		},
+		rpc,
+		state,
 	};
 }
 

@@ -76,16 +76,16 @@ app.it(
 app.it(
 	"a new password ends the link to a new address that was asked for before it, and not the one that alice asks for afterwards",
 	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
-	function* ({ changesEmail, changesPassword, clientChangesEmail, opensLink, storedEmails, windowsPass }) {
+	function* ({ changesEmail, changesPassword, clientChangesEmail, opensLink, storedEmails, timePasses }) {
 		const spent = { body: "", location: "/settings?error=INVALID_TOKEN", status: 302 };
 		yield* clientChangesEmail("alice");
-		yield* windowsPass("5 minutes");
+		yield* timePasses("5 minutes");
 		yield* outcomes([
 			["alice changes her password", () => changesPassword({ cookie: "alice" }, NEW_PASSWORD), "accepted"],
 			["the older link", () => opensLink("ConfirmNewAddress"), spent],
 		]);
 
-		yield* windowsPass("5 minutes");
+		yield* timePasses("5 minutes");
 		yield* changesEmail({ cookie: "the browser that changed it" }, NEW_PASSWORD);
 		yield* opensLink("ConfirmNewAddress");
 
@@ -96,9 +96,9 @@ app.it(
 app.it(
 	"a link to a new address that was asked for before alice set a new password through her email leaves her address as it is",
 	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
-	function* ({ clientChangesEmail, forgotPassword, opensLink, resetsPassword, storedEmails, windowsPass }) {
+	function* ({ clientChangesEmail, forgotPassword, opensLink, resetsPassword, storedEmails, timePasses }) {
 		yield* clientChangesEmail("alice");
-		yield* windowsPass("5 minutes");
+		yield* timePasses("5 minutes");
 		yield* forgotPassword("alice");
 		yield* resetsPassword(NEW_PASSWORD);
 

@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
+import { secondDevice } from "#test/app/memberTraits.ts";
 import { deletesWithoutRoles, givesProjectsToBob, notesAndProjects, pendingCodes, requiredReviewAuthor } from "#test/app/ownedDataTraits.ts";
 import { livesIn, movedTo } from "#test/app/preferenceTraits.ts";
 import { HandOverRefused } from "#test/app/projectHandOver.ts";
-import { app, passwordMember, passwordMemberAs, singleConnectionApp } from "#test/app/story.ts";
+import { app, passwordMember, passwordMemberAs, signedInAs, singleConnectionApp } from "#test/app/story.ts";
 
 const INCORRECT = "failed with bad request: The password is incorrect.";
 const NO_PASSWORD = "failed with bad request: Enter your current password.";

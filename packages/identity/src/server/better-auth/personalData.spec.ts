@@ -157,7 +157,7 @@ app.it(
 		listEntries,
 	],
 	function* ({ copyLinkOf, opensCopyLink, timePasses, userId }) {
-		const id = yield* userId("alice");
+		const id = userId("alice");
 		const link = yield* copyLinkOf("alice");
 		const { account, owned } = readCopy((yield* opensCopyLink(link)).text);
 
@@ -197,7 +197,7 @@ app.it(
 	"the copy of alice's data is a whole file when a column of hers holds a bigint, and says the number to its last digit",
 	[signedIn("alice"), nights],
 	function* ({ copyLinkOf, opensCopyLink, userId }) {
-		const id = yield* userId("alice");
+		const id = userId("alice");
 		const { owned } = readCopy((yield* opensCopyLink(yield* copyLinkOf("alice"))).text);
 
 		expect(owned).toContainEqual({
@@ -214,7 +214,7 @@ mappedApp.it(
 	"in an app with its own table and column names, the copy of alice's data holds her profile, her account and her session under the usual names, and her account page knows that she has no password",
 	[signedIn("alice", "bob")],
 	function* ({ accountPageOf, copyLinkOf, opensCopyLink, userId }) {
-		const id = yield* userId("alice");
+		const id = userId("alice");
 		const { account } = readCopy((yield* opensCopyLink(yield* copyLinkOf("alice"))).text);
 
 		expect(account).toMatchObject({

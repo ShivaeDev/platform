@@ -6,10 +6,12 @@ import type { Guests } from "#server/better-auth/guestOptions.ts";
 import type { BetterAuthMountOptions } from "#server/better-auth/mount.ts";
 import type { SignInProvider } from "#server/better-auth/providerKeys.ts";
 import type { Session } from "#server/session.ts";
-import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import type { AppOptions } from "#test/app/database.ts";
 import type { Membership } from "#test/app/membership.ts";
 import { Roles } from "#test/app/roles.ts";
+
+export const NATIVE_ORIGIN = "capacitor://localhost";
+export const ANDROID_ORIGIN = "https://localhost";
 
 type SeedFailure = Effect.Error<ReturnType<typeof accountRoleSeed>>;
 
@@ -33,6 +35,16 @@ export interface AppSettings {
 	roles: typeof Roles | undefined;
 	session: (session: Session) => Session;
 	siblingOrigins: readonly string[] | undefined;
+}
+
+export type SettingsChange = Partial<Omit<AppSettings, "base" | "env">> & { readonly env?: AppSettings["env"] };
+
+// An app that already has mount or auth options keeps them beside the new ones.
+export function changeSettings(settings: AppSettings, { env, mount, options, ...rest }: SettingsChange) {
+	Object.assign(settings, rest);
+	Object.assign(settings.env, env);
+	settings.mount = { ...settings.mount, ...mount };
+	settings.options = { ...settings.options, ...options };
 }
 
 export function appSettings(base: AppOptions): AppSettings {

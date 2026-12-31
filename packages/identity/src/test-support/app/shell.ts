@@ -10,8 +10,8 @@ import { sessionCredentialPlugin } from "#client/adapters/sessionCredentialPlugi
 import { preferencesPlugin } from "#client/preferencesPlugin.ts";
 import { SessionCredential, storedCredential } from "#client/SessionCredential.ts";
 import { Members } from "#test/app/api.ts";
-import { NATIVE_ORIGIN } from "#test/app/callers.ts";
 import type { Host } from "#test/app/host.ts";
+import { NATIVE_ORIGIN } from "#test/app/settings.ts";
 
 export interface HeldAnswer {
 	readonly arrived: Deferred.Deferred<void>;

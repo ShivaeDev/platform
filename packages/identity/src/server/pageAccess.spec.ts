@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/callers.ts";
 import { REQUESTED_HEADERS } from "#test/app/doorVerbs.ts";
+import { ANDROID_ORIGIN, NATIVE_ORIGIN } from "#test/app/settings.ts";
 import { app, behindProxy, devServer, ownBaseUrl, passwordMember, publicUrl, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
 
 const PUBLIC_URL = "https://app.example.test";

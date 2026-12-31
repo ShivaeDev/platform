@@ -5,6 +5,7 @@ import { gitHub } from "#test/app/gitHub.ts";
 import { startHost } from "#test/app/host.ts";
 import { type HookBehaviour, membersOnly } from "#test/app/membership.ts";
 import { gitHubId } from "#test/app/people.ts";
+import { changeSettings } from "#test/app/settings.ts";
 import type { State } from "#test/app/state.ts";
 import { app, configured } from "#test/app/story.ts";
 
@@ -18,9 +19,8 @@ function nameIn({ accounts }: State) {
 
 export function allowedList(entries: string) {
 	return app.trait("configured", `AUTH_ALLOWED_ACCOUNTS is ${JSON.stringify(entries)}`, ({ holds, settings }) => {
-		settings.env.AUTH_ALLOWED_ACCOUNTS = entries;
 		const accounts = Config.mapEffect(allowedAccounts, (listed) => Effect.as(holds.passes("the allowed list"), listed));
-		settings.mount = { ...settings.mount, signIn: { accounts } };
+		changeSettings(settings, { env: { "AUTH_ALLOWED_ACCOUNTS": entries }, mount: { signIn: { accounts } } });
 	});
 }
 
@@ -29,80 +29,69 @@ export const gitHubAnswers = app.trait("configured", "GitHub knows everyone and 
 });
 
 export function onlyMembersSignIn(members: readonly string[], behaviour: HookBehaviour = {}) {
-	return app.trait("configured", `the app's own Effect lets ${members.join(" and ")} sign in ${JSON.stringify(behaviour)}`, (state) => {
-		const { settings } = state;
-		settings.members = members;
-		settings.mount = { ...settings.mount, databaseHooks: membersOnly(nameIn(state), state.holds, behaviour) };
-	});
+	return app.trait("configured", `the app's own Effect lets ${members.join(" and ")} sign in ${JSON.stringify(behaviour)}`, (state) =>
+		changeSettings(state.settings, { members, mount: { databaseHooks: membersOnly(nameIn(state), state.holds, behaviour) } }),
+	);
 }
 
-function nativeSessionHook({ settings }: State, answer: (userId: string) => false | { data: { userId: string | undefined } } | undefined) {
-	settings.options = {
-		...settings.options,
-		databaseHooks: { session: { create: { before: ({ userId }) => Promise.resolve(answer(userId)) } } },
-	};
+function nativeSessionHook(line: string, answer: (state: State, userId: string) => false | { data: { userId: string | undefined } } | undefined) {
+	return app.trait("configured", `the app's native Better Auth hook ${line}`, (state) =>
+		changeSettings(state.settings, {
+			options: { databaseHooks: { session: { create: { before: ({ userId }) => Promise.resolve(answer(state, userId)) } } } },
+		}),
+	);
 }
 
 export function nativeHookRefuses(name: string) {
-	return app.trait("configured", `the app's native Better Auth hook refuses ${name}`, (state) => {
-		nativeSessionHook(state, (userId) => (nameIn(state)(userId) === name ? false : undefined));
-	});
+	return nativeSessionHook(`refuses ${name}`, (state, userId) => (nameIn(state)(userId) === name ? false : undefined));
 }
 
 export function nativeHookHandsSessionsTo(name: string) {
-	return app.trait("configured", `the app's native Better Auth hook hands every session to ${name}`, (state) => {
-		nativeSessionHook(state, () => ({ data: { userId: state.accounts.get(name)?.user.id } }));
-	});
+	return nativeSessionHook(`hands every session to ${name}`, ({ accounts }) => ({ data: { userId: accounts.get(name)?.user.id } }));
 }
 
-export const usersAreRenamed = configured(
-	"a native hook and the app's Effect both rename a new user, except that the Effect keeps erin",
-	(settings) => {
-		settings.options = {
-			...settings.options,
-			databaseHooks: { user: { create: { before: ({ name }) => Promise.resolve({ data: { name: `native ${name}` } }) } } },
-		};
-		settings.mount = {
-			...settings.mount,
-			databaseHooks: {
-				user: {
-					create: {
-						after: ({ name }) => Effect.logInfo("The app saw a new user").pipe(Effect.annotateLogs({ name })),
-						before: (user) => Effect.succeed(user.name === "native erin" ? true : { data: { ...user, name: `${user.name} welcomed` } }),
-					},
+export const usersAreRenamed = configured("a native hook and the app's Effect both rename a new user, except that the Effect keeps erin", {
+	mount: {
+		databaseHooks: {
+			user: {
+				create: {
+					after: ({ name }) => Effect.logInfo("The app saw a new user").pipe(Effect.annotateLogs({ name })),
+					before: (user) => Effect.succeed(user.name === "native erin" ? true : { data: { ...user, name: `${user.name} welcomed` } }),
 				},
 			},
-		};
+		},
 	},
-);
+	options: { databaseHooks: { user: { create: { before: ({ name }) => Promise.resolve({ data: { name: `native ${name}` } }) } } } },
+});
 
 export function roleSeedFailsFor(...names: readonly string[]) {
 	return app.trait("configured", `the app cannot store the starting role of ${names.join(" and ")}`, (state) => {
 		function onSignIn(userId: string) {
-			return names.includes(nameIn(state)(userId) ?? "") ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
+			return names.includes(nameIn(state)(userId)) ? Effect.fail("Role storage is unavailable: password=opensesame") : Effect.void;
 		}
-		state.settings.mount = { ...state.settings.mount, roleSeed: Effect.succeed({ onSignIn }) };
+		changeSettings(state.settings, { mount: { roleSeed: Effect.succeed({ onSignIn }) } });
 	});
 }
 
-export const signUpsStayOut = configured("a sign-up by email signs nobody in", (settings) => {
-	settings.options = { ...settings.options, emailAndPassword: { autoSignIn: false, enabled: true } };
+export const signUpsStayOut = configured("a sign-up by email signs nobody in", {
+	options: { emailAndPassword: { autoSignIn: false, enabled: true } },
 });
 
-export const twoSignInsPerMinute = configured(
-	"a visitor may try to sign in twice a minute, although the app's own options switch limits off",
-	(settings) => {
-		settings.options = { ...settings.options, rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, enabled: false } };
-	},
-);
-
-export const twoPasswordChangesPerMinute = configured("a visitor may try to change a password twice a minute", (settings) => {
-	settings.options = { ...settings.options, rateLimit: { customRules: { "/change-password": { max: 2, window: 60 } } } };
+export const twoSignInsPerMinute = configured("a visitor may try to sign in twice a minute, although the app's own options switch limits off", {
+	options: { rateLimit: { customRules: { "/sign-in/email": { max: 2, window: 60 } }, enabled: false } },
 });
 
-export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0.0.1, which names each visitor in X-Real-IP", (settings) => {
-	Object.assign(settings.env, { "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" });
+export const twoPasswordChangesPerMinute = configured("a visitor may try to change a password twice a minute", {
+	options: { rateLimit: { customRules: { "/change-password": { max: 2, window: 60 } } } },
 });
+
+export const proxyNamesVisitors = configured("the host trusts the proxy at 127.0.0.1, which names each visitor in X-Real-IP", {
+	env: { "AUTH_CLIENT_IP_HEADER": "x-real-ip", "TRUSTED_PROXY": "127.0.0.1" },
+});
+
+export function bodyLimit(bytes: number) {
+	return configured(`the host accepts bodies of ${bytes} bytes`, { maxBodySize: bytes });
+}
 
 export const secondServer = app.trait("listening", "a second server of the same app runs beside the first", function* (state) {
 	state.secondHost = yield* startHost(state.settings);
@@ -111,9 +100,3 @@ export const secondServer = app.trait("listening", "a second server of the same 
 export const limitStorageIsGone = app.trait("listening", "the table that keeps the limits is gone", () =>
 	Effect.flatMap(SqlClient.SqlClient, (sql) => sql`drop table rate_limit_windows`),
 );
-
-export function bodyLimit(bytes: number) {
-	return configured(`the host accepts bodies of ${bytes} bytes`, (settings) => {
-		settings.maxBodySize = bytes;
-	});
-}

@@ -30,8 +30,8 @@ app.it(
 app.it(
 	"alice stays signed in for 90 days without a visit, and then her requests are unauthorized and the next change ends her open stream",
 	[alice],
-	function* ({ announceChange, followsNote, profile, streamEndings, timePasses }) {
-		yield* followsNote(page);
+	function* ({ announceChange, follows, profile, streamEndings, timePasses }) {
+		yield* follows(page, "note");
 
 		yield* timePasses("89 days");
 		expect(yield* profile(page)).toBe("alice's profile");
@@ -45,8 +45,8 @@ app.it(
 	},
 );
 
-app.it("a visitor who never signed in keeps hearing of changes on a public page", [], function* ({ announceChange, followsGreeting, nextUpdate }) {
-	yield* followsGreeting({ from: "the app" });
+app.it("a visitor who never signed in keeps hearing of changes on a public page", [], function* ({ announceChange, follows, nextUpdate }) {
+	yield* follows({ from: "the app" }, "greeting");
 
 	yield* announceChange();
 
@@ -56,8 +56,8 @@ app.it("a visitor who never signed in keeps hearing of changes on a public page"
 app.it(
 	"when alice loses the role that reads notes her open stream is denied the next one, and it resumes once she has the role again",
 	[alice],
-	function* ({ announceChange, becomes, followsNote, nextUpdate }) {
-		yield* followsNote(page);
+	function* ({ announceChange, becomes, follows, nextUpdate }) {
+		yield* follows(page, "note");
 
 		yield* becomes("alice", "guest");
 		yield* announceChange();
@@ -72,8 +72,8 @@ app.it(
 app.it(
 	"once alice disconnects GitHub, the repositories she has open are denied the next change",
 	[alice],
-	function* ({ announceChange, disconnectsGitHub, followsRepositories, nextUpdate }) {
-		yield* followsRepositories(page);
+	function* ({ announceChange, disconnectsGitHub, follows, nextUpdate }) {
+		yield* follows(page, "repositories");
 
 		yield* disconnectsGitHub("alice");
 		yield* announceChange();

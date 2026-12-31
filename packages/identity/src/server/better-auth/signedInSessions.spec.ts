@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { secondDevice, signedInAs } from "#test/app/memberTraits.ts";
-import { app } from "#test/app/story.ts";
+import { secondDevice } from "#test/app/memberTraits.ts";
+import { app, signedInAs } from "#test/app/story.ts";
 
 const UNAUTHORIZED = "failed with unauthorized";
 const owner = { cookie: "owner" };
@@ -45,8 +45,8 @@ app.it(
 app.it(
 	"when the owner ends bob's session on one device, that device is out and its open notes end at the next change, and his phone stays signed in",
 	[people, secondDevice("bob", "bob's phone")],
-	function* ({ announceChange, followsNotes, profile, revokes, streamEndings }) {
-		yield* followsNotes({ cookie: "bob" });
+	function* ({ announceChange, follows, profile, revokes, streamEndings }) {
+		yield* follows({ cookie: "bob" }, "notes");
 
 		yield* outcomes([
 			["bob's laptop", () => revokes(owner, "bob"), "ended"],

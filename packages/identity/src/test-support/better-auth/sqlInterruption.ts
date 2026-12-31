@@ -34,7 +34,7 @@ export const authSql = storyKit({
 	name: "auth SQL interruption",
 	runIf: testDatabase,
 	stages: ["session", "lock"],
-	verbs: (engine, story) => {
+	verbs: (engine) => {
 		function pendingCall(caller: string) {
 			const pending = engine.pending.get(caller);
 			if (pending === undefined) {
@@ -46,23 +46,14 @@ export const authSql = storyKit({
 			where datname = current_database() and state = 'active' and wait_event_type = 'Lock'`;
 		return {
 			consoleOutput: () => Effect.sync(() => engine.consoleOutput.flatMap((spy) => spy.mock.calls)),
-			interrupt: (caller = "alice") => {
-				story.tell(`${caller} interrupts the pending auth call`);
-				return Fiber.interrupt(pendingCall(caller)).pipe(Effect.asVoid);
-			},
-			pendingQueries: (count: number) => {
-				story.tell(`PostgreSQL settles at ${count} auth queries waiting on the table lock`);
-				return observeUntil(waiting, (rows) => rows.length === count, `${count} pending auth queries`, { clock: "test" }).pipe(
+			interrupt: (caller = "alice") => Fiber.interrupt(pendingCall(caller)).pipe(Effect.asVoid),
+			pendingQueries: (count: number) =>
+				observeUntil(waiting, (rows) => rows.length === count, `${count} pending auth queries`, { clock: "test" }).pipe(
 					Effect.map((rows) => rows.map((row) => row.waiting)),
-				);
-			},
-			settled: (caller?: string) => {
-				story.tell(caller === undefined ? "Better Auth settles every auth call" : `Better Auth settles the auth call of ${caller}`);
-				return engine.host.settled(caller);
-			},
+				),
+			settled: (caller?: string) => engine.host.settled(caller),
 			startCall: (kind: AuthCall, caller = "alice") =>
 				Effect.gen(function* () {
-					story.tell(`${caller} starts a ${kind}`);
 					engine.pending.set(caller, yield* engine.host.call(kind, engine.headers, caller).pipe(Effect.forkScoped));
 				}),
 		};

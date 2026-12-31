@@ -7,23 +7,27 @@ import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { assignRole } from "#server/better-auth/assignRole.ts";
 import { sweepExpiredSessions } from "#server/better-auth/sweepExpiredSessions.ts";
-import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
-import type { Caller, Callers } from "#test/app/callers.ts";
-import { client } from "#test/app/clients.ts";
-import type { Host } from "#test/app/host.ts";
+import { type Caller, type Callers, stored } from "#test/app/callers.ts";
+import type { client } from "#test/app/clients.ts";
 import { type AppRole, Roles } from "#test/app/roles.ts";
 import { recordPublished } from "#test/recordPublished.ts";
 
 type Client = Effect.Success<ReturnType<typeof client>>;
 
 const STREAMS = {
-	accounts: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "accounts" }] }),
-	desk: (rpc: Client) => rpc("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
-	greeting: (rpc: Client) => rpc("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
-	note: (rpc: Client) => rpc("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
-	notes: (rpc: Client) => rpc("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
-	repositories: (rpc: Client) => rpc("linked.$changes", { queries: [{ payload: undefined, query: "repositories" }] }),
+	accounts: (ask: Client) => ask("linked.$changes", { queries: [{ payload: undefined, query: "accounts" }] }),
+	desk: (ask: Client) => ask("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }),
+	greeting: (ask: Client) => ask("public.$changes", { queries: [{ payload: undefined, query: "greeting" }] }),
+	note: (ask: Client) => ask("members.$changes", { queries: [{ payload: undefined, query: "note" }] }),
+	notes: (ask: Client) => ask("notes.$changes", { queries: [{ payload: undefined, query: "read" }] }),
+	preferences: (ask: Client) =>
+		ask("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
+			Stream.map((update) => (update._tag === "Result" ? { ...update, value: update.value.timezone } : update)),
+		),
+	repositories: (ask: Client) => ask("linked.$changes", { queries: [{ payload: undefined, query: "repositories" }] }),
+	vault: (ask: Client) => ask("vault.$changes", { queries: [{ payload: undefined, query: "read" }] }),
 };
+type StreamName = keyof typeof STREAMS;
 const EVERY_STREAM = ["accounts", "desk", "greeting", "note", "notes"] as const;
 
 interface OpenStream {
@@ -35,109 +39,72 @@ export function everyStream(words: string) {
 	return Object.fromEntries(EVERY_STREAM.map((name) => [name, words]));
 }
 
-export function streamVerbs(host: Host, { account, headersOf, named, words }: Callers, tell: (line: string) => void) {
+function delivered({ ending, updates }: OpenStream) {
+	return Effect.raceFirst(
+		Queue.take(updates),
+		Effect.flatMap(ending, (answer) => Effect.die(`The stream ended: ${String(answer)}`)),
+	);
+}
+
+export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 	const streams = new Map<string, OpenStream>();
-	function stream(name: string) {
-		const found = streams.get(name);
-		return found === undefined ? Effect.die(`No stream named ${name} is open`) : Effect.succeed(found);
-	}
-	function delivered({ ending, updates }: OpenStream) {
-		return Effect.raceFirst(
-			Queue.take(updates),
-			Effect.flatMap(ending, (answer) => Effect.die(`The stream ended: ${String(answer)}`)),
-		);
-	}
-	const endings = Effect.suspend(() => Effect.all(Object.fromEntries([...streams].map(([name, { ending }]) => [name, ending]))));
-	const opens = Effect.fnUntraced(function* <E>(label: string, updates: Stream.Stream<string, E>) {
+	// A stream is open once it has delivered.
+	const opens = Effect.fnUntraced(function* (label: string, updates: Stream.Stream<{ _tag: string; value?: unknown }, unknown>) {
 		const received = yield* Queue.unbounded<string>();
 		const following = yield* updates.pipe(
-			Stream.runForEach((update) => Queue.offer(received, update)),
+			Stream.runForEach((update) => Queue.offer(received, update._tag === "Result" ? named(String(update.value)) : update._tag)),
 			answered,
 			Effect.forkScoped,
 		);
 		const opened = { ending: Fiber.join(following), updates: received };
 		streams.set(label, opened);
 		yield* delivered(opened);
-		tell(`${label} is open and has delivered`);
 	});
-	function shown(label: string, updates: Stream.Stream<{ _tag: string; value?: unknown }, unknown>) {
-		return opens(
-			label,
-			Stream.map(updates, (update) => (update._tag === "Result" ? named(String(update.value)) : update._tag)),
-		);
-	}
-	function follow(caller: Caller, names: readonly (keyof typeof STREAMS)[]) {
-		tell(`${words(caller)} opens a socket`);
-		return Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) => Effect.forEach(names, (name) => shown(name, STREAMS[name](rpc))));
+	function follows(caller: Caller, name: StreamName, label: string = name) {
+		return rpc(caller, (ask) => opens(label, STREAMS[name](ask)), "socket");
 	}
 	return {
-		announceChange: () => {
-			tell("the app announces a change to everyone who follows it");
-			return host.announce;
-		},
-		becomes: (name: string, role: AppRole) => {
-			tell(`an operator's script makes ${name} ${role}`);
-			return assignRole({ options: host.base, roles: Roles }, account(name).user.id, role).pipe(
+		announceChange: () => host.announce,
+		// An operator's script gives the role.
+		becomes: (name: string, role: AppRole) =>
+			assignRole({ options: host.base, roles: Roles }, idOf(name), role).pipe(
 				Effect.map((changed) => (changed ? "assigned" : "unchanged")),
 				answered,
 				Effect.updateContext((services: Context.Context<SqlClient.SqlClient>) => Context.omit(Reactivity.Reactivity)(services)),
-			);
-		},
-		disconnectsGitHub: (name: string) => {
-			tell(`${name} disconnects GitHub`);
-			return Effect.flatMap(authTestDatabase, (storage) => storage.unlinkAccounts(account(name).user.id));
-		},
-		expireStoredSessions: (name?: string) => {
-			tell(`${name === undefined ? "every" : `${name}'s`} stored session expires`);
-			return Effect.flatMap(authTestDatabase, (storage) => storage.expireSessions(name === undefined ? undefined : account(name).user.id));
-		},
+			),
+		disconnectsGitHub: (name: string) => stored((storage) => storage.unlinkAccounts(idOf(name))),
+		expireStoredSessions: (name?: string) => stored((storage) => storage.expireSessions(name === undefined ? undefined : idOf(name))),
+		follows,
 		followsDeskOf: (caller: Caller, name: string) =>
-			Effect.flatMap(client(host, headersOf(caller), "socket"), (rpc) =>
-				shown(
-					`${name}'s desk`,
-					rpc("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }, { headers: withSubject(undefined, account(name).user.id) }),
-				),
-			),
-		followsEverything: (caller: Caller) => follow(caller, EVERY_STREAM),
-		followsGreeting: (caller: Caller) => follow(caller, ["greeting"]),
-		followsNote: (caller: Caller) => follow(caller, ["note"]),
-		followsNotes: (caller: Caller) => follow(caller, ["notes"]),
-		followsPreferences: (name: string) =>
-			Effect.flatMap(client(host, headersOf({ cookie: name }), "socket"), (rpc) =>
-				opens(
-					`${name}'s preferences`,
-					rpc("identity.accountPreferences.$changes", { queries: [{ payload: undefined, query: "get" }] }).pipe(
-						Stream.map((update) => (update._tag === "Result" ? update.value.timezone : update._tag)),
+			rpc(
+				caller,
+				(ask) =>
+					opens(
+						`${name}'s desk`,
+						ask("desk.$changes", { queries: [{ payload: undefined, query: "read" }] }, { headers: withSubject(undefined, idOf(name)) }),
 					),
-				),
+				"socket",
 			),
-		followsRepositories: (caller: Caller) => follow(caller, ["repositories"]),
-		followsVaultAs: (name: string) =>
-			Effect.flatMap(client(host, headersOf({ cookie: name }), "socket"), (rpc) =>
-				shown(`${name}'s view of the vault`, rpc("vault.$changes", { queries: [{ payload: undefined, query: "read" }] })),
-			),
-		nextUpdate: (name: keyof typeof STREAMS | `${string}'s preferences`) => Effect.flatMap(stream(name), delivered),
-		sessionStorageFails: () =>
-			Effect.sync(() => {
-				tell("the session storage stops answering");
-				host.lookups.storage = "down";
+		followsEverything: (caller: Caller) => Effect.forEach(EVERY_STREAM, (name) => follows(caller, name), { discard: true }),
+		nextUpdate: (name: string) =>
+			Effect.suspend(() => {
+				const stream = streams.get(name);
+				return stream === undefined ? Effect.die(`No stream named ${name} is open`) : delivered(stream);
 			}),
+		sessionStorageFails: () => {
+			host.lookups.storage = "down";
+		},
 		storedSessions: (name: string) =>
 			Effect.map(
-				Effect.flatMap(authTestDatabase, (storage) => storage.sessionsFor(account(name).user.id)),
+				stored((storage) => storage.sessionsFor(idOf(name))),
 				(sessions) => sessions.map(({ expired }) => (expired ? "expired" : "valid")),
 			),
-		streamEndings: () => endings,
-		sweeps: () =>
-			Effect.gen(function* () {
-				tell("the worker sweeps expired sessions");
-				const announced: unknown[] = [];
-				const removed = yield* Effect.provideService(sweepExpiredSessions(host.declaration), ChangeObserver, recordPublished(announced));
-				return { announced, removed };
-			}),
-		timePasses: (duration: Duration.Input) => {
-			tell(`${String(duration)} pass`);
-			return TestClock.adjust(duration);
-		},
+		streamEndings: () => Effect.suspend(() => Effect.all(Object.fromEntries([...streams].map(([name, { ending }]) => [name, ending])))),
+		sweeps: Effect.fnUntraced(function* () {
+			const announced: unknown[] = [];
+			const removed = yield* Effect.provideService(sweepExpiredSessions(host.declaration), ChangeObserver, recordPublished(announced));
+			return { announced, removed };
+		}),
+		timePasses: (duration: Duration.Input) => TestClock.adjust(duration),
 	};
 }

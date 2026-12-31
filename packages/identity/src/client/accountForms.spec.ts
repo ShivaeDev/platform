@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { confirmsSignUps, mailIsDown, sendsEmails } from "#test/app/emailTraits.ts";
@@ -19,7 +18,7 @@ const WRONG = "BadRequest INVALID_PASSWORD at currentPassword: The password is i
 app.it(
 	"dana signs up, must confirm her address before she gets in, and asks for that email again",
 	[sendsEmails(), confirmsSignUps],
-	function* ({ confirmsAddress, mailbox, signsIn, signsUp, wantsConfirmation, windowsPass }) {
+	function* ({ confirmsAddress, mailbox, signsIn, signsUp, wantsConfirmation, timePasses }) {
 		yield* outcomes([
 			["half an address", () => signsUp("dana", { email: "dana@" }), NO_ADDRESS],
 			["a short password", () => signsUp("dana", { password: "short" }), "BadRequest PASSWORD_TOO_SHORT at password: Choose a longer password."],
@@ -30,10 +29,10 @@ app.it(
 				"PreconditionFailed EMAIL_NOT_VERIFIED: Confirm your email address first. Use the link in the email that we sent you.",
 			],
 		]);
-		yield* windowsPass("1 minute");
+		yield* timePasses("1 minute");
 		yield* outcomes([
 			["the email again", () => wantsConfirmation({}, "dana"), "accepted"],
-			["the page after each link", () => Effect.map(mailbox(), (emails) => emails.map(({ returnTo }) => returnTo)), ["/notes", "/notes"]],
+			["the page after each link", () => mailbox().map(({ returnTo }) => returnTo), ["/notes", "/notes"]],
 			["the link", () => confirmsAddress(), "accepted"],
 			["her sign-in after", () => signsIn("dana"), "accepted"],
 		]);

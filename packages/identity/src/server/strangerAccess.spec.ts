@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { NATIVE_ORIGIN } from "#test/app/callers.ts";
+import { NATIVE_ORIGIN } from "#test/app/settings.ts";
 import { app, behindProxy, originRequired, passwordMember, siblingOrigins, withoutPhoneApp } from "#test/app/story.ts";
 
 const FORBIDDEN = "forbidden: Local same-origin requests only (problem)";
@@ -67,7 +67,7 @@ app.it(
 app.it("a stranger's page that asks who is signed in leaves one warning with its origin and the reason", [alice], function* ({ session, warnings }) {
 	yield* session({ cookie: "alice", from: "https://attacker.example" });
 
-	expect(yield* warnings()).toStrictEqual([
+	expect(warnings()).toStrictEqual([
 		expect.stringMatching(/^Refused a request from https:\/\/attacker\.example: the app is at http:\/\/127\.0\.0\.1:\d+$/u),
 	]);
 });
@@ -75,7 +75,7 @@ app.it("a stranger's page that asks who is signed in leaves one warning with its
 app.it(
 	"without a phone app too, a stranger's page gets nothing from a visitor's cookie: no door opens, nobody is signed out and no answer is readable",
 	[withoutPhoneApp, siblingOrigins(["https://frontend.example.com"]), alice],
-	function* ({ lastCors, preflight, profile, session, sessionLookups, signIn, signsOut, socketUpgrade }) {
+	function* ({ lastCors, preflight, profile, session, sessionLookups, signIn, signsOut, opensSocket }) {
 		const from = "https://other.frontend.example.com";
 		const visitor = { cookie: "alice", from };
 		yield* outcomes([
@@ -83,7 +83,7 @@ app.it(
 			["sign-in", () => signIn("alice", from), { answer: INVALID_ORIGIN, credential: "none" }],
 			["RPC", () => profile(visitor), FORBIDDEN],
 			["RPC CORS", () => lastCors(), NO_CORS],
-			["socket", () => socketUpgrade(from), "refused with HTTP 403"],
+			["socket", () => opensSocket(from), "refused with HTTP 403"],
 			["session lookups", () => sessionLookups(), 0],
 			["sign-out", () => signsOut(visitor), INVALID_ORIGIN],
 			["session", () => session(visitor), "alice"],

@@ -42,7 +42,7 @@ app.it(
 			["sessions", () => sessionAddresses(), ["alice at 127.0.0.1", "alice at 127.0.0.1"]],
 		]);
 		yield* hostStops();
-		expect(yield* addressSources()).toStrictEqual(Array.from({ length: 3 }, () => "auth.rate_limit.address_source: peer"));
+		expect(addressSources()).toStrictEqual(Array.from({ length: 3 }, () => "auth.rate_limit.address_source: peer"));
 	},
 );
 

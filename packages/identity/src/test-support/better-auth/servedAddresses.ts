@@ -70,7 +70,7 @@ export const servedAddresses = storyKit({
 	name: "addresses an app serves",
 	runIf: testDatabase,
 	stages: ["declared"],
-	verbs: ({ app }, story) => {
+	verbs: ({ app }) => {
 		if (app === undefined) {
 			throw new Error("The app has not started");
 		}
@@ -89,7 +89,6 @@ export const servedAddresses = storyKit({
 		);
 		return {
 			served: Effect.fn("ServedAddresses.served")(function* () {
-				story.tell("a visitor tries every address that Better Auth and the plugins know");
 				const open = yield* Effect.filter(app.addresses, (address) =>
 					Effect.map(status(address), (answer) => answer !== HttpStatus.fromLiteral("NotFound")),
 				);
