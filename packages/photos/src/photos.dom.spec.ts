@@ -115,21 +115,21 @@ diaryStory.it("a guest, who needs no account, cannot add a photo", [], function*
 });
 
 diaryStory.it(
-	"300 photos a day come in from one address, no matter how many accounts share it",
+	"300 photos come in from one address, no matter how many accounts share it, and then 12 more each hour",
 	[],
-	function* ({ adds, addsPhotos, dayPasses, hourPasses }) {
+	function* ({ addsPhotos, dayPasses, hourPasses }) {
 		yield* outcomes([
 			["ada's", yield* addsPhotos("ada", samplePhoto, 101), 100],
 			["bob's", yield* addsPhotos("bob", samplePhoto, 100), 100],
 			["carol's", yield* addsPhotos("carol", samplePhoto, 100), 100],
 		]);
 		yield* hourPasses();
-		const nextHour = yield* adds("ada", samplePhoto);
+		const nextHour = yield* addsPhotos("ada", samplePhoto, 20);
 		yield* dayPasses();
 
 		yield* outcomes([
-			["ada's in the next hour", nextHour, "refused with 429"],
-			["ada's on the next day", () => addsPhotos("ada", samplePhoto, 1), 1],
+			["ada's in the next hour", nextHour, 12],
+			["ada's on the next day", () => addsPhotos("ada", samplePhoto, 101), 100],
 		]);
 	},
 );

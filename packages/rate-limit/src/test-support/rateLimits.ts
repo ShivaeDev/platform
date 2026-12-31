@@ -60,6 +60,7 @@ export const rateLimits = storyKit({
 		const keptKeys = Effect.map(sql<{ key: string }>`select key from rate_limit_windows order by key`, (rows) => rows.map(({ key }) => key));
 		return {
 			attempt,
+			attemptsLeft: () => Effect.map(rateLimit(TWICE_A_MINUTE), ({ left }) => left),
 			attemptsWithWrongPassword: (order: "before the transaction" | "inside the transaction") => {
 				story.tell(`alice tries a wrong password, which is counted ${order}`);
 				const wrong = Effect.andThen(sql`select 1`, new WrongPassword());

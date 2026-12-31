@@ -1,9 +1,9 @@
 import { DateTime, Effect, Option, Schema } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
-import { rateLimit } from "@shivaedev/rate-limit/rateLimit.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { ownCreature } from "#modules/chalk/server/ownCreature.ts";
 import { NoteRows } from "#modules/chalk/server/repositories.ts";
+import { takesToken } from "#modules/chalk/server/takesToken.ts";
 import { MOST_RUBS, Rub } from "#modules/chalk/shapes.ts";
 
 const MOST_POINTS = 2000;
@@ -27,8 +27,9 @@ const rub = Effect.fn("Chalk.rub")(function* ({ gone, id, key, points, size }: t
 export const Wipe = command("wipe", {
 	payload: { rubs: Schema.Array(Rub).check(Schema.isMaxLength(200)) },
 	*run({ rubs }) {
-		const { id: wiperId, userId } = yield* ownCreature;
-		yield* rateLimit({ key: `wipe:${userId}`, per: 400, window: "1 minute" });
+		const { id: wiperId } = yield* ownCreature;
+		const taken = yield* takesToken;
 		yield* Effect.forEach(rubs, (each) => rub(each, wiperId), { discard: true });
+		return taken;
 	},
 });
