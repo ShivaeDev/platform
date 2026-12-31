@@ -6,7 +6,7 @@ import { usageStory } from "#test/usageStory.ts";
 usageStory.it(
 	"Ada opens the admin area and reads who came, what they used and who used most of it and which phones ask, but not a refused stranger, and Bob's page shows the same for him",
 	[],
-	function* ({ figures, opensInvoice, opensPage, panel, phoneAsks, prints, strangerPrints }) {
+	function* ({ figures, lastDay, opensInvoice, opensPage, panel, phoneAsks, prints, strangerPrints }) {
 		const refused = yield* strangerPrints();
 		yield* prints("Bob");
 		yield* prints("Bob");
@@ -22,7 +22,7 @@ usageStory.it(
 				() => figures("Ada"),
 				expect.objectContaining({ "Last 7 days": "2", "Last 30 days": "2", "New in 7 days": "4", "People today": "2" }),
 			],
-			["today in the chart", () => panel("Ada", "People by day").pipe(Effect.map((days) => days.at(-1))), expect.stringContaining(": 2 people")],
+			["today in the chart", () => lastDay("Ada", "People by day"), expect.stringContaining(": 2")],
 			["what is used most", () => panel("Ada", "Used most"), ["Invoices, print3", "Invoices, due1"]],
 			["who uses it most", () => panel("Ada", "Who uses it most"), ["Bob3", "Otto1"]],
 			["the app's own number", () => panel("Ada", "Pages printed"), ["Bob4", "Otto2"]],

@@ -286,9 +286,16 @@ pages: {
 },
 ```
 
-Errors and Sessions are ready. The Overview, People and Jobs have no ready screen on Effect UI yet, so an app that wants one of them draws it: `AdminUsers: UsersPage` among the pages, and its screen among the `screens`. A page of your own without a screen does not compile. The permission of its contract decides who may open it, so `signedIn` is enough here. A page with a `detail` needs a second screen, named after it with `Detail` at the end, and gets the parts of the address as `params`.
+The Overview, People, Errors, Jobs and Sessions are ready. Their charts and tables need two more stylesheets beside the one of `@shivaedev/kit`:
 
-`area.menu(session)` gives the pages that somebody may open, for a link from the app. `besideError` in `adminPages` shows a component under each error.
+```css
+@import "@shivaedev/chart/chart.css";
+@import "@shivaedev/table/table.css";
+```
+
+A screen of yours under the name of a ready page, such as `AdminJobs`, takes its place. A page of your own without a screen does not compile. The permission of its contract decides who may open it, so `signedIn` is enough here. A page with a `detail` needs a second screen, named after it with `Detail` at the end, and gets the parts of the address as `params`.
+
+`area.menu(session)` gives the pages that somebody may open, for a link from the app. In `adminPages`, `besideError` shows a component under each error, and `roleNames: { support: "Support team" }` gives the roles other names than their keys.
 
 ## When somebody may not open a page
 
@@ -329,4 +336,4 @@ An application on `@shivaedev/platform` already has it. A library adds it with:
 pnpm add @shivaedev/admin effect
 ```
 
-Screens in React also need `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`. Screens on Effect UI need `@shivaedev/kit`.
+Screens in React also need `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`. Screens on Effect UI need `@shivaedev/kit`, `@shivaedev/chart` and `@shivaedev/table`.

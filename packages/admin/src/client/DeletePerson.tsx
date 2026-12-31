@@ -1,27 +1,14 @@
 import { Navigate } from "@tanstack/react-router";
-import { Cause, Option, Predicate } from "effect";
+import { Option } from "effect";
 import { useState } from "react";
 import { useAction } from "@shivaedev/react/client/resultState.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
 import { ActionOutcome } from "#client/ActionOutcome.ts";
 import { AdminButton } from "#client/AdminButton.ts";
 import { Confirmation } from "#client/Confirmation.tsx";
+import { deletionRefusal } from "#client/refusalText.ts";
 import type { PersonDetail } from "#users/List.ts";
 import { UsersPage } from "#users/Page.ts";
-
-function failureText(cause: Cause.Cause<unknown>): string {
-	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
-	if (Predicate.isTagged(error, "LastRoleAssigner")) {
-		return "The last user who can manage users cannot be deleted. Give another user the same role first.";
-	}
-	if (Predicate.isTagged(error, "Forbidden")) {
-		return "Permission required to delete users.";
-	}
-	if (Predicate.isTagged(error, "NotFound")) {
-		return "This user no longer exists.";
-	}
-	return "Could not delete the user. Try again.";
-}
 
 export function DeletePerson({ detail }: { readonly detail: PersonDetail }) {
 	if (!detail.canDelete) {
@@ -43,7 +30,7 @@ function Deletion({ user }: Pick<PersonDetail, "user">) {
 			<AdminButton aria-label={`Delete ${user.email}`} disabled={deletion.pending} onClick={() => select(user)}>
 				Delete this account
 			</AdminButton>
-			<ActionOutcome action={deletion} failed={failureText} />
+			<ActionOutcome action={deletion} failed={deletionRefusal} />
 			<Confirmation
 				confirm={deletion.pending ? "Deleting…" : "Confirm delete"}
 				label="Confirm user deletion"

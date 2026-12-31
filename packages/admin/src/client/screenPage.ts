@@ -1,4 +1,5 @@
 import type { RouteComponent } from "@tanstack/react-router";
+import type { Schema } from "effect";
 import type { ComponentType } from "react";
 import type { ClientContract } from "@shivaedev/contract/makeClient.ts";
 import type { ADMIN_INDEX } from "#adminIndex.ts";
@@ -13,6 +14,8 @@ export interface ScreenPage {
 	readonly contract: ClientContract;
 	readonly detail?: AdminDetail;
 	readonly path: `${typeof ADMIN_INDEX}/${string}`;
+	// What the address of the page may ask for. Only routes on Effect UI read it.
+	readonly search?: Schema.Struct.Fields;
 	readonly title: string;
 }
 

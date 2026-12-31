@@ -1,8 +1,9 @@
 import type { OpenPage } from "#test/openAdminPage.ts";
+import { tableCells } from "#test/tableCells.ts";
 
 export function rowOf({ container }: OpenPage, name: string) {
 	const row = [...container.querySelectorAll<HTMLElement>("tbody tr, li")].find(
-		(candidate) => candidate.querySelector("td a, p")?.textContent === name,
+		(candidate) => candidate.querySelector(":is(th, td) a, p")?.textContent === name,
 	);
 	if (row === undefined) {
 		throw new Error(`${name} is not shown`);
@@ -11,7 +12,7 @@ export function rowOf({ container }: OpenPage, name: string) {
 }
 
 function roleIn(row: HTMLElement) {
-	return row.querySelectorAll("td > div")[1]?.textContent;
+	return tableCells(row).Role;
 }
 
 export function controlsOn({ container }: OpenPage) {
@@ -21,12 +22,12 @@ export function controlsOn({ container }: OpenPage) {
 }
 
 export function shownNames({ container }: OpenPage) {
-	return [...container.querySelectorAll("tbody td:first-child a, main li p:first-child")].map(({ textContent }) => textContent);
+	return [...container.querySelectorAll("tbody tr > :first-child a, main li p:first-child")].map(({ textContent }) => textContent);
 }
 
 export function shownRoles({ container }: OpenPage) {
 	return Object.fromEntries(
-		[...container.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [row.querySelector("td a")?.textContent, roleIn(row)]),
+		[...container.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [row.querySelector("a")?.textContent, roleIn(row)]),
 	);
 }
 
@@ -34,10 +35,10 @@ export function shownPerson(page: OpenPage, name: string) {
 	const row = rowOf(page, name);
 	const time = row.querySelector("time");
 	return {
-		email: row.querySelector("td a + span")?.textContent,
+		email: row.querySelector("a + :is(small, span)")?.textContent,
 		role: roleIn(row),
 		signedUp: { text: time?.textContent, value: time?.dateTime },
-		username: row.querySelector("td a + span + span")?.textContent ?? "no username",
+		username: row.querySelector("a + :is(small, span) + :is(small, span)")?.textContent ?? "no username",
 	};
 }
 

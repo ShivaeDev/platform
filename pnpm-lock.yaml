@@ -700,6 +700,9 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
+      '@shivaedev/chart':
+        specifier: workspace:*
+        version: link:../chart
       '@shivaedev/client':
         specifier: workspace:*
         version: link:../client
@@ -715,6 +718,9 @@ importers:
       '@shivaedev/server':
         specifier: workspace:*
         version: link:../server
+      '@shivaedev/table':
+        specifier: workspace:*
+        version: link:../table
       '@shivaedev/test-kits':
         specifier: workspace:*
         version: link:../test-kits
