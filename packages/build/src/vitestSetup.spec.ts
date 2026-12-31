@@ -4,7 +4,7 @@ import { notesApplication, notesTest, project } from "#test/project.ts";
 
 project.it(
 	"two vitest runs that start at once through appTestConfig, one rooted at the project and one at src/client, both find the generated wire, read .env.local, run the DOM test without the slow one and leave every generated file up to date",
-	[notesApplication(), notesTest()],
+	[notesApplication, notesTest],
 	function* ({ generatedFile, runsVitestAtOnce, upToDate }) {
 		expect(yield* generatedFile("src/generated/modules/notes/notes.ts")).toBe("missing");
 		const passed = {

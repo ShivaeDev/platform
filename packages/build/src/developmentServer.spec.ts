@@ -21,7 +21,7 @@ const REFUSAL =
 
 project.it(
 	"the dev server follows its author without a restart: a new field, a new module, a registration and a client module reach the browser's generated files, and its compiler ends with it",
-	[notesApplication(), notesPage()],
+	[notesApplication, notesPage],
 	function* ({
 		browserLoadsThePage,
 		browserReceives,
@@ -75,7 +75,7 @@ project.it(
 
 project.it(
 	"while the dev server runs, a refused operation or registration shows in the terminal and over the page, the last client stays, and the repair reloads the page",
-	[notesApplication(), notesPage()],
+	[notesApplication, notesPage],
 	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, startsTheDevServer, terminalErrors, writes }) {
 		yield* startsTheDevServer();
 		yield* browserLoadsThePage();
@@ -102,7 +102,7 @@ project.it(
 
 project.it(
 	"the dev server does not start while the generator refuses a module, and says why",
-	[notesApplication(), notesPage(), listReturnsMap()],
+	[notesApplication, notesPage, listReturnsMap],
 	function* ({ startsTheDevServer }) {
 		const started = yield* startsTheDevServer();
 
@@ -112,7 +112,7 @@ project.it(
 
 project.it(
 	"an operation that extends a type from a file its author writes next shows the missing import over the page, and the file alone brings its field to the browser's client",
-	[notesApplication(), notesPage()],
+	[notesApplication, notesPage],
 	function* ({ browserLoadsThePage, browserReceives, edits, generatedFile, savesThroughDraft, startsTheDevServer }) {
 		yield* startsTheDevServer();
 		yield* browserLoadsThePage();
@@ -136,7 +136,7 @@ project.it(
 
 project.it(
 	"a page that imports a module, an operation or a file under server/ shows over it which file that is and how the page reaches it",
-	[notesApplication(), notesPage()],
+	[notesApplication, notesPage],
 	function* ({ browserLoads, browserReceives, startsTheDevServer, writes }) {
 		yield* writes(SCREEN_USING_SERVER_CODE);
 		yield* startsTheDevServer();

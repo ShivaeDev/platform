@@ -14,7 +14,7 @@ function caughtUp(text: string) {
 
 project.it(
 	"after a change to anything that a client is made from, generate --check names the old file and generate brings it up to date, so no browser works with an old client",
-	[notesApplication(), sharedSettings(), generatedOnce()],
+	[notesApplication, sharedSettings, generatedOnce],
 	function* ({ catchesUpAfter, writes }) {
 		yield* outcomes([
 			[
@@ -82,7 +82,7 @@ const ROUTES_TEXT = "export const routes = [];\n";
 
 project.it(
 	"after a module is renamed its old client goes, while a file that the author wrote there and one whose folder is spelled in another case stay",
-	[notesApplication(), generatedOnce()],
+	[notesApplication, generatedOnce],
 	function* ({ anEarlierRunLeft, generatedFile, generates, generatesWithCheck, renames, writes }) {
 		yield* writes({ [ROUTES]: ROUTES_TEXT });
 		yield* renames("src/modules/notes/notes.ts", "src/modules/notes/notebook.ts");
@@ -108,7 +108,7 @@ project.it(
 
 project.it(
 	"generate starts no compiler while nothing changed, and writes the same client without its cache or with that of an older generator",
-	[notesApplication(), generatedOnce()],
+	[notesApplication, generatedOnce],
 	function* ({ cacheIsFromAnOlderGenerator, generatedFile, generatesAndCountsCompilers, removes }) {
 		const written = yield* generatedFile(NOTES_CLIENT);
 		yield* outcomes([["nothing changed", () => generatesAndCountsCompilers(), { compilers: 0, files: { [NOTES_CLIENT]: "current" } }]]);

@@ -34,16 +34,14 @@ export const project = storyKit({
 	layer: Layer.merge(NodeServices.layer, Compiler.layer),
 	name: "project",
 	stages: ["project", "page", "generated"],
-	verbs: (engine, story) => ({
-		...generateVerbs(engine, story.tell),
+	verbs: (engine) => ({
+		...generateVerbs(engine),
 		brotliCopies: () => brotliCopies(engine.root),
 		browserLoads: Effect.fn("BuildStory.browserLoads")(function* (file: string) {
-			story.tell(`the browser loads ${file}`);
 			const { url } = yield* runningDevServer(engine);
 			return yield* Effect.promise(() => fetch(`${url}/@fs${engine.root}/${file}`).then(({ ok }) => (ok ? "loaded" : "failed")));
 		}),
 		browserLoadsThePage: Effect.fn("BuildStory.browserLoadsThePage")(function* () {
-			story.tell("the browser loads the page's script and the generated client it imports");
 			const { url } = yield* runningDevServer(engine);
 			const answers = yield* Effect.forEach(["/main.ts", `/@fs${engine.root}/${NOTES_CLIENT}`], (file) =>
 				Effect.promise(() => fetch(`${url}${file}`).then((response) => response.text().then(() => response.ok))),
@@ -51,7 +49,6 @@ export const project = storyKit({
 			return answers.every(Boolean) ? "loaded" : "failed";
 		}),
 		browserOpensThePage: Effect.fn("BuildStory.browserOpensThePage")(function* () {
-			story.tell("the browser opens the page the dev server serves");
 			const { url } = yield* runningDevServer(engine);
 			return yield* Effect.promise(() => fetch(url).then((response) => response.text()));
 		}),
@@ -69,16 +66,10 @@ export const project = storyKit({
 				}
 			}
 		}),
-		builds: (mode: "native" | "production" = "production") => {
-			story.tell(`the application runs vite build --mode ${mode} with appViteConfig`);
-			return viteBuild(engine.viteRoot, mode);
-		},
+		builds: (mode: "native" | "production" = "production") => viteBuild(engine.viteRoot, mode),
 		builtScriptWith: (text: string) => builtScriptWith(engine.root, text),
 		bundledDependencyEntries: () => bundledDependencyEntries(engine.root),
-		edits: (file: string, from: string, to: string) => {
-			story.tell(`the author changes ${from} to ${to} in ${file}`);
-			return replaceInFile(engine, file, from, to);
-		},
+		edits: (file: string, from: string, to: string) => replaceInFile(engine, file, from, to),
 		generatedFile: (file: string) => fileText(engine, file),
 		listRewritten: Effect.fn("BuildStory.listRewritten")(function* (side: keyof typeof LISTS) {
 			const { written } = yield* runningDevServer(engine);
@@ -104,7 +95,6 @@ export const project = storyKit({
 			}
 			return module.transformResult === null ? "invalidated" : "transformed";
 		}),
-		// The width and height that a PNG states in its first bytes.
 		pageKinds: () =>
 			fileText(engine, "dist/prerendered/manifest.json").pipe(
 				Effect.flatMap(Schema.decodeEffect(PageKinds)),
@@ -114,6 +104,7 @@ export const project = storyKit({
 			Effect.map(fileText(engine, "dist/prerendered/sitemap.xml"), (text) =>
 				[...text.matchAll(/<loc>(?<address>.*?)<\/loc>/gu)].map(({ groups }) => groups?.address),
 			),
+		// The width and height that a PNG states in its first bytes.
 		pictureSize: Effect.fn("BuildStory.pictureSize")(function* (file: string) {
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
@@ -134,16 +125,10 @@ export const project = storyKit({
 			const text = yield* fileText(engine, "dist/prerendered.json");
 			return text === "missing" ? "no list" : yield* Schema.decodeEffect(PathList)(text);
 		}),
-		removes: (file: string) => {
-			story.tell(`the author removes ${file}`);
-			return removeFile(engine, file);
-		},
-		runsVitestAtOnce: (...configs: readonly string[]) => {
-			story.tell(`vitest runs start at once with ${configs.join(" and ")}`);
-			return Effect.forEach(configs, (config) => vitestRun(engine.root, config), { concurrency: "unbounded" });
-		},
+		removes: (file: string) => removeFile(engine, file),
+		runsVitestAtOnce: (...configs: readonly string[]) =>
+			Effect.forEach(configs, (config) => vitestRun(engine.root, config), { concurrency: "unbounded" }),
 		savesThroughDraft: Effect.fn("BuildStory.savesThroughDraft")(function* (file: string, text: string) {
-			story.tell(`the author's editor writes a draft beside ${file}, and renames it to ${file} once the dev server has seen the draft`);
 			const { written } = yield* runningDevServer(engine);
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
@@ -155,7 +140,6 @@ export const project = storyKit({
 			yield* fs.rename(draft, saved);
 		}),
 		startsTheDevServer: Effect.fn("BuildStory.startsTheDevServer")(function* () {
-			story.tell("the author starts the vite dev server and the browser connects to it");
 			const started = yield* viteDevServer(engine.viteRoot).pipe(
 				Effect.map((devServer) => {
 					engine.devServer = Option.some(devServer);
@@ -169,7 +153,6 @@ export const project = storyKit({
 			return started;
 		}),
 		stopsTheDevServer: Effect.fn("BuildStory.stopsTheDevServer")(function* () {
-			story.tell("the dev server stops");
 			const { compilersEnded, server } = yield* runningDevServer(engine);
 			yield* Effect.promise(() => server.close());
 			return { compilersEnded: yield* compilersEnded };
@@ -185,7 +168,6 @@ export const project = storyKit({
 		terminalErrors: () => Effect.map(runningDevServer(engine), ({ terminal }) => terminal),
 		writes: Effect.fn("BuildStory.writes")(function* (files: Readonly<Record<string, string>>) {
 			for (const [file, text] of Object.entries(files)) {
-				story.tell(`the author writes ${file}`);
 				yield* saveFile(engine, file, text);
 			}
 		}),
@@ -208,90 +190,72 @@ const linkedPackage = Effect.fn("BuildStory.linkedPackage")(function* (engine: P
 	yield* fs.symlink(path.join(engine.root, "packages", name), path.join(engine.root, "node_modules", "@fixture", name));
 });
 
-export function notesApplication() {
-	return project.trait("project", "the application has the notes module, and nothing has generated its client yet", (engine) =>
-		writeFiles(engine.root, NOTES_PROJECT),
-	);
-}
+export const notesApplication = project.trait("project", "the application has the notes module, and nothing has generated its client yet", (engine) =>
+	writeFiles(engine.root, NOTES_PROJECT),
+);
 
-export function browserPage() {
-	return project.trait(
-		"page",
-		"the page uses the generated notes client, clientApp, a stream-only contract, a workspace package and a dependency with browser and module entries",
-		function* (engine) {
-			yield* writeFiles(engine.root, BROWSER_PAGE);
-			yield* linkedPackage(engine, "billing");
-		},
-	);
-}
+export const browserPage = project.trait(
+	"page",
+	"the page uses the generated notes client, clientApp, a stream-only contract, a workspace package and a dependency with browser and module entries",
+	function* (engine) {
+		yield* writeFiles(engine.root, BROWSER_PAGE);
+		yield* linkedPackage(engine, "billing");
+	},
+);
 
-export function pageWithScreens() {
-	return project.trait("page", "the page shows a heading and loads five screens later; four of them share a clock and four a chart", (engine) =>
-		writeFiles(engine.root, PAGE_WITH_SCREENS),
-	);
-}
+export const pageWithScreens = project.trait(
+	"page",
+	"the page shows a heading and loads five screens later; four of them share a clock and four a chart",
+	(engine) => writeFiles(engine.root, PAGE_WITH_SCREENS),
+);
 
-export function serverCodePage() {
-	return project.trait("page", "the page in src/client, Vite's root, reaches every kind of server code", function* (engine) {
-		yield* rootedAtTheClientFolder(engine, serverCodeFiles());
-		yield* linkedPackage(engine, "accounts");
-	});
-}
+export const serverCodePage = project.trait("page", "the page in src/client, Vite's root, reaches every kind of server code", function* (engine) {
+	yield* rootedAtTheClientFolder(engine, serverCodeFiles());
+	yield* linkedPackage(engine, "accounts");
+});
 
-export function notesPage() {
-	return project.trait("page", "the page in src/client, Vite's root, uses the generated notes client", (engine) =>
-		rootedAtTheClientFolder(engine, NOTES_PAGE),
-	);
-}
+export const notesPage = project.trait("page", "the page in src/client, Vite's root, uses the generated notes client", (engine) =>
+	rootedAtTheClientFolder(engine, NOTES_PAGE),
+);
 
-export function notesTest() {
-	return project.trait(
-		"page",
-		"src/client has a test that imports the generated notes wire, a DOM test and a slow test, and one of two vitest configs is rooted there",
-		(engine) => writeFiles(engine.root, NOTES_TEST),
-	);
-}
+export const notesTest = project.trait(
+	"page",
+	"src/client has a test that imports the generated notes wire, a DOM test and a slow test, and one of two vitest configs is rooted there",
+	(engine) => writeFiles(engine.root, NOTES_TEST),
+);
 
 export const RETURNS_NOTES = "return listed(yield* store.rows);";
 export const RETURNS_A_MAP = "return new Map(listed(yield* store.rows).map((note) => [note.id, note]));";
 
-export function listReturnsMap() {
-	return project.trait("page", "the notes module's list returns a Map, which the wire cannot carry", (engine) =>
-		replaceInFile(engine, "src/modules/notes/list.ts", RETURNS_NOTES, RETURNS_A_MAP),
-	);
-}
+export const listReturnsMap = project.trait("page", "the notes module's list returns a Map, which the wire cannot carry", (engine) =>
+	replaceInFile(engine, "src/modules/notes/list.ts", RETURNS_NOTES, RETURNS_A_MAP),
+);
 
-export function solutionTsconfig() {
-	return project.trait("page", "the project's tsconfig.json holds no files, only a reference to tsconfig.app.json", function* (engine) {
+export const solutionTsconfig = project.trait(
+	"page",
+	"the project's tsconfig.json holds no files, only a reference to tsconfig.app.json",
+	function* (engine) {
 		yield* writeFiles(engine.root, {
 			"tsconfig.app.json": yield* fileText(engine, "tsconfig.json"),
 			"tsconfig.json": `${JSON.stringify({ files: [], references: [{ path: "./tsconfig.app.json" }] }, undefined, "\t")}\n`,
 		});
-	});
-}
+	},
+);
 
-export function marketingPages() {
-	return project.trait("project", "the application has two marketing pages, an invitation and an icon", (engine) =>
-		writeFiles(engine.root, MARKETING_PAGES),
-	);
-}
+export const marketingPages = project.trait("project", "the application has two marketing pages, an invitation and an icon", (engine) =>
+	writeFiles(engine.root, MARKETING_PAGES),
+);
 
-export function styledPage() {
-	return project.trait(
-		"project",
-		"the page's stylesheet imports Tailwind and gives the framework's names their colors, and says nothing else",
-		(engine) => writeFiles(engine.root, STYLED_PAGE),
-	);
-}
+export const styledPage = project.trait(
+	"project",
+	"the page's stylesheet imports Tailwind and gives the framework's names their colors, and says nothing else",
+	(engine) => writeFiles(engine.root, STYLED_PAGE),
+);
 
-export function pricingPageWithLoader() {
-	return project.trait("project", "the application has a marketing page at /pricing with a loader", (engine) =>
-		writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGES }),
-	);
-}
+export const pricingPageWithLoader = project.trait("project", "the application has a marketing page at /pricing with a loader", (engine) =>
+	writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGES }),
+);
 
-export function generatedOnce() {
-	return project.trait("generated", "generate has written the application's files", ({ root }) =>
-		generatedOncePerWorker(root, generateIn(root, false)),
-	);
-}
+export const generatedOnce = project.trait("generated", "generate has written the application's files", ({ root }) =>
+	generatedOncePerWorker(root, generateIn(root, false)),
+);

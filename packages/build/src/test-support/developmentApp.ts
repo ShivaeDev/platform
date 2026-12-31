@@ -56,7 +56,7 @@ export const developmentApp = storyKit({
 	layer: NodeServices.layer,
 	name: "development application",
 	stages: [],
-	verbs: (state, story) => {
+	verbs: (state) => {
 		const run = Effect.fnUntraced(function* (worker: boolean, env: Readonly<Record<string, string>>) {
 			if (worker) {
 				yield* writeFiles(state.root, { "src/server/app.ts": "export const hasWorker = true;\n" });
@@ -110,7 +110,6 @@ export const developmentApp = storyKit({
 				);
 			}),
 			developerStops: Effect.fn("DevelopmentStory.developerStops")(function* () {
-				story.tell("the developer presses Ctrl-C");
 				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;
 			}),
 			devServerAnswers: Effect.fn("DevelopmentStory.devServerAnswers")(function* () {
@@ -138,7 +137,6 @@ export const developmentApp = storyKit({
 				return { client, database, greeting, label };
 			}),
 			opensPage: Effect.fn("DevelopmentStory.opensPage")(function* () {
-				story.tell("the developer opens the app as soon as the dev server prints its address");
 				yield* printed("Local:");
 				const address = viteAddress(state.lines) ?? "";
 				yield* Effect.promise(() => fetch(address, { headers: { accept: "text/html" } }));
@@ -146,24 +144,17 @@ export const developmentApp = storyKit({
 				return { serverListens: yield* fs.exists(join(state.root, "listening.txt")) };
 			}),
 			portIsTaken: Effect.fn("DevelopmentStory.portIsTaken")(function* () {
-				story.tell("the developer starts the app while another program has the port of its dev server");
 				const taken = yield* loopbackServer(createServer());
 				const child = yield* run(true, { "WEB_PORT": new URL(taken).port });
 				return yield* child.exitCode;
 			}),
 			runnerIsKilled: Effect.fn("DevelopmentStory.runnerIsKilled")(function* () {
-				story.tell("the development runner is killed");
 				yield* state.runner.child?.kill("SIGKILL") ?? Effect.void;
 			}),
 			runningHosts: () => running,
-			saves: (files: Readonly<Record<string, string>>) => {
-				story.tell(`the developer saves ${Object.keys(files).join(" and ")}`);
-				return writeFiles(state.root, files);
-			},
+			saves: (files: Readonly<Record<string, string>>) => writeFiles(state.root, files),
 			serverStarts: () => Effect.sync(() => state.started.filter(({ kind }) => kind === "server").length),
 			start: Effect.fn("DevelopmentStory.start")(function* ({ publicUrl, worker }: { readonly publicUrl?: string; readonly worker: boolean }) {
-				const at = publicUrl === undefined ? "" : ` with PUBLIC_URL=${publicUrl} in .env.local`;
-				story.tell(`the developer starts an app ${worker ? "with" : "without"} a worker${at}`);
 				if (publicUrl !== undefined) {
 					yield* writeFiles(state.root, { ".env.local": `PUBLIC_URL=${publicUrl}\n` });
 				}

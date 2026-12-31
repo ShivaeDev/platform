@@ -8,7 +8,7 @@ const ENTRY = "src/client/index.html → src/client/main.ts";
 
 project.it(
 	"vite build generates the notes client before it bundles a page that uses it, clientApp, a stream-only contract, a workspace package and a dependency's browser and module entries",
-	[notesApplication(), browserPage()],
+	[notesApplication, browserPage],
 	function* ({ builds, bundledDependencyEntries, generatedFile }) {
 		expect(yield* generatedFile(NOTES)).toBe("missing");
 
@@ -22,7 +22,7 @@ project.it(
 
 project.it(
 	"after a deployment that changes only the app, a browser fetches the app's script again but no library, and a lazy page's library waits for its page",
-	[notesApplication(), browserPage()],
+	[notesApplication, browserPage],
 	function* ({ builds, builtScriptWith, edits }) {
 		yield* builds();
 		const library = yield* builtScriptWith("the browser entry");
@@ -40,7 +40,7 @@ project.it(
 
 project.it(
 	"what several screens share is one file, apart from the first page's code",
-	[notesApplication(), pageWithScreens()],
+	[notesApplication, pageWithScreens],
 	function* ({ builds, builtScriptWith }) {
 		yield* builds();
 		const shared = yield* builtScriptWith("the clock");
@@ -55,7 +55,7 @@ project.it(
 
 project.it(
 	"vite build puts a brotli copy beside each script for the host to send, and none into an installed app",
-	[notesApplication(), browserPage()],
+	[notesApplication, browserPage],
 	function* ({ brotliCopies, builds }) {
 		yield* outcomes([
 			["vite build", () => builds(), "built"],
@@ -68,7 +68,7 @@ project.it(
 
 project.it(
 	"vite build leaves a map to the app's source files beside the app's script, without their text, and none for libraries or in an installed app",
-	[notesApplication(), browserPage()],
+	[notesApplication, browserPage],
 	function* ({ builds, mappedSources }) {
 		yield* outcomes([
 			["vite build", () => builds(), "built"],
@@ -81,7 +81,7 @@ project.it(
 
 project.it(
 	"vite build fails when the browser reaches server code, and names each piece of it with the import chain that leads there",
-	[notesApplication(), serverCodePage()],
+	[notesApplication, serverCodePage],
 	function* ({ builds }) {
 		const built = yield* builds();
 
@@ -118,7 +118,7 @@ project.it(
 
 project.it(
 	"vite build stops when the generator refuses a module, with the generator's message",
-	[notesApplication(), listReturnsMap()],
+	[notesApplication, listReturnsMap],
 	function* ({ builds }) {
 		const built = yield* builds();
 
@@ -130,7 +130,7 @@ project.it(
 
 project.it(
 	"vite build refuses a tsconfig.json that only references other projects, saying where to run instead of finding no module",
-	[notesApplication(), solutionTsconfig()],
+	[notesApplication, solutionTsconfig],
 	function* ({ builds, generatedFile }) {
 		const built = yield* builds();
 

@@ -4,7 +4,7 @@ import { project, styledPage } from "#test/project.ts";
 
 project.it(
 	"an app that imports Tailwind can use the framework's colors and variants and sees the ready admin pages styled, and a color it forgets fails its build",
-	[styledPage()],
+	[styledPage],
 	function* ({ builds, edits, styledClasses }) {
 		yield* outcomes([
 			["the build", () => builds(), "built"],

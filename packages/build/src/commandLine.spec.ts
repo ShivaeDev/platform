@@ -4,7 +4,7 @@ import { notesApplication, project } from "#test/project.ts";
 
 project.it(
 	"shivaedev-build generate --check fails CI in a fresh checkout and names the missing client, and shivaedev-build generate writes it",
-	[notesApplication()],
+	[notesApplication],
 	function* ({ runsFromSource }) {
 		yield* outcomes([
 			[
