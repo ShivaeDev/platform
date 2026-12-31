@@ -3,9 +3,9 @@ import { Model } from "effect/schema";
 import { expectTypeOf } from "vitest";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { anyone } from "#anyone.ts";
-import { belongsTo } from "#belongsTo.ts";
 import { owner } from "#owner.ts";
 import { makeRepository } from "#repository.ts";
+import { sharedWith } from "#sharedWith.ts";
 import { Pot, Tag, Wish } from "#test/sharedKitchen.ts";
 import { tupleIn } from "#tupleIn.ts";
 import type { OwnerColumn, WhoseColumn } from "#WhoseColumn.ts";
@@ -15,11 +15,15 @@ class Marks extends Model.Class<Marks>("Marks")({
 	branded: owner(Schema.String).pipe(Schema.brand("User")),
 	bucketed: bucket(owner(Schema.String)),
 	checked: owner(Schema.String).check(Schema.isMinLength(1)),
+	inOption: Model.FieldOption(owner(Schema.String)),
 	inUnion: Schema.NullOr(owner(Schema.String)),
 	keyed: owner(Schema.String).annotateKey({ title: "x" }),
-	list: belongsTo(Schema.Int).annotate({ title: "x" }),
+	list: sharedWith(Schema.Int).annotate({ title: "x" }),
 	nullable: owner(Schema.NullOr(Schema.String)),
+	nullBrand: Schema.NullOr(owner(Schema.String).pipe(Schema.brand("User"))),
+	optional: Schema.optional(owner(Schema.String)),
 	plain: Schema.String,
+	transformed: owner(Schema.String).pipe(Schema.decodeTo(Schema.String.pipe(Schema.brand("User")))),
 }) {}
 expectTypeOf<OwnerColumn<typeof Marks>>().toEqualTypeOf<Exclude<keyof (typeof Marks)["fields"], "list" | "plain">>();
 expectTypeOf<WhoseColumn<typeof Marks>>().toEqualTypeOf<Exclude<keyof (typeof Marks)["fields"], "plain">>();

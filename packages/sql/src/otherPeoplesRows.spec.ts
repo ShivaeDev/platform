@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { anyone } from "#anyone.ts";
 import { attempt } from "#test/outcome.ts";
@@ -81,6 +81,27 @@ kitchen.it(
 	},
 );
 
+kitchen.it("a wish that belongs to no home is deleted without reaching for anyone's", [], function* ({ wishes }) {
+	yield* wishes.insertMany([
+		{ home: null, id: "pan", name: "Pan" },
+		{ home: null, id: "pot", name: "Pot" },
+	]);
+	yield* wishes.delete({ home: null, id: "pan" });
+
+	yield* outcomes([["wishes", () => ids(wishes.findMany({ where: { home: anyone } })), "pot"]]);
+});
+
+kitchen.it("bob reads and changes no draft of alice, whose name the server holds as an option", [], function* ({ drafts }) {
+	const alices = yield* drafts.insert({ id: "1", name: "Soup", owner: Option.some("alice") });
+	const bobs = { id: "1", name: "Mine", owner: Option.some("bob") };
+	yield* outcomes([
+		["find without a name", () => attempt(unchecked(drafts.findMany)()), "failed with schema error at where.owner"],
+		["update", () => attempt(drafts.update(bobs, { onMissing: "fail" })), "failed with no such row"],
+		["upsert", () => attempt(drafts.upsert(bobs, { updateColumns: ["name"] })), "died with no such row"],
+		["alice's update", () => drafts.update({ ...alices, name: "Dal" }, { columns: ["name"] }), { ...alices, name: "Dal" }],
+	]);
+});
+
 kitchen.it("an id that got lost on the way deletes and brings back nothing", [fourPots], function* ({ keptPots, pots, wishes }) {
 	const lost = { id: undefined, owner: "alice" };
 	yield* keptPots.delete({ owner: "alice" });
@@ -93,8 +114,10 @@ kitchen.it("an id that got lost on the way deletes and brings back nothing", [fo
 	]);
 });
 
-kitchen.it("an upsert that names the owner among its columns hands the pot over", [fourPots], function* ({ pots }) {
-	yield* pots.upsert({ ...curry, owner: "bob" }, { updateColumns: ["owner"] });
+kitchen.it("an upsert hands a pot over only when it says that the pot may be anyone's", [fourPots], function* ({ pots }) {
+	const taken = { ...curry, owner: "bob" };
+	yield* outcomes([["bob sends its id", () => attempt(pots.upsert(taken, { updateColumns: ["name", "owner"] })), "died with no such row"]]);
+	yield* pots.upsert(taken, { updateColumns: ["owner"], updateWhere: { owner: anyone } });
 
 	yield* outcomes([
 		["alice's pots", () => pots.findMany({ where: { owner: "alice" } }), [dal]],

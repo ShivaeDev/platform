@@ -1,10 +1,10 @@
 import { Effect, Schema, SchemaIssue } from "effect";
-import { BELONGS, keeperColumns, markedColumns, OWNER } from "#markedColumns.ts";
+import { keeperColumns, markedColumns, OWNER, SHARED } from "#markedColumns.ts";
 
 // The types ask for the same. A filter that gets here without naming anybody was built past them, and would reach everybody's rows.
 export function checkWhose(fields: Schema.Struct.Fields) {
 	const owners = markedColumns(fields, OWNER);
-	const parents = markedColumns(fields, BELONGS);
+	const parents = markedColumns(fields, SHARED);
 	const [keeper] = keeperColumns(fields);
 	return (filter: Readonly<Record<string, unknown>>) => {
 		const lost = [...owners, ...parents].find((column) => Object.hasOwn(filter, column) && filter[column] === undefined);

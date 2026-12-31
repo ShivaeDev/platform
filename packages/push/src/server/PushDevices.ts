@@ -40,7 +40,10 @@ const initialize = Effect.gen(function* () {
 				starts: starts ?? null,
 				token: registration.token,
 			},
-			{ updateColumns: ["apns", "key", "owner", "platform", "session", ...(starts === undefined ? [] : (["starts"] as const))] },
+			{
+				updateColumns: ["apns", "key", "owner", "platform", "session", ...(starts === undefined ? [] : (["starts"] as const))],
+				updateWhere: { owner: anyone },
+			},
 		);
 	});
 	const forget = Effect.fn("PushDevices.forget")(function* (token: string) {

@@ -68,7 +68,8 @@ export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, o
 		if (versionColumn !== undefined) {
 			values.push(sql`${sql(versionColumn)} = ${sql(versionColumn)} + 1`);
 		}
-		return yield* writtenRow(input, row, (at) => sql`update ${table} set ${sql.csv(values)} where ${at}`);
+		const key = yield* Effect.flatMap(encodeRowKey(input), valuesOf);
+		return yield* writtenRow(input, key, (at) => sql`update ${table} set ${sql.csv(values)} where ${at}`);
 	});
 	const deleted = Effect.fnUntraced(function* (input: unknown, expectedVersion?: number) {
 		const now = DateTime.formatIso(yield* DateTime.now);
@@ -76,8 +77,7 @@ export const repositoryWrites = Effect.fnUntraced(function* (model: Model.Any, o
 			return keepsDeleted ? sql`update ${table} set deleted_at = ${now} where ${at}` : sql`delete from ${table} where ${at}`;
 		}
 		const key = { ...(yield* valuesOf(keyValues(idColumns, input))), ...(versionColumn === undefined ? {} : { [versionColumn]: expectedVersion }) };
-		// An unversioned key of several columns is already the filter that names its row.
-		if (versionColumn !== undefined || (idColumns.length === 1 && isRowKey(key))) {
+		if (versionColumn !== undefined || (isRowKey(key) && Object.keys(key).length === idColumns.length)) {
 			return yield* writtenRow(key, yield* Effect.flatMap(encodeRowKey(key), valuesOf), statement);
 		}
 		return yield* written(statement(yield* rowsOf(yield* restrictingFilter(input))));

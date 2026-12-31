@@ -3,11 +3,11 @@ import { whoseSql } from "#rules/stories/whoseSql.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 
 const DIARY = {
-	"src/server/fields.ts": `import { belongsTo } from "@shivaedev/sql/belongsTo.ts";
+	"src/server/fields.ts": `import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 
 export const mine = { userId: owner(bucket(Schema.String)) };
-export const inPot = { potId: belongsTo(Schema.NullOr(Schema.String)) };
+export const inPot = { potId: sharedWith(Schema.NullOr(Schema.String)) };
 `,
 	"src/server/migrations/0001_notes.ts": `export const create = (sql: Sql) => sql\`create table notes (id text primary key, title text, user_id text not null)\`;
 export const first = (sql: Sql) => sql\`update notes set title = ''\`;
@@ -30,10 +30,17 @@ export const titles = readSql(Title)\`select title from notes\`; // reported
 export const report = (sql: Sql) => sql\`select count(*) from notes where \${anyone}\`;
 export const write = (sql: Sql) => sql\`insert into notes (id) values ('1')\`;
 export const pot = (sql: Sql, potId: string) => sql\`select name from pot_items where "potId" = \${potId}\`;
-export const eaten = (sql: Sql) => sql\`select name from pot_items where eaten\`; // reported: or \`potId
+export const eaten = (sql: Sql) => sql\`select name from pot_items where eaten\`; // reported: signed-in person's id. Only
 export const taste = (sql: Sql, id: string) => sql\`select name from tastes where id = \${id}\`; // reported
 export const tastesOf = (sql: Sql, potId: string) => sql\`select name from tastes where pot_id = \${potId}\`;
 export const tastes = (sql: Sql) => sql\`select name from tastes\`; // reported: after you checked
+export const onlyShown = (sql: Sql, me: string) => sql\`select title, user_id = \${me} as mine from notes order by user_id = \${me} desc\`; // reported
+export const tasted = (sql: Sql, me: string) => sql\`select n.title from notes n left join pot_items p on p.id = n.id and p.user_id = \${me} where n.id = '1'\`; // reported
+export const together = readSql(Title)\`(select title from notes where id = '1') union (select title from notes)\`; // reported
+export const takeOver = (sql: Sql, me: string) => sql\`insert into notes (id, user_id) values ('1', \${me}) on conflict (id) do update set title = ''\`; // reported
+export const save = (sql: Sql, me: string) => sql\`insert into notes (id, user_id) values ('1', \${me}) on conflict (id) do update set title = '' where notes.user_id = excluded.user_id\`;
+export const cast = (sql: Sql, me: string) => sql\`select title from notes where user_id::text = \${me} or user_id is not distinct from \${me}\`;
+export const pairs = (sql: Sql, me: string, id: string) => sql\`select title from notes where (id, user_id) in ((\${id}, \${me}))\`;
 export const tags = (sql: Sql) => sql\`select name from tags\`;
 `,
 };

@@ -8,12 +8,12 @@ import type { KeeperColumn, OwnerColumn, WhoseColumn } from "#WhoseColumn.ts";
 type Value<TModel extends Model.Any, TField> = Schema.Struct.Type<TModel["fields"]>[TField & keyof Schema.Struct.Type<TModel["fields"]>];
 type OneOf<T> = T | Listed<T>;
 
-type Named<TModel extends Model.Any, TColumn> =
+type IdOrInList<TModel extends Model.Any, TColumn> =
 	| OneOf<TColumn extends OwnerColumn<TModel> ? Value<TModel, TColumn> : NonNullable<Value<TModel, TColumn>>>
 	| (TColumn extends KeeperColumn<TModel> ? Anyone : never);
 type Naming<TModel extends Model.Any, TColumn extends WhoseColumn<TModel>> = Omit<FindManyFilter<TModel>, WhoseColumn<TModel>> & {
 	readonly [TField in Exclude<WhoseColumn<TModel>, TColumn>]?: Exclude<FindManyFilter<TModel>[TField & keyof FindManyFilter<TModel>], undefined>;
-} & { readonly [TField in TColumn]: Named<TModel, TField> };
+} & { readonly [TField in TColumn]: IdOrInList<TModel, TField> };
 // One flat object, so that TypeScript says on one line which column is missing. None of its marked columns may be undefined, because a lost id would show more rows and not fewer.
 type RowsOf<TModel extends Model.Any, TColumn extends WhoseColumn<TModel>> = {
 	readonly [TField in keyof Naming<TModel, TColumn>]: Naming<TModel, TColumn>[TField];

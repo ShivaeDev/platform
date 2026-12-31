@@ -3,7 +3,7 @@ import type { RuleInputs } from "#rule.ts";
 import { TABLE } from "#rules/stories/sqlTables.ts";
 import type { SqlText } from "#rules/stories/sqlText.ts";
 
-const MARKED = /\b(?<name>\w+)\s*[:=]\s*(?:[\w.]+\(\s*)*(?<mark>owner|belongsTo)\(/gu;
+const MARKED = /\b(?<name>\w+)\s*[:=]\s*(?:[\w.]+\(\s*)*(?<mark>owner|sharedWith)\(/gu;
 // Postgres stores a field under its own name or in snake case, so both spellings mean one column. A table that code names, such as ${sql(table)}, is left out, and so is a key that is the person's own id.
 const SHAPED = new RegExp(String.raw`\b(?:create|alter)\s+table\s+(?:if\s+(?:not\s+)?exists\s+)?(?!\$)(?<table>${TABLE})(?<shape>[^;]*)`, "giu");
 

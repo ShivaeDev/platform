@@ -2,11 +2,11 @@ import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
-import { belongsTo } from "@shivaedev/sql/belongsTo.ts";
 import { int8 } from "@shivaedev/sql/int8.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
+import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 
 class Note extends Model.Class<Note>("OwnedDataNote")({
 	id: Schema.Number,
@@ -53,10 +53,10 @@ class AccountSettings extends Model.Class<AccountSettings>("OwnedDataAccountSett
 class Phone extends Model.Class<Phone>("OwnedDataPhone")({ id: Schema.Number, userId: owner(Schema.String, { device: true }) }) {}
 class Review extends Model.Class<Review>("OwnedDataReview")({ id: Schema.Number, reviewerId: owner(Schema.String) }) {}
 
-class FlatMember extends Model.Class<FlatMember>("OwnedDataFlatMember")({ flatId: belongsTo(Schema.String), userId: owner(Schema.String) }) {}
+class FlatMember extends Model.Class<FlatMember>("OwnedDataFlatMember")({ flatId: sharedWith(Schema.String), userId: owner(Schema.String) }) {}
 class FlatItem extends Model.Class<FlatItem>("OwnedDataFlatItem")({
 	addedBy: Schema.NullOr(Schema.String),
-	flatId: belongsTo(Schema.String),
+	flatId: sharedWith(Schema.String),
 	id: Schema.Number,
 }) {}
 

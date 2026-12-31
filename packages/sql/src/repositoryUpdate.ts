@@ -11,11 +11,14 @@ export type UpdateInput<TModel extends Model.Any> = WriteInput<TModel["update"]>
 export type WholeRow<TModel extends Model.Any> = Omit<UpdateInput<TModel>, GeneratedOnUpdate<TModel>>;
 
 type Column<TModel extends Model.Any, TRow extends PropertyKey> = Exclude<Extract<keyof UpdateInput<TModel>, string>, TRow>;
-// Without columns the whole row is given, and with them the chosen ones and those that name the row. A name that is no column asks for nothing here, so that the error is about that name.
+type Fixed<TModel extends Model.Any, TRow extends PropertyKey> = Readonly<
+	Pick<TModel["Type"], Exclude<TRow, keyof UpdateInput<TModel>> & keyof TModel["Type"]>
+>;
+// Without columns the whole row is given, and with them the chosen ones and those that name the row, also one that the model keeps out of updates. A name that is no column asks for nothing here, so that the error is about that name.
 type Given<TModel extends Model.Any, TRow extends PropertyKey, TColumn extends PropertyKey> = [TColumn] extends [never]
-	? WholeRow<TModel>
+	? Fixed<TModel, TRow> & WholeRow<TModel>
 	: [TColumn] extends [Column<TModel, TRow>]
-		? Required<Pick<UpdateInput<TModel>, Extract<TRow | TColumn, keyof UpdateInput<TModel>>>>
+		? Fixed<TModel, TRow> & Required<Pick<UpdateInput<TModel>, Extract<TRow | TColumn, keyof UpdateInput<TModel>>>>
 		: unknown;
 interface Options<TColumn> {
 	readonly columns?: readonly [TColumn, ...TColumn[]];

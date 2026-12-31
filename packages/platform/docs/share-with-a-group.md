@@ -38,11 +38,11 @@ yield* sql`create table flat_members (
 yield* sql`create index flat_members_flat_idx on flat_members (flat_id)`;
 ```
 
-`owner` marks the person whose membership this is. It is in the copy of their data and goes with their account. `belongsTo` marks the group, and `bucket` tells a change in this flat from one in another:
+`owner` marks the person whose membership this is. It is in the copy of their data and goes with their account. `sharedWith` marks the group, and `bucket` tells a change in this flat from one in another:
 
 ```ts
 class StoredMember extends Model.Class<StoredMember>("StoredFlatMember")({
-	flatId: belongsTo(bucket(Schema.Int)),
+	flatId: sharedWith(bucket(Schema.Int)),
 	joinedAt: Schema.DateTimeUtcFromDate,
 	userId: owner(Schema.String),
 }) {}
@@ -77,12 +77,12 @@ A query uses `findOwnFlat` and answers with nothing for somebody who is new. A c
 
 ## 3. What the group shares
 
-A thing to buy belongs to the flat, so mark the flat with `belongsTo`. Every list then names the flat, and one thing is found, changed and deleted by its id together with the flat. Code that leaves the flat out does not compile:
+A thing to buy belongs to the flat, so mark the flat with `sharedWith`. Every list then names the flat, and one thing is found, changed and deleted by its id together with the flat. Code that leaves the flat out does not compile:
 
 ```ts
 class StoredItem extends Model.Class<StoredItem>("StoredShoppingItem")({
 	addedBy: Schema.NullOr(Schema.String),
-	flatId: belongsTo(bucket(Schema.Int)),
+	flatId: sharedWith(bucket(Schema.Int)),
 	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 	name: ItemName.fields.name,
 }) {}

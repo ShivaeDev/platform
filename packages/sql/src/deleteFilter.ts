@@ -17,7 +17,7 @@ export interface DefinedEntryRequired {
 // A write to the rows that a filter selects, or that a key of one column names. TypeScript reports the refusal of the last signature, so rows that are somebody's have only one, and the others end with one that no value fits.
 export type WriteToRows<TModel extends Model.Any, TKey, TResult> = ByWhose<
 	TModel,
-	(where: Extract<TKey, bigint | number | string> | Defined<WhoseRows<TModel>>) => TResult,
+	(where: TKey | Defined<WhoseRows<TModel>>) => TResult,
 	((key: TKey) => TResult) &
 		((where: Restricting<Defined<FindManyFilter<TModel>>>) => TResult) &
 		((where: FindManyFilter<TModel> & DefinedEntryRequired) => TResult)

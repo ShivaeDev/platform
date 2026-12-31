@@ -2,6 +2,7 @@ import { Effect, SchemaAST } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { Fragment } from "effect/sql/Statement";
+import { anyone } from "#anyone.ts";
 import { freshValues } from "#generatedOnUpdate.ts";
 import { keeperColumns } from "#markedColumns.ts";
 import { makeFilter } from "#repositoryFilter.ts";
@@ -52,8 +53,9 @@ export const makeConflictClause = Effect.fnUntraced(function* (
 			}
 			const conflict = sql.csv(conflictColumns.map((column) => sql`${sql(column)}`));
 			const action = updateColumns === undefined ? sql`do nothing` : yield* doUpdate(updateColumns);
-			// Where a conflict does not name whose the row is, it may hit a stranger's, and that stays as it is. An update that names the owner or the group hands the row over on purpose.
-			const others = updateColumns === undefined ? [] : keepers.filter((column) => ![...conflictColumns, ...updateColumns].includes(column));
+			// The row that a conflict hits may be a stranger's, and stays as it is. An upsert changes or takes over anyone's row only when its condition says anyone.
+			const others =
+				updateColumns === undefined ? [] : keepers.filter((column) => !conflictColumns.includes(column) && updateWhere?.[column] !== anyone);
 			const conditions: Fragment[] = others.map((column) => sql`${sql(tableName)}.${sql(column)} is not distinct from excluded.${sql(column)}`);
 			if (updateWhere !== undefined) {
 				conditions.push(yield* updateFilter.where(updateWhere));

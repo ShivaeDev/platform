@@ -21,7 +21,9 @@ A new app is closed: nothing answers a call until your code says who may make it
 
 Nothing stops you here, so look at each of these when you add a feature.
 
-**Whose rows a list shows.** Every read, change and delete of a table with an `owner` or a [`belongsTo`](./share-with-a-group.md) column names the person or the group, and does not compile without. That the name is the right one is up to you. Take the person from `SessionUser`, and a group from the membership of that person, never from the payload:
+**Whose rows a list shows.** Every read, change and delete of a table with an `owner` or a [`sharedWith`](./share-with-a-group.md) column names the person or the group, or says `anyone`, and does not compile without. That the name is the right one is up to you. Take the person from `SessionUser`, and a group from the membership of that person, never from the payload. Give no fallback: `userId: found ?? anyone` shows everything when the id got lost.
+
+In this list Ada sees hers:
 
 ```ts
 const { id: userId } = yield* SessionUser;

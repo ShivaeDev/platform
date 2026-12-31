@@ -118,7 +118,7 @@ Without `select` you get the whole row, and without `limit` every row. Several e
 Most tables hold rows that are somebody's. Mark the column that says whose, and every read, change and delete has to name it:
 
 ```ts
-import { belongsTo } from "@shivaedev/sql/belongsTo.ts";
+import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 
 class Reminder extends Model.Class<Reminder>("Reminder")({
@@ -130,29 +130,30 @@ class Reminder extends Model.Class<Reminder>("Reminder")({
 
 class ShelfBook extends Model.Class<ShelfBook>("ShelfBook")({
 	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
-	familyId: belongsTo(Schema.Int),
+	familyId: sharedWith(Schema.Int),
 	title: Schema.String,
 }) {}
 ```
 
 ```ts
 yield* reminders.findMany({ where: { userId } });
+const reminder = yield* reminders.findById({ id, userId });
 yield* reminders.delete({ id, userId });
 yield* shelf.findMany({ where: { familyId } });
-yield* shelf.update({ id, familyId, title }, { columns: ["title"] });
+yield* shelf.update({ id, familyId, title }, { columns: ["title"], onMissing: "fail" });
 ```
 
 Leave the person or the family out, and it does not compile. `{ id, userId }` finds nothing when the reminder is somebody else's, so an id from the browser alone reaches nobody's row. **That it is the right person is up to you:** take the id from `SessionUser`, or a family from the membership of that person, and never from what the browser sent.
 
-| The row                                                                 | Mark                                                                                                                                                                             |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| is one person's                                                         | `owner` on their user id. It is in [the copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) and goes with their account |
-| is shared by a list, a family or a team                                 | `belongsTo` on that id. Whoever added the row is only something to show, so that column gets no mark                                                                             |
-| is one person's, and everybody in the group may see every row of theirs | both. A list then names either of them, and one row is still named with its owner                                                                                                |
-| is one person's, and the others may not see it, such as a surprise      | `owner` alone. To show the rows of several people whom you checked, write `userId: { in: members }`                                                                              |
-| is nobody's, such as a price list                                       | none                                                                                                                                                                             |
+| The row                                                                                      | Mark                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is one person's                                                                              | `owner` on their user id, at most one in a table. The row is in [the copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) and goes with their account |
+| is shared by a list, a family or a team                                                      | `sharedWith` on that id. Whoever added the row is only something to show, so that column gets no mark                                                                                                         |
+| is one person's, and a coach or everybody in the group may see every row of theirs           | both. A list or a delete then names either of them, `findById` and `update` name the owner, and an `update` may change the group                                                                              |
+| is one person's, and the group may see only some, such as a surprise planned for one of them | `owner` alone, on whoever planned it. To show the rows of several people whom you checked, write `userId: { in: others }`, and leave out what the reader may not see yourself                                 |
+| is nobody's, such as a price list                                                            | none                                                                                                                                                                                                          |
 
-**Nothing tells you that a mark is missing.** Go through the ids in a new model and mark each that says whose the row is.
+**Nothing tells you that a mark is missing or one too many.** For each id in a new model, ask whether everybody behind it may see the row. If so, mark it.
 
 A job that got only an id, a page for the people who run the app, or a public page means everybody, and says so:
 
@@ -162,7 +163,7 @@ import { anyone } from "@shivaedev/sql/anyone.ts";
 const due = yield* reminders.findMany({ where: { userId: anyone, dueAt: { lte: now } } });
 ```
 
-**Never read with `anyone` for an id that came from a browser,** unless the next line checks who may see the row. Changing one row always takes its real owner; a job that has read the row knows it. [Your own SQL](#write-the-sql-yourself) works the same way: name the column, or write `where ${anyone}`. Lint reports a statement that does neither.
+**Never read with `anyone` for an id that came from a browser,** unless the next line checks who may see the row. `findById` and `update` take the real owner and not `anyone`: a job reads the row with `findOne` first, and then knows whose it is. [Your own SQL](#write-the-sql-yourself) works the same way: name the column, or write `where ${anyone}`. Lint reports a statement that does neither. An `update` cannot give a row to another person, or to another group when the table has no owner, because it looks for the row there. Write that as SQL that names both, and [announce it](https://github.com/ShivaeDev/platform/tree/main/packages/changes#readme): `` sql`update shelf set family_id = ${to} where id = ${id} and family_id = ${from}` ``.
 
 ## Save, change and delete
 
@@ -248,7 +249,7 @@ const makeNotes = makeRepository(Note, { tableName: "notes", conflictColumns: ["
 const { row } = yield* notes.insertOrFind({ id, ownerId, text });
 ```
 
-If the id belongs to another [owner's](#say-whose-rows-you-mean) note, it fails with `NoSuchElementError` and shows nothing of that note. `upsert` and `upsertMany` stop with a defect then and save nothing. To hand a row over to somebody else, name the owner among the `updateColumns`. Compare `row` with what was sent when the same id could arrive with another text.
+If the id belongs to another [owner's](#say-whose-rows-you-mean) note, it fails with `NoSuchElementError` and shows nothing of that note. `upsert` and `upsertMany` stop with a defect then and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`. Compare `row` with what was sent when the same id could arrive with another text.
 
 When messages can arrive in the wrong order, let an older one lose:
 
@@ -256,7 +257,7 @@ When messages can arrive in the wrong order, let an older one lose:
 yield* books.upsert(book, { updateColumns: ["pages", "updatedAt"], updateWhere: { updatedAt: { lt: { excluded: "updatedAt" } } } });
 ```
 
-`excluded` is the row that comes in; its `updatedAt` has to be the time from the message, and it is stored because it is listed. When the stored one is kept, you get `Option.none()`.
+`excluded` is the row that comes in; its `updatedAt` has to be the time from the message, and it is stored because it is listed. When the stored one is kept, you get `Option.none()`, also when it is somebody else's.
 
 ## Stop two people from overwriting each other
 
