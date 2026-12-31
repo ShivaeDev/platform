@@ -9,6 +9,7 @@ import { makeQueryClauses } from "#makeQueryClauses.ts";
 import type { RecordRead } from "#recordRepositoryRead.ts";
 import type { FindMany, FindOne, LatestPerGroup } from "#repository.ts";
 import { makeFilter } from "#repositoryFilter.ts";
+import type { Asked, Where } from "#WhoseRows.ts";
 
 type Key<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof Row<TModel>, string>;
 type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
@@ -18,17 +19,17 @@ const CountResult = Schema.Tuple([Schema.Struct({ count: Schema.Number })]);
 export interface Queries<TModel extends Model.Any> {
 	aggregate: Aggregate<TModel>;
 	count: (
-		query?: Pick<FindMany<TModel, Key<TModel>>, "where">,
+		...query: Asked<TModel, Where<TModel>>
 	) => Effect.Effect<number, SqlError | Schema.SchemaError, TModel["fields"][Key<TModel>]["EncodingServices"]>;
 	findMany: <TKey extends Key<TModel> = Key<TModel>>(
-		query?: FindMany<TModel, TKey>,
+		...query: Asked<TModel, FindMany<TModel, TKey>>
 	) => Effect.Effect<
 		Pick<Row<TModel>, TKey>[],
 		SqlError | Schema.SchemaError,
 		TModel["fields"][Key<TModel>]["EncodingServices"] | TModel["fields"][TKey]["DecodingServices"]
 	>;
 	findOne: <TKey extends Key<TModel> = Key<TModel>>(
-		query?: FindOne<TModel, TKey>,
+		...query: Asked<TModel, FindOne<TModel, TKey>>
 	) => Effect.Effect<
 		Option.Option<Pick<Row<TModel>, TKey>>,
 		SqlError | Schema.SchemaError,
@@ -61,12 +62,12 @@ type AnyFindMany = FindMany<Model.Any, string>;
 const build = Effect.fnUntraced(function* (model: Model.Any, options: QueryOptions) {
 	const sql = yield* SqlClient.SqlClient;
 	const { recordRead, tableName } = options;
-	const { fieldAt, where } = yield* makeFilter(model);
+	const { fieldAt, rowsOf } = yield* makeFilter(model);
 	const readLatest = yield* makeLatestPerGroup(model, tableName);
 	const { decodeLimit, orderClause, limitClause } = yield* makeQueryClauses(fieldAt);
 	const count = Effect.fnUntraced(
 		function* (query: Pick<AnyFindMany, "where"> = {}) {
-			const predicate = yield* where(query.where);
+			const predicate = yield* rowsOf(query.where);
 			yield* recordRead(query.where);
 			const rows = yield* sql`select cast(count(*) as double precision) as count from ${sql(tableName)} where ${predicate}`;
 			const [result] = yield* Schema.decodeUnknownEffect(CountResult)(rows);
@@ -78,7 +79,7 @@ const build = Effect.fnUntraced(function* (model: Model.Any, options: QueryOptio
 		function* (query: AnyFindMany = {}) {
 			const keys = query.select ?? Object.keys(model.fields);
 			yield* Effect.forEach(keys, fieldAt);
-			const predicate = yield* where(query.where);
+			const predicate = yield* rowsOf(query.where);
 			const order = yield* orderClause(query.orderBy);
 			const limit = yield* limitClause(query.limit);
 			yield* recordRead(query.where);

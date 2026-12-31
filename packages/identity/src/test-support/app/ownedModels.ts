@@ -6,6 +6,7 @@ import { int8 } from "@shivaedev/sql/int8.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
+import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 
 class Note extends Model.Class<Note>("OwnedDataNote")({
 	id: Schema.Number,
@@ -52,6 +53,13 @@ class AccountSettings extends Model.Class<AccountSettings>("OwnedDataAccountSett
 class Phone extends Model.Class<Phone>("OwnedDataPhone")({ id: Schema.Number, userId: owner(Schema.String, { device: true }) }) {}
 class Review extends Model.Class<Review>("OwnedDataReview")({ id: Schema.Number, reviewerId: owner(Schema.String) }) {}
 
+class FlatMember extends Model.Class<FlatMember>("OwnedDataFlatMember")({ flatId: sharedWith(Schema.String), userId: owner(Schema.String) }) {}
+class FlatItem extends Model.Class<FlatItem>("OwnedDataFlatItem")({
+	addedBy: Schema.NullOr(Schema.String),
+	flatId: sharedWith(Schema.String),
+	id: Schema.Number,
+}) {}
+
 // The host keeps one entry per model, so each table gets a model of its own as an application's would.
 function plain(tableName: string) {
 	class Row extends Model.Class<Row>(`OwnedData ${tableName}`)({ id: Schema.Number, userId: owner(Schema.String) }) {}
@@ -68,6 +76,8 @@ export const ownedModels = {
 	conversations: Effect.asVoid(makeRepository(Conversation, { idColumn: "userId", tableName: "conversations" })),
 	drafts: plain("drafts"),
 	entries: Effect.asVoid(makeRepository(Entry, { collection: collection("entries", Schema.Number, { listId: Schema.String }) })),
+	flatItems: Effect.asVoid(makeRepository(FlatItem, { tableName: "flat_items" })),
+	flatMembers: Effect.asVoid(makeRepository(FlatMember, { idColumn: "userId", tableName: "flat_members" })),
 	forgotten: Effect.asVoid(makeRepository(Forgotten, { tableName: "forgotten" })),
 	labels: plain("labels"),
 	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),

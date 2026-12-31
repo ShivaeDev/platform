@@ -1,5 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 
@@ -24,7 +25,7 @@ export const authTestDatabase = Effect.gen(function* () {
 				const now = DateTime.toDateUtc(yield* DateTime.now);
 				yield* sql`update "user" set "isAnonymous" = true, "createdAt" = ${now} where id = ${userId}`;
 			}),
-		deleteSessions: sql`delete from "session"`.pipe(Effect.asVoid),
+		deleteSessions: sql`delete from "session" where ${anyone}`.pipe(Effect.asVoid),
 		expireSessions: (userId?: string) =>
 			Effect.gen(function* () {
 				const expiredAt = DateTime.toDateUtc(DateTime.subtract(yield* DateTime.now, { seconds: 1 }));
@@ -43,7 +44,9 @@ export const authTestDatabase = Effect.gen(function* () {
 			from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'role'`.pipe(provideClient),
 		sessions: readSql(
 			SessionOwner,
-		)`select s.id, s."userId", s."ipAddress", u.email from "session" s join "user" u on u.id = s."userId" order by u.email, s.id`.pipe(provideClient),
+		)`select s.id, s."userId", s."ipAddress", u.email from "session" s join "user" u on u.id = s."userId" where ${anyone} order by u.email, s.id`.pipe(
+			provideClient,
+		),
 		sessionsFor: Effect.fnUntraced(function* (userId: string) {
 			const sessions = yield* readSql(StoredSession)`
 				select id, "expiresAt" from "session" where "userId" = ${userId} order by id`.pipe(provideClient);

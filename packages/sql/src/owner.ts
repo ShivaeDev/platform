@@ -1,9 +1,10 @@
 import { Effect, Schema } from "effect";
 import { isEncrypted } from "#encryptedKeys.ts";
+import { markedColumns, OWNER } from "#markedColumns.ts";
 import { OwnerFieldError } from "#repositoryCollection.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
+import type { Mark } from "#WhoseColumn.ts";
 
-const OWNER = "@shivaedev/sql/owner";
 const DEVICE = "@shivaedev/sql/ownerDevice";
 
 export interface OwnerOptions {
@@ -13,22 +14,23 @@ export interface OwnerOptions {
 
 export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
 	schema: TSchema,
-	{ device = false }: OwnerOptions = {},
-): TSchema["Rebuild"] {
+	options?: OwnerOptions,
+): TSchema["Rebuild"] & Mark<"owner">;
+export function owner(schema: Schema.Top, { device = false }: OwnerOptions = {}): Schema.Top {
 	return schema.annotate({ [DEVICE]: device, [OWNER]: true });
 }
 
 // The model's one owner field, or undefined when it has none.
 export const declaredOwner = Effect.fnUntraced(function* (table: string, fields: Schema.Struct.Fields) {
-	const marked = Object.entries(fields).filter(([, schema]) => Schema.resolveAnnotations(schema)?.[OWNER] === true);
-	const [first] = marked;
-	if (first === undefined) {
+	const marked = markedColumns(fields, OWNER);
+	const [field] = marked;
+	const fieldSchema = field === undefined ? undefined : fields[field];
+	if (field === undefined || fieldSchema === undefined) {
 		return undefined;
 	}
 	if (marked.length > 1) {
-		return yield* Effect.die(new OwnerFieldError({ fields: marked.map(([name]) => name), reason: "several", tableName: table }));
+		return yield* Effect.die(new OwnerFieldError({ fields: marked, reason: "several", tableName: table }));
 	}
-	const [field, fieldSchema] = first;
 	if (serverOnlyStored(fieldSchema) !== undefined) {
 		return yield* Effect.die(new OwnerFieldError({ fields: [field], reason: "server-only", tableName: table }));
 	}

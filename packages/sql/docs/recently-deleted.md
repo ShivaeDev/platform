@@ -23,11 +23,11 @@ Both belong in the same release. Until the new version runs, the old one still d
 
 | You call                                            | What happens                                                                                                  |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `lists.delete(id)`                                  | The list is set aside. For everybody it is gone at once                                                       |
+| `lists.delete({ id, householdId })`                 | The list is set aside. For everybody it is gone at once                                                       |
 | `lists.recentlyDeleted({ where: { householdId } })` | What was deleted in the last 30 days, the newest first. Each row also has `deletedAt`                         |
-| `lists.restore({ id })`                             | The list is back, with everything that belongs to it. The answer is the rows that came back, `[]` if too late |
+| `lists.restore({ id, householdId })`                | The list is back, with everything that belongs to it. The answer is the rows that came back, `[]` if too late |
 
-[Live queries](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/live-reads.md) of the lists and of the deleted ones run again after both. The repository does not know who may do this, so ask your policy before `restore` and `recentlyDeleted` as you do before `delete`. For the Undo button, see [notices](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme).
+[Live queries](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/live-reads.md) of the lists and of the deleted ones run again after both. The repository does not know who lives in the household, so check that before `restore` and `recentlyDeleted` as you do before `delete`. For the Undo button, see [notices](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme).
 
 In an app with [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme), the host erases each row for good 30 days after its delete, and the database then deletes what points at it. So every key that points at the table needs `on delete cascade` or `on delete set null`; the migration refuses to run without. An app without jobs runs `eraseDeletedRows()` from `@shivaedev/sql/eraseDeletedRows.ts` once a day.
 
