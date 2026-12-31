@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.105.0 - 2026-12-31
+
+### Added
+
+- `useCopy()` from `@shivaedev/react/client/useCopy.ts` copies a text to the clipboard and says whether it worked, for one button. Delete your own `navigator.clipboard.writeText` adapter.
+
 ## 0.104.1 - 2026-12-31
 
 ### Changed

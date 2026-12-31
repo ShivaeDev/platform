@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.79.7 - 2026-12-31
+
+### Changed
+
+- A failed story prints the errors that its server logged, each with the nearest lines of your code, so "Something went wrong. Try again." comes with its reason.
+- A failed story takes about 40 % fewer characters. It always points at its own line, also when a click, an entry or a request fails later, and shows only the frames of your project. The guide, the rerun command and the diff that repeated the outcome rows are gone.
+
+### Fixed
+
+- A failed server story points at its own line again. When Node loads the test file itself, the story lost that line and showed the kit's own frames.
+
 ## 0.79.6 - 2026-12-31
 
 ### Changed

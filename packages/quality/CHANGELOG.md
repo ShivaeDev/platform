@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.119.0 - 2026-12-31
+
+### Changed
+
+- the message about handlers built with the native `toLayer` names `mcpTools`.
+
+### Fixed
+
+- `docs/references` accepts a link to a folder with `#readme`, which GitHub opens at the folder's README.
+
+### Breaking
+
+- Node now loads `*.spec.ts` and `*.heavy.spec.ts` files by itself, without Vite, so they start faster and find modules as the app does. `.dom`, `.unit` and `.slow` files still go through Vite. A test that fails with `Unknown file extension ".tsx"` imports a component: put `.dom` in its name, or load the component with `await import(...)` in the part of the story kit that opens a page.
+
 ## 0.118.1 - 2026-12-31
 
 ### Changed

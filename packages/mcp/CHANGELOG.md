@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0 - 2026-12-31
+
+### Fixed
+
+- A new personal token no longer says "Copied." because the person copied an earlier one.
+
+### Breaking
+
+- `mcpTools(toolkit, handlers)` from `@shivaedev/mcp/mcpTools.ts` replaces `toolHandlers`. It registers the tools too, and takes the services that the handlers use from their types. Write `mcpTools(NoteTools, handlers)` for `McpServer.toolkit(NoteTools).pipe(Layer.provide(toolHandlers(NoteTools, handlers)))`, and delete `dependencies` from each `Tool.make` that only MCP serves. Handlers that an Effect builds go through `Layer.unwrap`.
+
 ## 0.25.3 - 2026-12-31
 
 ### Changed

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.111.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.2 to 0.54.3.
+- Update `@shivaedev/contract` from 0.84.0 to 0.84.1.
+- Update `@shivaedev/email` from 0.19.8 to 0.19.9.
+- Update `@shivaedev/feedback` from 0.3.12 to 0.3.13.
+- Update `@shivaedev/identity` from 0.78.0 to 0.78.1.
+- Update `@shivaedev/mcp` from 0.25.3 to 0.26.0.
+- Update `@shivaedev/native` from 0.24.1 to 0.24.2.
+- Update `@shivaedev/photos` from 0.3.5 to 0.3.6.
+- Update `@shivaedev/push` from 0.8.2 to 0.8.3.
+- Update `@shivaedev/react` from 0.104.1 to 0.105.0.
+- Update `@shivaedev/server` from 0.80.9 to 0.80.10.
+
+### Breaking
+
+- `@shivaedev/mcp`: `mcpTools(toolkit, handlers)` from `@shivaedev/mcp/mcpTools.ts` replaces `toolHandlers`. It registers the tools too, and takes the services that the handlers use from their types. Write `mcpTools(NoteTools, handlers)` for `McpServer.toolkit(NoteTools).pipe(Layer.provide(toolHandlers(NoteTools, handlers)))`, and delete `dependencies` from each `Tool.make` that only MCP serves. Handlers that an Effect builds go through `Layer.unwrap`.
+
 ## 0.110.0 - 2026-12-31
 
 ### Changed
