@@ -159,7 +159,7 @@ export default defineConfig({
 
 A host in the same process keeps Node's own `fetch`, while the page has a window with cookies. Every story starts on a blank document without cookies, storage or requests from the story before. That window is shared, so the stories of one file run one after the other.
 
-A page kit starts the host in `create`, renders the page and gives the driver to the spec. The starter does this in [`appScreen.tsx`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/appScreen.tsx) and [`uiScreenVerbs.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/uiScreenVerbs.ts). In short:
+A page kit starts the host in `create`, opens the page and gives the driver to the spec. For a whole app, [`openedApp`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) does all of that in one call, as the starter's [`appScreen.tsx`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/test-support/appScreen.tsx) shows. A single component renders with its own client:
 
 ```tsx
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";

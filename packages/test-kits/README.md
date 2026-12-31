@@ -13,21 +13,22 @@ Only what stands outside the application is fake. Its auth, its SQL, its RPC and
 
 Put a kit into the application's own story kit in `test-support/`, behind its traits and verbs; the [test-story guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md) explains how. Each one is an Effect to acquire in `create` or in a trait, unless its page says otherwise, and it closes with the story.
 
-| Your story has                                                                   | Read                                                                                                                  |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                              |
-| The app itself, on your machine or behind a proxy                                | [The running app](#the-running-app)                                                                                   |
-| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)                         |
-| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                           |
-| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)               |
-| Somebody who chooses a photo, or has sent one                                    | [Photos](#photos)                                                                                                     |
-| Files that the app keeps in a bucket                                             | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/files#test-it) in the files guide                  |
-| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                               |
-| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)                         |
-| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)                      |
-| Claude or another AI client that calls the app's tools                           | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#test-it) in the MCP guide                      |
-| The colors of a theme, or a program whose commands it replaces                   | [Colors and commands](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/colors-and-commands.md) |
-| An email, an encrypted column, the keys a write published                        | The sections below                                                                                                    |
+| Your story has                                                                   | Read                                                                                                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The app on a database of its own                                                 | [The app's database](#the-apps-database)                                                                                     |
+| The app itself, on your machine or behind a proxy                                | [The running app](#the-running-app)                                                                                          |
+| The whole app open in a browser                                                  | [Open the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) |
+| Somebody who is signed in, a sign-in through GitHub or Google                    | [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md)                                |
+| The app on a phone: links, the back gesture, the store, notifications, tabs      | [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md)                                  |
+| A screen on a live connection, a slow reply, a stream of changes, stored results | [Contract clients](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md)                      |
+| Somebody who chooses a photo, or has sent one                                    | [Photos](#photos)                                                                                                            |
+| Files that the app keeps in a bucket                                             | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/files#test-it) in the files guide                         |
+| Work in a queue, a schedule, a retry                                             | [Jobs](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md)                                      |
+| A Discord bot                                                                    | [Discord](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md)                                |
+| A GitHub App and its webhooks                                                    | [GitHub Apps](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md)                             |
+| Claude or another AI client that calls the app's tools                           | [Test it](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#test-it) in the MCP guide                             |
+| The colors of a theme, or a program whose commands it replaces                   | [Colors and commands](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/colors-and-commands.md)        |
+| An email, an encrypted column, the keys a write published                        | The sections below                                                                                                           |
 
 A package that is no app takes its database from [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme). Any other outside HTTP service comes from test-story's [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
 

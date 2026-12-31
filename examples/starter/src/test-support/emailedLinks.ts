@@ -2,7 +2,6 @@ import { Effect } from "effect";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
@@ -28,7 +27,7 @@ export const emailedLinks = storyKit({
 	verbs: (engine, story) => {
 		const screen = uiScreenVerbs(engine, story.tell);
 		const visits = Effect.fn("EmailedLinks.visits")(function* (address: string) {
-			yield* act(Effect.sync(() => engine.history.push(address)));
+			yield* engine.visits(address);
 			yield* screen.settle();
 		});
 		return {

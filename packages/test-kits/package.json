@@ -69,10 +69,16 @@
 		"@shivaedev/native": "workspace:*",
 		"@shivaedev/photos": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/react": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"happy-dom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
@@ -97,12 +103,15 @@
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
 		"@shivaedev/photos": "workspace:*",
+		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*",
+		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
-		"pg-boss": "catalog:"
+		"pg-boss": "catalog:",
+		"react": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@aparajita/capacitor-secure-storage": {
@@ -142,6 +151,15 @@
 			"optional": true
 		},
 		"@shivaedev/photos": {
+			"optional": true
+		},
+		"@shivaedev/react": {
+			"optional": true
+		},
+		"@tanstack/react-router": {
+			"optional": true
+		},
+		"react": {
 			"optional": true
 		}
 	},

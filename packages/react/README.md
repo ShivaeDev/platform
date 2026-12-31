@@ -572,7 +572,7 @@ Each of these is in a file of its name in `@shivaedev/react/client/`. They follo
 
 ## Test a screen
 
-A story opens the whole app at an address and does what a person does. The [guide of test-story](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme) shows how, and an app from create-app has the kit in `src/test-support/appScreen.tsx`.
+A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does. An app from create-app has the kit in `src/test-support/appScreen.tsx`.
 
 ## Install
 
