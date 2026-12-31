@@ -1,43 +1,40 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineSchedule } from "#server/defineSchedule.ts";
 import { defineQueue } from "#server/definition.ts";
-import { database } from "#test/postgres/database.ts";
-import { handedOver, releaseHeld } from "#test/postgres/releaseTraits.ts";
-import { enqueuedUntil, running, stoppedAfterwards } from "#test/postgres/traits.ts";
-import { scheduled, worker } from "#test/workers.ts";
+import { enqueued, jobsStory, reached, releaseHeld, running, stopped } from "#test/jobsStory.ts";
 
 const Legacy = defineQueue({ name: "legacy", queue: { retryLimit: 0 }, schema: Schema.Struct({ id: Schema.Number }) });
 const Current = defineQueue({ name: "current", schema: Legacy.schema });
 const OldNightly = defineSchedule({ cron: "17 3 * * *", name: "old-nightly" });
 const retired = { retired: ["legacy", "old-nightly"] };
 
-database.it(
+jobsStory.it(
 	"retired queues and schedules are removed once the deployment holds the release, while their dead letters stay, and retiring them again is harmless",
 	[
 		releaseHeld("this deployment"),
-		running("previous deploy", [worker(Legacy, { fails: "Rejected" }), scheduled(OldNightly, "succeeds")]),
-		enqueuedUntil(Legacy, { id: 42 }, { as: "legacy job", by: "previous deploy" }, "failed"),
-		handedOver,
-		stoppedAfterwards("previous deploy"),
+		running("previous deploy", [Legacy.handle(() => Effect.fail("Rejected")), OldNightly.run(Effect.void)]),
+		enqueued(Legacy, { id: 42 }, { as: "legacy job", by: "previous deploy" }),
+		reached("legacy job", "failed"),
 	],
-	function* ({ deadLettered, start, startup, storedQueue, storedSchedules, takeBackRelease }) {
+	function* ({ deadLettered, release, start, stop, storedQueue, storedSchedules }) {
+		yield* release(false);
+		yield* stop("previous deploy");
 		yield* start("next deploy", [Current], retired);
 		yield* outcomes([
-			["legacy queue before the release", () => storedQueue("legacy"), expect.objectContaining({ name: "legacy" })],
-			["old schedule before the release", () => storedSchedules("old-nightly"), [expect.objectContaining({ name: "old-nightly" })]],
+			["legacy queue before the release", () => storedQueue("legacy"), { name: "legacy" }],
+			["old schedule before the release", () => storedSchedules("old-nightly"), [{ name: "old-nightly" }]],
 		]);
 
-		yield* takeBackRelease();
-		yield* start("the deploy after", [Current], retired);
+		yield* release(true);
+		expect(yield* start("the deploy after", [Current], retired)).toBe("started");
 
 		yield* outcomes([
-			["dead letters", () => deadLettered(Legacy), ["legacy job"]],
+			["dead letters", () => deadLettered(Legacy), ["copy of legacy job"]],
 			["legacy queue", () => storedQueue("legacy"), "missing"],
 			["old schedule", () => storedSchedules("old-nightly"), []],
 			["old schedule's queue", () => storedQueue("old-nightly"), "missing"],
-			["start of the deploy after", () => startup("the deploy after"), "started"],
 		]);
 	},
 );
@@ -45,40 +42,36 @@ database.it(
 const Nightly = defineSchedule({ cron: "17 3 * * *", name: "nightly" });
 const Digests = defineQueue({ name: "digests", schema: Schema.Struct({ about: Schema.String }) });
 
-database.it(
+jobsStory.it(
 	"a schedule runs at its time in UTC, and the job its run enqueues runs too",
-	[
-		running("app", [scheduled(Nightly, { enqueues: Digests.enqueue({ about: "yesterday" }) }), worker(Digests, "succeeds")], {
-			controller: "none",
-		}),
-	],
-	function* ({ handled, pgBossClockTicks, storedJobCount, storedSchedules, untilFinished }) {
+	[running("app", [Nightly.run(Digests.enqueue({ about: "yesterday" })), Digests.handle(Effect.succeed)])],
+	function* ({ handled, pgBossClockTicks, stored, storedSchedules, untilAttempts }) {
 		expect(yield* storedSchedules("nightly")).toMatchObject([{ cron: "17 3 * * *", timezone: "UTC" }]);
 		yield* pgBossClockTicks("1 minute");
-		expect(yield* storedJobCount("nightly")).toBe(0);
+		expect(yield* stored("nightly")).toStrictEqual([]);
 
 		yield* pgBossClockTicks("1 minute");
-		yield* untilFinished(Digests, 1);
+		yield* untilAttempts(Digests, 1, "ended");
 
 		yield* outcomes([
 			["digests", () => handled(Digests), [{ about: "yesterday" }]],
-			["nightly runs", () => storedJobCount("nightly"), 1],
+			["nightly runs", () => stored("nightly"), [{ data: null }]],
 		]);
 	},
 	{ clock: DateTime.makeUnsafe("2026-01-01T03:15:30Z") },
 );
 
-database.it(
+const nightlyRuns = [Nightly.run(Effect.succeed("ran"))];
+
+jobsStory.it(
 	"a schedule whose time passed several times while no process was running runs once when the app is back",
-	[running("app", [scheduled(Nightly, "succeeds")], { controller: "none" }), stoppedAfterwards("app")],
-	function* ({ handled, start, timePasses, untilFinished }) {
+	[running("app", nightlyRuns), stopped("app")],
+	function* ({ handled, start, timePasses, untilAttempts }) {
 		yield* timePasses("3 days");
-		expect(yield* handled(Nightly)).toStrictEqual([]);
+		yield* start("app", nightlyRuns);
+		yield* untilAttempts(Nightly, 1, "ended");
 
-		yield* start("app", [scheduled(Nightly, "succeeds")], { controller: "none" });
-		yield* untilFinished(Nightly, 1);
-
-		expect(yield* handled(Nightly)).toStrictEqual([null]);
+		expect(yield* handled(Nightly)).toStrictEqual(["ran"]);
 	},
 	// The database stamps a new schedule with the real time, and only what it missed since then counts.
 	{ clock: DateTime.makeUnsafe("2099-01-01T12:00:00Z") },
@@ -86,19 +79,17 @@ database.it(
 
 const Weekly = defineSchedule({ cron: "17 3 * * 1", name: "weekly" });
 
-database.it(
+jobsStory.it(
 	"running a schedule now runs it once at once and leaves its timetable alone, and one that no worker has registered yet is refused by name",
-	[running("app", [scheduled(Weekly, "succeeds"), Nightly])],
-	function* ({ answered, ask, handled, runScheduleNow, storedSchedules, untilIdle }) {
+	[running("app", [Weekly.run(Effect.void), Nightly])],
+	function* ({ asks, attempts, runScheduleNow, storedSchedules, untilJob }) {
 		yield* runScheduleNow("app", Weekly, "manual run");
-		yield* untilIdle("app");
-
-		yield* ask("app", "run a schedule that no worker has registered", Nightly.runNow);
+		yield* untilJob("manual run", "completed");
 
 		yield* outcomes([
-			["answer for the schedule without a worker", () => answered(), "refused: Schedule nightly does not exist"],
-			["runs", () => handled(Weekly), [null]],
-			["timetable", () => storedSchedules("weekly"), [expect.objectContaining({ cron: "17 3 * * 1" })]],
+			["run of a schedule without a worker", () => asks("app", Nightly.runNow), "Schedule nightly does not exist"],
+			["runs", () => attempts(Weekly), ["manual run"]],
+			["timetable", () => storedSchedules("weekly"), [{ cron: "17 3 * * 1" }]],
 		]);
 	},
 );

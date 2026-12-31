@@ -22,7 +22,7 @@ export default defineConfig({
 			"rules": ["boundaries/auth-sql"],
 		},
 		{
-			"files": ["packages/jobs/src/test-support/postgres/layer.ts"],
+			"files": ["packages/jobs/src/test-support/layer.ts"],
 			"reason": "Jobs owns pg-boss's storage, and only SQL can make it forget the time a story with a later clock left behind.",
 			"rules": ["boundaries/queue-sql"],
 		},

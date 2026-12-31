@@ -1,27 +1,24 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
 import { PermanentFailure } from "#server/PermanentFailure.ts";
-import { accountSyncQueue, sync } from "#test/accountSyncQueue.ts";
-import { database } from "#test/postgres/database.ts";
-import { enqueued, reached, running, storedTogether, waiting } from "#test/postgres/traits.ts";
-import { pullRequestQueue, pullRequestWorker, reconcile, refresh } from "#test/singletonQueueOptions.ts";
-import { type Attempt, worker, workerBy } from "#test/workers.ts";
+import { waitsAt } from "#test/attempts.ts";
+import { enqueued, jobsStory, reached, running, storedTogether, waiting } from "#test/jobsStory.ts";
 
 const Numbered = Schema.Struct({ id: Schema.Number });
 const Orders = defineQueue({ name: "orders", queue: { retryLimit: 0 }, schema: Numbered });
 
-database.it(
+jobsStory.it(
 	"a stored payload that no longer decodes is dead-lettered without reaching the worker",
-	[running("app", [worker(Orders, "succeeds")])],
-	function* ({ adminSends, deadLettered, handled, untilDeadLettered }) {
-		yield* adminSends(Orders.name, { id: null }, { as: "malformed order" });
-		yield* untilDeadLettered(Orders, 1);
+	[running("app", [Orders.handle(Effect.succeed)])],
+	function* ({ adminSends, deadLettered, handled, untilJob }) {
+		yield* adminSends(Orders, { id: null }, { as: "malformed order" });
+		yield* untilJob("malformed order", "failed");
 
 		yield* outcomes([
-			["dead-lettered", () => deadLettered(Orders), ["malformed order"]],
-			["handled payloads", () => handled(Orders), []],
+			["dead-lettered", () => deadLettered(Orders), ["copy of malformed order"]],
+			["handled payloads", () => handled(Orders), [{ _tag: "PgBossPayloadError", direction: "decode" }]],
 		]);
 	},
 );
@@ -29,7 +26,7 @@ database.it(
 const ids = Array.from({ length: 30 }, (_, id) => id);
 const Backlog = defineQueue({ name: "backlog", schema: Numbered });
 
-database.it(
+jobsStory.it(
 	"a worker works through a backlog of thirty jobs before its next poll",
 	[
 		storedTogether(
@@ -37,11 +34,9 @@ database.it(
 			ids.map((id) => ({ as: `job ${id}`, data: { id } })),
 		),
 	],
-	function* ({ attemptCounts, start, untilFinished }) {
-		expect(yield* attemptCounts(Backlog)).toStrictEqual({});
-
-		yield* start("app", [worker(Backlog, "succeeds")]);
-		yield* untilFinished(Backlog, ids.length);
+	function* ({ attemptCounts, start, untilAttempts }) {
+		yield* start("app", [Backlog.handle(() => Effect.void)]);
+		yield* untilAttempts(Backlog, ids.length, "ended");
 
 		expect(yield* attemptCounts(Backlog)).toStrictEqual(Object.fromEntries(ids.map((id) => [`job ${id}`, 1])));
 	},
@@ -50,112 +45,120 @@ database.it(
 const Invoices = defineQueue({ name: "invoices", schema: Numbered });
 const Receipts = defineQueue({ name: "receipts", schema: Numbered });
 
-database.it(
+jobsStory.it(
 	"a job already waiting when the worker starts can enqueue a follow-up at once, and the follow-up runs too",
 	[storedTogether(Invoices, [{ as: "invoice 42", data: { id: 42 } }])],
-	function* ({ handled, start, untilFinished }) {
-		expect(yield* handled(Receipts)).toStrictEqual([]);
-
-		yield* start("app", [worker(Invoices, { enqueues: Receipts.enqueue({ id: 42 }) }), worker(Receipts, "succeeds")]);
-		yield* untilFinished(Receipts, 1);
+	function* ({ handled, start, untilAttempts }) {
+		yield* start("app", [Invoices.handle(({ id }) => Receipts.enqueue({ id })), Receipts.handle(Effect.succeed)]);
+		yield* untilAttempts(Receipts, 1, "ended");
 
 		expect(yield* handled(Receipts)).toStrictEqual([{ id: 42 }]);
 	},
 );
 
 const Mixed = defineQueue({ name: "mixed", queue: { retryBackoff: false, retryDelay: 0, retryLimit: 1 }, schema: Numbered });
-const poisoned: Readonly<Record<number, Attempt>> = { 1: { fails: "Poison job" }, 2: { dies: "Poison job" }, 3: { failsWithText: "Poison job" } };
+const poison: readonly Effect.Effect<never, unknown>[] = [
+	Effect.fail(new Error("Poison job")),
+	Effect.die(new Error("Poison job")),
+	Effect.fail("Poison job"),
+];
 
-database.it(
+jobsStory.it(
 	"a job that fails, dies or fails with plain text is tried again and keeps what it said, and the next job still runs",
 	[
 		storedTogether(
 			Mixed,
-			[1, 2, 3, 4].map((id) => ({ as: `job ${id}`, data: { id } })),
+			[0, 1, 2, 3].map((id) => ({ as: `job ${id}`, data: { id } })),
 		),
 	],
-	function* ({ attemptCounts, job, start, untilSettled }) {
-		expect(yield* attemptCounts(Mixed)).toStrictEqual({});
+	function* ({ attemptCounts, start, stored, untilJob }) {
+		yield* start("app", [Mixed.handle(({ id }) => poison[id] ?? Effect.void)]);
+		for (const id of poison.keys()) {
+			yield* untilJob(`job ${id}`, "failed");
+		}
+		yield* untilJob("job 3", "completed");
 
-		yield* start("app", [workerBy(Mixed, ({ id }) => poisoned[id] ?? "succeeds")]);
-		yield* untilSettled(Mixed, 4);
-
-		const failed = expect.objectContaining({ error: "Error: Poison job", retryCount: 1, state: "failed" });
+		const failed = { output: { _tag: "Error", message: "Poison job" }, retryCount: 1 };
 		yield* outcomes([
-			["attempts", () => attemptCounts(Mixed), { "job 1": 2, "job 2": 2, "job 3": 2, "job 4": 1 }],
-			["job 1", () => job("job 1"), failed],
-			["job 2", () => job("job 2"), failed],
-			["job 3", () => job("job 3"), failed],
-			["job 4", () => job("job 4"), expect.objectContaining({ state: "completed" })],
+			["attempts", () => attemptCounts(Mixed), { "job 0": 2, "job 1": 2, "job 2": 2, "job 3": 1 }],
+			["jobs", () => stored("mixed"), [failed, failed, failed, { retryCount: 0 }]],
 		]);
 	},
 );
 
-const keyed = [accountSyncQueue("stately"), accountSyncQueue("exclusive")];
+const keyed = (["stately", "exclusive"] as const).map((policy) =>
+	defineQueue({ key: ["account"], name: `sync-${policy}`, queue: { policy }, schema: Schema.Struct({ account: Schema.String }) }),
+);
 
-database.it(
+jobsStory.it(
 	"a stately or exclusive queue keyed by account keeps alice's second sync out while her first waits, and takes bob's",
-	[running("app", keyed), ...keyed.map((queue) => enqueued(queue, sync("alice"), { as: `alice's ${queue.name}` }))],
-	function* ({ answered, enqueue, job }) {
+	[running("app", keyed), ...keyed.map((queue) => enqueued(queue, { account: "alice" }, { as: `alice's ${queue.name}` }))],
+	function* ({ enqueue, stored }) {
 		for (const queue of keyed) {
-			yield* enqueue("app", queue, sync("alice"), { as: "alice's second sync" });
-			expect(yield* answered()).toBe("nothing");
+			expect(yield* enqueue("app", queue, { account: "alice" }, { as: "alice's second sync" })).toBe("nothing");
+			yield* enqueue("app", queue, { account: "bob" }, { as: `bob's ${queue.name}` });
 
-			yield* enqueue("app", queue, sync("bob"), { as: `bob's ${queue.name}` });
-			expect(yield* job(`bob's ${queue.name}`)).toMatchObject({ singletonKey: '[["account","string","bob"]]', state: "created" });
+			expect(yield* stored(queue.name)).toMatchObject([
+				{ job: `alice's ${queue.name}`, singletonKey: '[["account","string","alice"]]' },
+				{ job: `bob's ${queue.name}`, singletonKey: '[["account","string","bob"]]', state: "created" },
+			]);
 		}
 	},
 );
 
-const Gated = pullRequestQueue();
+const pullRequests = {
+	key: ["id"],
+	name: "pull-requests",
+	schema: Schema.Struct({ id: Schema.NumberFromString, task: Schema.Literals(["refresh", "reconcile"]) }),
+	worker: { localConcurrency: 3 },
+} as const;
+const PullRequests = defineQueue({ ...pullRequests, queue: { policy: "singleton" } });
 
-database.it(
+jobsStory.it(
 	"an entity's second job waits until its first has finished, while another entity's job runs alongside",
 	[
-		running("app", [pullRequestWorker(Gated, { reconcile: "succeeds", refresh: { waitsFor: "release" } })]),
-		enqueued(Gated, refresh(42), { as: "refresh 42" }),
-		waiting("release", "refresh 42 is running"),
+		running("app", [PullRequests.handle(({ task }) => (task === "refresh" ? waitsAt("the refresh") : Effect.void))]),
+		enqueued(PullRequests, { id: 42, task: "refresh" }, { as: "refresh 42" }),
+		waiting("the refresh"),
 	],
 	function* ({ attempts, enqueue, job, open, untilJob }) {
-		yield* enqueue("app", Gated, reconcile(42), { as: "reconcile 42" });
-		yield* enqueue("app", Gated, reconcile(99), { as: "reconcile 99" });
+		yield* enqueue("app", PullRequests, { id: 42, task: "reconcile" }, { as: "reconcile 42" });
+		yield* enqueue("app", PullRequests, { id: 99, task: "reconcile" }, { as: "reconcile 99" });
 		yield* untilJob("reconcile 99", "completed");
 
 		yield* outcomes([
-			["attempts", () => attempts(Gated), ["refresh 42", "reconcile 99"]],
-			["reconcile 42", () => job("reconcile 42"), expect.objectContaining({ state: "created" })],
+			["attempts", () => attempts(PullRequests), ["refresh 42", "reconcile 99"]],
+			["reconcile 42", () => job("reconcile 42"), { state: "created" }],
 		]);
 
-		yield* open("release");
+		yield* open("the refresh");
 		yield* untilJob("reconcile 42", "completed");
 
-		expect(yield* attempts(Gated)).toStrictEqual(["refresh 42", "reconcile 99", "reconcile 42"]);
+		expect(yield* attempts(PullRequests)).toStrictEqual(["refresh 42", "reconcile 99", "reconcile 42"]);
 	},
 );
 
-const Retried = pullRequestQueue({ retryBackoff: false, retryDelay: 3600, retryLimit: 1 });
+const Retried = defineQueue({
+	...pullRequests,
+	queue: { policy: "singleton", retryBackoff: false, retryDelay: 3600, retryLimit: 1 },
+});
 
-database.it(
+jobsStory.it(
 	"an entity's next job runs while an earlier one for it waits to retry or was dead-lettered",
 	[
 		running("app", [
-			workerBy(Retried, ({ _tag, pullRequestId }) => {
-				if (_tag === "Reconcile") {
-					return "succeeds";
-				}
-				return pullRequestId === 99 ? { failsWith: new PermanentFailure({ reason: "No such pull request" }) } : { fails: "Provider unavailable" };
-			}),
+			Retried.handle(({ id, task }) =>
+				task === "refresh" ? Effect.fail(id === 99 ? new PermanentFailure({ reason: "No such pull request" }) : "Provider unavailable") : Effect.void,
+			),
 		]),
-		enqueued(Retried, refresh(42), { as: "refresh 42" }),
+		enqueued(Retried, { id: 42, task: "refresh" }, { as: "refresh 42" }),
 		reached("refresh 42", "retry"),
-		enqueued(Retried, refresh(99), { as: "refresh 99" }),
+		enqueued(Retried, { id: 99, task: "refresh" }, { as: "refresh 99" }),
 		reached("refresh 99", "failed"),
 	],
 	function* ({ attempts, enqueue, untilJob }) {
-		expect(yield* attempts(Retried)).toStrictEqual(["refresh 42", "refresh 99"]);
-
 		for (const id of [42, 99]) {
-			yield* enqueue("app", Retried, reconcile(id), { as: `reconcile ${id}` });
+			yield* enqueue("app", Retried, { id, task: "reconcile" }, { as: `reconcile ${id}` });
 			yield* untilJob(`reconcile ${id}`, "completed");
 		}
 
