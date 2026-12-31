@@ -17,7 +17,7 @@ export default defineConfig({
 			"rules": ["boundaries/auth-sql"],
 		},
 		{
-			"files": ["packages/mcp/src/toolHandlers.ts", "packages/server/src/hostBoundary.ts"],
+			"files": ["packages/mcp/src/mcpTools.ts", "packages/server/src/hostBoundary.ts"],
 			"reason": "These two modules put the host's error boundary around the handlers they serve.",
 			"rules": ["biome/lint/style/noRestrictedImports"],
 		},
