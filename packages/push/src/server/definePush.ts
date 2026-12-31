@@ -112,11 +112,12 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		return pushAnswerRoute(answerJson, handle);
 	}
 
-	const listed = Object.entries<NewsKind<never, TAnswer["Type"]>>(news).map(([kind, { detail, label, startsOff = false, urgency }]) => ({
+	const listed = Object.entries<NewsKind<never, TAnswer["Type"]>>(news).map(([kind, { detail, label, sound, startsOff = false, urgency }]) => ({
 		detail,
 		kind,
 		label,
 		quiet: urgency === "quiet",
+		sound,
 		startsOff,
 	}));
 	const storage = Layer.mergeAll(

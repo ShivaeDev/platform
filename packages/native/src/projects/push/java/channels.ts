@@ -28,19 +28,22 @@ final class PushChannels {
     }
 
     static String of(Context context, PushMessage message) {
-        if (message.kind == null || message.label == null) {
-            return forPlaceholders(context);
-        }
-        String sound = soundOf(message.sound == null ? "" : message.sound);
-        String id = message.isQuiet() ? message.kind + "/quiet" : sound == null ? message.kind : message.kind + "/sound/" + sound;
-        int importance = message.isQuiet() ? NotificationManager.IMPORTANCE_LOW : NotificationManager.IMPORTANCE_HIGH;
-        NotificationChannel channel = new NotificationChannel(id, message.label, importance);
-        if (sound != null && !message.isQuiet()) {
+        return message.kind == null || message.label == null
+            ? forPlaceholders(context)
+            : make(context, message.kind, message.label, message.isQuiet(), message.sound);
+    }
+
+    static String make(Context context, String kind, String label, boolean quiet, String named) {
+        String sound = quiet ? null : soundOf(named == null ? "" : named);
+        String id = quiet ? kind + "/quiet" : sound == null ? kind : kind + "/sound/" + sound;
+        int importance = quiet ? NotificationManager.IMPORTANCE_LOW : NotificationManager.IMPORTANCE_HIGH;
+        NotificationChannel channel = new NotificationChannel(id, label, importance);
+        if (sound != null) {
             Uri file = Uri.parse("android.resource://" + context.getPackageName() + "/raw/" + sound);
             channel.setSound(file, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
         }
         for (NotificationChannel other : manager(context).getNotificationChannels()) {
-            if (isOf(other.getId(), message.kind) && !id.equals(other.getId())) {
+            if (isOf(other.getId(), kind) && !id.equals(other.getId())) {
                 manager(context).deleteNotificationChannel(other.getId());
             }
         }

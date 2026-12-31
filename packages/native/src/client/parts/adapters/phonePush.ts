@@ -4,6 +4,8 @@ import { answer, call, registerListener } from "#client/adapters/phoneCalls.ts";
 import { NativeFailed } from "#client/NativeFailed.ts";
 import { PhonePlugins } from "#client/PhonePlugins.ts";
 import { type KeptPush, PushPlugins } from "#client/parts/PushPlugins.ts";
+import type { PhoneSettings } from "#client/phoneSettings.ts";
+import { NATIVE_PUSH } from "#nativePush.ts";
 
 const decodeRegistration = Schema.decodeUnknownEffect(PushRegistration);
 
@@ -13,6 +15,11 @@ export const phonePush = Effect.gen(function* () {
 	const { platform } = yield* PhonePlugins;
 	const { kept, notifications } = yield* PushPlugins;
 	const system = platform.getPlatform() === "ios" ? "ios" : "android";
+	const plugin = platform.PluginHeaders?.find(({ name }) => name === NATIVE_PUSH);
+	const settings: PhoneSettings = {
+		open: answer("The phone did not open the settings for the app's notifications", () => kept.openSettings()),
+		...(system === "ios" ? {} : { listKinds: (kinds) => answer("The phone's settings did not take the kinds of news", () => kept.list({ kinds })) }),
+	};
 	return {
 		// The person takes as long as they want over the phone's question, so it has no limit.
 		ask: Effect.map(
@@ -44,5 +51,6 @@ export const phonePush = Effect.gen(function* () {
 			decodeRegistration({ key, platform: system, token, ...(system === "ios" ? { apns, ...(starts === undefined ? {} : { starts }) } : {}) }).pipe(
 				Effect.mapError((cause) => new NativeFailed({ cause, message: "The phone gave no usable address for notifications" })),
 			),
+		settings: plugin?.methods.some(({ name }) => name === "openSettings") === true ? settings : undefined,
 	};
 });

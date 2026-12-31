@@ -88,7 +88,7 @@ push.it(
 );
 
 push.it(
-	"what alice wants without a sound comes silently to both her phones, and rings for bob",
+	"what alice wants without a sound comes silently to her iPhone, and rings on her Android, whose own settings decide, and for bob",
 	[],
 	function* ({ deliver, received, register, send, silences }) {
 		yield* register("alice", "alice's Android", { platform: "android" });
@@ -103,7 +103,7 @@ push.it(
 			return Effect.map(received(phone), (pushes) => pushes.map((shown) => shown.silent));
 		}
 		yield* outcomes([
-			["alice's Android", () => silent("alice's Android"), [true]],
+			["alice's Android", () => silent("alice's Android"), [undefined]],
 			["alice's iPhone", () => silent("alice's iPhone"), [true]],
 			["bob's iPhone", () => silent("bob's iPhone"), [undefined]],
 		]);

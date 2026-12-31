@@ -39,8 +39,13 @@ const dialogs = files("packages/contract/src/closeDialog.ts", "packages/contract
 const pushWire = files("packages/push/src/wire.ts");
 // What talks to push over Platform's React client, which a page without that client leaves out.
 const pushScreens = files(
+	"packages/native/src/client/NotificationRow.ts",
 	"packages/native/src/client/NotificationSection.ts",
+	"packages/native/src/client/NotificationSettingsRow.ts",
+	"packages/native/src/client/news/KindRow.tsx",
+	"packages/native/src/client/news/NamedKindRow.tsx",
 	"packages/native/src/client/news/NotificationPanel.tsx",
+	"packages/native/src/client/news/PhoneSettingsRow.tsx",
 	"packages/native/src/client/phonesModule.ts",
 	"packages/native/src/client/useNotificationOffer.ts",
 );

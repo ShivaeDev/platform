@@ -1,6 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { PushNotifications, type PushNotificationsPlugin } from "@capacitor/push-notifications";
 import { Context } from "effect";
+import type { ListedKind } from "#client/phoneSettings.ts";
 import { NATIVE_PUSH } from "#nativePush.ts";
 
 // What the phone keeps of a registration. The key is missing until the app has asked the person for the first time, and Android's settings
@@ -14,7 +15,9 @@ export interface KeptPush {
 
 // The generated projects hold this plugin themselves, because the key has to be there for native code that runs without the page.
 export interface NativePush {
+	readonly list: (all: { readonly kinds: readonly ListedKind[] }) => Promise<void>;
 	readonly make: () => Promise<KeptPush>;
+	readonly openSettings: () => Promise<void>;
 	readonly read: () => Promise<KeptPush>;
 }
 

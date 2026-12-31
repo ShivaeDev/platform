@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { Phones } from "@shivaedev/push/generated/Phones.ts";
 import { clientModule } from "@shivaedev/react/client/module.ts";
+import { phoneSettings } from "#client/phoneSettings.ts";
 import { pushPermission } from "#client/pushPermission.ts";
 
 // The host has to hear of the phone again at each start and after each sign-in, because a new password removes it there.
@@ -13,6 +14,15 @@ export const phonesModule = clientModule({ phones: Phones }, ({ phones }, { runt
 		runtime.atom((get) => {
 			const permission = get(pushPermission);
 			return permission.status === "on" ? phones.register.run(permission.registration) : Effect.void;
+		}),
+		runtime.atom((get) => {
+			const listKinds = get(phoneSettings)?.listKinds;
+			if (listKinds === undefined || get(pushPermission).status !== "on") {
+				return Effect.void;
+			}
+			return Effect.flatMap(phones.news.run(), (news) =>
+				listKinds(news.map(({ kind, label, quiet, sound }) => ({ kind, label, quiet, ...(sound === null ? {} : { sound }) }))),
+			);
 		}),
 	],
 }));

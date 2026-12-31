@@ -1,15 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
-import type { phonesWire } from "@shivaedev/push/generated/Phones.ts";
 import { Phones } from "@shivaedev/push/generated/Phones.ts";
-import { usePendingCommand } from "@shivaedev/react/client/pendingCommand.ts";
 import { QueryView } from "@shivaedev/react/client/QueryView.ts";
 import { useAction, useQuery } from "@shivaedev/react/client/resultState.ts";
-import { SettingsChoice, SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsSwitch } from "@shivaedev/react/client/settingsRows.ts";
+import { SettingsGroup, SettingsNote, SettingsRow, SettingsSection } from "@shivaedev/react/client/settingsRows.ts";
 import { useClient } from "@shivaedev/react/client/useClient.ts";
+import { KindRow, type News } from "#client/news/KindRow.tsx";
+import { PhoneSettingsRow } from "#client/news/PhoneSettingsRow.tsx";
+import { phoneSettings } from "#client/phoneSettings.ts";
 import { askForPush, type PushPermission, pushPermission } from "#client/pushPermission.ts";
 
-type News = (typeof phonesWire)["news"]["success"]["Type"];
 type Status = PushPermission["status"];
 
 export function NotificationPanel() {
@@ -30,17 +30,20 @@ function OnPhone({ status }: { readonly status: Status }) {
 }
 
 function Choices({ news, status }: { readonly news: News; readonly status: Status }) {
-	if (status === "denied") {
-		return <SettingsNote>This phone blocks the app’s notifications. Allow them in the phone’s settings.</SettingsNote>;
-	}
+	const settings = useAtomValue(phoneSettings);
 	if (status === "off") {
 		return <TurnOn news={news} />;
 	}
+	if (status === "denied" && settings === undefined) {
+		return <SettingsNote>This phone blocks the app’s notifications. Allow them in the phone’s settings.</SettingsNote>;
+	}
+	const kinds = status === "on" ? news : [];
 	return (
 		<SettingsGroup>
-			{news.map((kind) => (
-				<Kind key={kind.kind} news={kind} />
+			{kinds.map((kind) => (
+				<KindRow key={kind.kind} news={kind} />
 			))}
+			<PhoneSettingsRow />
 		</SettingsGroup>
 	);
 }
@@ -57,36 +60,4 @@ function TurnOn({ news }: { readonly news: News }) {
 			</p>
 		</>
 	);
-}
-
-const CHOICES = [
-	{ label: "With sound", value: "sound" },
-	{ label: "Silent", value: "silent" },
-	{ label: "Off", value: "off" },
-] as const;
-
-type Choice = (typeof CHOICES)[number]["value"];
-
-function choiceOf({ silent, wanted }: Pick<News[number], "silent" | "wanted">): Choice {
-	if (!wanted) {
-		return "off";
-	}
-	return silent ? "silent" : "sound";
-}
-
-function Kind({ news }: { readonly news: News[number] }) {
-	const { detail, kind, label, quiet } = news;
-	const phones = useClient(Phones);
-	const choice = usePendingCommand(
-		{
-			run: (chosen: Choice) => phones.choose.run(chosen === "off" ? { kind, wanted: false } : { kind, silent: chosen === "silent", wanted: true }),
-			runtime: phones.choose.runtime,
-		},
-		{ value: choiceOf(news), wanted: (chosen) => chosen },
-	);
-	const row = { busy: choice.pending, detail: detail ?? undefined, label };
-	if (quiet) {
-		return <SettingsSwitch {...row} on={choice.value !== "off"} onTurn={(on) => choice.dispatch(on ? "sound" : "off")} />;
-	}
-	return <SettingsChoice {...row} onChoose={choice.dispatch} options={CHOICES} value={choice.value} />;
 }
