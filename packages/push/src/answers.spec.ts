@@ -73,3 +73,20 @@ push.it(
 		]);
 	},
 );
+
+push.it(
+	"what alice types under a message with a picture reaches the app's handler with the answer",
+	[],
+	function* ({ deliver, handledAnswers, nextPush, register, reply, send }) {
+		yield* register("alice", "alice's iPhone");
+		yield* send("alice", { ...REMINDER, picture: "/photos/fern.jpg" });
+		yield* deliver();
+		const reminder = yield* nextPush("alice's iPhone");
+		yield* reply(reminder, "log", "half a can");
+
+		yield* outcomes([
+			["the picture", reminder.picture, "/photos/fern.jpg"],
+			["handler runs", () => handledAnswers(), [{ ...LOGGED, text: "half a can" }]],
+		]);
+	},
+);

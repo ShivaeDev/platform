@@ -6,6 +6,7 @@ export function swiftStanding(): string {
 	return `struct ${STANDING_TYPE}: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var b: String?
+        var s: String?
         var t: String?
     }
 
@@ -40,7 +41,7 @@ struct StandingAnswer: LiveActivityIntent {
         }
         let shown = Activity<${STANDING_TYPE}>.activities.first { $0.id == activity }
         if status == 200, let title, let body {
-            await shown?.update(ActivityContent(state: ${STANDING_TYPE}.ContentState(b: body, t: title), staleDate: nil))
+            await shown?.update(ActivityContent(state: ${STANDING_TYPE}.ContentState(b: body, s: shown?.content.state.s, t: title), staleDate: nil))
         } else if status == 204 || status == 410 {
             await shown?.end(nil, dismissalPolicy: .immediate)
         }

@@ -1,12 +1,13 @@
-import { DateTime, Effect } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { PLACEHOLDER, STORY_START } from "#test/fixture.ts";
+import { PEARS_READY, PLACEHOLDER, STORY_START } from "#test/fixture.ts";
 import { push } from "#test/push.ts";
 import { providers } from "#test/traits.ts";
 
 const START = DateTime.toEpochMillis(STORY_START) / 1000;
 const PLUMS = { chip: "Harvest", title: "Pick the plums" };
+const Change = Schema.Struct({ aps: Schema.Struct({ "content-state": Schema.Struct({ s: Schema.String }) }) });
 const CHANNELS = "/1/apps/com.example.notes/channels";
 
 push.it(
@@ -125,3 +126,61 @@ push.it("a quiet reminder starts to stand on an iPhone without a sound", [provid
 	const [, started] = yield* appleStanding();
 	expect(started?.body).toHaveProperty("aps.alert", PLACEHOLDER);
 });
+
+push.it(
+	"what stands changes in place on both phones, also when it changes before it stands, and nothing comes back once the app took it back",
+	[],
+	function* ({ deliver, pearsAre, received, register, showing, startsDryer, withdrawsPears }) {
+		yield* register("alice", "alice's Android", { platform: "android" });
+		yield* register("alice", "alice's iPhone");
+		function sees() {
+			return Effect.all([showing("alice's Android"), showing("alice's iPhone")]);
+		}
+		function pears(progress: number) {
+			return { body: `${progress * 100} % dry`, countdown: PEARS_READY, progress, title: "Pears in the dryer" };
+		}
+		yield* startsDryer("alice");
+		yield* pearsAre("alice", 0.25);
+		yield* deliver();
+		const early = yield* sees();
+		yield* pearsAre("alice", 0.75);
+		yield* deliver();
+		const later = yield* sees();
+		yield* withdrawsPears("alice");
+		yield* pearsAre("alice", 1);
+		yield* deliver();
+
+		yield* outcomes([
+			["changed before it stood", early, [[pears(0.25)], [pears(0.25)]]],
+			["changed while it stands", later, [[pears(0.75)], [pears(0.75)]]],
+			["taken back", () => sees(), [[], []]],
+			["notifications that rang on the iPhone", () => Effect.map(received("alice's iPhone"), ({ length }) => length), 1],
+		]);
+	},
+);
+
+push.it(
+	"Apple gets a change on the channel of what stands, sealed, and Google one without a placeholder",
+	[providers],
+	function* ({ appleStanding, deliver, googleRequests, open, pearsAre, register, startsDryer }) {
+		yield* register("alice", "alice's Android", { platform: "android" });
+		yield* register("alice", "alice's iPhone");
+		yield* startsDryer("alice");
+		yield* deliver();
+		yield* pearsAre("alice", 0.5);
+		yield* deliver();
+
+		const changed = (yield* appleStanding()).at(-1);
+		const state = Schema.decodeUnknownSync(Change)(changed?.body).aps["content-state"];
+		yield* outcomes([
+			["asks", changed?.asks, "POST /4/broadcasts/apps/com.example.notes"],
+			["event", changed?.body, { aps: { event: "update", timestamp: START } }],
+			["what the iPhone opens", () => open("alice's iPhone", state.s), { g: 0.5, k: "pears" }],
+			[
+				"Google",
+				() => Effect.map(googleRequests("alice's Android"), (requests) => requests.at(-1)?.message),
+				{ android: { priority: "normal" }, data: { u: expect.any(String) } },
+			],
+		]);
+	},
+);

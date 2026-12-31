@@ -12,6 +12,7 @@ const PushDelivery = Schema.Struct({
 	sealed: Schema.String,
 	standing: Schema.optionalKey(Schema.String),
 	token: Schema.Redacted(Schema.String),
+	updates: Schema.optionalKey(Schema.Literal(true)),
 	withdraws: Schema.optionalKey(Schema.Literal(true)),
 });
 

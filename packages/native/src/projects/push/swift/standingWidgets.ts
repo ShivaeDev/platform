@@ -2,9 +2,12 @@ import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
 import type { Push } from "#Push.ts";
 import { quoted } from "#projects/push/quoted.ts";
 
+// Nobody can type into what stands there, so a button that takes a reply opens the app instead.
 function buttonSets(actions: NonNullable<Push["actions"]>): string {
 	const sets = Object.entries(actions).map(([set, buttons]) => {
-		const drawn = buttons.map(({ id, opens, title }) => `StandingButton(id: ${quoted(id)}, opens: ${opens === true}, title: ${quoted(title)})`);
+		const drawn = buttons.map(
+			({ id, opens, reply, title }) => `StandingButton(id: ${quoted(id)}, opens: ${opens === true || reply !== undefined}, title: ${quoted(title)})`,
+		);
 		return `    ${quoted(set)}: [\n        ${drawn.join(",\n        ")}\n    ]`;
 	});
 	return sets.length === 0 ? "[:]" : `[\n${sets.join(",\n")}\n]`;
@@ -33,6 +36,7 @@ struct StandingWidget: Widget {
                     StandingMark()
                     StandingText(standing: standing)
                 }
+                StandingProgress(standing: standing)
                 StandingButtons(standing: standing)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,12 +52,15 @@ struct StandingWidget: Widget {
                     StandingText(standing: standing)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    StandingButtons(standing: standing)
+                    VStack(alignment: .leading, spacing: 8) {
+                        StandingProgress(standing: standing)
+                        StandingButtons(standing: standing)
+                    }
                 }
             } compactLeading: {
                 StandingMark()
             } compactTrailing: {
-                Text(standing.message?.h ?? "")
+                StandingChip(standing: standing)
             } minimal: {
                 StandingMark()
             }
@@ -70,7 +77,7 @@ struct Standing {
     let waits: Bool
 
     init(_ context: ActivityViewContext<${STANDING_TYPE}>) {
-        let message = PushKey.read().flatMap { PushMessage.open(context.attributes.s, key: $0) }
+        let message = PushKey.read().flatMap { PushMessage.open(context.state.s ?? context.attributes.s, key: $0) }
         activity = context.activityID
         body = context.state.b ?? message?.b ?? context.attributes.b
         self.message = message
@@ -78,27 +85,19 @@ struct Standing {
         waits = context.state.t == nil
     }
 
+    var countdown: ClosedRange<Date>? {
+        guard waits, let end = message?.d.map({ Date(timeIntervalSince1970: $0 / 1000) }), end > .now else {
+            return nil
+        }
+        return Date.now...end
+    }
+
+    var progress: Double? {
+        waits ? message?.g.map { min(max($0, 0), 1) } : nil
+    }
+
     var link: URL? {
         message?.r.flatMap(PushHost.link)
-    }
-}
-
-struct StandingMark: View {
-    var body: some View {
-        Image(systemName: "bell.fill")
-    }
-}
-
-struct StandingText: View {
-    let standing: Standing
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(standing.title).font(.headline)
-            if !standing.body.isEmpty {
-                Text(standing.body).font(.subheadline).foregroundStyle(.secondary)
-            }
-        }
     }
 }
 

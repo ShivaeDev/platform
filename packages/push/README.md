@@ -73,10 +73,13 @@ The person has the last word in the phone's settings. **On Android a kind whose 
 | Field      | Leave it out when                                                        |
 | ---------- | ------------------------------------------------------------------------ |
 | `route`    | a tap should only open the app                                           |
+| `picture`  | it needs none. A path on your host, or an `https` address                |
 | `lifetime` | the message is still worth reading tomorrow. `"3 hours"` drops it later. |
 | `actions`  | it has no buttons                                                        |
 | `stays`    | it only tells something and leaves nothing to do                         |
 | `chip`     | the message does not stay, or needs no word beside the camera            |
+
+The phone loads the `picture` by itself, **without the person's sign-in**, so give it an address that nobody can guess. Keep it below 10 MB. A picture that does not load is left out, and a reminder that stays on an iPhone shows none.
 
 **A message may arrive late, twice or after a newer one.** A phone shows the second copy in place of the first.
 
@@ -100,6 +103,17 @@ harvest: {
 ```
 
 `Push.withdraw("ada", "harvest")` takes every notification of that kind that you sent her until now off her phones. Inside a `transact` it belongs to your transaction, like `send`.
+
+`Push.update("ada", "harvest", about)` changes what stands there, without a sound. It shows the kind's message for the new `about` in the same place, and nothing where nothing stands. The `lifetime` runs on from the first message.
+
+Two more fields show how far something is:
+
+| Field       | What the phone shows                                                                   |
+| ----------- | -------------------------------------------------------------------------------------- |
+| `progress`  | A bar, from `0` to `1`                                                                 |
+| `countdown` | The time that is left until this `DateTime.Utc`, which the phone counts down by itself |
+
+Without a `chip`, the time or else the percentage stands beside the camera. Apple slows an app down that changes something many times an hour, so send the steps that matter.
 
 The `chip` is the word beside the camera. Keep it under seven characters, because a longer one can be cut.
 
@@ -160,7 +174,7 @@ export const pushAnswers = Push.answerRoute(({ owner, action, data }) =>
 );
 ```
 
-Pass it to the host's `routes`; it serves `POST /push/answer`. `action` is the button's id and `data` is what you sent with the message. The text you return replaces the notification, and `undefined` removes it.
+Pass it to the host's `routes`; it serves `POST /push/answer`. `action` is the button's id and `data` is what you sent with the message. `text` is what the person typed, for a button that takes a [`reply`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#declare-the-channel-the-buttons-and-the-sounds). The text you return replaces the notification, and `undefined` removes it.
 
 The person need not be signed in: the message itself carries the right to answer once, for a week, on whichever phone is first. When your function fails, nothing is saved and the next tap tries again.
 

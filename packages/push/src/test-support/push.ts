@@ -25,7 +25,7 @@ import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { deliveryFailure } from "#test/deliveryFailure.ts";
 import { fakeApns } from "#test/fakeApns.ts";
 import { fakeFcm } from "#test/fakeFcm.ts";
-import { Notes, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
+import { Notes, PEARS_READY, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
 import { phoneVerbs } from "#test/phoneVerbs.ts";
 import { providerKeys } from "#test/providerKeys.ts";
 import { providerVerbs } from "#test/providerVerbs.ts";
@@ -162,6 +162,10 @@ export const push = storyKit({
 					),
 					Effect.provideContext(engine.sql),
 				),
+			pearsAre: (owner: string, done: number) => {
+				story.tell(`the app changes what ${owner} sees of the pears to ${done * 100} %`);
+				return Notes.update(owner, "pears", { done, ready: PEARS_READY }).pipe(Effect.provideContext(engine.producer));
+			},
 			retryWait: () =>
 				Effect.map(deliveries, (jobs) =>
 					jobs.flatMap(({ startAfter, startedOn, state }) =>
@@ -174,6 +178,10 @@ export const push = storyKit({
 					Effect.provideContext(engine.producer),
 					Effect.map(({ devices }) => ({ devices })),
 				);
+			},
+			startsDryer: (owner: string) => {
+				story.tell(`the app keeps ${owner} posted on the pears in the dryer`);
+				return Notes.send(owner, "pears", { done: 0, ready: PEARS_READY }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			startWorkerWith: (changes: PushEngine["environment"]) => {
 				story.tell(`the delivery worker starts with ${JSON.stringify(changes)}`);
@@ -220,6 +228,10 @@ export const push = storyKit({
 			withdrawsHarvest: (owner: string) => {
 				story.tell(`${owner} picked it, and the app takes the reminder back`);
 				return Notes.withdraw(owner, "harvest").pipe(Effect.provideContext(engine.producer));
+			},
+			withdrawsPears: (owner: string) => {
+				story.tell(`the pears are dry, and the app takes ${owner}'s notification back`);
+				return Notes.withdraw(owner, "pears").pipe(Effect.provideContext(engine.producer));
 			},
 		};
 	},

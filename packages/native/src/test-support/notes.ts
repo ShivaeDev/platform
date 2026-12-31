@@ -37,6 +37,7 @@ export const notes = {
 				usual: [
 					{ id: "log", title: "Log it" },
 					{ id: "other", opens: true, title: "Something else" },
+					{ id: "note", reply: "What did you do?", title: "Write" },
 				],
 			},
 			channel: "Reminders",

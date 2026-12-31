@@ -18,10 +18,10 @@ export function fcmMessage(token: string, sealed: string, placeholder: Placehold
 	return { message: { android, data: fcmData(sealed, placeholder), token } };
 }
 
-// Under its own key and without a placeholder, so an installed app from before withdrawals shows nothing for it. Google slows down an app
+// Each under its own key and without a placeholder, so an installed app that knows no withdrawal or update shows nothing for it. Google slows down an app
 // whose messages of high priority show nothing.
-export function fcmWithdrawal(token: string, sealed: string) {
-	return { message: { android: { priority: "normal" }, data: { w: sealed }, token } };
+export function fcmQuiet(token: string, data: { readonly u: string } | { readonly w: string }) {
+	return { message: { android: { priority: "normal" }, data, token } };
 }
 
 function bytes(value: unknown) {

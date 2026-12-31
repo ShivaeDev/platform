@@ -7,14 +7,16 @@ import type { PushUnavailable } from "#server/PushUnavailable.ts";
 import type { Placeholder } from "#server/payloads.ts";
 import type { Standing } from "#server/Standing.ts";
 
+// An update is a message for what stands already, and the sealed text of a withdrawal is a SealedWithdrawal. Only Android phones get either.
+export type PushDeed = "shows" | "updates" | "withdraws";
+
 export interface PushDelivery {
 	readonly collapseId: string;
 	readonly device: PushDevice;
+	readonly does: PushDeed;
 	readonly expiresAt?: DateTime.Utc | undefined;
 	readonly placeholder: Placeholder;
 	readonly sealed: string;
-	// The sealed text is then a SealedWithdrawal, and only an Android phone gets it.
-	readonly withdraws: boolean;
 }
 
 // "gone" means the provider says the token will never reach the app again, so the device is forgotten.

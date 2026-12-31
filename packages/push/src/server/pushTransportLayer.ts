@@ -23,6 +23,7 @@ const NOT_CONFIGURED = { android: "FCM is not configured: set FCM_SERVICE_ACCOUN
 
 // Without Apple's key nothing can stand, and the notification that takes its place says what is missing.
 const NO_STANDING: Standing = {
+	change: () => Effect.void,
 	close: () => Effect.void,
 	end: () => Effect.void,
 	open: () => Effect.succeedNone,

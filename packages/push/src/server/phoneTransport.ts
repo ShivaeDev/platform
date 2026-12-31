@@ -21,7 +21,7 @@ interface Shown {
 	readonly push: ReceivedPush;
 }
 
-function shownFrom({ a, b, c, e, h, i, k, n, o, r, s, t, u }: SealedMessage): ReceivedPush {
+function shownFrom({ a, b, c, d, e, g, h, i, k, n, o, p, r, s, t, u }: SealedMessage): ReceivedPush {
 	return {
 		body: b,
 		id: i,
@@ -32,13 +32,20 @@ function shownFrom({ a, b, c, e, h, i, k, n, o, r, s, t, u }: SealedMessage): Re
 		...(k === undefined || n === undefined ? {} : { kind: k, label: n }),
 		...(s === undefined ? {} : { sentAt: s }),
 		...(e === undefined ? {} : { staysUntil: e }),
+		...(d === undefined ? {} : { countdown: d }),
+		...(g === undefined ? {} : { progress: g }),
 		...(h === undefined ? {} : { chip: h }),
+		...(p === undefined ? {} : { picture: p }),
 		...(o === undefined ? {} : { sound: o }),
 		...(u === undefined ? {} : { urgency: u }),
 	};
 }
 
-// What the phones of a story make of what the worker sends them.
+// A change replaces what is on the notification, and neither which one it is nor how long it stays.
+function keepsOf({ id, staysUntil }: ReceivedPush) {
+	return { ...(id === undefined ? {} : { id }), ...(staysUntil === undefined ? {} : { staysUntil }) };
+}
+
 export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<string, Phone>) {
 	const aead = yield* Aead.Aead;
 	const random = yield* SecureRandom.SecureRandom;
@@ -53,7 +60,18 @@ export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<s
 		yield* Queue.offer(target.arrivals, push);
 	});
 
+	const change = Effect.fnUntraced(function* (target: Phone, sealed: string, stands: (shown: Shown) => boolean) {
+		const push = shownFrom(yield* unseal(target.registration.key, sealed).pipe(Effect.provideService(Aead.Aead, aead), Effect.orDie));
+		target.showing = target.showing.map((shown) => (stands(shown) ? { ...shown, push: { ...push, ...keepsOf(shown.push) } } : shown));
+	});
+
 	const standing: Standing = {
+		change: ({ channel, sealed }) =>
+			Effect.forEach(
+				[...phones.values()].filter(({ showing }) => showing.some((shown) => shown.channel === channel)),
+				(target) => change(target, sealed, (shown) => shown.channel === channel),
+				{ discard: true },
+			),
 		close: () => Effect.void,
 		end: ({ channel }) =>
 			Effect.sync(() => {
@@ -73,13 +91,18 @@ export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<s
 			}),
 	};
 
-	function deliver({ device, placeholder, sealed, withdraws }: PushDelivery) {
+	function deliver({ device, does, placeholder, sealed }: PushDelivery) {
 		return Effect.gen(function* () {
 			const target = [...phones.values()].find(({ registration }) => registration.token === device.token);
 			if (target === undefined || !target.installed) {
 				return "gone" as const;
 			}
-			if (withdraws) {
+			if (does === "updates") {
+				const { k } = yield* unseal(target.registration.key, sealed).pipe(Effect.provideService(Aead.Aead, aead), Effect.orDie);
+				yield* change(target, sealed, ({ push }) => push.kind === k && push.staysUntil !== undefined);
+				return "delivered" as const;
+			}
+			if (does === "withdraws") {
 				const { k, s } = yield* unsealWithdrawal(target.registration.key, sealed).pipe(Effect.provideService(Aead.Aead, aead), Effect.orDie);
 				target.showing = target.showing.filter(
 					({ push: { kind, sentAt } }) => kind !== k || (sentAt !== undefined && DateTime.isGreaterThan(sentAt, s)),

@@ -17,7 +17,7 @@ public class ${NATIVE_PUSH} extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
-        String tag = intent.getStringExtra(PushNotices.TAG);
+        String tag = intent.getStringExtra(PushRoute.TAG);
         if (tag != null) {
             PushNotices.remove(getContext(), tag);
         }

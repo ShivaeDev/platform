@@ -14,8 +14,8 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 	const register = Effect.fnUntraced(function* (owner: string, registration: PushRegistration) {
 		yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration)).pipe(Effect.provideContext(engine.producer));
 	});
-	function answer(notification: ReceivedPush, action: string) {
-		return engine.phones.answer(engine.origin, notification, action).pipe(Effect.provide(FetchHttpClient.layer));
+	function answer(notification: ReceivedPush, action: string, text?: string) {
+		return engine.phones.answer(engine.origin, notification, action, text).pipe(Effect.provide(FetchHttpClient.layer));
 	}
 	return {
 		allowsNoLiveActivities: (owner: string, phone: string) =>
@@ -62,6 +62,10 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 				tell(`${phone} gets a new token for the same device key, and the app registers it for ${owner}`);
 				yield* register(owner, yield* engine.phones.renewToken(phone));
 			}),
+		reply: (notification: ReceivedPush, action: string, text: string) => {
+			tell(`the person types "${text}" into the ${action} button's field and sends it`);
+			return answer(notification, action, text);
+		},
 		reRegister: (owner: string, phone: string) =>
 			Effect.gen(function* () {
 				tell(`${owner} signs in on ${phone}, and the app registers its token for ${owner}`);

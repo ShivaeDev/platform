@@ -10,7 +10,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.util.Log;
+import androidx.core.app.RemoteInput;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +31,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public class PushAnswer extends BroadcastReceiver {
+    static final String TEXT = "text";
     private static final String ACTION = "action";
     private static final String MESSAGE = "message";
     private static final int LIMIT_SECONDS = 8;
@@ -35,13 +39,15 @@ public class PushAnswer extends BroadcastReceiver {
     private static final Set<String> SENDING = ConcurrentHashMap.newKeySet();
 
     // Android takes two intents for one when only what they carry differs, so each names its message and its button in its address too.
-    static PendingIntent by(Context context, PushMessage message, String action) {
+    static PendingIntent by(Context context, PushMessage message, String action, boolean typed) {
         Intent intent = new Intent(context, PushAnswer.class)
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             .setData(new Uri.Builder().scheme("push").authority("answer").appendPath(message.id).appendPath(action).build())
             .putExtra(ACTION, action)
             .putExtra(MESSAGE, message.json);
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        // Android writes what the person typed into the intent.
+        int changes = typed ? (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0) : PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, 0, intent, changes | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     @Override
@@ -56,12 +62,15 @@ public class PushAnswer extends BroadcastReceiver {
             return;
         }
         PendingResult result = goAsync();
-        Future<Reply> asked = WORK.submit(() -> post(message.answer, intent.getStringExtra(ACTION)));
+        Bundle typed = RemoteInput.getResultsFromIntent(intent);
+        String text = typed == null ? null : String.valueOf(typed.getCharSequence(TEXT));
+        Future<Reply> asked = WORK.submit(() -> post(message.answer, intent.getStringExtra(ACTION), text));
         WORK.execute(() -> {
             try {
                 asked.get(LIMIT_SECONDS, TimeUnit.SECONDS).show(context, message);
             } catch (Exception failed) {
                 asked.cancel(true);
+                PushNotices.showAgain(context, message);
                 Log.w("PushAnswer", "The host took no answer, so the notification stays");
             } finally {
                 SENDING.remove(message.id);
@@ -70,7 +79,7 @@ public class PushAnswer extends BroadcastReceiver {
         });
     }
 
-    private static Reply post(String answer, String action) throws IOException, JSONException {
+    private static Reply post(String answer, String action, String text) throws IOException, JSONException {
         HttpURLConnection connection = (HttpURLConnection) new URL(${quoted(`${host}${ANSWER_PATH}`)}).openConnection();
         try {
             connection.setConnectTimeout(LIMIT_SECONDS * 1000);
@@ -80,7 +89,7 @@ public class PushAnswer extends BroadcastReceiver {
             connection.setRequestProperty("Content-Type", "application/json");
             connection.setDoOutput(true);
             try (OutputStream body = connection.getOutputStream()) {
-                body.write(new JSONObject().put("action", action).put("answer", answer).toString().getBytes(StandardCharsets.UTF_8));
+                body.write(new JSONObject().put("action", action).put("answer", answer).putOpt("text", text).toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
             return new Reply(status, status == HttpURLConnection.HTTP_OK ? new JSONObject(read(connection)) : null);
@@ -114,6 +123,8 @@ public class PushAnswer extends BroadcastReceiver {
                 PushNotices.replace(context, message, text.getString("title"), text.getString("body"));
             } else if (status == HttpURLConnection.HTTP_NO_CONTENT || status == HttpURLConnection.HTTP_GONE) {
                 PushNotices.remove(context, message.id);
+            } else {
+                PushNotices.showAgain(context, message);
             }
         }
     }

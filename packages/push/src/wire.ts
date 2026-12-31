@@ -27,12 +27,15 @@ export const SealedMessage = Schema.Struct({
 	a: Schema.optionalKey(Schema.String),
 	b: Schema.String,
 	c: Schema.optionalKey(Schema.String),
+	d: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	e: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
+	g: Schema.optionalKey(Schema.Number),
 	h: Schema.optionalKey(Schema.String),
 	i: Schema.String,
 	k: Schema.optionalKey(Schema.String),
 	n: Schema.optionalKey(Schema.String),
 	o: Schema.optionalKey(Schema.String),
+	p: Schema.optionalKey(Schema.String),
 	r: Schema.optionalKey(PushRoute),
 	s: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	t: Schema.String,
@@ -48,7 +51,11 @@ export const STANDING_TYPE = "StandingNotice";
 
 export const ANSWER_PATH = "/push/answer";
 
-export const AnswerRequest = Schema.Struct({ action: Schema.String.check(Schema.isMinLength(1)), answer: Schema.String });
+export const AnswerRequest = Schema.Struct({
+	action: Schema.String.check(Schema.isMinLength(1)),
+	answer: Schema.String,
+	text: Schema.optionalKey(Schema.String),
+});
 export type AnswerRequest = typeof AnswerRequest.Type;
 
 export const AnswerReply = Schema.Struct({ body: Schema.String, title: Schema.String });

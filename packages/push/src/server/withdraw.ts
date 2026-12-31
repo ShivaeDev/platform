@@ -20,10 +20,10 @@ export const withdraw = Effect.fn("Push.withdraw")(function* (owner: string, kin
 			devices.filter(({ platform }) => platform === "android"),
 			{
 				collapseId: yield* (yield* SecureRandom.SecureRandom).uuidV4(),
+				does: "withdraws",
 				expiresAt: undefined,
 				owner,
 				plaintext: withdrawalPlaintext({ k: kind, s: yield* DateTime.now }),
-				withdraws: true,
 			},
 		);
 	}).pipe(transact());

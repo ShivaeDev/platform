@@ -5,9 +5,10 @@ import { quoted } from "#projects/push/quoted.ts";
 function categories(actions: NonNullable<Push["actions"]>): string {
 	return Object.entries(actions)
 		.map(([set, buttons]) => {
-			const drawn = buttons.map(
-				({ id, opens, title }) =>
-					`            UNNotificationAction(identifier: ${quoted(id)}, title: ${quoted(title)}, options: ${opens === true ? "[.foreground]" : "[]"})`,
+			const drawn = buttons.map(({ id, opens, reply, title }) =>
+				reply === undefined
+					? `            UNNotificationAction(identifier: ${quoted(id)}, title: ${quoted(title)}, options: ${opens === true ? "[.foreground]" : "[]"})`
+					: `            UNTextInputNotificationAction(identifier: ${quoted(id)}, title: ${quoted(title)}, options: [], textInputButtonTitle: ${quoted(title)}, textInputPlaceholder: ${quoted(reply)})`,
 			);
 			return `        UNNotificationCategory(identifier: ${quoted(set)}, actions: [\n${drawn.join(",\n")}\n        ], intentIdentifiers: [])`;
 		})

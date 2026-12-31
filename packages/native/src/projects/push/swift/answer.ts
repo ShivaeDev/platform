@@ -8,7 +8,8 @@ export const SWIFT_ANSWER = `extension PushCenter {
             return
         }
         Self.put(request, title: request.content.title, body: request.content.body, message, buttons: request.content.categoryIdentifier)
-        PushHost.post(["action": response.actionIdentifier, "answer": answer]) { status, reply in
+        let text = (response as? UNTextInputNotificationResponse).map { ["text": $0.userText] } ?? [:]
+        PushHost.post(["action": response.actionIdentifier, "answer": answer].merging(text) { sent, _ in sent }) { status, reply in
             UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
                 DispatchQueue.main.async {
                     self.sending.remove(id)

@@ -16,6 +16,14 @@ describe("the push part of a declaration", () => {
 		expect(declaring("log", "log")).toThrow(/no other button of the set has[\s\S]*\["actions"\]\["usual"\]\[1\]\["id"\]/u);
 	});
 
+	it("refuses a button that opens the app and takes a reply", () => {
+		const push = { actions: { usual: [{ id: "note", opens: true, reply: "Write", title: "Write" }] }, channel: "Reminders" } as const;
+
+		expect(() => defineNativeApp({ ...notes.app, parts: { push } })).toThrow(
+			/either opens the app or takes a reply[\s\S]*\["usual"\]\[0\]\["reply"\]/u,
+		);
+	});
+
 	it("refuses an entitlement that the part writes itself", () => {
 		const app = { ...notes.app, ios: { entitlements: { "keychain-access-groups": "production" } } };
 
