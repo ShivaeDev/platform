@@ -51,43 +51,49 @@ const applyChanges = Effect.fn("CreateApp.applyChanges")(function* (
 	}
 });
 
-export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: string, templatePath: string, version: string) {
-	return yield* Effect.scoped(
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const target = resolve(folder);
-			const repository = (yield* commandOutput("git", ["rev-parse", "--show-toplevel"], { cwd: target })).trim();
-			if ((yield* commandOutput("git", ["status", "--porcelain", "--", "."], { cwd: target })).trim() !== "") {
-				return yield* new CreateAppError({ message: "Refusing to update a dirty working tree. Commit or stash your changes first." });
-			}
-			const generation = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Generation))(
-				yield* fs.readFileString(join(target, GENERATION_FILE)),
-			);
-			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "create-app-update-" });
-			const current = yield* readTemplate(templatePath);
-			const previous = generation.version === version ? current : yield* historicalTemplate(directory, generation.version);
-			const workspace = yield* appWorkspace(target);
-			// An app that removed the notes example is updated like one created without it.
-			const minimal = generation.minimal === true || !(yield* fs.exists(join(target, "src/modules/notes")));
-			const before = yield* appTemplate(previous, minimal, workspace);
-			const after = yield* withKeptFiles(target, before, yield* appTemplate(current, minimal, workspace));
-			const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
-			yield* updateManifest(target, before, after);
-			yield* applyChanges(target, repository, patch, current);
-			yield* writeGeneration(target, { ...generation, version });
-			const failures = yield* updateChecks(target);
-			yield* reportBreaking(target, workspace);
-			if (patch.conflicts.length > 0) {
-				failures.push(
-					`Starter deletions conflict with app changes:\n${patch.conflicts.map((conflict) => conflict.path).join("\n")}\nKeep a file with git add -- <path>, or accept its deletion with git rm -- <path>.`,
-				);
-			}
-			if (failures.length > 0) {
-				return yield* new CreateAppError({
-					message: `Recorded create-app ${version}. Finish the update before committing:\n${failures.join("\n\n")}`,
-				});
-			}
-			yield* Console.log(`Applied create-app ${version}. Install and typecheck passed. Review the changes and commit when ready.`);
-		}),
-	);
+const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: string, repository: string, current: Template, version: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const generation = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Generation))(yield* fs.readFileString(join(target, GENERATION_FILE)));
+	const directory = yield* fs.makeTempDirectoryScoped({ prefix: "create-app-update-" });
+	const previous = generation.version === version ? current : yield* historicalTemplate(directory, generation.version);
+	const workspace = yield* appWorkspace(target);
+	// An app that removed the notes example is updated like one created without it.
+	const minimal = generation.minimal === true || !(yield* fs.exists(join(target, "src/modules/notes")));
+	const before = yield* appTemplate(previous, minimal, workspace);
+	const after = yield* withKeptFiles(target, before, yield* appTemplate(current, minimal, workspace));
+	const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
+	yield* updateManifest(target, before, after);
+	yield* applyChanges(target, repository, patch, current);
+	yield* writeGeneration(target, { ...generation, version });
+	return patch.conflicts.map((conflict) => conflict.path);
 });
+
+export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: string, templatePath: string, version: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const target = resolve(folder);
+	const repository = (yield* commandOutput("git", ["rev-parse", "--show-toplevel"], { cwd: target })).trim();
+	if ((yield* commandOutput("git", ["status", "--porcelain", "--", "."], { cwd: target })).trim() !== "") {
+		return yield* new CreateAppError({ message: "Refusing to update a dirty working tree. Commit or stash your changes first." });
+	}
+	const current = yield* readTemplate(templatePath);
+	const workspace = yield* appWorkspace(target);
+	const generated = yield* fs.exists(join(target, GENERATION_FILE));
+	const deletions = generated ? yield* mergeStarter(target, repository, current, version) : [];
+	if (!generated) {
+		yield* updatePins(target, current);
+		yield* Console.log(`This app has no ${GENERATION_FILE}, so only its packages are raised and nothing of the starter is merged.`);
+	}
+	const failures = yield* updateChecks(target);
+	yield* reportBreaking(target, workspace);
+	if (deletions.length > 0) {
+		failures.push(
+			`Starter deletions conflict with app changes:\n${deletions.join("\n")}\nKeep a file with git add -- <path>, or accept its deletion with git rm -- <path>.`,
+		);
+	}
+	if (failures.length > 0) {
+		return yield* new CreateAppError({
+			message: `${generated ? "Recorded" : "Raised the packages to those of"} create-app ${version}. Finish the update before committing:\n${failures.join("\n\n")}`,
+		});
+	}
+	yield* Console.log(`Applied create-app ${version}. Install and typecheck passed. Review the changes and commit when ready.`);
+}, Effect.scoped);

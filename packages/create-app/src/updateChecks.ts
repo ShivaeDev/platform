@@ -2,6 +2,26 @@ import { Console, Effect } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 
+const SHOWN_ERRORS = 30;
+
+const OVERLOAD = "No overload matches this call.";
+
+// While generate refuses a module its types are missing, and hundreds of places that use them fail as well.
+const FOLLOWS = /#generated\/|\bunknown\b|\bnever\b|possibly '|implicitly has an 'any'/u;
+
+function shortened(output: string) {
+	const errors = output.split(/^(?=\S.*: error TS\d+: )/mu).filter((error) => /^\S.*: error TS\d+: /u.test(error));
+	if (errors.length <= SHOWN_ERRORS) {
+		return output;
+	}
+	const shown = errors
+		.map((error) => error.split("\n").filter((line, index) => index === 0 || line.startsWith("  ")))
+		.toSorted(([one = ""], [other = ""]) => Number(FOLLOWS.test(one)) - Number(FOLLOWS.test(other)))
+		.slice(0, SHOWN_ERRORS)
+		.map(([first = "", ...detail]) => first.replace(OVERLOAD, detail.at(-1)?.trim() ?? OVERLOAD));
+	return [...shown, `and ${errors.length - SHOWN_ERRORS} more errors. Fix these, then run pnpm typecheck.`].join("\n");
+}
+
 const conflictMarkers = Effect.fn("CreateApp.conflictMarkers")(function* (target: string) {
 	const result = yield* runCommand(
 		"git",
@@ -37,7 +57,7 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 		if (result.exitCode === 0) {
 			continue;
 		}
-		failures.push(`pnpm ${args.join(" ")} failed (exit ${result.exitCode}):\n${result.stdout}${result.stderr}`.trim());
+		failures.push(`pnpm ${args.join(" ")} failed (exit ${result.exitCode}):\n${shortened(`${result.stdout}${result.stderr}`)}`.trim());
 		if (`${result.stdout}${result.stderr}`.includes("ERR_PNPM_TRUST_DOWNGRADE")) {
 			failures.push(
 				"To re-resolve transitive packages pinned by the old lockfile while keeping trustPolicy enabled, run pnpm update --depth Infinity, then pnpm run typecheck. If a flagged version is pinned exactly in the manifest or catalog, change that pin to a trusted version first.",

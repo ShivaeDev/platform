@@ -66,4 +66,6 @@ It raises the packages and merges what changed in the starter since your version
 | Breaking changes name something your app imports                                            | Read each entry and look at the files under it. Most need nothing.                                             |
 | pnpm reports a trust downgrade                                                              | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first. |
 
+An app that create-app did not make has no `.create-app.json`. The same command then raises its packages, runs the same checks and lists the same breaking changes, and leaves out what changed in the starter.
+
 In a repository with several apps, only the folder of this app must be clean, and only it changes.
