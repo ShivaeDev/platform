@@ -88,7 +88,7 @@ export const push = storyKit({
 	layer: postgres,
 	name: "sealed push over PostgreSQL, APNs and FCM",
 	runIf: testDatabase,
-	stages: ["transport"],
+	stages: ["transport", "phones"],
 	verbs: (engine, story) => {
 		function transport(environment: PushEngine["environment"]) {
 			return engine.transport === "phones"
