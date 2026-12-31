@@ -35,14 +35,17 @@ export const releasePrRepository = Effect.fn("ReleasePrRepository.releasePrRepos
 		yield* git("commit", "-m", message);
 		yield* git("push", "origin", "main");
 	});
-	yield* writePackage({ name: "@shivaedev/platform", version: "0.15.0" });
+	yield* writePackage({ files: ["dist", "CHANGELOG.md"], name: "@shivaedev/platform", version: "0.15.0" });
 	yield* writePackage({ name: "@shivaedev/create-app", version: "0.9.0" });
 	yield* write("pnpm-workspace.yaml", catalog({ "root-only": "1.0.0" }));
 	yield* write(
 		"examples/starter/pnpm-workspace.copy.yaml",
 		'packages: []\n\ncatalog:\n  lucide-react: 1.57.0\n  "@types/node": 24.19.2 # Node types\n  starter-only: 2.0.0\n',
 	);
-	yield* write("package.json", '{"private":true,"packageManager":"pnpm@12.13.0+sha512.root-integrity"}\n');
+	yield* write(
+		"package.json",
+		'{"private":true,"packageManager":"pnpm@12.13.0+sha512.root-integrity","scripts":{"build:packages":"mkdir -p packages/platform/dist"}}\n',
+	);
 	yield* write("examples/starter/package.json", '{"name":"@shivaedev/starter","private":true,"version":"0.0.0","packageManager":"pnpm@12.13.0"}\n');
 	yield* write("examples/starter/published-versions.json", '{"@shivaedev/platform":"0.15.0"}\n');
 	yield* write(".changeset/README.md", "Pending changesets.\n");

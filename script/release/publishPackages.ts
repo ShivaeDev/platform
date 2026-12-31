@@ -1,10 +1,10 @@
-import { Config, Console, Effect, Path } from "effect";
+import { Config, Console, Effect, FileSystem, Path } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { ReleaseError } from "@shivaedev/releases/error.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { checkPlatform } from "#release/check.ts";
 import { git } from "#release/git.ts";
-import type { PublishedPackage } from "#release/PublishedPackage.ts";
+import type { PublishedPackage, RaisedPackage } from "#release/PublishedPackage.ts";
 import { raisedPackages } from "#release/raisedPackages.ts";
 
 // Whoever installs one of these gets the rest of the release with it, so they reach npm once everything else is there.
@@ -22,14 +22,17 @@ const publishPackage = Effect.fn("Release.publishPackage")(function* (root: stri
 	}
 });
 
-const buildPackages = Effect.fn("Release.buildPackages")(function* (root: string, packages: readonly PublishedPackage[]) {
-	const filters = packages.flatMap(({ name }) => ["--filter", name]);
-	const { exitCode } = yield* runCommand("pnpm", [...filters, "--no-sort", "--workspace-concurrency=4", "--if-present", "build"], {
-		cwd: root,
-		inherit: true,
-	});
+const buildPackages = Effect.fn("Release.buildPackages")(function* (root: string, packages: readonly RaisedPackage[]) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const { exitCode } = yield* runCommand("pnpm", ["build:packages"], { cwd: root, inherit: true });
 	if (exitCode !== 0) {
 		return yield* new ReleaseError({ message: `Building the packages failed with exit ${exitCode}.` });
+	}
+	const built = packages.filter(({ files }) => files.includes("dist")).map(({ directory }) => path.join(directory, "dist"));
+	const missing = yield* Effect.filter(built, (folder) => Effect.map(fs.exists(path.join(root, folder)), (exists) => !exists));
+	if (missing.length > 0) {
+		return yield* new ReleaseError({ message: `The build left out ${missing.join(", ")}.` });
 	}
 });
 

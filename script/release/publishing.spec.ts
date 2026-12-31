@@ -108,3 +108,20 @@ releasePullRequest.it(
 		]);
 	},
 );
+
+releasePullRequest.it(
+	"a package that the build left out is refused before npm gets anything",
+	[],
+	function* ({ main, merges, publications, publish, pushMain, run }) {
+		yield* pushMain("packages/create-app/package.json", '{"name":"@shivaedev/create-app","version":"0.9.0","files":["dist","CHANGELOG.md"]}\n');
+		yield* pushMain(".changeset/draft.md", DRAFT);
+		yield* run();
+		const before = yield* main();
+		yield* merges();
+
+		yield* outcomes([
+			["publish", () => publish(before), "failed: The build left out packages/create-app/dist."],
+			["npm", publications, []],
+		]);
+	},
+);
