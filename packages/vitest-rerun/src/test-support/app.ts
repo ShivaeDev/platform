@@ -65,7 +65,13 @@ const spawn = Effect.fn("RerunApp.spawn")(function* (app: App, args: readonly st
 	writeFile(app, "vitest.config.mts", configFile(app.test));
 	const child = yield* startCommand(process.execPath, [SOURCE, ...args], {
 		cwd: app.directory,
-		env: { "GITHUB_STEP_SUMMARY": join(app.directory, SUMMARY), "NO_COLOR": "1", "PATH": yield* Config.String("PATH"), ...app.env },
+		env: {
+			"GITHUB_STEP_SUMMARY": join(app.directory, SUMMARY),
+			"HEAVY_PROCESS_LOCK": join(app.directory, "heavy.lock"),
+			"NO_COLOR": "1",
+			"PATH": yield* Config.String("PATH"),
+			...app.env,
+		},
 	});
 	const lines = yield* Stream.runCollect(Stream.merge(child.stdout, child.stderr));
 	app.runs.push({ exitCode: yield* child.exitCode, output: lines.join("\n") });
