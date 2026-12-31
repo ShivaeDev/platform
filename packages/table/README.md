@@ -1,16 +1,16 @@
 # @shivaedev/table
 
-Tables for an app on [Effect UI](https://effect.website). A person sorts by pressing a heading, searches, filters and ticks rows, and on a phone each row can look different. The table takes its colors from your page and needs nothing but Effect.
+Tables for an app on [Effect UI](https://effect.website). A person sorts by pressing a heading, searches, filters and ticks rows. Where the columns don't fit, such as on a phone, each row becomes a short list by itself. The table takes its colors from your page and needs nothing but Effect.
 
 ```ts
 import { Table } from "@shivaedev/table/Table.ts";
 
-Table(h, runs, { label: "Runs" }, (columns, own) => [
-	columns.name("Run"),
-	columns.startedAt("Started", (at) => at.toLocaleString()),
-	columns.state("State", { failed: "Failed", passed: "Passed" }),
-	columns.seconds("Time", (seconds) => `${seconds} s`),
-	own(
+Table(h, runs, { label: "Runs" }, (column) => [
+	column.name("Run"),
+	column.startedAt("Started", (at) => at.toLocaleDateString()),
+	column.state("State", { failed: "Failed", passed: "Passed" }),
+	column.seconds("Time", (seconds) => `${seconds} s`),
+	column(
 		"Per test",
 		(run) => run.seconds / run.tests,
 		(seconds) => `${seconds.toFixed(1)} s`,
@@ -18,65 +18,69 @@ Table(h, runs, { label: "Runs" }, (columns, own) => [
 ]);
 ```
 
-The rows are your own data as it is. `columns` has one function for each field of a row: first the heading, then how the value reads. A column sorts by its value and not by its words, so `startedAt` sorts by time. Numbers stand on the right. When the rows change, the table shows the new ones in the order the person chose.
+The rows are your own data as it is. `column.state` is a column for the field `state`: first the heading, then how the value reads. `column(…)` is one that you work out. A column sorts by its value and not by how you write it, so `startedAt` sorts by time. A union sorts by its words. Numbers stand on the right. When the rows change, the table shows the new ones in the order the person chose.
 
-`label` is the name of the table to a screen reader, and tells it apart from other tables on the page.
+`label` is the name of the table to a screen reader. The table also remembers the person's order and search by it, so two tables in one view need different labels. Give a `key` too where they have the same one or where a label changes: `{ key: "names", label: `${runs.length} runs` }`.
 
 ## Say how a value reads
 
-| The value                    | Write                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Text or a number as it is    | `columns.name("Run")`                                                                      |
-| Anything in other words      | ``columns.seconds("Time", (seconds) => `${seconds} s`)``                                   |
-| A union or a yes or no       | `columns.state("State", { failed: "Failed", passed: "Passed" })`, a word for each          |
-| A link, a badge or a drawing | ``columns.name("Run", (name, run) => h.a.attr("href", `/runs/${run.id}`).children(name))`` |
-| Something you work out       | `own("Per test", (run) => run.seconds / run.tests)`                                        |
-| A button                     | `own("Actions", (run) => h.button.…, { headed: false })`, whose heading is only heard      |
+| The value                    | Write                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Text or a number as it is    | `column.name("Run")`                                                                         |
+| Anything in other words      | ``column.seconds("Time", (seconds) => `${seconds} s`)``                                      |
+| A union or a yes or no       | `column.state("State", { failed: "Failed", passed: "Passed" })`, a word for each             |
+| One of several cases         | `column("Result", (run) => run.result._tag, { Failed: "Failed", Passed: "Passed" })`         |
+| A list of texts              | `column.tags("Tags")`, joined with commas                                                    |
+| A link, a badge or a drawing | ``column.name("Run", (name, run) => h.a.attr("href", `/runs/${run.id}`).children(name))``    |
+| Something you work out       | `column("Per test", (run) => run.seconds / run.tests)`                                       |
+| A quiet second line          | `column.name("Run", (name, run) => [name, h.small(run.branch)])`                             |
+| A button                     | `column("Actions", (run) => h.button.…, { heading: "hidden" })`, whose heading is only heard |
 
-A value that is `null` or `undefined` shows a dash and stays at the end, whichever way the table is sorted. `{ none: "Not yet" }` after the words says something else.
+Put first what a row is called. Give a column the number or the date itself and not the object that holds it, or it can't be sorted: `(run) => run.latest?.seconds`. A `Date`, and Effect's `DateTime` and `Duration`, sort as they are.
 
-Columns are a list, so a condition or your own data can decide about them: `isAdmin && columns.owner("Owner")`, or `...days.map((day) => own(day, (person) => person.steps[day]))`.
+A value that is missing, empty or not a number shows a dash (–) and stays at the end, whichever way the table is sorted. `{ none: "Not yet" }` after the words says something else. Your words are never asked about a missing value.
+
+Columns are a list, so a condition or your own data can decide about them: `isAdmin && column.owner("Owner")`, or `...days.map((day) => column(day, (person) => person.steps[day]))`.
 
 ## Let people find rows
 
 ```ts
-Table(h, runs, { label: "Runs", search: true, showFirst: 10 }, (columns) => [
-	columns.name("Run"),
-	columns.startedAt("Started", (at) => at.toLocaleString(), { sorted: "down" }),
-	columns.state("State", { failed: "Failed", passed: "Passed" }, { filters: true }),
+Table(h, runs, { label: "Runs", search: true, showFirst: 10 }, (column) => [
+	column.name("Run"),
+	column.startedAt("Started", (at) => at.toLocaleDateString(), { sorts: "down" }),
+	column.state("State", { failed: "Failed", passed: "Passed" }, { filters: true }),
 ]);
 ```
 
-`search` finds text in every column. `filters` offers each value of that column to pick from. `sorted` is the order at the start, and `sorts: false` keeps a column from being sorted. `showFirst` shows that many rows and a button for the others. `group: (run) => run.branch` puts rows under a heading of their own.
+`search` finds what a person reads in any column, and `filters` offers what that column says to pick from, for a list of texts each one of them. `sorts: "down"` or `"up"` on one column is the order at the start, and where several columns have it, the next one decides between equal rows. A third press on a heading brings back the order you gave. `showFirst` shows that many rows and a button for the others. `group: (run) => run.branch` puts rows under a heading of their own.
 
-**The table only knows the rows you give it.** When your server sends one page at a time, a person would sort and search that page alone, so leave `search` out and set `sorts: false` there.
+**The table only knows the rows you give it.** When your server sends one page at a time, a person would sort and search that page alone, so leave `search` out and give the whole table `sorts: false`: `{ label: "Runs", sorts: false }`.
 
-## Choose rows
-
-```ts
-Table(h, runs, { chosen, label: "Runs", onChoose: (ids) => Message.Chose({ ids }) }, (columns) => [columns.name("Run")]);
-```
-
-Your page keeps the ids of the ticked rows and gives them back as `chosen`. The box in the heading ticks the rows that match the search and the filters, and no others. A row that is gone is left out of the next `ids`.
-
-## Fit a phone
-
-A wide table scrolls sideways. `{ phone: false }` leaves a column out on a narrow screen, and `{ wraps: true }` lets a long text take several lines. Or give each row its own look there:
+## Let people choose rows
 
 ```ts
-Table(h, runs, { label: "Runs", onPhone: (run) => [h.b(run.name), h.p(`${run.seconds} s`)] }, (columns) => [
-	columns.name("Run"),
-	columns.seconds("Time"),
-]);
+Table(
+	h,
+	runs,
+	{
+		label: "Runs",
+		ticked: (chosen) =>
+			h.button
+				.attr("type", "button")
+				.on("click", Message.Deleted({ ids: chosen.map((run) => run.id) }))
+				.children(`Delete ${chosen.length}`),
+	},
+	(column) => [column.name("Run")],
+);
 ```
 
-The space around the table decides, not the screen, so a table in a narrow column looks like on a phone too.
+`ticked` puts a box before each row, and what it returns stands under the table while at least one is ticked. It gets the ticked rows themselves, as they are now, so a row that is gone is never among them. The table keeps the ticks: your page needs no field and no message for them. The box in the heading ticks the rows that match the search and the filters, and no others. When a search hides ticked rows, the table says how many.
 
-## Rows without an id
+The rows need an `id` for this, a number or a text. Without `ticked` they need none.
 
-A row is known by its `id`. For rows without one, say what tells them apart, or the table doesn't compile: `` id: (test) => `${test.suite}/${test.name}` ``. `(_, place) => place` does for rows that never change.
+## Choose what stands out
 
-`empty` is what stands there when there are no rows, and `highlighted: (run) => run.id === current` marks a row.
+`empty` is what stands there when there are no rows. A row with something in it that has `aria-current` is marked: `(name, run) => h.b.attr("aria-current", run.id === current ? "true" : undefined).children(name)`.
 
 ## Set it up
 
@@ -88,4 +92,4 @@ pnpm add @shivaedev/table effect
 @import "@shivaedev/table/table.css";
 ```
 
-Lines and quiet text use `--border` and `--muted-foreground` where your page has them, and lists use `--popover`. The page is dark where its `color-scheme` is dark. A class on the table changes the look around it: `Table(…).class("rounded-xl border")`.
+Lines and quiet text use `--border` and `--muted-foreground` where your page has them, the table stands on `--card` and lists on `--popover`. The page is dark where its `color-scheme` is dark. A class on the table changes the look around it: `Table(…).class("rounded-xl border")`.

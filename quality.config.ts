@@ -8,7 +8,8 @@ export default defineConfig({
 	exceptions: [
 		{
 			"files": ["packages/table/table.css"],
-			"reason": "Only the browser can place a list beside its button without measuring. One that cannot opens the list in the middle of the screen.",
+			"reason":
+				"Only the browser can place a list beside its button and turn a narrow table into lists without measuring. One that cannot opens the list in the middle of the screen, and the table scrolls sideways.",
 			"rules": ["biome/lint/suspicious/useBaseline"],
 		},
 		{

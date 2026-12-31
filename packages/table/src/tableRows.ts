@@ -1,61 +1,80 @@
 import type { Html } from "effect/ui/html";
+import type { ArrangedTable } from "#arrangeTable.ts";
+import { heard } from "#heard.ts";
 import type { Content } from "#Look.ts";
-import type { ReadColumn } from "#readColumns.ts";
+import { ownKeys } from "#ownKeys.ts";
+import type { ReadColumn } from "#ReadColumn.ts";
+import type { Line } from "#readRows.ts";
+import { widthOf } from "#widthOf.ts";
 
-interface Drawn<M> {
-	readonly chosen: readonly string[];
-	readonly columns: readonly ReadColumn<M>[];
-	readonly group: ((row: object) => string) | undefined;
-	readonly highlighted: ((row: object) => boolean) | undefined;
-	readonly idOf: (row: object) => string;
-	readonly matching: readonly object[];
-	readonly numbers: ReadonlySet<string>;
-	readonly onPhone: ((row: object) => Content<M>) | undefined;
-	readonly ticks: boolean;
-	readonly width: number;
+const LONG = 24;
+
+function isLong(text: string) {
+	return text.length > LONG / 2 && widthOf(text) > LONG;
 }
 
-type Tick<M> = (input: ReturnType<Html.H<M>["input"]["attr"]>, ids: readonly string[]) => Content<M>;
+type Row<M> = ReturnType<Html.H<M>["tr"]["attr"]>;
+type Input<M> = ReturnType<Html.H<M>["input"]["attr"]>;
 
-export function tableRows<M>(h: Html.H<M>, table: Drawn<M>, shown: readonly object[], tick: Tick<M>) {
-	const { chosen, columns, group, highlighted, idOf, matching, numbers, onPhone, ticks, width } = table;
-	function tickBox(id: string, name: string) {
-		const on = chosen.includes(id);
-		const box = h.input.checked(on).attrs({ "aria-label": `Choose ${name}`, type: "checkbox" });
+interface Asked {
+	readonly group: ((row: object) => string) | undefined;
+	readonly hasTicks: boolean;
+}
+
+interface Parts<M> {
+	readonly firstMore: (row: Row<M>) => Row<M>;
+	readonly tick: (input: Input<M>, rows: readonly string[]) => Content<M>;
+}
+
+export function tableRows<M>(h: Html.H<M>, table: ArrangedTable<M>, { group, hasTicks }: Asked, { firstMore, tick }: Parts<M>) {
+	const { columns, hidden, matching, numbers, order, shown, ticks } = table;
+	const more = hidden > 0 ? shown[matching.length - hidden] : undefined;
+	function box({ cells, key }: Line<M>, place: number) {
+		const on = ticks.has(key);
+		const input = h.input.checked(on).attrs({ "aria-label": `Choose ${cells[0]?.text || `row ${place + 1}`}`, type: "checkbox" });
 		return h.td
-			.key("choose")
+			.key(" choose")
 			.class("table-choose")
-			.children(tick(box, on ? chosen.filter((each) => each !== id) : [...chosen, id]));
+			.children(h.label.class("table-tick").children(tick(input, [key])));
 	}
-	function cell(column: ReadColumn<M>, index: number, row: object) {
-		const { look, name, show } = column;
-		const place = index === 0 ? h.th.attr("scope", "row") : h.td;
-		return place
-			.key(name)
-			.class(numbers.has(name) && "table-number", look.phone === false && "table-wide", look.wraps && "table-wraps")
-			.children(show(row));
-	}
-	function line(row: object) {
-		const id = idOf(row);
-		const name = columns[0]?.value(row);
-		return h.tr
-			.key(id)
-			.attr("aria-current", highlighted?.(row) === true ? "true" : undefined)
+	function cell({ key, look, name }: ReadColumn<M>, place: number, line: Line<M>) {
+		const { content, text = "" } = line.cells[place] ?? {};
+		const number = numbers.has(key);
+		const missing = content === undefined && look.none === undefined;
+		return (place === 0 ? h.th.attr("scope", "row") : h.td)
+			.key(key)
+			.class(
+				number && "table-number",
+				!number && isLong(text) && "table-wraps",
+				look.heading === "hidden" && "table-act",
+				missing && "table-missing",
+				key === order?.key && "table-sorted",
+			)
+			.attr("data-name", look.heading === "hidden" ? undefined : name)
 			.children(
-				ticks && tickBox(id, typeof name === "string" ? name : id),
-				columns.map((column, index) => cell(column, index, row)),
-				onPhone !== undefined && h.td.key("phone").class("table-stack").attr("colspan", `${width}`).children(onPhone(row)),
+				missing ? [h.span.attr("aria-hidden", "true").children("–"), heard(h, "No value")] : ownKeys(content ?? look.none, `${line.key} ${key}`),
 			);
 	}
-	if (group === undefined) {
-		return shown.map(line);
+	function row(line: Line<M>, place: number) {
+		const plain = h.tr.key(`row ${line.key}`);
+		return (line === more ? firstMore(plain) : plain).children(
+			hasTicks && box(line, place),
+			columns.map((column, at) => cell(column, at, line)),
+		);
 	}
-	const sizes = Map.groupBy(matching, group);
-	return [...Map.groupBy(shown, group)].flatMap(([name, rows]) => [
-		h.tr
-			.key(`group ${name}`)
-			.class("table-group")
-			.children(h.th.attrs({ colspan: `${width}`, scope: "rowgroup" }).children(name, " ", h.small(`${sizes.get(name)?.length}`))),
-		...rows.map(line),
-	]);
+	if (group === undefined) {
+		return h.tbody.children(shown.map(row));
+	}
+	function groupOf(line: Line<M>) {
+		return group?.(line.row) ?? "";
+	}
+	const sizes = Map.groupBy(matching, groupOf);
+	// Each group has a body of its own, so that its heading counts for its rows alone.
+	return [...Map.groupBy(shown, groupOf)].map(([name, lines]) => {
+		const size = sizes.get(name)?.length ?? 0;
+		const heading = h.th
+			.attrs({ colspan: `${columns.length + (hasTicks ? 1 : 0)}`, scope: "rowgroup" })
+			.children(h.bdi(name), " ", h.small(`${size}`, heard(h, size === 1 ? " row" : " rows")));
+		return h.tbody.key(name).children(h.tr.key(" heading").class("table-group").children(heading), lines.map(row));
+	});
 }

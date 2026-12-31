@@ -1,17 +1,54 @@
 /* Declares Tailwind's order, so the looks give way to an app's own classes whichever file loads first. */
 @layer theme, base, components, utilities;
 
+@property --table-fade {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0rem;
+}
+/* Something is cut off to the side for as long as the edge fades. */
+@keyframes table-fade {
+	from,
+	90% {
+		--table-fade: 2.5rem;
+	}
+	to {
+		--table-fade: 0rem;
+	}
+}
+
 @layer components {
 	.table-root {
 		--line: var(--border, color-mix(in oklab, currentcolor 18%, transparent));
 		--quiet: var(--muted-foreground, color-mix(in oklab, currentcolor 65%, transparent));
+		--surface: var(--card, Canvas);
+		--tint: transparent;
 		inline-size: 100%;
 		container-type: inline-size;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
+		background: var(--surface);
 	}
 	.table-scroll {
+		/* Keeps a heading that is only heard from widening the page. */
+		position: relative;
 		overflow-x: auto;
+	}
+	.table-scroll,
+	.table-root thead {
+		mask-image: linear-gradient(to left, transparent, #000 var(--table-fade));
+		animation: table-fade linear both;
+		animation-timeline: scroll(self inline);
+	}
+	:is(.table-scroll, .table-root thead):dir(rtl) {
+		mask-image: linear-gradient(to right, transparent, #000 var(--table-fade));
+	}
+	/* The name of a row stays in view while the others pass under it. */
+	.table-root tr > :where(th:first-child, .table-choose + th) {
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+		background: linear-gradient(var(--tint), var(--tint)) var(--surface);
 	}
 	.table-root table {
 		inline-size: 100%;
@@ -34,12 +71,42 @@
 			font-weight: 500;
 		}
 	}
-	.table-root tbody tr:not(:last-child) {
-		border-block-end: 1px solid var(--line);
+	.table-root .table-group th {
+		--tint: color-mix(in oklab, currentcolor 5%, transparent);
+		padding-block: 0.375rem;
+		font-weight: 500;
+		color: var(--quiet);
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
-	.table-root tbody tr:hover,
-	.table-root tr[aria-current] {
-		background: color-mix(in oklab, currentcolor 4%, transparent);
+	.table-root :is(tbody tr + tr, tbody + tbody tr:first-child) {
+		border-block-start: 1px solid var(--line);
+	}
+	/* A link that covers its row covers this row and not the page. */
+	.table-root tbody tr {
+		position: relative;
+		background: var(--tint);
+	}
+	/* A line and no color alone, for forced colors too. */
+	.table-root tbody tr:has([aria-current]) > :first-child {
+		box-shadow: inset 3px 0 var(--ring, currentcolor);
+	}
+	/* Where every heading is only heard, no empty strip stands above the rows. */
+	.table-root thead:not(:has(th:not(.table-silent))) {
+		border: 0;
+
+		& th {
+			padding-block: 0;
+		}
+	}
+	/* A finger leaves its last row hovered. */
+	@media (hover: hover) {
+		.table-root tbody tr:hover {
+			--tint: color-mix(in oklab, currentcolor 4%, transparent);
+		}
+	}
+	.table-root tbody tr:has([aria-current]) {
+		--tint: color-mix(in oklab, currentcolor 9%, transparent);
 	}
 	.table-root .table-number {
 		font-variant-numeric: tabular-nums;
@@ -54,17 +121,24 @@
 		inline-size: 1px;
 		padding-inline-end: 0;
 	}
+	.table-tick {
+		display: grid;
+		place-items: center;
+
+		& input {
+			margin: 0;
+		}
+	}
 	.table-root small {
 		font-size: 0.75rem;
 		color: var(--quiet);
 	}
-	.table-root .table-group th {
-		padding-block: 0.375rem;
-		font-weight: 500;
-		color: var(--quiet);
-		background: color-mix(in oklab, currentcolor 5%, transparent);
+	/* A second line, as in `[name, h.small(file)]`. */
+	.table-root tr:not(.table-group) > :is(th, td) > small {
+		display: block;
 	}
-	.table-root button {
+	/* A button in a row belongs to the app and keeps its look. */
+	.table-press {
 		padding: 0;
 		font: inherit;
 		color: inherit;
@@ -79,7 +153,7 @@
 			position: absolute;
 			inset-inline-start: calc(100% + 0.125rem);
 			font-size: 0.75em;
-			content: "\2191";
+			content: "\2191" / "";
 			opacity: 0;
 		}
 		.table-number > &::after {
@@ -95,7 +169,7 @@
 			opacity: 1;
 		}
 		&[data-way="down"]::after {
-			content: "\2193";
+			content: "\2193" / "";
 		}
 	}
 	.table-heard {
@@ -104,9 +178,6 @@
 		block-size: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
-	}
-	.table-stack {
-		display: none;
 	}
 	.table-root :is(.table-nothing, .table-empty) {
 		padding-block: 1.5rem;
@@ -124,6 +195,29 @@
 		min-block-size: 2.75rem;
 		color: var(--quiet);
 		border-block-start: 1px solid var(--line);
+	}
+
+	/* Under the rows, so the first tick moves none of them, and in view while a person ticks more. */
+	.table-ticked {
+		position: sticky;
+		inset-block-end: 0;
+		z-index: 2;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.75rem;
+		align-items: center;
+		padding-block: 0.625rem;
+		padding-inline: 0.75rem;
+		background: var(--surface);
+		border-block-start: 1px solid var(--line);
+
+		& output {
+			font-variant-numeric: tabular-nums;
+			color: var(--quiet);
+		}
+		& .table-clear {
+			margin-inline-start: auto;
+		}
 	}
 
 	.table-tools {
@@ -148,15 +242,19 @@
 			border: 1px solid var(--line);
 			border-radius: 0.375rem;
 		}
-		& output {
+		& .table-count {
 			margin-inline-start: auto;
 			font-variant-numeric: tabular-nums;
 			color: var(--quiet);
 		}
 	}
 	.table-root .table-filter {
+		max-inline-size: 14rem;
 		min-block-size: 2rem;
 		padding-inline: 0.625rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		border: 1px dashed var(--line);
 		border-radius: 0.375rem;
 
@@ -170,12 +268,14 @@
 	}
 	.table-choices {
 		min-inline-size: 10rem;
+		max-inline-size: min(24rem, 90vw);
 		max-block-size: 20rem;
 		padding: 0.25rem;
 		margin-block: 0.25rem;
 		margin-inline: 0;
 		position-area: block-end span-inline-end;
 		color: var(--popover-foreground, inherit);
+		overflow-wrap: anywhere;
 		background: var(--popover, Canvas);
 		border: 1px solid var(--line);
 		border-radius: 0.5rem;
@@ -195,6 +295,14 @@
 		}
 	}
 
+	/* Inside, because what scrolls cuts off the rest. */
+	.table-root :is(.table-tools, tr):focus-visible {
+		outline: 2px solid var(--ring, currentcolor);
+		outline-offset: -2px;
+	}
+	.table-choices:focus {
+		outline: none;
+	}
 	.table-root button:focus-visible {
 		outline: 2px solid var(--ring, currentcolor);
 		outline-offset: 2px;
@@ -202,17 +310,299 @@
 	}
 
 	@container (width < 40rem) {
-		.table-root .table-wide {
+		.table-total {
 			display: none;
 		}
-		.table-root .table-stacks {
-			& :is(th, td):not(.table-choose, .table-stack, .table-nothing, [scope="rowgroup"]) {
+		.table-root :is(th, td):where(:not(:first-child)) {
+			padding-inline-start: 0.5rem;
+		}
+		.table-root :is(th, td):where(:not(:last-child)) {
+			padding-inline-end: 0.5rem;
+		}
+	}
+
+	/* Fingers, and 1rem in a field, below which an iPhone zooms in. */
+	@media (pointer: coarse) {
+		.table-root :is(.table-press, tbody button, .table-ticked button),
+		.table-root .table-tools > input,
+		.table-choices label {
+			min-block-size: 2.75rem;
+		}
+		.table-root .table-tools > input {
+			font-size: 1rem;
+		}
+		.table-root th:has(> button) {
+			padding-block: 0;
+		}
+		/* The only link in a name can be pressed anywhere on the name. */
+		.table-root tbody th:not(:has(a ~ a, button)) > a:only-of-type::after {
+			position: absolute;
+			inset: 0;
+			content: "";
+		}
+		.table-root thead button {
+			min-inline-size: 2.75rem;
+			text-align: inherit;
+		}
+		.table-root .table-choose {
+			padding: 0;
+		}
+		.table-tick {
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
+		}
+		.table-root :is(.table-tick, .table-choices) input {
+			inline-size: 1.25rem;
+			block-size: 1.25rem;
+		}
+	}
+
+	/* On a phone the choices come up from the bottom edge, where the thumb is. */
+	@media (width < 40rem) {
+		.table-choices {
+			inset-block: auto 0;
+			inset-inline: 0;
+			box-sizing: border-box;
+			inline-size: 100%;
+			max-inline-size: none;
+			max-block-size: 60dvb;
+			padding-block: 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+			padding-inline: 0.5rem;
+			margin: 0;
+			position-area: none;
+			overscroll-behavior: contain;
+			border-block-width: 1px 0;
+			border-inline-width: 0;
+			border-radius: 1rem 1rem 0 0;
+
+			&::before {
+				display: block;
+				padding-block-end: 0.5rem;
+				padding-inline: 0.5rem;
+				font-weight: 600;
+				content: attr(aria-label);
+			}
+			&::backdrop {
+				background: rgb(0 0 0 / 0.4);
+			}
+		}
+	}
+
+	/* A table with less room than its columns need shows each row as a name with its values under it. */
+	@container (width < 16rem) {
+		.table-needs-16 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 18rem) {
+		.table-needs-18 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 20rem) {
+		.table-needs-20 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 22rem) {
+		.table-needs-22 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 24rem) {
+		.table-needs-24 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 26rem) {
+		.table-needs-26 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 28rem) {
+		.table-needs-28 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 30rem) {
+		.table-needs-30 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 32rem) {
+		.table-needs-32 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 34rem) {
+		.table-needs-34 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 36rem) {
+		.table-needs-36 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 38rem) {
+		.table-needs-38 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 40rem) {
+		.table-needs-40 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 42rem) {
+		.table-needs-42 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 44rem) {
+		.table-needs-44 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 46rem) {
+		.table-needs-46 {
+			--table-list: 1;
+		}
+	}
+	@container (width < 48rem) {
+		.table-needs-48 {
+			--table-list: 1;
+		}
+	}
+	@container style(--table-list: 1) {
+		.table-scroll {
+			overflow: visible;
+			mask: none;
+			animation: none;
+		}
+		.table-root :is(table, tbody) {
+			display: block;
+		}
+		/* The headings become one line to sort by. */
+		.table-root thead {
+			display: block;
+			overflow-x: auto;
+			scrollbar-width: none;
+
+			&:not(:has(button, input)) {
 				display: none;
 			}
-			& .table-stack {
-				display: table-cell;
-				white-space: normal;
+			& tr {
+				display: flex;
+				gap: 1.25rem;
+				align-items: center;
+				inline-size: max-content;
+				min-block-size: 2.25rem;
+				padding-inline: 0.75rem 1.5rem;
 			}
+			& .table-choose {
+				order: -1;
+				inline-size: auto;
+				margin-inline: -0.75rem -0.5rem;
+			}
+			& tr:has(button)::before {
+				content: "Sort by" / "";
+			}
+			& button {
+				min-inline-size: 0;
+				color: var(--foreground, inherit);
+			}
+			& button[data-way] {
+				font-weight: 600;
+			}
+			& th {
+				position: static;
+				inline-size: auto;
+				padding: 0;
+			}
+			& th:not(:has(button, input)) {
+				display: none;
+			}
+			& button::after,
+			& .table-number > button::after {
+				position: static;
+				margin-inline-start: 0.125rem;
+			}
+			& button:not([data-way])::after {
+				content: none;
+			}
+		}
+		.table-root tbody tr:not(.table-group) {
+			position: relative;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.125rem 0.75rem;
+			align-items: baseline;
+			padding-block: 0.625rem;
+			padding-inline: 0.75rem;
+		}
+		.table-root tbody tr:has(> .table-choose) {
+			padding-inline-start: 2.75rem;
+		}
+		.table-root .table-group {
+			display: block;
+
+			& th {
+				display: block;
+			}
+		}
+		.table-root tbody tr:not(.table-group) > :is(th, td) {
+			position: relative;
+			inset: auto;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			padding: 0;
+			text-align: start;
+			overflow-wrap: anywhere;
+			white-space: normal;
+			background: none;
+
+			&[data-name]:is(td, .table-number)::before {
+				color: var(--quiet);
+				content: attr(data-name) " ";
+			}
+			&.table-missing {
+				display: none;
+			}
+			/* What the list is sorted by stands first, one below the other. */
+			&.table-sorted {
+				order: -1;
+			}
+			&.table-act {
+				margin-inline-start: auto;
+			}
+			&.table-nothing {
+				flex: 1;
+				text-align: center;
+			}
+		}
+		.table-root tbody tr > td > :is(div, small):not(:only-child) {
+			display: inline;
+			margin-inline-end: 0.25rem;
+		}
+		.table-root tbody td {
+			font-size: 0.8125rem;
+		}
+		.table-root tbody tr:not(.table-group) > th {
+			flex: 1 0 100%;
+			order: -2;
+			font-weight: 500;
+		}
+		.table-root tbody tr:not(.table-group) > td.table-choose {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			inline-size: 2.75rem;
+		}
+		/* In the middle of the first line, for a mouse too. */
+		.table-tick {
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
 		}
 	}
 }
