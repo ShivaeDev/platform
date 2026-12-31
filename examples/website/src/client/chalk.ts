@@ -1,25 +1,26 @@
-import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import { creature, INK, JANITOR } from "#client/creature.ts";
-import { drawing, placeOf } from "#client/drawing.ts";
-import { letters, linesOf } from "#client/letters.ts";
-import { rubs } from "#client/rubs.ts";
-import type { Chalk } from "#modules/chalk/shapes.ts";
+import { creature, JANITOR } from "#client/creature.ts";
+import { drawing, FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
+import { INK } from "#client/ink.ts";
+import { letters } from "#client/letters.ts";
+import { pathsOf } from "#client/pathsOf.ts";
+import { linesOf } from "#modules/chalk/marks.ts";
+import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
 export interface Showing<M> {
 	readonly isFresh: (note: Note) => boolean;
-	readonly wipes?: ((id: number) => M) | undefined;
+	readonly replays?: boolean;
+	readonly wipes?: ((note: Note) => M) | undefined;
 }
 
 function sizeOf({ strokes, text }: Note) {
-	const points = strokes?.reduce((sum, { length }) => sum + length, 0) ?? 0;
 	if (text === null) {
-		return { letters: 0, lines: 3, writingMs: Math.min(2600, 500 + points * 16) };
+		return { letters: 0, lines: 3, writingMs: Math.min(2600, 500 + (strokes?.flat().length ?? 0) * 16) };
 	}
 	const lines = linesOf(text);
-	return { letters: Math.max(...lines.map(({ length }) => length)), lines: lines.length, writingMs: 300 + text.length * 55 };
+	return { letters: Math.max(...lines.map(({ words }) => words.length)), lines: lines.length, writingMs: 300 + text.length * 55 };
 }
 
 function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: "chalk" | "wiper") {
@@ -30,31 +31,51 @@ function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: "
 		.children(h.div.children(h.div.class("hovers").children(creature(h, who, holding), h.span(who.name))));
 }
 
-// A saved note says everything that a window needs to play it: who flies in, what they write and who wipes it away. All of it is CSS.
-export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, wipes }: Showing<M>) {
-	const { by, id, stage, strokes, text, wiper, x, y } = note;
+// In the replay the creature follows the line that it draws.
+function following<M>(h: Html.H<M>, { by }: Note, strokes: typeof Strokes.Type, writingMs: number) {
+	const line = pathsOf(strokes, []).join("");
+	return h.div
+		.key("follows")
+		.class("follows")
+		.style({ ...placeOf(strokes), "--lasts": `${writingMs}ms`, "--starts": `${FLIGHT_MS}ms` })
+		.children(
+			h.svg
+				.attrs({ "aria-hidden": "true", viewBox: viewBoxOf(strokes) })
+				.children(h.g.style({ offsetPath: `path("${line}")` }).children(creature(h, by, "chalk"))),
+		);
+}
+
+function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; readonly replays: boolean; readonly writingMs: number }) {
+	const { by, stage, strokes } = note;
+	if (stage === "swept") {
+		return flying(h, JANITOR, "wiper");
+	}
+	if (!how.fresh) {
+		return null;
+	}
+	if (strokes === null) {
+		return flying(h, by, "chalk");
+	}
+	return how.replays ? following(h, note, strokes, how.writingMs) : null;
+}
+
+// A saved note says everything that a window needs to show it and to play how it came and went. All of it is CSS.
+export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, replays = false, wipes }: Showing<M>) {
+	const { by, colour, gone, id, stage, strokes, text, x, y } = note;
 	if (strokes === null && text === null) {
 		return null;
 	}
-	const goes = stage === "wiped" || stage === "swept";
+	const goes = stage === "swept";
 	const fresh = !goes && isFresh(note);
 	const { letters: longest, lines, writingMs } = sizeOf(note);
-	const { marks, place } =
-		strokes === null ? { marks: letters(h, text ?? "", writingMs), place: {} } : { marks: drawing(h, strokes, writingMs), place: placeOf(strokes) };
-	function wipeable(wiped: M) {
-		return h.button
-			.class("marks")
-			.style(place)
-			.attrs({ "aria-label": `Wipe away: ${text ?? "a drawing"}`, type: "button" })
-			.on("click", wiped)
-			.onMount(rubs().pipe(Mount.map(() => wiped)))
-			.children(marks);
-	}
+	const marks =
+		strokes === null ? letters(h, text ?? "", gone, writingMs) : drawing(h, strokes, gone, replays ? { starts: FLIGHT_MS, writingMs } : undefined);
 	return h.div
 		.key(`note-${id}`)
 		.class("note", fresh && "fresh", goes && "goes")
+		.attr("data-note", `${id}`)
 		.style({
-			"--ink": INK[by.colour],
+			"--ink": INK[colour],
 			"--letters": `${longest}`,
 			"--lines": `${lines}`,
 			"--writing": `${goes ? 1100 : writingMs}ms`,
@@ -62,9 +83,18 @@ export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, wipes }: Showing<M
 			"--y": `${y / 10}%`,
 		})
 		.children(
-			wipes === undefined || goes ? h.div.class("marks").style(place).children(marks) : wipeable(wipes(id)),
+			h.div
+				.class("marks")
+				.style(strokes === null ? {} : placeOf(strokes))
+				.children(marks),
 			h.small.class("by").children(by.name),
-			fresh && flying(h, by, "chalk"),
-			goes && flying(h, wiper ?? JANITOR, "wiper"),
+			wipes !== undefined
+				&& stage === "live"
+				&& h.button
+					.class("wipes")
+					.attr("type", "button")
+					.on("click", wipes(note))
+					.children(`Wipe away: ${text ?? "a drawing"}`),
+			playing(h, note, { fresh, replays, writingMs }),
 		);
 }

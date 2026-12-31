@@ -21,16 +21,26 @@
 	font-size: 14px;
 	color: var(--muted-foreground);
 }
+.stations b {
+	margin-inline-start: 6px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	color: var(--foreground);
+}
+.stations .drawing,
+.crate.drawing {
+	inset-inline-start: 0;
+}
 .stations .waiting,
 .crate.waiting {
-	inset-inline-start: 0;
+	inset-inline-start: 20%;
 }
 .stations .checking,
 .crate.checking {
-	inset-inline-start: 19%;
+	inset-inline-start: 35%;
 }
 .stations .live {
-	inset-inline-start: 38%;
+	inset-inline-start: 50%;
 }
 .stations .swept {
 	inset-inline-end: 0;
@@ -71,11 +81,21 @@
 .crate.live {
 	animation: rides 900s var(--age) linear forwards;
 }
+.crate.travels {
+	animation:
+		rides 900s var(--age) linear forwards,
+		travels 3.4s ease-in-out;
+}
 .crate.refused {
-	inset-inline-start: 19%;
+	inset-inline-start: 35%;
 	background: #6b2e25;
 	border-color: #e88d7c;
 	animation: drops 0.9s 0.7s ease-in forwards;
+}
+.crate.travels.refused {
+	animation:
+		drops 0.9s 2.4s ease-in forwards,
+		reads 2.4s ease-in-out;
 }
 .crate.wiped,
 .crate.swept {
@@ -84,10 +104,33 @@
 }
 @keyframes rides {
 	from {
-		inset-inline-start: 38%;
+		inset-inline-start: 50%;
 	}
 	to {
 		inset-inline-start: calc(100% - 44px);
+	}
+}
+@keyframes travels {
+	0%,
+	28% {
+		inset-inline-start: 20%;
+	}
+	45%,
+	75% {
+		inset-inline-start: 35%;
+	}
+	100% {
+		inset-inline-start: 50%;
+	}
+}
+@keyframes reads {
+	0%,
+	35% {
+		inset-inline-start: 20%;
+	}
+	60%,
+	100% {
+		inset-inline-start: 35%;
 	}
 }
 @keyframes drops {
@@ -136,6 +179,9 @@
 	}
 	.stations span {
 		font-size: 12px;
+	}
+	.stations b {
+		display: none;
 	}
 	.stations {
 		block-size: 19px;

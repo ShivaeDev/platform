@@ -1,6 +1,7 @@
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
-import { creature, INK } from "#client/creature.ts";
+import { creature } from "#client/creature.ts";
+import { INK } from "#client/ink.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { COLOURS } from "#modules/chalk/shapes.ts";
 

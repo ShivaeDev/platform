@@ -1,17 +1,27 @@
-.note,
-.pen {
-	position: absolute;
-	z-index: 3;
-	color: var(--ink, #fffdf2);
+.part {
+	--letter: clamp(23px, 5.6cqw, 34px);
+	--follower: 100px;
+}
+.part.hero {
+	--letter: clamp(23px, 3.3cqw, 40px);
+	--follower: 50px;
 }
 /* Chalk from a wide screen moves to the left on a narrow one before it runs off the page. */
 .note {
+	position: absolute;
 	inset-block-start: var(--y);
-	inset-inline-start: max(0px, min(var(--x), 100% - var(--letters) * 0.52em));
+	inset-inline-start: min(var(--x), 100% - var(--letters, 0) * 0.52em);
+	z-index: 3;
+	color: var(--ink);
+}
+:is(.note, .hand) {
 	font:
-		clamp(23px, 3.3cqw, 40px) / 1.02 Chalk,
+		var(--letter) / 1.02 Chalk,
 		cursive;
 	pointer-events: none;
+}
+.note:has(.strokes) {
+	inset-inline-start: var(--x);
 }
 .note:hover,
 .note:focus-within {
@@ -19,17 +29,19 @@
 }
 .marks {
 	display: block;
-	padding: 0;
-	color: inherit;
-	text-align: start;
-	background: none;
-	border: 0;
 	mask: var(--grain);
 }
-button.marks {
-	pointer-events: auto;
-	touch-action: none;
-	cursor: inherit;
+.wipes {
+	position: absolute;
+	inset-block-start: 100%;
+	inline-size: max-content;
+	font:
+		14px Page,
+		sans-serif;
+	opacity: 0;
+}
+.wipes:focus-visible {
+	opacity: 1;
 }
 .words {
 	inline-size: max-content;
@@ -40,8 +52,11 @@ button.marks {
 	display: block;
 	white-space: pre;
 }
-.part:not(.hero) .note {
-	font-size: clamp(23px, 5.6cqw, 34px);
+.words .line > span {
+	transition: opacity 0.25s;
+}
+.words .gone {
+	opacity: 0;
 }
 .strokes {
 	display: block;

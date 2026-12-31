@@ -70,7 +70,7 @@ export function replay({ today }: ContractClient<typeof Board>) {
 						.children(h.div.style({ inlineSize: `${(100 * Math.min(step, scenes.length)) / Math.max(1, scenes.length)}%` })),
 					h.button.attr("type", "button").on("click", Message.PressedStop()).children("Stop"),
 				),
-				sheet(h, { flipped: null, isFresh: () => true, notes: shownAfter(scenes, step), sleepers: [] }),
+				h.div.class("board").children(sheet(h, { flipped: null, isFresh: () => true, notes: shownAfter(scenes, step), replays: true, sleepers: [] })),
 			);
 		},
 	});

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
+import { INK } from "#client/ink.ts";
 import type { Look } from "#modules/chalk/shapes.ts";
 
-export const INK = { blue: "#9fcdf0", green: "#aee0ac", pink: "#f3a6b8", yellow: "#f2dc86" };
 export const JANITOR = { colour: "grey", hat: "cap", name: "The janitor" } as const;
 
 type Dressed = Pick<typeof Look.Type, "colour" | "hat" | "name"> | typeof JANITOR;
@@ -21,7 +21,7 @@ function hat<M>(h: Html.H<M>, kind: Dressed["hat"]) {
 function hand<M>(h: Html.H<M>, holding: Holding) {
 	const { g, path, rect } = h;
 	return {
-		chalk: () => path.attrs({ d: "M12 49 1 59", stroke: "#fffdf2", "stroke-linecap": "round", "stroke-width": "6" }),
+		chalk: () => path.class("stick").attrs({ d: "M12 49 1 59", "stroke-linecap": "round", "stroke-width": "6" }),
 		nothing: () => null,
 		wiper: () =>
 			g

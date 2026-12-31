@@ -13,6 +13,10 @@
 		transform: scaleY(0.5) rotate(8deg);
 	}
 }
+.stick {
+	stroke: var(--ink, #fffdf2);
+}
+
 .flier {
 	position: absolute;
 	inset-block: 0 1.4em;
@@ -35,13 +39,15 @@
 		across calc(var(--writing) / var(--lines)) 0.9s linear var(--lines) both,
 		down var(--writing) 0.9s steps(max(2, var(--lines)), jump-none) both;
 }
-.hovers .creature {
+.hovers .creature,
+.hand .creature {
 	display: block;
 	block-size: 72px;
 	margin-block: -62px 0;
 	margin-inline: -6px 0;
 }
-.hovers > span {
+.hovers > span,
+.hand span {
 	position: absolute;
 	inset-block-start: -82px;
 	inset-inline-start: 34px;
@@ -50,6 +56,7 @@
 	font-family: Page, sans-serif;
 	font-size: 12px;
 	font-weight: 650;
+	color: var(--foreground);
 	white-space: nowrap;
 	background: #1a2023cc;
 	border-radius: 5px;
@@ -93,6 +100,74 @@
 	}
 }
 
+/* Somebody else's creature, where it draws or wipes right now. It leaves once it has rested for a moment. */
+.hand {
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+	transition:
+		inset-block-start 0.5s linear,
+		inset-inline-start 0.5s linear;
+	animation: comes 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.hand > div {
+	position: absolute;
+	animation: goes-home 0.9s 60s ease-in forwards;
+}
+.hand > .rests {
+	animation-delay: 2.5s;
+}
+.follows {
+	position: absolute;
+	inset-block-start: 0;
+	z-index: 5;
+	animation:
+		shows 0.5s calc(var(--starts) - 0.5s) backwards,
+		fades 0.5s calc(var(--starts) + var(--lasts) + 0.2s) forwards;
+}
+.follows > svg {
+	display: block;
+	overflow: visible;
+}
+.follows g:has(> .creature) {
+	animation: follows var(--lasts) var(--starts) linear both;
+	offset-rotate: 0deg;
+}
+.follows .creature {
+	inline-size: var(--follower);
+	block-size: calc(var(--follower) * 0.9);
+	transform: translate(-16%, -90%);
+}
+@keyframes comes {
+	from {
+		opacity: 0;
+		transform: translate(-30vw, -45vh);
+	}
+}
+@keyframes goes-home {
+	to {
+		visibility: hidden;
+		transform: translate(70vw, -60vh) rotate(-14deg);
+	}
+}
+@keyframes shows {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes fades {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes follows {
+	from {
+		offset-distance: 0%;
+	}
+	to {
+		offset-distance: 100%;
+	}
+}
 .perch {
 	position: absolute;
 	inset-block-start: 14px;

@@ -6,13 +6,31 @@ import { live } from "@shivaedev/client/ui/live.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { creature } from "#client/creature.ts";
 import { dressForm } from "#client/dressForm.ts";
+import { INK } from "#client/ink.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
+import { CHALKS } from "#modules/chalk/shapes.ts";
 
 export const Tool = Schema.Literals(["chalk", "none", "wiper"]);
-const Events = UiSchema.TaggedEnum({ Took: { tool: Tool } });
-const Message = UiSchema.TaggedEnum({ Dressed: {}, PressedCreature: {}, PressedTool: { tool: Tool } });
+const Colour = Schema.Literals(CHALKS);
+const Events = UiSchema.TaggedEnum({ Coloured: { colour: Colour }, Took: { tool: Tool } });
+const Message = UiSchema.TaggedEnum({ Dressed: {}, PickedColour: { colour: Colour }, PressedCreature: {}, PressedTool: { tool: Tool } });
 
 const NAMES = { chalk: "Chalk", wiper: "Wiper" } as const;
+
+function chalks<M>(h: Html.H<M>, chosen: typeof Colour.Type, picks: (colour: typeof Colour.Type) => M) {
+	return h.div
+		.class("chalks")
+		.attrs({ "aria-label": "Colour of the chalk", role: "group" })
+		.children(
+			CHALKS.map((colour) =>
+				h.button
+					.key(colour)
+					.attrs({ "aria-label": colour, "aria-pressed": `${chosen === colour}`, title: colour, type: "button" })
+					.style({ background: INK[colour] })
+					.on("click", picks(colour)),
+			),
+		);
+}
 
 export function tools(visitor: ContractClient<typeof Visitor>) {
 	const Dress = dressForm(visitor);
@@ -21,12 +39,13 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 		message: Message,
 		model: Schema.Struct({ dressing: Schema.Boolean }),
 		name: "Tools",
-		props: Schema.Struct({ tool: Tool }),
+		props: Schema.Struct({ colour: Colour, tool: Tool }),
 		reads: { mine: { provider: live(visitor.mine), select: () => undefined } },
 	}).make({
 		init: () => ({ dressing: false }),
 		update: {
 			Dressed: ($) => $.set({ dressing: false }),
+			PickedColour: ($, { colour }) => $.set({ dressing: false }).emit(Events.Coloured({ colour })),
 			PressedCreature: ($) => $.evolve({ dressing: (open) => !open }),
 			PressedTool: ($, { tool }) => $.set({ dressing: false }).emit(Events.Took({ tool: tool === $.props.tool ? "none" : tool })),
 		},
@@ -46,6 +65,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 						.on("click", Message.PressedTool({ tool }))
 						.children(NAMES[tool]),
 				),
+				h.props.tool === "chalk" && chalks(h, h.props.colour, (colour) => Message.PickedColour({ colour })),
 				dressing && mine !== undefined && h.div.class("wardrobe").children(Dress(h, { onEmit: { Saved: () => Message.Dressed() }, props: mine })),
 			);
 		},

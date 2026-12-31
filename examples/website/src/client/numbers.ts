@@ -1,15 +1,16 @@
 import type { Html } from "effect/ui/html";
 
-interface Here {
+interface Counted {
 	readonly statements: number;
+	readonly tookMs: number | null;
 	readonly windows: number;
 }
 
-export function numbers<M>(h: Html.H<M>, { statements, windows }: Here, tookMs: number | null) {
+export function numbers<M>(h: Html.H<M>, { statements, tookMs, windows }: Counted) {
 	const all = [
 		{ name: windows === 1 ? "window is open" : "windows are open", value: `${windows}` },
 		{ name: "database queries since the last deploy", value: statements.toLocaleString("en") },
-		{ name: "from your press to everybody’s page", value: tookMs === null ? "–" : `${tookMs} ms` },
+		{ name: "in the server, from a save coming in to telling every window", value: tookMs === null ? "–" : `${tookMs} ms` },
 	];
 	// A new key for a new value, so that the number lights up when it changes.
 	return h.dl
