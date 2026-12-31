@@ -5,24 +5,29 @@ const SHOWN = 2;
 
 const FRAME = /^\s*at (?:.* \()?(?:file:\/\/)?(?<path>\/.+?):\d+:\d+\)?$/u;
 
-function inProject(path: string): boolean {
-	const within = relative(process.cwd(), path);
+function isFrame(line: string): boolean {
+	return /^\s*at /u.test(line);
+}
+
+function inProject(line: string): boolean {
+	const path = FRAME.exec(line)?.groups?.path;
+	const within = path === undefined ? ".." : relative(process.cwd(), path);
 	return !(within.startsWith("..") || within.split(sep).includes("node_modules"));
 }
 
-// Keeps what an error says and the nearest lines of the code under test, and drops the frames of libraries.
-export function projectFrames(stack: string): string {
-	let frames = 0;
+// The nearest lines of the code under test, without the frames of libraries.
+export function projectFrames(stack: string): string[] {
 	return stack
 		.split("\n")
-		.filter((line) => {
-			const path = line.match(FRAME)?.groups?.path;
-			if (path === undefined) {
-				return !/^\s*at /u.test(line);
-			}
-			frames += inProject(path) ? 1 : 0;
-			return inProject(path) && frames <= SHOWN;
-		})
+		.filter((line) => isFrame(line) && inProject(line))
+		.slice(0, SHOWN);
+}
+
+export function shortened(stack: string): string {
+	const kept = new Set(projectFrames(stack));
+	return stack
+		.split("\n")
+		.filter((line) => !isFrame(line) || kept.has(line))
 		.map((line) => line.replace(`${process.cwd()}${sep}`, ""))
 		.join("\n");
 }

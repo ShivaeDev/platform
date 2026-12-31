@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from "node:util";
 import * as VitestNode from "vitest/node";
 import { importViolations } from "#test/importViolations.ts";
 
-const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
+export const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export interface StoriesRun {
 	readonly allowOnly?: boolean;
@@ -21,6 +21,7 @@ export interface StoryResult {
 	readonly diffs: readonly (string | undefined)[];
 	readonly errors: readonly string[];
 	readonly name: string;
+	readonly stacks: readonly string[];
 	readonly state: string;
 }
 
@@ -74,6 +75,7 @@ export async function runStories({
 						diffs: errors.map(({ diff }) => (diff === undefined ? undefined : stripVTControlCharacters(diff))),
 						errors: errors.map((error) => error.message),
 						name: test.name,
+						stacks: errors.map(({ stack }) => stack ?? ""),
 						state: test.result().state,
 					};
 				}),

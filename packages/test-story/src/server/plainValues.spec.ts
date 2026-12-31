@@ -20,7 +20,7 @@ storyRunner.it(
 			["the help for text", () => message("Notes Page Story: yields the text of the page"), HELP],
 			["options", () => message("Notes Page Story: yields what a field offers"), expect.stringMatching(/^yield\* .* is not iterable/u)],
 			["the help for options", () => message("Notes Page Story: yields what a field offers"), HELP],
-			["the line of the options", () => failedAt("Notes Page Story: yields what a field offers"), `at ${PLAIN_VALUE_STORIES}:25:17`],
+			["the line of the options", () => failedAt("Notes Page Story: yields what a field offers"), `${PLAIN_VALUE_STORIES}:25:17`],
 		]);
 	},
 );

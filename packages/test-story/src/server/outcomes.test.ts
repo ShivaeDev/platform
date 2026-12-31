@@ -90,13 +90,13 @@ storyRunner.it(
 		yield* run("outcomeStories");
 
 		yield* outcomes([
-			["one wrong row", () => changedRows("Outcome Table Story: one wrong row"), ['-     "first reading": 10,', '+     "first reading": 1,']],
 			[
 				"the headline of two long texts",
 				() => message("Outcome Table Story: two long texts"),
 				'the letter: expected …ote and writes: buy oat milk", but got …ote and writes: buy rye bread"',
 			],
-			["its headline", () => message("Outcome Table Story: one wrong row"), "first reading: expected 10, but got 1"],
+			["the headline of a wrong row", () => message("Outcome Table Story: one wrong row"), "first reading: expected 10, but got 1"],
+			["its diff, which would repeat the headline", () => diff("Outcome Table Story: one wrong row"), ""],
 			[
 				"the headline of a refusal that did not come",
 				() => message("Outcome Table Story: a refusal that did not come"),
@@ -106,32 +106,20 @@ storyRunner.it(
 					'bob archives the note: expected "failed with not found", but it was allowed',
 				].join("\n"),
 			],
-			["its line", () => failedAt("Outcome Table Story: one wrong row"), `at ${OUTCOME_STORIES}:9:9`],
+			["its line", () => failedAt("Outcome Table Story: one wrong row"), `${OUTCOME_STORIES}:9:9`],
 			[
 				"two rows with one label",
-				() => changedRows("Outcome Table Story: rows tell their lines in stated order"),
-				['-     "z reading": 10,', '+     "z reading": 1,', '-     "z reading": 0,', '+     "z reading": 3,'],
+				() => message("Outcome Table Story: rows tell their lines in stated order"),
+				"z reading: expected 10, but got 1\nz reading: expected 0, but got 3",
 			],
 			[
 				"a wrong row beside a matcher that matches",
-				() => changedRows("Outcome Table Story: wrong row beside a matching containing matcher"),
-				['-     "first reading": 10,', '+     "first reading": 1,'],
+				() => message("Outcome Table Story: wrong row beside a matching containing matcher"),
+				"first reading: expected 10, but got 1",
 			],
-			[
-				"below a bound",
-				() => changedRows("Outcome Table Story: lessThan mismatch"),
-				['-     "counter reading": lessThan(1),', '+     "counter reading": 1,'],
-			],
-			[
-				"at most a bound",
-				() => changedRows("Outcome Table Story: atMost mismatch"),
-				['-     "counter reading": atMost(0),', '+     "counter reading": 1,'],
-			],
-			[
-				"at least a bound",
-				() => changedRows("Outcome Table Story: atLeast mismatch"),
-				['-     "counter reading": atLeast(2),', '+     "counter reading": 1,'],
-			],
+			["below a bound", () => message("Outcome Table Story: lessThan mismatch"), "counter reading: expected lessThan(1), but got 1"],
+			["at most a bound", () => message("Outcome Table Story: atMost mismatch"), "counter reading: expected atMost(0), but got 1"],
+			["at least a bound", () => message("Outcome Table Story: atLeast mismatch"), "counter reading: expected atLeast(2), but got 1"],
 			[
 				"an empty object where something was seen",
 				() => changedRows("Outcome Table Story: an empty object where something was seen"),

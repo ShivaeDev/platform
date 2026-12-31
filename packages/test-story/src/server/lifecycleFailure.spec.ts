@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { LIFECYCLE_STORIES, report, rerun } from "#test/failureReport.ts";
+import { report } from "#test/failureReport.ts";
 import { storyRunner } from "#test/storyRunner.ts";
 
 storyRunner.it(
@@ -19,8 +19,6 @@ storyRunner.it(
 					"the story did not start, because create in the unavailable mill story kit failed",
 					"help: follow the error above. It comes from what create starts, such as the app, or from create itself. If window is not",
 					"      defined, name the test file *.dom.spec.ts.",
-					"",
-					rerun("Unavailable Mill Story: creation throws", LIFECYCLE_STORIES),
 				),
 			],
 			["creation fails", () => message("Unavailable Mill Story: creation fails"), "the mill is closed"],

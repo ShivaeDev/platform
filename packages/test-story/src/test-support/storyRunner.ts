@@ -1,14 +1,12 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join, relative } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { storyKit } from "#server/storyKit.ts";
 import { LARGE_BAKERY } from "#test/failureReport.ts";
 import { LIFETIME_LOG } from "#test/lifetimeLog.ts";
-import { quotedStoryFile } from "#test/quotedStoryFile.ts";
-import { rerunStory } from "#test/rerunStory.ts";
-import { runStories, type StoriesOutcome, type StoriesRun, type StoryResult } from "#test/runStories.ts";
+import { packageRoot, runStories, type StoriesOutcome, type StoriesRun, type StoryResult } from "#test/runStories.ts";
 
 export type Fixture =
 	| "atomFinalizerStories"
@@ -23,7 +21,6 @@ export type Fixture =
 	| "optionalImportStories"
 	| "outcomeStories"
 	| "plainValueStories"
-	| "quotedStories"
 	| "refusingStories"
 	| "refusedTraitStories"
 	| "scopedStories"
@@ -86,7 +83,7 @@ export const storyRunner = storyKit({
 				runner.last = await runStories({
 					...options,
 					env: { ...variables, [LIFETIME_LOG]: runner.log },
-					...(fixture === "quotedStories" ? quotedStoryFile(dirname(runner.log)) : { include: `src/test-support/${fixture}.ts` }),
+					include: `src/test-support/${fixture}.ts`,
 				});
 			});
 		}
@@ -95,12 +92,10 @@ export const storyRunner = storyKit({
 			changedRows: (name?: string) => Effect.sync(() => (named(runner, name).diffs[0] ?? "").split("\n").filter((line) => /^[-+]\s+"/u.test(line))),
 			diff: (name?: string) => Effect.sync(() => named(runner, name).diffs[0] ?? ""),
 			failedAt: (name?: string) =>
-				Effect.sync(() =>
-					outcomeOf(named(runner, name))
-						.split("\n")
-						.find((line) => /^\s*at \S+:\d+:\d+$/u.test(line))
-						?.trim(),
-				),
+				Effect.sync(() => {
+					const line = named(runner, name).stacks[0]?.split("\n").at(-1) ?? "";
+					return relative(packageRoot, /(?<place>\/\S+:\d+:\d+)/u.exec(line)?.groups?.place ?? "");
+				}),
 			lastWrittenOrder: () =>
 				Effect.sync(() => {
 					const bakery: { readonly orders: readonly string[] } = JSON.parse(readFileSync(LARGE_BAKERY, "utf8"));
@@ -109,11 +104,6 @@ export const storyRunner = storyKit({
 			lifetime: () => Effect.sync(() => (existsSync(runner.log) ? readFileSync(runner.log, "utf8").trimEnd().split("\n") : [])),
 			message: (name?: string) => Effect.sync(() => outcomeOf(named(runner, name)).split("\n\n")[0]),
 			outcome: (name?: string) => Effect.sync(() => outcomeOf(named(runner, name))),
-			rerun: () =>
-				Effect.gen(function* () {
-					story.tell("paste the reported rerun command into the shell");
-					runner.last = yield* rerunStory(outcomeOf(named(runner)));
-				}),
 			results: () =>
 				Effect.sync(() => [
 					...(runner.last?.moduleErrors ?? []).map((error) => `module error: ${error}`),

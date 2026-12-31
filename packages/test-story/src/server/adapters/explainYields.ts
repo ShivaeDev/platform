@@ -13,14 +13,17 @@ function plainValue(error: unknown): unknown {
 	return error;
 }
 
-export function* explainYields<A>(body: Generator<AnyEffect, A, never>): Generator<AnyEffect, A, never> {
+export function* explainYields<A>(body: Generator<AnyEffect, A, never>, stepBegins: () => void): Generator<AnyEffect, A, never> {
 	try {
+		stepBegins();
 		let step = body.next();
 		while (step.done !== true) {
 			if (!Effect.isEffect(step.value)) {
 				yield* Effect.die(new Error(explained(`The story used \`yield*\` on ${quoted(step.value)}, which is a value and no Effect.`, HELP)));
 			}
-			step = body.next(yield step.value);
+			const value: never = yield step.value;
+			stepBegins();
+			step = body.next(value);
 		}
 		return step.value;
 	} catch (error) {
