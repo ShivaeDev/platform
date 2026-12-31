@@ -86,12 +86,13 @@ export function painter(canvas: HTMLCanvasElement, frames: HtmlSubscription.Anim
 		const all = marks.map((mark) => sees(mark, now));
 		const moving = all.findIndex((one) => !isCalm(one, now));
 		const calm = all.slice(0, moving === -1 ? undefined : moving);
-		settles(under, calm, now, scale);
-		if (still.width > 0) {
+		// A finger on an empty sheet has nothing to smudge, and an empty canvas cannot be copied.
+		if (still.width > 0 && still.height > 0) {
+			settles(under, calm, now, scale);
 			copies(brush);
-		}
-		for (const one of all.slice(calm.length)) {
-			strokeMark(brush, one, { dust, now, scale });
+			for (const one of all.slice(calm.length)) {
+				strokeMark(brush, one, { dust, now, scale });
+			}
 		}
 		const ended = frames.now();
 		rests = ended + 2 * (ended - began);
