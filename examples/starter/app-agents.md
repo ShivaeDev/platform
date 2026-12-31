@@ -22,7 +22,7 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `pnp
 
 - **An operation is one file** under `<module>/server/`: a `query` or `command` whose `*run` yields what it needs and returns what the browser may see. Its result and its failures are derived from `run`, so write them nowhere else.
 - **Client code imports the contract from `src/generated`,** never the module file. `pnpm dev` and `pnpm generate` write that folder; it is not edited and not committed.
-- **A file is named after its main export, without the words its folders already say:** `NotesRepository` is in `notes/server/Repository.ts`. To find a file, search for its export, or for the folder and the rest of the name.
+- **A file is named after its main export, without the words its folders already say:** `BooksRepository` is in `books/server/Repository.ts`. The singular counts as well, so `bookFilter` is in `books/client/filter.ts`. To find a file, search for its export, or for the folder and the rest of the name.
 - **Rows that belong to somebody are asked for by that person.** Take them from `SessionUser`, never from the payload, and put them into the `where` of every list, `findOne`, update and delete, and into your own SQL. Without it the code compiles and shows everybody's rows. `node_modules/@shivaedev/platform/docs/security.md` lists what else nobody checks for you.
 - **A repository announces what it wrote.** Only a write that no repository sees needs `invalidates`, or `invalidateOnCommit` inside `run`.
 - **Map a constraint violation only where the operation knows what it means.** Everything else becomes an `InternalServerError` by itself.
@@ -35,9 +35,9 @@ A folder under `src/modules` is found by its files, so you list it nowhere. `pnp
 A page is one file that exports a `page`: its address, who may see it, what it reads and what it draws. Read `node_modules/@shivaedev/platform/docs/pages.md` before you write one. `pnpm generate` adds it to the app, so only its link in `src/client/MainMenu.ts` is written by hand.
 
 - **Reading:** `queries` of the page, or a `queryView` for a part and for a menu. The page draws no loading and no failure of a read, because the app does.
-- **Pressing:** `Button(h, "Delete", { asks, runs: send(api.notes.delete, { id }) })` of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) asks, waits and says what went wrong. `Dialog` and `Menu` take the button that opens them, so no state remembers what is open.
-- **Filling in:** `form(api.notes.create, (note, { save }) => [note.title("Title"), save("Add")])` of [`form`](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md) takes its checks and its fields from the command.
-- **Going somewhere:** `AppRoute.NotePage.href({ params })`, never an address as text. What is no link uses `goTo`. What somebody filters or opens stands in `search`.
+- **Pressing:** `Button(h, "Delete", { asks, runs: send(api.books.delete, { id }) })` of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) asks, waits and says what went wrong. `Dialog` and `Menu` take the button that opens them, so no state remembers what is open.
+- **Filling in:** `form(api.books.create, (book, { save }) => [book.title("Title"), save("Add")])` of [`form`](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md) takes its checks and its fields from the command.
+- **Going somewhere:** `AppRoute.BookPage.href({ params })`, never an address as text. What is no link uses `goTo`. What somebody filters or opens stands in `search`.
 - **A state of its own** is an `Html.component`. Write one only when none of the above keeps it for you.
 
 `api` comes from `src/client/api.ts` and is not handed on. The look of all screens is `src/client/main.css`.

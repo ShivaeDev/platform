@@ -192,4 +192,5 @@ Three stories cover what matters. Ada looks at the screen, and the others act th
 
 - The key of a membership is `(flat_id, user_id)`, and `conflictColumns` names both.
 - The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
-- An id from the browser proves nothing. In place of `ownFlat()`, a `memberOf(flatId)` looks for the membership of whoever asks and fails with `NotFound`. Each query and each command calls it first.
+- An id from the browser proves nothing. In place of `ownFlat()`, a `memberOf(flatId)` looks for the membership of whoever asks. Each query and each command calls it first.
+- `memberOf` fails with `Forbidden`, also for a group that does not exist, so that nobody learns which ones do. `Forbidden` takes the list off the screen of somebody who is removed while it is open. After `NotFound` a page keeps showing what it had read before.

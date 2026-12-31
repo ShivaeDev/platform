@@ -31,7 +31,7 @@ What a person has chosen later stays: a sign-in from a hotel does not move their
 
 ## When they travel
 
-A new time zone counts for whole days. The day on which somebody changes it stays in the old zone, the next one is in the new zone, and no finished day moves. `set` remembers the old zone by itself, and `AccountClock` picks the right one for each day. The first zone of somebody who had none counts for all their days.
+A new time zone counts for whole days, and no finished day moves. The day on which somebody changes it stays in the old zone, and the next one is in the new zone. That next day may have begun already: on a Wednesday evening at six in Berlin, it is Thursday in Auckland, and the change makes today Thursday at once. Beside the setting you can write: "Today stays as it is, unless the next day has already begun there." `set` remembers the old zone by itself, and `AccountClock` picks the right one for each day. The first zone of somebody who had none counts for all their days.
 
 The day of the change ends when the next one starts in the new zone, so it is longer or shorter than the others:
 
