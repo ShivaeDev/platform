@@ -15,7 +15,7 @@ export type AppRejection<E> = Exclude<E, RequestRejection | FrameworkFailure>;
 
 export type FailureKind = "app" | "framework" | "request";
 
-export function isFrameworkFailure(value: unknown): value is FrameworkFailure {
+function isFrameworkFailure(value: unknown): value is FrameworkFailure {
 	return (
 		isServerFailure(value)
 		|| Predicate.isTagged(value, "RpcClientError")

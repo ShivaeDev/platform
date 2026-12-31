@@ -104,7 +104,7 @@ function structured(value: string): string | undefined {
 	return Option.getOrUndefined(Option.map(structuredUrl(value), (parsed) => JSON.stringify(parsed)));
 }
 
-export function redactUrl(value: string, key = ""): string {
+function redactUrl(value: string, key = ""): string {
 	if (/(?:^|[._-])(?:fragment|userinfo|username|password)$/iu.test(key)) {
 		return REDACTED;
 	}

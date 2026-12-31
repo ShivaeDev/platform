@@ -12,7 +12,7 @@ export function wordsOf(name: string): readonly string[] {
 	return [...name.matchAll(WORD)].map((match) => match[0].toLowerCase());
 }
 
-export function singular(word: string): string {
+function singular(word: string): string {
 	if (word.endsWith("ies") && word.length > 3) {
 		return `${word.slice(0, -3)}y`;
 	}

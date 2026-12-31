@@ -3,15 +3,14 @@ import { Effect, FileSystem } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { raisePins } from "#frameworkCatalog.ts";
+import { readIfThere } from "#readIfThere.ts";
 import { type Template, templateText } from "#template.ts";
 
 const WORKSPACE = "pnpm-workspace.yaml";
 
-export const appWorkspace = Effect.fn("CreateApp.appWorkspace")(function* (target: string) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = join(target, WORKSPACE);
-	return (yield* fs.exists(path)) ? yield* fs.readFileString(path) : "";
-});
+export function appWorkspace(target: string) {
+	return readIfThere(join(target, WORKSPACE));
+}
 
 // An app from before the starter waited 7 days for a version gets the wait, with the packages that are exempt from it.
 function withReleaseAge(workspace: string, starter: string) {

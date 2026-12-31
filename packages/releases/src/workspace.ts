@@ -14,7 +14,7 @@ export const decodePackage = Effect.fn("Releases.decodePackage")(function* (dire
 	);
 	return { changelog, directory, json, manifest } satisfies WorkspacePackage;
 });
-export const readOptional = Effect.fn("Releases.readOptional")(function* (path: string, fallback: string) {
+const readOptional = Effect.fn("Releases.readOptional")(function* (path: string, fallback: string) {
 	const fs = yield* FileSystem.FileSystem;
 	return (yield* fs.exists(path)) ? yield* fs.readFileString(path) : fallback;
 });
@@ -44,7 +44,7 @@ const directories = Effect.fn("Releases.directories")(function* (root: string, p
 	const fs = yield* FileSystem.FileSystem;
 	return (yield* fs.exists(join(root, parent))) ? (yield* fs.readDirectory(join(root, parent))).map((name) => `${parent}/${name}`) : [];
 });
-export const readChangesets = Effect.fn("Releases.readChangesets")(function* (root: string) {
+const readChangesets = Effect.fn("Releases.readChangesets")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const directory = join(root, ".changeset");
 	const names = (yield* fs.exists(directory)) ? yield* fs.readDirectory(directory) : [];

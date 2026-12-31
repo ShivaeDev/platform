@@ -107,7 +107,7 @@ function foundIn({ name, variable }: ExportedVariable, { inServerCode, names, pa
 			];
 }
 
-export function isModuleRegistrationFile(file: string): boolean {
+function isModuleRegistrationFile(file: string): boolean {
 	return /[\\/]modules[\\/].+[\\/]server[\\/]registration\.tsx?$/u.test(file);
 }
 

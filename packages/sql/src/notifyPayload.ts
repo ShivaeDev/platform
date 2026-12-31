@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { SqlError, UnknownError } from "effect/sql/SqlError";
 import { SyncToken } from "@shivaedev/changes/syncToken.ts";
 
-export const NotificationKeys = Schema.Array(Schema.Union([Schema.String, Schema.Finite]));
+const NotificationKeys = Schema.Array(Schema.Union([Schema.String, Schema.Finite]));
 export const decodeKeys = Schema.decodeUnknownEffect(Schema.fromJsonString(NotificationKeys));
 // Listeners skip payloads that are not arrays, so a host from before sync tokens ignores this object.
 const SyncPayload = Schema.fromJsonString(Schema.Struct({ sync: SyncToken }));
@@ -11,7 +11,7 @@ export const encodeSync = Schema.encodeSync(SyncPayload);
 export const decodeSync = Schema.decodeUnknownOption(SyncPayload);
 const encoder = new TextEncoder();
 
-export function notificationError(message: string, cause: unknown = message) {
+function notificationError(message: string, cause: unknown = message) {
 	return new SqlError({ reason: new UnknownError({ cause, message, operation: "notify" }) });
 }
 

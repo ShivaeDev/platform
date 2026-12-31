@@ -39,7 +39,7 @@ const removeAbandonedGate = Effect.fn("HeavyLock.removeAbandonedGate")(function*
 });
 
 // Reclaimers serialize the check and removal; a live holder's path never disappears.
-export const reclaim = Effect.fn("HeavyLock.reclaim")(function* (lock: string, dead: Option.Option<Holder>) {
+const reclaim = Effect.fn("HeavyLock.reclaim")(function* (lock: string, dead: Option.Option<Holder>) {
 	const fs = yield* FileSystem.FileSystem;
 	const gate = `${lock}.reclaim`;
 	yield* Effect.uninterruptible(

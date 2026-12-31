@@ -2,7 +2,7 @@ import { isForOfStatement, type Node } from "typescript/ast";
 
 export type Origin = "factory" | "function" | "kit" | "story" | "suite" | readonly Origin[] | undefined;
 
-export function commonOrigin(values: readonly Origin[]): Origin {
+function commonOrigin(values: readonly Origin[]): Origin {
 	const first = values[0];
 	if (values.every((value) => value === first)) {
 		return first;

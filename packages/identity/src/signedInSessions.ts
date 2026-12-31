@@ -11,7 +11,7 @@ export const SignedInSession = Schema.Struct({
 	user: Schema.Struct({ email: Schema.String, id: Schema.String, name: Schema.String }),
 });
 
-export const SessionCursor = Schema.Struct({ id: Schema.String, lastActivityAt: Schema.DateTimeUtcFromString });
+const SessionCursor = Schema.Struct({ id: Schema.String, lastActivityAt: Schema.DateTimeUtcFromString });
 export const SessionListInput = Schema.Struct({
 	cursor: Schema.optionalKey(SessionCursor),
 	limit: Schema.Number.check(Schema.isInt(), Schema.isBetween({ maximum: 100, minimum: 1 })),

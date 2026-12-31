@@ -68,7 +68,7 @@ export interface RegistrationParts {
 
 // A property every form of AppModule may carry, which leaves out the group, handlers, module and name that tell the forms apart,
 // so a part the server adds is one the look-alike check knows.
-export function registrationParts(declaration: SourceFile): readonly string[] {
+function registrationParts(declaration: SourceFile): readonly string[] {
 	const local = new Map(
 		declaration.statements.flatMap((statement): readonly (readonly [string, LocalType])[] =>
 			isInterfaceDeclaration(statement) || isTypeAliasDeclaration(statement) ? [[statement.name.text, statement]] : [],

@@ -19,7 +19,7 @@ function staleConflict(cause: unknown) {
 	return Effect.fail(rejection);
 }
 
-export function answerStaleWrite(effect: Effect.Effect<unknown, unknown, unknown>) {
+function answerStaleWrite(effect: Effect.Effect<unknown, unknown, unknown>) {
 	return Effect.catchIf(effect, (error) => Predicate.isTagged(error, STALE_WRITE), staleConflict);
 }
 

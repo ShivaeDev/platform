@@ -12,7 +12,7 @@ const TAG = /<[^>]+>/gu;
 
 const NOT_SLUG = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
 
-export function headingSlug(title: string): string {
+function headingSlug(title: string): string {
 	return title.replace(LINK, "$<text>").replace(TAG, "").replaceAll("`", "").trim().toLowerCase().replace(NOT_SLUG, "").replaceAll(" ", "-");
 }
 

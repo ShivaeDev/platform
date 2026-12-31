@@ -38,7 +38,7 @@ export function generatedFrom(text: string): string | undefined {
 	return HEADER.exec(text.split("\n", 1)[0] ?? "")?.groups?.source;
 }
 
-export function identifierOf(name: string): string {
+function identifierOf(name: string): string {
 	const words = name.split(/[^A-Za-z0-9_$]+/u).filter((word) => word !== "");
 	const camel = words.map((word, index) => (index === 0 ? word : `${word.charAt(0).toUpperCase()}${word.slice(1)}`)).join("");
 	return /^[0-9]/u.test(camel) || camel === "" ? `_${camel}` : camel;
