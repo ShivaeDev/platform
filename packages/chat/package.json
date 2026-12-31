@@ -1,0 +1,31 @@
+{
+	"name": "@shivaedev/chat",
+	"version": "0.0.0",
+	"description": "Chat screens for apps on Effect UI",
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/chat"
+	},
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"exports": {
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"CHANGELOG.md",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

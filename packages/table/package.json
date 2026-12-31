@@ -1,0 +1,31 @@
+{
+	"name": "@shivaedev/table",
+	"version": "0.0.0",
+	"description": "Tables and lists for apps on Effect UI",
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/table#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/table"
+	},
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"exports": {
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"CHANGELOG.md",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}

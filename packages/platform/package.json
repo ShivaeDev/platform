@@ -25,6 +25,8 @@
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/calendar": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/chart": "workspace:*",
+		"@shivaedev/chat": "workspace:*",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
@@ -37,8 +39,10 @@
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/github": "workspace:*",
 		"@shivaedev/http": "workspace:*",
+		"@shivaedev/icon": "workspace:*",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/local-postgres": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
 		"@shivaedev/native": "workspace:*",
@@ -50,6 +54,7 @@
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/site": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
+		"@shivaedev/table": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*"
 	},
 	"peerDependencies": {

@@ -1,0 +1,31 @@
+{
+	"name": "@shivaedev/chart",
+	"version": "0.0.0",
+	"description": "Charts for apps on Effect UI",
+	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/chart#readme",
+	"bugs": {
+		"url": "https://github.com/ShivaeDev/platform/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ShivaeDev/platform.git",
+		"directory": "packages/chart"
+	},
+	"license": "MIT",
+	"sideEffects": false,
+	"type": "module",
+	"exports": {
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"CHANGELOG.md",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=24"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	}
+}
