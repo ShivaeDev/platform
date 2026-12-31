@@ -55,10 +55,10 @@ const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords) {
 		if (told === undefined) {
 			return;
 		}
-		const { id, message, unsent } = told;
+		const { id, message, outdated, unsent } = told;
 		failures.set(id, { command: sending.command, unsentInput: unsent ? Hash.hash(sending.input) : undefined });
-		const button = unsent ? { label: "Retry", run: Effect.asVoid(Effect.exit(send(sending, sender))) } : undefined;
-		yield* notices.post({ button, id, kind: "failure", message });
+		const retry = unsent ? { label: "Retry", run: Effect.asVoid(Effect.exit(send(sending, sender))) } : undefined;
+		yield* notices.post({ button: outdated ? "newerPage" : retry, id, kind: "failure", message });
 	});
 	function send(sending: Sending, sender: Sender): Effect.Effect<unknown, Cause.Cause<unknown>> {
 		return Effect.suspend(() => {

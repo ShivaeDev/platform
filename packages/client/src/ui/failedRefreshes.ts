@@ -7,14 +7,9 @@ import { withServices } from "#adapters/withServices.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import { lookOfReads } from "#ui/look.ts";
 import { Notices } from "#ui/Notices.ts";
-import { isWaitingForConnection, readFailure } from "#ui/readFailure.ts";
+import { isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
-
-interface Failed {
-	readonly message: string;
-	readonly retries: boolean;
-}
 
 export interface RefreshWatch {
 	readonly heard: (query: Query, cause: Cause.Cause<unknown> | undefined, failures: FailureChoices["failures"]) => void;
@@ -26,7 +21,7 @@ const watch = Effect.gen(function* () {
 	const registry = yield* AtomRegistry.AtomRegistry;
 	const notices = yield* Notices;
 	const served = yield* withServices<never>();
-	const failed = new Map<Query, Failed>();
+	const failed = new Map<Query, ReadFailure>();
 	const told = new Set<string>();
 
 	function queriesOf(message: string) {
@@ -46,9 +41,10 @@ const watch = Effect.gen(function* () {
 		}
 	});
 	function tell(message: string): Effect.Effect<void> {
-		const retries = queriesOf(message).some((query) => failed.get(query)?.retries);
+		const failures = queriesOf(message).flatMap((query) => failed.get(query) ?? []);
+		const retry = failures.some(({ retries }) => retries) ? { label: "Retry", run: readAgain(message) } : undefined;
 		return notices.post({
-			button: retries ? { label: "Retry", run: readAgain(message) } : undefined,
+			button: failures.some(({ outdated }) => outdated) ? "newerPage" : retry,
 			id: `read: ${message}`,
 			kind: "failure",
 			message,

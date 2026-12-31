@@ -17,6 +17,7 @@ const SESSION_STORIES = [
 	"keptNotes",
 	"liveNotes",
 	"noteRoutes",
+	"deploys",
 	"notices",
 	"reconnecting",
 	"refusedCommands",

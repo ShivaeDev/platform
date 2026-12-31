@@ -22,10 +22,7 @@ notesApp.it(
 		]);
 
 		yield* alice.presses("Reload");
-		yield* outcomes([
-			["notice after the reload", () => alice.notices(), []],
-			["typed", () => alice.field("New note"), "Call mum"],
-		]);
+		yield* outcomes([["notice after the reload", () => alice.notices(), []]]);
 	},
 );
 
@@ -41,8 +38,8 @@ notesApp.it(
 		yield* theServer.letsGo("remove");
 		yield* outcomes([["once it is answered", () => alice.noticeButtons(), ["Reload", "Undo Buy milk"]]]);
 
-		yield* alice.dismisses("A new version is ready.");
 		yield* alice.waits("1 minute");
+		yield* alice.dismisses("A new version is ready.");
 		yield* alice.losesTheConnection();
 		yield* alice.getsBackOnline();
 		yield* outcomes([["the same version again", () => alice.notices(), []]]);

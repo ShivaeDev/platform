@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Record, Scope } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Toaster } from "effect/ui/kit";
+import { takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import type { NoticeKind } from "#ui/noticeView.ts";
 
 interface NoticeButton {
@@ -10,8 +11,11 @@ interface NoticeButton {
 	readonly run: Effect.Effect<void>;
 }
 
+type Pressed = NoticeButton | "newerPage";
+
 interface Posted {
-	readonly button?: Omit<NoticeButton, "pending"> | undefined;
+	readonly about?: "newVersion" | undefined;
+	readonly button?: Omit<NoticeButton, "pending"> | "newerPage" | undefined;
 	readonly id: string;
 	readonly kind: NoticeKind;
 	readonly message: string;
@@ -21,14 +25,18 @@ const STAYS = 6000;
 const STAYS_UNTIL_CLOSED = 0;
 const STAYS_WITH_A_BUTTON = 15_000;
 
-function timeoutOf(kind: NoticeKind, hasButton: boolean) {
-	if (kind === "failure") {
+function timeoutOf({ button, kind }: Posted) {
+	if (kind === "failure" || button === "newerPage") {
 		return STAYS_UNTIL_CLOSED;
 	}
-	return hasButton ? STAYS_WITH_A_BUTTON : STAYS;
+	return button === undefined ? STAYS : STAYS_WITH_A_BUTTON;
 }
 
-type OpenNotices = Readonly<Record<string, { readonly button?: NoticeButton | undefined }>>;
+interface OpenNotice {
+	readonly about?: "newVersion" | undefined;
+	readonly button?: Pressed | undefined;
+}
+type OpenNotices = Readonly<Record<string, OpenNotice>>;
 
 // The notices that stand in the corner. A toast holds plain data, so what its button does waits here under the toast's id.
 export const openNotices = Atom.make<OpenNotices>({}).pipe(Atom.keepAlive);
@@ -52,15 +60,15 @@ export class Notices extends Context.Service<
 			function buttonOf(id: string) {
 				return registry.get(openNotices)[id]?.button;
 			}
-			function open(id: string, button?: NoticeButton) {
-				return Effect.sync(() => registry.set(openNotices, { ...registry.get(openNotices), [id]: { button } }));
+			function open(id: string, notice: OpenNotice) {
+				return Effect.sync(() => registry.set(openNotices, { ...registry.get(openNotices), [id]: { ...registry.get(openNotices)[id], ...notice } }));
 			}
 			return {
 				answer: (id, words) =>
 					Effect.andThen(
 						Effect.suspend(() => {
 							const button = buttonOf(id);
-							return button === undefined ? Effect.void : open(id, { ...button, pending: false });
+							return button === undefined || button === "newerPage" ? Effect.void : open(id, { button: { ...button, pending: false } });
 						}),
 						toaster.update({ description: words, id, timeout: STAYS_WITH_A_BUTTON }),
 					),
@@ -69,24 +77,29 @@ export class Notices extends Context.Service<
 						Effect.sync(() => registry.set(openNotices, Record.remove(registry.get(openNotices), id))),
 						toaster.close(id),
 					),
-				post: ({ button, id, kind, message }) =>
-					Effect.andThen(
-						open(id, button && { ...button, pending: false }),
+				post: (posted) => {
+					const { about, button, id, kind, message } = posted;
+					return Effect.andThen(
+						open(id, { about, button: typeof button === "object" ? { ...button, pending: false } : button }),
 						toaster.add({
 							id,
 							priority: kind === "failure" ? "high" : "low",
-							timeout: timeoutOf(kind, button !== undefined),
+							timeout: timeoutOf(posted),
 							title: message,
 							type: kind,
 						}),
-					),
+					);
+				},
 				press: (id) =>
 					Effect.suspend(() => {
 						const button = buttonOf(id);
+						if (button === "newerPage") {
+							return Effect.sync(() => registry.set(takeNewerPage, undefined));
+						}
 						if (button === undefined || button.pending) {
 							return Effect.void;
 						}
-						const waits = Effect.andThen(open(id, { ...button, pending: true }), toaster.update({ id, timeout: STAYS_UNTIL_CLOSED }));
+						const waits = Effect.andThen(open(id, { button: { ...button, pending: true } }), toaster.update({ id, timeout: STAYS_UNTIL_CLOSED }));
 						return Effect.andThen(waits, Effect.forkIn(button.run, scope));
 					}),
 			};
