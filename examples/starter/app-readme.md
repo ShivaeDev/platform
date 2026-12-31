@@ -30,12 +30,14 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 
 - **The name, colours and icon of your mails** are in [`src/server/mailLook.ts`](src/server/mailLook.ts) and `public/app-icon.png`.
 - **The icon of a phone app**, if you make one with [Native](https://github.com/ShivaeDev/platform/tree/main/packages/native), is `native/icon.png` and `native/mark.png`.
-- **The public pages** are in [`src/client/marketing/module.tsx`](src/client/marketing/module.tsx), and their words are placeholders. Each route there has `staticData: { marketing: true }`, which makes it public.
+- **The public pages** are in [`src/client/marketing`](src/client/marketing), and their words are placeholders. `who: "anybody"` makes a page public, and `prerendered: true` lets the build write it as finished HTML.
+- **The menu** is in [`src/client/MainMenu.ts`](src/client/MainMenu.ts), and the frame around every page in `src/client/Shell.ts`.
+- **The colours of the screens** are in `src/client/main.css`.
 - **The title and the first outline of the page** are in `index.html`.
 - **Who may do what** is in `src/roles`, one file for each role.
 - **How people sign in** is in [`src/server/AppAuth.ts`](src/server/AppAuth.ts). The Google button shows once the web server has [its two settings](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md). Some other changes there need [a migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later), and a story fails until it exists.
 
-To remove the notes, delete `src/modules/notes` and the `@tanstack/react-table` lines in `package.json` and `pnpm-workspace.yaml`, and the `ReadStatistics` permission in `src` with its two mentions in `src/roles`. Then run `pnpm install` and `pnpm ready`.
+To remove the notes, delete `src/modules/notes`, the link to them in `src/client/MainMenu.ts`, and the `ReadStatistics` permission in `src` with its two mentions in `src/roles`. Then run `pnpm install` and `pnpm ready`.
 
 ## Administer it
 

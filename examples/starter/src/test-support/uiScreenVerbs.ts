@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { OpenedApp } from "@shivaedev/test-kits/react/adapters/openedApp.ts";
+import type { OpenedApp } from "@shivaedev/test-kits/ui/openedApp.ts";
 
 export function uiScreenVerbs(engine: OpenedApp, tell: (line: string) => void) {
 	function texts(selector: string, root: HTMLElement = engine.view.container) {
@@ -9,7 +9,7 @@ export function uiScreenVerbs(engine: OpenedApp, tell: (line: string) => void) {
 		...engine.driver(tell),
 		controlTexts: (selector: string) => Effect.sync(() => texts(selector)),
 		heading: () => Effect.sync(() => texts("h1")[0] ?? "no heading"),
-		notices: () => Effect.sync(() => texts("[role=alert] > p, [role=status] > p", document.body)),
+		notices: () => Effect.sync(() => texts("[aria-label=Notifications] p", document.body)),
 		route: () => Effect.sync(() => engine.history.location.pathname),
 	};
 }

@@ -30,3 +30,18 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant data-horizontal (&[data-orientation="horizontal"]);
 @custom-variant data-vertical (&[data-orientation="vertical"]);
+
+/* A component of Effect UI stands in wrappers without a box, so a space-y-* around it would leave its margin on one of them, where nothing shows it. */
+@layer utilities {
+	:where([class*="space-y-"]) {
+		> :where([style*="display: contents"], .kit-contents),
+		> :where([style*="display: contents"], .kit-contents) > :where([style*="display: contents"], .kit-contents),
+		> :where([style*="display: contents"], .kit-contents)
+			> :where([style*="display: contents"], .kit-contents)
+			> :where([style*="display: contents"], .kit-contents) {
+			> :where(:not(dialog, [popover])) {
+				margin-block: inherit;
+			}
+		}
+	}
+}

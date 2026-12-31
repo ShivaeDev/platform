@@ -31,7 +31,7 @@ emailedLinks.it(
 		yield* enter({ label: "Current password" }, "not-her-password");
 		yield* click({ name: "Send approval link", role: "button" });
 		yield* settle();
-		expect(yield* controlTexts("[role=alert]")).toStrictEqual(["The password is incorrect."]);
+		expect(yield* controlTexts(".kit-error")).toStrictEqual(["The password is incorrect."]);
 
 		yield* enter({ label: "Current password" }, ALICE_PASSWORD);
 		yield* click({ name: "Send approval link", role: "button" });
@@ -40,11 +40,11 @@ emailedLinks.it(
 		expect(yield* heading()).toBe("Change approved");
 		yield* click({ name: "Continue", role: "button" });
 		yield* settle();
-		expect((yield* controlTexts(ROWS))[1]).toBe("Emailalice@app.testConfirmed");
+		expect((yield* controlTexts(ROWS))[1]).toBe("Emailalice@app.test");
 		yield* opensEmailedLink();
 		expect(yield* notices()).toStrictEqual(["Email confirmed"]);
 		yield* visits("/account");
 
-		expect((yield* controlTexts(ROWS))[1]).toBe("Emailliddell@app.testConfirmed");
+		expect((yield* controlTexts(ROWS))[1]).toBe("Emailliddell@app.test");
 	},
 );

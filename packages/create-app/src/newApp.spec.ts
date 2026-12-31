@@ -98,25 +98,22 @@ application.it(
 	},
 );
 
-application.it("a new app has every file that the add-a-feature guide imports from it", [], function* ({ createApp, guideImportsMissing }) {
+application.it("a new app has every file of its own that the add-a-feature guide names", [], function* ({ createApp, guideFilesMissing }) {
 	yield* createApp("my-app", "--no-git");
 
-	expect(yield* guideImportsMissing()).toStrictEqual([]);
+	expect(yield* guideFilesMissing()).toStrictEqual([]);
 });
 
 application.it(
-	"a minimal app is the full app without the notes module, its dependency and that dependency's pin, records that it is minimal, has its own secret and no unused code or pin, and has no repository after --no-git",
+	"a minimal app is the full app without the notes module and its link, records that it is minimal, has its own secret and no unused code or pin, and has no repository after --no-git",
 	[fullAppToCompare],
-	function* ({ createApp, dependsOn, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord, unusedCode }) {
-		yield* outcomes([["notes dependency", () => dependsOn("@tanstack/react-table"), true]]);
-
+	function* ({ createApp, exists, filesDifferingFrom, filesMissingFrom, filesOnlyIn, generationRecord, unusedCode }) {
 		yield* createApp("my-app", "--minimal", "--no-git");
 
 		yield* outcomes([
 			["only in the full app", () => filesOnlyIn("full/my-app"), ["src/modules/notes/"]],
 			["only in the minimal app", () => filesMissingFrom("full/my-app"), []],
-			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "package.json", "pnpm-workspace.yaml"]],
-			["notes dependency", () => dependsOn("@tanstack/react-table"), false],
+			["different files", () => filesDifferingFrom("full/my-app"), [".create-app.json", ".env.local", "src/client/MainMenu.ts"]],
 			["generation record", () => generationRecord(), { minimal: true, name: "my-app" }],
 			[".git", () => exists(".git"), false],
 			["unused code", () => unusedCode(), []],

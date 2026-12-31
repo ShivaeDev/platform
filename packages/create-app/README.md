@@ -38,7 +38,7 @@ pnpm dlx @shivaedev/create-app resource bookmarks
 pnpm format
 ```
 
-It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, a link in the menu, and stories. `pnpm dev` finds it by its folder and applies its migration, and no file outside the folder changes. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) makes it into something of yours.
+It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, and stories. `pnpm dev` finds it by its folder and applies its migration. No file outside the folder changes, so the command ends with the line that links the page in your menu. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md) makes it into something of yours.
 
 Stop `pnpm dev` before you run it if the table needs other columns. `pnpm dev` applies a migration as soon as it sees it, and one that has run never changes.
 
@@ -68,6 +68,8 @@ It raises the packages and merges what changed in the starter since your version
 | pnpm reports a trust downgrade                                                              | Run `pnpm update --depth Infinity`. If you pinned the version yourself, change the pin to a trusted one first.                         |
 
 The starter sets `minimumReleaseAge` in `pnpm-workspace.yaml`, so pnpm takes no version of a package before it is 7 days old: a hacked release is usually found within days. An app without that setting gets it with the update. Younger versions in its lockfile are replaced by older ones, and the update names them. If you pinned one of them yourself, pin an older version first.
+
+**An app with React screens stays on React.** The starter draws with Effect UI. As long as your app has `src/client/main.tsx`, an update leaves out the starter's screens, their stories and test kits, and the settings of the browser build, and still brings the server's changes and newer packages. You raise React's own packages yourself.
 
 An app that create-app did not make has no `.create-app.json`. The same command then raises its packages and the commit of `app-ci.yml` in its `ci.yml`, runs the same checks and lists the same breaking changes, and leaves out what changed in the starter.
 

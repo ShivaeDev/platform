@@ -374,7 +374,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-browsers-module-list) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-list-of-pages) finds every exported module.
 
 **To another page by code**, after a delete for example, goes `navigate` from the context of the routes. In the page it is `const { navigate } = note.useRouteContext()`, and `navigate("/notes")` goes there. Hand it to the screen as a prop, or take it from `useRouter().options.context` in a component that belongs to no route. Do not use TanStack's `useNavigate`: it returns a Promise, which [the lint](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) refuses in a screen.
 

@@ -9,6 +9,7 @@ export const noteFields = {
 	wordCount: Schema.NullOr(Schema.Number),
 };
 export class Note extends Model.Class<Note>("Note")(noteFields) {}
+export const NoteNumber = Schema.Int.check(Schema.isGreaterThan(0));
 export const NoteFields = Schema.Struct({ title: Note.fields.title });
 const NoteEditFields = Schema.Struct({ title: Note.fields.title, version: Note.fields.version });
 export const NoteId = Schema.Struct({ id: Schema.Number });
