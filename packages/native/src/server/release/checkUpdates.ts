@@ -13,7 +13,7 @@ import type { ReleaseRequest } from "#server/release/Request.ts";
 
 const checkServed = Effect.fn("Native.checkServed")(function* (platform: Platform, app: NativeApp, publicKey: string, build: number) {
 	const { release } = yield* askStore(app.origin, HttpClientRequest.get(new URL(FEED_PATH, app.origin)), Feed).pipe(
-		Effect.mapError((error) => refuse(`Deploy the site with nativeUpdates among its routes; ${storeProblem(error)}`)),
+		Effect.mapError((error) => refuse(`Deploy the site with nativeRoutes among its routes; ${storeProblem(error)}`)),
 	);
 	if (release === null) {
 		return yield* refuse(

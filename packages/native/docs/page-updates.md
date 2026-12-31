@@ -30,15 +30,7 @@ With the `updates` part, an installed app takes a newer page from your host: the
 
    Without the key it writes no update and says so, so a preview needs none. A host at the app's `origin` that starts without an update logs an error.
 
-5. Serve it. `nativeUpdates` reads `dist-updates/` in the folder where the host starts:
-
-   ```ts
-   import { nativeUpdates } from "@shivaedev/native/server/nativeUpdates.ts";
-
-   const routes = Layer.mergeAll(mounted.routes, nativeAssociation(nativeApp), nativeUpdates(nativeApp));
-   ```
-
-6. Deploy the site first, then release the store builds with the part.
+5. Deploy the site first, then release the store builds with the part. `nativeRoutes`, which [your host already has](../README.md#connect-the-host), serves `dist-updates/` from the folder where the host starts.
 
 ## What the person sees
 

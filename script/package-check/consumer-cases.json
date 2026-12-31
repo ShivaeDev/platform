@@ -31,7 +31,7 @@
 	],
 	"native": [
 		{
-			"entries": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts", "./server/nativeAssociation.ts", "./server/nativeUpdates.ts"],
+			"entries": ["./NativeApp.ts", "./defineNativeApp.ts", "./nativeOrigins.ts", "./server/nativeRoutes.ts"],
 			"fixtures": ["declaration.ts.txt"],
 			"run": ["declaration.ts"]
 		}
