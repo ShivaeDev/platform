@@ -98,6 +98,18 @@ A refusal that says "Nothing was built or uploaded" lists what to do. After the 
 - **The store released nothing.** Remove the cause and run the command again.
 - **The store may have received the build.** Wait half an hour and run the same command again. It stops at once if the store has the build.
 
+### Maven Central answers 429
+
+Maven Central counts the downloads of an address, and computers in the cloud share theirs. Google keeps a copy of Maven Central. Let Gradle take it from there on that computer, with this file as `~/.gradle/init.d/mirror.gradle`:
+
+```groovy
+allprojects {
+    [buildscript.repositories, repositories]*.withType(MavenArtifactRepository) {
+        if (it.url.host == 'repo.maven.apache.org') it.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+}
+```
+
 ### A permission nobody declared
 
 The release stops when the signed app asks for a permission that neither the declaration nor a plugin in your `package.json` names, because a library behind a plugin brought it. Decide on it in the Android manifest of [a plugin of your own](own-plugins.md): name the permission to keep it, or remove it with `tools:node="remove"`.
