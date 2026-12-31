@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { fence } from "#imports/fence.ts";
 import { external, modules, workspace } from "#imports/fences/selectors.ts";
 import { importFences } from "#rules/imports/fences.ts";
 import { qualityInstalled, repositoryHas, repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const GAME = {
 	".gitignore": "node_modules/\npackages/game/src/generated/\n",
@@ -126,7 +126,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(importFences, { fences: [nothingTouchesTheDisk] });
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(GAME));
+		expect(yield* marked()).toStrictEqual(GAME);
 	},
 );
 
@@ -175,10 +175,8 @@ export default [
 		),
 		qualityInstalled(),
 	],
-	function* ({ checkOutcome, failureMessage, writes }) {
-		yield* assertThat(yield* checkOutcome(importFences, []), (actual) => actual.toBe("failed"));
-		yield* assertThat(yield* failureMessage(), (actual) =>
-			actual.toContain(`the fence policy is invalid:
+	function* ({ refusal, writes }) {
+		expect(yield* refusal(importFences)).toContain(`the fence policy is invalid:
   - fence "misspelled": folders("packages/gaem/src") holds no checked file
   - fence "misspelled": files("packages/game/src/plya.ts") is no checked file
   - fence "misspelled": packages("gmae") is no workspace package
@@ -192,11 +190,9 @@ export default [
   - fence "backwards": the illegal example packages/game/src/play.ts -> react must cross this fence alone, and crosses none
   - fence "backwards": the legal example packages/game/src/play.ts -> effect crosses backwards
   - fence "backwards": an earlier fence has this name
-`),
-		);
+`);
 
 		yield* writes({ content: "export const fences = [];\n", path: "quality.fences.config.ts" });
-		yield* assertThat(yield* checkOutcome(importFences, []), (actual) => actual.toBe("failed"));
-		yield* assertThat(yield* failureMessage(), (actual) => actual.toContain(" quality.fences.config.ts is invalid:\n  - Expected array"));
+		expect(yield* refusal(importFences)).toContain(" quality.fences.config.ts is invalid:\n  - Expected array");
 	},
 );

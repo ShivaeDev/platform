@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { checkoutStory } from "#test/checkoutStory.ts";
 import { logs } from "#test/hookRepository.ts";
@@ -13,7 +14,6 @@ import {
 	stagesLink,
 } from "#test/linkedWorktree.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const FORMATTED = { content: "export function value(): number {\n\treturn 1;\n}\n", path: "src/value.ts" };
 const UNFORMATTED = { content: "export function value(): number {\nreturn 1;\n}\n", path: "src/value.ts" };
@@ -42,17 +42,15 @@ checkoutStory.it(
 	function* ({ commitErrors, commitOutcome, commits, history, reads }) {
 		yield* commits("Unformatted");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "rejected"],
-				["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix src/value.ts`.")],
-				["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix src/other.ts`.")],
-				["comment", () => commitErrors(), expect.stringContaining('src/commented.ts:1  Refers to a pull request or issue: "#731".')],
-				["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: the staged files have findings.")],
-				["history", () => history(), ["Base"]],
-				["fixed copy on disk", () => reads(FORMATTED.path), FORMATTED.content],
-			]),
-		);
+		yield* outcomes([
+			["commit", () => commitOutcome(), "rejected"],
+			["fixed after staging", () => commitErrors(), expect.stringContaining("src/value.ts  Is not formatted. Run `quality fix src/value.ts`.")],
+			["not fixed", () => commitErrors(), expect.stringContaining("src/other.ts  Is not formatted. Run `quality fix src/other.ts`.")],
+			["comment", () => commitErrors(), expect.stringContaining('src/commented.ts:1  Refers to a pull request or issue: "#731".')],
+			["verdict", () => commitErrors(), expect.stringContaining("quality: pre-commit failed: the staged files have findings.")],
+			["history", () => history(), ["Base"]],
+			["fixed copy on disk", () => reads(FORMATTED.path), FORMATTED.content],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -72,18 +70,16 @@ checkoutStory.it(
 	function* ({ commitErrors, commitOutcome, commits, linkTarget, mode, reads, scriptLog }) {
 		yield* commits("Staged clean");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["commit", () => commitOutcome(), "committed"],
-				["check", () => commitErrors(), expect.stringContaining("quality: checking the 6 staged files with Biome and the comment rules.")],
-				["edited copy", () => reads(UNFORMATTED.path), UNFORMATTED.content],
-				["deleted file", () => reads(GONE.path), undefined],
-				["link", () => linkTarget("src/current.ts"), "tool.ts"],
-				["target of the staged link", () => reads(TARGET.path), TARGET.content],
-				["mode", () => mode(TOOL.path), "755"],
-				["scripts that ran", () => scriptLog(), []],
-			]),
-		);
+		yield* outcomes([
+			["commit", () => commitOutcome(), "committed"],
+			["check", () => commitErrors(), expect.stringContaining("quality: checking the 6 staged files with Biome and the comment rules.")],
+			["edited copy", () => reads(UNFORMATTED.path), UNFORMATTED.content],
+			["deleted file", () => reads(GONE.path), undefined],
+			["link", () => linkTarget("src/current.ts"), "tool.ts"],
+			["target of the staged link", () => reads(TARGET.path), TARGET.content],
+			["mode", () => mode(TOOL.path), "755"],
+			["scripts that ran", () => scriptLog(), []],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -94,14 +90,12 @@ checkoutStory.it(
 	function* ({ outcome, reads, runs, stderr }) {
 		yield* runs("hooks", "pre-commit");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["check", () => outcome(), "invalid"],
-				["reason", () => stderr(), expect.stringContaining("smudge filter broken failed")],
-				["copy that Git had replaced", () => reads(FORMATTED.path), FORMATTED.content],
-				["copy that Git had not replaced", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
-			]),
-		);
+		yield* outcomes([
+			["check", () => outcome(), "invalid"],
+			["reason", () => stderr(), expect.stringContaining("smudge filter broken failed")],
+			["copy that Git had replaced", () => reads(FORMATTED.path), FORMATTED.content],
+			["copy that Git had not replaced", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -112,18 +106,16 @@ checkoutStory.it(
 	function* ({ commitCheckWhileFolderReplaces, reads, stderr }) {
 		yield* commitCheckWhileFolderReplaces(FORMATTED.path);
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				[
-					"copy that stays away",
-					() => stderr(),
-					expect.stringMatching(
-						/quality: cannot put back the working copy of src\/value\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/value\.ts && chmod 644 src\/value\.ts\n/u,
-					),
-				],
-				["restored copy", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
-			]),
-		);
+		yield* outcomes([
+			[
+				"copy that stays away",
+				() => stderr(),
+				expect.stringMatching(
+					/quality: cannot put back the working copy of src\/value\.ts: .+\n {2}git cat-file blob [0-9a-f]{40} > src\/value\.ts && chmod 644 src\/value\.ts\n/u,
+				),
+			],
+			["restored copy", () => reads(VENDOR_EDITED.path), VENDOR_EDITED.content],
+		]);
 	},
 	CLI_TIMEOUT,
 );

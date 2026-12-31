@@ -1,9 +1,8 @@
-import { expect } from "@effect/vitest";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { namingRepairs } from "#test/namingRepairs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const NAMED = {
 	"src/a/limits.ts": "export const MAX_ITEMS = 10; export const MIN_DEPTH = -4; export const RETRY_LIMIT = 3;",
@@ -40,7 +39,7 @@ ruleStory.it(
 	"files/named-after-export accepts a constants module named for a word every constant shares, as limits or as defaults",
 	[repositoryHas(...Object.entries(NAMED).map(([path, content]) => ({ content, path })))],
 	function* ({ check }) {
-		yield* assertThat(yield* check(namedAfterExport), (actual) => actual.toEqual([]));
+		expect(yield* check(namedAfterExport)).toStrictEqual([]);
 	},
 );
 

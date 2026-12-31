@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { effectBoundary } from "#rules/effect/boundary.ts";
 import { unusedCode } from "#rules/unusedCode.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const DEFINE_SCRIPT = 'import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";';
 
@@ -38,12 +38,12 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(unusedCode);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SCRIPTS));
+		expect(yield* marked()).toStrictEqual(SCRIPTS);
 	},
 );
 
 ruleStory.it("effect/boundary accepts a runner in a script that starts itself", [repositoryShows(SCRIPTS)], function* ({ check, findings }) {
 	yield* check(effectBoundary);
 
-	yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
+	expect(yield* findings()).toStrictEqual([]);
 });

@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { unusedCode } from "#rules/unusedCode.ts";
 import { repositoryHas as cliRepositoryHas, qualityInstalled, repositoryStory } from "#test/repositoryStory.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
 import { unusedWorktree } from "#test/unusedWorktree.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 repositoryStory.it(
 	"quality surfaces knip's exit code and its failure to load a tool config without a schema error",
@@ -20,11 +20,11 @@ repositoryStory.it(
 	function* ({ runs, stdout }) {
 		const answer = yield* runs("lint");
 
-		yield* assertThat(answer.outcome, (actual) => actual.toBe("rejected"));
+		expect(answer.outcome).toBe("rejected");
 		const error = yield* stdout();
-		yield* assertThat(error, (actual) => actual.toContain("knip exited 2 inconsistently with its report:"));
-		yield* assertThat(error, (actual) => actual.toContain("Error loading vitest.config.ts (broken vitest config)"));
-		yield* assertThat(error, (actual) => actual.not.toContain("SchemaError"));
+		expect(error).toContain("knip exited 2 inconsistently with its report:");
+		expect(error).toContain("Error loading vitest.config.ts (broken vitest config)");
+		expect(error).not.toContain("SchemaError");
 	},
 );
 
@@ -43,6 +43,6 @@ ruleStory.it(
 	function* ({ check, findings }) {
 		yield* check(unusedCode, undefined, ".worktrees/app");
 
-		yield* assertThat(yield* findings(), (actual) => actual.toEqual([]));
+		expect(yield* findings()).toStrictEqual([]);
 	},
 );

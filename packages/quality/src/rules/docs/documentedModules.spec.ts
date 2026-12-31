@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { docsReferences } from "#rules/docs/references.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const MODULES = {
 	"docs/guide.md": `# Guide
@@ -56,6 +56,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(docsReferences);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(MODULES));
+		expect(yield* marked()).toStrictEqual(MODULES);
 	},
 );

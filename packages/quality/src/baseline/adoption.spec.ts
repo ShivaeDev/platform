@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { lineDebt, statements } from "#test/debt.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const WRITTEN = `quality: recorded 4 entries in quality-baseline.jsonl, replacing 1 entry.
 First, fix every finding you can fix instead of recording it. Run \`quality baseline prune\` after repairs.
@@ -28,41 +28,35 @@ repositoryStory.it(
 		),
 	],
 	function* ({ reads, runs, spawns, writes }) {
-		yield* withMatchers((expect) =>
-			outcomes([
-				[
-					"quality without a command",
-					() => spawns(),
-					{ outcome: "rejected", stderr: "", stdout: expect.stringContaining("error comments/no-todo (1)") },
-				],
-				["write", () => runs("baseline", "write"), { outcome: "passed", stderr: "", stdout: WRITTEN }],
-				[
-					"debt outside packages",
-					() => reads("quality-baseline.jsonl"),
-					`${lineDebt("src/long.ts", 1)}${lineDebt("src/longer.ts", 3)}{"path":"src/value.ts","rule":"comments/no-todo","count":1}\n`,
-				],
-				["debt of alpha", () => reads("packages/alpha/quality-baseline.jsonl"), lineDebt("packages/alpha/src/long.ts", 2)],
-				[
-					"lint of recorded debt",
-					() => runs("lint"),
-					expect.objectContaining({ outcome: "passed", stdout: expect.stringContaining("; 4 baselined violations not shown.") }),
-				],
-			]),
-		);
+		yield* outcomes([
+			[
+				"quality without a command",
+				() => spawns(),
+				{ outcome: "rejected", stderr: "", stdout: expect.stringContaining("error comments/no-todo (1)") },
+			],
+			["write", () => runs("baseline", "write"), { outcome: "passed", stderr: "", stdout: WRITTEN }],
+			[
+				"debt outside packages",
+				() => reads("quality-baseline.jsonl"),
+				`${lineDebt("src/long.ts", 1)}${lineDebt("src/longer.ts", 3)}{"path":"src/value.ts","rule":"comments/no-todo","count":1}\n`,
+			],
+			["debt of alpha", () => reads("packages/alpha/quality-baseline.jsonl"), lineDebt("packages/alpha/src/long.ts", 2)],
+			[
+				"lint of recorded debt",
+				() => runs("lint"),
+				expect.objectContaining({ outcome: "passed", stdout: expect.stringContaining("; 4 baselined violations not shown.") }),
+			],
+		]);
 
 		yield* writes(statements("src/longer.ts", 154));
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint of a grown file", () => runs("lint"), expect.objectContaining({ outcome: "rejected", stdout: expect.stringMatching(GROWN) })],
-			]),
-		);
+		yield* outcomes([
+			["lint of a grown file", () => runs("lint"), expect.objectContaining({ outcome: "rejected", stdout: expect.stringMatching(GROWN) })],
+		]);
 
 		yield* writes(statements("src/long.ts", 1), statements("src/longer.ts", 152));
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint of repaired files", () => runs("lint"), expect.objectContaining({ outcome: "passed", stdout: expect.stringMatching(LOOSE) })],
-			]),
-		);
+		yield* outcomes([
+			["lint of repaired files", () => runs("lint"), expect.objectContaining({ outcome: "passed", stdout: expect.stringMatching(LOOSE) })],
+		]);
 	},
 	CLI_TIMEOUT,
 );

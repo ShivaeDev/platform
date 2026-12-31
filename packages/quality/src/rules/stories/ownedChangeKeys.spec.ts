@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { importedChangeKeys } from "#rules/stories/importedChangeKeys.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/client/refresh.ts": `import { readKeys, recordKey } from "@shivaedev/changes/keys.ts";
@@ -53,6 +53,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(importedChangeKeys);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

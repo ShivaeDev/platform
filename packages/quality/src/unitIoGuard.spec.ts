@@ -1,5 +1,5 @@
+import { expect } from "vitest";
 import { unitFiles, vitestProjectsStory } from "#test/vitestProjectsStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const UNIT = "src/orders.unit.test.ts";
 
@@ -57,13 +57,11 @@ vitestProjectsStory.it(
 	function* ({ answers, runsTests }) {
 		yield* runsTests();
 
-		yield* assertThat(yield* answers(), (actual) =>
-			actual.toEqual({
-				...Object.fromEntries(refused.map(([title, , call]) => [title, `${UNIT} cannot call ${call}`])),
-				...Object.fromEntries(allowed.map(([title]) => [title, "passed"])),
-				"passes": "passed",
-				"src/settings.unit.test.ts": "src/settings.unit.test.ts cannot call node:fs.readFileSync",
-			}),
-		);
+		expect(yield* answers()).toStrictEqual({
+			...Object.fromEntries(refused.map(([title, , call]) => [title, `${UNIT} cannot call ${call}`])),
+			...Object.fromEntries(allowed.map(([title]) => [title, "passed"])),
+			"passes": "passed",
+			"src/settings.unit.test.ts": "src/settings.unit.test.ts cannot call node:fs.readFileSync",
+		});
 	},
 );

@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { docsReferences } from "#rules/docs/references.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const LINKS = {
 	"AGENTS.md": '# Agents\n\nRead [the handbook](docs/handbook.md). // reported: "docs/handbook.md" links to docs/handbook.md, which does not exist.',
@@ -50,6 +50,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(docsReferences);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(LINKS));
+		expect(yield* marked()).toStrictEqual(LINKS);
 	},
 );

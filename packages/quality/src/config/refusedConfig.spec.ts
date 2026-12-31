@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const WRONG_SHAPE = `export default {
 	exceptions: [{ files: ["src/value.ts"], rules: ["comments/no-jsdoc"] }],
@@ -61,50 +61,48 @@ repositoryStory.it(
 		function lint(name: string) {
 			return () => runs("lint", "--config", `${name}/quality.config.ts`);
 		}
-		yield* withMatchers((expect) => {
-			function refusal(...problems: readonly string[]) {
-				return { outcome: "invalid" as const, stderr: expect.stringContaining(problems.join("\n")), stdout: "" };
-			}
-			const folder = "Name an explicit repository-relative folder, without parent traversal or glob patterns.";
-			return outcomes([
-				["no default export", lint("no-default"), refusal("quality.config.ts has no default export. Export defineConfig({ ... }) as the default.")],
-				[
-					"settings of the wrong shape",
-					lint("shape"),
-					refusal(
-						"quality.config.ts is invalid:",
-						"  - registry: Expected no excess property",
-						"  - sourcez: Expected no excess property",
-						"  - exceptions.0.reason: Missing key",
-						"  - local.0: Expected a rule made with defineRule",
-						`  - nonEffectFolders.1: ${folder}`,
-						`  - nonEffectFolders.2: ${folder}`,
-						`  - nonEffectFolders.3: ${folder}`,
-						`  - nonEffectFolders.4: ${folder}`,
-						"  - rules.comments/no-jsdoc.level: Expected no excess property",
-						"  - rules.structure/max-lines: Expected",
-					),
-				],
-				[
-					"rules set up wrongly",
-					lint("rules"),
-					refusal(
-						"quality.config.ts is invalid:",
-						'  - local: rule id "local/no-todo" is already defined',
-						'  - local: rule id "comments/no-todo" is already defined',
-						"  - rules.structure/max-lines.options: source: Expected number",
-						"  - rules.files/folder-names.options: content.0.reason: Missing key",
-						"  - rules.files/other-names.options: toolOwned: Expected no excess property",
-						"  - rules.files/other-names.options: content.0.reason: Expected a reason for this glob",
-						"  - rules.boundaries/auth-sql.options: this rule takes no options",
-						"  - rules.local/throwing.options: validation threw: schema exploded",
-					),
-				],
-				["a glob that matches no file", lint("stale-glob"), refusal('suites.1.glob: "gone/" matches no current file. Remove the stale glob.')],
-				["stock files without a reason", lint("unexplained-stock"), refusal("a reason for this glob")],
-				["stock files that are gone", lint("missing-stock"), refusal('toolOwned.0.glob: "src/button.tsx" matches no current file.')],
-			]);
-		});
+		function refusal(...problems: readonly string[]) {
+			return { outcome: "invalid" as const, stderr: expect.stringContaining(problems.join("\n")), stdout: "" };
+		}
+		const folder = "Name an explicit repository-relative folder, without parent traversal or glob patterns.";
+		yield* outcomes([
+			["no default export", lint("no-default"), refusal("quality.config.ts has no default export. Export defineConfig({ ... }) as the default.")],
+			[
+				"settings of the wrong shape",
+				lint("shape"),
+				refusal(
+					"quality.config.ts is invalid:",
+					"  - registry: Expected no excess property",
+					"  - sourcez: Expected no excess property",
+					"  - exceptions.0.reason: Missing key",
+					"  - local.0: Expected a rule made with defineRule",
+					`  - nonEffectFolders.1: ${folder}`,
+					`  - nonEffectFolders.2: ${folder}`,
+					`  - nonEffectFolders.3: ${folder}`,
+					`  - nonEffectFolders.4: ${folder}`,
+					"  - rules.comments/no-jsdoc.level: Expected no excess property",
+					"  - rules.structure/max-lines: Expected",
+				),
+			],
+			[
+				"rules set up wrongly",
+				lint("rules"),
+				refusal(
+					"quality.config.ts is invalid:",
+					'  - local: rule id "local/no-todo" is already defined',
+					'  - local: rule id "comments/no-todo" is already defined',
+					"  - rules.structure/max-lines.options: source: Expected number",
+					"  - rules.files/folder-names.options: content.0.reason: Missing key",
+					"  - rules.files/other-names.options: toolOwned: Expected no excess property",
+					"  - rules.files/other-names.options: content.0.reason: Expected a reason for this glob",
+					"  - rules.boundaries/auth-sql.options: this rule takes no options",
+					"  - rules.local/throwing.options: validation threw: schema exploded",
+				),
+			],
+			["a glob that matches no file", lint("stale-glob"), refusal('suites.1.glob: "gone/" matches no current file. Remove the stale glob.')],
+			["stock files without a reason", lint("unexplained-stock"), refusal("a reason for this glob")],
+			["stock files that are gone", lint("missing-stock"), refusal('toolOwned.0.glob: "src/button.tsx" matches no current file.')],
+		]);
 	},
 	CLI_TIMEOUT,
 );

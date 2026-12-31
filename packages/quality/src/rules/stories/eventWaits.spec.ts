@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const POLLED_STORY = `import { expect, vi } from "vitest";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -157,6 +157,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(waitOnEvents);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

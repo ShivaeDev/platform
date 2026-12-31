@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { namedAfterExport } from "#rules/files/namedAfterExport.ts";
 import { namingRepairs } from "#test/namingRepairs.ts";
 import { repositoryHas, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const QUERY = 'import { query } from "@shivaedev/contract/operation.ts";\n';
 
@@ -108,7 +108,7 @@ ruleStory.it(
 	"files/named-after-export accepts files whose name and folders spell their export, script and topic files, and the files a tool, a module list or a build finds by name",
 	[repositoryHas(APP, ...Object.entries(NAMED).map(([path, content]) => ({ content, path })))],
 	function* ({ check }) {
-		yield* assertThat(yield* check(namedAfterExport), (actual) => actual.toEqual([]));
+		expect(yield* check(namedAfterExport)).toStrictEqual([]);
 	},
 );
 

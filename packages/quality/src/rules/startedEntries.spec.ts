@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { unusedCode } from "#rules/unusedCode.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { packageRoot } from "#testing/adapters/tree.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 // Each is a package whose scripts/task.ts nothing imports.
 const STARTED_SCRIPTS = {
@@ -26,6 +26,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(unusedCode);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(STARTED_SCRIPTS));
+		expect(yield* marked()).toStrictEqual(STARTED_SCRIPTS);
 	},
 );

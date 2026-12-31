@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { rawServers } from "#rules/stories/rawServers.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/server/host.ts": `import { createServer } from "node:http";
@@ -50,6 +50,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(rawServers);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/cancelling.spec.ts": `import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -48,6 +48,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(groupedOutcomes);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

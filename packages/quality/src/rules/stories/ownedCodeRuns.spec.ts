@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"node_modules/@shivaedev/http/package.json": '{ "name": "@shivaedev/http", "exports": { "./*": "./*" } }',
@@ -108,6 +108,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(adapterOnlyFakes);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

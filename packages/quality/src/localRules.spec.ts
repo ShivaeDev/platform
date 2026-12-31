@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeFormatted, compilerInstalled, effectInstalled, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const CONFIG = `import { join } from "node:path";
 import { TypeFlags } from "typescript/sync";
@@ -70,26 +70,24 @@ repositoryStory.it(
 	function* ({ outcome, runs, stdout }) {
 		yield* runs("lint");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint", () => outcome(), "rejected"],
-				[
-					"a finding with the exception that would allow it",
-					() => stdout(),
-					expect.stringContaining("error local/no-console-log (1)\n  Log through the logger.\n  src/log.ts  logs to the console."),
-				],
-				...["dotted", "absolute", "backslashed"].map(
-					(form) => [`a file whose path is ${form}`, () => stdout(), expect.stringContaining(`  src/${form}.ts  ${form}`)] as const,
-				),
-				[
-					"a finding from types",
-					() => stdout(),
-					expect.stringContaining("error local/typed-exports (1)\n  Exports carry a known type.\n  src/limit.ts  limit is any."),
-				],
-				["the default of an option", () => stdout(), expect.stringContaining("2 files against 2, written down, undefined")],
-				["an option from the config", () => stdout(), expect.stringContaining("2 files against 5, written down, undefined")],
-			]),
-		);
+		yield* outcomes([
+			["lint", () => outcome(), "rejected"],
+			[
+				"a finding with the exception that would allow it",
+				() => stdout(),
+				expect.stringContaining("error local/no-console-log (1)\n  Log through the logger.\n  src/log.ts  logs to the console."),
+			],
+			...["dotted", "absolute", "backslashed"].map(
+				(form) => [`a file whose path is ${form}`, () => stdout(), expect.stringContaining(`  src/${form}.ts  ${form}`)] as const,
+			),
+			[
+				"a finding from types",
+				() => stdout(),
+				expect.stringContaining("error local/typed-exports (1)\n  Exports carry a known type.\n  src/limit.ts  limit is any."),
+			],
+			["the default of an option", () => stdout(), expect.stringContaining("2 files against 2, written down, undefined")],
+			["an option from the config", () => stdout(), expect.stringContaining("2 files against 5, written down, undefined")],
+		]);
 	},
 	CLI_TIMEOUT,
 );

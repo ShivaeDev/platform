@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { duplicateFunction } from "#rules/duplicateFunction.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const TOTAL = `export function total(lines: readonly Line[], discount = 0) {
 	const sum = lines.reduce((before, line) => before + line.price * line.count, 0);
@@ -73,6 +73,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(duplicateFunction);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

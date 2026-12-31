@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { SCANNER_RULES } from "#biome/scannerRules.ts";
 import { biomeStory } from "#test/biomeStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 // Biome explains one rule per process, so this asks it about each of its several hundred rules.
 biomeStory.it(
@@ -9,9 +9,8 @@ biomeStory.it(
 	function* ({ listsScannerRules }) {
 		const rules = yield* listsScannerRules();
 
-		yield* assertThat(
-			[...SCANNER_RULES].toSorted((left, right) => left.localeCompare(right)),
-			(actual) => actual.toEqual(rules.toSorted((left, right) => left.localeCompare(right))),
+		expect([...SCANNER_RULES].toSorted((left, right) => left.localeCompare(right))).toStrictEqual(
+			rules.toSorted((left, right) => left.localeCompare(right)),
 		);
 	},
 );

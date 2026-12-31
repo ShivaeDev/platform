@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { effectInstalled, environmentSets, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const STOPS_THREADS = 'import { isMainThread } from "node:worker_threads"; if (!isMainThread) process.exit(0);';
 
@@ -21,12 +21,10 @@ repositoryStory.it(
 	function* ({ outcome, spawns, stderr }) {
 		yield* spawns("lint", "--full");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint", () => outcome(), "invalid"],
-				["reason", () => stderr(), expect.stringContaining("a thread stopped with exit code 0 before it answered")],
-			]),
-		);
+		yield* outcomes([
+			["lint", () => outcome(), "invalid"],
+			["reason", () => stderr(), expect.stringContaining("a thread stopped with exit code 0 before it answered")],
+		]);
 	},
 	CLI_TIMEOUT,
 );

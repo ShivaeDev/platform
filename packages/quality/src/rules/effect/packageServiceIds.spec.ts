@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { serviceIds } from "#rules/effect/serviceIds.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const WORKSPACE = {
 	"examples/app/package.json": '{ "name": "@shivaedev/example" }',
@@ -67,6 +67,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(serviceIds);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(WORKSPACE));
+		expect(yield* marked()).toStrictEqual(WORKSPACE);
 	},
 );

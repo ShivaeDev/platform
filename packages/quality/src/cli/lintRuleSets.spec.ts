@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { DEEP_FINDINGS, FAST_FINDINGS, lintedPackages } from "#test/lintedPackages.ts";
 import { effectInstalled, environmentSets, qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const WORKSPACE = [qualityInstalled(), effectInstalled(), repositoryHas(...lintedPackages)];
 function reported(report: string, findings: readonly string[]): readonly string[] {
@@ -26,18 +26,16 @@ repositoryStory.it(
 
 		yield* runs("baseline", "write");
 		yield* runs("lint");
-		yield* withMatchers((expect) =>
-			outcomes([
-				[
-					"recorded debt of a deep check",
-					() => reads("packages/alpha/quality-baseline.jsonl"),
-					expect.stringContaining('{"path":"packages/alpha/src/stop.ts","rule":"effect/boundary","count":1}'),
-				],
-				["lint beside the debt", () => outcome(), "passed"],
-				["stale or loose entries", () => stdout(), expect.not.stringContaining("quality-baseline.jsonl")],
-				["errors", () => stderr(), ""],
-			]),
-		);
+		yield* outcomes([
+			[
+				"recorded debt of a deep check",
+				() => reads("packages/alpha/quality-baseline.jsonl"),
+				expect.stringContaining('{"path":"packages/alpha/src/stop.ts","rule":"effect/boundary","count":1}'),
+			],
+			["lint beside the debt", () => outcome(), "passed"],
+			["stale or loose entries", () => stdout(), expect.not.stringContaining("quality-baseline.jsonl")],
+			["errors", () => stderr(), ""],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -73,12 +71,10 @@ repositoryStory.it(
 		yield* runs("baseline", "write");
 		yield* writes({ content: 'export const due = "Monday";\n', path: "packages/alpha/src/due.ts" });
 		yield* runs("lint", "--rule", "local/days");
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint after the repair", () => outcome(), "passed"],
-				["entries of other rules", () => stdout(), expect.not.stringContaining("effect/")],
-			]),
-		);
+		yield* outcomes([
+			["lint after the repair", () => outcome(), "passed"],
+			["entries of other rules", () => stdout(), expect.not.stringContaining("effect/")],
+		]);
 	},
 	CLI_TIMEOUT,
 );

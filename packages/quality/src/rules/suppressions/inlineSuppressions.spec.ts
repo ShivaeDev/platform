@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { noInline } from "#rules/suppressions/noInline.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const EXPECTED_ERROR = "// @ts-expect-error The types reject it.\n";
 
@@ -84,6 +84,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(noInline);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

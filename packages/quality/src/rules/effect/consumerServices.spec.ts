@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { serviceParameters } from "#rules/effect/serviceParameters.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const CONSUMER = {
 	"node_modules/@antumbra/installed/dist/Mail.d.ts": `import type { Context, Effect } from "effect";
@@ -55,6 +55,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(serviceParameters);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(CONSUMER));
+		expect(yield* marked()).toStrictEqual(CONSUMER);
 	},
 );

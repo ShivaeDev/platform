@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { unsafeCalls } from "#rules/effect/unsafeCalls.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const BARE = 'import { DateTime } from "effect";\nexport const reset = DateTime.makeUnsafe(0);\n';
 
@@ -73,6 +73,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(unsafeCalls);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

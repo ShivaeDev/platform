@@ -1,9 +1,9 @@
 import { Effect } from "effect";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { biomeStory, presetInstalled, repositoryHas } from "#test/biomeStory.ts";
 import { markedLines } from "#test/markedLines.ts";
 import { secondErrors } from "#test/secondErrors.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const RUN = "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts";
 const BOUNDARY = "Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts";
@@ -68,16 +68,14 @@ biomeStory.it(
 	function* ({ checks, messages, reported }) {
 		yield* checks();
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				...REFUSED.map(({ line, message, path }) => [line, () => messages(path, OWNERS), [expect.stringContaining(message)]] as const),
-				[
-					"the tags that @shivaedev/errors owns",
-					() => Effect.map(reported("plugin"), (all) => all.filter((line) => line.startsWith(secondErrors.path))),
-					markedLines(secondErrors),
-				],
-				...ACCEPTED.map(({ line, path }) => [line, () => messages(path, OWNERS), []] as const),
-			]),
-		);
+		yield* outcomes([
+			...REFUSED.map(({ line, message, path }) => [line, () => messages(path, OWNERS), [expect.stringContaining(message)]] as const),
+			[
+				"the tags that @shivaedev/errors owns",
+				() => Effect.map(reported("plugin"), (all) => all.filter((line) => line.startsWith(secondErrors.path))),
+				markedLines(secondErrors),
+			],
+			...ACCEPTED.map(({ line, path }) => [line, () => messages(path, OWNERS), []] as const),
+		]);
 	},
 );

@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { authSql } from "#rules/stories/authSql.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"packages/legacy/src/server/migrations/0001_init.sql": `-- CreateTable // reported
@@ -77,6 +77,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(authSql);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/invoice.test.ts": `import { it } from "vitest";
@@ -132,6 +132,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(specHelpers);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

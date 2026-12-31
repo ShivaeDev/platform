@@ -1,10 +1,10 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { listingConfig } from "#test/listingConfig.ts";
 import { repositoryLinks } from "#test/repositoryLinks.ts";
 import { qualityInstalled, repositoryHas, repositoryStory } from "#test/repositoryStory.ts";
 import { repositoryTracks } from "#test/repositoryTracks.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const STOCK = { quality: { toolOwned: [{ glob: "src/ui/button.tsx", reason: "The registry owns this file." }] } };
 
@@ -53,15 +53,17 @@ repositoryStory.it(
 		repositoryTracks("src/generated/authored.ts"),
 	],
 	function* ({ runs }) {
-		yield* withMatchers((expect) => {
-			function checks(...paths: readonly string[]) {
-				return expect.objectContaining({ outcome: "rejected" as const, stdout: expect.stringContaining(`checks ${paths.join(", ")}.`) });
-			}
-			return outcomes([
-				["the whole repository", () => runs("lint"), checks(...CHECKED)],
-				["only the configured sources", () => runs("lint", "--config", "narrow.config.ts"), checks("packages/y/generated/keep.ts", "src/a.ts")],
-			]);
-		});
+		function checks(...paths: readonly string[]): string {
+			return `checks ${paths.join(", ")}.`;
+		}
+		yield* outcomes([
+			["the whole repository", () => runs("lint"), { outcome: "rejected", stdout: expect.stringContaining(checks(...CHECKED)) }],
+			[
+				"only the configured sources",
+				() => runs("lint", "--config", "narrow.config.ts"),
+				{ outcome: "rejected", stdout: expect.stringContaining(checks("packages/y/generated/keep.ts", "src/a.ts")) },
+			],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -88,34 +90,30 @@ repositoryStory.it(
 	],
 	function* ({ outcome, reads, runs, stdout }) {
 		yield* runs("lint");
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint", () => outcome(), "rejected"],
-				...["src/generated/WrongFolder/badName.ts", "src/ui/handWritten.tsx"].map(
-					(path) =>
-						[
-							`Biome and Quality findings in ${path}`,
-							() => stdout(),
-							expect.stringMatching(new RegExp(`noDebugger.*${path}:2.*suppressions/no-inline.*${path}`, "su")),
-						] as const,
-				),
-				["folder name", () => stdout(), expect.stringContaining("files/folder-names")],
-				["name of a file that is not code", () => stdout(), expect.stringMatching(/files\/other-names.*BadNotes\.json/su)],
-				["output Git ignores", () => stdout(), expect.not.stringContaining("src/generated/output.ts")],
-				["stock file", () => stdout(), expect.not.stringContaining("src/ui/button.tsx")],
-				["dependency that only the stock file imports", () => stdout(), expect.not.stringContaining("@base-ui/react")],
-			]),
-		);
+		yield* outcomes([
+			["lint", () => outcome(), "rejected"],
+			...["src/generated/WrongFolder/badName.ts", "src/ui/handWritten.tsx"].map(
+				(path) =>
+					[
+						`Biome and Quality findings in ${path}`,
+						() => stdout(),
+						expect.stringMatching(new RegExp(`noDebugger.*${path}:2.*suppressions/no-inline.*${path}`, "su")),
+					] as const,
+			),
+			["folder name", () => stdout(), expect.stringContaining("files/folder-names")],
+			["name of a file that is not code", () => stdout(), expect.stringMatching(/files\/other-names.*BadNotes\.json/su)],
+			["output Git ignores", () => stdout(), expect.not.stringContaining("src/generated/output.ts")],
+			["stock file", () => stdout(), expect.not.stringContaining("src/ui/button.tsx")],
+			["dependency that only the stock file imports", () => stdout(), expect.not.stringContaining("@base-ui/react")],
+		]);
 
 		yield* runs("fix");
-		yield* withMatchers((expect) =>
-			outcomes([
-				["authored file in the ignored folder", () => reads("src/generated/WrongFolder/badName.ts"), expect.not.stringContaining("debugger;")],
-				["authored file beside the stock file", () => reads("src/ui/handWritten.tsx"), expect.not.stringContaining("debugger;")],
-				["output Git ignores", () => reads("src/generated/output.ts"), BROKEN],
-				["stock file", () => reads("src/ui/button.tsx"), `import "@base-ui/react";\n${BROKEN}`],
-			]),
-		);
+		yield* outcomes([
+			["authored file in the ignored folder", () => reads("src/generated/WrongFolder/badName.ts"), expect.not.stringContaining("debugger;")],
+			["authored file beside the stock file", () => reads("src/ui/handWritten.tsx"), expect.not.stringContaining("debugger;")],
+			["output Git ignores", () => reads("src/generated/output.ts"), BROKEN],
+			["stock file", () => reads("src/ui/button.tsx"), `import "@base-ui/react";\n${BROKEN}`],
+		]);
 	},
 	CLI_TIMEOUT,
 );
@@ -132,12 +130,10 @@ repositoryStory.it(
 		repositoryTracks("src/generated/notes.txt"),
 	],
 	function* ({ runs }) {
-		yield* withMatchers((expect) =>
-			outcomes([
-				["lint", () => runs("lint"), expect.objectContaining({ outcome: "passed" })],
-				["fix", () => runs("fix"), expect.objectContaining({ outcome: "passed" })],
-			]),
-		);
+		yield* outcomes([
+			["lint", () => runs("lint"), expect.objectContaining({ outcome: "passed" })],
+			["fix", () => runs("fix"), expect.objectContaining({ outcome: "passed" })],
+		]);
 	},
 	CLI_TIMEOUT,
 );

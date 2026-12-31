@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { repositoryPaths } from "#rules/docs/repositoryPaths.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const PATHS = {
 	"@types/shop.d.ts": "export {};",
@@ -30,6 +30,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(repositoryPaths);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(PATHS));
+		expect(yield* marked()).toStrictEqual(PATHS);
 	},
 );

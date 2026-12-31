@@ -1,8 +1,8 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { ciApplication } from "#test/ciApplication.ts";
 import { qualityInstalled, repositoryHas, repositoryStory, vitestInstalled } from "#test/repositoryStory.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
-import { withMatchers } from "#testing/assertThat.ts";
 
 const VITEST = "node --conditions=@shivaedev/source node_modules/vitest/vitest.mjs run --configLoader=native";
 
@@ -29,19 +29,17 @@ repositoryStory.it(
 	function* ({ outcome, reads, runs, stdout }) {
 		yield* runs("ci", "--coverage");
 
-		yield* withMatchers((expect) =>
-			outcomes([
-				["exit", () => outcome(), "rejected"],
-				["test runs", () => reads("steps.txt"), "lint\ntypecheck\nbuild\ntest\n"],
-				["the build's arguments", () => stdout(), expect.stringContaining("quality: running `pnpm run build`\n")],
-				["covered sources", () => reads("coverage/lcov.info"), expect.stringMatching(/^(?:TN:\n)?SF:src\/double\.ts\n(?![\s\S]*SF:)/u)],
-				[
-					"test report",
-					() => reads("coverage/junit.xml"),
-					expect.stringMatching(/<testcase\b(?=[^>]*name="measures doubling")(?=[^>]*file="src\/double\.test\.ts")[^>]*>\s*<failure\b/u),
-				],
-			]),
-		);
+		yield* outcomes([
+			["exit", () => outcome(), "rejected"],
+			["test runs", () => reads("steps.txt"), "lint\ntypecheck\nbuild\ntest\n"],
+			["the build's arguments", () => stdout(), expect.stringContaining("quality: running `pnpm run build`\n")],
+			["covered sources", () => reads("coverage/lcov.info"), expect.stringMatching(/^(?:TN:\n)?SF:src\/double\.ts\n(?![\s\S]*SF:)/u)],
+			[
+				"test report",
+				() => reads("coverage/junit.xml"),
+				expect.stringMatching(/<testcase\b(?=[^>]*name="measures doubling")(?=[^>]*file="src\/double\.test\.ts")[^>]*>\s*<failure\b/u),
+			],
+		]);
 	},
 	CLI_TIMEOUT,
 );

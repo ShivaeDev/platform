@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { maxPerFile } from "#rules/comments/maxPerFile.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 import { VITEST_ENVIRONMENT } from "#test/VitestEnvironment.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/orders.ts": `/// <reference types="node" />
@@ -51,7 +51,7 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		const findings = yield* check(maxPerFile);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
-		yield* assertThat(findings, (actual, expect) => actual.toEqual([expect.objectContaining({ count: 6, threshold: 2 })]));
+		expect(yield* marked()).toStrictEqual(SHOP);
+		expect(findings).toStrictEqual([expect.objectContaining({ count: 6, threshold: 2 })]);
 	},
 );

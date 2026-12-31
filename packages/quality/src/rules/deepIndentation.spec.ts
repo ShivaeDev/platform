@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { maxDepth } from "#rules/maxDepth.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SEVEN = "\t".repeat(7);
 
@@ -21,6 +21,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(maxDepth);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(NESTED));
+		expect(yield* marked()).toStrictEqual(NESTED);
 	},
 );

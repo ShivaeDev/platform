@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const SHOP = {
 	"src/cancelling.spec.ts": `import { Cause, Effect, Exit, Result, Schema } from "effect";
@@ -51,6 +51,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(domainOutcomes);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(SHOP));
+		expect(yield* marked()).toStrictEqual(SHOP);
 	},
 );

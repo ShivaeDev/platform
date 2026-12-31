@@ -1,6 +1,6 @@
+import { expect } from "vitest";
 import { adminPaths } from "#rules/imports/adminPaths.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const POLLS = {
 	"package.json": '{ "name": "polls", "type": "module", "imports": { "#*": "./src/*" }, "workspaces": ["packages/*"] }',
@@ -145,6 +145,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(adminPaths);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(POLLS));
+		expect(yield* marked()).toStrictEqual(POLLS);
 	},
 );

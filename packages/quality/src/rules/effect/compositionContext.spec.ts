@@ -1,7 +1,7 @@
+import { expect } from "vitest";
 import { contextCapture } from "#rules/effect/contextCapture.ts";
 import { effectResolves } from "#test/effectPolicyFiles.ts";
 import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
-import { assertThat } from "#testing/assertThat.ts";
 
 const APPLICATION = {
 	"src/application.ts": `import { Context, Effect, Layer } from "effect";
@@ -37,6 +37,6 @@ ruleStory.it(
 	function* ({ check, marked }) {
 		yield* check(contextCapture);
 
-		yield* assertThat(yield* marked(), (actual) => actual.toEqual(APPLICATION));
+		expect(yield* marked()).toStrictEqual(APPLICATION);
 	},
 );
