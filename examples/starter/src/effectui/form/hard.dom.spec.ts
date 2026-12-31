@@ -195,7 +195,8 @@ it.effect("an item takes the photo its picker chose and only the details its kin
 		Effect.gen(function* () {
 			const { command, saved } = saving(Of.AddItem, (input) => input);
 			const Form = addItem(command);
-			const play = yield* opened((h) => Form(h, { props: { asked: ["place", "ways"], listId: "l", photoId: null } }));
+			const details = { day: null, distance: null, link: null, place: null, price: null, ways: [] };
+			const play = yield* opened((h) => Form(h, { props: { asked: ["place", "ways"], details, listId: "l", photoId: null } }));
 			yield* play.type(label("Title"), "Pottery");
 			yield* play.click(checkbox("Cook"));
 			yield* play.click(checkbox("Go out"));

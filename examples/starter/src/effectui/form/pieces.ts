@@ -1,9 +1,10 @@
+import { Equal } from "effect";
 import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { cn } from "cn";
-import type { Core } from "#effectui/form/form.ts";
+import type { Always, Core, Shows } from "#effectui/form/form.ts";
 import type { Live, More } from "#effectui/form/formCore.ts";
-import { type Group, mayBeBlank, type Plan, type Values } from "#effectui/form/lower.ts";
+import { type Group, mayBeBlank, type Plan, typedAs, type Values } from "#effectui/form/lower.ts";
 import { buttonClass, INPUT as BOX } from "#effectui/ui.ts";
 
 export type Parts = Component.Headless.Parts<Core["Form"]>;
@@ -19,20 +20,26 @@ const PICK =
 export function pieces<A, Fills = Values>(h: Html.H<never>, form: Parts, live: Live, fill: (values: Values) => never) {
 	const set = fill as (values: Fills) => never;
 	return {
-		autosave: (words: string) => {
+		autosave: (words = "Saves by itself") => {
 			live.alone = true;
-			return h.p.class(QUIET).children(form.saving ? "Saving…" : words);
+			return form.failed && !form.saving
+				? h.p.class(DESTRUCTIVE, "flex items-center gap-2").children("Not saved.", form.save(h.button.class("underline")).children("Try again"))
+				: h.p.class(QUIET).children(form.saving ? "Saving…" : form.dirty ? "Not saved yet" : words);
 		},
 		dirty: form.dirty,
 		h,
 		hint: (text: string) => h.p.class(QUIET).children(text),
-		pick: (label: string, values: Fills) =>
+		button: (label: string, { sets }: { readonly sets: Fills }) =>
 			h.button
-				.attrs({ "aria-pressed": `${form.shows(values as Values)}`, type: "button" })
+				.attrs({ "aria-pressed": `${form.shows(sets as Values)}`, type: "button" })
 				.class("aria-pressed:bg-primary aria-pressed:text-primary-foreground min-h-11 rounded-md border px-3 text-sm")
-				.on("click", set(values))
+				.on("click", set(sets))
 				.children(label),
-		row: <const C extends View.Children<never>>(...children: C) => h.div.class("flex flex-wrap items-end gap-3").children(children),
+		row: <const C extends View.Children<never>>(...children: C) =>
+			h.div.class("flex flex-wrap items-end gap-3").children(children) as unknown as View.Element<
+				never,
+				Shows<Extract<Always<C>, string>> | Exclude<View.Requirements<C>, Shows<string>>
+			>,
 		save: (label: string, busy = "Saving…") =>
 			form
 				.save(h.button.class(buttonClass("default", "h-11 grow basis-32 max-sm:w-full aria-disabled:opacity-50 sm:grow-0")))
@@ -42,10 +49,8 @@ export function pieces<A, Fills = Values>(h: Html.H<never>, form: Parts, live: L
 	};
 }
 
-export function leftover(h: Html.H<never>, form: Parts, { names }: Live) {
-	const words = form.wrong
-		.filter(([path]) => ![...names.keys()].some((shown) => path === shown || path.startsWith(`${shown}.`)))
-		.map(([, wrong]) => wrong);
+export function leftover(h: Html.H<never>, form: Parts, { said }: Live) {
+	const words = form.wrong.filter(([path]) => !said.has(path)).map(([, wrong]) => wrong);
 	return words.length > 0 && h.p.class(DESTRUCTIVE).children([...new Set(words)].join(". "));
 }
 
@@ -95,7 +100,7 @@ interface Options extends More {
 	readonly zone?: string;
 }
 type Drawn = (control: unknown) => View.Content<never>;
-type Given = Words | Choices | Options | Drawn | undefined;
+type Given = Words | Choices | Options | undefined;
 type Draw = (path: string, plan: Plan, label: string, given: Given, more: Options) => View.Content<never> | null;
 const MOST_BUTTONS = 6;
 
@@ -105,11 +110,25 @@ function titled(label: string, plan: Plan) {
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 
-export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group, prefix = ""): Readonly<Record<string, unknown>> {
+export function controls(
+	h: Html.H<never>,
+	form: Parts,
+	live: Live,
+	group: Group,
+	prefix = "",
+	scope = { group, prefix },
+): Readonly<Record<string, unknown>> {
+	const inScope = <G>(given: G): G => {
+		const { sets } = (given ?? {}) as Options;
+		return sets === undefined ? given : { ...given, sets: (value: unknown) => typedAs(scope.group, sets(value), scope.prefix) };
+	};
 	const errors = (...ids: readonly string[]) =>
 		form.wrong
 			.filter(([wrong]) => ids.includes(wrong))
-			.map(([id, words]) => h.p.key(id).attr("id", form.errorId(id)).class(DESTRUCTIVE).children(words));
+			.map(([id, words]) => {
+				live.said.add(id);
+				return h.p.key(id).attr("id", form.errorId(id)).class(DESTRUCTIVE).children(words);
+			});
 	const name = (look: Options) => (look.label === "hidden" ? "sr-only" : LABEL);
 	const picks = (path: string, plan: Plan, label: string, content: View.Content<never>, look: Options, many = false) => {
 		const required = plan.start === undefined && !plan.nullable && !plan.optional;
@@ -122,17 +141,27 @@ export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group
 	const choices = (path: string, plan: Plan, label: string, words: Choices, more: Options) => {
 		const values = words.map(([value]) => value);
 		const many = plan.kind === "list" || plan.kind === "many";
+		live.offers.set(path, { among: values.map((value) => stored(plan, value)), must: !plan.nullable && !plan.optional });
+		const { sets } = more;
+		const fills = sets === undefined ? {} : { sets: (draft: unknown) => sets(values.find((value) => Equal.equals(stored(plan, value), draft))) };
 		if (words.length > MOST_BUTTONS && !many) {
-			const box = form.select(h.select.class(INPUT), path, values, live, more).children(
-				values.includes(null) ? null : h.option.attrs({ disabled: "", value: "-1" }).children("Choose"),
-				words.map(([, word], at) => h.option.key(word).attr("value", `${at}`).children(word)),
-			);
+			const box = form
+				.select(
+					h.select.class(INPUT),
+					path,
+					values.map((value) => stored(plan, value)),
+					live,
+					fills,
+				)
+				.children(
+					values.includes(null) ? null : h.option.attrs({ disabled: "", value: "-1" }).children("Choose"),
+					words.map(([, word], at) => h.option.key(`${at}`).attr("value", `${at}`).children(word)),
+				);
 			return labelled(path, label, more, box);
 		}
-		const stored = (value: unknown) => (plan.kind === "list" ? String(value) : value);
-		const among = many ? values.map(stored) : undefined;
-		const options = words.map(([value, word]) =>
-			form.pick(h.label.key(word).class(PICK), path, stored(value), word, live, among, more).children(word),
+		const among = many ? values.map((value) => stored(plan, value)) : undefined;
+		const options = words.map(([value, word], at) =>
+			form.pick(h.label.key(`${at}`).class(PICK), path, stored(plan, value), word, live, among, fills).children(word),
 		);
 		return picks(path, plan, label, h.div.class("flex flex-wrap gap-2").children(options), more, many);
 	};
@@ -188,7 +217,7 @@ export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group
 				errors(path, ...ids),
 			);
 		},
-		many: (path, plan, label, given, more) => choices(path, plan, label, wordsIn(given as Words), more),
+		many: (path, plan, label, given, more) => choices(path, plan, label, wordsIn(plan, given as Words), more),
 		moment: (path, plan, label, _given, { zone = "UTC" }) =>
 			h.fieldset.children(
 				h.legend.class(LABEL).children(titled(label, plan)),
@@ -204,7 +233,7 @@ export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group
 		text: (path, plan, label, _given, { autocomplete, label: look, placeholder, sets }) => {
 			const attrs = { placeholder, ...(autocomplete !== undefined && { autocomplete }) };
 			const box =
-				"long" in plan && plan.long
+				("long" in plan && plan.long) || form.hasLines(path)
 					? form.input(h.textarea.attr("rows", "3").class(cn(INPUT, "field-sizing-content h-auto min-h-20 py-2")), path, plan, null, { sets })
 					: form.input(h.input.class(INPUT), path, plan, null, { sets });
 			return labelled(path, titled(label, plan), look === undefined ? {} : { label: look }, box.attrs(attrs));
@@ -216,7 +245,7 @@ export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group
 			input: (box: never) => form.input(box, path, plan),
 			pick: (option: never, value: unknown, word: string) => {
 				picking = true;
-				return form.pick(option, path, value, word, live);
+				return form.pick(option, path, stored(plan, value), word, live);
 			},
 			value: form.valueAt(path),
 		});
@@ -226,24 +255,36 @@ export function controls(h: Html.H<never>, form: Parts, live: Live, group: Group
 		group.map(([field, plan]) => {
 			const path = prefix + field;
 			if (plan.kind === "group") {
-				return [field, controls(h, form, live, plan.fields, `${path}.`)];
+				return [field, controls(h, form, live, plan.fields, `${path}.`, scope)];
 			}
-			const control = (label: string, given?: Given, last: Options = {}) => {
+			const control = (label: string, given?: Given, options: Options = {}) => {
+				const last = inScope(options);
 				live.names.set(path, label);
-				if (typeof given === "function") {
-					return own(path, plan, label, given, last);
-				}
 				if (Array.isArray(given)) {
 					return choices(path, plan, label, given as Choices, last);
 				}
 				const worded = plan.kind === "choice" || plan.kind === "cases" || plan.kind === "many";
-				return draw[plan.kind === "secret" ? "text" : plan.kind]?.(path, plan, label, given, worded ? last : ((given as Options | undefined) ?? {}));
+				return draw[plan.kind === "secret" ? "text" : plan.kind]?.(
+					path,
+					plan,
+					label,
+					given,
+					worded ? last : (inScope(given as Options | undefined) ?? {}),
+				);
 			};
-			return [field, Object.assign(control, { value: form.valueAt(path) })];
+			const drawn = (label: string, by: Drawn, look: Options = {}) => {
+				live.names.set(path, label);
+				return own(path, plan, label, by, look);
+			};
+			return [field, Object.assign(control, { draw: drawn, value: form.valueAt(path) })];
 		}),
 	);
 }
 
-function wordsIn(words: Words): Choices {
-	return Object.entries(words).map(([value, word]) => [value !== "" && !Number.isNaN(Number(value)) ? Number(value) : value, word]);
+function stored(plan: Plan, value: unknown): unknown {
+	return plan.kind === "list" || plan.kind === "text" ? String(value ?? "") : value;
+}
+
+function wordsIn(plan: Plan, words: Words): Choices {
+	return plan.kind === "many" ? plan.choices.map((value) => [value, words[String(value)] ?? ""]) : [];
 }

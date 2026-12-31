@@ -1,6 +1,6 @@
 import type { Runs } from "#effectui/form/apps/asIs.ts";
-import type { NewTape, NewWater, sites, Where } from "#effectui/form/apps/schemas.ts";
-import { type FieldsOf, form, type Ui } from "#effectui/form/form.ts";
+import { NewTape, NewWater, type sites, Where } from "#effectui/form/apps/schemas.ts";
+import { form, viewOf } from "#effectui/form/form.ts";
 
 type Choices = readonly (readonly [id: string, name: string])[];
 export interface Food {
@@ -11,9 +11,9 @@ const meals = { breakfast: "Breakfast", dinner: "Dinner", lunch: "Lunch", snack:
 const kcal = (food: Food, share: number) => `${Math.round(food.calories * share)} kcal`;
 
 export const newDay = (run: Runs<"NewDay">) =>
-	form(run, (day, { pick, row, save }, { position }: { readonly position: number }) => [
+	form(run, (day, { button, row, save }, { position }: { readonly position: number }) => [
 		day.name("Name", { placeholder: `Day ${position}` }),
-		row(...["Upper", "Lower", "Push", "Pull", "Legs", "Full body"].map((name) => pick(name, { name }))),
+		row(...["Upper", "Lower", "Push", "Pull", "Legs", "Full body"].map((name) => button(name, { sets: { name } }))),
 		save("Create day", "Creating…"),
 	]);
 
@@ -35,20 +35,20 @@ export const logMeal = (run: Runs<"LogMeal">) =>
 
 // One view, two commands: a new row and a changed one ask the same.
 const names = { calfCm: "Calf", chestCm: "Chest", hipsCm: "Hips", neckCm: "Neck", thighCm: "Thigh", upperArmCm: "Upper arm", waistCm: "Waist" };
-const tapeView = (tape: FieldsOf<typeof NewTape>, { save }: Ui, { asked }: { readonly asked: readonly (typeof sites)[number][] }) => [
+const tapeView = viewOf(NewTape, (tape, { save }, { asked }: { readonly asked: readonly (typeof sites)[number][] }) => [
 	tape.day("Date"),
 	tape.weightKg("Weight"),
 	...asked.map((site) => tape[site](names[site])),
 	save("Save measurements"),
-];
+]);
 export const newTape = (run: Runs<"NewTape">) => form(run, tapeView);
 export const changeTape = (run: Runs<"TapeChange">) => form(run, tapeView);
 
-const waterView = (water: FieldsOf<typeof NewWater>, { save }: Ui, { zone }: { readonly zone: string }) => [
+const waterView = viewOf(NewWater, (water, { save }, { zone }: { readonly zone: string }) => [
 	water.amountMl("Amount"),
 	water.loggedAt("When", { zone }),
 	save("Save water"),
-];
+]);
 export const newWater = (run: Runs<"NewWater">) => form(run, waterView);
 export const changeWater = (run: Runs<"WaterChange">) => form(run, waterView);
 
@@ -106,12 +106,15 @@ export const ownFood = (run: Runs<"OwnFood">) =>
 	});
 
 export const logPortion = (run: Runs<"LogPortion">) =>
-	form(run, (log, { pick, row, save }, { drinkable, presets }: { readonly drinkable: boolean; readonly presets: readonly number[] }) => [
+	form(run, (log, { button, row, save }, { drinkable, presets }: { readonly drinkable: boolean; readonly presets: readonly number[] }) => [
 		log.quantity("Certainty", {
 			estimate: ["Estimate", ({ amount, high, low }) => row(low("At least"), amount("Amount (g)"), high("At most"))],
 			exact: [
 				"Exact",
-				({ amount }) => [row(...presets.map((each) => pick(`${each} g`, { quantity: { amount: each, certainty: "exact" } }))), amount("Amount (g)")],
+				({ amount }) => [
+					row(...presets.map((each) => button(`${each} g`, { sets: { quantity: { amount: each, certainty: "exact" } } }))),
+					amount("Amount (g)"),
+				],
 			],
 		}),
 		drinkable && log.drink("Counts as a drink"),
@@ -139,11 +142,10 @@ export const workoutNote = (run: Runs<"NoteText">) => form(run, (own, { autosave
 const places = { online: "Online", phone: "Phone", place: "In person" };
 const asks = { online: "Link", phone: "Number", place: "Address" };
 export type Known = Partial<Record<keyof typeof places, string>>;
-const wherePlace = ({ minutes, placeDetail, placeKind }: FieldsOf<typeof Where>, { row }: Ui<typeof Where>, known: Known) =>
-	[
-		placeKind("Where", places, { sets: (kind) => ({ placeDetail: known[kind] ?? "" }) }),
-		row(placeDetail(asks[placeKind.value ?? "online"]), minutes("Minutes")),
-	] as const;
+const wherePlace = viewOf(Where, ({ minutes, placeDetail, placeKind }, { row }, known: Known) => [
+	placeKind("Where", places, { sets: (kind) => ({ placeDetail: known[kind] ?? "" }) }),
+	row(placeDetail(asks[placeKind.value ?? "online"]), minutes("Minutes")),
+]);
 const weekdays = { 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun" };
 
 export const weeklyHours = (run: Runs<"Hours">) =>

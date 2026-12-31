@@ -12,7 +12,7 @@ const STAR = "has-focus-visible:ring-ring/50 relative cursor-pointer text-2xl ha
 
 export const ratingForm = (rate: Saves<typeof Rating, typeof Rating.Type>) =>
 	form(rate, (rating, { h, save }) => [
-		rating.stars("Your rating", (stars) =>
+		rating.stars.draw("Your rating", (stars) =>
 			h.div
 				.class("flex gap-1")
 				.children(

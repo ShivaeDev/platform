@@ -2,8 +2,8 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { Runs } from "#effectui/form/apps/asIs.ts";
-import type { Described, NewLooseEnd } from "#effectui/form/apps/schemas.ts";
-import { type FieldsOf, form, type Ui } from "#effectui/form/form.ts";
+import { Described, NewLooseEnd } from "#effectui/form/apps/schemas.ts";
+import { type FieldsOf, form, viewOf } from "#effectui/form/form.ts";
 
 const kinds = { do: "Things to do", eat: "Food", ideas: "Ideas", names: "Names", shop: "Shopping", watch: "Movies and series" };
 export const createSpace = (run: Runs<"CreateSpace">) =>
@@ -24,7 +24,7 @@ export const createList = (run: Runs<"CreateList">) =>
 	]);
 export const rateItem = (run: Runs<"Rate">) =>
 	form(run, (rate, { h, save }) => [
-		rate.stars("Your rating", (stars) =>
+		rate.stars.draw("Your rating", (stars) =>
 			h.div.children(
 				([1, 2, 3, 4, 5] as const).map((each) =>
 					stars.pick(h.label, each, each === 1 ? "1 star" : `${each} stars`).children(each <= (stars.value ?? 0) ? "★" : "☆"),
@@ -73,13 +73,12 @@ const detail = {
 	distance: (details: ItemView["details"]) =>
 		details.distance("How far", { day_trip: "Day trip", nearby: "Nearby", null: "Any", travel: "Further away" }),
 };
-const itemView = ({ description, details, photoId, title }: ItemView, { h, hint, set }: Ui<typeof Described>, { asked }: { readonly asked: Asked }) =>
-	[
-		title("Title"),
-		description("Note"),
-		...asked.map((name) => detail[name](details)),
-		photoId.value ? hint("The one you chose") : PhotoPicker(h, { onEmit: { Chose: ({ id }) => set({ photoId: id }) } }),
-	] as const;
+const itemView = viewOf(Described, ({ description, details, photoId, title }, { h, hint, set }, { asked }: { readonly asked: Asked }) => [
+	title("Title"),
+	description("Note"),
+	...asked.map((name) => detail[name](details)),
+	photoId.value ? hint("The one you chose") : PhotoPicker(h, { onEmit: { Chose: ({ id }) => set({ photoId: id }) } }),
+]);
 export const addItem = (run: Runs<"AddItem">) =>
 	form(run, (item, ui, given: { readonly asked: Asked }) => [
 		...itemView(item, ui, given),
@@ -89,13 +88,13 @@ export const addItem = (run: Runs<"AddItem">) =>
 export const editItem = (run: Runs<"EditItem">) =>
 	form(run, (item, ui, given: { readonly asked: Asked }) => [...itemView(item, ui, given), ui.save("Save changes")]);
 
-const looseEndView = (entry: FieldsOf<typeof NewLooseEnd>, { save }: Ui) => [
+const looseEndView = viewOf(NewLooseEnd, (entry, { save }) => [
 	entry.title("Title"),
 	entry.question("Open question"),
 	entry.sources("Sources"),
 	entry.kind("Kind", { loose_end: "Loose end", needs_more: "Needs more" }),
 	save("Save entry"),
-];
+]);
 export const newLooseEnd = (run: Runs<"NewLooseEnd">) => form(run, looseEndView);
 export const editLooseEnd = (run: Runs<"LooseEndEdit">) => form(run, looseEndView);
 export const login = (run: Runs<"Login">) =>

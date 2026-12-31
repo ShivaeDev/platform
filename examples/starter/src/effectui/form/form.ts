@@ -1,4 +1,4 @@
-import { type Effect, type Layer, type Redacted, Schema, type Types } from "effect";
+import { type DateTime, type Effect, type Layer, type Redacted, Schema, type Types } from "effect";
 import { Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Events, formCore, GIVEN, type Live, OWN_KEY, Record as Props } from "#effectui/form/formCore.ts";
@@ -26,7 +26,7 @@ type IsUnion<T, U = T> = [T] extends [never] ? false : T extends unknown ? ([U] 
 type Key = string | number;
 type Fixed<T> = [T] extends [Key] ? (Record<never, never> extends Record<T, 1> ? false : true) : false;
 type Constant<T> = IsUnion<T> extends true ? false : [T] extends [boolean] ? true : Fixed<T>;
-type IsText<T> = [T] extends [Key] ? (Fixed<T> extends true ? false : true) : [T] extends [Redacted.Redacted<string>] ? true : false;
+type IsText<T> = [T] extends [string] | [number] ? (Fixed<T> extends true ? false : true) : [T] extends [Redacted.Redacted<string>] ? true : false;
 
 type Bare<S> = S extends { readonly schema: infer Inner } ? Bare<Inner> : S;
 type Optional<S> = S extends Fields[string] ? (Record<never, never> extends Schema.Struct.Type<{ readonly field: S }> ? true : false) : false;
@@ -46,7 +46,8 @@ type MembersOf<S> =
 			: Bare<S> extends { readonly cases: infer C }
 				? C[keyof C]
 				: never;
-type TagOf<Member> = { [K in keyof AnyFields<Member>]: SomeOpen<Member, K> extends false ? K : never }[keyof AnyFields<Member>] & string;
+type TagOf<Member> = "_tag" extends Tags<Member> ? "_tag" : "kind" extends Tags<Member> ? "kind" : Tags<Member>;
+type Tags<Member> = { [K in keyof AnyFields<Member>]: SomeOpen<Member, K> extends false ? K : never }[keyof AnyFields<Member>] & string;
 type AnyFields<Member> = (Member extends unknown ? (fields: StructOf<Member>) => void : never) extends (fields: infer All) => void ? All : never;
 type SomeOpen<Member, K> = Member extends unknown
 	? K extends keyof StructOf<Member>
@@ -70,7 +71,7 @@ type Needed<F extends Fields, P extends string = ""> = {
 		? never
 		: Constant<F[K]["Type"]> extends true
 			? never
-			: [Defaulted<F[K]>, Choice<F[K]["Type"]>] extends [true, false]
+			: [Defaulted<F[K]>, [F[K]["Type"]] extends [number] ? true : Choice<F[K]["Type"]>] extends [true, false]
 				? never
 				: [StructOf<F[K]>] extends [never]
 					? `${P}${K}`
@@ -105,9 +106,7 @@ type Views<M, P extends string, S, C> = {
 	readonly [V in keyof C]: V extends "null" ? string : readonly [label: string, view: (fields: FormOf<M, CaseFields<S, V>, `${P}.`>) => C[V]];
 };
 type Lacking<P extends string, S, C> = {
-	[V in Exclude<keyof C, "null">]: 0 extends 1 & View.Requirements<C[V]>
-		? never
-		: Exclude<Needed<CaseFields<S, V>, `${P}.`>, ShownIn<View.Requirements<C[V]>>>;
+	[V in Exclude<keyof C, "null">]: 0 extends 1 & View.Requirements<C[V]> ? never : Exclude<Needed<CaseFields<S, V>, `${P}.`>, Always<C[V]>>;
 }[Exclude<keyof C, "null">];
 type Open<S extends Fields[string]> = null extends S["Type"] ? "null" : Optional<S> extends true ? "null" : never;
 export interface Sets<T, All> {
@@ -126,7 +125,7 @@ type Labelled<M, P extends string, S extends Fields[string], All> = [CaseNames<S
 	? [ElementOf<S>] extends [never]
 		? [Value<S["Type"]>] extends [boolean]
 			? (label: string, more?: Sets<boolean, All>) => Piece<M, P>
-			: [Value<S["Type"]>] extends [Date]
+			: [Value<S["Type"]>] extends [Date] | [DateTime.Utc]
 				? {
 						(label: string, more: { readonly zone: string }): Piece<M, P>;
 						(label: string, choices: Choices<S["Type"]>): Piece<M, P>;
@@ -149,7 +148,7 @@ type Labelled<M, P extends string, S extends Fields[string], All> = [CaseNames<S
 			? Fixed<ElementOf<S>> extends true
 				? (label: string, words: { readonly [V in ElementOf<S> & Key]: string }) => Piece<M, P>
 				: { (label: string): Piece<M, P>; (label: string, choices: Choices<ElementOf<S>>): Piece<M, P> }
-			: [ElementOf<S>] extends [Date]
+			: [ElementOf<S>] extends [Date] | [DateTime.Utc]
 				? (label: string, choices: Choices<ElementOf<S>>) => Piece<M, P>
 				: unknown
 	: <const C extends { readonly [V in CaseNames<S>]: View.Content<M, any> | View.Children<M> | null }>(
@@ -162,34 +161,58 @@ interface Read<out T> {
 
 type FormOf<M, F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
 	readonly [K in keyof F & string as Constant<F[K]["Type"]> extends true ? never : K]: [StructOf<F[K]>] extends [never]
-		? Drawn<M, `${P}${K}`, F[K]["Type"]> & Labelled<M, `${P}${K}`, F[K], All> & Read<F[K]["Type"]>
+		? Labelled<M, `${P}${K}`, F[K], All> & { readonly draw: Drawn<M, `${P}${K}`, F[K]["Type"]> } & Read<F[K]["Type"]>
 		: FormOf<M, StructOf<F[K]>, `${P}${K}.`, All>;
 };
 
 type Pieces<A, All> = ReturnType<typeof pieces<A, Partial<All>>>;
 export type FieldsOf<S extends Schema.Struct<Fields>> = FormOf<never, S["fields"]>;
-export type Ui<S extends Schema.Top = never> = Pieces<unknown, [S] extends [never] ? never : Partial<S["Type"]>>;
+export type Ui<S extends Schema.Top> = Pieces<unknown, S["Type"]>;
 type First<P> = P extends `${infer Name}.${string}` ? Name : P;
-type Always<C> = C extends readonly unknown[] ? { [I in keyof C]: Sure<C[I]> }[number] : Sure<C>;
-type Sure<E> = [Extract<E, false | null | undefined | "" | 0>] extends [never] ? ShownIn<View.Requirements<E>> : never;
+export type Always<C> = C extends readonly unknown[]
+	? number extends C["length"]
+		? C extends readonly [unknown, ...unknown[]] | readonly [...unknown[], unknown]
+			? InTuple<C>
+			: [Extract<C[number], Nothing>] extends [never]
+				? ShownIn<View.Requirements<C[number]>>
+				: never
+		: InTuple<C>
+	: Sure<C>;
+type InTuple<C> = C extends readonly [infer First, ...infer Rest]
+	? Sure<First> | InTuple<Rest>
+	: C extends readonly [...infer Rest, infer Last]
+		? InTuple<Rest> | Sure<Last>
+		: never;
+type Nothing = false | null | undefined | "" | 0;
+type Sure<E> = (E extends unknown ? (path: ShownIn<View.Requirements<E>>) => void : never) extends (path: infer P) => void ? P : never;
 type Missing<F extends Fields, C> = First<Exclude<Needed<F>, Always<C>>>;
 
 export type PropsOf<F extends Fields, Needs> = Types.Simplify<
 	{ readonly [K in keyof F & Needs]: F[K]["Type"] } & { readonly [K in Exclude<keyof F, Needs>]?: F[K]["Type"] }
 >;
+type Apart<F, X> = [keyof F & keyof X] extends [never] ? unknown : { readonly "page data takes the name of a field": keyof F & keyof X };
 interface Saved<out A> {
 	readonly _tag: "Saved";
 	readonly value: A;
 }
 type FormNeeds = Exclude<Component.Headless.Requirements<Core["Form"]>, Layer.Success<Core["Save"]["layer"]>>;
 
+const MOST_FILLS_AT_ONCE = 9;
+
 // Effect UI tells a component its key only inside its id, which writes the path's brackets as `_2j_` and `_2l_`.
 function ownKey(id: string): string {
 	return id.slice(id.lastIndexOf("_2j_") + 4, id.lastIndexOf("_2l_"));
 }
 
+export function viewOf<S extends Schema.Struct<Fields>, const C extends View.Children<never>, X extends object = Record<never, never>>(
+	_schema: S,
+	view: (fields: FieldsOf<S>, ui: Ui<S>, given: X) => C,
+) {
+	return view;
+}
+
 export function form<F extends Fields, A, R, const C extends View.Children<never>, X extends object = Record<never, never>>(
-	command: CommandOf<F, A, R>,
+	command: CommandOf<F, A, R> & Apart<F, X>,
 	view: (fields: FormOf<never, F>, ui: Pieces<A, Schema.Struct.Type<F>>, given: X) => C,
 ): Component.Component<
 	string,
@@ -208,18 +231,19 @@ export function form<F extends Fields, A, R, const C extends View.Children<never
 	const Form = Html.component({
 		events: Events,
 		message: Message,
-		model: Schema.Struct({ turn: Schema.Number, values: Props }),
+		model: Schema.Struct({ fills: Schema.Array(Props), turn: Schema.Number }),
 		name: `${command.name}Form`,
 		props: Props,
+		restore: false,
 		slots: ["end"],
 	}).make({
-		init: () => ({ turn: 0, values: {} }),
+		init: () => ({ fills: [], turn: 0 }),
 		update: {
-			Filled: ($, { values }) => $.evolve({ turn: (turn) => turn + 1, values: () => values }),
+			Filled: ($, { values }) => $.evolve({ fills: (fills) => [...fills, values].slice(-MOST_FILLS_AT_ONCE), turn: (turn) => turn + 1 }),
 			Saved: ($, { value }) => $.emit(Events.Saved({ value })),
 		},
 		view: (h, filled) => {
-			const live: Live = { alone: false, names: new Map() };
+			const live: Live = { alone: false, names: new Map(), offers: new Map(), said: new Set() };
 			const own = { ...h.props, [OWN_KEY]: ownKey(h.id("")) };
 			return core.Form(h, {
 				key: core.keyOf(own),
@@ -227,6 +251,8 @@ export function form<F extends Fields, A, R, const C extends View.Children<never
 				props: { ...own, [GIVEN]: { ...filled, live } },
 				view: (parts) => {
 					live.names.clear();
+					live.offers.clear();
+					live.said.clear();
 					const ui = pieces<A, never>(h as never, parts, live, (values) => Message.Filled({ values }) as never);
 					const content = view(controls(h as never, parts, live, parts.plan) as never, ui as never, h.props as never);
 					for (const path of live.names.keys()) {

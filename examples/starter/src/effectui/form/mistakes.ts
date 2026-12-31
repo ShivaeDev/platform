@@ -62,11 +62,13 @@ export const anyHides = Holed(h, {});
 
 declare const enter: Saves<typeof SignIn>;
 export const unsaidPassword = form(enter, (who) => [who.email("Email"), who.password("Password")]);
-export const unboundOwn = form(eat, (plate, { h }) => [plate.note("Note", () => h.textarea)]);
+export const unboundOwn = form(eat, (plate, { h }) => [plate.note.draw("Note", () => h.textarea)]);
 // What the view needs from the page is asked for where the form stands, beside the row.
 export const noPageData = form(notes.create, (note, { save }, { days }: { readonly days: number }) => [
 	note.title("Title"),
 	save(`For ${days} days`),
 ])(h, {});
-export const fillsWrong = form(create, (exercise, { pick }) => [exercise.name("Name"), pick("Row", { nam: "Row" })]);
+export const fillsWrong = form(create, (exercise, { button }) => [exercise.name("Name"), button("Row", { sets: { nam: "Row" } })]);
 export const wrongChoices = form(eat, (plate) => [plate.day("Day", [[3, "Three"]])]);
+export const nameTwice = form(notes.create, (note, { hint }, { title }: { readonly title: number }) => [note.title("Title"), hint(`${title}`)]);
+export const nestedCondition = form(notes.update, (note, { dirty, row }) => [row(dirty && note.title("Title"))])(h, { props: { id: 1, version: 1 } });

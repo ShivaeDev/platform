@@ -11,7 +11,12 @@ export const Drafts = Context.Reference<DraftStore | undefined>("form/Drafts", {
 const ROOT = "form/draft/";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const Stored = Schema.fromJsonString(
-	Schema.Struct({ at: Schema.Number, start: Schema.Record(Schema.String, Schema.Unknown), typed: Schema.Record(Schema.String, Schema.Unknown) }),
+	Schema.Struct({
+		at: Schema.Number,
+		byHand: Schema.optionalKey(Schema.Array(Schema.String)),
+		start: Schema.Record(Schema.String, Schema.Unknown),
+		typed: Schema.Record(Schema.String, Schema.Unknown),
+	}),
 );
 const decodeStored = Schema.decodeUnknownOption(Stored);
 
@@ -40,10 +45,11 @@ export function draftsOf(person: string, storage: Storage, now: () => number = D
 }
 
 export interface Kept {
+	readonly byHand: readonly string[];
 	readonly start: Values;
 	readonly typed: Values;
 }
-export const NOTHING: Kept = { start: {}, typed: {} };
+export const NOTHING: Kept = { byHand: [], start: {}, typed: {} };
 
 type Draw = { readonly from: (json: unknown) => Option.Option<unknown>; readonly to: (draft: unknown) => Option.Option<unknown> };
 const isString = (value: unknown): value is string => typeof value === "string";
@@ -116,45 +122,52 @@ function converted(group: Group, values: Values, way: keyof Draw): Values {
 	);
 }
 
-export function encodeKept(group: Group, { start, typed }: Kept, fresh: Values): Kept {
+export function encodeKept(group: Group, { byHand, start, typed }: Kept, fresh: Values): Kept {
 	// Only a made up default, such as an id, must stay the same; any other one is the schema's to say again.
 	const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
 	const kept = converted(group, typed, "to");
-	return Object.keys(kept).length === 0 ? NOTHING : { start: converted(group, made, "to"), typed: kept };
+	return Object.keys(kept).length === 0
+		? NOTHING
+		: { byHand: byHand.filter((path) => path in kept), start: converted(group, made, "to"), typed: kept };
 }
 
 export function readKept(group: Group, store: DraftStore, key: string, shown: Iterable<string>): Kept {
 	return Option.match(decodeStored(store.read(key)), {
 		onNone: () => NOTHING,
-		onSome: ({ start, typed }) => ({
+		onSome: ({ start, typed, byHand = Object.keys(typed) }) => ({
+			byHand,
 			start: converted(group, start, "from"),
-			typed: converted(group, Object.fromEntries(Object.entries(typed).filter(([path]) => covers(shown, path))), "from"),
+			typed: converted(group, Object.fromEntries(Object.entries(typed).filter(([path]) => covers(shown, path) || !byHand.includes(path))), "from"),
 		}),
 	});
 }
 
-export function writeKept(store: DraftStore, key: string, { start, typed }: Kept, shown: Iterable<string>) {
+export function writeKept(store: DraftStore, key: string, { byHand, start, typed }: Kept, shown: Iterable<string>) {
 	const before = Option.getOrElse(decodeStored(store.read(key)), () => ({ at: 0, ...NOTHING }));
-	const others = Object.fromEntries(Object.entries(before.typed).filter(([path]) => !covers(shown, path)));
+	const { byHand: hands = Object.keys(before.typed) } = before;
+	const others = Object.fromEntries(Object.entries(before.typed).filter(([path]) => !covers(shown, path) && hands.includes(path)));
 	const all = { ...others, ...typed };
 	const next = Object.keys(typed).length === 0 ? (Object.keys(others).length === 0 ? {} : before.start) : { ...before.start, ...start };
 	if (Object.keys(all).length > 0) {
-		store.write(key, JSON.stringify({ at: Date.now(), start: next, typed: all }));
+		store.write(key, JSON.stringify({ at: Date.now(), byHand: [...new Set([...Object.keys(others), ...byHand])], start: next, typed: all }));
 	} else if (before.at > 0) {
 		store.write(key, null);
 	}
 }
 
-// A save that ends after its form closed takes back what it sent. What was typed since belongs to the next record.
 export function settleKept(store: DraftStore, key: string, sent: Values) {
 	const before = Option.getOrElse(decodeStored(store.read(key)), () => ({ at: 0, ...NOTHING }));
 	const left = Object.fromEntries(Object.entries(before.typed).filter(([path, value]) => !Equal.equals(value, sent[path])));
-	store.write(key, Object.keys(left).length === 0 ? null : JSON.stringify({ at: before.at, start: {}, typed: left }));
+	store.write(key, Object.keys(left).length === 0 ? null : JSON.stringify({ at: before.at, byHand: before.byHand, start: {}, typed: left }));
 }
 
-const NAMES_A_RECORD = /(?:^id|Ids?)$/u;
+const NAMES_ANOTHER = /Id$/u;
+const isDay = (plan: Plan) => plan.kind === "text" && plan.attrs["type"] === "date";
 
+// A record is its own id, else the ids of what it belongs to, else its day, as in a journal.
 export function recordOf(group: Group, props: Values): string {
-	const ids = group.flatMap(([name]) => (NAMES_A_RECORD.test(name) && props[name] !== undefined ? [[name, props[name]]] : []));
-	return ids.length === 0 ? "" : JSON.stringify(ids);
+	const given = group.filter(([name]) => props[name] !== undefined);
+	const ways = [given.filter(([name]) => name === "id"), given.filter(([name]) => NAMES_ANOTHER.test(name)), given.filter(([, plan]) => isDay(plan))];
+	const named = ways.find((way) => way.length > 0) ?? [];
+	return named.length === 0 ? "" : JSON.stringify(named.map(([name]) => [name, props[name]]));
 }
