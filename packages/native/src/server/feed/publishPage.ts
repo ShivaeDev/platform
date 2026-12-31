@@ -11,7 +11,7 @@ import { ignoreGenerated } from "#ignoreGenerated.ts";
 import { installedVite } from "#installed.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { planOutput, writeOutput } from "#output.ts";
-import { readRecord, writeRecord } from "#projects/record.ts";
+import { readRecord } from "#projects/record.ts";
 import { readDeclaration } from "#readDeclaration.ts";
 import { sealArchive } from "#server/feed/adapters/sealArchive.ts";
 import { archivePage } from "#server/feed/archivePage.ts";
@@ -74,7 +74,6 @@ export const publishPage = Effect.fn("Native.publishPage")(function* (root: stri
 	const output = yield* planOutput(root, { files: made, folder: UPDATE_FOLDER, record });
 	yield* ignoreGenerated(root, [UPDATE_FOLDER], []);
 	yield* writeOutput(root, output);
-	yield* writeRecord(root, UPDATE_FOLDER, { files: [...made.keys()] });
 	yield* Console.log(
 		Option.isNone(key)
 			? `${UPDATE_FOLDER}/ holds no update, because ${SIGNING_KEY} is not set. Only the build for production needs it`

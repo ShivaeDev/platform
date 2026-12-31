@@ -3,7 +3,7 @@
 A page is one file that exports a `page`. It says its address, who may see it, what it reads and what it draws.
 
 ```ts
-// src/modules/books/client/BookPage.ts
+// src/modules/books/client/book/Page.ts
 import { page } from "@shivaedev/client/ui/page.ts";
 import { AppRoute } from "#client/AppRoute.ts";
 import { api } from "#client/api.ts";

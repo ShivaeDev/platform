@@ -14,7 +14,7 @@ import { projectFiles } from "#projects/files.ts";
 import { linkedPaths } from "#projects/linkedPaths.ts";
 import { ownSwiftPackages } from "#projects/ownSwiftPackages.ts";
 import type { Platform } from "#projects/platform.ts";
-import { readRecord, writeRecord } from "#projects/record.ts";
+import { readRecord } from "#projects/record.ts";
 import { readDeclaration } from "#readDeclaration.ts";
 import { runTool } from "#runTool.ts";
 import { SyncFailed } from "#SyncFailed.ts";
@@ -44,15 +44,15 @@ const writeProject = Effect.fn("Native.writeProject")(function* (
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const { files, folder: platform } = project;
+	const { folder: platform } = project;
 	yield* writeOutput(root, project);
 	if (platform === "android") {
 		yield* fs.chmod(path.join(root, platform, "gradlew"), 0o755);
 	} else {
 		yield* ownSwiftPackages(plugins);
 	}
-	yield* runTool(root, capacitor, "cap", ["sync", platform]);
-	yield* writeRecord(root, platform, { files: [...files.keys()] });
+	// Capacitor would report each run and wait for the answer.
+	yield* runTool(root, capacitor, "cap", ["sync", platform], { "CAP_TELEMETRY_DISABLED": "1" });
 });
 
 // Reads and checks everything before the first write, so a refusal leaves the application as it was, apart from packages that it lacked.
@@ -87,6 +87,5 @@ export const sync = Effect.fn("Native.sync")(function* (root: string, platforms:
 	yield* ignoreGenerated(root, [...platforms, WEB_FOLDER], [CONFIG_FILE]);
 	yield* applyPlan(config);
 	yield* writeOutput(root, web);
-	yield* writeRecord(root, WEB_FOLDER, { files: [...web.files.keys()] });
-	yield* Effect.forEach(projects, (project) => writeProject(root, project, installed), { discard: true });
+	yield* Effect.forEach(projects, (project) => writeProject(root, project, installed), { concurrency: "unbounded", discard: true });
 });

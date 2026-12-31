@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.120.0 - 2026-12-31
+
+### Changed
+
+- The README and the npm pages of `platform` and `create-app` say who Platform is for and what to tell your agent.
+
+### Breaking
+
+- `@shivaedev/chart`: `LineChart`, `AreaChart` and `BarChart` are one `Chart(h, rows, options, (draw) => marks)` from `@shivaedev/chart/Chart.ts`. Instead of `LineChart(h, runs, { label, series: [...], x })` write `Chart(h, runs, { label, x }, ({ line }) => [line.duration("Duration")])`, with `area` or `bar` for the other two. A value that no field holds is `line("Name", (run) => ...)`.
+- `@shivaedev/chart`: `fit: true` is `zero: false`. `curve: "step"` is `{ step: true }` on the line. `points: "only"` is `dots`, and the dots of a line now follow from how many rows there are. A series with `low` is `band("Usual", (week) => [week.low, week.high])`.
+- `@shivaedev/chart`: `stacked` and `start` are gone. Give each bar that stands on another both ends, such as `bar("Fat", (day) => [day.protein, day.protein + day.fat])`. An area on another is a `band`.
+- `@shivaedev/chart`: `steps` is gone. A value that is a `Duration` gets the steps of a clock, and reads as `3m 12s` without `words`.
+- `@shivaedev/chart`: `tip` is `details`, which stands below the values instead of in their place and is read aloud too.
+- `@shivaedev/chart`: `picked` asks each row, such as `picked: (run) => run.id === picked`, instead of taking one.
+- `@shivaedev/chart`: `key` is the label unless you give one, and a number in it that counts ten rows or more may change. Two charts with the same label on one page need a `key` each.
+- `@shivaedev/native`: `nativeRoutes(nativeApp)` from `server/nativeRoutes.ts` takes the place of `nativeAssociation(nativeApp)` and `nativeUpdates(nativeApp)`. Put it once among the routes of your host and remove the other two.
+- `@shivaedev/kit`: Every control is `Control(h, words, options, contents)`. The words moved out of the options and the children: `Button(h).children("Save")` is `Button(h, "Save")`, `IconButton(h, { label: "Delete" }).children(TrashIcon(h))` is `IconButton(h, "Delete", { icon: TrashIcon })`, `Card(h, { title: "Price" })` is `Card(h, "Price")`, and `Badge`, `ButtonLink`, `EmptyState`, `Failure`, `Loading` and `Notice` take theirs in the same place.
+- `@shivaedev/kit`: `Input`, `Textarea` and `Select` bring their own label, hint and error, so `Field(h, { control: Input(h), error, label: "Title", name: "title" })` is `Input(h, "Title", { error })`. `Field` and `Group` are left for a control of your own. `DrawnField` and `fieldAttributes` are gone.
+- `@shivaedev/kit`: `Choices` and `Select` take their values as pairs, such as `Choices(h, "Show", [["day", "Day"], ["week", "Week"]], { onPick, value })`. For a group in which a person takes several, put `Choice`s into a `Group`.
+- `@shivaedev/kit`: `Confirm` is the option `asks` of the control that starts it, and `runs` and `onDone` take the place of the messages and the state around it: `Button(h, "Delete", { asks: { description, title }, onDone, runs })`. A button that runs is busy by itself.
+- `@shivaedev/kit`: `Dialog(h, title, { button }, (close) => contents)` opens from its button and keeps by itself whether it is open. Without `button` it takes `onClose`, and the page draws it only while it is open. `open`, `busy` and `children` are gone. `Sheet` is the same `Dialog`, with `from: "left"` for a menu of pages.
+- `@shivaedev/kit`: `Menu(h, { button }, items)` holds `Button`, `ButtonLink`, `Checkbox`, `Dialog` and `h.hr` instead of `sections` with items of their own.
+- `@shivaedev/kit`: `Settings`, `SettingsGroup`, `SettingsRow` and `SettingsNote` are `List`, `ListRow` and `ListLink`. `Tabs` is `Choices`, with what it shows below it. `Tooltip` is the name of an `IconButton` or the words of `disabled`; more to read is a `Popover`. `Actions` is `Row`. `Skeleton` is `Loading`.
+- `@shivaedev/client`: `Send` from `ui/Send.ts` is `SendCommand` from `ui/SendCommand.ts`. Only code that reads commands by their tag names it.
+- `@shivaedev/client`: `SignOut` fails with `StillSignedIn`, which has a `message`, instead of the bare error of the session.
+- `@shivaedev/account`: `SignOutButton` is gone. Write `Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`.
+- `@shivaedev/client`: On Effect UI, `page(path, { who, queries, title, view })` from `@shivaedev/client/ui/page.ts` defines a page. `signedIn`, `allowed`, `invited`, `signedOut`, `anybody`, `marketing`, `visitorsSee` and `framed` are gone from `ui/pages.ts`. Instead of `Note: signedIn(NotePage, ({ params }) => params)` with a `queryView`, write `NotePage: page("/notes/:id", { queries: ({ params }) => …, title, view, who: "signedIn" })`. A permission is `who: ReadNotes`, `marketing` is `prerendered: true`, `framed` is `frame`, and in place of `visitorsSee` two pages have the same address, one of them for visitors.
+- `@shivaedev/client`: `queryView` gives `view` one object, so `(h, { note }, { refresh, props })` is `(h, { id, note, refresh })`.
+- `@shivaedev/admin`: On Effect UI, admin pages are pages with an address below `/admin/`, and `adminArea` and `adminPages` are gone. Spread `adminRoutes` into `Route.union` and `adminContracts` into `connect`, and hand all pages of the app to `withAdmin(api, pages)`.
+
 ## 0.119.0 - 2026-12-31
 
 ### Changed

@@ -5,7 +5,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { openApp } from "#test-support/appScreen.tsx";
+import { openApp } from "#test-support/appScreen.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";

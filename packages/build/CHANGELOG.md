@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 - 2026-12-31
+
+### Added
+
+- `pnpm generate` finds every exported `page` and writes the routes, the contracts and the list of pages, each loaded when somebody goes there.
+
 ## 0.33.4 - 2026-12-31
 
 ### Changed

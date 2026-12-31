@@ -28,10 +28,9 @@ A new app has all of this. In another one, add the two configurations:
 
 ```ts
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import { appViteConfig } from "@shivaedev/build/appViteConfig.ts";
 
-export default appViteConfig([tailwindcss(), react()]);
+export default appViteConfig([tailwindcss()]);
 ```
 
 ```ts
@@ -40,7 +39,7 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-The first is `vite.config.ts`. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
+The first is `vite.config.ts`. An app on React adds `react()` from `@vitejs/plugin-react` to its list. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
 
 The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page. Your code that the first page needs is one file, and so is what four or more lazy pages share, because a phone takes longer to open many small files than a few larger ones.
 
@@ -196,9 +195,11 @@ export const app = {
 
 The order is that of the files' paths. A registration that the list would miss, such as one typed `: AppModule`, is refused. So is an exported object under `server/` that has a key such as `ports` or `admin` and is no registration: rename the key, or do not export the object.
 
-## The browser's module list
+## The list of pages
 
-It works the same way. Every exported `clientModule(...)` from [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme), which belongs in the module's `client/module.tsx`, joins `src/generated/client/modules.ts`, and your app passes the list on once:
+Every exported `page` joins `src/generated/client/pages.ts`. Your app has its addresses, its links and its lazy loading from that list, and [Pages](https://github.com/ShivaeDev/platform/blob/main/docs/framework/pages.md) shows how to write one.
+
+In an app on React, every exported `clientModule(...)` from [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme), which belongs in the module's `client/module.tsx`, joins `src/generated/client/modules.ts`, and your app passes the list on once:
 
 ```ts
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -207,7 +208,7 @@ import { modules } from "#generated/client/modules.ts";
 export const clientModules = clientApp(modules);
 ```
 
-Every exported `adminScreen(...)` from [`@shivaedev/admin`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#readme) joins `src/generated/client/adminScreens.ts` in the same way. The [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) is built from that list.
+Its `adminScreen(...)`s join `src/generated/client/adminScreens.ts` for the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) in the same way.
 
 ## Keep server code out of the browser
 
@@ -228,7 +229,16 @@ The dev server shows the same message over the page as soon as the browser asks 
 
 ## Prerendered marketing pages
 
-An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) exports them from `src/client/prerender.ts`:
+Mark a page with `prerendered: true`, and export the finished pages from `src/client/prerender.ts`:
+
+```ts
+import { prerenderApp } from "@shivaedev/client/ui/prerenderApp.ts";
+import { app } from "#client/app.ts";
+
+export const prerender = prerenderApp(app);
+```
+
+An app on React marks [the route](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) and exports this instead:
 
 ```ts
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
@@ -245,7 +255,7 @@ export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().
 
 Somebody who pastes a link to such a page into a chat gets a wide picture with the page's headline. You write nothing for it: the build draws one per page from its title and description, with the name, the first SVG or PNG icon and the stylesheet that `index.html` names. If the title is only the app's name, the description becomes the headline.
 
-For a look of your own, pass one component, and every page's picture is drawn with it:
+For a look of your own, an app on React passes one component, and every page's picture is drawn with it:
 
 ```tsx
 import type { SharePictureProps } from "@shivaedev/react/client/SharedWords.ts";
@@ -271,7 +281,7 @@ A link to any other page of your app, such as a note, says only what `index.html
 
 ### The preview of an invitation
 
-Mark a route whose address carries a code, and its links say that they are an invitation:
+In an app on React, mark a route whose address carries a code, and its links say that they are an invitation:
 
 ```tsx
 createRoute({

@@ -38,10 +38,10 @@
 		}
 		/* A button stands beside the box of a field and not beside its label. */
 		&:has(> .kit-field) {
-			--beside: end;
+			--kit-beside: end;
 		}
 		& > :not(.kit-button, .kit-contents) {
-			--beside: initial;
+			--kit-beside: initial;
 		}
 	}
 
@@ -53,18 +53,18 @@
 	/* Buttons */
 
 	.kit-button {
-		--fill: transparent;
-		--line: transparent;
-		--ink: currentcolor;
-		--icon: 1rem;
-		--edge: var(--ring);
-		--halo: color-mix(in oklab, var(--ring) 30%, transparent);
+		--kit-fill: transparent;
+		--kit-line: transparent;
+		--kit-ink: currentcolor;
+		--kit-icon: 1rem;
+		--kit-edge: var(--ring);
+		--kit-halo: color-mix(in oklab, var(--ring) 30%, transparent);
 		position: relative;
 		display: inline-flex;
 		flex-shrink: 0;
 		gap: 0.375rem;
 		align-items: center;
-		align-self: var(--beside, auto);
+		align-self: var(--kit-beside, auto);
 		justify-content: center;
 		block-size: 2.25rem;
 		padding-block: 0;
@@ -74,33 +74,33 @@
 		font-size: 0.875rem;
 		font-weight: 500;
 		line-height: 1.625;
-		color: var(--ink);
+		color: var(--kit-ink);
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
-		background: var(--fill);
+		background: var(--kit-fill);
 		background-clip: padding-box;
-		border: 1px solid var(--line);
+		border: 1px solid var(--kit-line);
 		border-radius: var(--kit-radius, 0.5rem);
 		transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
 		& svg {
 			flex-shrink: 0;
-			inline-size: var(--icon);
-			block-size: var(--icon);
+			inline-size: var(--kit-icon);
+			block-size: var(--kit-icon);
 			pointer-events: none;
-			animation: var(--icon-goes, none);
+			animation: var(--kit-icon-goes, none);
 		}
 		&:focus-visible {
 			outline: 2px solid var(--ring);
 			outline-offset: 2px;
-			border-color: var(--edge);
-			box-shadow: 0 0 0 2px var(--halo);
+			border-color: var(--kit-edge);
+			box-shadow: 0 0 0 2px var(--kit-halo);
 		}
 		/* A fast answer comes before anybody sees this. The words stay for a screen reader, and the width stays for the finger. */
 		&:disabled,
 		&[aria-busy="true"] {
-			--icon-goes: kit-gone 0.15s 0.3s both;
+			--kit-icon-goes: kit-gone 0.15s 0.3s both;
 			cursor: default;
 			animation: kit-words-go 0.15s 0.3s both;
 
@@ -139,57 +139,57 @@
 		}
 
 		&[data-variant="default"] {
-			--fill: var(--primary);
-			--ink: var(--primary-foreground);
+			--kit-fill: var(--primary);
+			--kit-ink: var(--primary-foreground);
 		}
 		&[data-variant="outline"] {
-			--fill: light-dark(transparent, color-mix(in oklab, var(--input) 30%, transparent));
-			--line: var(--border);
+			--kit-fill: light-dark(transparent, color-mix(in oklab, var(--input) 30%, transparent));
+			--kit-line: var(--border);
 		}
 		&[data-variant="secondary"] {
-			--fill: var(--secondary);
-			--ink: var(--secondary-foreground);
+			--kit-fill: var(--secondary);
+			--kit-ink: var(--secondary-foreground);
 		}
 		&[data-variant="destructive"] {
-			--fill: light-dark(color-mix(in oklab, var(--destructive) 10%, transparent), color-mix(in oklab, var(--destructive) 20%, transparent));
-			--ink: var(--destructive);
-			--edge: color-mix(in oklab, var(--destructive) 40%, transparent);
-			--halo: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 40%, transparent));
+			--kit-fill: light-dark(color-mix(in oklab, var(--destructive) 10%, transparent), color-mix(in oklab, var(--destructive) 20%, transparent));
+			--kit-ink: var(--destructive);
+			--kit-edge: color-mix(in oklab, var(--destructive) 40%, transparent);
+			--kit-halo: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 40%, transparent));
 		}
 		&[aria-pressed="true"]:not([data-variant="default"]) {
-			--fill: color-mix(in oklab, var(--primary) 15%, transparent);
-			--ink: var(--foreground);
-			--line: var(--primary);
+			--kit-fill: color-mix(in oklab, var(--primary) 15%, transparent);
+			--kit-ink: var(--foreground);
+			--kit-line: var(--primary);
 		}
 		&:is([data-variant="ghost"], [data-variant="outline"])[aria-expanded="true"] {
-			--fill: var(--muted);
-			--ink: var(--foreground);
+			--kit-fill: var(--muted);
+			--kit-ink: var(--foreground);
 		}
 
 		@media (hover: hover) {
 			&:hover:not(:disabled, [aria-disabled="true"]) {
 				&[data-variant="default"] {
-					--fill: color-mix(in oklab, var(--primary) 80%, transparent);
+					--kit-fill: color-mix(in oklab, var(--primary) 80%, transparent);
 				}
 				&[data-variant="outline"] {
-					--fill: light-dark(color-mix(in oklab, var(--input) 50%, transparent), color-mix(in oklab, var(--input) 30%, transparent));
-					--ink: var(--foreground);
+					--kit-fill: light-dark(color-mix(in oklab, var(--input) 50%, transparent), color-mix(in oklab, var(--input) 30%, transparent));
+					--kit-ink: var(--foreground);
 				}
 				&[data-variant="secondary"] {
-					--fill: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+					--kit-fill: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
 				}
 				&[data-variant="ghost"] {
-					--fill: light-dark(var(--muted), color-mix(in oklab, var(--muted) 50%, transparent));
-					--ink: var(--foreground);
+					--kit-fill: light-dark(var(--muted), color-mix(in oklab, var(--muted) 50%, transparent));
+					--kit-ink: var(--foreground);
 				}
 				&[data-variant="destructive"] {
-					--fill: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 30%, transparent));
+					--kit-fill: light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 30%, transparent));
 				}
 			}
 		}
 
 		&[data-size="sm"] {
-			--icon: 0.75rem;
+			--kit-icon: 0.75rem;
 			gap: 0.25rem;
 			block-size: 1.5rem;
 			padding-block: 0;
@@ -197,12 +197,12 @@
 			font-size: 0.75rem;
 		}
 		&.kit-icon-button {
-			--icon: 0.875rem;
+			--kit-icon: 0.875rem;
 			inline-size: 1.75rem;
 			block-size: 1.75rem;
 			padding: 0;
 			&[data-size="sm"] {
-				--icon: 0.75rem;
+				--kit-icon: 0.75rem;
 				inline-size: 1.5rem;
 				block-size: 1.5rem;
 			}
@@ -214,7 +214,7 @@
 			padding-inline: 1rem;
 
 			&[data-size="sm"] {
-				--icon: 0.875rem;
+				--kit-icon: 0.875rem;
 				gap: 0.375rem;
 				block-size: 2.25rem;
 				padding-inline: 0.75rem;
@@ -223,7 +223,7 @@
 			}
 			&.kit-icon-button,
 			&.kit-icon-button[data-size="sm"] {
-				--icon: 1.125rem;
+				--kit-icon: 1.125rem;
 				inline-size: 2.25rem;
 				block-size: 2.25rem;
 				padding: 0;
@@ -293,7 +293,7 @@
 	}
 
 	.kit-input {
-		--lift: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+		--kit-lift: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 		inline-size: 100%;
 		min-inline-size: 0;
 		block-size: 2.25rem;
@@ -308,7 +308,7 @@
 		background: light-dark(transparent, color-mix(in oklab, var(--input) 30%, transparent));
 		border: 1px solid var(--input);
 		border-radius: var(--kit-radius, 0.5rem);
-		box-shadow: var(--lift);
+		box-shadow: var(--kit-lift);
 		transition:
 			color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
 			box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
@@ -333,13 +333,13 @@
 			border-color: var(--ring);
 			box-shadow:
 				0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent),
-				var(--lift);
+				var(--kit-lift);
 		}
 		&[aria-invalid="true"]:focus-visible {
 			border-color: var(--destructive);
 			box-shadow:
 				0 0 0 3px light-dark(color-mix(in oklab, var(--destructive) 20%, transparent), color-mix(in oklab, var(--destructive) 40%, transparent)),
-				var(--lift);
+				var(--kit-lift);
 		}
 		&:disabled {
 			cursor: not-allowed;
@@ -378,7 +378,7 @@
 			&:focus-visible:not([aria-invalid="true"]) {
 				box-shadow:
 					0 0 0 2px color-mix(in oklab, var(--ring) 30%, transparent),
-					var(--lift);
+					var(--kit-lift);
 			}
 		}
 		& :is(option, optgroup) {
@@ -711,7 +711,7 @@
 		}
 	}
 	.kit-list-row {
-		--row: var(--card);
+		--kit-row: var(--card);
 		display: flex;
 		gap: 0.75rem;
 		align-items: center;
@@ -725,7 +725,7 @@
 		text-align: start;
 		text-decoration: none;
 		cursor: pointer;
-		background: var(--row);
+		background: var(--kit-row);
 		border: 0;
 
 		& > svg {
@@ -750,7 +750,7 @@
 			block-size: 1rem;
 			margin-inline-start: -1.75rem;
 			content: "";
-			background: var(--row);
+			background: var(--kit-row);
 			border: 2px solid;
 			border-block-start-color: transparent;
 			border-radius: 999px;
@@ -769,13 +769,13 @@
 		}
 		@media (hover: hover) {
 			&:hover:not([aria-disabled="true"]) {
-				background: color-mix(in oklab, var(--muted) 60%, var(--row));
+				background: color-mix(in oklab, var(--muted) 60%, var(--kit-row));
 			}
 		}
 	}
 	/* Something with a button of its own beside it. What is read keeps the edges of the list, and what stands at the end keeps to the end. */
 	.kit-list-rows > .kit-row {
-		--beside: center;
+		--kit-beside: center;
 		flex-wrap: nowrap;
 		align-items: center;
 		min-block-size: 3.5rem;
@@ -808,7 +808,7 @@
 	}
 	/* In a dialog the rows reach its edges, as they do in a list. */
 	.kit-popup-content .kit-list-row:not([role$="dialog"] .kit-list-rows *) {
-		--row: var(--popover, var(--card));
+		--kit-row: var(--popover, var(--card));
 		inline-size: auto;
 		padding-inline: 1.25rem;
 		margin-inline: -1.25rem;
@@ -1198,8 +1198,8 @@
 		padding: 1rem;
 
 		& > .kit-popup {
-			--away: scale(0.95);
-			--faded: 0;
+			--kit-away: scale(0.95);
+			--kit-faded: 0;
 			inline-size: 100%;
 			max-inline-size: 26rem;
 			max-block-size: 100%;
@@ -1223,7 +1223,7 @@
 			padding-inline: 0.75rem;
 
 			& > .kit-popup {
-				--away: translateY(2rem);
+				--kit-away: translateY(2rem);
 			}
 		}
 	}
@@ -1240,7 +1240,7 @@
 	}
 
 	.kit-sheet-left > .kit-popup {
-		--away: translateX(-100%);
+		--kit-away: translateX(-100%);
 		inline-size: 100%;
 		max-inline-size: 18rem;
 		padding-block-start: var(--kit-safe-top);
@@ -1255,7 +1255,7 @@
 		padding-block-end: var(--drawer-keyboard-inset, 0);
 
 		& > .kit-popup {
-			--away: translateY(100%);
+			--kit-away: translateY(100%);
 			inline-size: 100%;
 			max-inline-size: 32rem;
 			max-block-size: 90dvh;
@@ -1286,8 +1286,8 @@
 			align-items: center;
 
 			& > .kit-popup {
-				--away: translateY(1rem);
-				--faded: 0;
+				--kit-away: translateY(1rem);
+				--kit-faded: 0;
 				/* As wide as what stands in it asks for, so a table gets its room and words keep their measure. */
 				inline-size: fit-content;
 				min-inline-size: min(28rem, 100vw - 2rem);
@@ -1303,8 +1303,8 @@
 	}
 
 	.kit-viewport > .kit-popup:is([data-starting-style], [data-ending-style]) {
-		opacity: var(--faded, 1);
-		transform: var(--away);
+		opacity: var(--kit-faded, 1);
+		transform: var(--kit-away);
 	}
 
 	.kit-popup-content > .kit-row:last-child {
@@ -1327,7 +1327,7 @@
 	}
 	.kit-popover {
 		inline-size: max-content;
-		max-inline-size: min(20rem, 100vw - 1rem);
+		max-inline-size: min(24rem, 100vw - 1rem);
 		max-block-size: var(--available-height, 80dvh);
 		border-radius: var(--kit-radius, 0.5rem);
 		box-shadow:

@@ -30,6 +30,9 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 		if (minimal) {
 			yield* phase("minimal resources", addResources(app, createApp));
 		}
+		const upgrade = yield* Effect.forkScoped(
+			minimal ? Effect.void : phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs)),
+		);
 		yield* phase(`${variant} app ci`, checkTooling(app, database));
 		// What needs no notes module runs once, in the minimal app.
 		if (minimal) {
@@ -38,7 +41,7 @@ export const checkStarters = Effect.fn("Published.checkStarters")(function* (
 		} else {
 			yield* phase("full wait for Chromium", Fiber.join(browser));
 			yield* phase("full prerendered hydration", checkHydration(app, database));
-			yield* phase("full upgrade total", upgradeStarter(root, temporary, app, createApp, tarballs));
+			yield* phase("full wait for the upgrade", Fiber.join(upgrade));
 		}
 		// A deploy image installs without development dependencies, so the generator is absent and prepare must not stop the install.
 		yield* phase(`${variant} production install`, command(app, "pnpm", ["install", "--prod", "--frozen-lockfile"]));

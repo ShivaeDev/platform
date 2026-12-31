@@ -1,7 +1,15 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.119.0",
-	"description": "One dependency for the ShivaeDev Effect application stack",
+	"version": "0.120.0",
+	"description": "Everything your agent needs to build a full app in Effect, one way for each job",
+	"keywords": [
+		"agents",
+		"effect",
+		"framework",
+		"full-stack",
+		"postgres",
+		"typescript"
+	],
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/platform#readme",
 	"bugs": {
 		"url": "https://github.com/ShivaeDev/platform/issues"

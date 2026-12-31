@@ -14,6 +14,7 @@ account.it(
 		yield* click({ name: "Change password", role: "button" });
 		yield* settle();
 		expect(yield* heading()).toBe("Your account");
+		yield* click({ name: "Close", role: "button" });
 
 		yield* click({ name: "Menu", role: "button" });
 		yield* click({ name: "Sign out", role: "button" });
@@ -25,7 +26,7 @@ account.it(
 		yield* click({ name: "Sign in", role: "button" });
 		yield* settle();
 		yield* outcomes([
-			["message", () => controlTexts("[role=alert]"), ["The email address or the password is incorrect."]],
+			["message", () => controlTexts(".kit-error"), ["The email address or the password is incorrect."]],
 			["menu for a visitor", () => controlTexts("nav"), []],
 		]);
 
