@@ -24,11 +24,16 @@ async function clear(client: PgBoss) {
 	for (const { key, name } of await client.getSchedules()) {
 		await client.unschedule(name, key);
 	}
+	await forgetLastCronPass(client);
 	const queues = await client.getQueues();
 	// pg-boss refuses to delete a dead-letter queue while another queue still names it.
 	for (const { name } of [...queues.filter(({ deadLetter }) => deadLetter), ...queues.filter(({ deadLetter }) => !deadLetter)]) {
 		await client.deleteQueue(name);
 	}
+}
+
+async function forgetLastCronPass(client: PgBoss) {
+	await client.getDb().executeSql("UPDATE pgboss.version SET cron_on = NULL");
 }
 
 const storedJobs = Layer.effect(

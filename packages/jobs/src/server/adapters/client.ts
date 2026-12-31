@@ -29,6 +29,9 @@ export interface ClientConnectionOptions {
 export interface ClientSendOptions extends EnqueueOptions, ClientConnectionOptions {
 	readonly singletonKey?: string;
 }
+export interface ClientScheduleOptions extends ScheduleOptions {
+	readonly missed?: "once";
+}
 export interface PgBossClient {
 	readonly createQueue: (name: string, options?: ClientQueueOptions) => Promise<void>;
 	readonly deleteQueue: (name: string) => Promise<void>;
@@ -41,7 +44,7 @@ export interface PgBossClient {
 	readonly offWork: (name: string, options?: { id?: string; wait?: boolean }) => Promise<void>;
 	readonly on: (event: "error", listener: (error: Error) => void) => unknown;
 	readonly retry: (name: string, id: string | string[], options?: ClientConnectionOptions) => Promise<object>;
-	readonly schedule: (name: string, cron: string, data?: object | null, options?: ScheduleOptions) => Promise<void>;
+	readonly schedule: (name: string, cron: string, data?: object | null, options?: ClientScheduleOptions) => Promise<void>;
 	readonly send: (name: string, data?: object | null, options?: ClientSendOptions) => Promise<string | null>;
 	readonly start: () => Promise<unknown>;
 	readonly stop: (options?: StopOptions) => Promise<void>;
