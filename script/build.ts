@@ -19,7 +19,8 @@ defineScript(import.meta, {
 				concurrency: "unbounded",
 				discard: true,
 			});
-			yield* run("tsc", ["--build", "--force", ...projects]);
+			// `pnpm typecheck` checks the same files. Syntax and declaration errors still stop the build.
+			yield* run("tsc", ["--build", "--force", "--noCheck", ...projects]);
 			yield* run("pnpm", ["--filter", "@shivaedev/create-app", "bundle"]);
 		}),
 });
