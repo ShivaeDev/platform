@@ -4,58 +4,19 @@ export function resourceStory({ name }: ResourceNames) {
 	return `import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { app, itemOf, signedIn } from "#modules/${name}/test-support/application.ts";
+import { app } from "#modules/${name}/test-support/app.ts";
 
-app.it("bob cannot list alice's items", [signedIn("alice"), signedIn("bob")], function* ({ itemsOf }) {
-	yield* itemsOf("alice").create("Alice's private item");
+app.it("bob cannot list what alice added", [], function* ({ adds, lists }) {
+	yield* adds("alice", { title: "Alice's private item" });
 
-	const listed = yield* itemsOf("bob").list();
-
-	expect(listed).toStrictEqual([]);
+	expect(yield* lists("bob")).toStrictEqual([]);
 });
 
-app.it("alice's open list receives her new item", [signedIn("alice")], function* ({ itemsOf, watchesList }) {
-	const aliceList = yield* watchesList("alice");
-	expect(yield* aliceList.nextUpdate()).toStrictEqual([]);
-
-	yield* itemsOf("alice").create("Alice's item");
-
-	expect(yield* aliceList.nextUpdate()).toStrictEqual(["Alice's item"]);
-});
-
-app.it(
-	"bob's new item updates his open list and sends alice's none, so her next update carries her own item",
-	[signedIn("alice"), signedIn("bob")],
-	function* ({ itemsOf, watchesList }) {
-		const aliceList = yield* watchesList("alice");
-		const bobList = yield* watchesList("bob");
-		yield* outcomes([
-			["alice's first update", () => aliceList.nextUpdate(), []],
-			["bob's first update", () => bobList.nextUpdate(), []],
-		]);
-
-		yield* itemsOf("bob").create("Bob's item");
-
-		expect(yield* bobList.nextUpdate()).toStrictEqual(["Bob's item"]);
-		yield* itemsOf("alice").create("Alice's item");
-		expect(yield* aliceList.nextUpdate()).toStrictEqual(["Alice's item"]);
-	},
-);
-
-app.it("a visitor cannot create items", [], function* ({ visitorClient }) {
-	const client = yield* visitorClient();
-
-	const replied = yield* answered(client["${name}.create"](itemOf("Anonymous item")));
-
-	expect(replied).toBe("failed with unauthorized");
-});
-
-app.it("a visitor cannot list items", [], function* ({ visitorClient }) {
-	const client = yield* visitorClient();
-
-	const replied = yield* answered(client["${name}.list"]());
-
-	expect(replied).toBe("failed with unauthorized");
+app.it("a visitor who is not signed in can neither add nor list", [], function* ({ adds, lists }) {
+	yield* outcomes([
+		["adding", () => answered(adds("a visitor", { title: "Anonymous item" })), "failed with unauthorized"],
+		["listing", () => answered(lists("a visitor")), "failed with unauthorized"],
+	]);
 });
 `;
 }

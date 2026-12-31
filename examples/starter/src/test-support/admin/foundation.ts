@@ -13,20 +13,15 @@ const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 export const foundationAdmin = storyKit({
 	...postgres,
 	*create() {
-		const host = yield* startHost();
-		const visitor = yield* host.visitor();
-		return { host, people: new Map([["visitor", visitor]]) };
+		return { host: yield* startHost() };
 	},
-	inspect: ({ host, people }) => ({ baseUrl: host.baseUrl, people: [...people.keys()] }),
+	inspect: ({ host }) => ({ baseUrl: host.baseUrl }),
 	name: "foundation admin",
 	stages: ["accounts"],
-	verbs: ({ people }, story) => {
+	verbs: ({ host }, story) => {
 		const adminOf = Effect.fn("FoundationAdmin.adminOf")(function* (name: string) {
-			const person = people.get(name);
-			if (person === undefined) {
-				return yield* Effect.die(`Give the story signedInAs("${name}", role)`);
-			}
-			return yield* makeClient(pages, { protocol: person.protocol }).client;
+			const { protocol } = yield* name === "visitor" ? host.visitor() : host.signedIn(name);
+			return yield* makeClient(pages, { protocol }).client;
 		});
 		return {
 			jobHealth: Effect.fn("FoundationAdmin.jobHealth")(function* (name: string) {
@@ -58,7 +53,7 @@ export const foundationAdmin = storyKit({
 });
 
 export function signedInAs(name: string, role: typeof AppAccess.Role.Type) {
-	return foundationAdmin.trait("accounts", `${name} is signed in with the ${role} role`, function* ({ host, people }) {
-		people.set(name, yield* host.signedIn(name, { role }));
+	return foundationAdmin.trait("accounts", `${name} is signed in with the ${role} role`, function* ({ host }) {
+		yield* host.signedIn(name, { role });
 	});
 }

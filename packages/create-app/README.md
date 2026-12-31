@@ -44,7 +44,7 @@ Stop `pnpm dev` before you run it if the table needs other columns. `pnpm dev` a
 
 Use lowercase letters, digits and hyphens in the name. `reading-lists` makes the table `reading_lists` and the module `ReadingLists`. A file that exists is named and stays as it is.
 
-When you change the fields, change `itemOf` and `titleOf` in `test-support/application.ts` too. They tell the stories what an item looks like.
+When you change the fields, change the items in `server/lifecycle.spec.ts` too.
 
 The command uses the version in `.create-app.json`, so the files fit the packages that the app has.
 

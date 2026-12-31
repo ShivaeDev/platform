@@ -1,4 +1,4 @@
-import { Context, Effect, type Layer, Option, type Scope } from "effect";
+import { Context, Effect, type Layer, Option, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
@@ -75,7 +75,17 @@ export function startedHost(
 		function visitor() {
 			return httpVisitor(baseUrl, { baseUrl: origin });
 		}
-		const signedIn: StartedHost<never, AuthDeclaration>["signedIn"] = (name, options) => signedInVisitor(app.auth, visitor, origin, name, options);
+		const scope = yield* Effect.scope;
+		const people = new Map<string, Effect.Success<ReturnType<typeof signedInVisitor>>>();
+		const signedIn: StartedHost<never, AuthDeclaration>["signedIn"] = Effect.fnUntraced(function* (name, options) {
+			const known = people.get(name);
+			if (known === undefined) {
+				const person = yield* signedInVisitor(app.auth, visitor, origin, name, options).pipe(Scope.provide(scope));
+				people.set(name, person);
+				return person;
+			}
+			return options === undefined ? known : yield* Effect.die(`${name} is signed in already; give the options with the first signedIn("${name}")`);
+		});
 		return { ...started, baseUrl, origin, signedIn, visitor };
 	}).pipe(Effect.withSpan("TestKits.startedHost"));
 }

@@ -19,7 +19,7 @@ import { heldReplies } from "#contract/heldReplies.ts";
 export interface OpenedAppOptions extends RootOptions {
 	readonly App: ComponentType<{ readonly app: ClientApp; readonly auth: Auth; readonly history: RouterHistory }>;
 	readonly clock?: ScreenClock;
-	readonly host: { readonly baseUrl: string };
+	readonly host: { readonly origin: string };
 	readonly modules: readonly ClientModule[];
 	readonly route: string;
 	readonly visitor: Pick<Effect.Success<ReturnType<typeof httpVisitor>>, "protocol" | "request">;
@@ -31,7 +31,7 @@ async function withBodyForNode(init: RequestInit = {}) {
 
 export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ App, clock, host, modules, route, visitor, ...root }: OpenedAppOptions) {
 	const send = Effect.runPromiseWith(yield* Effect.context());
-	const fetch = yield* domFetch(host.baseUrl, {
+	const fetch = yield* domFetch(host.origin, {
 		fetch: async (input, init) => send(visitor.request(input.toString(), await withBodyForNode(init))),
 		location: window.location,
 	});
@@ -44,7 +44,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ App, clock
 	const history = createMemoryHistory({ initialEntries: [route] });
 	// Better Auth reads the address of the page itself, such as the request that a consent screen answers.
 	function showAddress() {
-		window.location.href = new URL(history.location.href, host.baseUrl).href;
+		window.location.href = new URL(history.location.href, host.origin).href;
 	}
 	showAddress();
 	yield* Effect.acquireRelease(

@@ -120,6 +120,14 @@ export const letters = storyKit({
 				yield* reportsSent.pipe(Effect.provideContext(host.context));
 				return host.logs.map(({ message }) => message).filter((message) => String(message).startsWith("sent to"));
 			}),
+			signsInTwice: Effect.fnUntraced(function* (name: string) {
+				if (host === undefined) {
+					return yield* Effect.die("The app did not start");
+				}
+				story.tell(`the kit asks for ${name} twice`);
+				const people = [yield* host.signedIn(name), yield* host.signedIn(name)];
+				return people.map(({ user }) => user.id);
+			}),
 			staysSignedIn: Effect.fnUntraced(function* (name: string, duration: Duration.Input) {
 				if (host === undefined) {
 					return yield* Effect.die("The app did not start");
