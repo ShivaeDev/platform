@@ -1,0 +1,26 @@
+# @shivaedev/website
+
+Platform's website, and the smallest app that shows most of what Platform does. The page explains Platform and stays as it is. Everybody who has it open can write and draw on it in chalk, and wipe chalk away.
+
+```sh
+cp examples/website/.env.example examples/website/.env.local
+pnpm --filter @shivaedev/website dev
+```
+
+Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the page in two windows and write in one.
+
+## How it works
+
+- **A visitor watches first.** "Give me chalk" makes a guest account in every window of the browser, with a creature that `hatch.ts` dresses at random.
+- **A note is one row.** Its `stage` says where it stands, and the belt at the bottom draws the same rows as the page. Nobody follows a mouse: each window plays the creature's flight by itself, in CSS, from what the row says.
+- **Two jobs move a note.** `Check` refuses links and the worst words before anybody reads them. `Sweep` is the janitor, who comes after 15 minutes. While nobody writes, no job runs.
+- **What a visitor wipes away stays away.** The replay of the day leaves it out, because wiping is how somebody removes what should not be read. What the janitor wiped comes back in the replay.
+- **"See the code" shows the running file.** The query `source` reads it from the server's own folder.
+
+## What it costs
+
+One web process and one small PostgreSQL. With 30 windows open, the process took 280 MB. The limits in [`.railway/project.ts`](.railway/project.ts) are the most that Railway can charge for.
+
+## Fonts
+
+`public/chalk.woff2` is Gochi Hand and `public/page.woff2` is Bricolage Grotesque, both under the SIL Open Font License 1.1.

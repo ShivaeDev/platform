@@ -520,6 +520,67 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  examples/website:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@effect/sql-pg':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)
+      '@shivaedev/deploy':
+        specifier: workspace:*
+        version: link:../../packages/deploy
+      '@shivaedev/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      better-auth:
+        specifier: 'catalog:'
+        version: 1.7.32(@opentelemetry/api@1.10.0)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
+      '@shivaedev/build':
+        specifier: workspace:*
+        version: link:../../packages/build
+      '@shivaedev/heavy-lock':
+        specifier: workspace:*
+        version: link:../../packages/heavy-lock
+      '@shivaedev/quality':
+        specifier: workspace:*
+        version: link:../../packages/quality
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../../packages/test-kits
+      '@shivaedev/test-story':
+        specifier: workspace:*
+        version: link:../../packages/test-story
+      '@shivaedev/vitest-rerun':
+        specifier: workspace:*
+        version: link:../../packages/vitest-rerun
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
+      happy-dom:
+        specifier: 'catalog:'
+        version: 21.0.4
+      railway:
+        specifier: 'catalog:'
+        version: 3.26.0(@opentelemetry/api@1.10.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/access:
     dependencies:
       '@shivaedev/errors':

@@ -1,0 +1,12 @@
+<svg viewBox="-12 -6 80 72" xmlns="http://www.w3.org/2000/svg">
+	<title>Platform</title>
+	<path d="M40 32C46 8 66 8 63 24 61 34 48 36 40 32Z" fill="#9fb3b3" />
+	<path d="M16 34C16 20 25 14 34 14S50 22 49 35 42 54 32 54 16 47 16 34Z" fill="#f2dc86" />
+	<path d="M20 45 12 50M27 54v6M38 53v6" stroke="#f2dc86" stroke-linecap="round" stroke-width="4" />
+	<circle cx="25" cy="31" fill="#fff" r="5" />
+	<circle cx="37" cy="31" fill="#fff" r="5" />
+	<circle cx="24" cy="32" fill="#1b2225" r="2.4" />
+	<circle cx="36" cy="32" fill="#1b2225" r="2.4" />
+	<path d="M27 41q4 4 8 0" fill="none" stroke="#1b2225" stroke-linecap="round" stroke-width="2" />
+	<path d="M34 16C30 4 42 0 50 3 48 12 42 16 34 16Z" fill="#7fc07c" />
+</svg>

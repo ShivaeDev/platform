@@ -1,0 +1,244 @@
+.board,
+.replay {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 20px 56px;
+	max-inline-size: 1320px;
+	padding-block: 0;
+	padding-inline: 40px;
+	margin: auto;
+}
+.part {
+	position: relative;
+	min-block-size: 330px;
+	padding-block: 62px 30px;
+	padding-inline: 0;
+	container-type: inline-size;
+}
+.part.hero {
+	grid-column: 1 / -1;
+	min-block-size: 560px;
+	padding-block-start: 72px;
+}
+.face {
+	padding-block-start: 16px;
+	border-block-start: 2px solid #56696a;
+}
+.hero > .face {
+	max-inline-size: 640px;
+	padding: 0;
+	border: 0;
+}
+h1 {
+	margin-block: 0 26px;
+	margin-inline: 0;
+	font-size: clamp(46px, 7.4cqw, 92px);
+	font-weight: 750;
+	line-height: 0.96;
+	letter-spacing: -0.032em;
+	text-wrap: balance;
+}
+h2 {
+	margin-block: 0 10px;
+	margin-inline: 0;
+	font-size: clamp(27px, 5.6cqw, 36px);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: -0.02em;
+}
+.text {
+	max-inline-size: 52ch;
+	margin: 0;
+	color: #c3cdca;
+	text-wrap: pretty;
+}
+.hero .text {
+	max-inline-size: 42ch;
+	font-size: 20px;
+}
+.flip {
+	padding-block: 6px;
+	padding-inline: 0;
+	margin-block-start: 12px;
+	color: var(--primary);
+	background: none;
+	border: 0;
+}
+.flip:hover {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+.diagram {
+	position: absolute;
+	inset-block-start: 120px;
+	inset-inline-end: 0;
+	inline-size: 40cqw;
+	block-size: auto;
+}
+.diagram .flow {
+	stroke-dasharray: 7 7;
+	animation: flows 1.4s linear infinite;
+}
+@keyframes flows {
+	to {
+		stroke-dashoffset: -14;
+	}
+}
+.back {
+	position: relative;
+	overflow: hidden;
+	background: #161e21;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	animation: turns 0.35s ease-out;
+}
+.back > .flip {
+	position: absolute;
+	inset-block-start: 6px;
+	inset-inline-end: 16px;
+	margin: 0;
+	font-size: 14px;
+}
+.file {
+	padding-block: 9px;
+	padding-inline: 16px;
+	margin: 0;
+	font-size: 14px;
+	color: var(--muted-foreground);
+	border-block-end: 1px solid #33474a;
+}
+pre {
+	max-block-size: 460px;
+	padding-block: 14px;
+	padding-inline: 16px;
+	margin: 0;
+	overflow: auto;
+	font:
+		13px / 1.55 ui-monospace,
+		"Cascadia Code",
+		Menlo,
+		Consolas,
+		monospace;
+	tab-size: 2;
+}
+.keyword {
+	color: #e6a653;
+}
+.quote {
+	color: #aee0ac;
+}
+.remark {
+	color: #8ea5a5;
+}
+@keyframes turns {
+	from {
+		transform: perspective(1200px) rotateX(-55deg);
+	}
+}
+
+.chalk .part:not(.flipped) {
+	touch-action: pan-y;
+	cursor:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M4 28 22 8' stroke='%23fffdf2' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E")
+		4 28,
+		crosshair;
+}
+.chalk .part:has(> .pen) {
+	touch-action: none;
+}
+.wiper .board {
+	touch-action: pan-y;
+	cursor:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28'%3E%3Crect width='48' height='15' rx='4' fill='%23a27e54'/%3E%3Crect y='14' width='48' height='13' rx='3' fill='%23e4e1d6'/%3E%3C/svg%3E")
+		24 14,
+		pointer;
+}
+
+.pen > .strokes {
+	color: #fffdf2;
+}
+.slate {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-start: 0;
+	z-index: 6;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: start;
+	inline-size: 270px;
+	padding: 12px;
+	margin-block-start: 8px;
+	color: var(--foreground);
+	cursor: default;
+	background: #1a2326f2;
+	border: 1px dashed #8ea5a5;
+	border-radius: 12px;
+}
+.pen.writes > .slate {
+	margin-block-start: -12px;
+}
+.pen.writes .slate > :first-child {
+	flex: 1 1 100%;
+}
+.slate input.kit-input {
+	block-size: auto;
+	padding-block: 6px;
+	padding-inline: 10px;
+	font:
+		27px / 1.2 Chalk,
+		cursive;
+}
+.away {
+	padding: 4px;
+	color: var(--muted-foreground);
+	background: none;
+	border: 0;
+}
+
+.clock {
+	display: flex;
+	grid-column: 1 / -1;
+	gap: 16px;
+	align-items: center;
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+}
+.clock .day {
+	flex: 1;
+	background: var(--accent);
+	border-radius: 4px;
+}
+.day > div {
+	block-size: 8px;
+	background: var(--primary);
+	border-radius: inherit;
+	transition: inline-size 0.7s linear;
+}
+.clock button {
+	padding-block: 6px;
+	padding-inline: 16px;
+	font-size: 17px;
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 9px;
+}
+
+@media (width < 820px) {
+	.board,
+	.replay {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: 0;
+		padding-inline: 18px;
+	}
+	.part.hero {
+		min-block-size: 0;
+	}
+	.hero .diagram {
+		position: static;
+		display: block;
+		inline-size: min(300px, 80cqw);
+		margin-block: 26px 0;
+		margin-inline: auto;
+	}
+}

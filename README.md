@@ -4,6 +4,7 @@ One way to do each job in an app written in Effect: TypeScript packages that Shi
 
 - **You want to build an app:** make [your first one](./docs/framework/quickstart.md) in a few minutes.
 - **You look for a package:** [How Platform fits together](./docs/framework/README.md) names each one with its job.
+- **You want to see it run:** [the website](./examples/website/README.md) is a small app that everybody can write on.
 - **You want to change Platform:** read on.
 
 A module's import path is its path inside the package's source folder, such as `@shivaedev/sql/transact.ts`. No package has a root entry or re-exports another one, so a bundler sees only what you use.
@@ -19,7 +20,7 @@ pnpm ready
 
 `./script/update` installs the dependencies and the pre-commit hook, and prepares the databases. `pnpm ready` runs the static checks: lint, repository rules, changesets and types.
 
-The packages run from their sources here, also their commands and the app in [`examples/starter`](./examples/starter), so you build nothing before you try a change.
+The packages run from their sources here, also their commands and the apps in [`examples`](./examples), so you build nothing before you try a change.
 
 ### Tests
 

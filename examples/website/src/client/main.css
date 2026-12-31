@@ -1,0 +1,23 @@
+@import "@shivaedev/kit/kit.css";
+@import "#client/look/page.css" layer(page);
+@import "#client/look/board.css" layer(page);
+@import "#client/look/note.css" layer(page);
+@import "#client/look/creature.css" layer(page);
+@import "#client/look/dock.css" layer(page);
+
+@layer base {
+	button {
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::after {
+		transition: none;
+		animation-duration: 0s;
+		animation-delay: 0s;
+		animation-iteration-count: 1;
+	}
+}
