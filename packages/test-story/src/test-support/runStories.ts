@@ -21,6 +21,7 @@ export interface StoryResult {
 	readonly diffs: readonly (string | undefined)[];
 	readonly errors: readonly string[];
 	readonly name: string;
+	readonly stacks: readonly string[];
 	readonly state: string;
 }
 
@@ -74,6 +75,7 @@ export async function runStories({
 						diffs: errors.map(({ diff }) => (diff === undefined ? undefined : stripVTControlCharacters(diff))),
 						errors: errors.map((error) => error.message),
 						name: test.name,
+						stacks: errors.map(({ stack }) => stack ?? ""),
 						state: test.result().state,
 					};
 				}),

@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { type DeeplyAllowMatchers, expect } from "vitest";
-import { differingRows, written } from "#server/differingRows.ts";
+import { anyCutShort, differingRows, written } from "#server/differingRows.ts";
 import { FailedReadout } from "#server/FailedReadout.ts";
 import { exactly, isMatcher, matches, never } from "#server/matches.ts";
 import type { NumericBound } from "#server/outcomeMatchers.ts";
@@ -67,6 +67,7 @@ export const assertOutcomes = Effect.fnUntraced(function* (actual: readonly Reco
 		catch: (error) => {
 			if (error instanceof Error) {
 				error.message = differingRows(actual, rows) || error.message;
+				Object.assign(error, { showDiff: anyCutShort(actual, rows) });
 				error.cause ??= actual.flatMap(Object.values).find((seen) => seen instanceof FailedReadout)?.error;
 			}
 			return error;

@@ -46,10 +46,10 @@ export interface LooseIt extends LooseTest {
 
 function storyOf(definition: LooseDefinition, given: readonly LooseTrait[], body: LooseBody | undefined) {
 	return function* story(context: TestContext) {
-		return yield* start(definition, given, context, (told) =>
+		return yield* start(definition, given, context, (told, stepBegins) =>
 			hooked(() => {
 				const running = body?.(told, context);
-				return running === undefined ? undefined : explainYields(running);
+				return running === undefined ? undefined : explainYields(running, stepBegins);
 			}),
 		);
 	};
