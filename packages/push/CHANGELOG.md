@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 - 2026-12-31
+
+### Changed
+
+- The query `phones.news` also says the `sound` of each kind. Deploy the host before a page that uses this version.
+
 ## 0.8.0 - 2026-12-31
 
 ### Added

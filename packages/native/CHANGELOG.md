@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.24.0 - 2026-12-31
+
+### Added
+
+- `NotificationRow` is the row of one kind of news for a list of your own, and `NotificationSettingsRow` opens the phone's settings for the app's notifications. Opening them needs a new store release.
+- Android's settings list every kind of news once the person allows notifications, and no longer only after its first message. It needs a new store release.
+
+### Breaking
+
+- On Android, `NotificationSection` leaves the sound to the phone's settings, which it opens. It has a switch only for a kind that starts off or that the person chose in the app. A story of an Android phone that chose in a kind's list turns its switch instead.
+- A kind that somebody set to "Silent" on an Android phone rings there again after the next store release. They silence it in the phone's settings.
+
 ## 0.23.0 - 2026-12-31
 
 ### Added

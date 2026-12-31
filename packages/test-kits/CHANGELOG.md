@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.0 - 2026-12-31
+
+### Added
+
+- `fakePush` says what Android's settings list with `kindsInSettings` and how often the app opened them with `settingsOpened`. `opensSettings: false` is an older store build.
+
 ## 0.60.4 - 2026-12-31
 
 ### Changed
