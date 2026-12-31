@@ -2,7 +2,7 @@
 
 Platform gives an app written in Effect one way to do each job: store data, answer a request, show the answer on a screen, run work later, test all of it. You write what is special about your app. The wiring between the parts is there already, and it stays plain Effect: your services, errors and scopes work as Effect's own guide describes them.
 
-Start with [your first app](./quickstart.md), then [add a feature](./add-a-feature.md) to it. This page shows the parts and names the package that owns each job.
+Start with [your first app](./quickstart.md), then [add a feature](./add-a-feature.md) to it. When several people share something, read [share with a group](./share-with-a-group.md) as well. This page shows the parts and names the package that owns each job.
 
 ## The way of a request
 
