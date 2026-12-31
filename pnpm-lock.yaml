@@ -1809,6 +1809,9 @@ importers:
       '@shivaedev/access':
         specifier: workspace:*
         version: link:../access
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
@@ -1840,9 +1843,6 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
-      '@shivaedev/contract':
-        specifier: workspace:*
-        version: link:../contract
       '@shivaedev/form':
         specifier: workspace:*
         version: link:../form
