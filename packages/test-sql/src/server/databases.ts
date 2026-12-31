@@ -29,7 +29,8 @@ export const database = Effect.fn("PostgresTest.database")(function* (
 	target.pathname = `/${name}`;
 	target.searchParams.delete("database");
 	yield* Effect.acquireRelease(
-		administer(url, (admin) => admin`create database ${admin(name)} template ${admin(template)}`, options),
+		// Copying the files takes about half as long as PostgreSQL's default, which writes every page to its log, when several workers do it at once.
+		administer(url, (admin) => admin`create database ${admin(name)} template ${admin(template)} strategy file_copy`, options),
 		() => release(name),
 	);
 	return { name, url: Redacted.make(target.toString()) };
