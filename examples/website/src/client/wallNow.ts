@@ -1,45 +1,48 @@
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { DateTime } from "effect";
 import type { Chalk, Growing, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
+interface Answer {
+	readonly answeredAt: number;
+	readonly savedAt: number;
+	readonly statements: number;
+}
+
 export interface Heard {
-	readonly growing: typeof Growing.Type | undefined;
-	readonly rubs: { readonly answeredAt: number; readonly rubs: readonly (typeof Rubbed.Type)[]; readonly statements: number } | undefined;
-	readonly shown: { readonly answeredAt: number; readonly notes: readonly Note[]; readonly statements: number } | undefined;
+	readonly answers: readonly Answer[];
+	readonly isWhole: boolean;
+	readonly lines: (typeof Growing.Type)["lines"];
+	readonly notes: readonly Note[];
+	readonly rubs: readonly (typeof Rubbed.Type)[];
 }
 
-export function heard({ growing, rubs, shown }: { readonly [K in keyof Heard]: AsyncResult.AsyncResult<Heard[K], unknown> }): Heard {
-	return {
-		growing: AsyncResult.getOrElse(growing, () => undefined),
-		rubs: AsyncResult.getOrElse(rubs, () => undefined),
-		shown: AsyncResult.getOrElse(shown, () => undefined),
-	};
+export function answerOf({ answeredAt, statements }: Pick<Answer, "answeredAt" | "statements">, saves: readonly DateTime.Utc[]): Answer {
+	return { answeredAt, savedAt: Math.max(0, ...saves.map(({ epochMilliseconds }) => epochMilliseconds)), statements };
 }
 
-export function wallNow({ growing, shown }: Pick<Heard, "growing" | "shown">): readonly Note[] {
-	const lines = new Map(growing?.lines.map(({ noteId, strokes }) => [noteId, strokes]));
-	return (shown?.notes ?? []).map((note) => {
-		const line = note.stage === "drawing" ? lines.get(note.id) : undefined;
+export function wallNow({ lines, notes }: Pick<Heard, "lines" | "notes">): readonly Note[] {
+	const growing = new Map(lines.map(({ noteId, strokes }) => [noteId, strokes]));
+	return notes.map((note) => {
+		const line = note.stage === "drawing" ? growing.get(note.id) : undefined;
 		return line === undefined ? note : { ...note, strokes: line };
 	});
 }
 
+// What this window made: the moment at which it began a line, which it knows before the server answers, and the id once it does.
+export function isOwn(made: readonly number[]) {
+	return ({ createdAt, id }: Pick<Note, "createdAt" | "id">) => made.includes(id) || made.includes(createdAt.epochMilliseconds);
+}
+
 // A line that this window still draws stays with the easel, which follows the chalk. The saved one lags behind and takes over once it is finished.
 export function ownLines(notes: readonly Note[], made: readonly number[]) {
-	const own = notes.filter(({ id }) => made.includes(id));
+	const own = notes.filter(isOwn(made));
 	return {
 		arrived: own.filter(({ stage }) => stage !== "drawing").map(({ id }) => id),
 		others: notes.filter((note) => note.stage !== "drawing" || !own.includes(note)),
 	};
 }
 
-// When the server took in the newest save of these answers, and how long it was until it sent them out.
-export function newestSave({ growing, rubs, shown }: Heard) {
-	const lines = growing?.lines.map(({ updatedAt }) => ({ at: updatedAt.epochMilliseconds, sent: growing.answeredAt })) ?? [];
-	const texts = shown?.notes.flatMap(({ createdAt, liveAt, text }) =>
-		text === null || liveAt === null ? [] : [{ at: createdAt.epochMilliseconds, sent: shown.answeredAt }],
-	);
-	const wipes = rubs?.rubs.map(({ rubbedAt }) => ({ at: rubbedAt.epochMilliseconds, sent: rubs.answeredAt })) ?? [];
-	return [...lines, ...wipes, ...(texts ?? [])].reduce((one, other) => (other.at > one.at ? other : one), { at: 0, sent: 0 });
+export function newestSave({ answers }: Heard) {
+	return answers.reduce((one, { answeredAt, savedAt }) => (savedAt > one.at ? { at: savedAt, sent: answeredAt } : one), { at: 0, sent: 0 });
 }

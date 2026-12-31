@@ -7,12 +7,13 @@ import { LineRows } from "#modules/chalk/server/repositories.ts";
 export const Growing = query("growing", {
 	readPolicy: () => Effect.succeed(true),
 	*run() {
-		const lately = DateTime.subtract(yield* DateTime.now, { seconds: 20 });
-		const lines = yield* (yield* LineRows).findMany({
-			limit: 40,
+		const now = yield* DateTime.now;
+		const rows = yield* (yield* LineRows).findMany({
 			orderBy: { direction: "desc", field: "noteId" },
-			where: { updatedAt: { gte: lately } },
+			where: { updatedAt: { gte: DateTime.subtract(now, { minutes: 1 }) } },
 		});
+		const justNow = DateTime.subtract(now, { seconds: 3 });
+		const lines = rows.flatMap(({ done, ...line }) => (done && DateTime.isLessThan(line.updatedAt, justNow) ? [] : [line]));
 		return { lines, ...(yield* serverNow) };
 	},
 });

@@ -31,6 +31,9 @@ export const Drawn = Schema.Struct({
 	piece: Piece,
 });
 
+export const MOST_LINES = 40;
+export const DrawnLines = Schema.Struct({ lines: Schema.Array(Drawn).check(Schema.isMaxLength(MOST_LINES)) });
+
 export const Stage = Schema.Literals(["drawing", "waiting", "checking", "live", "refused", "wiped", "swept"]);
 
 export const Face = Schema.Struct({ ...Look.fields, id: Schema.Int });

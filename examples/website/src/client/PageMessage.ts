@@ -10,7 +10,7 @@ export const PageMessage = UiSchema.TaggedEnum({
 	Dropped: {},
 	Joined: {},
 	LeftReplay: {},
-	Made: { id: Schema.Int },
+	Made: { marks: Schema.Array(Schema.Number) },
 	Opened: { at: Schema.Number },
 	PressedJoin: {},
 	PressedPart: { part: Part },

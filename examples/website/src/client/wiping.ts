@@ -37,6 +37,13 @@ export function lifted(passes: readonly Pass[]): readonly Pass[] {
 	return passes.map((pass) => (pass.open ? { ...pass, open: false } : pass));
 }
 
+export function saved(passes: readonly Pass[]): readonly Pass[] {
+	return passes.flatMap((pass) => {
+		const { points } = pass.sent;
+		return points.length === 0 ? [] : [{ ...pass, open: false, points, sent: { count: points.length, points } }];
+	});
+}
+
 export function swiped(passes: readonly Pass[], swipe: Swipe, name: string): readonly Pass[] {
 	const to = [swipe.x, swipe.y] as const;
 	const pass = passes.at(-1);

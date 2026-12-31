@@ -9,7 +9,7 @@ interface Dock extends Belt, Pick<Counted, "own" | "tookMs"> {
 }
 
 export function dock<M>(h: Html.H<M>, { isNew, notes, now, openedAt, own, tookMs, windows }: Dock) {
-	const statements = Math.max(now.shown?.statements ?? 0, now.growing?.statements ?? 0, now.rubs?.statements ?? 0);
+	const statements = Math.max(0, ...now.answers.map((answer) => answer.statements));
 	return h.footer
 		.class("dock")
 		.children(belt(h, { isNew, notes, openedAt }), windows !== undefined && numbers(h, { own, statements, tookMs, windows }));
