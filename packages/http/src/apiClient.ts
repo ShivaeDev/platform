@@ -1,13 +1,15 @@
 import { Cache, type Duration, Effect, Exit, Option, Schema } from "effect";
-import { HttpClient, HttpClientRequest, type HttpClientResponse, UrlParams } from "effect/http";
+import { HttpClient, type HttpClientRequest, type HttpClientResponse, UrlParams } from "effect/http";
 import { CircuitBreaker } from "effect/persistence";
 import { absentWhenNotFound } from "#absentWhenNotFound.ts";
 import { accepted } from "#accepted.ts";
+import { asRequest } from "#asRequest.ts";
 import { readBoundedBody, readBoundedJson } from "#body.ts";
 import { DEFAULT_EXCHANGE_BUDGET } from "#defaults.ts";
 import { isOutageStatus, isRemoteStatusError, type RemoteStatusError, ResponseBodyTooLarge } from "#errors.ts";
 import { exchangeOutcome } from "#exchangeOutcome.ts";
 import { filterStatus } from "#filterStatus.ts";
+import { reportsLastingOutage } from "#lastingOutage.ts";
 import { logRequest } from "#logRequest.ts";
 import { ReadKey } from "#ReadKey.ts";
 
@@ -81,10 +83,6 @@ export interface ApiClient<TError = never> {
 
 const CACHE_CAPACITY = 256;
 
-function asRequest(request: HttpClientRequest.HttpClientRequest | string) {
-	return typeof request === "string" ? HttpClientRequest.get(request) : request;
-}
-
 export const makeApiClient = Effect.fnUntraced(function* <TError = never>(
 	options: ApiClientOptions<TError>,
 ): Effect.fn.Return<ApiClient<TError>, never, HttpClient.HttpClient> {
@@ -112,6 +110,7 @@ export const makeApiClient = Effect.fnUntraced(function* <TError = never>(
 				orElse: () => Effect.fail(new ApiClientError({ reason: "timeout", source: options.source })),
 			}),
 			Effect.provideService(UrlParams.CurrentRedactedNames, [/.*/u]),
+			reportsLastingOutage(options.source),
 		);
 		const guarded = Option.isNone(breaker)
 			? exchanged

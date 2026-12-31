@@ -21,7 +21,6 @@ export const appOptions = {
 	// Better Auth skips its origin check under test unless asked; the app keeps it on so stories see the answers a deployment gives.
 	advanced: { disableOriginCheck: false },
 	emailAndPassword: { enabled: true, password: quickPasswords },
-	logger: { disabled: true },
 	plugins: [admin({ defaultRole: DEFAULT_ROLE })],
 	// A story signs in more callers from one address than the default limit lets through.
 	rateLimit: { customRules: { "/**": false } },
@@ -55,7 +54,7 @@ const A_LOCK_TWO_WAITING_QUERIES_AND_THEIR_WATCHER = 4;
 function appDatabase(options: AppOptions, maxConnections = A_LOCK_TWO_WAITING_QUERIES_AND_THEIR_WATCHER) {
 	return makePostgresTestLayer({
 		...clientOptions({ url: testDatabase.url }),
-		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options }).pipe(
+		fixtures: migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: { ...options, logger: { disabled: true } } }).pipe(
 			Effect.andThen(accountPreferenceTables.apply),
 			Effect.andThen(rateLimitWindows.apply),
 		),

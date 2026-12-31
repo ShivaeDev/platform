@@ -6,6 +6,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { type ApiClient, type ApiClientError, makeApiClient } from "#apiClient.ts";
 import type { RemoteStatusError } from "#errors.ts";
+import { Outages } from "#lastingOutage.ts";
 import { optionalField } from "#optionalField.ts";
 import { type OwnKey, reportRefusedKey } from "#reportRefusedKey.ts";
 import { foodServer } from "#test/outside-api/foodServer.ts";
@@ -27,7 +28,7 @@ export const createEngine = Effect.fnUntraced(function* () {
 	const http = yield* HttpClient.HttpClient.pipe(Effect.provide(FetchHttpClient.layer));
 	const logs = yield* logRecorder;
 	const tracing = yield* spanRecorder;
-	const recording = Layer.mergeAll(logs.layer, Layer.succeed(References.MinimumLogLevel, "All"), tracing.layer);
+	const recording = Layer.mergeAll(logs.layer, Layer.succeed(References.MinimumLogLevel, "All"), Layer.succeed(Outages, new Map()), tracing.layer);
 	const settings: Settings = { ownKeys: new Map(), timeout: "5 seconds" };
 	const clients = new Map<string, ApiClient<typeof Refusal.Type>>();
 	const failures: (ApiClientError | RemoteStatusError)[] = [];

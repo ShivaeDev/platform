@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { defineQueue } from "#server/definition.ts";
@@ -166,6 +166,7 @@ database.it(
 
 const First = defineQueue({ name: "first", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
 const Second = defineQueue({ name: "second", queue: { retryLimit: 0 }, schema: Schema.Struct({}) });
+const Busy = defineQueue({ name: "busy", queue: { expireInSeconds: 3600 }, schema: Schema.Struct({}) });
 const Deleted = defineQueue({ name: "deleted", schema: Schema.Struct({}) });
 
 database.it(
@@ -178,9 +179,9 @@ database.it(
 		deletedOutside("deleted", "deleted-dlq"),
 	],
 	function* ({ answered, asksInspection, monitorPasses, timePasses }) {
-		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0 };
-		const first = { activeCount: 1, deadLetteredCount: 0, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2 };
-		const second = { activeCount: 2, deadLetteredCount: 0, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1 };
+		const deleted = { activeCount: 0, deadLetteredCount: 0, failedCount: 0, name: "deleted", queuedCount: 0, readyCount: 0, stalled: false };
+		const first = { activeCount: 1, deadLetteredCount: 0, failedCount: 1, name: "first", queuedCount: 3, readyCount: 2, stalled: false };
+		const second = { activeCount: 2, deadLetteredCount: 0, failedCount: 2, name: "second", queuedCount: 3, readyCount: 1, stalled: false };
 
 		yield* asksInspection("app", "report health", (inspection) => inspection.health([First, Deleted, Second]));
 		expect(yield* answered()).toStrictEqual({
@@ -198,6 +199,38 @@ database.it(
 			inspection.health([First, Second]),
 		);
 		expect(yield* answered()).toMatchObject({ activeTotal: 0, deadLetteredTotal: 3, failedTotal: 3 });
+	},
+);
+
+database.it(
+	"health calls a queue stalled once a job has been ready for 15 minutes and nobody takes one, but not while a job of it runs",
+	[
+		running("app", [First, Second]),
+		enqueued(First, {}, { as: "a job nobody takes", by: "app" }),
+		running("worker", [worker(Busy, { waitsFor: "report" })]),
+		enqueued(Busy, {}, { as: "the running report", by: "worker" }),
+		waiting("report", "the worker runs one report"),
+		enqueued(Busy, {}, { as: "the next report", by: "worker" }),
+	],
+	function* ({ answered, ask, pgBossClockPasses }) {
+		const asksHealth = ask("app", "report health", (_jobs, inspection) =>
+			Effect.map(inspection.health([First, Second, Busy]), ({ jobs }) => jobs.map(({ name, stalled }) => [name, stalled])),
+		);
+		yield* pgBossClockPasses("14 minutes");
+		yield* asksHealth;
+		expect(yield* answered()).toStrictEqual([
+			["first", false],
+			["second", false],
+			["busy", false],
+		]);
+
+		yield* pgBossClockPasses("16 minutes");
+		yield* asksHealth;
+		expect(yield* answered()).toStrictEqual([
+			["first", true],
+			["second", false],
+			["busy", false],
+		]);
 	},
 );
 

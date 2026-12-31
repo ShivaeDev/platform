@@ -27,8 +27,14 @@ function JobsPanel() {
 	);
 }
 
-function TroubledQueues({ queues }: { readonly queues: (typeof JobsHealth.Type)["jobs"] }) {
-	const troubled = queues.filter((queue) => failedJobs(queue) > 0);
+type Queue = (typeof JobsHealth.Type)["jobs"][number];
+
+function troubleOf(queue: Queue) {
+	return queue.stalled ? "No worker takes them" : `${failedJobs(queue)} failed`;
+}
+
+function TroubledQueues({ queues }: { readonly queues: readonly Queue[] }) {
+	const troubled = queues.filter((queue) => failedJobs(queue) > 0 || queue.stalled);
 	if (troubled.length === 0) {
 		return <p className="text-muted-foreground text-sm">All jobs are fine.</p>;
 	}
@@ -38,7 +44,7 @@ function TroubledQueues({ queues }: { readonly queues: (typeof JobsHealth.Type)[
 				<li key={queue.name}>
 					<Link className="flex min-h-11 items-center justify-between gap-4" search={{ queue: queue.name }} to={JobsPage.path}>
 						<span className="min-w-0 wrap-anywhere underline underline-offset-4">{queueTitle(queue.name)}</span>
-						<span className="whitespace-nowrap tabular-nums">{failedJobs(queue)} failed</span>
+						<span className="whitespace-nowrap tabular-nums">{troubleOf(queue)}</span>
 					</Link>
 				</li>
 			))}

@@ -38,7 +38,10 @@ app.it(
 			[
 				"warnings",
 				() => warnings(),
-				[expect.stringMatching(/^The session policy refused origin http:\/\/127\.0\.0\.1:\d+ calling members\.profile\. Add the origin/u)],
+				[
+					expect.stringMatching(/^Better Auth: Invalid origin: http:\/\/127\.0\.0\.1:\d+$/u),
+					expect.stringMatching(/^The session policy refused origin http:\/\/127\.0\.0\.1:\d+ calling members\.profile\. Add the origin/u),
+				],
 			],
 			["public sign-in", () => signIn("alice", PUBLIC_URL), { answer: "signed in", cookie: "HttpOnly; Secure" }],
 			["public profile", () => profile({ cookie: "alice", from: PUBLIC_URL }), "alice's profile"],

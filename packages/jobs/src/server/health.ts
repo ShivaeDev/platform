@@ -16,6 +16,8 @@ export interface QueueHealth {
 	readonly name: string;
 	readonly queuedCount: number;
 	readonly readyCount: number;
+	// A job has been ready for 15 minutes and no worker takes any from this queue.
+	readonly stalled: boolean;
 }
 
 export interface JobsHealth {

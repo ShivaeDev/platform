@@ -15,11 +15,9 @@ import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
-import { rateLimitStorage } from "#server/better-auth/adapters/rateLimitStorage.ts";
 import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
 import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
 import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
-import { attemptLimits } from "#server/better-auth/attemptLimits.ts";
 import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
 import { endCopyLinks } from "#server/better-auth/copyLinks.ts";
@@ -28,10 +26,12 @@ import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
 import { guestHooks, type PrepareGuest } from "#server/better-auth/guestHooks.ts";
+import { libraryLog } from "#server/better-auth/libraryLog.ts";
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { mountSettings } from "#server/better-auth/mountSettings.ts";
 import { providerKeys } from "#server/better-auth/providerKeys.ts";
+import { rateLimitOptions } from "#server/better-auth/rateLimitOptions.ts";
 import { rememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
@@ -94,12 +94,8 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	const auth = yield* acquireAuth({
 		...withHardening(withBearerSessions(seeded, nativeOrigins !== undefined)),
 		...authOptions,
-		rateLimit: {
-			...options.rateLimit,
-			customRules: { ...attemptLimits, ...options.rateLimit?.customRules },
-			customStorage: yield* rateLimitStorage,
-			enabled: true,
-		},
+		logger: libraryLog(options.logger, runtime),
+		rateLimit: yield* rateLimitOptions(options.rateLimit),
 	});
 	const authRoutes = mountRoutes.pipe(
 		Layer.provide(
