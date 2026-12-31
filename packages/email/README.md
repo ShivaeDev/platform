@@ -129,7 +129,6 @@ import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 export const AuthEmails = authEmailQueue({
-	paths: { ResetPassword: "/new-password" },
 	windows: { AccountAlreadyExists: "1 hour" },
 	copy: {
 		ResetPassword: () => ({
@@ -145,7 +144,8 @@ export const authEmailsRegistration = AuthEmails.registration satisfies AppModul
 
 Give the mails to the sign-in with `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })`.
 
-- **`paths`** is the page that a link opens. A reset opens `/reset-password`, and the mail about an existing account `/sign-in`. A confirmation opens `/confirm-email`, and React has [that page](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#confirm-the-email-address) ready.
+A reset opens `/reset-password` in your app, the mail about an existing account `/sign-in`, and a confirmation `/confirm-email`. An app on Effect UI [gets these pages ready](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme), and React has [the last one](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#confirm-the-email-address).
+
 - **`windows`** is how long a person waits before the same mail goes out again. It is one minute.
 - **`copy`** gets the message, with `to` and `url`, and returns the words.
 

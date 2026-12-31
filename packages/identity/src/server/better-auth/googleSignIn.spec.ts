@@ -74,11 +74,23 @@ app.it(
 );
 
 app.it(
-	"an app that nobody gave Google's keys starts, offers only the password, and sends nobody to Google",
+	"an app that nobody gave Google's keys starts, offers everything else, and sends nobody to Google",
 	[googleWithoutKeys, sendsEmails()],
 	function* ({ googleSignIn, signInOffers }) {
 		yield* outcomes([
-			["what it offers", () => signInOffers(), { password: true, providers: [] }],
+			[
+				"what it offers",
+				() => signInOffers(),
+				{
+					changesEmail: true,
+					password: true,
+					providers: [
+						{ id: "apple", name: "Apple" },
+						{ id: "github", name: "GitHub" },
+					],
+					resetsPassword: true,
+				},
+			],
 			["Google", () => googleSignIn("bob"), "PROVIDER_NOT_FOUND"],
 		]);
 	},

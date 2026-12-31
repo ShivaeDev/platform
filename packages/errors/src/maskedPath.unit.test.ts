@@ -8,10 +8,11 @@ it("maskedPath keeps the words of a path and shows each identifier segment as :i
 			"/accounts/alice@example.com",
 			"/files/caf%C3%A9",
 			"/s/0f8fad5bd9cb469fa16570867728950e",
+			"/join/KQWERTYU",
 			"/about",
 			"/assets/main-abc123.js",
 		].map(maskedPath),
-	).toStrictEqual(["/orders/:id/items", "/accounts/:id", "/files/:id", "/s/:id", "/about", "/assets/:id"]);
+	).toStrictEqual(["/orders/:id/items", "/accounts/:id", "/files/:id", "/s/:id", "/join/:id", "/about", "/assets/:id"]);
 });
 
 it("maskedAddress shows a matched route instead of the path, masks the path under a wildcard route, and keeps the origin and query", () => {

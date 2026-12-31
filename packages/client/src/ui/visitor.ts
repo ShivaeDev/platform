@@ -7,6 +7,7 @@ import type { AuthSession } from "#authSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import type { Visitor } from "#ui/decide.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
+import { type Running, runningApp } from "#ui/runningApp.ts";
 
 export interface VisitorAuth {
 	readonly actions: { readonly signOut: Atom.AtomResultFn<void, unknown, unknown> };
@@ -37,7 +38,7 @@ export function visitorOf({ session }: VisitorAuth): Atom.Atom<Visitor> {
 // Outlives every session: the check of who is signed in and the sign-out live here, a person's own data never does.
 export class PageRegistry extends Context.Service<PageRegistry, AtomRegistry.AtomRegistry>()("@shivaedev/client/PageRegistry") {}
 
-export function pageRegistry(device: Layer.Layer<never>, look: LookOfReads): Layer.Layer<AtomRegistry.AtomRegistry | PageRegistry> {
+export function pageRegistry(device: Layer.Layer<never>, look: LookOfReads, app: Running): Layer.Layer<AtomRegistry.AtomRegistry | PageRegistry> {
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const registry = yield* Effect.acquireRelease(
@@ -46,6 +47,7 @@ export function pageRegistry(device: Layer.Layer<never>, look: LookOfReads): Lay
 			);
 			registry.set(deviceStorage, device);
 			registry.set(lookOfReads, look);
+			registry.set(runningApp, app);
 			return Context.make(AtomRegistry.AtomRegistry, registry).pipe(Context.add(PageRegistry, registry));
 		}),
 	);

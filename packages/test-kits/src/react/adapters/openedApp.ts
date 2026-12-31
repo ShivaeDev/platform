@@ -2,7 +2,8 @@ import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router"
 import { Effect } from "effect";
 import { type ComponentType, createElement } from "react";
 import type { RootOptions } from "react-dom/client";
-import { type Auth, makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
+import type { Auth } from "@shivaedev/client/Auth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { type ClientApp, clientApp } from "@shivaedev/react/client/app.ts";
 import type { ClientModule } from "@shivaedev/react/client/module.ts";

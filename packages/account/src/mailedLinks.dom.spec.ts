@@ -4,7 +4,7 @@ import { account, passwordOf } from "#test/accountStory.ts";
 
 const CONFIRMED = [
 	"Nameben",
-	"Emailben@app.testConfirmed",
+	"Emailben@app.test",
 	"Password",
 	"Add Google",
 	"Download my dataEverything that is yours, as one file",
@@ -54,7 +54,7 @@ account.it(
 		]);
 
 		yield* opens("alice", "/account");
-		yield* outcomes([["email", () => Effect.map(rows(), ([, email]) => email), "Emailliddell@app.testConfirmed"]]);
+		yield* outcomes([["email", () => Effect.map(rows(), ([, email]) => email), "Emailliddell@app.test"]]);
 	},
 );
 
@@ -80,7 +80,7 @@ account.it("ben opens a link that no longer works, and asks for a new one there"
 	yield* presses("Send confirmation link");
 
 	yield* outcomes([
-		["words", () => notes(), ["This link has expired or was already used.", "We sent a confirmation link to ben@app.test."]],
+		["words", () => notes(), ["This link has expired or was already used.", "A link is on its way to ben@app.test."]],
 		["mail", () => mailTo(), "Confirm your account to ben@app.test"],
 	]);
 });

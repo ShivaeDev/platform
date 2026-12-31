@@ -7,6 +7,7 @@ import { FormEvents } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
 import { controls } from "#ui/draw/controls.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
+import { formElement } from "#ui/draw/formElement.ts";
 import type { Controls } from "#ui/draw/given.ts";
 import { type Pieces, pieces } from "#ui/draw/pieces.ts";
 import { fromBefore, spoken, untold } from "#ui/draw/spoken.ts";
@@ -99,7 +100,7 @@ export function form(
 					for (const path of drawn.names.keys()) {
 						shown.add(path);
 					}
-					return h.div(parts.root(h.form.class("kit-stack")).children(fromBefore(drawing), content, untold(drawing)), spoken(drawing), h.slots.end);
+					return h.div(parts.root(formElement(h)).children(fromBefore(drawing), content, untold(drawing)), spoken(drawing), h.slots.end);
 				},
 			});
 		},

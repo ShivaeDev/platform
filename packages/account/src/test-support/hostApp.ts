@@ -46,3 +46,37 @@ const web = Effect.gen(function* () {
 export function startHost(options: StartedHostOptions) {
 	return startedHost(hostApp, web, options);
 }
+
+// Meander has passwords and sends nobody a mail.
+export function startSilentHost(options: StartedHostOptions) {
+	return startedHost(hostApp, betterAuthMount(auth), options);
+}
+
+const strict = defineAuth({
+	options: {
+		...auth.options,
+		emailAndPassword: { enabled: true, requireEmailVerification: true },
+		emailVerification: { autoSignInAfterVerification: true, sendOnSignUp: true },
+	},
+	providers: ["google"],
+});
+
+export function startStrictHost(options: StartedHostOptions) {
+	return startedHost(
+		{ ...hostApp, auth: strict },
+		Effect.gen(function* () {
+			return yield* betterAuthMount(strict, { emails: yield* mails.emails });
+		}),
+		options,
+	);
+}
+
+// Tally declares GitHub in the options of Better Auth, because `providers` knows only Google. It has no passwords.
+export function startTallyHost(options: StartedHostOptions) {
+	const github = { clientId: "tally", clientSecret: "secret" };
+	return startedHost(
+		hostApp,
+		betterAuthMount({ ...auth, options: { ...auth.options, emailAndPassword: { enabled: false }, socialProviders: { github } } }),
+		options,
+	);
+}

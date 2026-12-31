@@ -19,7 +19,7 @@ export interface AccountRoutes {
 	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
 	readonly changePassword: Route<{ currentPassword: string; newPassword: string }>;
 	readonly linkSocial: Route<ProviderSignIn & { readonly password?: string }>;
-	readonly requestPasswordReset: Route<{ email: string }>;
+	readonly requestPasswordReset: Route<{ email: string; "redirectTo"?: string }>;
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
 	readonly signIn: {
@@ -89,7 +89,7 @@ export function accountClient(client: AccountRoutes) {
 		),
 		requestPasswordReset: accountCommand(
 			"requestPasswordReset",
-			{ email: EmailAddress },
+			{ email: EmailAddress, "redirectTo": Schema.optionalKey(Schema.String) },
 			authCall((input, signal) => client.requestPasswordReset(input, { signal })),
 			{
 				email: "email",

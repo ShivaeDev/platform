@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { account, passwordOf } from "#test/accountStory.ts";
 
@@ -16,15 +17,7 @@ account.it(
 			[
 				"rows",
 				() => rows(),
-				[
-					"Namealice",
-					"Emailalice@app.testConfirmed",
-					"Password",
-					"Googleliddell@gmail.test",
-					"Add another Google account",
-					DOWNLOAD,
-					"Delete account",
-				],
+				["Namealice", "Emailalice@app.test", "Password", "Googleliddell@gmail.test", "Add another Google account", DOWNLOAD, "Delete account"],
 			],
 		]);
 
@@ -33,7 +26,7 @@ account.it(
 		yield* presses("Remove Google");
 		yield* untilUpToDate();
 
-		yield* outcomes([["rows", () => rows(), ["Namealice", "Emailalice@app.testConfirmed", "Password", "Add Google", DOWNLOAD, "Delete account"]]]);
+		yield* outcomes([["rows", () => rows(), ["Namealice", "Emailalice@app.test", "Password", "Add Google", DOWNLOAD, "Delete account"]]]);
 	},
 );
 
@@ -44,7 +37,7 @@ account.it(
 		yield* opens("grace", "/account");
 		yield* outcomes([["rows", () => rows(), ["Namegrace", "PasswordNot set", "Google", "Add another Google account", DOWNLOAD, "Delete account"]]]);
 		yield* presses("Google");
-		yield* outcomes([["dialog", () => dialog(), ["Google", "This is your only way to sign in. Add another one before you remove it."]]]);
+		yield* outcomes([["dialog", () => dialog(), ["Google", "This is your only way to sign in. Add another one first to remove it."]]]);
 		yield* presses("Close");
 		yield* presses("Password");
 		yield* presses("Send link");
@@ -78,8 +71,30 @@ account.it(
 		yield* choosesAtGoogle("grace", "grace");
 
 		yield* outcomes([
-			["address", () => address(), "/account#delete-account"],
+			["address", () => Effect.map(address(), (own) => own.split(".")[0]), "/account#delete-account"],
 			["dialog", () => dialog(), ["Delete your account", "Your notes go with it. This cannot be undone."]],
+		]);
+	},
+);
+
+account.it(
+	"grace picks another Google account when she signs in again: nothing asks her to delete that one, and she reads whose page it is",
+	[],
+	function* ({ choosesAtGoogle, dialog, opens, presses, refusals, timePasses }) {
+		yield* opens("grace", "/account");
+		yield* timePasses("2 days");
+		yield* opens("grace", "/account");
+		yield* presses("Delete account");
+		yield* presses("Sign in with Google again");
+		yield* choosesAtGoogle("grace", "grace-at-work");
+
+		yield* outcomes([
+			["dialog", () => dialog(), []],
+			[
+				"words",
+				() => refusals(),
+				["You signed in to another account: grace-at-work@gmail.test. To go on with yours, sign out and choose the account that you came with."],
+			],
 		]);
 	},
 );
@@ -89,7 +104,7 @@ account.it(
 	[],
 	function* ({ address, buttons, choosesAtGoogle, opens, presses, refusals, rows }) {
 		yield* opens("a visitor", "/sign-in?returnTo=%2Faccount");
-		yield* outcomes([["buttons", () => buttons(), ["Continue with Google"]]]);
+		yield* outcomes([["buttons", () => buttons(), ["Sign in", "Continue with Google"]]]);
 		yield* presses("Continue with Google");
 		yield* choosesAtGoogle("a visitor", "carol");
 		yield* outcomes([
@@ -99,11 +114,7 @@ account.it(
 
 		yield* opens("another visitor", "/sign-in?error=account_not_linked");
 		yield* outcomes([
-			[
-				"refused",
-				() => refusals(),
-				["Your address has an account here that was never confirmed. Sign in with your password and confirm the address, then this works too."],
-			],
+			["refused", () => refusals(), ["This email has an account that was never confirmed. Sign in with your password and confirm it first."]],
 		]);
 	},
 );
