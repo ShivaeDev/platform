@@ -9,6 +9,23 @@ for (const project of test.projects ?? []) {
 	}
 }
 
+// The stories of what an app does before it shows a page of its own, once more for the app drawn with Effect UI.
+const SESSION_STORIES = ["endedSession", "keptNotes", "liveNotes", "reconnecting", "rememberedSession", "signingIn", "signingOut", "switchingPeople"];
+const dom = test.projects?.find((project) => typeof project === "object" && "test" in project && project.test?.name === "dom");
+if (typeof dom === "object" && "test" in dom && dom.test !== undefined) {
+	test.project = [...(Array.isArray(test.project) ? test.project : []), "dom-effect-ui"];
+	dom.test.provide = { drawnBy: "react" };
+	test.projects?.push({
+		...dom,
+		test: {
+			...dom.test,
+			include: SESSION_STORIES.map((name) => `src/${name}.dom.spec.ts`),
+			name: "dom-effect-ui",
+			provide: { drawnBy: "effect-ui" },
+		},
+	});
+}
+
 export default defineConfig({
 	resolve: { conditions: ["@shivaedev/source", "module", "browser", "development|production"] },
 	ssr: { resolve: { conditions: ["@shivaedev/source", "node", "development|production"] } },

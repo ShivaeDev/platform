@@ -1,40 +1,31 @@
-import { createMemoryHistory } from "@tanstack/react-router";
 import { Effect, Latch, Layer, Option, Stream, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClient } from "effect/rpc";
-import { StrictMode } from "react";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
 import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
-import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
-import { clientApp } from "#client/app.ts";
-import { confirmEmailPage } from "#client/confirmEmailPage.ts";
-import { App } from "#test/notes/App.tsx";
-import { accountModule } from "#test/notes/accountModule.tsx";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { bridgedStorage } from "#test/notes/bridgedStorage.ts";
 import { browserAuth } from "#test/notes/browserAuth.ts";
-import { ConfirmFrame } from "#test/notes/ConfirmFrame.tsx";
 import type { Device } from "#test/notes/devices.ts";
-import { diaryModule } from "#test/notes/diaryModule.tsx";
+import type { Drawing } from "#test/notes/drawing.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
+import { drawnByReact } from "#test/notes/drawnByReact.tsx";
 import { dropsFocus } from "#test/notes/dropsFocus.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
-import { marketingModule } from "#test/notes/marketingModule.tsx";
-import { notesModule } from "#test/notes/module.tsx";
 import type { Host } from "#test/notes/openHost.ts";
 import { type OwnStorage, ownStorage } from "#test/notes/ownStorage.ts";
 import { loadsHead } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
-import { routing } from "#test/notes/routing.tsx";
 import { screenWork } from "#test/notes/screenWork.ts";
-import { sentPage } from "#test/notes/sentPage.tsx";
 import { startsPage } from "#test/notes/startsPage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
 import { submitsForms } from "#test/notes/submitsForms.ts";
 import { tabStorage } from "#test/notes/tabStorage.ts";
+import { drawnByEffectUi } from "#test/notes/ui/drawnByEffect.ts";
 
 interface Setting {
 	readonly clock: ScreenClock;
@@ -76,28 +67,19 @@ const openTab = Effect.fnUntraced(function* (
 	factory.addGlobalLayer(host.spans.layer);
 	const runtime = factory(Layer.empty);
 	const auth = browserAuth(fetch, runtime);
-	const marketed = parts.own.has("marketing pages");
-	const modules = [
-		accountModule(parts),
-		notesModule(parts),
-		diaryModule(parts),
-		confirmEmailPage({ frame: ConfirmFrame }),
-		...(marketed ? [marketingModule] : []),
-	];
-	const work = yield* screenWork(clientApp(modules, { ...socket, runtime: factory }), host.faults);
-	const noticeCorner = `notices-${crypto.randomUUID()}`;
-	const routes = routing({ noticeCorner, parts, runtime });
-	const sent = marketed ? yield* sentPage(modules, { ...routes, auth }, path, early) : undefined;
+	const work = yield* screenWork(host.faults);
 	const drafts = tabStorage(parts.own.has("drafts behind a slow bridge") ? bridgedStorage(storage, stored) : browserDraftStorage);
-	const device = Layer.merge(kept.layer, drafts.layer);
-	const history = createMemoryHistory({ initialEntries: [path] });
-	const shows = sent?.shows ?? render;
-	const view = yield* shows(
-		<StrictMode>
-			<App app={work.app} auth={auth} history={history} routes={routes} storage={device} />
-		</StrictMode>,
-		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
-	);
+	const drawing: Drawing = {
+		auth,
+		device: Layer.merge(kept.layer, drafts.layer),
+		early,
+		parts,
+		path,
+		runtime,
+		socket: { ...socket, runtime: factory },
+		work,
+	};
+	const { history, noticesIn, sent, view } = yield* drawnBy === "effect-ui" ? drawnByEffectUi(drawing) : drawnByReact(drawing);
 	dropsFocus(view.container);
 	submitsForms(view.container, () => {
 		connection.reloads = true;
@@ -137,8 +119,14 @@ const openTab = Effect.fnUntraced(function* (
 		return Effect.andThen(Effect.andThen(wire.settle(), client.settle()), Effect.suspend(driver.settle));
 	}
 	const reconnects = Effect.suspend(() => {
-		const wire = screenDriver({ ...page, pending: Stream.map(SubscriptionRef.changes(connected), (up) => !(up && connection.made > 1)) });
-		return Effect.andThen(wire.settle(), becomes("live"));
+		const wire = screenDriver({
+			...page,
+			pending: Stream.map(SubscriptionRef.changes(connected), (up) => !((up || !work.isConnected()) && connection.made > 1)),
+		});
+		return Effect.andThen(
+			wire.settle(),
+			Effect.suspend(() => (work.isConnected() ? becomes("live") : driver.settle())),
+		);
 	});
 	return {
 		becomes,
@@ -147,7 +135,7 @@ const openTab = Effect.fnUntraced(function* (
 		firstPaint,
 		forgetsLeftPages: work.forgetsLeftPages,
 		history,
-		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		noticesIn,
 		reconnects,
 		sent,
 		view,

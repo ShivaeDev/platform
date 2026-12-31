@@ -1,6 +1,6 @@
 # @shivaedev/client
 
-What an app does in the browser before it draws anything: it knows who is signed in, asks the host again after the phone was locked, and says in plain words why a call failed. [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) stands on it, so an app with React screens uses most of it without noticing.
+What an app does in the browser before it draws anything: it knows who is signed in, asks the host again after the phone was locked, and says in plain words why a call failed. [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) stands on it, so an app with React screens uses most of it without noticing. An app on [Effect UI](#open-an-app-on-effect-ui) starts here.
 
 ```ts
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
@@ -31,6 +31,65 @@ export const session = authSession(readSession);
 ```
 
 `readSession` succeeds with the session or with `null`. It fails only when it could not find out.
+
+## Open an app on Effect UI
+
+Name each page once, together with who may see it. `sessionApp` sends a visitor to sign in and back again, keeps one person's data from the next, and shows the page.
+
+```ts
+import { Effect, Layer } from "effect";
+import { Route } from "effect/ui";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
+import { connect } from "@shivaedev/client/ui/connect.ts";
+import { openApp } from "@shivaedev/client/ui/openApp.ts";
+import { allowed, anybody, signedIn, signedOut } from "@shivaedev/client/ui/pages.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
+
+const AppRoute = Route.union({
+	Everything: Route.make("/everything"),
+	List: Route.make("/"),
+	Missing: Route.make("/*"),
+	SignIn: Route.make("/sign-in"),
+});
+
+const auth = makeAuth();
+export const { api, client } = connect({ notes: Notes });
+
+const app = sessionApp(AppRoute, {
+	auth,
+	client,
+	pages: {
+		Everything: allowed(ReadEverything, (h) => EverythingPage(h, {})),
+		List: signedIn((h) => ListPage(h, {})),
+		Missing: anybody((h) => h.h1("There is no page here")),
+		SignIn: signedOut((h) => SignInPage(h, {})),
+	},
+	shell: (h, page) => h.div(Menu(h, {}), page),
+});
+
+openApp(app).pipe(Layer.launch, Effect.runFork);
+```
+
+A route without a page does not compile, and neither does a page whose component needs a service that nobody provides. The route for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
+
+A component reads a contract's query with `live`, and it stays up to date for as long as it is on the screen:
+
+```ts
+const Mine = live(api.notes.list);
+
+export const Count = Html.component({
+	message: Schema.Never,
+	model: Schema.Null,
+	name: "Count",
+	reads: { mine: { provider: Mine, select: () => undefined } },
+}).make({
+	init: () => null,
+	update: ($) => $.model,
+	view: (h) => h.p(`${Option.getOrElse(AsyncResult.value(h.reads.mine), () => []).length} notes`),
+});
+```
+
+`sends` from `@shivaedev/client/adapters/sends.ts` turns a contract's command into the body of a component's `Command`, `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
 
 ## Install
 

@@ -2,6 +2,7 @@ import { Effect, Stream, SubscriptionRef } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
+	type ActiveClient,
 	type ClientActivityState,
 	type ConnectionStatus,
 	clientActivity,
@@ -9,7 +10,7 @@ import {
 	isClientSettled,
 } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
-import type { AppConnection, ClientApp } from "#client/app.ts";
+import type { AppConnection } from "#client/app.ts";
 import { type HostCall, isAccountCall, type StoreFaults } from "#test/notes/storeFaults.ts";
 
 const NO_CONNECTION = { pending: false };
@@ -23,8 +24,10 @@ function working(state: ClientActivityState, calls: ReadonlyMap<HostCall, unknow
 	return { pending: held === 0 ? !(isClientSettled(state) && isClientIdle(state)) : state.rpcCalls > held };
 }
 
-export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }: Pick<StoreFaults, "held">) {
-	const latest = yield* SubscriptionRef.make<{ readonly connection: AppConnection; readonly registry: AtomRegistry.AtomRegistry } | undefined>(
+interface Connection extends ActiveClient, Pick<AppConnection, "runtime" | "sync"> {}
+
+export const screenWork = Effect.fnUntraced(function* ({ held }: Pick<StoreFaults, "held">) {
+	const latest = yield* SubscriptionRef.make<{ readonly connection: Connection; readonly registry: AtomRegistry.AtomRegistry } | undefined>(
 		undefined,
 	);
 	const activity = Stream.switchMap(SubscriptionRef.changes(latest), (made) =>
@@ -47,25 +50,14 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 	);
 	return {
 		activity: Object.assign(activity, { current }),
-		app: {
-			...app,
-			connect: (session: unknown, registry: AtomRegistry.AtomRegistry) => {
-				const connection = app.connect(session, registry);
-				Effect.runSync(SubscriptionRef.set(latest, { connection, registry }));
-				return connection;
-			},
-		} satisfies ClientApp,
-		connection: () => {
-			const made = SubscriptionRef.getUnsafe(latest);
-			if (made === undefined) {
-				throw new Error("The app has not connected yet");
-			}
-			return made.connection;
-		},
+		connected: (connection: Connection, registry: AtomRegistry.AtomRegistry) => Effect.runSync(SubscriptionRef.set(latest, { connection, registry })),
 		connectionStatus: Effect.flatMap(SubscriptionRef.get(latest), (made) =>
 			made === undefined ? Effect.succeed("live") : Effect.map(clientActivity(made.connection).current, (state) => state.connectionStatus),
 		),
+		disconnected: (registry: AtomRegistry.AtomRegistry) =>
+			Effect.runSync(SubscriptionRef.update(latest, (made) => (made?.registry === registry ? undefined : made))),
 		forgetsLeftPages,
+		isConnected: () => SubscriptionRef.getUnsafe(latest) !== undefined,
 		isNot: (status: ConnectionStatus) =>
 			Stream.switchMap(SubscriptionRef.changes(latest), (made) =>
 				made === undefined ? Stream.make(false) : Stream.map(clientActivity(made.connection), ({ connectionStatus }) => connectionStatus !== status),
@@ -73,3 +65,5 @@ export const screenWork = Effect.fnUntraced(function* (app: ClientApp, { held }:
 		sync: Effect.flatMap(SubscriptionRef.get(latest), (made) => (made === undefined ? Effect.void : screenSync(made.connection, made.registry))),
 	};
 });
+
+export type ScreenWork = Effect.Success<ReturnType<typeof screenWork>>;

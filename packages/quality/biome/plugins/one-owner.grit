@@ -30,7 +30,10 @@ JsCallExpression(callee=$callee) as $match where {
 		},
 		`$_.toLayer($...)` where {
 			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
-			! $program <: contains `LanguageModel.$_($...)`,
+			! $program <: contains or {
+				`LanguageModel.$_($...)`,
+				`Command.Service`
+			},
 			$message = "Builds handlers through the native toLayer, which leaves out the error boundary: a failure the operation does not declare, such as a lost database connection, is ended or mapped by hand instead of being answered with ServiceUnavailable or InternalServerError. Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or mcpTools(toolkit, handlers) from @shivaedev/mcp/mcpTools.ts for an MCP toolkit, and return a plain object instead of group.of(...)."
 		},
 		`$_($tag, $...)` where {

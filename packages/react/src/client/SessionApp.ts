@@ -5,7 +5,6 @@ import type { AuthSession } from "@shivaedev/client/authSession.ts";
 import { signingOut } from "@shivaedev/client/signInSearch.ts";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSentPage, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
-import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import { builtPageRouter } from "#client/builtPageRouter.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
@@ -14,6 +13,7 @@ import { SessionBoundary } from "#client/sessionBoundary.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { AuthContext } from "#client/useAuth.ts";
+import { useBrowserErrors } from "#client/useBrowserErrors.ts";
 import { useSentPage } from "#client/useSentPage.ts";
 import { useSessionCheck } from "#client/useSessionCheck.ts";
 

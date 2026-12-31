@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, has, isAdmin, note, opens } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
@@ -21,7 +21,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"a note that comes from her phone lights up in the open list for a moment, and the notes that were there do not",
 	[notes, opens("alice", "/")],
 	function* ({ alice, alicesPhone }) {
@@ -46,7 +46,7 @@ notesApp.it("a change made while the page opens is on it", [notes, opens("alice"
 	expect(yield* alice.list()).toStrictEqual(["Buy oat milk in Home", "Call mum in Home"]);
 });
 
-notesApp.it(
+onlyInReact(
 	"an admin who loses the right sees everybody's notes go at the next change, and has them back when she opens the page with it again",
 	[notes, has("bob", note("Plan the party")), isAdmin("alice"), opens("alice", "/everything")],
 	function* ({ alice, alicesPhone, theServer }) {
