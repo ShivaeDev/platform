@@ -12,19 +12,29 @@ For someone whose story has a client of a contract: a screen with live queries, 
 
 `layerMemoryProtocol(group)` from `@shivaedev/test-kits/contract/testing.ts` is the plain RPC connection beneath it. You provide the group's handlers and middleware yourself. When the host lists `config.sensitiveKeys`, pass the same `sensitiveKeys` to it.
 
-## Settle a screen of the whole app
+## Open the whole app
 
-An app that connects inside its session boundary makes its client only once somebody is signed in. `connectionActivity` follows that client, also through sign-in and sign-out, so that the screen driver knows when it is done:
+`openedApp` from `@shivaedev/test-kits/react/adapters/openedApp.ts` opens your app at an address, as the browser of one visitor of the [started host](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app):
 
 ```ts
-import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
+import { openedApp } from "@shivaedev/test-kits/react/adapters/openedApp.ts";
 
-const watched = yield* connectionActivity(app);
-yield* render(createElement(App, { app: watched.app }));
-const driver = screenDriver({ act: reactAct, activity: watched.activity, root: () => document.body, sync: watched.sync, tell });
+const alice = yield* host.signedIn("alice");
+const page = yield* openedApp({ App, host, modules: appModules, route: "/notes", visitor: alice });
+const screen = page.driver(story.tell);
+yield* screen.settle();
 ```
 
-`settle()` then waits for the story's commands and for the live queries that show them, and `sync()` for a write that somebody else made. Stop the host before you close the database: a live query that is still reading when the screen closes reports nothing.
+`App` is the component that your entry renders. It gets `app`, `auth` and `history`, and hands them to `SessionApp`. Everything the page asks goes through the visitor, so it has the visitor's cookies, and signing in on the page signs the visitor in.
+
+- `page.driver(tell)` is a [screen driver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md) that knows when the app is done. `settle()` waits for its requests, its commands and the live queries that show them, and `sync()` for a write that somebody else made.
+- `page.visits("/notes/7")` goes to another address of the app, and `page.history` holds where it is.
+- `page.holds("notes.add")` holds the reply to a call, as described below.
+- `page.view` is the [rendered page](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#set-up-a-page-kit). Options of a React root, such as `onCaughtError`, go beside `App`.
+
+The page's timers follow the story's clock, which stands still. A story lets time pass itself, such as `TestClock.adjust("1 second")` after typing into a search box or before a retry. For a page that is all about timers, pass `clock: yield* watchedClock` to `openedApp`, and each wait [moves the clock to the next timer](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#wait-for-the-page). Leave it out where a story uses an undo or another offer that runs out.
+
+An app that starts in another way, such as on a [phone](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), takes `connectionActivity(clientApp(modules))` from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts`. It follows the client that the app makes for each session, and gives the `app`, `activity` and `sync` for a driver of your own.
 
 ## Hold the reply to a named call
 
