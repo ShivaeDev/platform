@@ -18,13 +18,24 @@ type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
 const Message = UiSchema.TaggedEnum({ Learned: {}, Moved: { place: Place }, Retried: {} });
 
 function appOf(routes: Routes, missing: string, options: AnyOptions) {
-	const { auth, client, device = Layer.empty, failure = failureView, onConnect, opening = openingWords, pages, parts = [], shell } = options;
+	const {
+		auth,
+		client,
+		device = Layer.empty,
+		failure = failureView,
+		notices = {},
+		onConnect,
+		opening = openingWords,
+		pages,
+		parts = [],
+		shell,
+	} = options;
 	const visitor = UiAtom.share(visitorOf(auth), { name: "Visitor" });
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
 	const ShownPage = shownPage(pages, failure);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { failure, shell });
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { failure, notices, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {

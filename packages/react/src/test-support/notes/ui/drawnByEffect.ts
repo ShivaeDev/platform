@@ -53,7 +53,7 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 				return { href: url, pathname: new URL(url, "http://notes.example").pathname };
 			},
 		},
-		noticesIn: () => null,
+		noticesIn: () => container.querySelector("[aria-label=Notifications]"),
 		sent: undefined,
 		view: {
 			container,

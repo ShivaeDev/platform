@@ -2,10 +2,16 @@ import { Effect, Layer, Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { Toaster } from "effect/ui/kit";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { FailureView } from "#ui/failureView.ts";
 import { guarded } from "#ui/guarded.ts";
+import type { NoticeOptions } from "#ui/NoticeOptions.ts";
+import { Notices } from "#ui/Notices.ts";
+import { noticeCorner, PressNotice } from "#ui/noticeCorner.ts";
+import { noticeView } from "#ui/noticeView.ts";
 import { type PersonServices, personLayer } from "#ui/personLayer.ts";
+import { Send } from "#ui/Send.ts";
 import { Session } from "#ui/Session.ts";
 import { SignOut } from "#ui/SignOut.ts";
 import type { shownPage } from "#ui/shownPage.ts";
@@ -22,10 +28,17 @@ class Ready extends Command.Service<Ready>()("Ready", { success: Known }) {
 
 interface Looks {
 	readonly failure: FailureView;
+	readonly notices: NoticeOptions;
 	readonly shell?: Shell | undefined;
 }
 
-export function personPages(ShownPage: ReturnType<typeof shownPage>, services: PersonServices, { failure, shell = (_, page) => page }: Looks) {
+export function personPages(
+	ShownPage: ReturnType<typeof shownPage>,
+	services: PersonServices,
+	{ failure, notices, shell = (_, page) => page }: Looks,
+) {
+	const { place, view = noticeView, words = ({ message }) => message } = notices;
+	const Corner = noticeCorner(view, place);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
 		init: () => null,
 		update: ($) => $.model,
@@ -42,11 +55,15 @@ export function personPages(ShownPage: ReturnType<typeof shownPage>, services: P
 		update: ($) => $.set({ ready: true }),
 		view: (h, { ready }) => {
 			const { as, page, route } = h.props;
-			return ready ? GuardedFrame(h, { props: { as, page, route } }) : h.div;
+			return ready ? h.div.attr("style", "display:contents").children(GuardedFrame(h, { props: { as, page, route } }), Corner(h, {})) : h.div;
 		},
 	});
 	const WithSession = Component.provide(Person, [{ props: ({ session }) => ({ session }), provider: Session }]);
 	return Component.provide(WithSession, ({ session }) =>
-		Layer.provideMerge(Layer.merge(Ready.layer, SignOut.for(services.auth, services.parts)), personLayer(services, session.user.id)),
+		Layer.mergeAll(Ready.layer, Send.for(words), PressNotice.layer, SignOut.for(services.auth, services.parts)).pipe(
+			Layer.provideMerge(Notices.layer),
+			Layer.provideMerge(Toaster.layer),
+			Layer.provideMerge(personLayer(services, session.user.id)),
+		),
 	);
 }

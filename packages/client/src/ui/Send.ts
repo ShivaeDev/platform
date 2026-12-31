@@ -1,0 +1,91 @@
+import { Cause, Effect, Fiber, Hash, Schema, Scope } from "effect";
+import { Command } from "effect/ui";
+import { reportBrowserError } from "#adapters/browserErrors.ts";
+import { withServices } from "#adapters/withServices.ts";
+import { failureWords } from "#ui/failureWords.ts";
+import { Notices } from "#ui/Notices.ts";
+import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
+import { toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
+
+interface Failed {
+	readonly command: string;
+	readonly unsentInput: number | undefined;
+}
+
+// One that was never sent stays until its own input went through, or a drink that was not saved would look saved as soon as the next one is.
+function settles({ command, input }: Sending, failed: Failed) {
+	return failed.command === command && (failed.unsentInput === undefined || failed.unsentInput === Hash.hash(input));
+}
+
+const sender = Effect.fnUntraced(function* (words: UnexpectedWords) {
+	const notices = yield* Notices;
+	const served = yield* withServices<SendServices>();
+	const failures = new Map<string, Failed>();
+	let actions = 0;
+
+	function close(id: string) {
+		failures.delete(id);
+		return notices.close(id);
+	}
+	function says({ command }: Sending, { action, message }: Notice) {
+		if (action === undefined) {
+			return notices.post({ id: `${command}: ${message}`, kind: "success", message });
+		}
+		actions += 1;
+		const id = `${command} #${actions}`;
+		const { done, label } = action;
+		const run = Effect.matchCauseEffect(served(action.run), {
+			onFailure: (cause) => notices.answer(id, failureWords(cause)),
+			onSuccess: () => (done === undefined ? notices.close(id) : notices.answer(id, done)),
+		});
+		return notices.post({ button: { label, run }, id, kind: "success", message });
+	}
+	const fails = Effect.fnUntraced(function* (sending: Sending, cause: Cause.Cause<unknown>) {
+		if (Cause.hasInterruptsOnly(cause)) {
+			return;
+		}
+		if (Cause.hasDies(cause)) {
+			reportBrowserError("error", Cause.squash(cause));
+		}
+		const told = toldFailure(cause, sending, words);
+		if (told === undefined) {
+			return;
+		}
+		const { id, message, unsent } = told;
+		failures.set(id, { command: sending.command, unsentInput: unsent ? Hash.hash(sending.input) : undefined });
+		const button = unsent ? { label: "Retry", run: Effect.asVoid(Effect.exit(send(sending))) } : undefined;
+		yield* notices.post({ button, id, kind: "failure", message });
+	});
+	function send(sending: Sending): Effect.Effect<unknown, Cause.Cause<unknown>> {
+		return Effect.suspend(() => {
+			const settled = [...failures].filter(([, failed]) => settles(sending, failed)).map(([id]) => id);
+			return served(sending.run).pipe(
+				Effect.sandbox,
+				Effect.tapError((cause) => fails(sending, cause)),
+				Effect.tap(() => Effect.forEach(settled, close, { discard: true })),
+				Effect.tap((value) => {
+					const notice = sending.says?.(value);
+					return notice === undefined ? Effect.void : says(sending, notice);
+				}),
+			);
+		});
+	}
+	return send;
+});
+
+// Sends every command of a contract. The request belongs to the person and not to the component, so leaving the page neither stops it nor
+// hides how it ended.
+export class Send extends Command.Service<Send>()("Send", {
+	args: { command: Schema.String, input: Schema.Unknown, sending: Schema.Any },
+	error: Schema.Any,
+	success: Schema.Any,
+}) {
+	static readonly for = (words: UnexpectedWords) =>
+		this.toLayer(
+			Effect.gen(function* () {
+				const scope = yield* Scope.Scope;
+				const send = yield* sender(words);
+				return ({ sending }) => Effect.flatMap(Effect.forkIn(send(sending), scope), Fiber.join);
+			}),
+		);
+}

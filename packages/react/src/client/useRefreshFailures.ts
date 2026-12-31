@@ -1,7 +1,7 @@
 import { type Cause, Option } from "effect";
 import { useContext, useEffect, useRef } from "react";
+import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
-import type { FailureChoices } from "#client/failures.ts";
 import { joinNotice, type Reader } from "#client/joinNotice.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
 import { refreshNotice } from "#client/refreshNotice.ts";

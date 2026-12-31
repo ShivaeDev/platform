@@ -1,7 +1,7 @@
 import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import type { FailureChoices } from "#client/failures.ts";
+import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { useQueryState } from "#client/resultState.ts";
 
 export type EditorQuery<TRow, TQueryError> = Atom.Atom<AsyncResult.AsyncResult<TRow, TQueryError>>;

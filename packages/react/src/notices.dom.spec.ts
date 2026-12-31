@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { NOTICE_SECONDS } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
@@ -43,7 +44,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a notice stays while she moves through the app or has the focus in it, goes when she dismisses it, and goes by itself after its minute",
+	"a notice stays while she moves through the app or has the focus in it, goes when she dismisses it, and goes by itself after its time",
 	[listIsOpen],
 	function* ({ alice }) {
 		yield* alice.presses("Delete Buy milk");
@@ -52,7 +53,7 @@ notesApp.it(
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk", "Deleted Call mum"]);
 
 		yield* alice.dismisses("Deleted Buy milk");
-		yield* alice.waits("59 seconds");
+		yield* alice.waits(`${NOTICE_SECONDS - 1} seconds`);
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Call mum"]);
 
 		yield* alice.movesTo("Undo Call mum");
@@ -60,27 +61,27 @@ notesApp.it(
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Call mum"]);
 
 		yield* alice.movesAwayFrom("Undo Call mum");
-		yield* alice.waits("1 minute");
+		yield* alice.waits(`${NOTICE_SECONDS} seconds`);
 		expect(yield* alice.notices()).toStrictEqual([]);
 	},
 );
 
 notesApp.it(
-	"an Undo that is answered after the notice's minute still says why it was refused, for a minute of its own",
+	"an Undo that is answered after the notice's time still says why it was refused, for as long again",
 	[listIsOpen],
 	function* ({ alice, theServer }) {
 		yield* alice.presses("Delete Buy milk");
 		yield* alice.types("New note", "Buy milk");
 		yield* alice.presses("Add note");
 		yield* theServer.holdsNext("restore");
-		yield* alice.waits("59 seconds");
+		yield* alice.waits(`${NOTICE_SECONDS - 1} seconds`);
 		yield* alice.presses("Undo Buy milk");
 		yield* alice.waits("5 minutes");
 		expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk"]);
 
 		yield* theServer.letsGo("restore");
 		yield* alice.movesAwayFrom("Undo Buy milk");
-		yield* alice.waits("59 seconds");
+		yield* alice.waits(`${NOTICE_SECONDS - 1} seconds`);
 		expect(yield* alice.noticesInFull()).toStrictEqual([["Deleted Buy milk", "Undo Buy milk", "You already have a note called Buy milk."]]);
 
 		yield* alice.waits("1 second");
@@ -98,4 +99,16 @@ notesApp.it("a note comes back although she dismisses its notice right after Und
 	yield* theServer.letsGo("restore");
 
 	expect(yield* alice.list()).toStrictEqual(["Call mum in Home", "Buy milk in Home"]);
+});
+
+notesApp.it("a deletion goes through and says so although she left the list before it was done", [listIsOpen], function* ({ alice, theServer }) {
+	yield* theServer.holdsNext("remove");
+	yield* alice.presses("Delete Buy milk");
+	yield* alice.follows("Notebooks");
+
+	yield* theServer.letsGo("remove");
+
+	expect(yield* alice.notices()).toStrictEqual(["Deleted Buy milk"]);
+	yield* alice.follows("All notes");
+	expect(yield* alice.list()).toStrictEqual(["Call mum in Home"]);
 });

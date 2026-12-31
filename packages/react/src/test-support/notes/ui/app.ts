@@ -10,6 +10,7 @@ import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { editPage } from "#test/notes/ui/editPage.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
 import { menu } from "#test/notes/ui/menu.ts";
+import { noticeCard } from "#test/notes/ui/noticeCard.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { signInPage } from "#test/notes/ui/signInPage.ts";
 import { AccountPage, everythingPage, helpPage } from "#test/notes/ui/smallPages.ts";
@@ -42,6 +43,10 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 						h.button.attr("type", "button").disabled(retrying).on("click", retry).children("Retry"),
 					),
 			);
+		},
+		notices: {
+			view: noticeCard,
+			words: ({ kind, message }) => (kind === "unexpected" ? `${message} Your notes are safe.` : message),
 		},
 		onConnect,
 		...(parts.own.has("failure screen")

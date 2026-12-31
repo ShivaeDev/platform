@@ -4,7 +4,7 @@ import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
 import type { BoundOperation } from "@shivaedev/client/boundOperation.ts";
-import type { FailureChoices, FailuresOption } from "#client/failures.ts";
+import type { FailureChoices, FailuresOption } from "@shivaedev/client/failureChoices.ts";
 import { useFeedback } from "#client/useFeedback.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";
 import type { NoticeDescriptor, NoticeFeedback } from "#noticeTypes.ts";

@@ -1,13 +1,14 @@
 import { Equal, Option, type Schema } from "effect";
 import { useCallback, useContext, useState } from "react";
 import type { LooseOperation, NamedOperation } from "@shivaedev/client/boundOperation.ts";
+import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { DraftSessionContext } from "@shivaedev/form/react.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Services } from "@shivaedev/form/shape.ts";
 import { formFields } from "#client/adapters/formFields.ts";
 import { typedCreate } from "#client/adapters/operationHooks.ts";
 import { useTextUntilLeft } from "#client/adapters/useTextUntilLeft.ts";
 import { draftKey } from "#client/draftKey.ts";
-import type { FailureChoices, FormFailuresOption } from "#client/failures.ts";
+import type { FormFailuresOption } from "#client/failures.ts";
 import type { DecodingServicesOption, FieldsOption, FormFields, NoFixed, Unfixed } from "#client/operationForm.ts";
 import { type InputOption, type LooseInput, operationInput } from "#client/operationInput.ts";
 import { type SaveState, useSaveState } from "#client/saveState.ts";

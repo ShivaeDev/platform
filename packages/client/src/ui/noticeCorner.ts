@@ -1,0 +1,61 @@
+import { Effect, Schema } from "effect";
+import { Command, UiAtom, UiSchema, type View } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { ToasterRelay, type ToastItem, ToastProvider } from "effect/ui/kit";
+import { Notices, noticeButtons } from "#ui/Notices.ts";
+import type { NoticeParts, NoticeView } from "#ui/noticeView.ts";
+
+const Message = UiSchema.TaggedEnum({ Pressed: { id: Schema.String } });
+const UNSTYLED = "inset:auto 1rem 1rem auto;margin:0;border:0;padding:0;background:none;overflow:visible";
+
+export class PressNotice extends Command.Service<PressNotice>()("PressNotice", { args: { id: Schema.String } }) {
+	static readonly layer = this.toLayer(
+		Effect.map(
+			Notices,
+			({ press }) =>
+				({ id }) =>
+					press(id),
+		),
+	);
+}
+
+type ToastParts = Parameters<NonNullable<Parameters<typeof ToastProvider>[1]["view"]>>[0];
+
+function partsOf(toasts: Pick<ToastParts, "action" | "close" | "description" | "root" | "title">, toast: ToastItem): NoticeParts {
+	return {
+		action: (element) => toasts.action({ element, toast }),
+		answer: (element) => toasts.description({ element, toast }),
+		dismiss: (element) => toasts.close({ element, toast }),
+		message: (element) => toasts.title({ element, toast }),
+		root: (element) => toasts.root({ element, toast }),
+	};
+}
+
+// The corner that tells what a command did or why it failed. Effect lists the newest notice first, and a screen reader reads them in the
+// order in which they came.
+export function noticeCorner(view: NoticeView, place: string | undefined) {
+	return Html.component({
+		message: Message,
+		model: Schema.Null,
+		name: "NoticeCorner",
+		reads: { buttons: UiAtom.share(noticeButtons, { name: "NoticeButtons" }) },
+	}).make({
+		init: () => null,
+		update: { Pressed: ($, { id }) => $.run(PressNotice.make({ id })) },
+		view: (h) => {
+			function notice(toast: ToastItem, parts: NoticeParts): View.Content<typeof Message.Type> {
+				const { description: answer, id, title: message = "", type } = toast;
+				const button = h.reads.buttons[id];
+				const action = button && { label: button.label, pending: button.pending, press: Message.Pressed({ id }) };
+				return view(h, { action, answer, kind: type === "failure" ? "failure" : "success", message, parts });
+			}
+			return ToastProvider(h, {
+				view: (toasts) => {
+					const corner = place === undefined ? h.div.attr("style", UNSTYLED) : h.div.class(place);
+					const notices = toasts.toasts.toReversed().map((toast) => notice(toast, partsOf(toasts, toast)));
+					return h.div(ToasterRelay(h, {}), toasts.viewport(corner).children(notices));
+				},
+			});
+		},
+	});
+}

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp, onlyInReact } from "#test/notes/story.ts";
+import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
 notesApp.it(
@@ -19,7 +19,7 @@ notesApp.it(
 	},
 );
 
-onlyInReact(
+notesApp.it(
 	"a notice for one person is gone once somebody else has signed in",
 	[has("alice", note("Pay rent")), opens("alice", "/")],
 	function* ({ alice, bob }) {

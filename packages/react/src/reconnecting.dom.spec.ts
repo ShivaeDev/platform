@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp, onlyInReact } from "#test/notes/story.ts";
+import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk"));
@@ -36,7 +36,7 @@ notesApp.it("a save without a connection goes out once she is back online", [has
 	expect(yield* alice.editor()).toMatchObject({ status: "All changes saved", title: "Buy oat milk" });
 });
 
-onlyInReact(
+notesApp.it(
 	"a save that waits too long for the connection gives up, says so and leaves her words",
 	[hasMilk, opens("alice", "/notes/1")],
 	function* ({ alice }) {

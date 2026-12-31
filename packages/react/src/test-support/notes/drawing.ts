@@ -24,3 +24,6 @@ export interface Drawn {
 	readonly sent: { readonly readout: () => unknown } | undefined;
 	readonly view: { readonly container: HTMLElement; readonly registry: AtomRegistry; readonly unmount: Effect.Effect<void> };
 }
+
+// One that Effect UI is taking away stays in the page until its animation is over.
+export const NOTICE = "[data-notice]:not([data-ending-style])";

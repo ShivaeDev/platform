@@ -2,8 +2,9 @@ import { type AnyRouteMatch, type AnyRouter, type LoaderFnContext, useMatch } fr
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import type { FailureChoices, HandleAppRejections, Unhandled } from "@shivaedev/client/failureChoices.ts";
 import { loadQuery } from "#adapters/loadQuery.ts";
-import type { FailureChoices, HandleAppRejections, QueryFailuresOption, Unhandled } from "#client/failures.ts";
+import type { QueryFailuresOption } from "#client/failures.ts";
 import { type LoadedQueryState, useLoadedQueryState } from "#client/useLoaderQuery.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 import { type QueryRouteRedirects, queryRouteFailure } from "#queryRouteFailure.ts";

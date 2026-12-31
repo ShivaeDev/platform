@@ -2,6 +2,7 @@ import { type Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { NOTICE } from "#test/notes/drawing.ts";
 import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { World } from "#test/notes/story.ts";
@@ -63,7 +64,7 @@ export function personVerbs(world: World, person: Person) {
 		disabledButtons: () => sees((_, container) => [...container.querySelectorAll("button:disabled")].map((button) => button.textContent)),
 		dismisses: (message: string) =>
 			Effect.flatMap(tab, ({ driver, noticesIn }) => {
-				const cards = [...(noticesIn()?.querySelectorAll<HTMLElement>("[data-notice]") ?? [])];
+				const cards = [...(noticesIn()?.querySelectorAll<HTMLElement>(NOTICE) ?? [])];
 				const card = cards.find((notice) => notice.querySelector("p")?.textContent === message);
 				return card === undefined
 					? Effect.die(new Error(`No notice says "${message}"`))
@@ -130,10 +131,10 @@ export function personVerbs(world: World, person: Person) {
 					.filter((text) => text !== "Dismiss"),
 			),
 		notices: () =>
-			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll("[data-notice] > p") ?? [])].map((notice) => notice.textContent)),
+			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll(`${NOTICE} > p`) ?? [])].map((notice) => notice.textContent)),
 		noticesInFull: () =>
 			Effect.map(tab, ({ noticesIn }) =>
-				[...(noticesIn()?.querySelectorAll("[data-notice]") ?? [])].map((card) =>
+				[...(noticesIn()?.querySelectorAll(NOTICE) ?? [])].map((card) =>
 					[...card.children].map(({ textContent }) => textContent).filter((text) => text !== "Dismiss" && text !== ""),
 				),
 			),
