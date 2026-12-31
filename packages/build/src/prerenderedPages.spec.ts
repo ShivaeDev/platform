@@ -3,89 +3,68 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
 
+const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
+
 project.it(
 	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
 	[marketingPages()],
-	function* ({ builds, pictureSize, prerendered, prerenderedPaths }) {
+	function* ({ builds, generatedFile, pageKinds, pagesForSearchEngines, pictureSize, prerendered, prerenderedPage, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
 
-		const pages = yield* prerendered();
-		const pictures = Object.keys(pages).filter((file) => file.includes("/share-"));
-		const icons = Object.keys(pages).filter((file) => file.includes("/icon-"));
-		const [manifest = ""] = Object.keys(pages).filter((file) => file.endsWith(".webmanifest"));
-		expect(Object.keys(pages)).toStrictEqual([
-			"about.html",
-			"app.html",
-			manifest,
-			...icons,
-			...pictures,
-			"index.html",
-			"join/$code.html",
-			"manifest.json",
-			"robots.txt",
-			"sign-up.html",
-			"sitemap.xml",
-		]);
+		const files = Object.keys(yield* prerendered());
+		const pictures = files.filter((file) => file.includes("/share-"));
+		const icons = files.filter((file) => file.includes("/icon-"));
+		const manifests = files.filter((file) => file.endsWith(".webmanifest"));
+		const others = ["about.html", "app.html", "index.html", "join/$code.html", "manifest.json", "robots.txt", "sign-up.html", "sitemap.xml"];
 		yield* outcomes([
+			["the files beside the pictures", files.filter((file) => !file.startsWith("assets/")), others],
 			[
-				"the welcome page's root",
-				pages["index.html"],
-				expect.stringMatching(
-					/<div id="root" data-prerendered>(?:<!--[^>]*-->)*<main><h1>Welcome to Tally<\/h1><a href="\/about">About Tally<\/a><\/main>(?:<!--[^>]*-->)*<\/div>/u,
-				),
+				"the welcome page",
+				() => prerenderedPage("index.html"),
+				{ loadsTheApp: true, root: '<main><h1>Welcome to Tally</h1><a href="/about">About Tally</a></main>', title: "Tally" },
 			],
 			[
-				"the welcome page's script",
-				pages["index.html"],
-				expect.stringMatching(/<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js">/u),
-			],
-			["the welcome page's title", pages["index.html"], expect.stringContaining("<title>Tally</title>")],
-			["the pictures", () => Effect.forEach(pictures, pictureSize), pictures.map(() => ({ height: 630, type: "PNG", width: 1200 }))],
-			["one picture for each page", pictures.length, 4],
-			[
-				"any other page, in a chat",
-				pages["app.html"],
-				expect.stringMatching(
-					/<meta content="Tally" property="og:title"\/><meta content="%PUBLIC_ORIGIN%\/prerendered\/assets\/share-[a-f0-9]{12}\.png" property="og:image"\/>/u,
-				),
+				"the about page",
+				() => prerenderedPage("about.html"),
+				{
+					links: { canonical: "%PUBLIC_ORIGIN%/about" },
+					shared: { "og:image": SHARE_PICTURE },
+					title: "About Tally",
+					titleOfOtherPages: "Tally",
+				},
 			],
 			[
-				"the icons for a home screen",
-				() => Effect.forEach(icons, pictureSize),
-				[180, 192, 512].map((size) => ({ height: size, type: "PNG", width: size })),
+				"the invitation, which leads to an account",
+				() => prerenderedPage("join/$code.html"),
+				{ named: { robots: "noindex" }, root: "<h1>Create an account</h1>", title: "You are invited", titleOfOtherPages: "Tally" },
+			],
+			["any other page, in a chat", () => prerenderedPage("app.html"), { shared: { "og:image": SHARE_PICTURE, "og:title": "Tally" } }],
+			[
+				"a page on the home screen",
+				() => prerenderedPage("sign-up.html"),
+				{ links: { "apple-touch-icon": "/prerendered/assets/icon-180-[hash].png", "manifest": "/prerendered/assets/app-[hash].webmanifest" } },
 			],
 			[
-				"every page names them",
-				pages["sign-up.html"],
-				expect.stringMatching(
-					/<link href="\/prerendered\/assets\/icon-180-[a-f0-9]{12}\.png" rel="apple-touch-icon"\/><link href="\/prerendered\/assets\/app-[a-f0-9]{12}\.webmanifest" rel="manifest"\/>/u,
-				),
+				"its name there",
+				() => Effect.forEach(manifests, (file) => generatedFile(`dist/prerendered/${file}`)),
+				[expect.stringContaining('"name":"Tally"')],
 			],
-			["the name on the home screen", pages[manifest], expect.stringContaining('"name":"Tally"')],
-			["the about page's title", pages["about.html"], expect.stringContaining('<title data-default="Tally">About Tally</title>')],
+			["its icons there", () => Effect.forEach(icons, pictureSize), [180, 192, 512].map((size) => ({ height: size, type: "PNG", width: size }))],
 			[
-				"the about page's address and picture",
-				pages["about.html"],
-				expect.stringMatching(
-					/<link href="%PUBLIC_ORIGIN%\/about" rel="canonical"\/>.*<meta content="%PUBLIC_ORIGIN%\/prerendered\/assets\/share-[a-f0-9]{12}\.png" property="og:image"\/>/u,
-				),
+				"a picture for each page",
+				() => Effect.forEach(pictures, pictureSize),
+				Array.from({ length: 4 }, () => ({ height: 630, type: "PNG", width: 1200 })),
 			],
-			["the invitation leads to an account", pages["join/$code.html"], expect.stringContaining("<h1>Create an account</h1>")],
+			["the pages for search engines", () => pagesForSearchEngines(), ["%PUBLIC_ORIGIN%/", "%PUBLIC_ORIGIN%/about"]],
 			[
-				"the invitation in a search",
-				pages["join/$code.html"],
-				expect.stringMatching(/<title data-default="Tally">You are invited<\/title>.*<meta content="noindex" name="robots"\/>/u),
+				"where they find that list",
+				() => generatedFile("dist/prerendered/robots.txt"),
+				expect.stringContaining("Sitemap: %PUBLIC_ORIGIN%/sitemap.xml"),
 			],
-			[
-				"the pages for search engines",
-				pages["sitemap.xml"],
-				expect.stringMatching(/<loc>%PUBLIC_ORIGIN%\/<\/loc><\/url>\s*<url><loc>%PUBLIC_ORIGIN%\/about<\/loc><\/url>\s*<\/urlset>/u),
-			],
-			["where they find that list", pages["robots.txt"], expect.stringContaining("Sitemap: %PUBLIC_ORIGIN%/sitemap.xml")],
 			[
 				"what kind each page is",
-				pages["manifest.json"],
-				expect.stringMatching(/"about.html",\s*"kind": "marketing"[\s\S]*"sign-up.html",\s*"kind": "signedOut"/u),
+				() => pageKinds(),
+				{ "about.html": "marketing", "app.html": "app", "index.html": "marketing", "join/$code.html": "invitation", "sign-up.html": "signedOut" },
 			],
 			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
 		]);
