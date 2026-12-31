@@ -90,7 +90,7 @@ export function servedHost<
 					: hostRpcRoutes(options, transport, sensitive).pipe(HttpRouter.provideRequest(rpcSessions), Layer.provide(rpcSessions));
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
 			const applicationRoutes = hostApplicationRoutes(options.routes, bodySize, options.assets);
-			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute, browserTraceRoute, assets, applicationRoutes).pipe(
+			const httpRoutes = Layer.mergeAll(routes, healthRoute, browserErrorRoute(options.assets), browserTraceRoute, assets, applicationRoutes).pipe(
 				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),
 				Layer.provide(Layer.succeed(HostClientAddress, client)),

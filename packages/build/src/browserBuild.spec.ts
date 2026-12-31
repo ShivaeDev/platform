@@ -67,6 +67,19 @@ project.it(
 );
 
 project.it(
+	"vite build leaves a map to the app's source files beside the app's script, without their text, and none for libraries or in an installed app",
+	[notesApplication(), browserPage()],
+	function* ({ builds, mappedSources }) {
+		yield* outcomes([
+			["vite build", () => builds(), "built"],
+			["the maps", () => mappedSources(), { sources: expect.arrayContaining(["src/client.ts"]), text: "left out" }],
+			["the installed app's build", () => builds("native"), "built"],
+			["its maps", () => mappedSources(), { sources: [], text: "left out" }],
+		]);
+	},
+);
+
+project.it(
 	"vite build fails when the browser reaches server code, and names each piece of it with the import chain that leads there",
 	[notesApplication(), serverCodePage()],
 	function* ({ builds }) {

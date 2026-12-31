@@ -17,6 +17,12 @@ const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
 	"assets/app-a1b2c3d4.js.br": "the script, packed",
+	"assets/app-a1b2c3d4.js.map": JSON.stringify({
+		mappings: "MAEI",
+		names: [],
+		sources: ["../../src/client/NoteCard.tsx"],
+		version: 3,
+	}),
 	"assets/app-DiwrgTda.css": "main { color: red }",
 	"assets/theme-switcher.js": "console.log('theme')",
 	"icon-maskable-192.png": "the icon on the home screen",

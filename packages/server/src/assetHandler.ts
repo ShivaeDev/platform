@@ -51,6 +51,9 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		if (file === undefined) {
 			return response;
 		}
+		if (file.endsWith(".map")) {
+			return HttpServerResponse.empty({ status: 404 });
+		}
 		// Observe the selected file so SPA fallbacks and conditional responses share its policy.
 		const headers = yield* assetHeaders(file);
 		if (file !== index || app === undefined) {
