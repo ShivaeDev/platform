@@ -42,6 +42,7 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 | [identity](../../packages/identity/README.md)       | Signing in, who is asking, and what that person may do.                          |
 | [access](../../packages/access/README.md)           | The roles of your app and what each one allows.                                  |
 | [server](../../packages/server/README.md)           | The host that serves your modules, your pages and the live updates.              |
+| [client](../../packages/client/README.md)           | Who is signed in and which host the page talks to, before anything is drawn.     |
 | [react](../../packages/react/README.md)             | Queries, commands, routes and the signed-in session on the screen.               |
 | [form](../../packages/form/README.md)               | Forms that keep what a person typed and check it with your schema.               |
 | [changes](../../packages/changes/README.md)         | The keys that say which rows changed, for code that writes outside a repository. |

@@ -1,6 +1,7 @@
 import { type AnyRoute, createRoute, createRouter, type RouteComponent, type RouterHistory } from "@tanstack/react-router";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ComponentType, createElement, type ReactNode } from "react";
+import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import { navigateTo } from "#client/adapters/navigateTo.ts";
 import { RouteLoadFailure } from "#client/adapters/RouteLoadFailure.ts";
 import { refuseGuardedMarketing } from "#client/adapters/refuseGuardedMarketing.ts";
@@ -11,7 +12,6 @@ import { browserHistory } from "#client/browserHistory.ts";
 import { reportCrash } from "#client/crashReports.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
 import { guardBranch } from "#client/guardBranch.ts";
-import { installedPage } from "#client/hostOrigin.ts";
 import { invitedPage, SIGN_IN } from "#client/invitedPage.ts";
 import { claimsHome, homeRoutes, openOnSignIn } from "#client/marketingRoutes.ts";
 import type { RegisteredSession, ShellQuery } from "#client/module.ts";

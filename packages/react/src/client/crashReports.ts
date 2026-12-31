@@ -2,10 +2,10 @@ import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { Cause } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { queriesFailedWith } from "@shivaedev/client/queriesFailedWith.ts";
 import { isInternalServerError } from "@shivaedev/errors/taxonomy.ts";
 import { type Crash, newCrash } from "#client/adapters/newCrash.ts";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
-import { queriesFailedWith } from "#queriesFailedWith.ts";
 
 interface Reported {
 	readonly address: string;

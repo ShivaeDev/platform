@@ -89,6 +89,7 @@
 		"@effect/platform-node-shared": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
@@ -127,6 +128,7 @@
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"effect": "catalog:",
 		"react": "catalog:"
@@ -172,6 +174,9 @@
 			"optional": true
 		},
 		"@effect/platform-node-shared": {
+			"optional": true
+		},
+		"@shivaedev/client": {
 			"optional": true
 		},
 		"@shivaedev/react": {

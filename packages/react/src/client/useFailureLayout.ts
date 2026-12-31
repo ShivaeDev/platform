@@ -1,14 +1,14 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Cause, Option } from "effect";
 import { useContext } from "react";
+import { newerPageWords } from "@shivaedev/client/newerPageWords.ts";
+import { unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
 import { messageOf } from "#client/failureDecision.ts";
-import { newerPageWords } from "#client/newerPageWords.ts";
 import { defaultFailureHost } from "#client/notices.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
-import { unexpectedFailure } from "#client/unexpectedFailure.ts";
 
 interface Failed {
 	readonly cause: Cause.Cause<unknown>;

@@ -231,7 +231,7 @@ The dev server shows the same message over the page as soon as the browser asks 
 An app with [marketing pages](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript) exports them from `src/client/prerender.ts`:
 
 ```ts
-import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
 import { routing } from "#client/routing.tsx";
 import { modules } from "#generated/client/modules.ts";

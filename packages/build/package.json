@@ -64,6 +64,7 @@
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/react": "workspace:*",

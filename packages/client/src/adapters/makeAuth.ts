@@ -1,5 +1,4 @@
-import type { BetterAuthClientPlugin } from "better-auth/client";
-import { createAuthClient } from "better-auth/react";
+import { type BetterAuthClientPlugin, createAuthClient } from "better-auth/client";
 import { Effect, type Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
@@ -7,8 +6,8 @@ import { type AccountClient, accountClient } from "@shivaedev/identity/client/ac
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/sessionCredentialPlugin.ts";
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
-import { authSession } from "#client/authSession.ts";
-import { hostOrigin } from "#client/hostOrigin.ts";
+import { authSession } from "#authSession.ts";
+import { hostOrigin } from "#hostOrigin.ts";
 
 // Its answer comes once the app knows the new session, so a form stays busy until the person's own page replaces it.
 type Entering<TCommand extends AccountClient["signIn"] | AccountClient["signUp"]> = Omit<TCommand, "run"> & {

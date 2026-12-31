@@ -2,10 +2,10 @@ import { build, type Plugin, type ResolvedConfig } from "vite";
 import { virtualEntry } from "#virtualEntry.ts";
 
 const ENTRY = "virtual:shivaedev-theme";
-const SHOW_THEME = 'import { showTheme } from "@shivaedev/react/client/showTheme.ts";\nshowTheme();\n';
+const SHOW_THEME = 'import { showTheme } from "@shivaedev/client/showTheme.ts";\nshowTheme();\n';
 const NAMES_A_THEME = /<html\b[^>]*\sdata-theme=["']?(?:dark|light|system)\b/iu;
 
-// Bundled from the application's own @shivaedev/react, so @shivaedev/build never depends on it.
+// Bundled from the application's own @shivaedev/client, so @shivaedev/build never depends on it.
 async function themeScript(config: ResolvedConfig): Promise<string> {
 	const built = await build({
 		build: { copyPublicDir: false, modulePreload: false, rollupOptions: { input: ENTRY, output: { format: "iife" } }, write: false },

@@ -63,4 +63,4 @@ yield* reply.delivers;
 
 ## What the device keeps
 
-`memoryQueryStorage()` from `@shivaedev/test-kits/contract/memoryQueryStorage.ts` stands in for the browser's store of query results. Put its `layer` into the atom `deviceStorage` of `@shivaedev/react/client/deviceStorage.ts`, with `useAtomInitialValues` around the app, and read what is stored from `users`, by user and then by query key. A reload keeps what was stored when the new page gets the same instance.
+`memoryQueryStorage()` from `@shivaedev/test-kits/contract/memoryQueryStorage.ts` stands in for the browser's store of query results. Put its `layer` into the atom `deviceStorage` of `@shivaedev/client/deviceStorage.ts`, with `useAtomInitialValues` around the app, and read what is stored from `users`, by user and then by query key. A reload keeps what was stored when the new page gets the same instance.

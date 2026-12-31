@@ -1,13 +1,13 @@
 import { createAuthClient } from "better-auth/react";
 import { Effect, Schema } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { authAction } from "@shivaedev/client/authAction.ts";
+import { authSession, type SessionRuntime } from "@shivaedev/client/authSession.ts";
+import { hostOrigin } from "@shivaedev/client/hostOrigin.ts";
 import { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
 import { accountClient } from "@shivaedev/identity/client/account.ts";
 import { accountCommand } from "@shivaedev/identity/client/accountCommand.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
-import { authAction } from "#client/authAction.ts";
-import { authSession, type SessionRuntime } from "#client/authSession.ts";
-import { hostOrigin } from "#client/hostOrigin.ts";
 
 class AuthRefused extends Schema.TaggedError<AuthRefused>()("AuthRefused", { message: Schema.String }) {}
 

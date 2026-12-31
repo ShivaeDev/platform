@@ -1,8 +1,8 @@
 import { Effect, Layer, Queue } from "effect";
+import { browserTracing } from "@shivaedev/client/adapters/browserTracing.ts";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { browserTracing } from "#client/adapters/browserTracing.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 
 interface ExportedSpans {

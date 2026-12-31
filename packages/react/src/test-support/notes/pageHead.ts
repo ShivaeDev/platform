@@ -1,5 +1,5 @@
-import type { Theme } from "#client/adapters/themeStorage.ts";
-import { showTheme } from "#client/showTheme.ts";
+import type { Theme } from "@shivaedev/client/adapters/themeStorage.ts";
+import { showTheme } from "@shivaedev/client/showTheme.ts";
 
 const STYLES = "html { background-color: white; } html.dark { background-color: black; }";
 

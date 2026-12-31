@@ -2,13 +2,13 @@ import { RegistryContext } from "@effect/atom-react";
 import { Effect, type Layer } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { createElement, type ReactNode, useEffect, useMemo, useState } from "react";
+import { registerSessionRecheck } from "@shivaedev/client/sessionRecheck.ts";
 import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
 import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { useStoredQueries } from "#client/adapters/useStoredQueries.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import { RecheckContext, type SharedRecheck } from "#client/RecheckContext.ts";
-import { registerSessionRecheck } from "#sessionRecheck.ts";
 import { useLatestCallback } from "#useLatestCallback.ts";
 
 interface Owned {

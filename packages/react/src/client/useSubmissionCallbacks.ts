@@ -1,9 +1,9 @@
 import { Cause, Effect, Option, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useState } from "react";
+import type { AtomServices } from "@shivaedev/client/AtomServices.ts";
 import { fieldRejectionOf } from "@shivaedev/form/fieldRejection.ts";
 import { type Decoded, FieldFailure, type Fields, type Name, type Submitter } from "@shivaedev/form/shape.ts";
-import type { AtomServices } from "#AtomServices.ts";
 import type { Decision } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { useFeedback } from "#client/useFeedback.ts";

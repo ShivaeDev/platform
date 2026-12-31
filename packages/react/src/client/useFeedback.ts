@@ -1,13 +1,13 @@
 import { Cause, type Effect, Equal, Option, Result } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
+import { type UnexpectedFailure, unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
 import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
 import { type Decision, decide } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";
-import { type UnexpectedFailure, unexpectedFailure } from "#client/unexpectedFailure.ts";
 import { publishNotice } from "#noticeStore.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 

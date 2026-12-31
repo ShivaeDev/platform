@@ -1,9 +1,9 @@
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { pageForRefusal } from "@shivaedev/client/ways/pageForRefusal.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useAction } from "#client/resultState.ts";
 import { ProviderMark } from "#client/ways/ProviderMark.tsx";
-import { pageForRefusal } from "#client/ways/pageForRefusal.ts";
 
 interface ProviderButtonProps {
 	readonly children?: ReactNode;

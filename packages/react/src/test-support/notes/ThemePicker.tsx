@@ -1,4 +1,4 @@
-import type { Theme } from "#client/adapters/themeStorage.ts";
+import type { Theme } from "@shivaedev/client/adapters/themeStorage.ts";
 import { useTheme } from "#client/useTheme.ts";
 
 const THEMES: readonly Theme[] = ["system", "light", "dark"];

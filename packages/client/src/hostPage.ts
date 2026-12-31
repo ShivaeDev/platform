@@ -4,7 +4,7 @@ import type { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import type { ContractClient, ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { findNewerPage } from "@shivaedev/contract/newerPage.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
-import { installedPage } from "#client/hostOrigin.ts";
+import { installedPage } from "#hostOrigin.ts";
 
 // A page that a development server or a story made runs no script beside the one the host serves, so it is never called old.
 function runsAnotherScript(served: URL): boolean {

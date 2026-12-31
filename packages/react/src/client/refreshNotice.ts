@@ -1,12 +1,12 @@
 import { Cause, Effect, Layer, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { ContextType } from "react";
+import { type UnexpectedFailure, unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import type { FailureHost } from "#client/FailureHostContext.ts";
 import { decide, defaultRetry, messageOf } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";
 import type { NoticeContext } from "#client/NoticeContext.ts";
-import { type UnexpectedFailure, unexpectedFailure } from "#client/unexpectedFailure.ts";
 import { publishNotice } from "#noticeStore.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 

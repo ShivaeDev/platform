@@ -1,8 +1,8 @@
 import { useAtomInitialValues } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { Layer } from "effect";
+import { deviceStorage } from "@shivaedev/client/deviceStorage.ts";
 import type { ClientApp } from "#client/app.ts";
-import { deviceStorage } from "#client/deviceStorage.ts";
 import { SessionApp } from "#client/SessionApp.ts";
 import type { SessionRouting } from "#client/sessionRouter.ts";
 import type { BrowserAuth } from "#test/notes/browserAuth.ts";

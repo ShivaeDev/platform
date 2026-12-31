@@ -1,9 +1,9 @@
 import { Option } from "effect";
-import { installedPage } from "#client/hostOrigin.ts";
+import { installedPage } from "@shivaedev/client/hostOrigin.ts";
+import { lastSignIn } from "@shivaedev/client/ways/lastSignIn.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useAuth } from "#client/useAuth.ts";
-import { lastSignIn } from "#client/ways/lastSignIn.ts";
 import { ProviderButton } from "#client/ways/ProviderButton.tsx";
 import { ProviderRefusal } from "#client/ways/ProviderRefusal.tsx";
 

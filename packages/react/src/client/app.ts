@@ -3,13 +3,13 @@ import type { Effect } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
+import { hostPage } from "@shivaedev/client/hostPage.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { type ActiveClient, Activity, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { type BindingComposition, composeBindings, liveBindings } from "@shivaedev/contract/composeBindings.ts";
 import { HostVersion } from "@shivaedev/contract/HostVersion.ts";
 import { type ClientFor, type ContractClients, type Contracts, type ContractsClient, makeClient } from "@shivaedev/contract/makeClient.ts";
 import { refuseSecondShell } from "#client/adapters/refuseSecondShell.ts";
-import { hostPage } from "#client/hostPage.ts";
 import type { BindContracts, ClientModule, ModuleParts, RootRoute, ShellQuery } from "#client/module.ts";
 
 export type ModuleRoute<TModules extends readonly ClientModule[]> = TModules[number] extends ClientModule<infer TRoute> ? TRoute : never;

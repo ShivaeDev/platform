@@ -1,4 +1,4 @@
-import { chosenTheme, THEME_KEY } from "#client/adapters/themeStorage.ts";
+import { chosenTheme, THEME_KEY } from "#adapters/themeStorage.ts";
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 

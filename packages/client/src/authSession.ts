@@ -5,7 +5,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { type RememberedSession, recallSession, rememberSession, type VerifiedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { deviceStorage } from "#client/deviceStorage.ts";
+import { deviceStorage } from "#deviceStorage.ts";
 
 export interface AuthSession<A, E> {
 	readonly atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>;

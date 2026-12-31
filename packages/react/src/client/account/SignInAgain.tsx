@@ -1,7 +1,7 @@
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { Option } from "effect";
+import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import type { Profile } from "#client/account/ProfileRows.tsx";
-import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useAuth } from "#client/useAuth.ts";

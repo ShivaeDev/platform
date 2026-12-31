@@ -1,11 +1,11 @@
 import { notFound, redirect } from "@tanstack/react-router";
 import { Predicate } from "effect";
 import type { Permission } from "@shivaedev/access/permission.ts";
+import { can } from "@shivaedev/client/can.ts";
+import { returnPath } from "@shivaedev/client/returnPath.ts";
+import { type SignInLocation, sessionEnded } from "@shivaedev/client/signInSearch.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
-import { can } from "#can.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
-import { returnPath } from "#returnPath.ts";
-import { type SignInLocation, sessionEnded } from "#signInSearch.ts";
 
 declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {

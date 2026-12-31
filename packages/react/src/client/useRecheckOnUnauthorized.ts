@@ -1,8 +1,8 @@
 import { Cause, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect } from "react";
+import { firstUnauthorized } from "@shivaedev/client/sessionRecheck.ts";
 import { useSessionRecheck } from "#client/sessionBoundary.ts";
-import { firstUnauthorized } from "#sessionRecheck.ts";
 
 export function useRecheckOnUnauthorized<A, E>(result: AsyncResult.AsyncResult<A, E>): void {
 	const recheck = useSessionRecheck();

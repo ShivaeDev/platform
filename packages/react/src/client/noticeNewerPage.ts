@@ -2,8 +2,8 @@ import type { Cause } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { newerPageWords } from "@shivaedev/client/newerPageWords.ts";
 import { type NewerPage, newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
-import { newerPageWords } from "#client/newerPageWords.ts";
 import type { noticeStore } from "#noticeStore.ts";
 
 // Tells the person of a newer page once, and says so when it could not be taken.

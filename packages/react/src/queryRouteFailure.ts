@@ -1,7 +1,7 @@
 import { notFound } from "@tanstack/react-router";
 import { Predicate } from "effect";
+import type { SignInLocation } from "@shivaedev/client/signInSearch.ts";
 import { isForbidden, isNotFound, isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
-import type { SignInLocation } from "#signInSearch.ts";
 
 export type QueryRouteRedirect = Response & { readonly options: object };
 

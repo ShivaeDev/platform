@@ -1,5 +1,5 @@
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
-import { can } from "@shivaedev/react/can.ts";
+import { can } from "@shivaedev/client/can.ts";
 import type { RootRoute } from "@shivaedev/react/client/module.ts";
 import { ADMIN_INDEX } from "#adminIndex.ts";
 import type { AdminRoute } from "#page.ts";

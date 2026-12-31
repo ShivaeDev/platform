@@ -3,9 +3,9 @@ import { Effect, Result } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { recheckUnauthorized } from "@shivaedev/client/sessionRecheck.ts";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import { keepLoaderQuery } from "#adapters/queryHandoff.ts";
-import { recheckUnauthorized } from "#sessionRecheck.ts";
 
 export async function loadQuery<A, E>(
 	registry: AtomRegistry.AtomRegistry,

@@ -22,7 +22,7 @@ const mounted = yield* betterAuthMount(AppAuth, { accountPreferences: true });
 
 ```ts
 import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
-import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 
 const auth = makeAuth({ plugins: [preferencesPlugin()] });
 ```

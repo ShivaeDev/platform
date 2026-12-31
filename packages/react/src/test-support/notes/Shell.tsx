@@ -1,6 +1,6 @@
 import { Link, useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
-import { can } from "#can.ts";
+import { can } from "@shivaedev/client/can.ts";
 import type { ModuleParts } from "#client/module.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import { Connection } from "#test/notes/Connection.tsx";

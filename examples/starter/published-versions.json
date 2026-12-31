@@ -5,6 +5,7 @@
 	"@shivaedev/build": "0.33.0",
 	"@shivaedev/calendar": "0.2.14",
 	"@shivaedev/changes": "0.20.1",
+	"@shivaedev/client": "0.0.0",
 	"@shivaedev/command": "0.4.2",
 	"@shivaedev/contract": "0.84.3",
 	"@shivaedev/deploy": "0.20.5",
