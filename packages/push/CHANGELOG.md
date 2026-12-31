@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.9 - 2026-12-31
+
+### Changed
+
+- The registration uses the new `jobs` list. An app that lists or spreads it changes nothing.
+
 ## 0.8.8 - 2026-12-31
 
 ### Changed

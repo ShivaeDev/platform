@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.122.1 - 2026-12-31
+
+### Quality rules
+
+- `effect/service-parameters` accepts a function that takes a queue.
+
 ## 0.122.0 - 2026-12-31
 
 ### Changed

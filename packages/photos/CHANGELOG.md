@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.12 - 2026-12-31
+
+### Changed
+
+- `photos()` returns `jobs` in place of `queues` and `workers`. An app that lists or spreads it changes nothing.
+
 ## 0.3.11 - 2026-12-31
 
 ### Changed

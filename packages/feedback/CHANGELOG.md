@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.19 - 2026-12-31
+
+### Changed
+
+- `feedback(auth)` returns `jobs` in place of `queues` and `workers`. An app that lists it changes nothing.
+
 ## 0.3.18 - 2026-12-31
 
 ### Changed

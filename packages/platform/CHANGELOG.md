@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.115.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.8 to 0.55.0.
+- Update `@shivaedev/calendar` from 0.2.13 to 0.2.14.
+- Update `@shivaedev/discord` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/email` from 0.19.14 to 0.20.0.
+- Update `@shivaedev/feedback` from 0.3.18 to 0.3.19.
+- Update `@shivaedev/files` from 0.1.3 to 0.1.4.
+- Update `@shivaedev/github` from 0.33.5 to 0.33.6.
+- Update `@shivaedev/http` from 0.26.3 to 0.27.0.
+- Update `@shivaedev/identity` from 0.81.0 to 0.82.0.
+- Update `@shivaedev/jobs` from 0.67.2 to 0.68.0.
+- Update `@shivaedev/mcp` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/native` from 0.24.7 to 0.24.8.
+- Update `@shivaedev/photos` from 0.3.11 to 0.3.12.
+- Update `@shivaedev/push` from 0.8.8 to 0.8.9.
+- Update `@shivaedev/react` from 0.105.5 to 0.105.6.
+- Update `@shivaedev/server` from 0.81.4 to 0.82.0.
+- Update `@shivaedev/sql` from 0.78.0 to 0.78.1.
+- Update `@shivaedev/webhooks` from 0.18.8 to 0.19.0.
+
+### Breaking
+
+- `@shivaedev/jobs`: A queue stores its own jobs, and an app that enqueues into a queue nobody works no longer compiles. Delete every `makePgBoss` service. `jobs.enqueue(SendWelcome, payload)` becomes `SendWelcome.enqueue(payload)`, `jobs.retry(SendWelcome, id)` becomes `SendWelcome.retry(id)` and `jobs.runScheduleNow(RemoveDrafts)` becomes `RemoveDrafts.runNow`. A service that lists `requires: [Jobs]` lists the queue instead: `requires: [SendWelcome]`. Where a story starts the jobs by itself, `Jobs.layer({ jobs })` becomes `workerLayer(jobs).pipe(Layer.provideMerge(queueLayer(jobs)))`. A helper that takes any queue types it as `JobQueue` instead of `QueueDefinition`.
+- `@shivaedev/server`: A registration has one list, `jobs: [sendWelcome, removeDrafts]`, in place of `jobModule` and its `producer`, `queues` and `workers`. The names of removed queues go under `retiredJobs`. `queues` and `workers` are gone. A Layer that only the worker starts goes into the `jobs.services` of the app's description.
+- `@shivaedev/webhooks`: `webhookJob` and the route's `jobs` option are gone. An event returns what the queue's `enqueue` gives: `[IndexIssue.enqueue({ number })]`.
+- `@shivaedev/email`: `defineEmailQueue` takes the queue's `name` as before and returns the queue itself as `queue`, in place of the `Jobs` service. Its `registration` stays all the wiring.
+- `@shivaedev/admin`: The Jobs page shows the jobs of every registration, so nothing lists queues for it.
+
 ## 0.114.0 - 2026-12-31
 
 ### Changed

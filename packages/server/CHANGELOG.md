@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.82.0 - 2026-12-31
+
+### Added
+
+- Name the source file and line of an error in the browser, such as `src/client/notes/NoteCard.tsx:21:9`, in the log, on the Errors page and in the mail. The host never sends the maps.
+
+### Fixed
+
+- Name the refused query and PostgreSQL's hint in logs, traces and on the Errors page, and keep the app's own line there when the stack is long.
+- Say why a start or a migration failed in a few lines instead of the database driver's stack.
+
+### Breaking
+
+- A registration has one list, `jobs: [sendWelcome, removeDrafts]`, in place of `jobModule` and its `producer`, `queues` and `workers`. The names of removed queues go under `retiredJobs`. `queues` and `workers` are gone. A Layer that only the worker starts goes into the `jobs.services` of the app's description.
+
 ## 0.81.4 - 2026-12-31
 
 ### Changed
