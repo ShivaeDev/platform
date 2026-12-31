@@ -13,6 +13,6 @@ When goals conflict, they win in this order:
 
 The looks live in `kit.css`, in Tailwind's `components` layer, so an app's own class wins without merging. They read the state from the element, such as `:checked` or `[aria-invalid]`, and dark mode from `color-scheme` through `light-dark()`. A page without Tailwind has no reset, so a look sets the margin, border and font that it relies on.
 
-`MenuBehavior` is Effect's menu with what every page would write around it: whether it is open, and Android's back, which Effect's own menu leaves to the page behind it.
+`MenuBehavior` is Effect's menu with what every page would write around it: whether it is open, and Android's back, which Effect's own menu leaves to the page behind it. `TooltipBehavior` is Effect's tooltip with whether it is open.
 
 The stories draw three pages, `OrderPage.ts` for the controls, `NotesPage.ts` for what opens above a page and `ListPage.ts` for what stands there while nothing else does, and run them as a person does. happy-dom draws nothing: look at a change of `kit.css` in a real browser, at 390 and 1280 pixels, light and dark, with Tailwind and without.

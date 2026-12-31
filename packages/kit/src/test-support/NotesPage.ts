@@ -11,6 +11,7 @@ import { Input } from "#Input.ts";
 import { Menu } from "#Menu.ts";
 import { Sheet } from "#Sheet.ts";
 import { Tabs } from "#Tabs.ts";
+import { Tooltip } from "#Tooltip.ts";
 
 const Panel = Schema.Literals(["delete", "lists", "new", "none", "rename"]);
 const Tab = Schema.Literals(["mine", "shared"]);
@@ -29,7 +30,7 @@ type Helper = Html.H<typeof Message.Type>;
 
 function noteMenu(h: Helper, pinned: boolean) {
 	return Menu(h, {
-		button: Button(h).children("More"),
+		button: Tooltip(h, { button: Button(h).children("More"), words: "Rename, pin or delete" }),
 		sections: [
 			{
 				heading: "This note",
@@ -107,6 +108,11 @@ export const NotesPage = Html.component({ message: Message, model: Model, name: 
 				.on("click", Message.Opened({ panel: "lists" }))
 				.children("Lists"),
 			noteMenu(h, model.pinned),
+			Tooltip(h, {
+				button: Button(h).attr("aria-disabled", "true").on("click", Message.Deleted()).children("Share"),
+				key: "share",
+				words: [h.b("Not yet"), h.p("Save the note first")],
+			}),
 			Tabs(h, {
 				label: "Whose notes",
 				onSelect: (tab) => Message.Selected({ tab }),
