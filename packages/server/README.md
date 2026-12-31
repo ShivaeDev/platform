@@ -287,6 +287,7 @@ In a story it starts from the same seed each time, so the story can expect the e
 | a request that got a 403            | A warning `Refused a request` names the page it came from and the reason, such as a proxy that `TRUSTED_PROXY` does not name. A call without the permission counts as a failed call.                                 |
 | a request to your own route         | One line `HTTP request` with its route, status and duration. When the route crashed, `Route defect` with the same `requestId` has the reason.                                                                        |
 | a call that is slow, or what it did | Its [trace](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/traces.md): on your machine in a file, on Railway in the dashboard, elsewhere in a collector that you name.                         |
+| everything is slow or hangs         | PostgreSQL's log, on Railway in the database's service, names each query that took over a second or waited that long for a lock, without its values. A new app sets this in `postgresSettings`.                      |
 | an error in a browser               | The log, the Errors page and the trace, once your client reports it as below. They name the source file and line.                                                                                                    |
 
 The person sees none of the cause. A crash tells them `Something went wrong. Try again.`, and a database that is away `The service is unavailable. Try again later.`. Say it in your app's own words with `wording`:
