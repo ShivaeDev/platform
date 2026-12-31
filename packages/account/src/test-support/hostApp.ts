@@ -14,7 +14,7 @@ import { type StartedHostOptions, startedHost } from "@shivaedev/test-kits/host/
 const auth = defineAuth({
 	options: {
 		emailAndPassword: { enabled: true },
-		emailVerification: {},
+		emailVerification: { autoSignInAfterVerification: true },
 		logger: { disabled: true },
 		user: { changeEmail: { enabled: true } },
 	},

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -74,12 +75,17 @@ export const account = storyKit({
 			dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-dialog :is(h2, p:not(.kit-error))")),
 			fills: (label: string, value: string) => siteOf(engine).driver.enter({ label }, value),
 			heading: () => Effect.sync(() => textsIn(siteOf(engine), "h1")[0]),
+			mailedLink: Effect.fnUntraced(function* () {
+				yield* host.jobs.runUntilIdle();
+				const { pathname, search } = new URL(yield* emailLink(yield* mail.nextEmail));
+				return `${pathname}${search}`;
+			}),
 			mailTo: Effect.fnUntraced(function* () {
 				yield* host.jobs.runUntilIdle();
 				const { subject, to } = yield* mail.nextEmail;
 				return `${subject} to ${to}`;
 			}),
-			notes: () => Effect.sync(() => textsIn(siteOf(engine), "section [role=status]")),
+			notes: () => Effect.sync(() => textsIn(siteOf(engine), "main [role=status]")),
 			notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notifications] p")),
 			opens: Effect.fnUntraced(function* (person: Person, path: string) {
 				story.tell(`${person} opens ${path}`);

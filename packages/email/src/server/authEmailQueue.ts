@@ -11,7 +11,7 @@ export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" |
 	readonly paths?: Readonly<Partial<Record<AuthEmailKind, string>>>;
 }
 
-// React's confirmEmailPage is at this address.
+// The ready pages of `react` and `account` for the links are made for this address.
 const CONFIRMS = "/confirm-email";
 const defaultPaths: Readonly<Record<AuthEmailKind, string>> = {
 	AccountAlreadyExists: "/sign-in",

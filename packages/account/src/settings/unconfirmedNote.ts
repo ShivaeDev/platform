@@ -17,7 +17,8 @@ export function unconfirmedNote({ actions: { sendConfirmation } }: AccountAuth) 
 	const confirms = sends(
 		{
 			name: sendConfirmation.name,
-			run: ({ email }: { readonly email: string }) => Effect.flatMap(pagePath, (path) => sendConfirmation.run({ "callbackURL": path, email })),
+			run: ({ email, next }: { readonly email: string; readonly next?: string | undefined }) =>
+				Effect.flatMap(pagePath, (path) => sendConfirmation.run({ "callbackURL": next ?? path, email })),
 		},
 		{ onFailure: () => Message.Failed(), onSuccess: () => Message.Sent() },
 	);
@@ -25,12 +26,12 @@ export function unconfirmedNote({ actions: { sendConfirmation } }: AccountAuth) 
 		message: Message,
 		model: Schema.Struct({ link: Schema.Literals(["asked", "none", "sent"]) }),
 		name: "UnconfirmedNote",
-		props: Schema.Struct({ email: Schema.String }),
+		props: Schema.Struct({ email: Schema.String, next: Schema.optional(Schema.String) }),
 	}).make({
 		init: () => ({ link: "none" }),
 		update: {
 			Failed: ($) => $.set({ link: "none" }),
-			Pressed: ($) => ($.model.link === "asked" ? $.model : $.set({ link: "asked" }).run(confirms({ email: $.props.email }))),
+			Pressed: ($) => ($.model.link === "asked" ? $.model : $.set({ link: "asked" }).run(confirms($.props))),
 			Sent: ($) => $.set({ link: "sent" }),
 		},
 		view: (h, { link }) => {
