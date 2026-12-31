@@ -35,7 +35,7 @@ try {
     const github = yield* GitHub;
     const item: { readonly name: string } = yield* github.read("/item").pipe(Effect.flatMap((response) => response.decode(Item)));
     assert.equal(item.name, "packed");
-    assert.deepEqual(yield* github.listBounded("/items", Item, 1), { items: [item], skipped: 0, truncated: false });
+    assert.deepEqual(yield* github.listBounded("/items", Item, 1), { items: [item], truncated: false });
     assert.deepEqual(yield* github.write("PATCH", "/item", { name: "packed" }).pipe(Effect.flatMap((response) => response.decode(Item))), item);
     const files = yield* github.downloadArtifactArchive({ artifactId: 7, byteLimit: 1024, owner: "acme", repo: "widgets" });
     assert.deepEqual(files, [{ path: "report.txt", bytes: new TextEncoder().encode("Artifact report\n") }]);

@@ -62,13 +62,13 @@ A story starts while the page still loads, so its first line is often `yield* se
 
 - `activity` for a contract client. It covers its commands, first results and retries. A live query that another person's change runs again does not keep `settle()` waiting; that is what `sync()` is for.
 - `transport` for requests outside the contract: the `pending` stream of `domFetch` below.
-- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page. `screenPending({ router })` from `@shivaedev/test-story/client/screenPending.ts` makes such a function from the page's atoms and its router.
+- `pending` for work of the page's own: a `Stream<boolean>` that starts with the current state, such as `AtomRegistry.toStream(view.registry, pendingAtom)`. A plain function works when every end of the work changes the page.
 
 `settle()` does not know that a page's code is still loading. After a click to a page behind `lazyRouteComponent`, wait for something on that page with `find`.
 
 A wait ends after 10 seconds of real time. `find` and `findText` look for 3 seconds. They look for 10 when, after those 3, one of the driver's signals is busy, the page says that it is loading or a dialog is open. The wait's own option sets another limit. The driver's `timeoutMs` does so for every wait, but a `find` on a busy page still gets at least 10 seconds.
 
-**A page with a debounce** needs time to pass before it settles. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it to the driver as `clock`. While the page is busy, a wait then moves the story's clock to the next timer.
+**A page with a debounce** needs time to pass before it shows what was searched. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it to the driver as `clock`. Then wait for what the page will show, with `findText` for example: until it is there, the wait moves the story's clock to the next timer.
 
 ## Start signed in
 
