@@ -7,6 +7,10 @@ import { Notices } from "#ui/Notices.ts";
 import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
 import { toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
 
+interface Sender {
+	gone: boolean;
+}
+
 interface Failed {
 	readonly command: string;
 	readonly unsentInput: number | undefined;
@@ -17,7 +21,7 @@ function settles({ command, input }: Sending, failed: Failed) {
 	return failed.command === command && (failed.unsentInput === undefined || failed.unsentInput === Hash.hash(input));
 }
 
-const sender = Effect.fnUntraced(function* (words: UnexpectedWords) {
+const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords) {
 	const notices = yield* Notices;
 	const served = yield* withServices<SendServices>();
 	const failures = new Map<string, Failed>();
@@ -40,28 +44,28 @@ const sender = Effect.fnUntraced(function* (words: UnexpectedWords) {
 		});
 		return notices.post({ button: { label, run }, id, kind: "success", message });
 	}
-	const fails = Effect.fnUntraced(function* (sending: Sending, cause: Cause.Cause<unknown>) {
+	const fails = Effect.fnUntraced(function* (sending: Sending, sender: Sender, cause: Cause.Cause<unknown>) {
 		if (Cause.hasInterruptsOnly(cause)) {
 			return;
 		}
 		if (Cause.hasDies(cause)) {
 			reportBrowserError("error", Cause.squash(cause));
 		}
-		const told = toldFailure(cause, sending, words);
+		const told = toldFailure(cause, sending, sender.gone, words);
 		if (told === undefined) {
 			return;
 		}
 		const { id, message, unsent } = told;
 		failures.set(id, { command: sending.command, unsentInput: unsent ? Hash.hash(sending.input) : undefined });
-		const button = unsent ? { label: "Retry", run: Effect.asVoid(Effect.exit(send(sending))) } : undefined;
+		const button = unsent ? { label: "Retry", run: Effect.asVoid(Effect.exit(send(sending, sender))) } : undefined;
 		yield* notices.post({ button, id, kind: "failure", message });
 	});
-	function send(sending: Sending): Effect.Effect<unknown, Cause.Cause<unknown>> {
+	function send(sending: Sending, sender: Sender): Effect.Effect<unknown, Cause.Cause<unknown>> {
 		return Effect.suspend(() => {
 			const settled = [...failures].filter(([, failed]) => settles(sending, failed)).map(([id]) => id);
 			return served(sending.run).pipe(
 				Effect.sandbox,
-				Effect.tapError((cause) => fails(sending, cause)),
+				Effect.tapError((cause) => fails(sending, sender, cause)),
 				Effect.tap(() => Effect.forEach(settled, close, { discard: true })),
 				Effect.tap((value) => {
 					const notice = sending.says?.(value);
@@ -84,8 +88,14 @@ export class Send extends Command.Service<Send>()("Send", {
 		this.toLayer(
 			Effect.gen(function* () {
 				const scope = yield* Scope.Scope;
-				const send = yield* sender(words);
-				return ({ sending }) => Effect.flatMap(Effect.forkIn(send(sending), scope), Fiber.join);
+				const send = yield* makeSend(words);
+				return ({ sending }) => {
+					const component: Sender = { gone: false };
+					const left = Effect.sync(() => {
+						component.gone = true;
+					});
+					return Effect.flatMap(Effect.forkIn(send(sending, component), scope), (sent) => Effect.onInterrupt(Fiber.join(sent), () => left));
+				};
 			}),
 		);
 }

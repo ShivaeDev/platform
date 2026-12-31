@@ -1,3 +1,115 @@
 # @shivaedev/kit
 
-This package has no code yet, so there is nothing to install it for. It keeps the name for the buttons, fields, dialogs, sheets and notices of an app on [Effect UI](https://effect.website).
+Buttons, fields, choices and cards for an app on [Effect UI](https://effect.website). They work with a keyboard, a finger and a screen reader, in light and dark, and they take their colors from your page.
+
+```ts
+import { Button } from "@shivaedev/kit/Button.ts";
+import { Field } from "@shivaedev/kit/Field.ts";
+import { Input } from "@shivaedev/kit/Input.ts";
+
+h.form.on("submit", Message.Saved()).children(
+	Field(h, {
+		control: Input(h)
+			.value(model.title)
+			.on("input", ({ value }) => Message.Typed({ title: value })),
+		error: model.title === "" ? "A note needs a title" : undefined,
+		label: "Title",
+		name: "title",
+	}),
+	Button(h).attr("type", "submit").children("Save"),
+);
+```
+
+A control is the element itself with a look, so everything you know from Effect UI chains onto it: `value`, `on`, `attr`, a class of your own or the part of a headless component. There is no second set of props to learn.
+
+## Set it up
+
+```sh
+pnpm add @shivaedev/kit effect
+```
+
+Load the looks once and give your page its colors:
+
+```css
+@import "@shivaedev/kit/kit.css";
+
+:root {
+	color-scheme: light dark;
+	--background: light-dark(#ffffff, #0a0a0a);
+	--foreground: light-dark(#0a0a0a, #fafafa);
+	--card: light-dark(#ffffff, #171717);
+	--card-foreground: light-dark(#0a0a0a, #fafafa);
+	--primary: light-dark(#171717, #fafafa);
+	--primary-foreground: light-dark(#fafafa, #171717);
+	--secondary: light-dark(#f5f5f5, #171717);
+	--secondary-foreground: light-dark(#171717, #fafafa);
+	--muted: light-dark(#f5f5f5, #171717);
+	--muted-foreground: light-dark(#666666, #b3b3b3);
+	--destructive: light-dark(#991b1b, #fca5a5);
+	--border: light-dark(#d4d4d4, #404040);
+	--input: light-dark(#d4d4d4, #333333);
+	--ring: light-dark(#171717, #d4d4d4);
+}
+```
+
+These are the names that shadcn uses, so an app that has them needs nothing new. The page is dark where its `color-scheme` is dark. `--kit-radius` rounds the corners, by half a `rem` unless you set it.
+
+You don't need Tailwind. With it, a class that you chain onto a control wins over the kit's look: `Button(h).class("w-full")`.
+
+## The controls
+
+| Control                                          | What you chain onto                                                                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Button(h, { variant, size })`                   | A `<button>`. It sends a form only with `.attr("type", "submit")`.                                                             |
+| `ButtonLink(h, { variant, size })`               | A link that looks like a button.                                                                                               |
+| `IconButton(h, { label })`                       | A button with only an [icon](https://github.com/ShivaeDev/platform/tree/main/packages/icon#readme). `label` says what it does. |
+| `Input(h)`                                       | An `<input>`. A date, a time and a number are `.attr("type", "date")` and so on, with the phone's own picker.                  |
+| `Textarea(h)`                                    | A `<textarea>` that grows with its text.                                                                                       |
+| `Select(h)`                                      | A `<select>` with the phone's own list. Give it `h.option`s.                                                                   |
+| `Checkbox(h, "Wrap it")`, `Switch(h, "Mail me")` | The box, inside the label with its words.                                                                                      |
+| `Choice(h, { group, word })`                     | One option of a group, as a pill. `many: true` lets a person take several.                                                     |
+| `Badge(h, { variant })`                          | A small word beside something.                                                                                                 |
+| `Card(h, { title, description, action })`        | The box below the card's heading.                                                                                              |
+| `Notice(h, { tone })`                            | News on the page. A `danger` interrupts a screen reader, the others wait.                                                      |
+| `Skeleton(h)`                                    | A gray bar where something will appear.                                                                                        |
+
+## Say what a field is for
+
+`Field` puts a label, a hint and an error around a control and connects them for a screen reader. `name` tells the fields of one component apart. `labelHidden` keeps the label for screen readers only.
+
+`Checkbox` and `Switch` bring their own label, so they take the rest themselves: `Checkbox(h, "Wrap it", { error, hint, name: "gift" })`.
+
+Where a field has more than its control, `DrawnField` hands you the attributes that connect them:
+
+```ts
+DrawnField(h, {
+	draw: (attributes) => h.div(Textarea(h).attrs(attributes), Button(h).children("Suggest")),
+	label: "Note",
+	name: "note",
+});
+```
+
+`Choices` does the same for a group, and `joined` draws it as one bar:
+
+```ts
+Choices(h, { joined: true, label: "Show", name: "range" }).children(
+	["Day", "Week"].map((word) =>
+		Choice(h, { group: "range", word })
+			.checked(model.range === word)
+			.on("change", Message.Ranged({ range: word })),
+	),
+);
+```
+
+To group other controls, such as a date and a time, pass `many: true` and put them inside. To mark the one that is wrong, give it what `fieldAttributes(h, { error, name })` returns, with an `id` of its own and the `name` of the group.
+
+## Wait without losing the focus
+
+A button that is `disabled` drops the focus of whoever pressed it. While something runs, use `aria-disabled` instead. It looks the same, and your `update` ignores the second press:
+
+```ts
+Button(h)
+	.attr("aria-disabled", h.isRunning(SaveNote) ? "true" : undefined)
+	.on("click", Message.Saved())
+	.children("Save");
+```

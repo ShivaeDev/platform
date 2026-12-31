@@ -1,6 +1,6 @@
 import { Effect, type Latch, Layer } from "effect";
-import { browserDraftStorage } from "@shivaedev/form/adapters/browserDraftStorage.ts";
-import { type DraftStorage, DraftStorageProvider } from "@shivaedev/form/persistence.ts";
+import { browserDraftStorage } from "@shivaedev/client/adapters/browserDraftStorage.ts";
+import { type DraftStorage, DraftStorageProvider } from "@shivaedev/client/DraftStorage.ts";
 import type { StorageWork } from "#test/notes/storageWork.ts";
 
 // The tabs of a story share one happy-dom window, so what a tab changes is told here to the others, and never to itself, as browsers do.

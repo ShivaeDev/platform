@@ -130,7 +130,7 @@ Deleted: ($, { id }) => $.run(remove({ id })),
 
 `says` puts a notice in the corner of the page. A command that fails does so by itself, with Retry when the server was out of reach. A command that can fail with a rejection of your own compiles once `failures` says what each one shows: `"message"` for the server's words, `"silent"`, or a function that returns a `message`.
 
-The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to hear of the answer in the component, and `silent: true` when the component shows every failure itself.
+The command goes through and its notice appears even when the person leaves the page meanwhile. Pass `onSuccess` and `onFailure` to hear of the answer in the component, and `silent: true` when the component shows every failure itself. Once the component has gone, a silent failure is told in the corner after all, because nobody else would.
 
 `notices` on `sessionApp` says how they look and where they are. Each part takes the element you draw:
 

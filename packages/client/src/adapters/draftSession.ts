@@ -1,7 +1,7 @@
 import { Data, Effect, type Semaphore } from "effect";
+import type { DraftFiles, DraftOperation, DraftStorage } from "#DraftStorage.ts";
 import { isRecentDraft } from "#draftAge.ts";
 import { fileStays } from "#keptFileKey.ts";
-import type { DraftFiles, DraftOperation, DraftPersistence, DraftStorage } from "#persistence.ts";
 
 const ROOT = "@shivaedev/form/draft/";
 
@@ -14,6 +14,14 @@ export function draftOperation<A>(run: () => DraftOperation<A>): Effect.Effect<A
 	}).pipe(Effect.catchCause((cause) => Effect.fail(new DraftStorageUnavailable({ cause }))));
 }
 
+export interface DraftPersistence {
+	readonly files: DraftFiles;
+	readonly now: () => number;
+	// Every session of the page takes its turn here, so a removal comes after each write that was asked for before it.
+	readonly queue: Semaphore.Semaphore;
+	readonly storage: () => DraftOperation<DraftStorage>;
+}
+
 export interface DraftSession {
 	readonly active: boolean;
 	// Ends the session at sign-out: its forms stop storing, and every draft of this person goes, also one of an earlier page load.
@@ -24,7 +32,6 @@ export interface DraftSession {
 	readonly now: () => number;
 	readonly run: (effect: Effect.Effect<unknown, DraftStorageUnavailable>) => () => void;
 	readonly storage: () => DraftOperation<DraftStorage>;
-	// Called when the session starts: old drafts go, and so does everything another person left here.
 	readonly sweep: () => void;
 }
 

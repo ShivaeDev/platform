@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import { DraftStorageProvider } from "@shivaedev/form/persistence.ts";
+import { DraftStorageProvider } from "@shivaedev/client/DraftStorage.ts";
 
 // A browser stops a closed page where it stands, while a story takes its screen down piece by piece, so a closed tab no longer reaches the drafts.
 export function tabStorage(drafts: Layer.Layer<DraftStorageProvider>) {

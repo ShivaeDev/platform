@@ -1,5 +1,6 @@
 import { type Cause, Effect } from "effect";
 import { Command, Component } from "effect/ui";
+import { chosenFailure } from "#chosenFailure.ts";
 import type { FailuresOption } from "#failureChoices.ts";
 import { Send } from "#ui/Send.ts";
 import type { Notice, SendServices } from "#ui/Sending.ts";
@@ -29,7 +30,7 @@ export function sends<TInput, A, E, M1 = Component.Noop, M2 = Component.Noop, TS
 	const { onFailure, onSuccess, says, ...choices }: Answers<TInput, A, E, M1, M2> = options ?? {};
 	return (input: TInput) => {
 		const sending = {
-			choices,
+			chooses: (error: unknown, gone: boolean) => chosenFailure(error, input, gone ? { ...choices, silent: false } : choices),
 			command: command.name,
 			input,
 			retries: onFailure === undefined,

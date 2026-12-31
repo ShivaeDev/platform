@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { indexedStore } from "@shivaedev/contract/adapters/indexedStore.ts";
-import type { DraftFiles } from "@shivaedev/form/persistence.ts";
+import type { DraftFiles } from "#DraftStorage.ts";
 
 const files = indexedStore({ database: "@shivaedev/form/files", store: "files" }, () => globalThis.indexedDB);
 
