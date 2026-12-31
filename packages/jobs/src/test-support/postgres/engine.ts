@@ -1,9 +1,9 @@
 import { Cause, Context, Deferred, Effect, Exit, Layer, Option, Predicate, Redacted, References, Scope } from "effect";
+import type { PgBoss as PgBossDriver } from "pg-boss";
 import { PgBoss } from "pg-boss";
 import { WorkerRelease } from "@shivaedev/sql/worker-release/service.ts";
 import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
-import type { PgBossClient } from "#server/adapters/client.ts";
 import { PgBossInspection } from "#server/inspection/service.ts";
 import { JobsClientFactory } from "#server/JobsClientFactory.ts";
 import { queueLayer } from "#server/queueLayer.ts";
@@ -45,7 +45,7 @@ export const startRuntime = Effect.fnUntraced(function* (
 	const scope = yield* Scope.fork(story, finalizesInParallel === true ? "parallel" : "sequential");
 	const testing = controller === "none" ? undefined : makePgBossTesting({});
 	const factory = testing?.clientFactory ?? (yield* JobsClientFactory);
-	let client: PgBossClient | undefined;
+	let client: PgBossDriver | undefined;
 	const registered = registrations(engine.work, jobs);
 	const clientLayer = pgBossLayer({ connectionString: connectionStringFor(engine.url, name, sslMode), ...layerOptions }).pipe(
 		Layer.provide(

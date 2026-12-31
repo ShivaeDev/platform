@@ -1,8 +1,8 @@
 import { Effect, Option } from "effect";
 import { SqlClient } from "effect/sql";
-import type { ClientDatabase } from "#server/ClientDatabase.ts";
+import type { Db } from "pg-boss";
 
-export const transactionDb: Effect.Effect<ClientDatabase | undefined> = Effect.gen(function* () {
+export const transactionDb: Effect.Effect<Db | undefined> = Effect.gen(function* () {
 	const sql = yield* Effect.serviceOption(SqlClient.SqlClient);
 	if (Option.isNone(sql)) {
 		return undefined;

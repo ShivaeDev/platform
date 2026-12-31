@@ -1,11 +1,11 @@
 import { Effect, Scope } from "effect";
-import type { PgBossClient } from "#server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 import { registerWorker } from "#server/adapters/registerWorker.ts";
 import type { JobRegistration, ScheduledWorker } from "#server/definition.ts";
 import { toPgBossError } from "#server/error.ts";
 import { runQueueWorker } from "#server/runQueueWorker.ts";
 
-const startSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, { effect, queue }: ScheduledWorker<R>, schema: string) {
+const startSchedule = Effect.fnUntraced(function* <R>(client: PgBoss, { effect, queue }: ScheduledWorker<R>, schema: string) {
 	yield* registerWorker(client, queue.name, queue.workerOptions, () => effect, schema);
 	yield* Effect.tryPromise({
 		catch: (error) => toPgBossError("register", error, queue.name),
@@ -13,7 +13,7 @@ const startSchedule = Effect.fnUntraced(function* <R>(client: PgBossClient, { ef
 	});
 });
 
-export const startWorkers = Effect.fnUntraced(function* <R>(client: PgBossClient, jobs: readonly JobRegistration<R>[], schema: string) {
+export const startWorkers = Effect.fnUntraced(function* <R>(client: PgBoss, jobs: readonly JobRegistration<R>[], schema: string) {
 	const scope = yield* Scope.fork(yield* Effect.scope, "parallel");
 	for (const job of jobs) {
 		yield* (

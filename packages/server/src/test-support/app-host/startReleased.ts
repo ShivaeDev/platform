@@ -1,7 +1,7 @@
 import { type Context, Deferred, Duration, Effect, Exit, type Fiber, Layer, Redacted, Schema, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import { Migrator } from "effect/sql";
-import type { PgBossClient } from "@shivaedev/jobs/server/adapters/client.ts";
+import type { PgBoss } from "pg-boss";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
@@ -25,7 +25,7 @@ export interface Job {
 }
 
 export interface RunningHost {
-	readonly client: () => PgBossClient | undefined;
+	readonly client: () => PgBoss | undefined;
 	readonly context: Context.Context<Layer.Success<ReturnType<typeof hostLayer>>>;
 	disposal?: Fiber.Fiber<void>;
 	readonly drains: Deferred.Deferred<void>;
@@ -49,7 +49,7 @@ export interface HostOptions {
 	readonly runsJobs?: boolean;
 }
 
-function hostLayer(state: State, release: string, options: HostOptions, onClient: (client: PgBossClient) => void, drains: Deferred.Deferred<void>) {
+function hostLayer(state: State, release: string, options: HostOptions, onClient: (client: PgBoss) => void, drains: Deferred.Deferred<void>) {
 	const handler = Work.handle(({ id }) =>
 		Effect.gen(function* () {
 			const job = jobOf(state, id);
@@ -101,11 +101,11 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 }
 
 // Wraps the client's own offWork, as the jobs package's stop observers do, so a story sees a drain begin.
-function observeDrains(client: PgBossClient, drains: Deferred.Deferred<void>) {
+function observeDrains(client: PgBoss, drains: Deferred.Deferred<void>) {
 	const offWork = client.offWork.bind(client);
 	Object.defineProperty(client, "offWork", {
 		configurable: true,
-		value: (...args: Parameters<PgBossClient["offWork"]>) => {
+		value: (...args: Parameters<PgBoss["offWork"]>) => {
 			Deferred.doneUnsafe(drains, Exit.void);
 			return offWork(...args);
 		},
@@ -126,7 +126,7 @@ export const startHost = Effect.fnUntraced(function* (state: State, release: str
 	const logs = yield* logRecorder;
 	const drains = yield* Deferred.make<void>();
 	const time = yield* hostTime();
-	let client: PgBossClient | undefined;
+	let client: PgBoss | undefined;
 	const context = yield* Layer.buildWithScope(
 		hostLayer(
 			state,

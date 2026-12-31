@@ -1,17 +1,18 @@
 import { Effect } from "effect";
-import type { ClientQueueOptions, PgBossClient, StoredQueue } from "#server/adapters/client.ts";
+import type { PgBoss, QueueResult } from "pg-boss";
 import { PgBossQueueOptionsError } from "#server/error.ts";
 import { deadLetterQueueName } from "#server/health.ts";
+import type { QueueOptions } from "#server/queueOptions.ts";
 
 function attempt<A>(call: () => Promise<A>) {
 	return Effect.tryPromise({ catch: (error) => error, try: call });
 }
 
 export const ensureQueue = Effect.fnUntraced(function* (
-	client: PgBossClient,
-	stored: ReadonlyMap<string, StoredQueue>,
+	client: PgBoss,
+	stored: ReadonlyMap<string, QueueResult>,
 	name: string,
-	options: Omit<ClientQueueOptions, "deadLetter" | "notify">,
+	options: QueueOptions,
 ) {
 	const deadLetter = deadLetterQueueName(name);
 	const desired = { heartbeatSeconds: 60, retryBackoff: true, retryLimit: 9, ...options, deadLetter, notify: true };
