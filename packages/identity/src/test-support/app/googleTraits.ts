@@ -26,6 +26,10 @@ export const googleAnswers = app.trait(
 	},
 );
 
+export const googleKeyReplaced = configured("somebody replaced the app's secret at Google, and the app still has the old one", (settings) => {
+	settings.env.GOOGLE_SIGN_IN_CLIENT_SECRET = "the-old-secret";
+});
+
 export function signedInYesterday(name: string) {
 	return app.trait("accounts", `${name}'s sign-in is a day old`, function* ({ accounts }) {
 		const { ageSessions } = yield* authTestDatabase;

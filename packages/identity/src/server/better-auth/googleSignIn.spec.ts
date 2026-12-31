@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
-import { googleAnswers, googleWithoutKeys, signedInYesterday } from "#test/app/googleTraits.ts";
+import { googleAnswers, googleKeyReplaced, googleWithoutKeys, signedInYesterday } from "#test/app/googleTraits.ts";
 import { NEW_PASSWORD } from "#test/app/signInVerbs.ts";
 import { app, passwordMember, signedIn } from "#test/app/story.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
@@ -92,6 +92,18 @@ app.it(
 			["asking for the link", () => forgotPassword("bob"), "accepted"],
 			["the link", () => resetsPassword(NEW_PASSWORD), "accepted"],
 			["the new password", () => passwordSignIn("bob", { password: NEW_PASSWORD }), "signed in"],
+		]);
+	},
+);
+
+app.it(
+	"once Google refuses the app's secret bob is sent back, and the log has one error that says so, while his wrong password is none",
+	[googleAnswers, googleKeyReplaced, passwordMember("bob")],
+	function* ({ errorsLogged, googleSignIn, passwordSignIn }) {
+		yield* outcomes([
+			["Google", () => googleSignIn("bob"), "invalid_code"],
+			["a wrong password", () => passwordSignIn("bob", { password: "wrong-password" }), "INVALID_EMAIL_OR_PASSWORD"],
+			["errors", () => errorsLogged(), ["A sign-in provider refused the app or did not answer"]],
 		]);
 	},
 );

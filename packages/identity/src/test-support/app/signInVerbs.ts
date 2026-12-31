@@ -104,6 +104,7 @@ export function signInVerbs(state: State, { account, named }: Callers, tell: (li
 				return answerWords(response.status, await response.text(), "signed in");
 			});
 		},
+		errorsLogged: () => Effect.sync(() => host.logs.filter(({ level }) => level === "Error").map(({ message }) => [message].flat()[0])),
 		failedRequests: () =>
 			Effect.sync(() => host.receiver.spans.filter(({ kind, status }) => kind === 2 && status?.code === 2).map(({ status }) => status?.message)),
 		gitHubConsentEnds: () => {
