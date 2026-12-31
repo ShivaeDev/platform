@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.0 - 2026-12-31
+
+### Added
+
+- `usePages` from `@shivaedev/admin/client/usePages.ts` keeps the place of somebody who goes through the pages of a list, for the `Pager` of an admin page.
+
 ## 0.53.6 - 2026-12-28
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.83.0 - 2026-12-31
+
+### Added
+
+- `rebuildGroup` from `@shivaedev/contract/rebuildGroup.ts` gives every RPC of a group its middleware in another order.
+
 ## 0.82.0 - 2026-12-26
 
 ### Added

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 - 2026-12-31
+
+### Added
+
+- A message with `stays` now stays on an iPhone with iOS 18 too, as a Live Activity on the lock screen and in the Dynamic Island with its `chip`, and `Push.withdraw` takes it away. It goes after eight hours at the latest. It needs a new store release of the app; until then, and on an older iPhone, the message arrives as before.
+- `allowsNoLiveActivities` on the phones of `pushPhones()` lets a story send to an iPhone that keeps nothing in sight.
+
+### Changed
+
+- In a story, `showing` of an iPhone from `pushPhones()` no longer lists what the app withdrew or what stood for eight hours.
+
+### Breaking
+
+- Run `pnpm migrate` for the new table `push_standing` and the new column `starts` of `push_devices`. An app whose own migration made the push tables gets both the same way.
+
 ## 0.6.0 - 2026-12-30
 
 ### Added

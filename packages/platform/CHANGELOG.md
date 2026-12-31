@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.107.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.3 to 0.10.4.
+- Update `@shivaedev/admin` from 0.53.6 to 0.54.0.
+- Update `@shivaedev/calendar` from 0.2.9 to 0.2.10.
+- Update `@shivaedev/contract` from 0.82.0 to 0.83.0.
+- Update `@shivaedev/discord` from 0.12.1 to 0.12.2.
+- Update `@shivaedev/email` from 0.19.6 to 0.19.7.
+- Update `@shivaedev/errors` from 0.25.2 to 0.26.0.
+- Update `@shivaedev/feedback` from 0.3.9 to 0.3.10.
+- Update `@shivaedev/files` from 0.1.0 to 0.1.1.
+- Update `@shivaedev/form` from 0.31.0 to 0.31.1.
+- Update `@shivaedev/github` from 0.33.2 to 0.33.3.
+- Update `@shivaedev/http` from 0.26.0 to 0.26.1.
+- Update `@shivaedev/identity` from 0.77.0 to 0.77.1.
+- Update `@shivaedev/jobs` from 0.66.2 to 0.66.3.
+- Update `@shivaedev/mcp` from 0.25.0 to 0.25.1.
+- Update `@shivaedev/native` from 0.21.0 to 0.22.0.
+- Update `@shivaedev/photos` from 0.3.2 to 0.3.3.
+- Update `@shivaedev/push` from 0.6.0 to 0.7.0.
+- Update `@shivaedev/rate-limit` from 0.11.3 to 0.11.4.
+- Update `@shivaedev/react` from 0.103.2 to 0.103.3.
+- Update `@shivaedev/server` from 0.80.6 to 0.80.7.
+- Update `@shivaedev/sql` from 0.76.0 to 0.77.0.
+- Update `@shivaedev/webhooks` from 0.18.4 to 0.18.5.
+
+### Breaking
+
+- `@shivaedev/errors`: Replace `problemDetails` with `problemResponse`, which answers the request itself. Change `ProblemDetails.toResponse(problemDetails(failure))` to `problemResponse(failure)`, import it from `@shivaedev/errors/problemResponse.ts` and drop the import of `effect/http/ProblemDetails`.
+- `@shivaedev/native`: An app with the `push` part has one more extension on the iPhone. Before the next `release ios`, register an App ID with `.standing` behind your `id`, and turn on **Broadcast Capability** under Push Notifications of the app's own App ID. [Set push up once](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#set-push-up-once) has the steps.
+- `@shivaedev/push`: Run `pnpm migrate` for the new table `push_standing` and the new column `starts` of `push_devices`. An app whose own migration made the push tables gets both the same way.
+
 ## 0.106.0 - 2026-12-30
 
 ### Changed
