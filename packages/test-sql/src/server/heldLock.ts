@@ -1,10 +1,9 @@
 import { Deferred, Effect, Fiber, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { transact } from "@shivaedev/sql/transact.ts";
 
 // Runs the lock in a transaction of its own and leaves it open until release, or until the story ends.
 export const heldLock = Effect.fn("PostgresTest.heldLock")(function* <E, R>(lock: Effect.Effect<unknown, E, R>) {
-	const sql = yield* SqlClient.SqlClient;
 	const held = yield* Deferred.make<number>();
 	const released = yield* Deferred.make<void>();
 	const backend = readSql(Schema.Struct({ pid: Schema.Number }))`select pg_backend_pid() as pid`;
@@ -13,7 +12,7 @@ export const heldLock = Effect.fn("PostgresTest.heldLock")(function* <E, R>(lock
 		Effect.flatMap(([row]) => Effect.fromNullishOr(row)),
 		Effect.andThen((row) => Deferred.succeed(held, row.pid)),
 		Effect.andThen(Deferred.await(released)),
-		sql.withTransaction,
+		transact(),
 		Effect.forkScoped,
 	);
 	// A lock that fails is the story's failure, not a wait without end.

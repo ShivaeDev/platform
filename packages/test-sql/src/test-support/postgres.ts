@@ -26,6 +26,12 @@ export const items = Effect.gen(function* () {
 	return rows.map(({ value }) => value);
 });
 
+export const itemValue = Effect.gen(function* () {
+	const sql = yield* SqlClient.SqlClient;
+	const [row] = yield* sql<{ value: string }>`select value from items where id = 1`;
+	return row?.value;
+});
+
 export function writeItem(value: string) {
 	return Effect.flatMap(SqlClient.SqlClient, (sql) => Effect.asVoid(sql`update items set value = ${value} where id = 1`));
 }

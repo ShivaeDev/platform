@@ -32,9 +32,10 @@ rateLimits.it(
 );
 
 rateLimits.it("of two servers that want the last call at the same time, one gets it", [], function* ({ raceForLastCall }) {
-	const answers = yield* raceForLastCall();
-
-	expect(answers).toStrictEqual(expect.arrayContaining(["admitted", REFUSED]));
+	expect(yield* raceForLastCall()).toStrictEqual([
+		["admitted", REFUSED],
+		[REFUSED, "admitted"],
+	]);
 });
 
 rateLimits.it("an attempt counts although the operation behind it fails and rolls back", [], function* ({ attemptsWithWrongPassword }) {

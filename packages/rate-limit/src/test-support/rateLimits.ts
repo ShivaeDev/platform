@@ -7,8 +7,8 @@ import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
+import { everyOrder } from "@shivaedev/test-sql/server/everyOrder.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { forgetAttempts, type RateLimitOptions, rateLimit } from "#rateLimit.ts";
@@ -56,38 +56,38 @@ export const rateLimits = storyKit({
 	name: "rate limits",
 	runIf: testDatabase,
 	stages: [],
-	verbs: ({ otherServer, sql }, story) => ({
-		attempt,
-		attemptsWithWrongPassword: (order: "before the transaction" | "inside the transaction") => {
-			story.tell(`alice tries a wrong password, which is counted ${order}`);
-			const wrong = Effect.andThen(sql`select 1`, new WrongPassword());
-			const count = rateLimit(TWICE_A_MINUTE);
-			return refusal(order === "inside the transaction" ? transact(Effect.andThen(count, wrong)) : Effect.andThen(count, transact(wrong)));
-		},
-		forgets: (key: string) => {
-			story.tell(`the attempts on ${key} are forgotten`);
-			return forgetAttempts(key);
-		},
-		keptKeys: () => Effect.map(sql<{ key: string }>`select key from rate_limit_windows order by key`, (rows) => rows.map(({ key }) => key)),
+	verbs: ({ otherServer, sql }, story) => {
+		const keptKeys = Effect.map(sql<{ key: string }>`select key from rate_limit_windows order by key`, (rows) => rows.map(({ key }) => key));
+		return {
+			attempt,
+			attemptsWithWrongPassword: (order: "before the transaction" | "inside the transaction") => {
+				story.tell(`alice tries a wrong password, which is counted ${order}`);
+				const wrong = Effect.andThen(sql`select 1`, new WrongPassword());
+				const count = rateLimit(TWICE_A_MINUTE);
+				return refusal(order === "inside the transaction" ? transact(Effect.andThen(count, wrong)) : Effect.andThen(count, transact(wrong)));
+			},
+			forgets: (key: string) => {
+				story.tell(`the attempts on ${key} are forgotten`);
+				return forgetAttempts(key);
+			},
+			keptKeys: () => keptKeys,
 
-		raceForLastCall: () => {
-			story.tell("two servers want the last call at the same time");
-			const last = attempt();
-			return Effect.andThen(
-				last,
-				raceWithLock({
-					effects: [last, Effect.provideContext(last, otherServer)],
-					lock: sql`select 1 from rate_limit_windows for update`,
-				}).pipe(Effect.flatMap((answers) => Effect.forEach(answers, Effect.fromResult))),
-			);
-		},
-		secondsPass: (seconds: number) => {
-			story.tell(`${seconds} seconds pass`);
-			return TestClock.adjust(Duration.seconds(seconds));
-		},
-		tableIsGone: () => {
-			story.tell("the table is gone");
-			return sql`drop table rate_limit_windows`;
-		},
-	}),
+			raceForLastCall: () => {
+				story.tell("two servers want the last call at the same time");
+				return everyOrder({
+					calls: [() => attempt(), () => Effect.provideContext(attempt(), otherServer)],
+					ending: () => keptKeys,
+					given: Effect.andThen(forgetAttempts(TWICE_A_MINUTE.key), attempt()),
+				}).pipe(Effect.map((outcomes) => outcomes.map(({ answers }) => answers)));
+			},
+			secondsPass: (seconds: number) => {
+				story.tell(`${seconds} seconds pass`);
+				return TestClock.adjust(Duration.seconds(seconds));
+			},
+			tableIsGone: () => {
+				story.tell("the table is gone");
+				return sql`drop table rate_limit_windows`;
+			},
+		};
+	},
 });

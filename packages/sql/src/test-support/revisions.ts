@@ -1,11 +1,12 @@
-import { DateTime, Effect, Option, Result } from "effect";
+import { DateTime, Effect, Fiber, Option } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { raceWithLock } from "@shivaedev/test-sql/server/raceWithLock.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
+import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeRepository } from "#repository.ts";
 import { onPostgres } from "#test/engines.ts";
-import { attempt, failureOf } from "#test/outcome.ts";
+import { attempt } from "#test/outcome.ts";
 import { PullRequest, revision } from "#test/revisionModels.ts";
 import { ownTable, uniqueTable } from "#test/writeTables.ts";
 import type { UpsertFilter } from "#UpsertFilter.ts";
@@ -75,15 +76,11 @@ function revisionVerbs({ announced, pulls }: RevisionEngine, tell: (line: string
 		syncPullWhileNewerRevisionLocked: (hour: number, lockedHour: number) =>
 			Effect.gen(function* () {
 				tell(`a transaction syncs a revision at ${lockedHour}:00 and holds its row lock while a writer syncs a revision at ${hour}:00, then commits`);
-				const [waiting] = yield* raceWithLock({
-					clock: "test",
-					effects: [pulls.upsert(revision(hour), whenNewer)],
-					lock: pulls.upsert(revision(lockedHour), whenNewer),
-					release: "commit",
-				});
-				return waiting === undefined
-					? "never ran"
-					: Result.match(waiting, { onFailure: (error) => `failed with ${failureOf(error)}`, onSuccess: reported });
+				const newer = yield* heldLock(pulls.upsert(revision(lockedHour), whenNewer));
+				const waiting = yield* Effect.forkScoped(attempt(Effect.map(pulls.upsert(revision(hour), whenNewer), reported)));
+				yield* waitForBlockedSessions(newer.pid);
+				yield* newer.release;
+				return yield* Fiber.join(waiting);
 			}),
 	};
 }

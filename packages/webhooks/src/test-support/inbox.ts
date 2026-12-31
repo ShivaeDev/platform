@@ -1,4 +1,4 @@
-import { DateTime, Deferred, Effect, Schema } from "effect";
+import { DateTime, Deferred, Effect, Order, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
@@ -38,6 +38,10 @@ function workersIdle(state: InboxState) {
 	return Effect.flatMap(testingOf(state), (testing) => testing.runUntilIdle()).pipe(Effect.orDie);
 }
 
+function handledJobs(state: InboxState) {
+	return Effect.map(workersIdle(state), () => state.handled.map(({ issue, queue }) => `${queue} for issue ${issue}`).toSorted(Order.String));
+}
+
 function jobName(state: InboxState, id: string) {
 	const jobs = state.handled.filter((handled) => handled.id === id).map(({ issue, queue }) => `${queue} for issue ${issue}`);
 	return jobs.length === 0 ? ["a job no worker handled"] : jobs;
@@ -60,7 +64,7 @@ export const inbox = storyKit({
 	runIf: testDatabase,
 	stages: ["host", "inbox"],
 	verbs: (state, story) => ({
-		...raceVerbs(state, story.tell),
+		...raceVerbs(state, handledJobs(state), story.tell),
 		announcedLedgerChanges: () => Effect.map(Deferred.await(state.ledger.firstAnnouncement), () => [...state.ledger.announced]),
 		anOlderReleaseCreatesReceipts: () => {
 			story.tell("the receipts table is created as the first release created it, without a record of its migrations");
@@ -96,7 +100,7 @@ export const inbox = storyKit({
 				named: lines.map(({ annotations }) => `${annotations["webhook.source"]} ${annotations["webhook.delivery"]}`),
 			};
 		}),
-		handledJobs: () => Effect.map(workersIdle(state), () => state.handled.map(({ issue, queue }) => `${queue} for issue ${issue}`).toSorted()),
+		handledJobs: () => handledJobs(state),
 		hostStarts: () => {
 			story.tell("the application starts its host with the webhook route");
 			return hostStart(state);
@@ -164,10 +168,6 @@ export function receiptsInSchema(schema: string) {
 		state.receiptsSchema = schema;
 	});
 }
-
-export const firstReceiptUpdateFails = inbox.trait("inbox", "the first copy to update its receipt fails", (state) => {
-	state.firstReceiptUpdateFails = true;
-});
 
 export const ledgerKept = inbox.trait("inbox", "the application keeps a ledger of issues, written through transact", () =>
 	SqlClient.SqlClient.use((sql) => sql`create table webhook_ledger (issue integer primary key)`),

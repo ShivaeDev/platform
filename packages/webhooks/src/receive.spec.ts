@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { DELIVERY_ID } from "#test/deliver.ts";
-import { firstReceiptUpdateFails, inbox, telemetryCollector } from "#test/inbox.ts";
+import { inbox, telemetryCollector } from "#test/inbox.ts";
 
 const JOBS = ["webhook-audit for issue 42", "webhook-issue for issue 42"];
 const NOTHING = { jobs: [], receipts: [] };
@@ -97,30 +97,16 @@ inbox.it(
 	},
 );
 
-inbox.it(
-	"of two copies sent at once, one is queued and the other, which waited for its receipt, is told so",
-	[],
-	function* ({ answers, deliverTwoCopiesTogether, handledJobs, stored }) {
-		yield* deliverTwoCopiesTogether();
+inbox.it("of two copies sent at once, one is queued and the other is told so", [], function* ({ deliverTwoCopiesAtOnce }) {
+	expect(yield* deliverTwoCopiesAtOnce()).toStrictEqual([
+		{ answers: ["202 Accepted: queued", "200 OK: already received"], ending: JOBS },
+		{ answers: ["200 OK: already received", "202 Accepted: queued"], ending: JOBS },
+	]);
+});
 
-		yield* outcomes([
-			["answers", () => answers(), ["200 OK: already received", "202 Accepted: queued"]],
-			["the workers handled", () => handledJobs(), JOBS],
-			["what is stored", () => stored(), { receipts: [RECEIPT] }],
-		]);
-	},
-);
-
-inbox.it(
-	"when the first of two copies sent at once fails, the second, which waited for its receipt, does the work",
-	[firstReceiptUpdateFails],
-	function* ({ answers, deliverTwoCopiesTogether, handledJobs, stored }) {
-		yield* deliverTwoCopiesTogether();
-
-		yield* outcomes([
-			["answers", () => answers(), ["202 Accepted: queued", "503 Service Unavailable problem"]],
-			["the workers handled", () => handledJobs(), JOBS],
-			["what is stored", () => stored(), { receipts: [RECEIPT] }],
-		]);
-	},
-);
+inbox.it("when the first of two copies sent at once fails, the other does the work", [], function* ({ deliverTwoCopiesAtOnce }) {
+	expect(yield* deliverTwoCopiesAtOnce("the first receipt update fails")).toStrictEqual([
+		{ answers: ["503 Service Unavailable problem", "202 Accepted: queued"], ending: JOBS },
+		{ answers: ["202 Accepted: queued", "503 Service Unavailable problem"], ending: JOBS },
+	]);
+});
