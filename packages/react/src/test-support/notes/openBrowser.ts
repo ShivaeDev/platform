@@ -1,5 +1,6 @@
 import { Effect, Latch, Layer, Option, Stream, SubscriptionRef } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { RpcClient } from "effect/rpc";
 import { browserDraftStorage } from "@shivaedev/client/adapters/browserDraftStorage.ts";
 import type { ConnectionStatus } from "@shivaedev/contract/clientActivity.ts";
@@ -88,26 +89,31 @@ const openTab = Effect.fnUntraced(function* (
 		connection.reloads = true;
 	});
 	const page = { act, root: view.container, tell };
+	function isPending() {
+		const { registry } = view;
+		const { holds, isDown, isHolding } = host.faults;
+		const session = registry.get(auth.session.atom);
+		const checks = !(isHolding("session") || isHolding("change-password")) && (AsyncResult.isInitial(session) || !isDown("session"));
+		const recalls = Effect.runSync(kept.remembered) !== null && Option.isNone(AsyncResult.value(session));
+		return (
+			isCornerBehind()
+			|| (!connection.lost
+				&& Effect.runSync(work.connectionStatus) === "live"
+				&& (recalls
+					|| ((formAtWork(view.container) ?? view.container.querySelector("[aria-busy=true]")) !== null
+						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
+					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
+					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting)))
+		);
+	}
 	const screen = {
 		...page,
 		activity: stored.whileBusy(work.activity),
-		pending: () => {
-			const { registry } = view;
-			const { holds, isDown, isHolding } = host.faults;
-			const session = registry.get(auth.session.atom);
-			const checks = !(isHolding("session") || isHolding("change-password")) && (AsyncResult.isInitial(session) || !isDown("session"));
-			const recalls = Effect.runSync(kept.remembered) !== null && Option.isNone(AsyncResult.value(session));
-			return (
-				isCornerBehind()
-				|| (!connection.lost
-					&& Effect.runSync(work.connectionStatus) === "live"
-					&& (recalls
-						|| ((formAtWork(view.container) ?? view.container.querySelector("[aria-busy=true]")) !== null
-							&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
-						|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
-						|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting)))
-			);
-		},
+		// A page for everybody looks the same before and after it knows who is there, so the answer itself says that the wait is over.
+		pending: Object.assign(
+			Stream.map(AtomRegistry.toStream(view.registry, auth.session.atom), () => ({ pending: isPending() })),
+			{ current: Effect.sync(() => ({ pending: isPending() })) },
+		),
 		sync: work.sync,
 		transport,
 	};
