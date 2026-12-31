@@ -1,25 +1,17 @@
 import { Effect, Scope } from "effect";
-import type { PgBoss } from "pg-boss";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
 import { registerWorker } from "#server/adapters/registerWorker.ts";
-import type { JobRegistration, ScheduledWorker } from "#server/definition.ts";
-import { toPgBossError } from "#server/error.ts";
-import { runQueueWorker } from "#server/runQueueWorker.ts";
+import type { JobRegistration } from "#server/definition.ts";
 
-const startSchedule = Effect.fnUntraced(function* <R>(client: PgBoss, { effect, queue }: ScheduledWorker<R>, schema: string) {
-	yield* registerWorker(client, queue.name, queue.workerOptions, () => effect, schema);
-	yield* Effect.tryPromise({
-		catch: (error) => toPgBossError("register", error, queue.name),
-		try: () => client.schedule(queue.name, queue.cron, null, { ...queue.scheduleOptions, missed: "once" }),
-	});
-});
-
-export const startWorkers = Effect.fnUntraced(function* <R>(client: PgBoss, jobs: readonly JobRegistration<R>[], schema: string) {
+export const startWorkers = Effect.fnUntraced(function* <R>(jobs: readonly JobRegistration<R>[]) {
 	const scope = yield* Scope.fork(yield* Effect.scope, "parallel");
 	for (const job of jobs) {
-		yield* (
-			job._tag === "QueueWorker"
-				? registerWorker(client, job.queue.name, job.queue.workerOptions, (stored) => runQueueWorker(job, stored), schema)
-				: startSchedule(client, job, schema)
-		).pipe(Effect.provideService(Scope.Scope, scope));
+		yield* registerWorker(job).pipe(Effect.provideService(Scope.Scope, scope));
+		const { queue } = job;
+		if ("cron" in queue) {
+			yield* callPgBoss("register", queue.name, (client) =>
+				client.schedule(queue.name, queue.cron, null, { ...queue.scheduleOptions, missed: "once" }),
+			);
+		}
 	}
 });

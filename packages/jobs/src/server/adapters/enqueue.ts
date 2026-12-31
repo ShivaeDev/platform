@@ -1,8 +1,7 @@
 import { Effect, Option } from "effect";
 import type { Db, SendOptions } from "pg-boss";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
 import { transactionDb } from "#server/adapters/transactionDb.ts";
-import { toPgBossError } from "#server/error.ts";
-import { PgBoss } from "#server/PgBoss.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
 interface JobOptions extends SendOptions {
@@ -10,21 +9,19 @@ interface JobOptions extends SendOptions {
 }
 
 export const enqueue = Effect.fn("PgBossOperations.enqueue")(function* (name: string, data: object, { refusesWhileWaiting, ...options }: JobOptions) {
-	const { client, schema } = yield* PgBoss;
 	const db = yield* transactionDb;
-	async function send() {
-		if (db === undefined) {
-			return client.send(name, data, options);
-		}
+	if (db === undefined) {
+		return Option.fromNullishOr(yield* callPgBoss("enqueue", name, (client) => client.send(name, data, options)));
+	}
+	const sent = yield* callPgBoss("enqueue", name, async (client, schema) => {
 		const id = await client.send(name, data, { ...options, db });
 		if (id !== null || !refusesWhileWaiting || (await holdWaiting(db, schema, name, options.singletonKey))) {
 			return id;
 		}
 		// The job that waited has started meanwhile and may have read the rows from before this transaction.
 		return client.send(name, data, { ...options, db });
-	}
-	const sent = Effect.tryPromise({ catch: (error) => toPgBossError("enqueue", error, name), try: send });
-	return Option.fromNullishOr(yield* db === undefined ? sent : Effect.uninterruptible(sent));
+	}).pipe(Effect.uninterruptible);
+	return Option.fromNullishOr(sent);
 });
 
 // The waiting job does the work of the refused one, so it must read what this transaction writes. A worker skips a locked job, and this lock

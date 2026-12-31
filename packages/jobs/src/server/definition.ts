@@ -1,4 +1,5 @@
-import { type Context, type DateTime, type Effect, type Option, Schema } from "effect";
+import { type Context, type DateTime, Effect, type Option, Schema } from "effect";
+import type { JobWithMetadata } from "pg-boss";
 import type { QueueDisplay, SubjectColumn } from "#display.ts";
 import { retry } from "#server/adapters/retry.ts";
 import { clientKey } from "#server/clientKey.ts";
@@ -8,6 +9,7 @@ import type { PgBossError, PgBossNotFoundError, PgBossPayloadError } from "#serv
 import type { JobsConnection } from "#server/JobsConnection.ts";
 import type { QueueOptions, QueuePolicy } from "#server/queueOptions.ts";
 import type { ScheduleOptions } from "#server/ScheduleOptions.ts";
+import { decodeStoredData } from "#server/storedRows.ts";
 import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
 export class RetryAt extends Schema.TaggedError<RetryAt>()("RetryAt", {
@@ -25,7 +27,6 @@ export interface JobContext {
 	readonly id: string;
 	readonly name: string;
 	readonly retryCount: number;
-	readonly signal: AbortSignal;
 }
 
 export type QueueIdentity = readonly string[] | undefined;
@@ -53,16 +54,10 @@ export interface QueueDefinition<
 		options?: QueueEnqueueOptions<TId>,
 	) => Effect.Effect<Option.Option<string>, PgBossError | PgBossPayloadError, QueueKey<TName> | TPayload["EncodingServices"]>;
 	readonly handle: <E, R>(
-		handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>,
-	) => QueueWorker<TPayload, R, QueueKey<TName>>;
+		handler: (payload: TPayload["Type"], job: JobContext) => Effect.Effect<unknown, E, R>,
+	) => JobRegistration<R | TPayload["DecodingServices"], JobQueue<TPayload>, QueueKey<TName>>;
 	readonly name: TName;
 	readonly retry: (id: string) => Effect.Effect<void, PgBossError, QueueKey<TName>>;
-}
-
-export interface QueueWorker<TPayload extends JobPayloadSchema = JobPayloadSchema, TRequirements = unknown, TKey extends string = string> {
-	readonly _tag: "QueueWorker";
-	readonly handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, unknown, TRequirements>;
-	readonly queue: JobQueue<TPayload> & Context.Key<TKey, JobsConnection>;
 }
 
 export interface JobSchedule extends QueueDisplay {
@@ -74,27 +69,22 @@ export interface JobSchedule extends QueueDisplay {
 
 export interface ScheduleDefinition<TName extends string = string> extends JobSchedule, Context.Key<ScheduleKey<TName>, JobsConnection> {
 	readonly name: TName;
-	readonly run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ScheduledWorker<R, ScheduleKey<TName>>;
+	readonly run: <E, R>(effect: Effect.Effect<unknown, E, R>) => JobRegistration<R, JobSchedule, ScheduleKey<TName>>;
 	readonly runNow: Effect.Effect<Option.Option<string>, PgBossError | PgBossNotFoundError, ScheduleKey<TName>>;
 }
 
-export interface ScheduledWorker<TRequirements = unknown, TKey extends string = string> {
-	readonly _tag: "ScheduledWorker";
-	readonly effect: Effect.Effect<unknown, unknown, TRequirements>;
-	readonly queue: JobSchedule & Context.Key<TKey, JobsConnection>;
+export interface JobRegistration<
+	TRequirements = unknown,
+	TQueue extends JobQueue | JobSchedule = JobQueue | JobSchedule,
+	TKey extends string = string,
+> {
+	readonly queue: TQueue & Context.Key<TKey, JobsConnection>;
+	readonly run: (job: JobWithMetadata<unknown>) => Effect.Effect<unknown, unknown, TRequirements>;
 }
-
-export type JobRegistration<TRequirements = unknown> =
-	QueueWorker<JobPayloadSchema & { readonly DecodingServices: TRequirements }, TRequirements> | ScheduledWorker<TRequirements>;
 
 export type RegisteredQueues<TRegistration extends JobRegistration> = Context.Service.Identifier<TRegistration["queue"]>;
 
-export type RegistrationRequirements<TRegistration extends JobRegistration> =
-	TRegistration extends QueueWorker<infer TPayload, infer TRequirements>
-		? TRequirements | TPayload["DecodingServices"]
-		: TRegistration extends ScheduledWorker<infer TRequirements>
-			? TRequirements
-			: never;
+export type RegistrationRequirements<TRegistration extends JobRegistration> = Effect.Services<ReturnType<TRegistration["run"]>>;
 
 type PayloadPart = string | number | boolean | null | DateTime.DateTime;
 
@@ -136,10 +126,17 @@ export function defineQueue<const TName extends string, const TPayload extends J
 	});
 	return Object.assign(queue, {
 		enqueue: (payload: TPayload["Type"], enqueueOptions?: EnqueueOptions) => onClient(enqueuePayload(queue, payload, enqueueOptions)),
-		handle: <E, R>(handler: (payload: Schema.Schema.Type<TPayload>, job: JobContext) => Effect.Effect<unknown, E, R>) => ({
-			_tag: "QueueWorker" as const,
-			handler,
+		handle: <E, R>(handler: (payload: TPayload["Type"], job: JobContext) => Effect.Effect<unknown, E, R>) => ({
 			queue,
+			run: (job: JobWithMetadata<unknown>) =>
+				Effect.flatMap(decodeStoredData(queue, job.data), (payload) =>
+					handler(payload, {
+						expireInSeconds: job.expireInSeconds,
+						id: job.id,
+						name: job.name,
+						retryCount: job.retryCount,
+					}),
+				),
 		}),
 		retry: (id: string) => onClient(retry(queue, id)),
 	});

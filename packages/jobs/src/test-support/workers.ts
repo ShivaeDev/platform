@@ -2,11 +2,11 @@ import { Clock, Data, DateTime, Deferred, Effect } from "effect";
 import type {
 	JobContext,
 	JobPayloadSchema,
+	JobQueue,
 	JobRegistration,
+	JobSchedule,
 	QueueDefinition,
-	QueueWorker,
 	ScheduleDefinition,
-	ScheduledWorker,
 } from "#server/definition.ts";
 import { RetryAt } from "#server/definition.ts";
 import type { StoryPayload } from "#test/postgres/databaseEngine.ts";
@@ -225,20 +225,19 @@ export function scheduled<const TName extends string>(schedule: ScheduleDefiniti
 					id: `run ${log.attemptsOf(schedule.name).length + 1} of ${schedule.name}`,
 					name: schedule.name,
 					retryCount: 0,
-					signal: new AbortController().signal,
 				};
 				return performed(log, schedule.name, null, job, (index) => attemptOf(script, index), true);
 			}),
 		);
 }
 
-type Unworked = QueueWorker<StoryPayload>["queue"] | ScheduledWorker["queue"];
+type Unworked = JobRegistration<Services, JobQueue<StoryPayload> | JobSchedule>["queue"];
 
 // A queue or schedule by itself is one that the process stores jobs for and leaves to another process to run.
 export type Registration = WorkerOf | JobRegistration<Services> | Unworked;
 
 function unworked(queue: Unworked): JobRegistration<Services> {
-	return "schema" in queue ? { _tag: "QueueWorker", handler: () => Effect.never, queue } : { _tag: "ScheduledWorker", effect: Effect.never, queue };
+	return { queue, run: () => Effect.never };
 }
 
 export function registrations(log: WorkLog, jobs: readonly Registration[]) {
