@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.2 - 2026-12-31
+
+### Changed
+
+- `create-app resource` says what to do when `pnpm dev` is running and has made the table already.
+
 ## 0.66.1 - 2026-12-31
 
 ### Changed

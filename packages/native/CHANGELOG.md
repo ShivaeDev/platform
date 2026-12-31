@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.7 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.84.2 to 0.84.3.
+- Update `@shivaedev/errors` from 0.26.1 to 0.26.2.
+- Update `@shivaedev/http` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/identity` from 0.80.1 to 0.81.0.
+- Update `@shivaedev/push` from 0.8.7 to 0.8.8.
+- Update `@shivaedev/react` from 0.105.4 to 0.105.5.
+
 ## 0.24.6 - 2026-12-31
 
 ### Changed

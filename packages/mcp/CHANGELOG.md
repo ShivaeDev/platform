@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.5 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.5 to 0.10.6.
+- Update `@shivaedev/errors` from 0.26.1 to 0.26.2.
+- Update `@shivaedev/form` from 0.31.2 to 0.31.3.
+- Update `@shivaedev/http` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/identity` from 0.80.1 to 0.81.0.
+- Update `@shivaedev/react` from 0.105.4 to 0.105.5.
+
 ## 0.26.4 - 2026-12-31
 
 ### Changed
