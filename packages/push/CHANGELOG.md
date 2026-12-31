@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 - 2026-12-31
+
+### Added
+
+- A person's choice to hear nothing of a kind works on both phones. An installed app from before this version still rings.
+- The handler of `answerRoute` gets what the person typed as `text`.
+- A message with a `picture` shows it, from a path on your host or an `https` address. An app from before this version shows the message without it.
+- `Push.update` changes what stands on a person's phones in place and without a sound.
+- A message that stays shows a bar with `progress` and counts down to `countdown`, on both phones and beside the camera. It needs a new store release of the app.
+- A kind of news says how it makes itself noticed. `urgency: "quiet"` puts it into the list without a sound or a banner, `urgency: "urgent"` gets it through a Focus on the iPhone and through Do Not Disturb on Android where the person lets reminders through, and `sound` names a sound of the app. An installed app from before this version rings as it did.
+
+### Breaking
+
+- Run `pnpm migrate` for the new column `silent` of `push_choices`.
+- Run `pnpm migrate` for the new columns `token` and `sealed` of `push_standing`.
+
 ## 0.7.0 - 2026-12-31
 
 ### Added

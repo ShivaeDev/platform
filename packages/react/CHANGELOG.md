@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.0 - 2026-12-31
+
+### Added
+
+- `SettingsChoice` from `@shivaedev/react/client/settingsRows.ts` is the row for a setting with a few values.
+
 ## 0.103.3 - 2026-12-31
 
 ### Changed

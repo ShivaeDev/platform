@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.11 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.0 to 0.54.1.
+- Update `@shivaedev/react` from 0.103.3 to 0.104.0.
+
 ## 0.3.10 - 2026-12-31
 
 ### Changed
