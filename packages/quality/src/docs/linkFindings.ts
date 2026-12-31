@@ -64,10 +64,13 @@ const placement = Effect.fn("Docs.placement")(function* (context: LinkContext, t
 	return undefined;
 });
 
-// GitHub shows a folder's README below its files, so a heading behind a link to a folder is one of that README.
-const headingDocument = Effect.fn("Docs.headingDocument")(function* (root: string, path: string) {
+// GitHub shows a folder's README below its files: #readme leads there, and every other anchor to one of its headings.
+const headingDocument = Effect.fn("Docs.headingDocument")(function* (root: string, path: string, anchor: string) {
 	if (path.endsWith(".md")) {
 		return path;
+	}
+	if (anchor === "readme") {
+		return undefined;
 	}
 	const fs = yield* FileSystem.FileSystem;
 	const { type } = yield* fs.stat(join(root, path));
@@ -81,7 +84,7 @@ const problem = Effect.fn("Docs.problem")(function* (context: LinkContext, targe
 	if (misplaced !== undefined || anchor === undefined || anchor === "") {
 		return misplaced;
 	}
-	const document = yield* headingDocument(context.root, path);
+	const document = yield* headingDocument(context.root, path, anchor);
 	const anchors = document === undefined ? undefined : yield* context.anchors(document);
 	return anchors === undefined || anchors.has(decoded(anchor).toLowerCase())
 		? undefined

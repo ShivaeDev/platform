@@ -60,6 +60,18 @@ consentStory.it(
 );
 
 consentStory.it(
+	"a second token that Ada makes does not say that it is copied because she copied the first one",
+	[],
+	function* ({ makesAnotherToken, makesToken, presses }) {
+		yield* makesToken("Morning briefing");
+		yield* outcomes([
+			["her page once she copies the first", () => presses("Copy"), expect.stringContaining("Copied.")],
+			["her page with the second", () => makesAnotherToken("Evening briefing"), expect.not.stringContaining("Copied.")],
+		]);
+	},
+);
+
+consentStory.it(
 	"Ada makes a token for a program that cannot sign in, reads it once, and removes it from her list",
 	[],
 	function* ({ asksWithToken, makesToken, presses, reopensTokens }) {

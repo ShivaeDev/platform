@@ -17,6 +17,6 @@ bakery.it("writes a bakery too large to print to a file", [hasOrders(60)], ({ pa
 	expect(pantry.orders(), "orders").toHaveLength(0);
 });
 
-mill.it("splits the rerun command when a long test name would carry it past the width of a terminal", [], ({ sacks }) => {
+mill.it("fails before its first line", [], ({ sacks }) => {
 	expect(sacks(), "sacks").toBe(1);
 });

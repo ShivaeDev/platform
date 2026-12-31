@@ -570,6 +570,24 @@ Each of these is in a file of its name in `@shivaedev/react/client/`. They follo
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
 - `useDelay("450 millis")` starts something later unless you cancel it, for a long press: `start(callback)` and `cancel()`.
 
+## Copy to the clipboard
+
+```tsx
+import { Option } from "effect";
+import { useCopy } from "@shivaedev/react/client/useCopy.ts";
+
+export function CopyButton({ text }: { readonly text: string }) {
+	const copy = useCopy();
+	return (
+		<button onClick={() => copy.dispatch(text)} type="button">
+			{Option.isSome(copy.data) ? "Copied" : "Copy"}
+		</button>
+	);
+}
+```
+
+A browser may refuse, such as on a page without HTTPS. Then `copy.cause` has a value, and the person can still select the text.
+
 ## Test a screen
 
 A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does. An app from create-app has the kit in `src/test-support/appScreen.tsx`.

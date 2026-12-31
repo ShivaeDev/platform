@@ -7,7 +7,7 @@ import { withMatchers } from "#testing/assertThat.ts";
 
 const RUN = "Run the process with runCommand or commandOutput from @shivaedev/command/runCommand.ts";
 const BOUNDARY = "Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts";
-const HANDLERS = "Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or toolHandlers(toolkit, handlers)";
+const HANDLERS = "Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or mcpTools(toolkit, handlers)";
 const SHARED_TAG = "Import the class of that name from @shivaedev/errors/taxonomy.ts";
 const OLD_FORM = "Write each operation as payload plus *run and list the operations in a defineModule";
 const MODULE_LEVEL = "Move it to module level and pass what it reads as props or arguments.";

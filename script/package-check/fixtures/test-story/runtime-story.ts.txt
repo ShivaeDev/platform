@@ -24,7 +24,8 @@ if (
   outcomes.join("|") !==
     'Garden Story: sprouts every seed passed|Garden Story: grows nothing on stone failed: the trait "the garden is paved" refused to set up the garden: nothing grows on stone|Pond Story: has no fish yet skipped' ||
   refusal?.state !== "failed" ||
-  !refusal.errors[0]?.message.includes("✗ given  the garden is paved\n         refused at garden.spec.ts:")
+  !refusal.errors[0]?.message.includes("✗ given  the garden is paved\n") ||
+  !refusal.errors[0].stack?.includes("garden.spec.ts:")
 ) {
   throw new Error(`The packed story kit misbehaved: ${outcomes.join(" | ")}`)
 }

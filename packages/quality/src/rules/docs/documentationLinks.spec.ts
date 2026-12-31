@@ -17,6 +17,7 @@ Compare [the web](https://example.com/guide).
 
 Read [the library](../packages/lib/README.md#using-it).
 Read [the library](https://github.com/acme/tools/tree/main/packages/lib#using-it).
+Read [all of the library](https://github.com/acme/tools/tree/main/packages/lib#readme).
 See [the library](https://github.com/acme/tools/tree/main/packages/lib#set-it-up). // reported: links to the heading #set-it-up, which packages/lib/README.md does not have.
 See [the moved guide](https://github.com/acme/tools/blob/main/docs/old.md). // reported: links to docs/old.md, which does not exist.
 See [its release](https://github.com/acme/tools/blob/v1.0.0/docs/old.md).

@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Schema } from "effect";
-import { McpServer, Tool, Toolkit } from "effect/ai";
+import { Tool, Toolkit } from "effect/ai";
 import { permission } from "@shivaedev/access/permission.ts";
 import { InternalServerError, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
-import { toolHandlers } from "@shivaedev/mcp/toolHandlers.ts";
+import { mcpTools } from "@shivaedev/mcp/mcpTools.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AiClient, aiClient, localAiClient } from "#mcp/aiClient.ts";
 
@@ -19,51 +19,37 @@ class Notes extends Context.Service<Notes, ReadonlyMap<string, readonly string[]
 
 const NoteTools = Toolkit.make(
 	Tool.make("read_note", {
-		dependencies: [SessionUser, Notes],
 		failure: Failure,
 		parameters: Schema.Struct({ id: Schema.Number }),
 		success: Schema.Struct({ title: Schema.String }),
 	}),
 	Tool.make("whose_github", {
-		dependencies: [SessionUserWithProviderAccounts],
 		failure: Failure,
 		success: Schema.Struct({ accountIds: Schema.Array(Schema.String) }),
 	}),
 	Tool.make("export_notes", { failure: Failure }),
 	Tool.make("search_archive", { failure: Failure }),
 );
-const StatisticsTools = Toolkit.make(
-	Tool.make("count_notes", { dependencies: [Notes], failure: Failure, success: Schema.Struct({ notes: Schema.Number }) }),
-);
+const StatisticsTools = Toolkit.make(Tool.make("count_notes", { failure: Failure, success: Schema.Struct({ notes: Schema.Number }) }));
 const WeatherTools = Toolkit.make(Tool.make("get_weather", { failure: Failure, success: Schema.Struct({ sky: Schema.String }) }));
 
-const noteTools = McpServer.toolkit(NoteTools).pipe(
-	Layer.provide(
-		toolHandlers(NoteTools, {
-			"export_notes": () => Effect.die(new Error("the export folder is gone")),
-			"read_note": Effect.fnUntraced(function* ({ id }) {
-				const own = (yield* Notes).get((yield* SessionUser).id) ?? [];
-				const title = own[id];
-				return title === undefined ? yield* new NotFound({ message: "Note not found" }) : { title };
-			}),
-			"search_archive": () => Effect.fail(new ArchiveDown({ message: "the archive refused the connection" })),
-			"whose_github": Effect.fnUntraced(function* () {
-				const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
-				return { accountIds: accounts.map(({ accountId }) => accountId) };
-			}),
-		}),
-	),
-);
-const statisticsTools = McpServer.toolkit(StatisticsTools).pipe(
-	Layer.provide(
-		toolHandlers(StatisticsTools, {
-			"count_notes": () => Effect.map(Notes, (notes) => ({ notes: [...notes.values()].flat().length })),
-		}),
-	),
-);
-const weatherTools = McpServer.toolkit(WeatherTools).pipe(
-	Layer.provide(toolHandlers(WeatherTools, { "get_weather": () => Effect.succeed({ sky: "clear" }) })),
-);
+const noteTools = mcpTools(NoteTools, {
+	"export_notes": () => Effect.die(new Error("the export folder is gone")),
+	"read_note": Effect.fnUntraced(function* ({ id }) {
+		const own = (yield* Notes).get((yield* SessionUser).id) ?? [];
+		const title = own[id];
+		return title === undefined ? yield* new NotFound({ message: "Note not found" }) : { title };
+	}),
+	"search_archive": () => Effect.fail(new ArchiveDown({ message: "the archive refused the connection" })),
+	"whose_github": Effect.fnUntraced(function* () {
+		const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
+		return { accountIds: accounts.map(({ accountId }) => accountId) };
+	}),
+});
+const statisticsTools = mcpTools(StatisticsTools, {
+	"count_notes": () => Effect.map(Notes, (notes) => ({ notes: [...notes.values()].flat().length })),
+});
+const weatherTools = mcpTools(WeatherTools, { "get_weather": () => Effect.succeed({ sky: "clear" }) });
 
 const audiences = [{ tools: noteTools }, { permission: ReadStatistics, tools: statisticsTools }];
 const people = {

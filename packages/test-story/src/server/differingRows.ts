@@ -49,10 +49,18 @@ function got(actual: unknown, expected: unknown): string {
 	return actual === undefined ? "it was allowed" : `it was allowed and answered ${brief(actual, expected)}`;
 }
 
-export function differingRows(actual: Rows, expected: Rows): string {
+function differing(actual: Rows, expected: Rows) {
 	return expected
 		.flatMap((row, index) => Object.entries(row).map(([label, value]) => ({ label, seen: actual[index]?.[label], value })))
-		.filter(({ seen, value }) => !matches(seen, value))
+		.filter(({ seen, value }) => !matches(seen, value));
+}
+
+export function anyCutShort(actual: Rows, expected: Rows): boolean {
+	return differing(actual, expected).some(({ seen, value }) => [seen, value].some((side) => written(side).length > SHORT));
+}
+
+export function differingRows(actual: Rows, expected: Rows): string {
+	return differing(actual, expected)
 		.map(({ label, seen, value }) => `${label}: expected ${brief(value, seen)}, but ${got(seen, value)}`)
 		.join("\n");
 }

@@ -56,14 +56,14 @@ AssertionError: expected [ 'Buy oat milk: Counting words…' ] to strictly equal
          click button named "Add note"
          wait for the screen's pending work
 ✗        the test failed after the line above
-         at src/modules/notes/client/writingNotes.dom.spec.ts:9:30
 
 The notes screen when the test failed:
 {"route":"/","fields":["Theme: system","New note: (empty)"],
 "text":"…Add note\nAdded Buy oat milk\nSaved notes\nRefresh\nTitleWords\nBuy oat milkCounting words…"}
+ ❯ src/modules/notes/client/writingNotes.dom.spec.ts:9:30
 ```
 
-Read it from the top: what was expected, what happened until then with a `✗` where it stopped, and what was on the page. A trait has a line of its own that starts with `given`.
+Read it from the top: what was expected, what happened until then with a `✗` where it stopped, what was on the page, and the line of the story. Errors that the server logged stand above the page. A trait has a line of its own that starts with `given`.
 
 ## Add a verb or a readout
 

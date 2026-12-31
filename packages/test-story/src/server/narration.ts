@@ -1,9 +1,9 @@
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import { callSite } from "#server/adapters/callSite.ts";
 import { engineSummary } from "#server/adapters/engineSummary.ts";
-import { creationReport, failureReport } from "#server/adapters/failureReport.ts";
-import { type FailureContext, reportOnFailure } from "#server/adapters/storyFailure.ts";
+import { creationReport, failedLine, failureReport } from "#server/adapters/failureReport.ts";
+import { type FailureContext, reportOnFailure, type StoryReport } from "#server/adapters/storyFailure.ts";
+import { callSite, locate } from "#server/callSite.ts";
 import { hooked } from "#server/hooked.ts";
 
 export interface Refusal {
@@ -19,6 +19,7 @@ export interface Narration {
 	readonly sites: (string | undefined)[];
 	readonly tell: (line: string) => void;
 	readonly tellAt: (line: string, site: string | undefined) => void;
+	readonly visit: (site: string | undefined) => void;
 }
 
 export interface Subject<TEngine> {
@@ -34,11 +35,12 @@ export interface TakenSubject {
 }
 
 export function narrateCreation(name: string, context: FailureContext) {
-	return reportOnFailure(context, (test) => Effect.sync(() => creationReport(name, test)));
+	return reportOnFailure(context, () => Effect.sync(() => ({ at: undefined, text: creationReport(name) })));
 }
 
 export const narrate = Effect.fnUntraced(function* <TEngine>(subject: Subject<TEngine>, context: FailureContext) {
-	let captured: string | undefined;
+	const { filepath } = context.task.file;
+	let captured: StoryReport | undefined;
 	const narration: Narration = {
 		at: undefined,
 		given: 0,
@@ -51,7 +53,10 @@ export const narrate = Effect.fnUntraced(function* <TEngine>(subject: Subject<TE
 		tellAt: (line, site) => {
 			narration.lines.push(line);
 			narration.sites.push(site);
-			narration.at = site;
+			narration.visit(site);
+		},
+		visit: (site) => {
+			narration.at = locate(site, filepath) ?? narration.at;
 		},
 	};
 	function captureFailure(stack: string | undefined) {
@@ -60,9 +65,10 @@ export const narrate = Effect.fnUntraced(function* <TEngine>(subject: Subject<TE
 				onFailure: (cause) => ({ threw: Cause.squash(cause) }),
 				onSuccess: (value) => ({ value }),
 			}),
-			Effect.map((snapshot) =>
-				failureReport(narration, { ...subject, snapshot }, { file: context.task.file.filepath, name: context.task.name, stack }),
-			),
+			Effect.map((snapshot) => {
+				const test = { file: filepath, name: context.task.name, stack };
+				return { at: failedLine(narration, test), text: failureReport(narration, { ...subject, snapshot }, test) };
+			}),
 			Effect.tap((report) =>
 				Effect.sync(() => {
 					captured = report;
