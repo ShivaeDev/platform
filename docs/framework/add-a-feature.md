@@ -240,6 +240,7 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
 | to refuse a second book with the same title           | [Say no](../../packages/contract/README.md#say-no), and show it beside the input |
 | to let others read a list, or only some people        | [Decide who may read](../../packages/contract/README.md#decide-who-may-read)     |
+| a code that nobody can guess, for an invitation       | [server](../../packages/server/README.md#make-a-code-that-nobody-can-guess)      |
 | several writes that belong together                   | [Write a command](../../packages/contract/README.md#write-a-command)             |
 | to edit a book, with two people at it                 | [Edit a record](../../packages/react/README.md#edit-a-record)                    |
 | a page for one book                                   | [A page and its address](../../packages/react/README.md#a-page-and-its-address)  |

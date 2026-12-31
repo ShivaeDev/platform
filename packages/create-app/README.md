@@ -14,7 +14,7 @@ Next steps:
   pnpm dev
 ```
 
-pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm --config.minimum-release-age=0 create @shivaedev/app my-app` takes the newest.
+pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm '--config.minimum-release-age-exclude=@shivaedev/*' create @shivaedev/app my-app` takes the newest, and still waits for the packages of others.
 
 ## Create an app
 
