@@ -108,7 +108,7 @@ notesApp.it(
 		yield* outcomes([
 			["address", () => alice.address(), "/help"],
 			["checks", () => theServer.timesAsked("session"), 1],
-			["text", () => alice.text(), "How it worksSign in to see your notes."],
+			["text", () => alice.text(), "How it worksSign in to see your notes.Ask a question"],
 		]);
 	},
 );

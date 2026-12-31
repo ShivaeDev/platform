@@ -15,6 +15,7 @@ import type { Drawing } from "#test/notes/drawing.ts";
 import { drawnBy } from "#test/notes/drawnBy.ts";
 import { drawnByReact } from "#test/notes/drawnByReact.tsx";
 import { dropsFocus } from "#test/notes/dropsFocus.ts";
+import { formAtWork } from "#test/notes/formAtWork.ts";
 import { hidesPage } from "#test/notes/hidesPage.ts";
 import type { Host } from "#test/notes/openHost.ts";
 import { type OwnStorage, ownStorage } from "#test/notes/ownStorage.ts";
@@ -101,7 +102,7 @@ const openTab = Effect.fnUntraced(function* (
 				|| (!connection.lost
 					&& Effect.runSync(work.connectionStatus) === "live"
 					&& (recalls
-						|| (view.container.querySelector("[aria-busy=true]") !== null
+						|| ((formAtWork(view.container) ?? view.container.querySelector("[aria-busy=true]")) !== null
 							&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
 						|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
 						|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting)))

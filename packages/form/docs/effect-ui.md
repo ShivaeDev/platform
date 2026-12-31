@@ -112,4 +112,20 @@ A picker that is a component of its own reports what it chose with `ui.set`: `Ph
 
 A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went.
 
-The notices need the corner that `sessionApp` of [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) puts on the pages of somebody who is signed in.
+The notices stand in the corner that `sessionApp` of [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) puts on every page, also on a visitor's.
+
+## Come back to typed text
+
+Under `sessionApp` a form keeps what somebody types on their device, and you write nothing for it. After a reload, or when they close the form and open it again, the text is there with "This is your text from before." and Start over above it.
+
+| What happens                                       | Their text                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| They save, or start over                           | Goes                                                         |
+| They leave it for a week                           | Goes                                                         |
+| They sign out, or their session ends               | Goes, and so does the text of every other form               |
+| Somebody else signs in on the same browser         | Never shows to them, and goes                                |
+| They open the form for another record              | Waits at the record it belongs to                            |
+| The field is a password, or is named like a secret | Is never kept                                                |
+| A visitor types it                                 | Is not kept, because the next one there may be somebody else |
+
+A record is told from another by its `id`, or by its other ids where it has none. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.

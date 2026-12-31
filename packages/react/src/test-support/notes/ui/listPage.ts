@@ -40,7 +40,7 @@ export function listPage(api: NotesApi) {
 		view: (h, { mine }) =>
 			h.main(
 				h.h1("Your notes"),
-				AddLine(h, {}),
+				h.section.attr("aria-label", "New note").children(AddLine(h, { props: { items: [], notebook: "Home" } })),
 				h.ul.attr("aria-label", "Notes").children(...mine.map((note) => Line(h, { key: `${note.id}`, props: { note } }))),
 			),
 	});

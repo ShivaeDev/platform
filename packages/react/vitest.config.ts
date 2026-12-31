@@ -12,6 +12,7 @@ for (const project of test.projects ?? []) {
 // The stories of what an app does before it shows a page of its own, once more for the app drawn with Effect UI.
 const SESSION_STORIES = [
 	"crashedPages",
+	"drafts",
 	"deploys",
 	"endedSession",
 	"failedReads",
@@ -22,9 +23,11 @@ const SESSION_STORIES = [
 	"reconnecting",
 	"refusedCommands",
 	"rememberedSession",
+	"savingNotes",
 	"signingIn",
 	"signingOut",
 	"switchingPeople",
+	"writingNewNotes",
 ];
 const dom = test.projects?.find((project) => typeof project === "object" && "test" in project && project.test?.name === "dom");
 if (typeof dom === "object" && "test" in dom && dom.test !== undefined) {
