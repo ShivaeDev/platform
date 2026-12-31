@@ -196,9 +196,17 @@ export const push = storyKit({
 				story.tell(`the app tells ${owner} that ${comment.author} wrote on the note ${comment.noteId}`);
 				return Notes.send(owner, "comments", comment).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
+			tellsOfFrost: (owner: string, plant: string) => {
+				story.tell(`the app reminds ${owner} without a sound to bring in the ${plant}`);
+				return Notes.send(owner, "frost", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
 			tellsOfHarvest: (owner: string, plant: string) => {
 				story.tell(`the app reminds ${owner} to pick the ${plant}`);
 				return Notes.send(owner, "harvest", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
+			tellsOfLeak: (owner: string, plant: string) => {
+				story.tell(`the app warns ${owner} at once that the ${plant} stands in water`);
+				return Notes.send(owner, "leaks", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 			timePasses: (duration: Duration.Input) => {

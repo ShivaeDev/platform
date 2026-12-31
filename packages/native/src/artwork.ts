@@ -1,6 +1,7 @@
 import { Effect, Option, Path } from "effect";
 import { readIfPresent } from "#files.ts";
 import type { NativeApp } from "#NativeApp.ts";
+import { readSounds } from "#readSounds.ts";
 import { SyncFailed } from "#SyncFailed.ts";
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -46,9 +47,11 @@ const readPng = Effect.fn("Native.readPng")(function* (root: string, file: strin
 export interface Artwork {
 	readonly icon: Uint8Array;
 	readonly mark: Uint8Array;
+	readonly sounds: Readonly<Record<string, Uint8Array>>;
 }
 
-export const readArtwork = Effect.fn("Native.readArtwork")(function* (root: string, { icon, mark }: NativeApp) {
+export const readArtwork = Effect.fn("Native.readArtwork")(function* (root: string, app: NativeApp) {
+	const { icon, mark } = app;
 	const artwork: Artwork = {
 		icon: yield* readPng(root, icon, OPAQUE, "has an alpha channel, which the App Store refuses in an icon; save it without one"),
 		mark: yield* readPng(
@@ -57,6 +60,7 @@ export const readArtwork = Effect.fn("Native.readArtwork")(function* (root: stri
 			TRANSPARENT,
 			"has no alpha channel, so its background would cover the app's color; save the artwork on a transparent one",
 		),
+		sounds: yield* readSounds(root, app),
 	};
 	return artwork;
 });

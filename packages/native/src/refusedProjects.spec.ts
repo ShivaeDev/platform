@@ -9,6 +9,7 @@ import {
 	holds,
 	linked,
 	pageWithoutSafeAreas,
+	partWithPlugin,
 	phoneProjects,
 	withoutPackage,
 } from "#test/phoneProjects.ts";
@@ -67,6 +68,25 @@ phoneProjects.it("sync says what the stores or a phone would not take in an icon
 	yield* draws("native/mark.png", "opaque", { alpha: false });
 	expect(yield* syncs()).toMatch(/native\/mark\.png has no alpha channel/u);
 });
+
+phoneProjects.it(
+	"sync puts a sound into both projects, and says which one a phone would not play",
+	[partWithPlugin("push")],
+	function* ({ filesBelow, records, removes, syncs }) {
+		yield* records("native/chime.wav", "compressed", { format: 85, seconds: 1 });
+		expect(yield* syncs()).toMatch(/native\/chime\.wav is not a WAV file with 16-bit PCM/u);
+		yield* records("native/chime.wav", "half a minute long", { seconds: 30 });
+		expect(yield* syncs()).toMatch(/native\/chime\.wav lasts 30 seconds or more/u);
+		yield* removes("native/chime.wav");
+		expect(yield* syncs()).toMatch(/native\/chime\.wav does not exist/u);
+		yield* records("native/chime.wav", "right", { seconds: 2 });
+		yield* syncs();
+		yield* outcomes([
+			["Android", () => filesBelow("android/app/src/main/res/raw"), ["push_chime.wav"]],
+			["iPhone", () => filesBelow("ios/App/App"), expect.arrayContaining(["push_chime.wav"])],
+		]);
+	},
+);
 
 phoneProjects.it(
 	"sync writes no iPhone project while the folder of the widgets holds no Swift file, and Android's needs none",

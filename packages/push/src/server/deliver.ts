@@ -25,7 +25,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		return;
 	}
 	const message = { expiresAt: delivery.expiresAt, placeholder, sealed: delivery.sealed };
-	if (delivery.standing !== undefined && (yield* deliverStanding({ ...message, device, id: delivery.standing }))) {
+	if (delivery.standing !== undefined && (yield* deliverStanding({ ...message, device, id: delivery.standing, quiet: delivery.quiet ?? false }))) {
 		return;
 	}
 	const transport = yield* PushTransport;

@@ -39,6 +39,7 @@ everyPart.it(
 					entitlements: [
 						["com.apple.developer.associated-domains", ["webcredentials:notes.example.com"]],
 						["aps-environment", "$(APS_ENVIRONMENT)"],
+						["com.apple.developer.usernotifications.time-sensitive", true],
 						["keychain-access-groups", ["$(AppIdentifierPrefix)com.example.notes", "$(AppIdentifierPrefix)com.example.notes.push"]],
 					],
 					extensions: {
@@ -111,6 +112,7 @@ everyPart.it(
 						// Under its own id, so a second delivery replaces the first.
 						replaces: ["message.id"],
 						settings: googleServicesFor(notes.app.id),
+						sounds: ["chime"],
 					},
 					ios: {
 						answersAt: ["https://notes.example.com/push/answer"],
@@ -120,6 +122,7 @@ everyPart.it(
 						extensionVersion: ["$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"],
 						groups: ["message.k"],
 						keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"],
+						sounds: ["push_chime.wav"],
 						standing: {
 							allowed: true,
 							answersAt: ["https://notes.example.com/push/answer"],

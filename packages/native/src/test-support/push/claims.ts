@@ -4,6 +4,7 @@ import { attributes, plistEntries, textOf } from "#test/projectText.ts";
 // What both generated projects say of notifications, as each phone's system reads it.
 export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: string, id: string) {
 	const code = `android/app/src/main/java/${id.replaceAll(".", "/")}`;
+	const channels = (yield* textOf(root, `${code}/PushChannels.java`)) ?? "";
 	const notices = (yield* textOf(root, `${code}/PushNotices.java`)) ?? "";
 	const answer = (yield* textOf(root, `${code}/PushAnswer.java`)) ?? "";
 	const deviceKey = (yield* textOf(root, "ios/App/Push/Code/PushKey.swift")) ?? "";
@@ -18,9 +19,10 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 		android: {
 			answersAt: attributes(answer, /new URL\("(?<value>[^"]+)"\)/gu),
 			buttons: attributes(notices, /addButton\(context, notice, message, (?<value>.+)\);/gu),
-			channel: attributes(notices, /[=?] channel\(context, PLACEHOLDERS, (?<value>.+)\)$/gmu),
+			channel: attributes(channels, /NotificationChannel\("push", (?<value>.+), Not/gu),
 			replaces: attributes(notices, /draw\(context, (?<value>[^,]+), notice\);/gu),
 			settings: yield* textOf(root, "android/app/google-services.json"),
+			sounds: attributes(channels, /case "(?<value>\w+)":/gu),
 		},
 		ios: {
 			answersAt: attributes(center, /URL\(string: "(?<value>http[^"]+)"\)/gu),
@@ -30,6 +32,7 @@ export const pushClaims = Effect.fn("NativeStory.pushClaims")(function* (root: s
 			extensionVersion: [extension.CFBundleShortVersionString, extension.CFBundleVersion],
 			groups: attributes(service, /threadIdentifier = (?<value>[\w.]+)/gu),
 			keyReadable: [...new Set(attributes(deviceKey, /kSecAttrAccessible: (?<value>\w+)/gu))],
+			sounds: attributes(project, /\/\* (?<value>\w+\.wav) in Resources \*\/,/gu),
 			standing: {
 				allowed: appInfo.includes("<key>NSSupportsLiveActivities</key>\n\t<true/>"),
 				answersAt: attributes(standingNotice, /URL\(string: "(?<value>http[^"]+)"\)/gu),

@@ -16,6 +16,7 @@ import { partsOf } from "#projects/partsOf.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
+import { soundFile } from "#projects/push/soundFile.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
 import { requireWidgets } from "#projects/requireWidgets.ts";
 import { SHRINKER_RULES } from "#projects/shrinkerRules.ts";
@@ -34,8 +35,9 @@ function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectP
 	const debug = parts.flatMap(({ android }) => Object.entries(android?.debugFiles ?? {})).map(([file, text]) => [`app/src/debug/${file}`, text]);
 	const folder = `app/src/main/java/${app.id.replaceAll(".", "/")}`;
 	const code = parts.flatMap(({ android }) => Object.entries(android?.code ?? {})).map(([name, text]) => [`${folder}/${name}.java`, text]);
+	const sounds = Object.entries(artwork.sounds).map(([name, content]) => [`app/src/main/res/raw/${soundFile(name)}`, content]);
 	return {
-		...Object.fromEntries([...resources, ...debug, ...code]),
+		...Object.fromEntries([...resources, ...debug, ...code, ...sounds]),
 		"app/build.gradle": appBuildGradle(app.id, parts),
 		"app/proguard-rules.pro": SHRINKER_RULES,
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
@@ -57,6 +59,7 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	const inExtensions: PlistDict = Object.assign({}, ...parts.map(({ ios }) => ios?.extensionInfo));
 	const launchImage = { images: [{ filename: "mark.png", idiom: "universal" }], info: { author: "xcode", version: 1 } };
 	return {
+		...Object.fromEntries(Object.entries(artwork.sounds).map(([name, content]) => [`App/App/${soundFile(name)}`, content])),
 		...Object.assign(
 			{},
 			...parts.map(({ ios }) => ios?.files),

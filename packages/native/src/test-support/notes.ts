@@ -40,6 +40,7 @@ export const notes = {
 				],
 			},
 			channel: "Reminders",
+			sounds: { chime: "native/chime.wav" },
 		},
 		storeUpdates: true,
 		tabBar: {

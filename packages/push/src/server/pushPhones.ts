@@ -7,7 +7,7 @@ import { PushTransport } from "#server/PushTransport.ts";
 import { type Phone, phoneTransport } from "#server/phoneTransport.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { unseal } from "#server/seal.ts";
-import { ANSWER_PATH, AnswerReply, type PushRegistration } from "#wire.ts";
+import { ANSWER_PATH, AnswerReply, type PushRegistration, type Urgency } from "#wire.ts";
 
 export interface ReceivedPush {
 	readonly actions?: string;
@@ -19,8 +19,10 @@ export interface ReceivedPush {
 	readonly label?: string;
 	readonly route?: string;
 	readonly sentAt?: DateTime.Utc;
+	readonly sound?: string;
 	readonly staysUntil?: DateTime.Utc;
 	readonly title: string;
+	readonly urgency?: Urgency;
 }
 
 export type AnsweredPush = { readonly body: string; readonly outcome: "replaced"; readonly title: string } | { readonly outcome: "gone" | "removed" };

@@ -25,6 +25,16 @@ export const Notes = definePush({
 			}),
 			startsOff: true,
 		},
+		frost: {
+			label: "A cold night",
+			message: ({ plant }: { readonly plant: string }) => ({
+				body: "It gets cold tonight.",
+				lifetime: "8 hours",
+				stays: true,
+				title: `Bring in the ${plant}`,
+			}),
+			urgency: "quiet",
+		},
 		harvest: {
 			label: "Something is ripe",
 			message: ({ plant }: { readonly plant: string }) => ({
@@ -34,6 +44,12 @@ export const Notes = definePush({
 				stays: true,
 				title: `Pick the ${plant}`,
 			}),
+		},
+		leaks: {
+			label: "The watering leaks",
+			message: ({ plant }: { readonly plant: string }) => ({ body: "Close the tap.", title: `The ${plant} stands in water` }),
+			sound: "drip",
+			urgency: "urgent",
 		},
 		notes: { label: "Reminders", message: (reminder: PushMessage<{ readonly noteId: string }>) => reminder },
 	},

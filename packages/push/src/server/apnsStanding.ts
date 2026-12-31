@@ -67,12 +67,12 @@ export function apnsStanding(topic: string, request: Effect.Success<ReturnType<t
 			);
 			return Option.none();
 		}),
-		start: Effect.fn("Standing.start")(function* ({ apns, channel, expiresAt, placeholder, sealed, starts }) {
+		start: Effect.fn("Standing.start")(function* ({ apns, channel, expiresAt, placeholder, quiet, sealed, starts }) {
 			const now = yield* nowInSeconds;
 			const { exchange, outcome } = yield* request(
 				{ environment: apns, host: "messages" },
 				{
-					body: JSON.stringify(standingPayload(sealed, placeholder, channel, now)),
+					body: JSON.stringify(standingPayload({ channel, placeholder, quiet, sealed, timestamp: now })),
 					headers: {
 						"apns-priority": "10",
 						"apns-push-type": "liveactivity",

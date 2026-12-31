@@ -16,10 +16,9 @@ function buttonCases(actions: NonNullable<Push["actions"]>): string {
 
 // A notification stands under the tag of its message, so a repeated delivery replaces it. A button that opens the app
 // starts its activity directly, because Android 12 and later let no receiver do so.
-export function javaNotices(app: NativeApp, { actions = {}, channel }: Push): string {
+export function javaNotices(app: NativeApp, { actions = {} }: Push): string {
 	return `package ${app.id};
 
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -30,7 +29,6 @@ import androidx.core.app.NotificationCompat;
 
 final class PushNotices {
     static final String TAG = "${app.id}.push.tag";
-    private static final String PLACEHOLDERS = "push";
 
     private PushNotices() {}
 
@@ -53,7 +51,7 @@ ${buttonCases(actions)}            default:
 
     static void showPlaceholder(Context context, String tag, String title, String body) {
         Intent opens = opens(null).putExtra(TAG, tag);
-        draw(context, tag, notice(context, channel(context, PLACEHOLDERS, ${quoted(channel)}), title, body, activity(context, tag, opens)));
+        draw(context, tag, notice(context, PushChannels.forPlaceholders(context), title, body, activity(context, tag, opens)));
     }
 
     // Shows what the host answered in place of the message, without a sound and without buttons, because the answer is given.
@@ -67,11 +65,11 @@ ${buttonCases(actions)}            default:
         manager(context).cancel(tag, 0);
     }
 
-    // Each kind of news has a channel of its own, so the channel says which notifications are of the kind. Google keeps no order, so what was
+    // The channel says which notifications are of the kind. Google keeps no order, so what was
     // sent after the withdrawal stands.
     static void withdraw(Context context, String kind, long until) {
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
-            if (kind.equals(shown.getNotification().getChannelId()) && shown.getNotification().when <= until) {
+            if (PushChannels.isOf(shown.getNotification().getChannelId(), kind) && shown.getNotification().when <= until) {
                 remove(context, shown.getTag());
             }
         }
@@ -88,10 +86,9 @@ ${buttonCases(actions)}            default:
     }
 
     private static NotificationCompat.Builder notice(Context context, PushMessage message, String title, String body) {
-        String channel = message.kind == null || message.label == null
-            ? channel(context, PLACEHOLDERS, ${quoted(channel)})
-            : channel(context, message.kind, message.label);
-        return notice(context, channel, title, body, opens(context, message)).setWhen(message.sentAt);
+        NotificationCompat.Builder notice = notice(context, PushChannels.of(context, message), title, body, opens(context, message));
+        // Do Not Disturb lets reminders through where the person allows it.
+        return message.isUrgent() ? notice.setWhen(message.sentAt).setCategory(NotificationCompat.CATEGORY_REMINDER) : notice.setWhen(message.sentAt);
     }
 
     private static NotificationCompat.Builder notice(Context context, String channel, String title, String body, PendingIntent opens) {
@@ -110,11 +107,6 @@ ${buttonCases(actions)}            default:
         if (message.chip != null) {
             notice.setRequestPromotedOngoing(true).setShortCriticalText(message.chip);
         }
-    }
-
-    private static String channel(Context context, String id, String name) {
-        manager(context).createNotificationChannel(new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH));
-        return id;
     }
 
     private static void draw(Context context, String tag, NotificationCompat.Builder notice) {

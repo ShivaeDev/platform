@@ -1,5 +1,5 @@
 import type { DateTime, Duration } from "effect";
-import type { SealedMessage } from "#wire.ts";
+import type { SealedMessage, Urgency } from "#wire.ts";
 
 interface Told<TData> {
 	readonly actions?: { readonly data: TData; readonly set: string };
@@ -27,9 +27,14 @@ interface Sealing {
 	readonly kind: string;
 	readonly label: string;
 	readonly sentAt: DateTime.Utc;
+	readonly sound: string | undefined;
+	readonly urgency: Urgency | undefined;
 }
 
-export function sealedMessageOf<TData>(message: PushMessage<TData>, { answerToken, expiresAt, id, kind, label, sentAt }: Sealing): SealedMessage {
+export function sealedMessageOf<TData>(
+	message: PushMessage<TData>,
+	{ answerToken, expiresAt, id, kind, label, sentAt, sound, urgency }: Sealing,
+): SealedMessage {
 	return {
 		b: message.body,
 		i: id,
@@ -41,5 +46,7 @@ export function sealedMessageOf<TData>(message: PushMessage<TData>, { answerToke
 		...(message.actions === undefined || answerToken === undefined ? {} : { a: answerToken, c: message.actions.set }),
 		...(message.stays === undefined || expiresAt === undefined ? {} : { e: expiresAt }),
 		...(message.chip === undefined ? {} : { h: message.chip }),
+		...(sound === undefined ? {} : { o: sound }),
+		...(urgency === undefined ? {} : { u: urgency }),
 	};
 }

@@ -33,14 +33,38 @@ This package is the server's half. The phone's half, with the buttons and the qu
 
 `news` holds everything the app may tell its people, each kind once. A person gets one switch for each, in this order, and once the first of a kind has arrived, Android lists it under its `label` in the phone's settings, where they give it its own sound and vibration. **The key is what their choice is stored under**, so a renamed key forgets it.
 
-| Field       | What it is                                                                   |
-| ----------- | ---------------------------------------------------------------------------- |
-| `label`     | The words beside the switch                                                  |
-| `detail`    | Optional. A line below them, for what the label does not say                 |
-| `message`   | Turns what you send about into the message, with the screen that a tap opens |
-| `startsOff` | Optional. `true` when nobody gets this kind until they turn it on            |
+| Field       | What it is                                                                       |
+| ----------- | -------------------------------------------------------------------------------- |
+| `label`     | The words beside the switch                                                      |
+| `detail`    | Optional. A line below them, for what the label does not say                     |
+| `message`   | Turns what you send about into the message, with the screen that a tap opens     |
+| `startsOff` | Optional. `true` when nobody gets this kind until they turn it on                |
+| `urgency`   | Optional. [How it makes itself noticed](#choose-how-a-kind-makes-itself-noticed) |
+| `sound`     | Optional. The name of a sound of your app, instead of the phone's own            |
 
 Platform stores the choices in the table `push_choices`. [`NotificationSection`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#let-people-choose) draws the switches.
+
+## Choose how a kind makes itself noticed
+
+Without an `urgency`, a message rings and shows a banner:
+
+```ts
+leaks: {
+	label: "The watering leaks",
+	urgency: "urgent",
+	sound: "drip",
+	message: ({ plant }: { readonly plant: string }) => ({ title: `The ${plant} stands in water`, body: "Close the tap." }),
+},
+```
+
+| `urgency`  | On both phones                                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"quiet"`  | It lies in the list, without a sound or a banner. It takes no `sound`                                                                                           |
+| `"urgent"` | It also comes through a Focus on an iPhone, and through Do Not Disturb on Android where the person lets reminders through. Keep it for what cannot wait an hour |
+
+`sound` names one of the [`sounds` that the phone's half declares](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#declare-the-channel-the-buttons-and-the-sounds). A reminder that stays on an iPhone rings with the phone's own sound instead, because Apple would read the name.
+
+The person has the last word in the phone's settings. **On Android a kind whose sound changes, or that turns quiet or loud, starts there anew**, without what they had set for it.
 
 ## Send a message
 

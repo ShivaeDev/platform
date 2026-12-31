@@ -9,8 +9,10 @@ struct PushMessage: Decodable {
     let h: String?
     let i: String
     let k: String?
+    let o: String?
     let r: String?
     let t: String
+    let u: String?
 
     static func open(_ sealed: String, key: Data) -> PushMessage? {
         guard let envelope = Data(base64Encoded: sealed),
