@@ -61,7 +61,6 @@ database: {
 	settings: {
 		idle_in_transaction_session_timeout: "10min",
 		jit: "off",
-		max_connections: "50",
 		shared_buffers: "32MB",
 	},
 },
@@ -71,4 +70,6 @@ Write each value as PostgreSQL shows it with `show`. Only what differs is writte
 
 **They hold for the whole server.** Apps that share one must agree on them.
 
-`database.maxConnections` limits what one process opens for itself. One of these connections always listens for changes. The jobs have [connections of their own](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
+`database.maxConnections` limits what one process opens for itself, 10 without it. One of these connections always listens for changes. The jobs have up to 10 [connections of their own](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
+
+**Leave `max_connections` at PostgreSQL's 100.** During a deployment the old and the new release run side by side, so a web server and a worker may need 80 connections. When none is left, pages and sign-ins fail. A lower limit saves 2 MB of memory.
