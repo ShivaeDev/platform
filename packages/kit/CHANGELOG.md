@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-12-31
+
+### Added
+
+- `SettingsRow` takes `destructive`, which draws its words in red.
+
 ## 0.2.0 - 2026-12-31
 
 ### Added

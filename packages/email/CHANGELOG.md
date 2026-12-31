@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2026-12-31
+
+### Breaking
+
+- `authEmailQueue` no longer takes `paths`. Give your pages the addresses `/reset-password`, `/sign-in` and `/confirm-email`.
+
 ## 0.20.3 - 2026-12-31
 
 ### Changed

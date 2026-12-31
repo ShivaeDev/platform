@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 - 2026-12-31
+
+### Added
+
+- `accountPages(AppRoute, frame)` makes the pages to sign in, sign up, choose a new password and confirm an address, for each of `accountRoutes` that your app has. One function of yours draws them all in your look.
+- `PasswordRow`, `SignOutButton` and `UnconfirmedNote` stand on any page or in the menu. A link to your account page that ends with `#delete-account` opens the dialog to delete the account.
+
+### Breaking
+
+- `AccountSection` and `DataSection` find `auth` and the contract in the running app. Delete `accountSections({ … })`, import both from files of their own and write `DataSection(h, { props: { warning } })` with the words that were `goes`.
+- `signInWays` and `confirmEmail` are gone. Spread `accountRoutes` into `Route.union` and `accountPages(AppRoute)` into the pages instead of your own pages to sign in and sign up.
+
 ## 0.2.0 - 2026-12-31
 
 ### Added

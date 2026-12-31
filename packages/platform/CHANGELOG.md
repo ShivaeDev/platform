@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.119.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/access` from 0.10.6 to 0.10.7.
+- Update `@shivaedev/account` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/admin` from 0.56.1 to 0.56.2.
+- Update `@shivaedev/calendar` from 0.2.15 to 0.2.16.
+- Update `@shivaedev/client` from 0.3.0 to 0.4.0.
+- Update `@shivaedev/contract` from 0.86.0 to 0.86.1.
+- Update `@shivaedev/discord` from 0.12.5 to 0.12.6.
+- Update `@shivaedev/email` from 0.20.3 to 0.21.0.
+- Update `@shivaedev/errors` from 0.26.2 to 0.26.3.
+- Update `@shivaedev/feedback` from 0.3.22 to 0.3.23.
+- Update `@shivaedev/files` from 0.1.4 to 0.1.5.
+- Update `@shivaedev/form` from 0.33.0 to 0.33.1.
+- Update `@shivaedev/github` from 0.34.0 to 0.34.1.
+- Update `@shivaedev/http` from 0.27.0 to 0.27.1.
+- Update `@shivaedev/identity` from 0.84.1 to 0.85.0.
+- Update `@shivaedev/jobs` from 0.69.0 to 0.69.1.
+- Update `@shivaedev/kit` from 0.2.0 to 0.3.0.
+- Update `@shivaedev/mcp` from 0.27.2 to 0.27.3.
+- Update `@shivaedev/native` from 0.25.1 to 0.25.2.
+- Update `@shivaedev/photos` from 0.3.15 to 0.3.16.
+- Update `@shivaedev/push` from 0.8.12 to 0.8.13.
+- Update `@shivaedev/rate-limit` from 0.11.6 to 0.12.0.
+- Update `@shivaedev/react` from 0.108.0 to 0.108.1.
+- Update `@shivaedev/server` from 0.84.1 to 0.84.2.
+- Update `@shivaedev/sql` from 0.78.2 to 0.78.3.
+- Update `@shivaedev/webhooks` from 0.19.2 to 0.19.3.
+
+### Breaking
+
+- `@shivaedev/account`: `AccountSection` and `DataSection` find `auth` and the contract in the running app. Delete `accountSections({ … })`, import both from files of their own and write `DataSection(h, { props: { warning } })` with the words that were `goes`.
+- `@shivaedev/account`: `signInWays` and `confirmEmail` are gone. Spread `accountRoutes` into `Route.union` and `accountPages(AppRoute)` into the pages instead of your own pages to sign in and sign up.
+- `@shivaedev/client`: Import the types `Auth` and `AuthActions` from `@shivaedev/client/Auth.ts` instead of `@shivaedev/client/adapters/makeAuth.ts`.
+- `@shivaedev/email`: `authEmailQueue` no longer takes `paths`. Give your pages the addresses `/reset-password`, `/sign-in` and `/confirm-email`.
+- `@shivaedev/identity`: `password` in the offers to sign in says only that the server has passwords. Read `resetsPassword` to know whether it can mail a link.
+
 ## 0.118.0 - 2026-12-31
 
 ### Changed

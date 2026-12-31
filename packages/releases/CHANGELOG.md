@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.4 - 2026-12-31
+
+### Changed
+
+- Publish internal changes that other packages of this release build on.
+
 ## 0.20.3 - 2026-12-31
 
 ### Changed

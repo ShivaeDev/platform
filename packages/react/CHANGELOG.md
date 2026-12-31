@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.108.1 - 2026-12-31
+
+### Fixed
+
+- The account page offers a first password only where the server mails the link for it.
+
 ## 0.108.0 - 2026-12-31
 
 ### Fixed

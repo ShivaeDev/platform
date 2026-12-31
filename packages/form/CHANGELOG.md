@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.1 - 2026-12-31
+
+### Fixed
+
+- Enter in a form of `@shivaedev/form/ui/form.ts` before the app has started no longer puts what was typed, such as a password, into the address. The text stays in its fields.
+
 ## 0.33.0 - 2026-12-31
 
 ### Added
