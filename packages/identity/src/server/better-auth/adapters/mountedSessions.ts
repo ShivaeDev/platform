@@ -86,7 +86,7 @@ export function mountedSessions(
 			return session;
 		}
 		const userId = session.value.user.id;
-		const admitted = yield* gate.admitsUser(context, userId).pipe(Effect.catch(providerFailure));
+		const admitted = yield* gate.admitsUser(userId).pipe(Effect.catch(providerFailure));
 		if (admitted) {
 			return session;
 		}

@@ -1,43 +1,20 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Layer, type Scope } from "effect";
 import { SqlClient } from "effect/sql";
-import { forgetDevices } from "#server/account-data/forgetDevices.ts";
-import { accountPreferencesStore } from "#server/account-preferences/store.ts";
-import { accountPreferenceOptions } from "#server/better-auth/adapters/accountPreferenceOptions.ts";
 import type { AccountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
-import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
-import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
-import { effectHookOptions } from "#server/better-auth/adapters/effectHookOptions.ts";
-import { emailOptions } from "#server/better-auth/adapters/emailOptions.ts";
-import { endAccessOnNewPassword } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
-import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { mountedSessions } from "#server/better-auth/adapters/mountedSessions.ts";
-import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
-import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
-import { roleSeedOptions } from "#server/better-auth/adapters/roleSeedOptions.ts";
-import { signInPolicyOptions } from "#server/better-auth/adapters/signInPolicyOptions.ts";
-import { withHardening } from "#server/better-auth/adapters/withHardening.ts";
-import { withBearerSessions } from "#server/better-auth/bearerSessions.ts";
-import { changeHooks } from "#server/better-auth/changeHooks.ts";
-import { endCopyLinks } from "#server/better-auth/copyLinks.ts";
 import { copyRoute } from "#server/better-auth/copyRoute.ts";
 import type { BetterAuthDatabaseHooks } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
-import { guestHooks, type PrepareGuest } from "#server/better-auth/guestHooks.ts";
-import { libraryLog } from "#server/better-auth/libraryLog.ts";
+import type { PrepareGuest } from "#server/better-auth/guestHooks.ts";
+import { betterAuthInstance } from "#server/better-auth/instance.ts";
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
 import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
-import { mountSettings } from "#server/better-auth/mountSettings.ts";
-import { providerKeys } from "#server/better-auth/providerKeys.ts";
-import { rateLimitOptions } from "#server/better-auth/rateLimitOptions.ts";
-import { rememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
-import { type PolicyStorage, type SignInPolicy, signInGate } from "#server/better-auth/signInGate.ts";
-import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
+import type { SignInPolicy } from "#server/better-auth/signInGate.ts";
 import { tables } from "#server/better-auth/tables.ts";
-import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
@@ -55,43 +32,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	declaration: AuthDeclaration<TOptions>,
 	mount: BetterAuthMountOptions<E, R> = {},
 ) {
-	const nativeOrigins = yield* declaredNativeOrigins(declaration.nativeOrigins);
-	const options = yield* providerOptions(
-		{ ...declaration.options, database: yield* betterAuthDatabase() },
-		yield* providerKeys(declaration.providers),
-	);
-	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
-	if (mount.signIn !== undefined) {
-		yield* mount.signIn.accounts;
-	}
-	const gate = mount.signIn === undefined ? undefined : signInGate(mount.signIn);
-	const runtime = yield* hookRuntime<R>();
-	const remember = mount.accountPreferences === true ? yield* rememberVisitor.pipe(Effect.provide(accountPreferencesStore)) : undefined;
-	const preferences = remember === undefined ? options : yield* accountPreferenceOptions(options, remember);
-	const sql = yield* SqlClient.SqlClient;
-	const authTables = tables(declaration.options);
-	const reset = endAccessOnNewPassword(preferences, {
-		forgetAccess: (userId, signal): Promise<void> =>
-			runtime.runHook(
-				() =>
-					Effect.andThen(endCopyLinks(authTables, userId), forgetDevices(userId)).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie),
-				signal,
-			),
-		storage: (): Promise<GrantStorage> => auth.$context,
-	});
-	const announced = effectHookOptions(yield* emailOptions(reset, mount.emails, runtime), changeHooks, runtime);
-	const welcoming = effectHookOptions(announced, guestHooks(declaration, { prepare: mount.prepareGuest, remember }), runtime);
-	const hooked = effectHookOptions(welcoming, mount.databaseHooks, runtime);
-	const configured = declaration.roles === undefined ? hooked : storedRoleOptions(hooked, declaration);
-	const gated = signInPolicyOptions(configured, gate, (): Promise<PolicyStorage> => auth.$context, runtime);
-	const seed = mount.roleSeed === undefined ? undefined : yield* mount.roleSeed;
-	const seeded = roleSeedOptions(gated, seed, runtime);
-	const auth = yield* acquireAuth({
-		...withHardening(withBearerSessions(seeded, nativeOrigins !== undefined)),
-		...authOptions,
-		logger: libraryLog(options.logger, runtime),
-		rateLimit: yield* rateLimitOptions(options.rateLimit),
-	});
+	const { auth, gate, nativeOrigins, origin, runtime } = yield* betterAuthInstance(declaration, mount);
 	const authRoutes = mountRoutes.pipe(
 		Layer.provide(
 			Layer.succeed(AuthRouteHandler, {
@@ -99,17 +40,13 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 			}),
 		),
 	);
-	const admitsUser = Effect.fn("Identity.admitsUser")(function* (userId: string) {
-		if (gate === undefined) {
-			return true;
-		}
-		const storage = yield* fromStorage(() => auth.$context);
-		return yield* gate.admitsUser(storage, userId).pipe(Effect.catch(providerFailure));
-	});
+	const admitsUser = Effect.fn("Identity.admitsUser")((userId: string) =>
+		gate === undefined ? Effect.succeed(true) : gate.admitsUser(userId).pipe(Effect.catch(providerFailure)),
+	);
 	const sessions = {
 		...mountedSessions(auth, gate, nativeOrigins !== undefined, declaration.roles),
 		accountDeletion: mountedAccountDeletion(declaration),
-		authTables,
+		authTables: tables(declaration.options),
 		nativeOrigins,
 		origin,
 		signInProviders: (yield* fromStorage(() => auth.$context)).socialProviders.map(({ id, name }) => ({ id, name })),
@@ -117,7 +54,7 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	return {
 		admitsUser,
 		auth,
-		routes: Layer.merge(authRoutes, copyRoute(declaration, sql)),
+		routes: Layer.merge(authRoutes, copyRoute(declaration, yield* SqlClient.SqlClient)),
 		sessions,
 	};
 });

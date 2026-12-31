@@ -1,10 +1,7 @@
-import type { BetterAuthOptions, BetterAuthPlugin, GenericEndpointContext } from "better-auth";
+import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, dispatchAuthEndpoint, getSession, verifyPassword } from "better-auth/api";
 import { Clock, Effect, Option, Schema } from "effect";
-import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
-import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
-import { withoutTokenHeader } from "#server/better-auth/withoutTokenHeader.ts";
 
 const SignedIn = Schema.Struct({
 	session: Schema.Struct({ createdAt: Schema.Date }),
@@ -40,7 +37,7 @@ async function guardLink(ctx: GenericEndpointContext) {
 	}
 }
 
-const accountChanges = {
+export const accountChanges = {
 	hooks: {
 		before: [
 			{
@@ -59,14 +56,3 @@ const accountChanges = {
 	},
 	id: "identity-account-changes",
 } satisfies BetterAuthPlugin;
-
-export function withHardening<TOptions extends BetterAuthOptions>(options: TOptions): TOptions {
-	return {
-		...options,
-		emailAndPassword: options.emailAndPassword && {
-			...options.emailAndPassword,
-			revokeSessionsOnPasswordReset: true,
-		},
-		plugins: [servedAddresses, ...(options.plugins ?? []).map(withoutTokenHeader), accountChanges, confirmNewAddress],
-	};
-}

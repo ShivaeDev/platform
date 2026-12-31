@@ -2,10 +2,8 @@ import type { BetterAuthOptions, ValidateUserInfoResult, ValidateUserInfoSource 
 import { APIError } from "better-auth/api";
 import { Effect, Exit } from "effect";
 import { authRefusals } from "#authRefusal.ts";
-import { beforeSession } from "#server/better-auth/adapters/beforeSession.ts";
-import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import type { PolicyRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
-import type { PolicyStorage, SignInGate } from "#server/better-auth/signInGate.ts";
+import type { SignInGate } from "#server/better-auth/signInGate.ts";
 
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
 
@@ -31,19 +29,12 @@ async function signingInAccount(
 	return typeof subject === "string" || typeof subject === "number" ? { accountId: String(subject), providerId: provider.id } : undefined;
 }
 
-export function signInPolicyOptions<TOptions extends BetterAuthOptions>(
-	options: TOptions,
-	gate: SignInGate | undefined,
-	storage: () => Promise<PolicyStorage>,
-	runtime: PolicyRuntime,
-): TOptions {
-	if (gate === undefined) {
-		return options;
-	}
+// Refuses a new account before it is stored, and everybody else before they get a session.
+export function signInPolicy(gate: SignInGate, runtime: PolicyRuntime, own: ValidateUserInfo | undefined) {
 	const validateUserInfo: ValidateUserInfo = async (data, endpoint) => {
-		const own = await options.user?.validateUserInfo?.(data, endpoint);
-		if (own !== undefined || data.source.action !== "create-user") {
-			return own;
+		const answer = await own?.(data, endpoint);
+		if (answer !== undefined || data.source.action !== "create-user") {
+			return answer;
 		}
 		const account = await signingInAccount(data.source, endpoint.context.socialProviders).catch(() => undefined);
 		if (account === undefined) {
@@ -55,13 +46,20 @@ export function signInPolicyOptions<TOptions extends BetterAuthOptions>(
 		}
 		return exit.value ? undefined : refused;
 	};
-	return beforeSession({ ...options, user: { ...options.user, validateUserInfo } }, async (userId, signal) => {
-		const exit = await runtime.exitOf(logged(Effect.flatMap(fromStorage(storage), (auth) => gate.admitsUser(auth, userId))), signal);
-		if (Exit.isFailure(exit)) {
-			throw new APIError("SERVICE_UNAVAILABLE", { code: unavailable.error, message: UNAVAILABLE_MESSAGE });
-		}
-		if (!exit.value) {
-			throw new APIError("FORBIDDEN", { code: refused.error, message: REFUSED_MESSAGE });
-		}
-	});
+	const hooks: BetterAuthOptions["databaseHooks"] = {
+		session: {
+			create: {
+				before: async ({ userId }, endpoint) => {
+					const exit = await runtime.exitOf(logged(gate.admitsUser(userId)), endpoint?.request?.signal);
+					if (Exit.isFailure(exit)) {
+						throw new APIError("SERVICE_UNAVAILABLE", { code: unavailable.error, message: UNAVAILABLE_MESSAGE });
+					}
+					if (!exit.value) {
+						throw new APIError("FORBIDDEN", { code: refused.error, message: REFUSED_MESSAGE });
+					}
+				},
+			},
+		},
+	};
+	return { hooks, validateUserInfo };
 }
