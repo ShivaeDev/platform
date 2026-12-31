@@ -53,7 +53,7 @@ export function requestVerbs(host: HostState, tell: (line: string) => void) {
 		tell(`a page sends ${method} ${REPORTS[report]} with ${JSON.stringify(headers)}: ${body.slice(0, 120)}`);
 		return Effect.suspend(() => asks(host.url, REPORTS[report], { body, headers: { "content-type": "application/json", ...headers }, method }));
 	}
-	function pageError(message: string, report: { readonly kind?: string; readonly stack?: string } = {}) {
+	function pageError(message: string, report: { readonly id?: string; readonly kind?: string; readonly stack?: string } = {}) {
 		return JSON.stringify({ kind: "error", message, url: NOTE, ...report });
 	}
 	return {
@@ -112,8 +112,11 @@ export function requestVerbs(host: HostState, tell: (line: string) => void) {
 			Effect.map(calls([{ payload: {}, tag: "theme.current" }], device, { headers }), ({ status }) =>
 				status === 200 ? "answered" : `refused with ${status}`,
 			),
-		postsPageError: (device: string, message: string, { headers = {}, ...report }: { headers?: Headers; kind?: string; stack?: string } = {}) =>
-			reports("error", { ...cookieOf(device), ...headers }, pageError(message, report)),
+		postsPageError: (
+			device: string,
+			message: string,
+			{ headers = {}, ...report }: { headers?: Headers; id?: string; kind?: string; stack?: string } = {},
+		) => reports("error", { ...cookieOf(device), ...headers }, pageError(message, report)),
 		postsPageErrors: (count: number, address: string) =>
 			Effect.map(
 				Effect.forEach(Array.from({ length: count }), (_, index) =>

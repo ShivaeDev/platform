@@ -1,9 +1,8 @@
-import { ByteSize, Effect, Layer, Option, Schema } from "effect";
-import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerRespondable, HttpServerResponse } from "effect/http";
+import { ByteSize, Effect, Layer, Schema } from "effect";
+import { HttpClientRequest, HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { OtlpProxy } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
-import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { BadRequest, UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
@@ -21,66 +20,41 @@ function isJson(contentType: string | undefined) {
 
 // Protobuf would reach the collector unread, so only a JSON export is decoded, redacted and re-encoded.
 const redactedExport = Effect.gen(function* () {
-	const request = yield* HttpServerRequest.HttpServerRequest;
-	if (!isJson(request.headers["content-type"])) {
-		return problemResponse(new UnsupportedMediaType({ message: "Browser traces are accepted only as OTLP JSON" }));
+	const { headers } = yield* HttpServerRequest.HttpServerRequest;
+	if (!isJson(headers["content-type"])) {
+		return yield* new UnsupportedMediaType({ message: "Browser traces are accepted only as OTLP JSON" });
 	}
-	const body = yield* readBoundedBody().pipe(
-		Effect.provideService(HttpIncomingMessage.MaxBodySize, MAX_BODY),
-		Effect.catchTag("RequestBodyTooLarge", (tooLarge) => HttpServerRespondable.toResponse(tooLarge)),
+	const body = yield* Effect.provideService(readBoundedBody(), HttpIncomingMessage.MaxBodySize, MAX_BODY);
+	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(
+		Effect.mapError(() => new BadRequest({ message: "The body is not an OTLP JSON trace export" })),
 	);
-	if (HttpServerResponse.isHttpServerResponse(body)) {
-		return body;
-	}
-	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(Effect.option);
-	if (Option.isNone(decoded)) {
-		return problemResponse(new BadRequest({ message: "The body is not an OTLP JSON trace export" }));
-	}
-	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded.value, yield* RedactionPolicy)).pipe(Effect.orDie);
+	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded, yield* RedactionPolicy)).pipe(Effect.orDie);
+});
+
+const forwardedExport = Effect.fnUntraced(function* (endpoint: URL) {
+	const timeout = yield* otlpRequestTimeout;
+	const url = endpoint.toString();
+	const { traces } = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
+		Effect.provide(otlpHttpClient(timeout)),
+	);
+	// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
+	return Effect.flatMap(redactedExport, (redacted) =>
+		Effect.provideService(
+			traces,
+			HttpServerRequest.HttpServerRequest,
+			HttpServerRequest.fromClientRequest(HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(redacted, "application/json"))),
+		),
+	);
 });
 
 export const browserTraceRoute = HttpRouter.use((router) =>
 	Effect.gen(function* () {
-		const admission = yield* browserAdmission("traces", 60);
+		const admitted = yield* browserAdmission("traces", 60);
 		const endpoint = yield* otlpTracesEndpoint;
-		if (endpoint === undefined) {
-			yield* router.add(
-				"POST",
-				BROWSER_TRACES_PATH,
-				Effect.map(
-					admission,
-					Option.getOrElse(() => HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NoContent") })),
-				),
-			);
-			return;
-		}
-		const timeout = yield* otlpRequestTimeout;
-		const url = endpoint.toString();
-		const proxy = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
-			Effect.provide(otlpHttpClient(timeout)),
-		);
-		yield* router.add(
-			"POST",
-			BROWSER_TRACES_PATH,
-			Effect.gen(function* () {
-				const refusal = yield* admission;
-				if (Option.isSome(refusal)) {
-					return refusal.value;
-				}
-				const redacted = yield* redactedExport;
-				if (HttpServerResponse.isHttpServerResponse(redacted)) {
-					return redacted;
-				}
-				// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
-				const forwarded = HttpServerRequest.fromWeb(
-					new Request(new URL(BROWSER_TRACES_PATH, "http://localhost"), {
-						body: redacted,
-						headers: { "content-type": "application/json" },
-						method: "POST",
-					}),
-				);
-				return yield* Effect.provideService(proxy.traces, HttpServerRequest.HttpServerRequest, forwarded);
-			}),
-		);
+		const received =
+			endpoint === undefined
+				? Effect.succeed(HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NoContent") }))
+				: yield* forwardedExport(endpoint);
+		yield* router.add("POST", BROWSER_TRACES_PATH, admitted(received));
 	}).pipe(Effect.orDie),
 ).pipe(Layer.provide(browserRateLimiter));
