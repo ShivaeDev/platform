@@ -5,6 +5,7 @@ import { embeddedPage } from "#feed/embeddedPage.ts";
 import { stampPage } from "#feed/stampPage.ts";
 import { applyPlan, planFiles, refuseLinks } from "#filePlan.ts";
 import { readIfPresent } from "#files.ts";
+import { fitPackages } from "#fitPackages.ts";
 import { ignoreGenerated } from "#ignoreGenerated.ts";
 import { readInstalled } from "#installed.ts";
 import { planOutput, writeOutput } from "#output.ts";
@@ -54,14 +55,15 @@ const writeProject = Effect.fn("Native.writeProject")(function* (
 	yield* writeRecord(root, platform, { files: [...files.keys()] });
 });
 
-// Reads and checks everything before the first write, so a refusal leaves the application as it was.
+// Reads and checks everything before the first write, so a refusal leaves the application as it was, apart from packages that it lacked.
 export const sync = Effect.fn("Native.sync")(function* (root: string, platforms: readonly Platform[], host?: string) {
 	const declared = yield* readDeclaration(root);
 	const app = host === undefined ? declared : { ...declared, name: `Dev ${declared.name}` };
 	const synced = { app, host };
 	const artwork = yield* readArtwork(root, app);
 	yield* refuseOwnConfig(root);
-	const installed = yield* readInstalled(root, app, platforms);
+	yield* fitPackages(root, app, platforms);
+	const installed = yield* readInstalled(root);
 	const projects = yield* Effect.forEach(platforms, (platform) =>
 		Effect.gen(function* () {
 			const record = yield* readRecord(root, platform);

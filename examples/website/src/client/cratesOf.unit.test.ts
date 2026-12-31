@@ -1,27 +1,13 @@
 import { DateTime } from "effect";
 import { expect, it } from "vitest";
 import { cratesOf } from "#client/cratesOf.ts";
+import { note as made, PIP } from "#client/test-support/note.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
-function note(id: number, who: number, some: Partial<Note> = {}): Note {
-	return {
-		by: { colour: "pink", hat: "none", id: who, name: "Pip" },
-		checkedAt: null,
-		colour: "blue",
-		createdAt: DateTime.makeUnsafe(id),
-		endedAt: null,
-		id,
-		liveAt: null,
-		part: "forms",
-		stage: "live",
-		strokes: [[[0, 0]]],
-		text: null,
-		x: 0,
-		y: 0,
-		...some,
-	};
+function note(id: number, who: number, some: Partial<Note> = {}) {
+	return made({ by: { ...PIP, id: who }, createdAt: DateTime.makeUnsafe(id), id, ...some });
 }
 
 it("puts the drawings of one person into one crate, and gives each crate on the page a slot of its own", () => {

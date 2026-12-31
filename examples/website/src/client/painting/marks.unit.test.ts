@@ -1,31 +1,8 @@
 import { DateTime } from "effect";
 import { expect, it } from "vitest";
-import { marksOf } from "#client/marks.ts";
+import { marksOf } from "#client/painting/marks.ts";
 import type { Rub } from "#client/rubsOn.ts";
-import type { Chalk } from "#modules/chalk/shapes.ts";
-
-function line(id: number, at: number): typeof Chalk.Type {
-	return {
-		by: { colour: "pink", hat: "none", id: 1, name: "Pip" },
-		checkedAt: null,
-		colour: "blue",
-		createdAt: DateTime.makeUnsafe(at),
-		endedAt: null,
-		id,
-		liveAt: DateTime.makeUnsafe(900),
-		part: "forms",
-		stage: "live",
-		strokes: [
-			[
-				[0, 0],
-				[100, 0],
-			],
-		],
-		text: null,
-		x: 0,
-		y: 0,
-	};
-}
+import { note } from "#client/test-support/note.ts";
 
 it("paints a rub between the line that was there before it and the line that came after it", () => {
 	const rub: Rub = {
@@ -37,8 +14,10 @@ it("paints a rub between the line that was there before it and the line that cam
 			[50, 0],
 		],
 		size: 60,
+		strength: 1,
+		tool: "wiper",
 	};
-	const notes = [line(2, 300), line(1, 100)];
+	const notes = [note({ createdAt: DateTime.makeUnsafe(300), id: 2 }), note({ id: 1 })];
 
 	expect(marksOf({ isFresh: () => false, notes, openedAt: 0, replays: false, wiped: [rub] }).map(({ key }) => key)).toStrictEqual([
 		"note-1",

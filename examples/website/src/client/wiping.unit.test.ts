@@ -1,38 +1,24 @@
 import { DateTime } from "effect";
 import { expect, it } from "vitest";
-import { rubsOn } from "#client/rubsOn.ts";
+import { rubsOn, withRub } from "#client/rubsOn.ts";
 import { goneUnder, rubsToSave, sending } from "#client/sending.ts";
+import { note } from "#client/test-support/note.ts";
 import { type Pass, swiped } from "#client/wiping.ts";
-import type { Chalk } from "#modules/chalk/shapes.ts";
 
-const LINE: typeof Chalk.Type = {
-	by: { colour: "pink", hat: "none", id: 1, name: "Pip" },
-	checkedAt: null,
-	colour: "blue",
-	createdAt: DateTime.makeUnsafe(100),
-	endedAt: null,
-	id: 5,
-	liveAt: DateTime.makeUnsafe(900),
-	part: "forms",
-	stage: "live",
-	strokes: [
-		[
-			[0, 0],
-			[100, 0],
-			[200, 0],
-		],
-	],
-	text: null,
-	x: 0,
-	y: 0,
-};
+const LINE = note();
 const ACROSS = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
 const BACK = ACROSS.toReversed();
 
-function rubbed(ways: readonly (readonly number[])[], { at = 200, y = 0 } = {}) {
+function rubbed(
+	ways: readonly (readonly number[])[],
+	{ at = 200, strength = 1, tool = "wiper", y = 0 }: Partial<Pick<Pass, "strength" | "tool">> & { at?: number; y?: number } = {},
+) {
 	return ways
 		.flat()
-		.reduce<readonly Pass[]>((now, x) => swiped(now, { at: DateTime.makeUnsafe(at), letters: new Map(), part: "forms", size: 60, x, y }, "me"), []);
+		.reduce<readonly Pass[]>(
+			(now, x) => swiped(now, { at: DateTime.makeUnsafe(at), letters: new Map(), part: "forms", size: 60, strength, tool, x, y }, "me"),
+			[],
+		);
 }
 
 function gone(passes: readonly Pass[]) {
@@ -59,9 +45,32 @@ it("keeps the list of a note that the wiper does not touch, so that it is not dr
 	expect(next.get(6)).toHaveLength(2);
 });
 
+it("adds a pass that grows to what lies over a line", () => {
+	const passes = rubbed([ACROSS]);
+	const before = rubsOn([LINE], rubbed([ACROSS.slice(0, 3)]));
+
+	for (const pass of passes) {
+		expect(withRub(before, [LINE], pass)).toStrictEqual(rubsOn([LINE], passes));
+	}
+});
+
 it("says that a line is gone once all of it was rubbed often enough", () => {
 	expect(gone(rubbed([ACROSS, BACK]))).toStrictEqual([]);
 	expect(gone(rubbed([ACROSS, BACK, ACROSS, BACK, ACROSS, BACK]))).toStrictEqual([5]);
+});
+
+it("ends a line in one strong pass, and never under a wet finger", () => {
+	expect(gone(rubbed([ACROSS], { strength: 3 }))).toStrictEqual([5]);
+	expect(gone(rubbed([ACROSS, BACK, ACROSS, BACK, ACROSS, BACK], { strength: 3, tool: "smudge" }))).toStrictEqual([]);
+});
+
+it("saves drops of water on an empty board, and no wiper", () => {
+	function saved(tool: Pass["tool"]) {
+		const passes = rubbed([ACROSS], { tool, y: 900 });
+		return rubsToSave(passes, sending(passes, rubsOn([LINE], passes)));
+	}
+	expect(saved("drop")).toMatchObject([{ tool: "drop" }]);
+	expect(saved("wiper")).toStrictEqual([]);
 });
 
 it("sends a pass whole, without the points that lie on its way, and nothing when it lies over no chalk", () => {

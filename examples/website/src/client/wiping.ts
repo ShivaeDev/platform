@@ -5,8 +5,10 @@ import type { Rub as Saved } from "#modules/chalk/shapes.ts";
 
 type Point = readonly [number, number];
 
+type Swiping = Pick<typeof Saved.Type, "strength" | "tool"> & Swipe;
+
 // One pass of this window's wiper over a sheet, the letters that it met on the way, and what the server has of it.
-export interface Pass extends Pick<typeof Saved.Type, "beganAt" | "key" | "part" | "size"> {
+export interface Pass extends Pick<typeof Saved.Type, "beganAt" | "key" | "part" | "size" | "strength" | "tool"> {
 	readonly letters: Swipe["letters"];
 	readonly open: boolean;
 	readonly points: readonly Point[];
@@ -14,6 +16,8 @@ export interface Pass extends Pick<typeof Saved.Type, "beganAt" | "key" | "part"
 }
 
 export const Passes = Schema.Array(Schema.declare((value): value is Pass => typeof value === "object"));
+
+const MOST_POINTS = 300;
 
 // Rubbing back and forth, or around in a circle, counts again each time that the wiper comes back to where it was.
 function comesBack({ points, size }: Pass, to: Point) {
@@ -29,8 +33,8 @@ function comesBack({ points, size }: Pass, to: Point) {
 	return false;
 }
 
-function begun({ at, letters, part, size }: Swipe, key: string, points: readonly Point[]): Pass {
-	return { beganAt: at, key, letters, open: true, part, points, sent: { count: 0, points: [] }, size };
+function begun({ at, letters, part, size, strength, tool }: Swiping, key: string, points: readonly Point[]): Pass {
+	return { beganAt: at, key, letters, open: true, part, points, sent: { count: 0, points: [] }, size, strength, tool };
 }
 
 export function lifted(passes: readonly Pass[]): readonly Pass[] {
@@ -44,18 +48,18 @@ export function saved(passes: readonly Pass[]): readonly Pass[] {
 	});
 }
 
-export function swiped(passes: readonly Pass[], swipe: Swipe, name: string): readonly Pass[] {
+export function swiped(passes: readonly Pass[], swipe: Swiping, name: string): readonly Pass[] {
 	const to = [swipe.x, swipe.y] as const;
 	const pass = passes.at(-1);
 	const last = pass?.points.at(-1);
 	const key = `${name}-${passes.length}`;
-	if (pass === undefined || last === undefined || !pass.open || pass.part !== swipe.part) {
+	if (pass === undefined || last === undefined || !pass.open || pass.part !== swipe.part || pass.tool !== swipe.tool) {
 		return [...lifted(passes), begun(swipe, key, [to])];
 	}
 	if (apart(last, to) < pass.size / 6) {
 		return passes;
 	}
-	if (comesBack(pass, to)) {
+	if (pass.tool === "wiper" ? comesBack(pass, to) : pass.points.length >= MOST_POINTS) {
 		return [...lifted(passes), begun(swipe, key, [last, to])];
 	}
 	return [...passes.slice(0, -1), { ...pass, letters: new Map([...pass.letters, ...swipe.letters]), points: [...pass.points, to] }];

@@ -3,14 +3,20 @@ import { expect, it } from "vitest";
 import type { Touch } from "#client/chalkPointer.ts";
 import { answered, dried, nextSave } from "#client/nextSave.ts";
 import { type Pen, RESTS, touched } from "#client/pen.ts";
+import type { Drawn } from "#modules/chalk/shapes.ts";
 
 const SPOT = { colour: "blue", part: "hero" } as const;
+const CHALK: Pick<typeof Drawn.Type, "strength" | "tool"> = { strength: 2, tool: "chalk" };
 
-function after(pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
+function drawnWith(tool: typeof CHALK, pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
 	return touches.reduce(
-		(now, [phase, x, y]) => touched(now, { ...SPOT, isDry: false }, { at: DateTime.makeUnsafe(0), phase, x, y, yInPart: y * 2 }),
+		(now, [phase, x, y]) => touched(now, { ...SPOT, ...tool, isDry: false }, { at: DateTime.makeUnsafe(0), phase, x, y, yInPart: y * 2 }),
 		pen,
 	);
+}
+
+function after(pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
+	return drawnWith(CHALK, pen, ...touches);
 }
 
 function sent(pen: typeof Pen.Type) {
@@ -24,10 +30,18 @@ it("takes a tap for a place to write", () => {
 	expect(pen).toMatchObject({ lines: [], spot: { ...SPOT, x: 100, y: 100 } });
 });
 
+it("takes a tap with the spray can for a cloud", () => {
+	expect(drawnWith({ strength: 1, tool: "spray" }, RESTS, ["down", 100, 50], ["up", 100, 50])).toMatchObject({
+		lines: [{ down: false, tool: "spray" }],
+		spot: null,
+	});
+});
+
 it("sends only the new points of a line while the chalk moves, and says when it is lifted", () => {
 	const first = sent(after(RESTS, ["down", -100, 50], ["move", -110, 60], ["move", -90, 70]));
 	expect(first.piece).toStrictEqual({
 		...SPOT,
+		...CHALK,
 		beganAt: DateTime.makeUnsafe(0),
 		done: false,
 		id: null,

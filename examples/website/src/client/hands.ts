@@ -1,16 +1,18 @@
 import type { Html } from "effect/ui/html";
-import { creature } from "#client/creature.ts";
+import { creature } from "#client/creature/creature.ts";
+import { TIPS } from "#client/creature/heldOf.ts";
 import { wayOf } from "#client/distance.ts";
 import { INK } from "#client/ink.ts";
-import type { CHALKS, Chalk, Face, PARTS, Rubbed } from "#modules/chalk/shapes.ts";
+import type { Tool } from "#client/tools/toolbox.ts";
+import type { Chalk, COLOURS, Face, PARTS, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 type Rub = typeof Rubbed.Type;
 type Point = readonly [number, number];
 
 interface Hand {
-	readonly colour?: (typeof CHALKS)[number];
-	readonly holding: "chalk" | "nothing" | "wiper";
+	readonly colour?: (typeof COLOURS)[number];
+	readonly holding: Tool;
 	readonly key: number | string;
 	readonly left?: number;
 	readonly part: (typeof PARTS)[number];
@@ -24,16 +26,16 @@ interface Busy extends Hand {
 	readonly at: number;
 }
 
-function draws({ by, colour, createdAt, id, part, stage, strokes, x, y }: Note): Busy[] {
+function draws({ by, colour, createdAt, id, part, stage, strokes, tool, x, y }: Note): Busy[] {
 	if (strokes === null || (stage !== "drawing" && stage !== "live")) {
 		return [];
 	}
 	const at = createdAt.epochMilliseconds;
-	return [{ at, colour, holding: "chalk", key: id, left: x, part, points: strokes.flat(), rests: stage === "live", top: y, who: by }];
+	return [{ at, colour, holding: tool, key: id, left: x, part, points: strokes.flat(), rests: stage === "live", top: y, who: by }];
 }
 
-function wipes({ beganAt, by, key, part, points }: Rub): Busy {
-	return { at: beganAt.epochMilliseconds, holding: "wiper", key, part, points, rests: true, who: by };
+function wipes({ beganAt, by, key, part, points, tool }: Rub): Busy {
+	return { at: beganAt.epochMilliseconds, holding: tool, key, part, points, rests: true, who: by };
 }
 
 interface Watched {
@@ -53,13 +55,19 @@ export function busyHands({ isDrawn, notes, rubs }: Watched): readonly Busy[] {
 	return [...latest.values()];
 }
 
+export function atTip<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: Tool) {
+	const [x, y] = TIPS[holding];
+	return h.svg
+		.attrs({ height: "72", overflow: "visible", width: "80", x: `${-x}`, y: `${-y}` })
+		.children(creature(h, who, { holding, how: "flies" }));
+}
+
 function onTheWay<M>(h: Html.H<M>, { holding, points, who }: Hand) {
 	const line = `M${points.map((point) => point.join(" ")).join("L")}h0.1`;
-	const inHand = h.svg.attrs({ height: "72", overflow: "visible", width: "80", x: "-13", y: "-66" }).children(creature(h, who, holding));
 	return h.g
 		.class("way")
 		.style({ "--way": `${wayOf(points)}px`, offsetPath: `path("${line}")` })
-		.children(h.g(inHand, h.svgText.attrs({ "text-anchor": "middle", x: "27", y: "-74" }).children(who.name)));
+		.children(h.g(atTip(h, who, holding), h.svgText.attrs({ "text-anchor": "middle", x: "27", y: "-74" }).children(who.name)));
 }
 
 // The creature goes along the line at the pace at which the chalk appears. The line only grows at its end, so it never goes back.

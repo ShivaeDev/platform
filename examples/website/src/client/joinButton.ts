@@ -1,10 +1,6 @@
 import type { Html } from "effect/ui/html";
+import { Button } from "@shivaedev/kit/Button.ts";
 
 export function joinButton<M>(h: Html.H<M>, joining: boolean, pressed: M) {
-	return h.button
-		.class("join")
-		.attr("type", "button")
-		.disabled(joining)
-		.on("click", pressed)
-		.children(joining ? "One moment…" : "Give me chalk");
+	return Button(h, "Give me chalk").class("join").disabled(joining).on("click", pressed);
 }

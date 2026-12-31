@@ -22,7 +22,7 @@ export interface ExpectedPermissions {
 // The permissions the declaration asks for, and those that a plugin the application lists asks for in its own manifest.
 export const expectedPermissions = Effect.fn("Native.expectedPermissions")(function* (root: string, app: NativeApp) {
 	const path = yield* Path.Path;
-	const { plugins } = yield* readInstalled(root, app, ["android"]);
+	const { plugins } = yield* readInstalled(root);
 	const folders = plugins.map(({ folder, manifest }) =>
 		path.join(
 			folder,

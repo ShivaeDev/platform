@@ -6,25 +6,33 @@ import type { Chalk } from "#modules/chalk/shapes.ts";
 
 type Note = Pick<typeof Chalk.Type, "part" | "strokes" | "text" | "x" | "y"> & { readonly id: number | string };
 
-function line<M>(h: Html.H<M>, { key, points, size }: Rub, isNew: boolean) {
+// The filter stretches these to the shares that `strokeMark` takes.
+const TAKES = { 1: 0.2, 2: 0.342, 3: 0.63 };
+
+function line<M>(h: Html.H<M>, { key, points, size, strength }: Rub, isNew: boolean) {
 	return h.path
 		.key(key)
 		.class(isNew && "new")
-		.attrs({ d: `M${points.map((point) => point.join(" ")).join("L")}${points.length === 1 ? "h0.1" : ""}`, "stroke-width": `${size}` })
+		.attrs({
+			d: `M${points.map((point) => point.join(" ")).join("L")}${points.length === 1 ? "h0.1" : ""}`,
+			"stroke-opacity": `${TAKES[strength]}`,
+			"stroke-width": `${size}`,
+		})
 		.style(isNew ? { "--way": `${Math.ceil(wayOf(points)) + 1}px` } : {});
 }
 
 // What `strokeMark` does for lines, for words: a mask takes the same share of them, and the filter in index.html softens it.
 export function worn<M>(h: Html.H<M>, note: Note, { box, openedAt, rubs }: { box: Box; openedAt: number; rubs: readonly Rub[] }) {
 	const chalk = h.g.key("chalk");
-	if (rubs.length === 0) {
+	const wipers = rubs.filter(({ tool }) => tool === "wiper");
+	if (wipers.length === 0) {
 		return { chalk, mask: null };
 	}
 	const { height, left, top, width } = box;
 	const mask = `worn-${note.id}`;
 	const area = { height: `${height}`, width: `${width}`, x: `${left}`, y: `${top}` };
 	const { scale, x, y } = placeOnSheet(note);
-	const lines = rubs.map((rub) => h.lazy(line, rub, (rub.rubbedAt?.epochMilliseconds ?? 0) > openedAt));
+	const lines = wipers.map((rub) => h.lazy(line, rub, (rub.rubbedAt?.epochMilliseconds ?? 0) > openedAt));
 	return {
 		chalk: chalk.attr("mask", `url(#${mask})`),
 		mask: h.mask

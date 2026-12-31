@@ -4,7 +4,7 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { jsonb } from "@shivaedev/sql/jsonb.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { Look, Rub, Spot, Stage, Strokes } from "#modules/chalk/shapes.ts";
+import { Look, Rub, Spot, Stage, Stroke, Strokes } from "#modules/chalk/shapes.ts";
 
 const Id = Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int });
 
@@ -25,6 +25,7 @@ const Moment = Schema.NullOr(Schema.DateTimeUtcFromDate);
 
 export class Note extends Model.Class<Note>("Note")({
 	...Spot.fields,
+	...Stroke.fields,
 	block: Block,
 	checkedAt: Moment,
 	createdAt: Schema.DateTimeUtcFromDate,

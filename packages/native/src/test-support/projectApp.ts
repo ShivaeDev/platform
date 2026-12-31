@@ -7,10 +7,12 @@ import { notes } from "#test/notes.ts";
 import { declarationOf, putStandInVite, writeFiles, writeNotesApp, writePackages } from "#test/notesApp.ts";
 import { partsNamed } from "#test/partsNamed.ts";
 import { runInStory } from "#test/runInStory.ts";
+import { type Pnpm, withStoryPnpm } from "#test/storyPnpm.ts";
 
 export interface PhoneProjects {
 	app: NativeApp;
 	readonly keys: string;
+	readonly pnpm: Pnpm;
 	remembered: ReadonlyMap<string, string>;
 	readonly root: string;
 	services: string;
@@ -47,8 +49,8 @@ export const choose = Effect.fn("NativeStory.choose")(function* (engine: PhonePr
 	yield* writePackages(engine.root, app);
 });
 
-export function runSync({ root, services }: PhoneProjects, args: readonly string[]) {
-	return runInStory(root, ["sync", ...args], { "GOOGLE_SERVICES_FILE": services });
+export function runSync({ pnpm, root, services }: PhoneProjects, args: readonly string[]) {
+	return runInStory(root, ["sync", ...args], { "GOOGLE_SERVICES_FILE": services }, withStoryPnpm(root, pnpm));
 }
 
 export const firstSync = Effect.fn("NativeStory.firstSync")(function* (engine: PhoneProjects) {
@@ -71,6 +73,6 @@ export const newApp = Effect.fn("NativeStory.newApp")(function* () {
 	const keys = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "native-story-keys-" }));
 	const services = path.join(keys, "google-services.json");
 	yield* fs.writeFileString(services, googleServicesFor(notes.app.id));
-	const engine: PhoneProjects = { app: notes.app, keys, remembered: new Map(), root, services };
+	const engine: PhoneProjects = { app: notes.app, keys, pnpm: { asked: [], offline: false }, remembered: new Map(), root, services };
 	return engine;
 });

@@ -26,6 +26,6 @@ export function numbers<M>(h: Html.H<M>, { notes, own, rubs, statements, tookMs 
 			.key("rate")
 			.class("queries")
 			.children(h.dt("queries a second"), QueryRate(h, { props: { statements } })),
-		all.map(({ name, value }, index) => h.div.key(`${index}`).children(h.dt(name), h.dd.key(value).children(value))),
+		all.map(({ name, value }, index) => h.div.key(`${index}`).class("count").children(h.dt(name), h.dd.key(value).children(value))),
 	);
 }

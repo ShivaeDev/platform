@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { type Crate, cratesOf } from "#client/cratesOf.ts";
-import { creature } from "#client/creature.ts";
+import { creature } from "#client/creature/creature.ts";
 import { INK } from "#client/ink.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
 
@@ -52,7 +52,7 @@ function crate<M>(h: Html.H<M>, { count, key, note, oldest, slot, stage }: Crate
 		.class("crate", stage, strokes === null && stage !== "drawing" && isNew(note) && "travels")
 		.style({ "--age": `-${age}s`, "--ink": INK[colour], "--slot": `${slot}` })
 		.attr("title", says)
-		.children(creature(h, by, "nothing"), count > 1 && h.b(`${count}`), h.i, h.span.class("kit-hidden").children(says));
+		.children(creature(h, by, { how: "still" }), count > 1 && h.b(`${count}`), h.i, h.span.class("kit-hidden").children(says));
 }
 
 // The real way takes milliseconds, which the stations tell, so a crate goes slower than its job and waits at each station for a moment.

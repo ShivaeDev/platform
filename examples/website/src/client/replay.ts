@@ -4,6 +4,7 @@ import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { live } from "@shivaedev/client/ui/live.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { rubsOn } from "#client/rubsOn.ts";
 import { sheet } from "#client/sheet.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
@@ -71,7 +72,7 @@ export function replay({ today }: ContractClient<typeof Board>) {
 						.class("day")
 						.attr("aria-hidden", "true")
 						.children(h.div.style({ inlineSize: `${(100 * Math.min(step, scenes.length)) / Math.max(1, scenes.length)}%` })),
-					h.button.attr("type", "button").on("click", Message.PressedStop()).children("Stop"),
+					Button(h, "Stop", { variant: "outline" }).on("click", Message.PressedStop()),
 				),
 				h.div.class("board").children(
 					sheet(h, {

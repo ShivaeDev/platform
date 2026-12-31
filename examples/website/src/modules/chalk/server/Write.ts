@@ -8,7 +8,7 @@ import { Written } from "#modules/chalk/shapes.ts";
 
 // The note and the job that checks it are saved together, or neither is.
 const save = Effect.fn("Chalk.save")(function* ({ text, ...spot }: typeof Written.Type, createdAt: DateTime.Utc) {
-	const { id } = yield* putUp(spot, { createdAt, liveAt: null, stage: "waiting", strokes: null, text });
+	const { id } = yield* putUp({ ...spot, strength: 2, tool: "chalk" }, { createdAt, liveAt: null, stage: "waiting", strokes: null, text });
 	yield* Check.enqueue({ id });
 	return { id, text };
 }, transact());
