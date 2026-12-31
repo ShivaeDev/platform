@@ -21,7 +21,7 @@ interface Shown {
 	readonly push: ReceivedPush;
 }
 
-function shownFrom({ a, b, c, d, e, g, h, i, k, n, o, p, r, s, t, u }: SealedMessage): ReceivedPush {
+function shownFrom({ a, b, c, d, e, g, h, i, k, n, o, p, q, r, s, t, u }: SealedMessage): ReceivedPush {
 	return {
 		body: b,
 		id: i,
@@ -36,6 +36,7 @@ function shownFrom({ a, b, c, d, e, g, h, i, k, n, o, p, r, s, t, u }: SealedMes
 		...(g === undefined ? {} : { progress: g }),
 		...(h === undefined ? {} : { chip: h }),
 		...(p === undefined ? {} : { picture: p }),
+		...(q === undefined ? {} : { silent: q }),
 		...(o === undefined ? {} : { sound: o }),
 		...(u === undefined ? {} : { urgency: u }),
 	};

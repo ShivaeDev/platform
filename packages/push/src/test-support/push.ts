@@ -179,6 +179,12 @@ export const push = storyKit({
 					Effect.map(({ devices }) => ({ devices })),
 				);
 			},
+			silences: (owner: string, kind: "harvest" | "notes") => {
+				story.tell(`${owner} wants ${kind} without a sound`);
+				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, { silent: true, wanted: true })).pipe(
+					Effect.provideContext(engine.producer),
+				);
+			},
 			startsDryer: (owner: string) => {
 				story.tell(`the app keeps ${owner} posted on the pears in the dryer`);
 				return Notes.send(owner, "pears", { done: 0, ready: PEARS_READY }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
@@ -223,7 +229,7 @@ export const push = storyKit({
 			},
 			turns: (owner: string, kind: "comments" | "harvest" | "notes", wanted: boolean) => {
 				story.tell(`${owner} turns ${kind} ${wanted ? "on" : "off"}`);
-				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, wanted)).pipe(Effect.provideContext(engine.producer));
+				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, { wanted })).pipe(Effect.provideContext(engine.producer));
 			},
 			withdrawsHarvest: (owner: string) => {
 				story.tell(`${owner} picked it, and the app takes the reminder back`);

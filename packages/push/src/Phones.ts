@@ -33,22 +33,24 @@ const News = query("news", {
 	*run() {
 		const { id } = yield* Identity;
 		const chosen = yield* (yield* PushChoices).ofOwner(id);
-		return (yield* PushNews).map(({ detail, kind, label, startsOff }) => ({
+		return (yield* PushNews).map(({ detail, kind, label, quiet, startsOff }) => ({
 			chosen: chosen.has(kind),
 			detail: detail ?? null,
 			kind,
 			label,
-			wanted: chosen.get(kind) ?? !startsOff,
+			quiet,
+			silent: chosen.get(kind)?.silent ?? false,
+			wanted: chosen.get(kind)?.wanted ?? !startsOff,
 		}));
 	},
 });
 
 const Choose = command("choose", {
-	payload: { kind: Schema.String, wanted: Schema.Boolean },
-	*run({ kind, wanted }) {
+	payload: { kind: Schema.String, silent: Schema.optionalKey(Schema.Boolean), wanted: Schema.Boolean },
+	*run({ kind, silent, wanted }) {
 		const { id } = yield* Identity;
 		if ((yield* PushNews).some((news) => news.kind === kind)) {
-			yield* (yield* PushChoices).choose(id, kind, wanted);
+			yield* (yield* PushChoices).choose(id, kind, { silent, wanted });
 		}
 	},
 });

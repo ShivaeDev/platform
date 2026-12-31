@@ -118,14 +118,21 @@ push.it(
 	},
 );
 
-push.it("a quiet reminder starts to stand on an iPhone without a sound", [providers], function* ({ appleStanding, deliver, register, tellsOfFrost }) {
-	yield* register("alice", "alice's iPhone");
-	yield* tellsOfFrost("alice", "lemon tree");
-	yield* deliver();
+push.it(
+	"a quiet reminder, and one that alice silenced, start to stand on an iPhone without a sound",
+	[providers],
+	function* ({ appleStanding, deliver, register, silences, tellsOfFrost, tellsOfHarvest }) {
+		yield* register("alice", "alice's iPhone");
+		yield* silences("alice", "harvest");
+		yield* tellsOfFrost("alice", "lemon tree");
+		yield* tellsOfHarvest("alice", "plums");
+		yield* deliver();
 
-	const [, started] = yield* appleStanding();
-	expect(started?.body).toHaveProperty("aps.alert", PLACEHOLDER);
-});
+		const starts = (yield* appleStanding()).filter(({ asks }) => asks.startsWith("POST /3/device/"));
+		expect(starts.map(({ body }) => body)).toMatchObject([{ aps: { alert: PLACEHOLDER } }, { aps: { alert: PLACEHOLDER } }]);
+		expect(JSON.stringify(starts)).not.toContain('"sound"');
+	},
+);
 
 push.it(
 	"what stands changes in place on both phones, also when it changes before it stands, and nothing comes back once the app took it back",

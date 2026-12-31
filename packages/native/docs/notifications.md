@@ -59,7 +59,7 @@ The app never asks by itself. The two pieces below ask for you. For a screen of 
 
 ## Let people choose
 
-`NotificationSection` draws a switch for each kind of news that [your host's `definePush`](https://github.com/ShivaeDev/platform/tree/main/packages/push#name-each-kind-of-news) names. Put it on the page with the account's settings, where it looks like `AccountSection`:
+`NotificationSection` lets a person choose "With sound", "Silent" or "Off" for each kind of news that [your host's `definePush`](https://github.com/ShivaeDev/platform/tree/main/packages/push#name-each-kind-of-news) names. A quiet kind has a switch. Put it on the page with the account's settings, where it looks like `AccountSection`:
 
 ```tsx
 import { NotificationSection } from "@shivaedev/native/client/NotificationSection.ts";
@@ -95,7 +95,7 @@ export function ReminderOffer() {
 }
 ```
 
-`accept` lets the phone ask and turns the kind on. A person who declined is never offered this kind again and keeps the switch.
+`accept` lets the phone ask and turns the kind on. A person who declined is never offered this kind again and keeps the choice in the settings.
 
 ## Tell your host which phone it is
 

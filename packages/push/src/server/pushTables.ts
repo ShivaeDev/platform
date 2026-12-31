@@ -29,6 +29,7 @@ export const pushTables = packageTables({
 			wanted boolean not null,
 			primary key (owner, kind)
 		)`;
+		yield* sql`alter table push_choices add column if not exists silent boolean not null default false`;
 		yield* sql`create table if not exists push_standing (
 			id text primary key,
 			owner text not null,

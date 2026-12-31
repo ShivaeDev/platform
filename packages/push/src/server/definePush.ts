@@ -80,14 +80,16 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 	const send = Effect.fn("Push.send")(function* <TKind extends keyof TNews & string>(owner: string, kind: TKind, about: TNews[TKind]) {
 		const { label, message: messageOf, sound, startsOff = false, urgency } = news[kind];
 		const message = messageOf(about);
-		const { expiresAt, id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, sound, urgency });
-		const wanted = (yield* (yield* PushChoices).ofOwner(owner)).get(kind) ?? !startsOff;
+		const choice = (yield* (yield* PushChoices).ofOwner(owner)).get(kind);
+		const silent = choice?.silent ?? false;
+		const { expiresAt, id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, silent, sound, urgency });
+		const wanted = choice?.wanted ?? !startsOff;
 		const devices = wanted ? yield* (yield* PushDevices).ofOwner(owner) : [];
 		yield* Effect.gen(function* () {
 			if (devices.length > 0) {
 				yield* keepAnswer(owner, message, answer);
 			}
-			const stays = message.stays === undefined ? undefined : { kind, quiet: urgency === "quiet" };
+			const stays = message.stays === undefined ? undefined : { kind, quiet: silent || urgency === "quiet" };
 			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext, stays });
 		}).pipe(transact());
 		return { devices: devices.length, id };
@@ -99,7 +101,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		if (message.stays === undefined) {
 			return yield* Effect.die(`Only a message that stays can change, and one of the kind ${kind} does not`);
 		}
-		const { id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, sound, urgency });
+		const { id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, silent: true, sound, urgency });
 		yield* Effect.gen(function* () {
 			yield* keepAnswer(owner, message, answer);
 			yield* updateStanding({ collapseId: id, kind, owner, plaintext });
@@ -110,10 +112,11 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		return pushAnswerRoute(answerJson, handle);
 	}
 
-	const listed = Object.entries<NewsKind<never, TAnswer["Type"]>>(news).map(([kind, { detail, label, startsOff = false }]) => ({
+	const listed = Object.entries<NewsKind<never, TAnswer["Type"]>>(news).map(([kind, { detail, label, startsOff = false, urgency }]) => ({
 		detail,
 		kind,
 		label,
+		quiet: urgency === "quiet",
 		startsOff,
 	}));
 	const storage = Layer.mergeAll(

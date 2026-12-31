@@ -31,13 +31,14 @@ export interface Sealing {
 	readonly kind: string;
 	readonly label: string;
 	readonly sentAt: DateTime.Utc;
+	readonly silent: boolean;
 	readonly sound: string | undefined;
 	readonly urgency: Urgency | undefined;
 }
 
 export function sealedMessageOf<TData>(
 	message: PushMessage<TData>,
-	{ answerToken, expiresAt, id, kind, label, sentAt, sound, urgency }: Sealing,
+	{ answerToken, expiresAt, id, kind, label, sentAt, silent, sound, urgency }: Sealing,
 ): SealedMessage {
 	return {
 		b: message.body,
@@ -53,6 +54,7 @@ export function sealedMessageOf<TData>(
 		...(message.progress === undefined ? {} : { g: message.progress }),
 		...(message.chip === undefined ? {} : { h: message.chip }),
 		...(message.picture === undefined ? {} : { p: message.picture }),
+		...(silent ? { q: silent } : {}),
 		...(sound === undefined ? {} : { o: sound }),
 		...(urgency === undefined ? {} : { u: urgency }),
 	};

@@ -31,7 +31,7 @@ This package is the server's half. The phone's half, with the buttons and the qu
 
 ## Name each kind of news
 
-`news` holds everything the app may tell its people, each kind once. A person gets one switch for each, in this order, and once the first of a kind has arrived, Android lists it under its `label` in the phone's settings, where they give it its own sound and vibration. **The key is what their choice is stored under**, so a renamed key forgets it.
+`news` holds everything the app may tell its people, each kind once. For each, in this order, a person chooses whether it comes with a sound, silently or not at all, and once the first of a kind has arrived, Android lists it under its `label` in the phone's settings, where they give it its own sound and vibration. **The key is what their choice is stored under**, so a renamed key forgets it.
 
 | Field       | What it is                                                                       |
 | ----------- | -------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ This package is the server's half. The phone's half, with the buttons and the qu
 | `urgency`   | Optional. [How it makes itself noticed](#choose-how-a-kind-makes-itself-noticed) |
 | `sound`     | Optional. The name of a sound of your app, instead of the phone's own            |
 
-Platform stores the choices in the table `push_choices`. [`NotificationSection`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#let-people-choose) draws the switches.
+Platform stores the choices in the table `push_choices`. [`NotificationSection`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md#let-people-choose) draws the choices.
 
 ## Choose how a kind makes itself noticed
 
