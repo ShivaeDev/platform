@@ -11,8 +11,8 @@ export const checkHydration = Effect.fn("Published.checkHydration")(function* (c
 	const stylesheets = (yield* fs.readDirectory(assets)).filter((name) => name.endsWith(".css"));
 	const styles = (yield* Effect.forEach(stylesheets, (name) => fs.readFileString(path.join(assets, name)))).join("\n");
 	yield* requireThat(
-		styles.includes(".sm\\:table-header-group") && styles.includes(".wrap-break-word"),
-		"Generated app: the built stylesheet must hold the classes of the admin package's tables (sm:table-header-group) and of the notes list (wrap-break-word); see stylesPlugin.ts in @shivaedev/build, which adds the admin package to the stylesheet.",
+		styles.includes(".underline-offset-4") && styles.includes(".tracking-tight"),
+		"Generated app: the built stylesheet must hold the classes of the admin package's pages (underline-offset-4) and of the app's own (tracking-tight); see stylesPlugin.ts in @shivaedev/build, which adds the admin package to the stylesheet.",
 	);
 	const output = yield* Effect.acquireUseRelease(
 		fs.copyFile(path.join(fixtures, "hydration.spec.ts.txt"), spec),

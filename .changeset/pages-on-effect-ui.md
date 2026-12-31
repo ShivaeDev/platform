@@ -4,6 +4,7 @@
 "@shivaedev/build": minor
 "@shivaedev/server": minor
 "@shivaedev/test-kits": minor
+"@shivaedev/contract": minor
 "@shivaedev/form": patch
 "@shivaedev/kit": patch
 ---
@@ -20,6 +21,7 @@
 - `@shivaedev/build`: `pnpm generate` finds every exported `page` and writes the routes, the contracts and the list of pages, each loaded when somebody goes there.
 - `@shivaedev/client`: `pageLink` marks where somebody is and is not there for whoever may not open the page. `backLink` leads back to where somebody came from. A view is given `goTo`, and `Here` says where somebody is.
 - `@shivaedev/client`: The next page's code and answers are asked for as soon as a finger or the pointer is on its link, and a screen reader hears when a page opens, loads or fails.
+- `@shivaedev/contract`: `Bound.ts` exports `ContractQuery` and `CheckedCommand`, the types of a query and a command that a page or a button takes.
 - `@shivaedev/server`: The code of the page at an address comes together with the app's own.
 
 ### Fixed

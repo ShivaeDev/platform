@@ -10,7 +10,7 @@ Ada opens her notes on her phone and on her laptop, and adds one on the phone.
 
 ```mermaid
 flowchart LR
-    Screen["Ada's phone<br/>react, form"] -->|"create a note"| Host["Your server<br/>server, identity"]
+    Screen["Ada's phone<br/>client, form"] -->|"create a note"| Host["Your server<br/>server, identity"]
     Host --> Operation["Your command<br/>contract"]
     Operation --> Repository["Your repository<br/>sql"]
     Repository --> Database[("PostgreSQL")]
@@ -33,37 +33,40 @@ An app depends on [`@shivaedev/platform`](../../packages/platform/README.md), wh
 
 ### Every app
 
-| Package                                             | Its job                                                                          |
-| --------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [contract](../../packages/contract/README.md)       | Queries and commands: what a screen can ask for and what it can do.              |
-| [sql](../../packages/sql/README.md)                 | Models, repositories, transactions and migrations on PostgreSQL.                 |
-| [service](../../packages/service/README.md)         | Services of your own that name what they need.                                   |
-| [errors](../../packages/errors/README.md)           | The failures that server and screen share, and hiding secrets in logs.           |
-| [identity](../../packages/identity/README.md)       | Signing in, who is asking, and what that person may do.                          |
-| [access](../../packages/access/README.md)           | The roles of your app and what each one allows.                                  |
-| [server](../../packages/server/README.md)           | The host that serves your modules, your pages and the live updates.              |
-| [client](../../packages/client/README.md)           | Who is signed in and which host the page talks to, before anything is drawn.     |
-| [react](../../packages/react/README.md)             | Queries, commands, routes and the signed-in session on the screen.               |
-| [form](../../packages/form/README.md)               | Forms that keep what a person typed and check it with your schema.               |
-| [changes](../../packages/changes/README.md)         | The keys that say which rows changed, for code that writes outside a repository. |
-| [environment](../../packages/environment/README.md) | Whether this process is a deployment, and the address people reach it at.        |
+| Package                                             | Its job                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [contract](../../packages/contract/README.md)       | Queries and commands: what a screen can ask for and what it can do.                   |
+| [sql](../../packages/sql/README.md)                 | Models, repositories, transactions and migrations on PostgreSQL.                      |
+| [service](../../packages/service/README.md)         | Services of your own that name what they need.                                        |
+| [errors](../../packages/errors/README.md)           | The failures that server and screen share, and hiding secrets in logs.                |
+| [identity](../../packages/identity/README.md)       | Signing in, who is asking, and what that person may do.                               |
+| [access](../../packages/access/README.md)           | The roles of your app and what each one allows.                                       |
+| [server](../../packages/server/README.md)           | The host that serves your modules, your pages and the live updates.                   |
+| [client](../../packages/client/README.md)           | Pages, links and the signed-in session on the screen. [How to write one](./pages.md). |
+| [kit](../../packages/kit/README.md)                 | Buttons, fields, dialogs, menus and lists.                                            |
+| [form](../../packages/form/README.md)               | Forms that keep what a person typed and check it with your schema.                    |
+| [changes](../../packages/changes/README.md)         | The keys that say which rows changed, for code that writes outside a repository.      |
+| [environment](../../packages/environment/README.md) | Whether this process is a deployment, and the address people reach it at.             |
 
 ### When your app needs it
 
-| Package                                           | Its job                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| [jobs](../../packages/jobs/README.md)             | Work that runs later in the worker and survives a restart.          |
-| [email](../../packages/email/README.md)           | Mail through Resend, sent by a job.                                 |
-| [push](../../packages/push/README.md)             | Notifications on phones that only the receiving phone can read.     |
-| [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                         |
-| [site](../../packages/site/README.md)             | The landing page.                                                   |
-| [account](../../packages/account/README.md)       | The page where people change or delete their account, on Effect UI. |
-| [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.     |
-| [feedback](../../packages/feedback/README.md)     | What people say about the app, with an inbox in the admin area.     |
-| [photos](../../packages/photos/README.md)         | Photos in what people write, shown only to those who may see them.  |
-| [files](../../packages/files/README.md)           | Files under a name in a bucket, stored and read back.               |
-| [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                     |
-| [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.        |
+| Package                                           | Its job                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------ |
+| [jobs](../../packages/jobs/README.md)             | Work that runs later in the worker and survives a restart.         |
+| [email](../../packages/email/README.md)           | Mail through Resend, sent by a job.                                |
+| [push](../../packages/push/README.md)             | Notifications on phones that only the receiving phone can read.    |
+| [native](../../packages/native/README.md)         | Your web app as an app for Android and iOS.                        |
+| [site](../../packages/site/README.md)             | The landing page.                                                  |
+| [account](../../packages/account/README.md)       | The pages to sign in, sign up and change or delete an account.     |
+| [table](../../packages/table/README.md)           | Rows that people sort, search and tick.                            |
+| [chart](../../packages/chart/README.md)           | Lines, bars and areas.                                             |
+| [icon](../../packages/icon/README.md)             | Every icon of Lucide.                                              |
+| [admin](../../packages/admin/README.md)           | Pages for the people who run the app, each behind a permission.    |
+| [feedback](../../packages/feedback/README.md)     | What people say about the app, with an inbox in the admin area.    |
+| [photos](../../packages/photos/README.md)         | Photos in what people write, shown only to those who may see them. |
+| [files](../../packages/files/README.md)           | Files under a name in a bucket, stored and read back.              |
+| [rate-limit](../../packages/rate-limit/README.md) | A limit on how often somebody may do something.                    |
+| [webhooks](../../packages/webhooks/README.md)     | Signed messages from other services, each one recorded once.       |
 
 ### Talking to something outside
 
@@ -99,6 +102,10 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 [script](../../packages/script/README.md) runs a script or a command line tool, and [releases](../../packages/releases/README.md) turns change notes into versions.
 
+### An app on React
+
+The screens above are drawn with [Effect UI](https://effect.website). An app that was made with React keeps its screens and uses [react](../../packages/react/README.md) for its queries, routes and session, with `form` and `admin` in their React versions.
+
 ## What stays yours
 
 Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.
@@ -107,4 +114,4 @@ Platform does not decide who may see what, what your texts say, how your screens
 
 - Data: [migrations](../../packages/sql/docs/migrations.md), [columns](../../packages/sql/docs/columns.md), [SQL of your own](../../packages/sql/README.md#write-the-sql-yourself).
 - Requests: [who is calling](../../packages/identity/README.md#ask-who-is-calling), [other origins](../../packages/identity/docs/other-origins.md), [without Better Auth or without the app host](../../packages/identity/docs/own-host.md).
-- Screens: [editing a record](../../packages/react/README.md#edit-a-record), [live updates](../../packages/contract/docs/live-updates.md), [how they work](../../packages/contract/docs/how-live-updates-work.md), [the life of a session](../../packages/react/docs/how-a-session-lives.md).
+- Screens: [pages](./pages.md), [forms](../../packages/form/docs/effect-ui.md), [live updates](../../packages/contract/docs/live-updates.md), [how they work](../../packages/contract/docs/how-live-updates-work.md), [the life of a session](../../packages/react/docs/how-a-session-lives.md).

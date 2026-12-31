@@ -1,6 +1,6 @@
 # @shivaedev/platform
 
-One dependency that brings every package an Effect app from ShivaeDev runs on, at versions that were tested together. [How Platform fits together](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) shows what is in it.
+Platform is for your agent: you say what app you want, and it builds it with one settled way for each job. This package brings all the others that an app runs on, at versions that were tested together. [How Platform fits together](https://github.com/ShivaeDev/platform/blob/main/docs/framework/README.md) shows what is in it.
 
 It holds no code. You import each module from the package that owns it:
 

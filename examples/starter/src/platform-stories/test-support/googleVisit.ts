@@ -7,7 +7,7 @@ import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { ALICE_PASSWORD } from "#test-support/alicePassword.ts";
-import { openApp } from "#test-support/appScreen.tsx";
+import { openApp } from "#test-support/appScreen.ts";
 import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";

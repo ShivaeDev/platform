@@ -6,7 +6,8 @@ emailedLinks.it(
 	[],
 	function* ({ click, enter, heading, opensEmailedLink, route, settle, visits }) {
 		yield* visits("/account");
-		yield* click({ name: "Create an account", role: "button" });
+		yield* click({ name: "Create an account", role: "link" });
+		yield* settle();
 		yield* enter({ label: "Name" }, "Carol");
 		yield* enter({ label: "Email" }, "carol@app.test");
 		yield* enter({ label: "Password" }, "a-good-password");

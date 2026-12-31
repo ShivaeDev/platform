@@ -10,19 +10,20 @@ export const Template = Schema.Array(Schema.Struct({ content: Schema.String, pat
 export type Template = typeof Template.Type;
 export const decodeTemplate = Schema.decodeUnknownSync(Schema.fromJsonString(Template));
 
+const MENU = "src/client/MainMenu.ts";
+
 export const templateText = Effect.fn("CreateApp.templateText")(function* (template: Template, path: string) {
 	const entry = template.find((file) => file.path === path);
 	return entry === undefined ? "" : textOf(yield* entryBytes(entry));
 });
 
 export const appTemplate = Effect.fn("CreateApp.appTemplate")(function* (template: Template, minimal = false, appWorkspace = "") {
-	const starterManifest = yield* templateText(template, "package.json");
-	const manifest = minimal ? yield* minimalManifest(starterManifest) : starterManifest;
+	const manifest = yield* templateText(template, "package.json");
 	const workspace = referencedCatalogs(yield* templateText(template, "pnpm-workspace.yaml"), manifest, appWorkspace);
-	const contents = new Map([
-		["package.json", manifest],
-		["pnpm-workspace.yaml", workspace],
-	]);
+	const contents = new Map([["pnpm-workspace.yaml", workspace]]);
+	if (minimal) {
+		contents.set(MENU, (yield* templateText(template, MENU)).replace(/^.*AppRoute\.NotesPage.*\n/mu, ""));
+	}
 	return (
 		template
 			// Templates up to create-app 0.58 also list a second manifest for minimal apps and an empty baseline, which must not conflict with an app's own.
@@ -74,12 +75,6 @@ const manifestOrder = [
 export function manifestJson(manifest: typeof Manifest.Type) {
 	return `${JSON.stringify(Object.fromEntries(manifestOrder.map((key) => [key, manifest[key]])), null, "\t")}\n`;
 }
-
-const minimalManifest = Effect.fn("CreateApp.minimalManifest")(function* (source: string) {
-	const manifest = yield* decodeManifestEffect(source);
-	const { "@tanstack/react-table": _table, ...dependencies } = manifest.dependencies;
-	return manifestJson({ ...manifest, dependencies });
-});
 
 const frameworkReferences = Effect.fn("CreateApp.frameworkReferences")(function* (
 	dependencies: Readonly<Record<string, string>>,

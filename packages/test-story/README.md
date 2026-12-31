@@ -123,7 +123,7 @@ This is a whole kit, for a page of books in an app. Everything from `#test-suppo
 import { Effect } from "effect";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appScreen } from "#test-support/appScreen.tsx";
+import { appScreen } from "#test-support/appScreen.ts";
 import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 

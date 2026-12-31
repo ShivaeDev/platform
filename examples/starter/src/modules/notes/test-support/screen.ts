@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { appScreen } from "#test-support/appScreen.tsx";
+import { appScreen } from "#test-support/appScreen.ts";
 import { startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
@@ -10,7 +10,7 @@ import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 export const notesScreen = storyKit({
 	...postgres,
 	*create() {
-		const laptop = yield* appScreen({ account: { name: "alice" }, route: "/" });
+		const laptop = yield* appScreen({ account: { name: "alice" }, route: "/notes" });
 		return {
 			bob: yield* notesRequests(yield* laptop.host.signedIn("bob")),
 			laptop,

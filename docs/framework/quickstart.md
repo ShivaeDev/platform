@@ -20,7 +20,7 @@ pnpm holds back versions that are younger than a day, so shortly after a release
 
 Open `http://127.0.0.1:5173`. Create an account with any name, email address and password. No mail leaves your machine: the worker writes it to the terminal.
 
-You land on your notes. Add "Buy milk". A moment later the note says that it has two words. The worker counted them in a job, and the page received the number without a reload.
+You land on the start page of the app. Choose Notes in the menu and add "Buy milk". A moment later the note says that it has two words. The worker counted them in a job, and the page received the number without a reload.
 
 Now open the same address in a second window beside the first, and add "Call Ben" in one of them. The note appears in both.
 
@@ -66,7 +66,7 @@ The tests start the real server on a clean PostgreSQL database and use the app t
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `src/modules/`      | One folder for each thing your app is about, with its tables, operations and pages. |
 | `src/server/`       | What the app is made of, who may sign in and how, and the programs that start it.   |
-| `src/client/`       | The frame around every page, the home page, the sign-in pages and your buttons.     |
+| `src/client/`       | The frame around every page, the menu, the account page and the public pages.       |
 | `src/generated/`    | The browser's client, written from your modules. Never edit it.                     |
 | `src/test-support/` | What the stories of all modules share.                                              |
 | `.railway/`         | The web server, the worker and the database in production.                          |

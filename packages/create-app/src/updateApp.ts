@@ -6,6 +6,7 @@ import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#gen
 import { historicalTemplate } from "#historicalTemplate.ts";
 import { packageWords } from "#packageWords.ts";
 import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
+import { besideScreens, isReactApp } from "#reactApp.ts";
 import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
@@ -63,12 +64,20 @@ const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: stri
 	const workspace = yield* appWorkspace(target);
 	// An app that removed the notes example is updated like one created without it.
 	const minimal = generation.minimal === true || !(yield* fs.exists(join(target, "src/modules/notes")));
-	const before = yield* appTemplate(previous, minimal, workspace);
-	const after = yield* withKeptFiles(target, before, yield* appTemplate(current, minimal, workspace));
+	const was = yield* appTemplate(previous, minimal, workspace);
+	const now = yield* appTemplate(current, minimal, workspace);
+	const onReact = yield* isReactApp(target, current);
+	const { after: next, before } = onReact ? yield* besideScreens(was, now) : { after: now, before: was };
+	const after = yield* withKeptFiles(target, before, next);
 	const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
 	yield* updateManifest(target, before, after);
 	yield* applyChanges(target, repository, patch, current);
 	yield* writeGeneration(target, { ...generation, version });
+	if (onReact) {
+		yield* Console.log(
+			"This app draws with React and the starter with Effect UI now, so your screens, their stories and their settings stay as they are.",
+		);
+	}
 	return patch.conflicts.map((conflict) => conflict.path);
 });
 
