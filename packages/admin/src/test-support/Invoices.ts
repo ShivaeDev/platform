@@ -4,6 +4,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { countUsage } from "@shivaedev/server/countUsage.ts";
+import { readSql } from "@shivaedev/sql/readSql.ts";
 import { invoicesWire } from "#generated/test-support/Invoices.ts";
 
 const Print = command("print", {
@@ -23,6 +24,13 @@ const Due = query("due", {
 	},
 });
 
+const Overdue = query("overdue", {
+	reads: () => [],
+	*run() {
+		return yield* readSql(Schema.Struct({ customer: Schema.String }))`select custommer from app_errors`;
+	},
+});
+
 const Remind = command("remind", {
 	invalidates: () => [],
 	payload: { creditIsUsedUp: Schema.Boolean },
@@ -32,4 +40,9 @@ const Remind = command("remind", {
 	},
 });
 
-export const Invoices = defineModule({ middleware: AuthenticatedUser, name: "invoices", operations: [Print, Remind, Due], wire: invoicesWire });
+export const Invoices = defineModule({
+	middleware: AuthenticatedUser,
+	name: "invoices",
+	operations: [Print, Remind, Due, Overdue],
+	wire: invoicesWire,
+});

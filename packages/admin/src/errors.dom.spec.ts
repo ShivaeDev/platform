@@ -115,3 +115,26 @@ errorsStory.it(
 		]);
 	},
 );
+
+errorsStory.it(
+	"for a query that PostgreSQL refuses, the page says what is wrong, in which query, and on which line of the app",
+	[],
+	function* ({ asksForOverdue, cards, frames, opens }) {
+		yield* asksForOverdue();
+		yield* opens("Ada");
+		yield* outcomes([
+			[
+				"the page",
+				() => cards(),
+				[
+					{
+						happened: "once",
+						reason: 'Error: column "custommer" does not exist\nin: select custommer from app_errors',
+						what: "invoices.overdue: RPC defect",
+					},
+				],
+			],
+			["where it happened", () => frames(), expect.arrayContaining([expect.stringMatching(/Invoices\.ts:\d+:\d+/u)])],
+		]);
+	},
+);

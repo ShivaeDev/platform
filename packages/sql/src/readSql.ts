@@ -12,7 +12,7 @@ function isReadKey(value: unknown): value is BucketKey | ItemKey {
 	return isKey(value) && value._tag !== "List";
 }
 
-const readMarked = Effect.fn("Sql.readMarked")(function* (strings: TemplateStringsArray, args: readonly unknown[]) {
+const readMarked = Effect.fnUntraced(function* (strings: TemplateStringsArray, args: readonly unknown[]) {
 	const keys = args.filter(isReadKey);
 	const multiColumn = keys.find(isComposite);
 	if (multiColumn !== undefined) {
@@ -29,9 +29,11 @@ const readMarked = Effect.fn("Sql.readMarked")(function* (strings: TemplateStrin
 
 export function readSql<TRow extends Schema.Constraint>(row: TRow) {
 	const decode = Schema.decodeUnknownEffect(Schema.Array(row));
-	return (
+	// A traced function is called right here in the app's file, so a failure names that line.
+	return Effect.fn("Sql.readSql")(function* (
 		strings: TemplateStringsArray,
 		...args: readonly unknown[]
-	): Effect.Effect<readonly TRow["Type"][], SqlError | Schema.SchemaError, SqlClient.SqlClient | TRow["DecodingServices"]> =>
-		Effect.flatMap(readMarked(strings, args), decode);
+	): Effect.fn.Return<readonly TRow["Type"][], SqlError | Schema.SchemaError, SqlClient.SqlClient | TRow["DecodingServices"]> {
+		return yield* decode(yield* readMarked(strings, args));
+	});
 }
