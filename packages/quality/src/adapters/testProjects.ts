@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { defaultExclude, type TestUserConfig } from "vitest/config";
-import { loadedByNode } from "#adapters/loadedByNode.ts";
+import { loadedByNode } from "#loadedByNode.ts";
 import type { Environment } from "#naming/testName.ts";
 import { TestOutput } from "#TestOutput.ts";
 
