@@ -273,15 +273,7 @@ export const Upload = command("upload", {
 });
 ```
 
-`invalidates` sees only the payload and who is asking. When you know the row only after the work, return it with the result:
-
-```ts
-import { commandResult } from "@shivaedev/contract/commandResult.ts";
-
-return yield* commandResult({ invalidates: [notes.item(picture.noteId)], result: { id: picture.id } });
-```
-
-The browser gets only `result`.
+`invalidates` sees only the payload and who is asking. When you know the row only after the work, announce it in `run` with `invalidateOnCommit`, for this kind of store too.
 
 ## Act for somebody else
 

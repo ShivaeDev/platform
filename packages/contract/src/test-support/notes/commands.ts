@@ -1,8 +1,7 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { Conflict, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { transact } from "@shivaedev/sql/transact.ts";
-import { commandResult } from "#commandResult.ts";
+import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { command } from "#operation.ts";
 import { caller } from "#test/notes/caller.ts";
 import { replying, saving } from "#test/notes/Readings.ts";
@@ -35,8 +34,8 @@ const Move = command("move", {
 		return yield* Effect.gen(function* () {
 			const { list: left } = yield* Effect.orDie((yield* noteRepository).findById(id));
 			yield* sql`update notes set list = ${list} where id = ${id}`;
-			const moved = yield* commandResult({ invalidates: [notes.item(id), notes.bucket.list(left), notes.bucket.list(list)], result: id });
-			return list === "archive" ? yield* new Conflict({ message: "The archive takes no notes" }) : moved;
+			yield* invalidateOnCommit([notes.item(id), notes.bucket.list(left), notes.bucket.list(list)]);
+			return list === "archive" ? yield* new Conflict({ message: "The archive takes no notes" }) : id;
 		}).pipe(transact());
 	},
 });
