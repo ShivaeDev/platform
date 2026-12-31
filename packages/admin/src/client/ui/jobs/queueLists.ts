@@ -49,7 +49,7 @@ export function queueLists(jobs: JobsClient) {
 				onSelect: (chosen) => Message.Chosen({ kind: chosen }),
 				tabs: [
 					{
-						children: () => [h.div.class("space-y-6").children(Failed(h, listed), detail)],
+						children: () => [h.div.class("grid grid-cols-[minmax(0,1fr)] gap-6").children(Failed(h, listed), detail)],
 						label: "Failed",
 						value: "failed",
 					},
