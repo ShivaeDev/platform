@@ -15,7 +15,6 @@ export function listBounded(state: GitHubState) {
 		const collected = yield* Stream.runCollect(Stream.take(pages, pageCap));
 		return {
 			items: collected.flatMap((page) => page.items),
-			skipped: collected.reduce((count, page) => count + page.skipped, 0),
 			truncated: collected.at(-1)?.hasNext ?? false,
 		};
 	}, bindGitHubContext);
