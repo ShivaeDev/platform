@@ -10,6 +10,8 @@ import { invalidateOnCommit, transact } from "#transact.ts";
 
 const HELD_ORDER = 7;
 
+type OthersChange = { readonly removes: number } | { readonly saves: number };
+
 function onClient(client: SqlClient.SqlClient) {
 	return Effect.provideService(SqlClient.SqlClient, client);
 }
@@ -18,7 +20,7 @@ function ending(exit: Exit.Exit<unknown, unknown>) {
 	return Exit.isSuccess(exit) ? "committed" : outcomeOf(exit);
 }
 
-export function transactionVerbs({ announced, logs, main, other, tables }: TransactionEngine, tell: (line: string) => void) {
+export function transactionVerbs({ announced, logs, main, orderRows, other, tables }: TransactionEngine, tell: (line: string) => void) {
 	function transactOn<A, E, R>(client: SqlClient.SqlClient, effect: Effect.Effect<A, E, R>) {
 		return transact(effect, { onSqlError }).pipe(onClient(client));
 	}
@@ -42,6 +44,31 @@ export function transactionVerbs({ announced, logs, main, other, tables }: Trans
 			Effect.suspend(() => {
 				tell(`${JSON.stringify(keys)} is announced for the other client`);
 				return invalidateOnCommit(keys).pipe(onClient(other));
+			}),
+		closeOrder: (id: number) =>
+			Effect.suspend(() => {
+				tell(`order ${id} is closed`);
+				return orderRows.update({ id, state: "closed" });
+			}),
+		inContestedTransaction: <TStep extends Step, A>(change: OthersChange, body: (othersChange: Effect.Effect<void>) => Generator<TStep, A, never>) =>
+			Effect.suspend(() => {
+				let runs = 0;
+				const others =
+					"saves" in change ? saveOn(other, tables.orders, change.saves) : other`delete from ${other(tables.orders)} where id = ${change.removes}`;
+				const once = Effect.suspend(() => {
+					runs += 1;
+					return runs === 1 ? Effect.asVoid(Effect.orDie(others)) : Effect.void;
+				});
+				tell(`the main client begins a transaction, and while it runs somebody else ${"saves" in change ? "saves" : "removes"} an order`);
+				return Effect.map(
+					attempt(
+						transactOn(
+							main,
+							Effect.gen(() => body(once)),
+						),
+					),
+					(answer) => ({ answer, runs }),
+				);
 			}),
 		inForeignTransaction: <TStep extends Step, A>(body: Body<TStep, A>) =>
 			Effect.suspend(() => {

@@ -165,7 +165,9 @@ If the loan cannot be saved, the book is gone again too. The same goes for any f
 
 `mapSqlError` turns a rule of the database into an error of your own: "this name is taken", "this customer does not exist", "less than zero", "somebody has booked this time already". Its names are those of the constraints in your migration. Let `fallback` return the error itself, as here: an app then tells people to try again when the connection was lost, and reports everything else as a bug.
 
-**Send mails, call other services and start work after the transaction, not in it.** They cannot be taken back when it fails. A [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) queued inside is safe, because it is a row like the others.
+When two people press at the same moment, one of them can meet what the other just saved: a name that was free a moment ago, or a row that is gone. PostgreSQL refuses that transaction, or it finds nothing to update. `transact` then undoes it and runs everything inside once more, so the second person gets the answer they would have got a moment later. If that run fails too, `onSqlError` gets its error. An error of your own never causes a second run.
+
+**Send mails, call other services and start work after the transaction, not in it.** They cannot be taken back when it fails, and would happen twice when it runs again. A [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) queued inside is safe, because it is a row like the others.
 
 A `transact` inside another one belongs to the outer one. If it fails and you catch that, only its own part is undone. Use it instead of `sql.withTransaction`: a repository refuses to write in a transaction that it cannot see the end of.
 
