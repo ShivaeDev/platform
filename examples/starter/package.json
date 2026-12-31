@@ -62,6 +62,9 @@
 		"node": ">=24"
 	},
 	"shivaedevSkills": [
+		"build-an-app",
+		"design-a-screen",
+		"look-into-production",
 		"story-testing",
 		"worth-it"
 	]
