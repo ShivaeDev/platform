@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.83.0 - 2026-12-31
+
+### Breaking
+
+- `rpcPath` of a host and `changes` of its database settings are gone. Calls go to `/rpc`, where every client sends them, and the channel for live updates comes from the name of the database. Delete both.
+
 ## 0.82.0 - 2026-12-31
 
 ### Added

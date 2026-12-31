@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.106.0 - 2026-12-31
+
+### Fixed
+
+- When the browser refuses to copy, `useCopy` shows the notice "Could not copy. Select the text and copy it yourself." Before, it showed nothing. `copy.cause` holds a `CopyRefused` in place of an `UnknownError`.
+
+### Breaking
+
+- What needs no React moved to `@shivaedev/client`. Add the package and change the imports: `react/client/<file>.ts` becomes `client/<file>.ts` for `AccountCommands`, `adapters/browserTracing`, `adapters/makeAuth`, `authAction`, `authSession`, `boundOperation`, `deviceStorage`, `hostOrigin`, `pageHidden`, `showTheme` and `unexpectedFailure`, and `react/<file>.ts` becomes `client/<file>.ts` for `AtomServices`, `can`, `returnPath` and `signInSearch`. The `client` that `makeAuth` returns has no `useSession` any more; read `session.atom`.
+
 ## 0.105.6 - 2026-12-31
 
 ### Changed

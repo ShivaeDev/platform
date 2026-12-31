@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0 - 2026-12-31
+
+### Breaking
+
+- A list has no `onDecodeError` and no `skipped`. An item that does not match your schema fails the call, as it did without the option. Make a field optional in the schema when GitHub may leave it out.
+
 ## 0.33.6 - 2026-12-31
 
 ### Changed

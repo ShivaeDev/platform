@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.85.0 - 2026-12-31
+
+### Breaking
+
+- `commandResult` is gone, because `invalidateOnCommit` announces the same keys and also works in a job or a helper, where `commandResult` failed. `return yield* commandResult({ invalidates: keys, result })` becomes `yield* invalidateOnCommit(keys); return result;`, with `invalidateOnCommit` from `@shivaedev/sql/transact.ts`.
+- `isLiveConnection` is gone. Only `screenPending` used it.
+
 ## 0.84.3 - 2026-12-31
 
 ### Changed

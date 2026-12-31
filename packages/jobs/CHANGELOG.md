@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.1 - 2026-12-31
+
+### Changed
+
+- Read all of an app's queues at once when it starts, and only create or change those that differ. With 15 jobs on a local database this takes 1 instead of 50 ms, and a worker does it twice. Farther from the database the difference grows with every round trip.
+
 ## 0.68.0 - 2026-12-31
 
 ### Added

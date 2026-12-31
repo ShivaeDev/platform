@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.38.0 - 2026-12-31
+
+### Changed
+
+- Copy a story's database as files instead of through PostgreSQL's log. With several test workers a copy takes about half as long, and an app with 634 tests ran its suite in 152 instead of 171 seconds.
+
+### Breaking
+
+- `tableColumns` is gone. Ask PostgreSQL's `information_schema.columns` in your story.
+
 ## 0.37.3 - 2026-12-31
 
 ### Changed

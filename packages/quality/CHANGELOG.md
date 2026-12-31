@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.122.2 - 2026-12-31
+
+### Changed
+
+- A test body that is only `Effect.gen` is told to become a story with a kit, because the `it` that took a generator is gone.
+- `quality ci` lints, type-checks and builds at the same time and runs the tests after that, which halves the wait before the tests in most apps. It runs the `generate` script once before them. A `typecheck` or `build` script must not need what `lint` or the other one writes.
+
 ## 0.122.1 - 2026-12-31
 
 ### Quality rules
