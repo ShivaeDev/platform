@@ -140,3 +140,11 @@ app.it(
 		expect(yield* signsUp("dana")).toBe("AuthUnavailable UNKNOWN: That did not work. Try again in a moment.");
 	},
 );
+
+app.it(
+	"when bob signs in over alice on the browser they share, nothing that she read stays in it",
+	[signedIn("alice", "bob")],
+	function* ({ useTheSameBrowser }) {
+		expect(yield* useTheSameBrowser("alice", "alice", "bob")).toStrictEqual([["alice"], ["alice"], ["bob"]]);
+	},
+);

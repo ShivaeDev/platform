@@ -24,6 +24,12 @@ export function allowedList(entries: string) {
 	});
 }
 
+export function ownRuleRefuses(name: string) {
+	return configured(`the app's own rule refuses ${name}`, {
+		options: { user: { validateUserInfo: ({ user }) => (user.name === name ? { error: "refused_by_the_app" } : undefined) } },
+	});
+}
+
 export const gitHubAnswers = app.trait("configured", "GitHub knows everyone and asks for their consent", function* (state) {
 	state.gitHub = yield* gitHub;
 });
