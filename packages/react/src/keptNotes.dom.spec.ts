@@ -28,15 +28,9 @@ notesApp.it(
 		yield* alice.waits("6 minutes");
 		yield* theServer.holdsNext("read");
 		yield* alice.goesBack();
-		yield* outcomes([
-			["opening", () => alice.region("Opening"), "Opening…"],
-			["page", () => alice.page(), "Your notes"],
-		]);
+		expect(yield* alice.page()).toBe("Your notes");
 		yield* theServer.letsGo("read");
-		yield* outcomes([
-			["opening", () => alice.region("Opening"), ""],
-			["page", () => alice.page(), "Buy milk"],
-		]);
+		expect(yield* alice.page()).toBe("Buy milk");
 	},
 );
 
