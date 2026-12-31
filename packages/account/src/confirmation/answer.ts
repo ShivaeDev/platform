@@ -7,8 +7,7 @@ import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import type { AccountAuth } from "#AccountAuth.ts";
 
 export const ConfirmationAnswer = Schema.Struct({
-	// Whom a new link can be sent to.
-	email: Schema.NullOr(Schema.String),
+	sendsTo: Schema.NullOr(Schema.String),
 	stage: Schema.Literals(["approved", "confirmed", "spent", "unanswered"]),
 });
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
@@ -18,19 +17,25 @@ export interface Link {
 	readonly token: string;
 }
 
-// A link works once. One that signs somebody in replaces the page that asked, and the next page finds the answer here instead of asking again.
+// A link works once. One that signs somebody in replaces the page that asked, so that page stays as it is, and the next one finds the
+// answer here instead of asking again.
 const answers = Atom.family((_token: string) => Atom.keepAlive(Atom.make<ConfirmationAnswer | undefined>(undefined)));
 
 export function confirmationAnswer({ actions: { confirmEmail }, session }: AccountAuth) {
 	return Effect.fnUntraced(function* ({ approves, token }: Link) {
 		const page = yield* PageRegistry;
+		// Whom the device remembers may be signed out by now, and then a visitor's page takes the place of this one.
+		yield* Effect.exit(AtomRegistry.getResult(page, session.atom, { suspendOnWaiting: true }));
 		const known = page.get(answers(token));
 		if (known !== undefined) {
 			return known;
 		}
+		function signedIn() {
+			return Option.getOrUndefined(AsyncResult.value(page.get(session.atom)))?.user;
+		}
 		function answered(reached: ConfirmationAnswer["stage"]): ConfirmationAnswer {
-			const user = Option.getOrUndefined(AsyncResult.value(page.get(session.atom)))?.user;
-			return { email: user?.emailVerified === false ? user.email : null, stage: reached };
+			const user = signedIn();
+			return { sendsTo: user?.emailVerified === false ? user.email : null, stage: reached };
 		}
 		if (token === "" || confirmEmail === undefined) {
 			return answered("spent");
@@ -42,7 +47,11 @@ export function confirmationAnswer({ actions: { confirmEmail }, session }: Accou
 		const found = answered(stage);
 		if (stage === "confirmed") {
 			page.set(answers(token), found);
+			const before = signedIn()?.id;
 			yield* Effect.ignore(Effect.provideService(session.refresh, AtomRegistry.AtomRegistry, page));
+			if (signedIn()?.id !== before) {
+				return yield* Effect.never;
+			}
 		}
 		return found;
 	});

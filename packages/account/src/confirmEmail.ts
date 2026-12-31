@@ -64,7 +64,7 @@ export function confirmEmail(auth: AccountAuth) {
 		view: (h, { answer, next }) => {
 			const stage = answer?.stage ?? "checking";
 			const [title, words] = WORDS[stage];
-			const resend = stage === "spent" && answer !== null && answer.email !== null && Unconfirmed?.(h, { props: { email: answer.email, next } });
+			const resend = stage === "spent" && answer !== null && answer.sendsTo !== null && Unconfirmed?.(h, { props: { email: answer.sendsTo, next } });
 			const goesOn = !resend && (stage === "approved" || stage === "spent");
 			return Stack(h)
 				.attr("aria-busy", stage === "checking" || stage === "confirmed" ? "true" : undefined)
