@@ -7,7 +7,7 @@ import type { StoredQuery } from "#QueryStorage.ts";
 import { RETAINED_CAPACITY } from "#retainedQueries.ts";
 import { type StoredForm, storedQueries } from "#storedQueries.ts";
 
-export const STORED_WRITE_WINDOW = "1 second";
+const STORED_WRITE_WINDOW = "1 second";
 const STORED_BYTES = 5_000_000;
 const utf8 = new TextEncoder();
 

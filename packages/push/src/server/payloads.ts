@@ -9,7 +9,7 @@ export function apnsPayload(sealed: string, placeholder: Placeholder) {
 	return { aps: { alert: { body: placeholder.body, title: placeholder.title }, "mutable-content": 1, sound: "default" }, s: sealed };
 }
 
-export function fcmData(sealed: string, placeholder: Placeholder) {
+function fcmData(sealed: string, placeholder: Placeholder) {
 	return { pb: placeholder.body, pt: placeholder.title, s: sealed };
 }
 

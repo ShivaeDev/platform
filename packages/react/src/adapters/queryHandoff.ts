@@ -5,7 +5,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { queryRuntime } from "@shivaedev/contract/retainQuery.ts";
 
 // A route commits only after its slowest sibling loader and any pending minimum, so the window covers those; a cancelled navigation holds the query no longer.
-export const HAND_OVER_WINDOW = "5 seconds";
+const HAND_OVER_WINDOW = "5 seconds";
 
 const handoffs = new WeakMap<AtomRegistry.AtomRegistry, WeakMap<Atom.Atom<unknown>, Set<Promise<void>>>>();
 

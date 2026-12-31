@@ -56,6 +56,4 @@ export const Push = Schema.Struct({
 
 export type Push = typeof Push.Type;
 
-export type PushButton = typeof Button.Type;
-
 export const PUSH_ENTITLEMENTS = ["aps-environment", "com.apple.developer.usernotifications.time-sensitive", "keychain-access-groups"] as const;

@@ -136,5 +136,3 @@ export const fakePhone = Effect.fn("NativeStory.fakePhone")(function* ({
 		turns: () => parts.reduce((turn, part) => part.turns?.(turn) ?? turn, size.turns()),
 	};
 });
-
-export type FakePhone = Effect.Success<ReturnType<typeof fakePhone>>;

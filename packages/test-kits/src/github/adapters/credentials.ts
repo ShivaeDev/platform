@@ -29,7 +29,7 @@ export interface AppJwt {
 	readonly type: string;
 }
 
-export function appJwtOf(publicKey: KeyObject, authorization: string | undefined, nowMillis: number): AppJwt | undefined {
+function appJwtOf(publicKey: KeyObject, authorization: string | undefined, nowMillis: number): AppJwt | undefined {
 	const [header = "", payload = "", signature = ""] = (authorization?.replace(/^Bearer /u, "") ?? "").split(".");
 	const claims = Schema.decodeUnknownOption(Claims)(Buffer.from(payload, "base64url").toString());
 	const fields = Schema.decodeUnknownOption(Header)(Buffer.from(header, "base64url").toString());

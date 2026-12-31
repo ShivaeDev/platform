@@ -38,7 +38,7 @@ function isClosedPipe(error: unknown): boolean {
 	return error instanceof Error && "code" in error && error.code === "EPIPE";
 }
 
-export function quietOnClosedPipe(stream: EventEmitter): void {
+function quietOnClosedPipe(stream: EventEmitter): void {
 	stream.on("error", (error: unknown) => {
 		if (!isClosedPipe(error)) {
 			throw error;

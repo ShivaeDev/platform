@@ -42,7 +42,7 @@ function referred(checker: Checker, node: Node): TypeScriptSymbol | undefined {
 	return symbol === undefined ? undefined : targetOf(checker, symbol);
 }
 
-export function declarationOf(checker: Checker, node: Node): Declaration | undefined {
+function declarationOf(checker: Checker, node: Node): Declaration | undefined {
 	const target = referred(checker, node);
 	return target?.valueDeclaration?.resolve() ?? declarationsOf(target)[0];
 }

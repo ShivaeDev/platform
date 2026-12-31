@@ -5,7 +5,7 @@ import { formatIssue } from "#formatIssue.ts";
 
 export type FieldMessages = Readonly<Record<string, string>>;
 
-export const noMessages: FieldMessages = {};
+const noMessages: FieldMessages = {};
 
 function segmentKey(segment: PropertyKey | StandardSchema.StandardSchemaV1.PathSegment): string {
 	return typeof segment === "object" ? String(segment.key) : String(segment);
@@ -26,7 +26,7 @@ export function messagesByField(issue: SchemaIssue.Issue): FieldMessages {
 	return messages;
 }
 
-export function messageAtPath(issue: SchemaIssue.Issue, path: readonly PropertyKey[]): string | undefined {
+function messageAtPath(issue: SchemaIssue.Issue, path: readonly PropertyKey[]): string | undefined {
 	for (const entry of formatIssue(issue).issues) {
 		if (
 			(path.length > 0 || !entry.path?.length)

@@ -3,7 +3,7 @@ import type { QueryShape } from "#operation.ts";
 import { QuerySynced, QuerySyncing } from "#queryUpdate.ts";
 import { QueryReadDenied } from "#readPolicyErrors.ts";
 
-export const QueryUnchanged = Schema.Struct({ _tag: Schema.Literal("Unchanged"), queryIndex: Schema.Number });
+const QueryUnchanged = Schema.Struct({ _tag: Schema.Literal("Unchanged"), queryIndex: Schema.Number });
 
 type ResultSchema<TQuery extends QueryShape> = TQuery extends QueryShape
 	?
