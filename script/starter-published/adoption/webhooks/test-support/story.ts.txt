@@ -1,30 +1,19 @@
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { ConfigProvider, Effect, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
-import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
-import { workerHost } from "@shivaedev/server/workerHost.ts";
-import { startedHost } from "@shivaedev/test-kits/host/started.ts";
-import { makePgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
-import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
 import { sources } from "#adoption/webhooks/feature.ts";
-import { web } from "#server/web.ts";
-import { environment, testApp } from "#test-support/app.ts";
+import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
 
-const SIGNING_SECRET = "adoption-signing-secret";
-const signing = environment({ "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET });
+const env = { "GITHUB_WEBHOOK_SECRET": "adoption-signing-secret" };
+const signing = ConfigProvider.layer(ConfigProvider.fromEnv({ env }));
 
 export const webhooksStory = storyKit({
 	...postgres,
 	*create() {
-		const database = yield* PostgresTestDatabase;
-		const { baseUrl } = yield* startedHost(webHost(testApp, web), { env: { "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET } });
-		const testing = makePgBossTesting();
-		const worker = workerHost({ ...testApp, replacements: Layer.succeed(JobsClientFactory, testing.clientFactory) });
-		yield* Layer.build(worker.pipe(Layer.provide(environment({ "DATABASE_URL": Redacted.value(database.url), "GITHUB_WEBHOOK_SECRET": SIGNING_SECRET }))));
-		return { answer: { body: "", status: 0 }, baseUrl, testing };
+		const { baseUrl } = yield* startHost({ env });
+		return { answer: { body: "", status: 0 }, baseUrl, worker: yield* startWorker({ env }) };
 	},
 	name: "generated app webhooks",
 	stages: [],
@@ -47,7 +36,7 @@ export const webhooksStory = storyKit({
 			}).pipe(Effect.provide(FetchHttpClient.layer), Effect.provide(signing)),
 		indexedIssues: () =>
 			Effect.gen(function* () {
-				yield* engine.testing.runUntilIdle();
+				yield* engine.worker.jobs.runUntilIdle();
 				const client = yield* HttpClient.HttpClient;
 				const response = yield* client.get(`${engine.baseUrl}/indexed-issues`);
 				const rows = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ number: Schema.Number })))(yield* response.json);
