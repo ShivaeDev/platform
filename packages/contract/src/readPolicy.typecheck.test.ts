@@ -1,4 +1,4 @@
-import { Context, Effect, type Layer, Option, type Stream } from "effect";
+import { Context, Effect, type Layer, type Stream } from "effect";
 import type { RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
@@ -28,14 +28,13 @@ void unprovided;
 query("undeclared", { readPolicy: policy, reads: () => [] });
 
 declare const rpc: RpcGroup.Rpcs<typeof Reads.application>;
-const authorized = authorizeReads(Effect.void, { payload: undefined, rpc }, Option.none());
+const authorized = authorizeReads(Effect.void, { payload: undefined, rpc });
 expectTypeOf<Effect.Services<typeof authorized>>().toEqualTypeOf<Database>();
 
 declare const subscription: QuerySubscription<ServiceUnavailable, Database>;
 const updates = subscribe(subscription, () => Effect.asVoid(Database));
-expectTypeOf<Effect.Services<typeof updates>>().toEqualTypeOf<typeof LiveServer.Identifier>();
-expectTypeOf<Stream.Services<Effect.Success<typeof updates>>>().toEqualTypeOf<Database>();
-expectTypeOf<Stream.Error<Effect.Success<typeof updates>>>().toEqualTypeOf<ServiceUnavailable>();
+expectTypeOf<Stream.Services<typeof updates>>().toEqualTypeOf<Database | typeof LiveServer.Identifier>();
+expectTypeOf<Stream.Error<typeof updates>>().toEqualTypeOf<ServiceUnavailable>();
 
 const validated = validateReadPolicies(Reads);
 expectTypeOf<Effect.Error<typeof validated>>().toEqualTypeOf<MissingReadPolicies>();

@@ -9,7 +9,7 @@ import type { Viewer } from "#readPolicy.ts";
 import type { RejectionSpecs } from "#rejection.ts";
 import type { SpecsOf } from "#runProof.ts";
 import type { SubjectDeclaration } from "#subject.ts";
-import { type Wire, type WireEntry, wireRejections } from "#wire.ts";
+import type { Wire, WireEntry } from "#wire.ts";
 
 export interface ClientQuery<TName extends string, TPayload extends Schema.Top, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs>
 	extends Operation<TName, TPayload, TSuccess, TSpecs> {
@@ -87,7 +87,7 @@ export function clientContract(definition: {
 		const payload = definition.payloads?.[name];
 		return {
 			...(payload === undefined ? {} : { payload }),
-			...(entry === undefined ? {} : { rejections: wireRejections(entry.rejections), success: entry.success }),
+			...(entry === undefined ? {} : entry),
 		};
 	}
 	// The server's module declares the keys and announces the changes; an operation's shape still names them, so the browser's are empty.

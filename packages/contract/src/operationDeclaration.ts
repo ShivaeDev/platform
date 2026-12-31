@@ -27,42 +27,41 @@ export type DeclaredStream<TName extends string, TPayload extends Fields, TSucce
 	WithAutomatic<TSpecs>
 >;
 
-export interface Declaration<TPayload extends Schema.Top | Schema.Struct.Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> {
+export interface Declaration<TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> {
 	readonly payload?: TPayload;
 	readonly rejections?: TSpecs & MatchingTags<TSpecs>;
 	readonly run?: never;
 	readonly success?: TSuccess;
 }
 
-export type QueryDeclaration<
-	TPayload extends Schema.Top | Schema.Struct.Fields,
-	TSuccess extends Schema.Top,
-	TSpecs extends RejectionSpecs,
-	R,
-> = Declaration<TPayload, TSuccess, TSpecs> & {
+export type QueryDeclaration<TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs, R> = Declaration<
+	TPayload,
+	TSuccess,
+	TSpecs
+> & {
 	readonly readPolicy: QueryReadPolicy<PayloadSchema<TPayload>["Type"], NoInfer<RejectedBy<TSpecs>>, R>;
 	readonly reads?: (payload: PayloadSchema<TPayload>["Type"], viewer: Option.Option<Viewer>) => readonly Key[];
 };
 
-export type CommandDeclaration<
-	TPayload extends Schema.Top | Schema.Struct.Fields,
-	TSuccess extends Schema.Top,
-	TSpecs extends RejectionSpecs,
-> = Declaration<TPayload, TSuccess, TSpecs> & {
+export type CommandDeclaration<TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> = Declaration<
+	TPayload,
+	TSuccess,
+	TSpecs
+> & {
 	readonly invalidates: (payload: PayloadSchema<TPayload>["Type"], result: TSuccess["Type"], viewer?: Option.Option<Viewer>) => readonly Key[];
 };
 
-export type StreamDeclaration<
-	TPayload extends Schema.Top | Schema.Struct.Fields,
-	TSuccess extends Schema.Top,
-	TSpecs extends RejectionSpecs,
-> = Declaration<TPayload, TSuccess, TSpecs> & {
+export type StreamDeclaration<TPayload extends Fields, TSuccess extends Schema.Top, TSpecs extends RejectionSpecs> = Declaration<
+	TPayload,
+	TSuccess,
+	TSpecs
+> & {
 	readonly reads: (payload: PayloadSchema<TPayload>["Type"]) => readonly Key[];
 	readonly success: TSuccess;
 };
 
 export interface Loose {
-	readonly payload?: Schema.Top | Schema.Struct.Fields;
+	readonly payload?: Fields;
 	readonly rejections?: RejectionSpecs;
 	readonly success?: Schema.Top;
 }
@@ -74,16 +73,13 @@ function payloadSchema(payload: Loose["payload"]): Schema.Top {
 	return Schema.isSchema(payload) ? payload : Schema.Struct(payload);
 }
 
+// The host answers every operation's unexpected and infrastructure failures through its boundary, so each declares both answers.
+export function failures(declared: RejectionSpecs | undefined) {
+	const rejections = { ...declared, InternalServerError, ServiceUnavailable };
+	return { error: Schema.Union(Object.values(rejections)), rejections };
+}
+
 export function operation<TKind extends OperationShape["kind"]>(kind: TKind, name: string, declaration: Loose) {
-	const { payload, success } = declaration;
-	// The host answers every operation's unexpected and infrastructure failures through its boundary, so each declares both answers.
-	const rejections = { ...declaration.rejections, InternalServerError, ServiceUnavailable };
-	return {
-		error: Schema.Union(Object.values(rejections)),
-		kind,
-		name,
-		payload: payloadSchema(payload),
-		rejections,
-		success: success ?? Schema.Void,
-	};
+	const { payload, rejections, success = Schema.Void } = declaration;
+	return { kind, name, payload: payloadSchema(payload), success, ...failures(rejections) };
 }
