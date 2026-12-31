@@ -48,6 +48,8 @@ export const spreadMount = betterAuthMount(defineAuth({ options: { ...AppAuth.op
 expectTypeOf<keyof typeof AppAuth.options>().toEqualTypeOf<"emailAndPassword">();
 expectTypeOf<Effect.Success<typeof spreadMount>["auth"]["options"]["appName"]>().toEqualTypeOf<"Tally">();
 
+// @ts-expect-error A new account starts with a role that the app has, spelt as it is there.
+defineAuth({ defaultRole: "Member", options: {}, roles: Roles });
 const RoleAuth = defineAuth({ defaultRole: "member", options: { emailAndPassword: { enabled: true } }, roles: Roles });
 
 export const roleSpreadMount = betterAuthMount(

@@ -5,7 +5,6 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { command } from "@shivaedev/contract/operation.ts";
 import type { subjectLayers } from "@shivaedev/contract/subjectLayers.ts";
 import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import type { DelegationRuleMissing } from "#DelegationRuleMissing.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
 import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
@@ -53,6 +52,6 @@ expectTypeOf<Rpc.ErrorExit<Rpc.ExtractTag<RpcGroup.Rpcs<typeof Coached>, "coache
 expectTypeOf<Layer.Services<ReturnType<typeof subjectLayers<RpcGroup.Rpcs<typeof Coached>>>>>().toEqualTypeOf<SubjectResolver | "app/CoachRule">();
 const Combined = Own.merge(Coached);
 expectTypeOf<Layer.Services<ReturnType<typeof subjectLayers<RpcGroup.Rpcs<typeof Combined>>>>>().toEqualTypeOf<SubjectResolver | "app/CoachRule">();
-expectTypeOf<Layer.Error<ReturnType<typeof subjectLayers<RpcGroup.Rpcs<typeof Coached>>>>>().toEqualTypeOf<DelegationRuleMissing>();
+expectTypeOf<Layer.Error<ReturnType<typeof subjectLayers<RpcGroup.Rpcs<typeof Coached>>>>>().toEqualTypeOf<never>();
 // @ts-expect-error A refusal must match the declared error schema.
 delegatedSubject({ deny: () => ({ _tag: "Other" }), refusal: CannotAct, service: "app/CoachRule" });

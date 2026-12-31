@@ -54,7 +54,7 @@ function outage(lookups: { readonly provider: string }) {
 }
 
 export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plugins: readonly BetterAuthPlugin[] = []) {
-	const { base, defaultRole, env, guests, missingOrigin, mount, nativeOrigins, options, providers, roles = Roles, siblingOrigins } = settings;
+	const { base, env, guests, missingOrigin, mount, nativeOrigins, options, providers, roles = Roles, siblingOrigins } = settings;
 	const emailAndPassword = { ...base.emailAndPassword, enabled: true, ...options.emailAndPassword };
 	const auth = defineAuth({
 		defaultRole: DEFAULT_ROLE,
@@ -68,7 +68,7 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plu
 		siblingOrigins === undefined && missingOrigin === "allow"
 			? {}
 			: { origin: { allow: siblingOrigins ?? [], missing: missingOrigin, sameOrigin: true as const } };
-	const mounted = yield* betterAuthMount({ ...auth, defaultRole }, { ...mount, ...origin }).pipe(
+	const mounted = yield* betterAuthMount(auth, { ...mount, ...origin }).pipe(
 		Effect.provideService(Membership, outsideRequests),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
 	);

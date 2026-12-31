@@ -12,7 +12,7 @@ import { ownSignIn, Roles } from "#test/notes-app/access.ts";
 import { Api, Visits } from "#test/notes-app/contracts.ts";
 import type { forecastModule } from "#test/notes-app/forecast.ts";
 import { handlers, visits } from "#test/notes-app/handlers.ts";
-import { coachingModule, type coachingWithoutRule } from "#test/notes-app/journal.ts";
+import { coachingModule } from "#test/notes-app/journal.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
 import type { publishedByFake, publishedByHand, publishedModule } from "#test/notes-app/published.ts";
 import type { Release } from "#test/notes-app/releases.ts";
@@ -90,7 +90,7 @@ export interface Site {
 }
 
 export interface Modules {
-	coaching: typeof coachingModule | typeof coachingWithoutRule;
+	coaching: typeof coachingModule;
 	forecast: ReturnType<typeof forecastModule>;
 	published: typeof publishedModule | typeof publishedByFake | typeof publishedByHand;
 	statistics: typeof statisticsModule;

@@ -1,8 +1,7 @@
-import { Brand, Context, Effect, Option, Schema } from "effect";
+import { Brand, Context, Effect, Schema } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
 import type { TaggedRejection } from "@shivaedev/contract/rejection.ts";
 import type { SubjectDeclaration } from "@shivaedev/contract/subject.ts";
-import { DelegationRuleMissing } from "#DelegationRuleMissing.ts";
 import type { Identity, SessionUser } from "#identity.ts";
 import { IdentityFailures } from "#middleware.ts";
 
@@ -45,15 +44,9 @@ export function delegatedSubject<const TService extends string, TRefusal extends
 	readonly deny: (id: string) => NoInfer<TRefusal["Type"]>;
 }) {
 	const rule = Context.Service<TService, DelegationRule<TRefusal["Type"]>>(options.service);
-	// The rule is looked up optionally so a host without it fails to start with a message naming it; the declared requirement
-	// still makes the compiler reject that host first.
-	const middleware: Effect.Effect<SubjectMiddleware<TRefusal["Type"]>, DelegationRuleMissing, SubjectResolver | TService> = Effect.gen(function* () {
+	const middleware = Effect.gen(function* () {
 		const resolver = yield* SubjectResolver;
-		const found = yield* Effect.serviceOption(rule);
-		if (Option.isNone(found)) {
-			return yield* new DelegationRuleMissing({ service: options.service });
-		}
-		return resolver.delegated(found.value, options.deny);
+		return resolver.delegated(yield* rule, options.deny);
 	});
 	const declaration = { delegated: true, error: Schema.Union([IdentityFailures, options.refusal]), middleware } satisfies SubjectDeclaration;
 	return { ...declaration, service: options.service };
