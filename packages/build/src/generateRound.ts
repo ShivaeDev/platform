@@ -17,12 +17,11 @@ export type SettledRounds = Pick<GenerateRound, "changed" | "refusal">;
 
 const roundOf = Effect.fn("Build.roundOf")(function* (root: string, report: GenerateReport, refusal: Option.Option<string>) {
 	const path = yield* Path.Path;
-	const files = [...report.modules, ...report.lists];
 	const round: GenerateRound = {
 		awaitsFile: report.awaitsFile,
-		changed: files.filter(({ status }) => status === "written" || status === "removed").map(({ output }) => path.join(root, output)),
+		changed: report.files.filter(({ status }) => status === "written" || status === "removed").map(({ output }) => path.join(root, output)),
 		inputs: report.inputs,
-		outputs: files.map(({ output }) => path.join(root, output)),
+		outputs: report.files.map(({ output }) => path.join(root, output)),
 		refusal,
 	};
 	return round;

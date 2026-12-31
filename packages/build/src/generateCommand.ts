@@ -2,9 +2,9 @@ import { Console, Effect, Path } from "effect";
 import { Command, Flag } from "effect/cli";
 import type { GenerateReport } from "#report.ts";
 
-const printReport = Effect.fn("Build.printReport")(function* ({ lists, modules }: GenerateReport) {
+const printReport = Effect.fn("Build.printReport")(function* ({ files }: GenerateReport) {
 	let upToDate = 0;
-	for (const { output, status } of [...modules, ...lists]) {
+	for (const { output, status } of files) {
 		if (status === "written") {
 			yield* Console.log(`${output}: written`);
 		} else if (status === "removed") {
@@ -16,7 +16,7 @@ const printReport = Effect.fn("Build.printReport")(function* ({ lists, modules }
 	if (upToDate > 0) {
 		yield* Console.log(`Generated files already up to date: ${upToDate}`);
 	}
-	if (modules.length === 0) {
+	if (files.length === 0) {
 		yield* Console.log("No file of the project calls defineModule.");
 	}
 });

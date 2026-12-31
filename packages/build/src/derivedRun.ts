@@ -1,19 +1,20 @@
 import { Effect, Equal, Option, Path } from "effect";
 import { Compiler } from "#compiler/service.ts";
-import { type GeneratedModule, generatedModules, moduleFiles } from "#generatedModules.ts";
+import { generatedModules, moduleFiles } from "#generatedModules.ts";
 import { digestsOf, lockfileOf, textsOf } from "#inputs.ts";
 import { countedNames, type Run } from "#lastRun.ts";
-import { type ModuleList, moduleLists } from "#moduleList.ts";
+import { moduleLists } from "#moduleList.ts";
 import { mayDecide, openProject } from "#project.ts";
 import { registrationPartsOf } from "#registrationParts.ts";
 
-export interface DerivedRun extends Omit<Run, "lists" | "modules"> {
-	readonly lists: readonly ModuleList[];
-	readonly misplaced: readonly string[];
-	readonly modules: readonly GeneratedModule[];
+export interface Derivation {
+	readonly awaitsFile: boolean;
+	// A refused module is defined too, so its generated file stays.
+	readonly defined: readonly string[];
+	readonly refusals: readonly string[];
+	readonly run: Run;
 }
 
-// A run that asks the compiler. It derives a module only when something it reads changed since the last run.
 export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string, last: Option.Option<Run>) {
 	const compiler = yield* Compiler;
 	const path = yield* Path.Path;
@@ -37,33 +38,34 @@ export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string,
 	});
 	const parts = yield* registrationPartsOf(project);
 	const lists = yield* moduleLists(project, parts, trees);
-	const listInputs = yield* digestsOf([...parts.texts, ...(yield* textsOf(lists.flatMap(({ manifests }) => manifests)))]);
+	const listInputs = yield* digestsOf([...parts.texts, ...(yield* textsOf(lists.manifests))]);
 	const decided = new Set([
 		...shared,
 		...candidates.map(({ file }) => file),
-		...generated.modules.flatMap(({ inputs }) => inputs),
+		...[...generated.modules, ...generated.refused].flatMap(({ inputs }) => inputs),
 		...listInputs.keys(),
 	]);
-	const run: DerivedRun = {
-		...generated,
-		digests: new Map([...listInputs, ...generated.digests].filter(([file]) => decided.has(file))),
-		folders,
-		lists,
-		misplaced,
-		shared,
-		sources: project.sources,
+	const derivation: Derivation = {
+		awaitsFile: generated.refused.some(({ awaitsFile }) => awaitsFile),
+		defined: placed.map(({ module }) => module),
+		refusals: [
+			...new Set([
+				...misplaced.map(
+					(module) =>
+						`${module}: defines a module outside src; move it under src, since its generated file goes to src/generated/<its path under src>`,
+				),
+				...generated.refused.flatMap(({ refusals }) => refusals),
+				...lists.refusals,
+			]),
+		],
+		run: {
+			digests: new Map([...listInputs, ...generated.digests].filter(([file]) => decided.has(file))),
+			folders,
+			lists: lists.written,
+			modules: generated.modules,
+			shared,
+			sources: project.sources,
+		},
 	};
-	return run;
+	return derivation;
 });
-
-export function repeatedRun({ digests, folders, lists, modules, shared, sources }: Run): DerivedRun {
-	return {
-		digests,
-		folders,
-		lists: lists.map(({ content, output }) => ({ content: Option.some(content), manifests: [], output, refusals: [] })),
-		misplaced: [],
-		modules: modules.map((module) => ({ ...module, awaitsFile: false, content: Option.some(module.content), refusals: [], unchanged: true })),
-		shared,
-		sources,
-	};
-}

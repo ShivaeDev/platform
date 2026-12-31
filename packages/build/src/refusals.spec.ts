@@ -2,11 +2,6 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { refusedModules, serverWithoutAppModule, storedCredentialsReturned } from "#test/generatorGivens.ts";
 import { notesApplication, project } from "#test/project.ts";
 
-const LISTS = {
-	admin: "src/generated/client/adminScreens.ts",
-	client: "src/generated/client/modules.ts",
-	server: "src/generated/server/modules.ts",
-} as const;
 const OPERATIONS = "src/modules/refused/operations.ts";
 
 const REFUSALS = {
@@ -176,11 +171,7 @@ project.it(
 
 		const { files, problems } = yield* generates();
 		yield* outcomes([
-			[
-				"what was written",
-				files,
-				{ "src/generated/modules/refused/refused.ts": "refused", [LISTS.admin]: "refused", [LISTS.client]: "refused", [LISTS.server]: "refused" },
-			],
+			["what was written", Object.keys(files), []],
 			...Object.entries(REFUSALS).map(
 				([operation, message]) =>
 					[
@@ -256,7 +247,7 @@ project.it(
 		const { files, problems } = yield* generates();
 
 		yield* outcomes([
-			["the accounts client", files, { "src/generated/modules/accounts/accounts.ts": "refused" }],
+			["what was written", Object.keys(files), []],
 			["the refusals", problems.toSorted(), Object.values(REDACTED).toSorted()],
 		]);
 	},
@@ -273,7 +264,6 @@ project.it(
 				"generate",
 				() => generates(),
 				{
-					files: { [LISTS.server]: "refused" },
 					problems: [
 						"node_modules/@shivaedev/server/src/AppModule.ts: declares no AppModule type alias with a property every form of registration may carry, so the generator cannot refuse a registration written without `satisfies AppModule`; install @shivaedev/server and @shivaedev/build from the same Platform release",
 					],

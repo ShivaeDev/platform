@@ -1,28 +1,17 @@
 import { Data, Runtime } from "effect";
 
-// current: rebuilt and equal to the file; unchanged: inputs as last time, so not even rebuilt; removed and, under
-// --check, orphaned: a generated file whose module is gone.
-export type ModuleStatus = "current" | "missing" | "orphaned" | "refused" | "removed" | "stale" | "unchanged" | "written";
-
-export interface ModuleOutcome {
-	readonly module: string;
-	readonly output: string;
-	readonly status: ModuleStatus;
-}
-
-export interface ListOutcome {
-	readonly output: string;
-	readonly status: Exclude<ModuleStatus, "orphaned" | "removed" | "unchanged">;
-}
+export type FileOutcome =
+	| { readonly output: string; readonly status: "current" | "missing" | "stale" | "written" }
+	// A generated file whose module is gone.
+	| { readonly module: string; readonly output: string; readonly status: "orphaned" | "removed" };
 
 export interface GenerateReport {
 	readonly awaitsFile: boolean;
+	readonly files: readonly FileOutcome[];
 	readonly inputs: readonly string[];
-	readonly lists: readonly ListOutcome[];
-	readonly modules: readonly ModuleOutcome[];
 }
 
-export function problemOf(outcome: ModuleOutcome | ListOutcome): string | undefined {
+export function problemOf(outcome: FileOutcome): string | undefined {
 	switch (outcome.status) {
 		case "missing":
 		case "stale":
@@ -30,9 +19,7 @@ export function problemOf(outcome: ModuleOutcome | ListOutcome): string | undefi
 		case "orphaned":
 			return `${outcome.output} is left from ${outcome.module}, which defines no module any more; run \`pnpm generate\``;
 		case "current":
-		case "refused":
 		case "removed":
-		case "unchanged":
 		case "written":
 			return undefined;
 	}

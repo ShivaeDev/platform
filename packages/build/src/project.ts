@@ -3,6 +3,7 @@ import { BuildFailure } from "#BuildFailure.ts";
 import { isClientModuleFile } from "#clientModules.ts";
 import type { ProjectConfig } from "#compiler/projectConfig.ts";
 import { Compiler } from "#compiler/service.ts";
+import { foldersFrom } from "#foldersFrom.ts";
 import { isServerPath, mayRegister } from "#registrations.ts";
 
 export interface Project {
@@ -18,14 +19,10 @@ export const projectFolder = Effect.fn("Build.projectFolder")(function* (directo
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const start = yield* fs.realPath(directory);
-	for (let folder = start; ; folder = path.dirname(folder)) {
-		if (yield* fs.exists(path.join(folder, "tsconfig.json"))) {
-			return folder;
-		}
-		if (path.dirname(folder) === folder) {
-			return yield* new BuildFailure({ message: `${start}: no folder at or above it holds a tsconfig.json, so no project can be found` });
-		}
-	}
+	const found = yield* Effect.findFirst(yield* foldersFrom(start), (folder) => fs.exists(path.join(folder, "tsconfig.json")));
+	return yield* Effect.fromOption(found).pipe(
+		Effect.mapError(() => new BuildFailure({ message: `${start}: no folder at or above it holds a tsconfig.json, so no project can be found` })),
+	);
 });
 
 export const generatedFolder = Effect.fn("Build.generatedFolder")(function* (root: string) {
