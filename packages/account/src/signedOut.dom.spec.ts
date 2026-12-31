@@ -205,3 +205,16 @@ providersAlone.it(
 		yield* outcomes([["page", () => everywhere(), ["Coverage reports", "Continue with GitHub", "Continue with Google"]]]);
 	},
 );
+
+providersAlone.it(
+	"the button to a provider stays off while the browser leaves, and works again when the person comes back",
+	[],
+	function* ({ comesBack, off, opens, presses, untilUpToDate }) {
+		yield* opens("a visitor", "/sign-in");
+		yield* untilUpToDate();
+		yield* presses("Continue with GitHub");
+		yield* outcomes([["leaving", () => off(), ["Continue with GitHub"]]]);
+		yield* comesBack();
+		yield* outcomes([["back", () => off(), []]]);
+	},
+);
