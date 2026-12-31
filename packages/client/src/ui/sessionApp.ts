@@ -8,6 +8,7 @@ import { defaultLook } from "#ui/look.ts";
 import { openedPage } from "#ui/openedPage.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
+import { pagesAhead } from "#ui/pagesAhead.ts";
 import { personPages } from "#ui/personPages.ts";
 import type { PagesOf, SessionAppNeeds, SessionAppOptions } from "#ui/SessionAppOptions.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
@@ -32,13 +33,15 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 		parts = [],
 		shell,
 	} = options;
-	const visitor = UiAtom.share(visitorOf(auth), { name: "Visitor" });
+	const whoIsThere = visitorOf(auth);
+	const visitor = UiAtom.share(whoIsThere, { name: "Visitor" });
+	const ahead = pagesAhead(routes, pages, whoIsThere);
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
 	const look = { failure, loading, words: notices.words ?? defaultLook.words };
 	const ShownPage = openedPage(pages, missing, look);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { look, notices, shell });
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { ahead: ahead.reads, look, notices, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
@@ -53,7 +56,10 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 		reads: { refused: Refused, visitor: { onChange: () => Message.Learned(), provider: visitor } },
 	}).make({
 		init: ($) => $.props,
-		subscriptions: ({ model }) => [Router.subscription(routes, model.route, (_, location) => Message.Moved({ place: placeOf(location) }))],
+		subscriptions: ({ model }) => [
+			ahead.declared,
+			Router.subscription(routes, model.route, (_, location) => Message.Moved({ place: placeOf(location) })),
+		],
 		update: ($, message) => {
 			if (message._tag === "Retried") {
 				return $.run(Check.refresh());

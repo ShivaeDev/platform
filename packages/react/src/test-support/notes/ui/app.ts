@@ -10,12 +10,13 @@ import type { Notes } from "#test/notes/Notes.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import { editPage } from "#test/notes/ui/editPage.ts";
 import { failureScreen, listFailure, listLoading } from "#test/notes/ui/failures.ts";
+import { findPage } from "#test/notes/ui/findPage.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
 import { menu } from "#test/notes/ui/menu.ts";
 import { noticeCard } from "#test/notes/ui/noticeCard.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { signInPage } from "#test/notes/ui/signInPage.ts";
-import { AccountPage, everythingPage, helpPage } from "#test/notes/ui/smallPages.ts";
+import { AccountPage, everythingPage, helpPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
 
 interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 	readonly auth: BrowserAuth;
@@ -26,9 +27,11 @@ interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 
 export function notesApp({ api, auth, client, device, onConnect, parts }: NotesAppOptions) {
 	const EverythingPage = everythingPage(api);
+	const FindPage = findPage(api);
 	const HelpPage = helpPage(api);
 	const ListPage = listPage(api);
 	const Menu = menu(api, client, parts);
+	const NotebooksPage = notebooksPage(api);
 	const NotePage = editPage(api);
 	const SignInPage = signInPage(auth);
 	return sessionApp(NotesRoute, {
@@ -57,11 +60,12 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 		pages: {
 			Account: signedIn((h) => AccountPage(h, {})),
 			Everything: allowed(ReadEverything, EverythingPage),
+			Find: signedIn((h, route) => FindPage(h, { props: { route } })),
 			Help: anybody((h) => HelpPage(h, {})),
 			List: signedIn(ListPage),
 			Missing: anybody((h) => h.h1("There is no page here")),
 			Note: signedIn(NotePage, ({ params }) => params),
-			Notebooks: signedIn((h) => h.main(h.h1("Notebooks"))),
+			Notebooks: signedIn(NotebooksPage),
 			SignIn: signedOut((h) => SignInPage(h, { props: { heading: "Sign in", signsUp: false } })),
 			SignUp: signedOut((h, { search }) => SignInPage(h, { props: { heading: "Create an account", returnTo: search.returnTo, signsUp: true } })),
 		},

@@ -13,6 +13,7 @@ import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
+import { notebookList } from "#test/notes/ui/notebookList.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 
 const Message = UiSchema.TaggedEnum({ Left: {}, Pressed: {}, Stayed: {} });
@@ -26,13 +27,11 @@ function notebooks({ notes }: NotesApi) {
 	}).make({
 		init: () => null,
 		update: ($) => $.model,
-		view: (h) => {
-			const all = Option.getOrElse(AsyncResult.value(h.reads.mine), () => []);
-			const names = [...new Set(all.map(({ notebook }) => notebook))];
-			return h.ul
-				.attr("aria-label", "Notebooks")
-				.children(...names.map((name) => h.li.key(name).children(`${name}: ${all.filter(({ notebook }) => notebook === name).length}`)));
-		},
+		view: (h) =>
+			notebookList(
+				h,
+				Option.getOrElse(AsyncResult.value(h.reads.mine), () => []),
+			),
 	});
 }
 

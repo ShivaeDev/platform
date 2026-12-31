@@ -19,6 +19,7 @@ export interface Drawing {
 }
 
 export interface Drawn {
+	readonly announced: () => string | null | undefined;
 	readonly history: { readonly go: (steps: number) => void; readonly location: { readonly href: string; readonly pathname: string } };
 	readonly isCornerBehind: () => boolean;
 	readonly noticesIn: () => Element | null;

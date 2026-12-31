@@ -84,9 +84,14 @@ const watch = Effect.gen(function* () {
 // Says so when what is on the screen could not be read again, until it can be or nothing shows it anymore.
 export const failedRefreshes: Layer.Layer<never, never, AtomRegistry.AtomRegistry | Notices> = Layer.effectDiscard(watch);
 
+interface Telling {
+	readonly failures?: FailureChoices["failures"];
+	readonly showsOther?: boolean;
+}
+
 export function tellingRefreshes<A, E>(
 	query: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
-	failures?: FailureChoices["failures"],
+	{ failures, showsOther = false }: Telling = {},
 ): Atom.Atom<AsyncResult.AsyncResult<A, E>> {
 	const told: typeof query = Atom.transform(query, (get): AsyncResult.AsyncResult<A, E> => {
 		const result = get(query);
@@ -94,7 +99,7 @@ export function tellingRefreshes<A, E>(
 		if (now === undefined) {
 			return result;
 		}
-		const stale = AsyncResult.isFailure(result) && Option.isSome(result.previousSuccess) && !isWaitingForConnection(result.cause);
+		const stale = AsyncResult.isFailure(result) && (showsOther || Option.isSome(result.previousSuccess)) && !isWaitingForConnection(result.cause);
 		now.heard(told, stale ? result.cause : undefined, failures);
 		get.addFinalizer(() => now.heard(told, undefined, failures));
 		return result;

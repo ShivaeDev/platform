@@ -45,7 +45,7 @@ export function personVerbs(world: World, person: Person) {
 	return {
 		address: () => Effect.map(tab, ({ history }) => history.location.pathname),
 		addressInFull: () => Effect.map(tab, ({ history }) => history.location.href),
-		announced: () => sees(() => document.querySelector("[data-opened-page]")?.textContent),
+		announced: () => Effect.map(tab, ({ announced }) => announced()),
 		changesThePassword: () =>
 			Effect.flatMap(browser, (open) =>
 				Effect.andThen(

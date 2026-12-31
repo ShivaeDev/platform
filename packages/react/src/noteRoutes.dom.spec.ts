@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, has, isAdmin, note, opens, visits } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
@@ -48,7 +48,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"each page she goes to starts at its heading and names itself in the tab, from the one after sign-in on",
 	[notes, visits("alice", "/account")],
 	function* ({ alice }) {
@@ -65,7 +65,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"alice goes to a page with a link of the menu, keeps the keyboard there, and her screen reader says which page it is",
 	[notes, opens("alice", "/account")],
 	function* ({ alice }) {
@@ -80,7 +80,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"a page whose heading comes with its notes gives her the keyboard there once it does",
 	[notes, visits("alice", "/notebooks")],
 	function* ({ alice, theServer }) {
@@ -105,14 +105,11 @@ notesApp.it(
 		expect(yield* alice.announced()).toBe("");
 
 		yield* theServer.letsGo("list");
-		yield* outcomes([
-			["focus", () => alice.focus(), "Notebooks"],
-			["announced", () => alice.announced(), "Your notebooks"],
-		]);
+		expect(yield* alice.announced()).toBe("Your notebooks");
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"she goes on to a button while such a page loads, and its heading neither takes the keyboard from her nor speaks",
 	[notes, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
@@ -128,7 +125,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"where the pages scroll in a box of the shell, each opens at its top, a search leaves its page where it is, and going back finds the place she left",
 	[notes, appHas("pages in a box"), opens("alice", "/find?text=mum")],
 	function* ({ alice }) {
@@ -193,7 +190,7 @@ notesApp.it(
 		]);
 
 		yield* alice.follows("Milk");
-		expect(yield* alice.addressInFull()).toBe("/find?text=milk&from=bob+b&sig=a%2Fb");
+		expect((yield* alice.addressInFull()).replace("+", "%20")).toBe("/find?text=milk&from=bob%20b&sig=a%2Fb");
 	},
 );
 

@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { afterRead } from "#adapters/afterRead.ts";
-import { isMissing } from "#ui/readFailure.ts";
+import { isDenied } from "#ui/readFailure.ts";
 
 export interface SessionWatch {
 	readonly recheck: Effect.Effect<unknown, unknown>;
@@ -33,7 +33,7 @@ function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 
 // A read that fails leaves what stood there before, unless the person may no longer see it.
 function withPrevious<A, E>(result: AsyncResult.AsyncResult<A, E>, previous: Option.Option<AsyncResult.AsyncResult<A, E>>) {
-	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !isMissing(result.cause);
+	const keeps = AsyncResult.isFailure(result) && Option.isNone(result.previousSuccess) && !isDenied(result.cause);
 	return keeps ? AsyncResult.failureWithPrevious(result.cause, { previous, waiting: result.waiting }) : result;
 }
 

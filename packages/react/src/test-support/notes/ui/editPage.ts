@@ -7,6 +7,7 @@ import { bars } from "#test/notes/bars.ts";
 import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { clearText } from "#test/notes/ui/clearText.ts";
+import { deletion } from "#test/notes/ui/deletion.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { textField } from "#test/notes/ui/textField.ts";
 
@@ -97,6 +98,7 @@ function sameNotebook({ notes }: NotesApi) {
 
 export function editPage(api: NotesApi) {
 	const ClearText = clearText(api);
+	const DeleteNote = deletion(api);
 	const Editor = editor(api);
 	const SameNotebook = sameNotebook(api);
 	return queryView({
@@ -110,6 +112,7 @@ export function editPage(api: NotesApi) {
 				h.button.attr("type", "button").disabled(refreshing).on("click", refresh).children("Refresh"),
 				Editor(h, { props: { note } }),
 				ClearText(h, { props: { note } }),
+				DeleteNote(h, { props: { note } }),
 				chart(h, note.text),
 				h.section.attr("aria-label", "Same notebook").children(SameNotebook(h, { props: { note } })),
 				h.a.attr("href", NotesRoute.Note.href({ params: { noteId: note.id + 1 } })).children("Next note"),

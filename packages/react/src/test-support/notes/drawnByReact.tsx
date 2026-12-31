@@ -44,5 +44,12 @@ export const drawnByReact = Effect.fnUntraced(function* ({ auth, device, early, 
 		</StrictMode>,
 		parts.onCaughtError === undefined ? undefined : { onCaughtError: parts.onCaughtError },
 	);
-	return { history, isCornerBehind: () => false, noticesIn: () => document.querySelector(`.${noticeCorner}`), sent, view };
+	return {
+		announced: () => document.querySelector("[data-opened-page]")?.textContent,
+		history,
+		isCornerBehind: () => false,
+		noticesIn: () => document.querySelector(`.${noticeCorner}`),
+		sent,
+		view,
+	};
 });

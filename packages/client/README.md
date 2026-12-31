@@ -89,9 +89,9 @@ export const NotePage = queryView({
 Note: signedIn(NotePage, ({ params }) => params),
 ```
 
-`view` runs once every query has answered, and again whenever an answer changes. A query that can fail with a rejection of your own compiles once `failures` says what each one shows. `title` makes it a page. Such a page opens when its queries have answered, and the page before it stays until then. One that the server doesn't find or doesn't allow shows the page for `/*`.
+`view` runs once every query has answered, and again whenever an answer changes. A query that can fail with a rejection of your own compiles once `failures` says what each one shows. `title` makes it a page. Such a page opens when its queries have answered, and the page before it stays until then. One that the server doesn't find or doesn't allow shows the page for `/*`. The queries start as soon as a finger or the pointer is on a link to the page.
 
-A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`.
+A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure. A part whose props change, such as the text of a search, also keeps the last answer until the next one is there, so give it a `key` where new props mean another thing. The third argument of `view` has the `props`, a `refresh` message for a button, and `refreshing`.
 
 A component with a model of its own reads a query with `live`, and it stays up to date for as long as it is on the screen:
 
