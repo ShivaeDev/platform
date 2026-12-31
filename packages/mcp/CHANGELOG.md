@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.27.0 - 2026-12-31
+
+### Changed
+
+- `@shivaedev/client` is a peer beside `@shivaedev/react`.
+- What a tool logs carries the `userId` of its caller, as the operations of the app do.
+
+### Fixed
+
+- The pages for connected apps and personal tokens say in the same notice that a copy failed.
+
+### Breaking
+
+- Tools read a person's accounts from `LinkedAccounts` in place of `SessionUserWithProviderAccounts`.
+
 ## 0.26.6 - 2026-12-31
 
 ### Changed

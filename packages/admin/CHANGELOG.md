@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.1 - 2026-12-31
+
+### Changed
+
+- `@shivaedev/client` is a peer beside `@shivaedev/react`.
+
 ## 0.55.0 - 2026-12-31
 
 ### Fixed

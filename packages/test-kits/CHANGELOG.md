@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.63.4 - 2026-12-31
+
+### Changed
+
+- `@shivaedev/client` is a peer beside `@shivaedev/react`.
+- Learn an app's queues from that read.
+- It no longer depends on `@shivaedev/test`.
+
 ## 0.63.3 - 2026-12-31
 
 ### Changed

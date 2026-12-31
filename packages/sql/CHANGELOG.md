@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.2 - 2026-12-31
+
+### Changed
+
+- `insertMany`, `insertManyOrIgnore` and `upsertMany` ask the database nothing when they get no rows. They used to begin and commit a transaction, or set and release a savepoint inside one. In Tally's tests that was one statement in 13.
+
 ## 0.78.1 - 2026-12-31
 
 ### Fixed

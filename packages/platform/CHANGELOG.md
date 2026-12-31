@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.116.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.55.0 to 0.55.1.
+- Update `@shivaedev/calendar` from 0.2.14 to 0.2.15.
+- Update `@shivaedev/chart` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/chat` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/client` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/contract` from 0.84.3 to 0.85.0.
+- Update `@shivaedev/email` from 0.20.0 to 0.20.1.
+- Update `@shivaedev/feedback` from 0.3.19 to 0.3.20.
+- Update `@shivaedev/github` from 0.33.6 to 0.34.0.
+- Update `@shivaedev/icon` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/identity` from 0.82.0 to 0.83.0.
+- Update `@shivaedev/jobs` from 0.68.0 to 0.68.1.
+- Update `@shivaedev/kit` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/mcp` from 0.26.6 to 0.27.0.
+- Update `@shivaedev/native` from 0.24.8 to 0.24.9.
+- Update `@shivaedev/photos` from 0.3.12 to 0.3.13.
+- Update `@shivaedev/push` from 0.8.9 to 0.8.10.
+- Update `@shivaedev/react` from 0.105.6 to 0.106.0.
+- Update `@shivaedev/server` from 0.82.0 to 0.83.0.
+- Update `@shivaedev/sql` from 0.78.1 to 0.78.2.
+- Update `@shivaedev/table` from 0.0.0 to 0.1.0.
+- Update `@shivaedev/webhooks` from 0.19.0 to 0.19.1.
+
+### Breaking
+
+- `@shivaedev/react`: What needs no React moved to `@shivaedev/client`. Add the package and change the imports: `react/client/<file>.ts` becomes `client/<file>.ts` for `AccountCommands`, `adapters/browserTracing`, `adapters/makeAuth`, `authAction`, `authSession`, `boundOperation`, `deviceStorage`, `hostOrigin`, `pageHidden`, `showTheme` and `unexpectedFailure`, and `react/<file>.ts` becomes `client/<file>.ts` for `AtomServices`, `can`, `returnPath` and `signInSearch`. The `client` that `makeAuth` returns has no `useSession` any more; read `session.atom`.
+- `@shivaedev/identity`: `LinkedAccounts` replaces `SessionUserWithProviderAccounts`, and every operation of a signed-in person has it, so `AuthenticatedUserWithProviderAccounts` is gone. `const user = yield* SessionUserWithProviderAccounts; const accounts = yield* user.providerAccounts;` becomes `const accounts = yield* (yield* LinkedAccounts).list;`, a `name` or `email` comes from `SessionUser`, and a module that declared the other middleware drops it.
+- `@shivaedev/identity`: A session provider of your own returns `linkedAccounts` beside `user`, no longer `providerAccounts` on it, and its type is `SessionProvider` without a parameter. `authenticatedUserLayer` and `maybeAuthenticatedLayer` have their own files in `@shivaedev/identity/server/`. `recheckEachUpdate` takes the operation and an Effect that answers with what the caller may know now.
+- `@shivaedev/mcp`: Tools read a person's accounts from `LinkedAccounts` in place of `SessionUserWithProviderAccounts`.
+- `@shivaedev/contract`: `commandResult` is gone, because `invalidateOnCommit` announces the same keys and also works in a job or a helper, where `commandResult` failed. `return yield* commandResult({ invalidates: keys, result })` becomes `yield* invalidateOnCommit(keys); return result;`, with `invalidateOnCommit` from `@shivaedev/sql/transact.ts`.
+- `@shivaedev/github`: A list has no `onDecodeError` and no `skipped`. An item that does not match your schema fails the call, as it did without the option. Make a field optional in the schema when GitHub may leave it out.
+- `@shivaedev/server`: `rpcPath` of a host and `changes` of its database settings are gone. Calls go to `/rpc`, where every client sends them, and the channel for live updates comes from the name of the database. Delete both.
+- `@shivaedev/contract`: `isLiveConnection` is gone. Only `screenPending` used it.
+- `@shivaedev/identity`: `UndeclaredDefaultRole` and `DelegationRuleMissing` are gone, because the compiler refuses both mistakes: `defineAuth` takes only a role that `roles` has, and `appCommands` names a delegation rule that no registration provides. If your code catches one of them, delete that.
+
 ## 0.115.0 - 2026-12-31
 
 ### Changed

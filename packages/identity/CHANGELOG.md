@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.83.0 - 2026-12-31
+
+### Changed
+
+- Sign no token for Better Auth's `set-auth-jwt` header on every session check when the app has the `jwt` plugin. Nothing read it, and a call to the server takes about a quarter less time. Agents get their tokens as before.
+
+### Breaking
+
+- `LinkedAccounts` replaces `SessionUserWithProviderAccounts`, and every operation of a signed-in person has it, so `AuthenticatedUserWithProviderAccounts` is gone. `const user = yield* SessionUserWithProviderAccounts; const accounts = yield* user.providerAccounts;` becomes `const accounts = yield* (yield* LinkedAccounts).list;`, a `name` or `email` comes from `SessionUser`, and a module that declared the other middleware drops it.
+- A session provider of your own returns `linkedAccounts` beside `user`, no longer `providerAccounts` on it, and its type is `SessionProvider` without a parameter. `authenticatedUserLayer` and `maybeAuthenticatedLayer` have their own files in `@shivaedev/identity/server/`. `recheckEachUpdate` takes the operation and an Effect that answers with what the caller may know now.
+- `UndeclaredDefaultRole` and `DelegationRuleMissing` are gone, because the compiler refuses both mistakes: `defineAuth` takes only a role that `roles` has, and `appCommands` names a delegation rule that no registration provides. If your code catches one of them, delete that.
+
 ## 0.82.0 - 2026-12-31
 
 ### Added

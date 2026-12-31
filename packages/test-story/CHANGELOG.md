@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.0 - 2026-12-31
+
+### Breaking
+
+- `screenPending` is gone. Give the screen driver `activity` from `clientActivity`, which knows the work of a contract client.
+- The package `@shivaedev/test` is part of this one now and gets no new versions. Import `withLive` from `@shivaedev/test-story/server/withLive.ts`, and `makeEffectIt` from `@shivaedev/test-story/server/runner/adapters/makeEffectIt.ts`. Its own `it` is gone: write a story with a kit, or a plain Vitest test in a `.unit` file.
+
 ## 0.79.12 - 2026-12-31
 
 ### Changed

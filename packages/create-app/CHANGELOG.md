@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.67.1 - 2026-12-31
+
+### Changed
+
+- An app's CI starts PostgreSQL on the machine's own network. As a service of the job, its port passed every statement through one more process, which made the tests about a sixth slower.
+
 ## 0.67.0 - 2026-12-31
 
 ### Added
