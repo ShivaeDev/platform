@@ -96,6 +96,9 @@ jobs:
             node --conditions=@shivaedev/source "$GITHUB_WORKSPACE/packages/native/tooling/source.ts" sync ios
             xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
           done
+      # The updater leaves its decryption out of an app whose publicKey it does not see, and every iPhone then refuses updates without a word.
+      - name: Look for the decryption of page updates in the project
+        run: grep -F '.define("CAPGO_UPDATER_ENCRYPTION")' packages/native/.compile/everything/node_modules/@capgo/capacitor-updater/Package.swift
       - name: Compile a development build
         working-directory: packages/native/.compile/required
         run: |
