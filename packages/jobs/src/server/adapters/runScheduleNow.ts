@@ -1,17 +1,11 @@
 import { Effect, Option } from "effect";
-import { PgBossNotFoundError, toPgBossError } from "#server/error.ts";
-import { PgBoss } from "#server/PgBoss.ts";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
+import { PgBossNotFoundError } from "#server/error.ts";
 
-export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(function* (schedule: { readonly name: string }) {
-	const { client } = yield* PgBoss;
-	return yield* Effect.tryPromise({
-		catch: (error) => (error instanceof PgBossNotFoundError ? error : toPgBossError("runScheduleNow", error, schedule.name)),
-		try: async () => {
-			const [registered] = await client.getSchedules(schedule.name);
-			if (registered === undefined) {
-				throw new PgBossNotFoundError({ queue: schedule.name });
-			}
-			return Option.fromNullishOr(await client.send(schedule.name));
-		},
-	});
+export const runScheduleNow = Effect.fn("PgBossOperations.runScheduleNow")(function* ({ name }: { readonly name: string }) {
+	const [registered] = yield* callPgBoss("runScheduleNow", name, (client) => client.getSchedules(name));
+	if (registered === undefined) {
+		return yield* new PgBossNotFoundError({ queue: name });
+	}
+	return Option.fromNullishOr(yield* callPgBoss("runScheduleNow", name, (client) => client.send(name)));
 });

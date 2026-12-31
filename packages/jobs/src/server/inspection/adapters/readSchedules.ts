@@ -1,8 +1,3 @@
-import { Effect } from "effect";
-import { toPgBossError } from "#server/error.ts";
-import { PgBoss } from "#server/PgBoss.ts";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
 
-export const readSchedules = Effect.fnUntraced(function* () {
-	const { client } = yield* PgBoss;
-	return yield* Effect.tryPromise({ catch: (error) => toPgBossError("inspect", error), try: () => client.getSchedules() });
-});
+export const readSchedules = callPgBoss("inspect", undefined, (client) => client.getSchedules());

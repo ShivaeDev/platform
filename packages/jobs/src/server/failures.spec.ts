@@ -13,10 +13,12 @@ const Payments = defineQueue({ name: "payments", queue: { retryBackoff: false, r
 database.it(
 	"a job that uses up its retries is listed as failed with its typed error, and its dead letter names the job and queue it came from",
 	[enqueuedEarlier(Payments, { id: 42 }, { as: "payment 42" })],
-	function* ({ attempts, listed, start, untilDeadLettered }) {
-		yield* start("worker", [worker(Payments, { failsTyped: "Card declined" })]);
+	function* ({ attempts, listed, open, start, untilDeadLettered }) {
+		const declined = { failsTyped: "Card declined" };
+		yield* start("worker", [worker(Payments, { afterwards: declined, waitsFor: "the bank" }, declined)]);
 		expect(yield* listed("worker", "failed", Payments)).toStrictEqual({ jobs: [], next: "no further page" });
 
+		yield* open("the bank");
 		yield* untilDeadLettered(Payments, 1);
 
 		const stored = { data: { id: 42 }, retryLimit: 2 };

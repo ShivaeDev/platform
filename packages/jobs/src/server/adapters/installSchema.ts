@@ -1,7 +1,8 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Redacted } from "effect";
 import { PgBoss } from "pg-boss";
-import { jobStorePlans } from "#server/jobStorePlans.ts";
+import { deadLetterResolutionPlan } from "#server/deadLetterResolutionPlan.ts";
+import { deferralStorePlan } from "#server/deferralStorePlan.ts";
 import type { PgBossSchemaOptions } from "#server/schema.ts";
 
 // pg-boss upgrades the tables while it starts and then builds the new indexes in the background, reporting each step as an event. It pauses between two rounds of builds, here for the shortest time it accepts, so an installation after a failed build soon repeats it.
@@ -34,7 +35,7 @@ export const installSchema = Effect.fnUntraced(function* ({ schema = "pgboss" }:
 	yield* Effect.tryPromise({
 		catch: (error) => error,
 		try: async () => {
-			for (const plan of jobStorePlans(schema)) {
+			for (const plan of [deferralStorePlan(schema), deadLetterResolutionPlan(schema)]) {
 				await client.getDb().executeSql(plan);
 			}
 		},

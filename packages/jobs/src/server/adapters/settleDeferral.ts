@@ -1,8 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { Db, JobWithMetadata } from "pg-boss";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
 import { MAX_DEFERRALS, STATELY_DEFERRAL_POLICY } from "#server/deferral.ts";
-import { toPgBossError } from "#server/error.ts";
-import { PgBoss } from "#server/PgBoss.ts";
 import { quotedSchema } from "#server/storedRows.ts";
 
 const Settlement = Schema.Struct({ claimed: Schema.Boolean, deferred: Schema.Boolean });
@@ -52,11 +51,7 @@ async function settle(db: Db, schema: string, job: JobWithMetadata<unknown>, at:
 }
 
 export const settleDeferral = Effect.fnUntraced(function* (job: JobWithMetadata<unknown>, at: string, reason: string) {
-	const { client, schema } = yield* PgBoss;
-	const settled = yield* Effect.tryPromise({
-		catch: (error) => toPgBossError("settle", error, job.name),
-		try: () => settle(client.getDb(), schema, job, at, reason),
-	});
+	const settled = yield* callPgBoss("settle", job.name, (client, schema) => settle(client.getDb(), schema, job, at, reason));
 	if (!settled.claimed || settled.deferred) {
 		// pg-boss completes the job once this handler returns, and must not match another worker's new claim at the unchanged retry count.
 		job.retryCount = Number.MAX_SAFE_INTEGER;

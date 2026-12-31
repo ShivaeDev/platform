@@ -1,12 +1,7 @@
-import { Effect } from "effect";
 import type { FindJobsOptions } from "pg-boss";
-import { type PgBossOperation, toPgBossError } from "#server/error.ts";
-import { PgBoss } from "#server/PgBoss.ts";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
+import type { PgBossOperation } from "#server/error.ts";
 
-export const findJobs = Effect.fnUntraced(function* (operation: PgBossOperation, queue: string, options?: FindJobsOptions) {
-	const { client } = yield* PgBoss;
-	return yield* Effect.tryPromise({
-		catch: (error) => toPgBossError(operation, error, queue),
-		try: () => client.findJobs(queue, options),
-	});
-});
+export function findJobs(operation: PgBossOperation, queue: string, options?: FindJobsOptions) {
+	return callPgBoss(operation, queue, (client) => client.findJobs<unknown>(queue, options));
+}

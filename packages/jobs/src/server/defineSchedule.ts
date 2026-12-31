@@ -24,7 +24,7 @@ export function defineSchedule<const TName extends string>(options: DefineSchedu
 		workerOptions: { ...options.worker },
 	});
 	return Object.assign(schedule, {
-		run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ({ _tag: "ScheduledWorker" as const, effect, queue: schedule }),
+		run: <E, R>(effect: Effect.Effect<unknown, E, R>) => ({ queue: schedule, run: () => effect }),
 		runNow: onClient(runScheduleNow(schedule)),
 	});
 }

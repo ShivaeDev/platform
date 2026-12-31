@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
+import { ensureQueues } from "#server/adapters/ensureQueues.ts";
 import type { JobRegistration, RegisteredQueues } from "#server/definition.ts";
-import { ensureQueues } from "#server/ensureQueues.ts";
 import type { PgBossError, PgBossQueueOptionsError } from "#server/error.ts";
 import { maskingLogs } from "#server/maskingLogs.ts";
 import { PgBoss } from "#server/PgBoss.ts";
@@ -13,7 +13,7 @@ export function queueLayer(jobs: readonly JobRegistration[]) {
 	return Layer.effectContext(
 		Effect.gen(function* () {
 			const boss = yield* PgBoss;
-			yield* ensureQueues(boss.client, jobs).pipe(maskingLogs);
+			yield* ensureQueues(jobs).pipe(maskingLogs);
 			return Context.mergeAll(...jobs.map(({ queue }) => Context.make(queue, boss)));
 		}),
 	);

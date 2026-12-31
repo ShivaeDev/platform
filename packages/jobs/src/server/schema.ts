@@ -2,11 +2,11 @@ import type * as PgClient from "@effect/sql-pg/PgClient";
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import pgBossPackage from "pg-boss/package.json" with { type: "json" };
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import { tableExists } from "@shivaedev/sql/tableExists.ts";
 import { installSchema } from "#server/adapters/installSchema.ts";
 import { type PgBossError, toPgBossError } from "#server/error.ts";
-import { pgBossSchemaStatus } from "#server/pgBossSchemaStatus.ts";
 
 const InstalledVersion = Schema.Array(Schema.Struct({ version: Schema.Number }));
 const MissingArtifacts = Schema.Array(Schema.Struct({ name: Schema.String }));
@@ -29,9 +29,9 @@ export function pgBossSchema(options: PgBossSchemaOptions = {}): SchemaComponent
 			const [row] = (yield* tableExists(table))
 				? yield* sql`select version from ${table}`.withoutTransform.pipe(Effect.flatMap(Schema.decodeUnknownEffect(InstalledVersion)))
 				: [];
-			const status = pgBossSchemaStatus(schema, row?.version);
-			if (status !== undefined) {
-				return status;
+			const required = pgBossPackage.pgboss.schema;
+			if (row === undefined || row.version < required) {
+				return `schema ${schema}, installed version ${row?.version ?? "missing"}, required version ${required}`;
 			}
 			const job = sql`${sql(schema)}.${sql("job")}`;
 			const deferrals = sql`${sql(schema)}.${sql("effect_job_deferral")}`;

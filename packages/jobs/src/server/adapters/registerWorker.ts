@@ -1,44 +1,31 @@
 import { Effect, Fiber, Scope } from "effect";
-import type { JobWithMetadata, PgBoss as PgBossDriver } from "pg-boss";
+import type { JobWithMetadata } from "pg-boss";
+import { callPgBoss } from "#server/adapters/callPgBoss.ts";
 import { attemptHandler } from "#server/attemptHandler.ts";
 import { deferrableAttempt } from "#server/deferrableAttempt.ts";
-import { toPgBossError } from "#server/error.ts";
+import type { JobRegistration } from "#server/definition.ts";
 import { maskingLogs } from "#server/maskingLogs.ts";
-import { PgBoss } from "#server/PgBoss.ts";
+import type { PgBoss } from "#server/PgBoss.ts";
 import { STOP_TIMEOUT } from "#server/stopTimeout.ts";
 import { traceJob } from "#server/tracing.ts";
-import type { WorkerOptions } from "#server/WorkerOptions.ts";
 
-export const registerWorker = Effect.fnUntraced(function* <R>(
-	client: PgBossDriver,
-	name: string,
-	options: WorkerOptions,
-	run: (job: JobWithMetadata<unknown>) => Effect.Effect<unknown, unknown, R>,
-	schema: string,
-) {
-	const scope = yield* Effect.scope;
-	const execute = Effect.runPromiseWith(yield* Effect.context<R>());
-	const workerScope = yield* Scope.fork(scope);
-	const fibers = yield* Scope.fork(workerScope);
-	function runJob(job: JobWithMetadata<unknown>) {
-		return traceJob(deferrableAttempt(run(job), job).pipe(Effect.provideService(PgBoss, { client, schema })), job, name);
+const POLLING = { batchSize: 1, burstWhenBatchFull: true, notifyPollingIntervalSeconds: 2 };
+
+export const registerWorker = Effect.fnUntraced(function* <R>({ queue: { name, workerOptions }, run }: JobRegistration<R>) {
+	const context = yield* Effect.context<PgBoss | R>();
+	const execute = Effect.runPromiseWith(context);
+	const scope = yield* Scope.fork(yield* Effect.scope);
+	const fibers = yield* Scope.fork(scope);
+	const handle = attemptHandler(name, (job) => traceJob(deferrableAttempt(run(job), job), job, name));
+	function handleAll(jobs: readonly JobWithMetadata<unknown>[]) {
+		return execute(Effect.forEach(jobs, handle).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join)));
 	}
-	const handle = attemptHandler(name, runJob);
-	const id = yield* Effect.tryPromise({
-		catch: (error) => toPgBossError("register", error, name),
-		try: () =>
-			client.work(
-				name,
-				{ ...options, batchSize: 1, burstWhenBatchFull: true, includeMetadata: true, notifyPollingIntervalSeconds: 2, perJobResults: true },
-				(jobs) => execute(Effect.forEach(jobs, handle).pipe(Effect.forkIn(fibers), Effect.flatMap(Fiber.join))),
-			),
-	});
+	const id = yield* callPgBoss("register", name, (client) =>
+		client.work(name, { ...workerOptions, ...POLLING, includeMetadata: true, perJobResults: true }, handleAll),
+	);
 	yield* Scope.addFinalizer(
-		workerScope,
-		Effect.tryPromise({
-			catch: (error) => toPgBossError("stop", error, name),
-			try: () => client.offWork(name, { id, wait: true }),
-		}).pipe(
+		scope,
+		callPgBoss("stop", name, (client) => client.offWork(name, { id, wait: true })).pipe(
 			Effect.timeoutOrElse({
 				duration: STOP_TIMEOUT,
 				orElse: () => Effect.logWarning(`pg-boss worker drain timed out for queue ${name} after ${STOP_TIMEOUT}ms; interrupting in-flight work`),
@@ -46,7 +33,7 @@ export const registerWorker = Effect.fnUntraced(function* <R>(
 			Effect.interruptible,
 			Effect.catch(Effect.logError),
 			maskingLogs,
+			Effect.provideContext(context),
 		),
 	);
-	return id;
 });
