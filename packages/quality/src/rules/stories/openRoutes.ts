@@ -5,13 +5,13 @@ import { applicationSources } from "#rules/stories/applicationSources.ts";
 import { nodesWhere, syntaxFindings } from "#rules/stories/syntax.ts";
 
 const MESSAGE =
-	'Adds a route without saying who may call it. Write httpRoute(method, path, who, handler) from @shivaedev/identity/server/httpRoute.ts, where who is "signedIn", a permission, or "anybody" for no check. It takes the same handler. Remove what the route did itself: the session lookup, redactedParams and the answers to shared errors. For the signed calls of a service such as Stripe or GitHub, take webhookRoute from @shivaedev/webhooks.';
+	'Adds a route without saying who may call it. Write httpRoute(method, path, who, handler) from @shivaedev/identity/server/httpRoute.ts, where who is "signedIn", a permission, or "anybody" for no check. It takes the same handler, and for an agent agentRoute(agent) from @shivaedev/http/server/agentRoute.ts. Remove what the route did itself: the session lookup, redactedParams and the answers to shared errors. For the signed calls of a service such as Stripe or GitHub, take webhookRoute from @shivaedev/webhooks.';
 
-// The router itself, an HttpApi and a folder of files open addresses too.
-const OPENS = /^(?:HttpRouter\.(?:HttpRouter|add|addAll|use)|HttpApiBuilder\.layer|HttpStaticServer\.layer)$/u;
+// The router itself, an HttpApi, an agent and a folder of files open addresses too.
+const OPENS = /^(?:HttpRouter\.(?:HttpRouter|add|addAll|use)|HttpApiBuilder\.layer|AgUiServer\.layerHttp|HttpStaticServer\.layer)$/u;
 
 function addsRoutes({ text }: SourceFile) {
-	return /\bHttp(?:Router|ApiBuilder|StaticServer)\./u.test(text);
+	return /\b(?:AgUiServer|Http(?:Router|ApiBuilder|StaticServer))\./u.test(text);
 }
 
 export const openRoutes = defineRule({

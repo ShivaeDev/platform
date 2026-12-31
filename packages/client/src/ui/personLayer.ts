@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Option } from "effect";
+import { KeyValueStore } from "effect/persistence";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as Reactivity from "effect/reactivity/Reactivity";
@@ -20,6 +21,7 @@ import { clientServices } from "#ui/clientServices.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
+import { personStore } from "#ui/personStore.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
 import { runningApp } from "#ui/runningApp.ts";
 import { PageRegistry, refusedSession } from "#ui/visitor.ts";
@@ -121,7 +123,11 @@ export function personLayer(
 				registry.mount(query);
 			}
 			const context = yield* Effect.provideService(clientServices(client), AtomRegistry.AtomRegistry, registry);
-			return context.pipe(Context.add(CommandRefused, heard), Context.add(PersonDrafts, drafts));
+			return context.pipe(
+				Context.add(CommandRefused, heard),
+				Context.add(PersonDrafts, drafts),
+				Context.add(KeyValueStore.KeyValueStore, personStore(drafts)),
+			);
 		}),
 	);
 }

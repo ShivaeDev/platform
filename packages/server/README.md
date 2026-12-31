@@ -211,7 +211,7 @@ On a route that isn't for anybody, somebody who isn't signed in gets 401, and so
 
 Link to a download with `<a href="/api/orders.csv" download>`. Without `download`, somebody whose session has ended leaves your app for a page of JSON. An installed app signs in without a cookie, so there fetch the file with `hostFetch` from `@shivaedev/contract/adapters/hostFetch.ts`.
 
-For the signed calls of a service such as Stripe or GitHub, use [`webhookRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). A library that brings a Fetch handler becomes a handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler).
+For the signed calls of a service such as Stripe or GitHub, use [`webhookRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme). A library that brings a Fetch handler becomes a handler with [`fetchRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#serve-a-librarys-fetch-handler), and an agent with [`agentRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/http#answer-with-an-agent).
 
 ### What a link to a page shows
 

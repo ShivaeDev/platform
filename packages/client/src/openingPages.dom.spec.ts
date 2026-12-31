@@ -200,3 +200,20 @@ for (const [part, address] of [
 		]);
 	});
 }
+
+shelf.it(
+	"what a part keeps for a person is there when she comes back, and gone for the next person and after she signs out",
+	[opens("/memo")],
+	function* ({ ada }) {
+		yield* ada.presses("Keep the memo");
+		yield* ada.follows("Your books");
+		yield* ada.landsOn("/memo");
+		expect(yield* ada.sees()).toContain("Kept: buy tea");
+
+		yield* ada.becomes("Bob");
+		expect(yield* ada.sees()).toContain("Kept: nothing");
+
+		yield* ada.becomes("Ada");
+		expect(yield* ada.sees()).toContain("Kept: nothing");
+	},
+);
