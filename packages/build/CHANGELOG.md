@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.23 - 2026-12-31
+
+### Changed
+
+- When a module does not compile, `generate` lists the compile errors first, and then what it could not read because of them.
+
 ## 0.32.22 - 2026-12-31
 
 ### Changed

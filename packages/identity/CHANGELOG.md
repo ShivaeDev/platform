@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.0 - 2026-12-31
+
+### Breaking
+
+- `loopbackOnly` is gone from `server/adapters/local.ts`, because no application used it. For a page that only this machine may open, check `localTransport()` with the request.
+
 ## 0.80.1 - 2026-12-31
 
 ### Changed

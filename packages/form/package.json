@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/form",
-	"version": "0.31.2",
+	"version": "0.31.3",
 	"description": "Schema-derived Effect atom forms with optional React hooks",
 	"keywords": [
 		"effect"

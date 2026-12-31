@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/http` from 0.26.2 to 0.26.3.
+
 ## 0.1.2 - 2026-12-31
 
 ### Changed
