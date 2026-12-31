@@ -12,12 +12,12 @@ for (const project of test.projects ?? []) {
 // The stories of what an app does before it shows a page of its own, once more for the app drawn with Effect UI.
 const SESSION_STORIES = [
 	"crashedPages",
+	"deploys",
 	"endedSession",
 	"failedReads",
 	"keptNotes",
 	"liveNotes",
 	"noteRoutes",
-	"deploys",
 	"notices",
 	"reconnecting",
 	"refusedCommands",
