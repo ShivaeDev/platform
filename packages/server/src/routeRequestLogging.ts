@@ -2,7 +2,7 @@ import { Clock, Effect, References } from "effect";
 import { SecureRandom } from "effect/crypto/SecureRandom";
 import { HttpEffect, HttpRouter, HttpServerRequest } from "effect/http";
 import { callerLogged } from "@shivaedev/identity/server/callerLogged.ts";
-import { rememberRoute } from "#requestRoute.ts";
+import { rememberedRoute } from "#requestRoute.ts";
 import { logDefect } from "#routeDefect.ts";
 import { streamLogged } from "#streamLogged.ts";
 
@@ -23,12 +23,11 @@ export const routeRequestLogging = HttpRouter.middleware(
 		(random) => (effect) =>
 			Effect.gen(function* () {
 				const request = yield* HttpServerRequest.HttpServerRequest;
-				const { route } = yield* HttpRouter.RouteContext;
-				rememberRoute(request, route.path);
+				const route = yield* rememberedRoute;
 				const started = yield* Clock.currentTimeMillis;
 				// An app's own middleware may have named the request already.
 				const { requestId = yield* random.uuidV4() } = yield* References.CurrentLogAnnotations;
-				const annotations = { "http.method": request.method, "http.route": route.path, requestId };
+				const annotations = { "http.method": request.method, "http.route": route, requestId };
 				return yield* effect.pipe(
 					Effect.tapCause(logDefect),
 					Effect.map((response) => streamLogged(response, annotations)),

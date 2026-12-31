@@ -49,6 +49,7 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 - **Types and failures:** no `any`, no `as` except `as const`, no `try` and no `fetch`. Decode with Schema, fail in the error channel, and call an outside API with `makeApiClient` of `http`.
 - **Catch a failure by its name.** `Effect.option`, `Effect.ignore` or `orElseSucceed` around a read of the database would show an outage as an empty list.
 - **SQL** takes a value as `${value}`, never through `sql.unsafe`.
+- **A route of your own** is `httpRoute(method, path, who, handler)` of `identity`, where `who` is `"signedIn"`, a permission or `"anybody"`. Most data needs none: write an operation.
 - **No second library for a job that Platform does,** such as state, forms, HTTP, schemas, tables, sign-in, jobs, mails or tests. The finding names what to use. It does not see a limit, a retry or a shared error that you write yourself, so look at `rate-limit` and `errors` first.
 - **A test ends with what somebody sees.** A story is `*.spec.ts`, and a plain test of `history.ts` is `history.unit.test.ts`.
 
