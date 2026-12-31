@@ -81,7 +81,7 @@ The person has the last word in the phone's settings. **On Android a kind whose 
 
 The phone loads the `picture` by itself, **without the person's sign-in**, so give it an address that nobody can guess. Keep it below 10 MB. A picture that does not load is left out, and a reminder that stays on an iPhone shows none.
 
-**A message may arrive late, twice or after a newer one.** A phone shows the second copy in place of the first.
+**A message may arrive late, twice or after a newer one.** A phone shows the second copy in place of the first. Only a reminder that stays on an iPhone can stand there twice, when the worker crashes in the moment it sends it. Both go when the app takes it back or its time is over.
 
 A text that is too long for Apple and Google, from about 3 KB, arrives shortened with "…" at its end.
 
