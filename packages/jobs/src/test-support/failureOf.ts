@@ -1,35 +1,9 @@
-import { Redacted } from "effect";
-import { PgBossError, PgBossNotFoundError, PgBossPayloadError } from "@shivaedev/jobs/server/error.ts";
+import { Predicate, Redacted } from "effect";
 
-function originalOf(original: Redacted.Redacted<unknown>): string {
-	const value = Redacted.value(original);
-	return value instanceof Error ? value.message : String(value);
-}
-
+// What an error says, with what our own errors keep hidden from a log.
 export function failureOf(error: unknown): string {
-	if (error instanceof PgBossNotFoundError) {
-		return `refused: ${error.message}`;
-	}
-	if (error instanceof PgBossError) {
-		return `${error.operation}${error.queue === undefined ? "" : ` ${error.queue}`} failed with ${originalOf(error.original)}`;
-	}
-	if (error instanceof PgBossPayloadError) {
-		return `${error.direction} ${error.queue} payload failed with ${originalOf(error.original)}`;
-	}
-	if (error instanceof Error) {
-		return error.message;
-	}
-	return taggedOf(error) ?? String(error);
-}
-
-function taggedOf(error: unknown): string | undefined {
-	if (typeof error !== "object" || error === null) {
-		return undefined;
-	}
-	const tag = Reflect.get(error, "_tag");
-	if (typeof tag !== "string") {
-		return undefined;
-	}
-	const message = Reflect.get(error, "message");
-	return typeof message === "string" && message !== "" ? `${tag}: ${message}` : tag;
+	const said = Predicate.hasProperty(error, "message") ? String(error.message) : String(error);
+	return Predicate.hasProperty(error, "original") && Redacted.isRedacted(error.original)
+		? `${said}: ${failureOf(Redacted.value(error.original))}`
+		: said;
 }

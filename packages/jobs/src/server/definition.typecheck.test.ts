@@ -7,8 +7,11 @@ import type { PgBoss } from "#server/PgBoss.ts";
 import { queueLayer } from "#server/queueLayer.ts";
 import { pgBossLayer } from "#server/service.ts";
 import { workerLayer } from "#server/workerLayer.ts";
-import { PullRequestJob } from "#test/singletonQueueOptions.ts";
 
+const PullRequestJob = Schema.Union([
+	Schema.TaggedStruct("Refresh", { pullRequestId: Schema.NumberFromString }),
+	Schema.TaggedStruct("Reconcile", { pullRequestId: Schema.NumberFromString }),
+]);
 const Queue = defineQueue({
 	key: ["pullRequestId"],
 	name: "pull-request",
