@@ -1,3 +1,4 @@
+import type { HtmlSubscription } from "effect/ui/html";
 import { boundsOf } from "#client/boundsOf.ts";
 import { grain } from "#client/grain.ts";
 import type { Mark } from "#client/marks.ts";
@@ -6,7 +7,7 @@ import { strokeMark } from "#client/strokeMark.ts";
 
 // Paints the lines and rubs of one sheet in the order in which they began. What no longer changes stays on a second canvas, so a frame
 // paints only what comes after it.
-export function painter(canvas: HTMLCanvasElement) {
+export function painter(canvas: HTMLCanvasElement, frames: HtmlSubscription.AnimationFrames) {
 	const brush = canvas.getContext("2d");
 	const still = document.createElement("canvas");
 	const under = still.getContext("2d");
@@ -15,7 +16,7 @@ export function painter(canvas: HTMLCanvasElement) {
 	let marks: readonly Mark[] = [];
 	let kept: readonly Mark[] = [];
 	let place = "";
-	let next: number | undefined;
+	let sleeps: (() => void) | undefined;
 	const dust = grain(canvas, ratio, () => {
 		kept = [];
 		place = "";
@@ -23,7 +24,7 @@ export function painter(canvas: HTMLCanvasElement) {
 	});
 
 	function wakes() {
-		next ??= requestAnimationFrame(paints);
+		sleeps ??= frames.listen(paints);
 	}
 
 	function lays() {
@@ -76,7 +77,6 @@ export function painter(canvas: HTMLCanvasElement) {
 	}
 
 	function paints(now: number) {
-		next = undefined;
 		if (brush === null || under === null) {
 			return;
 		}
@@ -91,8 +91,9 @@ export function painter(canvas: HTMLCanvasElement) {
 		for (const one of all.slice(calm.length)) {
 			strokeMark(brush, one, { dust, now, scale });
 		}
-		if (all.some((one) => progress(one, now) < 1)) {
-			wakes();
+		if (all.every((one) => progress(one, now) === 1)) {
+			sleeps?.();
+			sleeps = undefined;
 		}
 	}
 
@@ -109,9 +110,7 @@ export function painter(canvas: HTMLCanvasElement) {
 		},
 		stops() {
 			resized.disconnect();
-			if (next !== undefined) {
-				cancelAnimationFrame(next);
-			}
+			sleeps?.();
 		},
 	};
 }
