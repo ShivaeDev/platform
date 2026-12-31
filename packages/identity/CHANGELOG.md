@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0 - 2026-12-31
+
+### Added
+
+- `OpenSessions` tells work that goes on after a request whether somebody is still signed in with the session that asked for it, which `CurrentSession` names. The host provides it to every app with a sign-in.
+
 ## 0.78.1 - 2026-12-31
 
 ### Changed

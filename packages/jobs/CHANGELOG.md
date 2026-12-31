@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.67.0 - 2026-12-31
+
+### Added
+
+- A schedule whose time passed while no process of the app was running, or while the database was away, now runs once afterwards. Before, that run was lost, and a weekly schedule stayed out for a week. After a longer break, `pnpm dev` therefore starts the schedules it missed.
+
+### Fixed
+
+- A job whose worker process crashed starts again after one to two minutes. It used to wait for its whole time limit, which is 15 minutes unless the queue sets another. A handler that computes for a minute without a pause now runs a second time beside itself; move such work to a worker thread.
+- A change is no longer missed when its job is refused because a job with the same key already waits. In a `stately` or `exclusive` queue, the waiting job could start before the transaction that asked for another one had committed, and then read the old rows. It now starts after that commit.
+
 ## 0.66.3 - 2026-12-31
 
 ### Changed
