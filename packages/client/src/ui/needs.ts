@@ -22,7 +22,7 @@ export type SignInFor<TChecks> = [Extract<TChecks, AuthenticatedUser | Permissio
 
 export type ChecksOf<TQuery> = [0] extends [1 & TQuery] ? never : TQuery extends ContractQuery<unknown, unknown, infer TChecks> ? TChecks : never;
 
-interface AtPath<out TPath extends string> {
+export interface AtPath<out TPath extends string> {
 	readonly "~@shivaedev/client/PageAt": TPath;
 }
 
