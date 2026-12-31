@@ -78,10 +78,10 @@ export const gradleBundle = Effect.fn("ReleaseStory.gradleBundle")(function* (wo
 	const { classes, links, permissions, pluginPermissions, statements } = yield* androidClaims(world.root);
 	const gradle = yield* projectText(world, "android/app/build.gradle");
 	yield* writeFiles(world.folder, {
-		...(call.args.includes("--no-daemon") ? {} : { "home/.gradle/daemon/registry.bin": `ANDROID_UPLOAD_PASSWORD=${world.keystore.password}` }),
+		...(call.args.includes("--no-daemon") ? {} : { "home/.gradle/daemon/registry.bin": `storePassword=${world.keystore.password}` }),
 		...(call.args.includes("--no-configuration-cache")
 			? {}
-			: { "notes/android/.gradle/configuration-cache/entry.bin": `ANDROID_UPLOAD_PASSWORD=${world.keystore.password}` }),
+			: { "notes/android/.gradle/configuration-cache/entry.bin": `storePassword=${world.keystore.password}` }),
 	});
 	const { made } = world;
 	const build = made.build ?? argument(call, "-PappBuild");

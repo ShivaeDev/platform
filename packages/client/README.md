@@ -203,7 +203,7 @@ Button(h, "Delete", {
 });
 ```
 
-`says` puts a notice in the corner of the page. A command that fails does so by itself, with Retry when the server was out of reach. A command that can fail with a rejection of your own compiles once `failures` says what each one shows: `"message"` for the server's words, `"silent"`, or a function that returns a `message`.
+`says` puts a notice in the corner of the page. A command that fails does so by itself, with Retry when the server was out of reach. A rejection of a field shows its words. A command that can fail with another rejection of your own compiles once `failures` says what each one shows: `"message"` for the server's words, `"silent"`, or a function that returns a `message`.
 
 A component that sends a command in its `update`, such as one that saves what somebody drags, makes it once with `sends`, which takes the same options:
 
@@ -257,7 +257,7 @@ loading: (h) => h.p.attr("role", "status").children("One moment…"),
 
 There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
 
-A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
+A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
 
 ## Install
 

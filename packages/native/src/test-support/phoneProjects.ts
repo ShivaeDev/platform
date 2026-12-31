@@ -35,10 +35,7 @@ export const phoneProjects = storyKit({
 	stages: ["application", "synced"],
 	verbs: (engine, story) => ({
 		...projectReadings(engine),
-		compiles: (decoder: Decoder) => {
-			story.tell(`the compiler of the phone's system builds the generated ${decoder} that opens notifications`);
-			return decoderOf(engine.root, decoder);
-		},
+		compiles: (decoder: Decoder) => decoderOf(engine.root, decoder),
 		declares: (what: string, app: NativeApp) => {
 			story.tell(`the declaration now ${what}, and package.json lists the plugins of its parts`);
 			return choose(engine, app);
@@ -56,7 +53,6 @@ export const phoneProjects = storyKit({
 			return writeFiles(engine.root, { [file]: png(drawn) });
 		},
 		edits: Effect.fn("NativeStory.edits")(function* (file: string, text: string) {
-			story.tell(`someone writes ${file} by hand`);
 			yield* writeFiles(engine.root, { [file]: text });
 		}),
 		filesBelow: Effect.fn("NativeStory.filesBelow")(function* (folder: string) {
@@ -80,14 +76,12 @@ export const phoneProjects = storyKit({
 			return Buffer.from(yield* fs.readFile(path.join(engine.root, ".gitignore"))).toString("latin1");
 		}),
 		losesExecution: Effect.fn("NativeStory.losesExecution")(function* (file: string) {
-			story.tell(`${file} is no longer executable`);
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			yield* fs.chmod(path.join(engine.root, file), 0o644);
 		}),
 		pnpmAsked: () => Effect.sync(() => engine.pnpm.asked.splice(0)),
 		pnpmIsOffline: (offline: boolean) => {
-			story.tell(`pnpm ${offline ? "cannot reach" : "reaches"} the registry`);
 			engine.pnpm.offline = offline;
 			return Effect.void;
 		},
@@ -104,7 +98,6 @@ export const phoneProjects = storyKit({
 			engine.remembered = yield* contentsOf(engine.root);
 		}),
 		removes: Effect.fn("NativeStory.removes")(function* (file: string) {
-			story.tell(`someone deletes ${file}`);
 			const fs = yield* FileSystem.FileSystem;
 			const path = yield* Path.Path;
 			yield* fs.remove(path.join(engine.root, file), { recursive: true });
@@ -115,18 +108,9 @@ export const phoneProjects = storyKit({
 			const path = yield* Path.Path;
 			return yield* fs.readFileString(path.join(engine.keys, STORED));
 		}),
-		syncs: (...platforms: readonly Platform[]) => {
-			story.tell(`the app's author runs shivaedev-native sync ${platforms.join(" ")}`.trimEnd());
-			return runSync(engine, platforms);
-		},
-		syncsFor: (host: string) => {
-			story.tell(`the app's author runs shivaedev-native sync --host ${host}`);
-			return runSync(engine, ["--host", host]);
-		},
-		syncsFromShell: () => {
-			story.tell("the app's author runs shivaedev-native sync in a shell");
-			return runCommandLine(engine.root, ["sync"]);
-		},
+		syncs: (...platforms: readonly Platform[]) => runSync(engine, platforms),
+		syncsFor: (host: string) => runSync(engine, ["--host", host]),
+		syncsFromShell: () => runCommandLine(engine.root, ["sync"]),
 	}),
 });
 

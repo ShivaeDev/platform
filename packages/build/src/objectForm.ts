@@ -25,6 +25,10 @@ export function classForm(reading: TypeReading, type: Type, symbol: TypeScriptSy
 // An exact optional property's only undefined member is the one optionality adds: TypeScript merges a written undefined
 // into it, and the property is then not exact.
 function optionalForm(reading: TypeReading, type: Type, path: string, read: Read): WireForm | undefined {
+	// `return { a }` in one branch and `return { b }` in another: TypeScript gives each object the other's key, which it never has.
+	if (reading.exactOptionals && type.flags & TypeFlags.Undefined) {
+		return { form: "primitive", primitive: "Never" };
+	}
 	const members = type.isUnionType() ? type.getTypes().filter((member) => !(member.flags & TypeFlags.Undefined)) : [type];
 	const [only] = members;
 	if (only === undefined) {

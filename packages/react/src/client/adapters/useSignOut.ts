@@ -55,6 +55,14 @@ function endModules(registry: AtomRegistry.AtomRegistry, modules: readonly Modul
 	);
 }
 
+function startModulesAgain(registry: AtomRegistry.AtomRegistry, modules: readonly ModuleParts[] = []) {
+	return Effect.sync(() => {
+		for (const query of modules.flatMap(({ warm }) => warm ?? [])) {
+			registry.refresh(query);
+		}
+	});
+}
+
 type SignOutState =
 	RegisteredAuth["signOut"] extends Atom.AtomResultFn<void, infer A, infer E> ? ResultState<A, E> & { readonly dispatch: () => void } : never;
 
@@ -64,7 +72,7 @@ export function useSignOut(): SignOutState {
 	const leaving = useLeaveSession();
 	const local = useContext(RegistryContext);
 	const registry = useOwnerRegistry();
-	// The request runs in the auth owner's registry, so the signed-in tree that a successful sign-out unmounts does not cancel it.
+	// It runs in the auth owner's registry, so the signed-in tree that a successful sign-out unmounts does not cancel it.
 	const request = useMemo(
 		() =>
 			Atom.fn<void>()(() =>
@@ -74,7 +82,7 @@ export function useSignOut(): SignOutState {
 						Effect.suspend(() => {
 							registry.set(action, undefined);
 							return AtomRegistry.getResult(registry, action, { suspendOnWaiting: true });
-						}),
+						}).pipe(Effect.tapError(() => startModulesAgain(local, router.options.context?.modules))),
 					),
 				),
 			),

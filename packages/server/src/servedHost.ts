@@ -18,6 +18,7 @@ import type { HostSensitivePolicy } from "#hostSensitiveKeys.ts";
 import { hostTransport } from "#hostTransport.ts";
 import type { ModuleLayer } from "#ModuleLayer.ts";
 import { nodeHttpServer } from "#nodeHttpServer.ts";
+import { securityHeaders } from "#securityHeaders.ts";
 
 export function servedHost<
 	TRpcs extends Rpc.Any,
@@ -52,7 +53,10 @@ export function servedHost<
 					// Building the routes built every repository, so the policy is complete before the server takes a request.
 					Effect.tap(() => sensitive.complete),
 					Effect.map((handler) =>
-						HttpServer.serve(aliased === undefined ? handler : aliased(handler)).pipe(HttpServer.withLogAddress, Layer.provideMerge(server)),
+						HttpServer.serve(securityHeaders(aliased === undefined ? handler : aliased(handler))).pipe(
+							HttpServer.withLogAddress,
+							Layer.provideMerge(server),
+						),
 					),
 				),
 			).pipe(Layer.provideMerge(application), Layer.provide(Layer.mergeAll(Layer.empty, ...sessions)), Layer.provideMerge(hostHttpServices));

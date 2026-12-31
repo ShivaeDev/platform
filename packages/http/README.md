@@ -161,10 +161,11 @@ When an API needs its own request stack, such as GitHub's or Discord's, use the 
 
 ```ts
 import { ByteSize, Effect } from "effect";
-import { HttpIncomingMessage, HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpIncomingMessage, HttpServerResponse } from "effect/http";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
 
-const routes = HttpRouter.add("POST", "/webhook", () =>
+const routes = httpRoute("POST", "/api/echo", "signedIn", () =>
 	readBoundedBody().pipe(
 		Effect.map((body) => HttpServerResponse.uint8Array(new Uint8Array(body))),
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(64 * 1024)),
@@ -172,7 +173,7 @@ const routes = HttpRouter.add("POST", "/webhook", () =>
 );
 ```
 
-A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. A route without a `MaxBodySize` refuses every body.
+A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. `webHost` sets 1 MiB for every route. On a host without a `MaxBodySize`, every body is refused.
 
 ## Serve a library's Fetch handler
 
@@ -180,19 +181,36 @@ A library that answers a Fetch `Request` with a `Response`, such as an auth prov
 
 ```ts
 import { Effect } from "effect";
-import { HttpRouter } from "effect/http";
 import { fetchRoute } from "@shivaedev/http/server/fetchRoute.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
 
-const mcp = HttpRouter.add(
+const libraryRoute = httpRoute(
 	"POST",
-	"/mcp",
-	fetchRoute((request, client) => Effect.promise(() => transport.handleRequest(request))),
+	"/api/library",
+	"signedIn",
+	fetchRoute((request, client) => Effect.promise(() => library.handle(request))),
 );
 ```
 
-Except for GET and HEAD, the body needs a `MaxBodySize`, as above. `request.signal` aborts when the caller disconnects.
+Except for GET and HEAD, the body needs a `MaxBodySize`, as above. `request.signal` aborts when the caller disconnects before your handler has answered.
 
 `client` is the caller's address, with `source` `"peer"` or `"forwarded"`. Forwarding headers count only from a trusted proxy; from anyone else they are removed. `webHost` sets the proxy from `TRUSTED_PROXY` and the header from `AUTH_CLIENT_IP_HEADER`; elsewhere, provide `HostClientAddress` from `server/HostClientAddress.ts`. `clientAddress(options)` from `server/clientAddress.ts` gives any other route the same address, `clientIpHeaderConfig` beside it reads the header's setting, and `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a list of addresses and ranges.
+
+## Answer with an agent
+
+`agentRoute` makes a handler of an agent of `effect/ai`. The agent speaks AG-UI, and its answer streams:
+
+```ts
+import { AgUiServer } from "effect/ai";
+import { agentRoute } from "@shivaedev/http/server/agentRoute.ts";
+import { httpRoute } from "@shivaedev/identity/server/httpRoute.ts";
+
+const agent = AgUiServer.agent({ maxSteps: 8, system: "You help people with their trips.", toolkit: HelpTools });
+
+export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent));
+```
+
+A tool that names `SessionUser` in its `dependencies` finds who asks. [`@shivaedev/chat`](https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme) is the conversation on the page.
 
 ## Install
 

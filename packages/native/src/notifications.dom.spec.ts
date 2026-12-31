@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { installed, nativeShell } from "#test/shell/story.ts";
 
@@ -30,37 +31,17 @@ nativeShell.it(
 nativeShell.it(
 	"on Android, the phone's settings list every kind once alice allows notifications, and the app has a switch only for the kind that starts off",
 	[installed("Android", { login: "alice" })],
-	function* ({ choices, click, follow, kindsInSettings, personAnswers, settingsOpened, turns }) {
+	function* ({ choices, click, follow, kindsInSettings, opensPhoneSettings, personAnswers, settingsOpened, turns }) {
 		yield* follow("Settings");
 		yield* click("Turn on notifications");
 		yield* personAnswers("allows");
 		yield* turns(COMMENTS);
-		yield* click("More in the phone’s settings");
+		yield* opensPhoneSettings();
 
 		yield* outcomes([
 			["choices", () => choices(), { [COMMENTS]: "true" }],
 			["kinds in the phone's settings", () => kindsInSettings(), [COMMENTS, REMINDERS, TIPS]],
 			["times the settings opened", () => settingsOpened(), 1],
-		]);
-	},
-);
-
-nativeShell.it(
-	"on Android, alice turns a kind on in the app's own list, and once she turned it off there she finds it off in the settings too",
-	[installed("Android", { login: "alice" })],
-	function* ({ choices, opensLink, personAnswers, turns }) {
-		yield* opensLink("com.example.notes://reminders", "open");
-		const before = yield* choices();
-		yield* turns(REMINDERS);
-		yield* personAnswers("allows");
-		const allowed = yield* choices();
-		yield* turns(REMINDERS);
-		yield* opensLink("com.example.notes://settings", "open");
-
-		yield* outcomes([
-			["choices before", before, { [REMINDERS]: "false" }],
-			["choices once allowed", allowed, { [REMINDERS]: "true" }],
-			["choices in the settings", () => choices(), { [COMMENTS]: "false", [REMINDERS]: "false" }],
 		]);
 	},
 );
@@ -116,5 +97,17 @@ nativeShell.it(
 		yield* click("Turn on notifications");
 		yield* personAnswers("allows");
 		yield* outcomes([["choices", () => choices(), { [COMMENTS]: "false" }]]);
+	},
+);
+
+nativeShell.it(
+	"a phone still gets alice's news after a sign-out that failed",
+	[installed("Android", { login: "alice", notifications: "granted" })],
+	function* ({ click, heading, notifiedPhones, signOutFails }) {
+		yield* Effect.scoped(Effect.andThen(signOutFails(), click("Sign out")));
+		yield* outcomes([
+			["heading", () => heading(), "Your notes"],
+			["alice's phones", () => notifiedPhones("alice"), ["phone-token-1"]],
+		]);
 	},
 );

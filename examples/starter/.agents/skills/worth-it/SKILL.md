@@ -13,7 +13,7 @@ Most needless code is correct. It handles something that can happen in theory, i
 ## Ask four questions
 
 1. **Who meets this, and on which ordinary day?** Name a person and what they are doing: Alice saves the same note in two tabs. "A caller could pass" and "if the connection drops at this moment" name nobody.
-2. **How often?** Judge by the app in front of you. Ours serve a few people from one or two processes and one PostgreSQL, and they are deployed more often than anything in them crashes.
+2. **How often?** Judge by the app in front of you, not by the largest one you have read about. An app for a club runs in two processes on one PostgreSQL and is deployed more often than anything in it crashes.
 3. **What happens if you do nothing?** Look it up instead of guessing: read what the library, the pool, the queue or the host already does by itself. Then ask whether a reload, a second try, the next request or a redeploy puts it right, and whether anybody would notice if not.
 4. **What does it cost?** Count the code, its tests and their kit together, the seconds in every run from now on, and each option or rule that people then have to know.
 

@@ -8,16 +8,19 @@ Name the ones you want in `package.json`:
 
 ```json
 {
-	"shivaedevSkills": ["pr-description", "story-testing", "worth-it"]
+	"shivaedevSkills": ["build-an-app", "design-a-screen", "look-into-production", "story-testing", "worth-it"]
 }
 ```
 
-| Skill                                                                                                              | What an agent learns from it                                      |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| [`story-testing`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md)   | which tests are worth writing, and how to write and review them   |
-| [`worth-it`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md)             | whether a guard, a retry, an option or a test is needed at all    |
-| [`pr-description`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/pr-description/SKILL.md) | the title and the text of a pull request                          |
-| [`visual-pages`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/visual-pages/SKILL.md)     | reports and other HTML pages that answer in figures, not in prose |
+| Skill                                                                                                                          | What an agent learns from it                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [`story-testing`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md)               | which tests are worth writing, and how to write and review them                 |
+| [`build-an-app`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/build-an-app/SKILL.md)                 | how to turn a wish in somebody's own words into an app, and what to ask         |
+| [`design-a-screen`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/design-a-screen/SKILL.md)           | what comes first on a screen, which control does which job, and what to look at |
+| [`look-into-production`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/look-into-production/SKILL.md) | where to look when a running app misbehaves, and what needs the owner's yes     |
+| [`worth-it`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md)                         | whether a guard, a retry, an option or a test is needed at all                  |
+| [`pr-description`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/pr-description/SKILL.md)             | the title and the text of a pull request                                        |
+| [`visual-pages`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/visual-pages/SKILL.md)                 | reports and other HTML pages that answer in figures, not in prose               |
 
 ```sh
 pnpm exec shivaedev-skills sync

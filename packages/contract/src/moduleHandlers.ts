@@ -4,6 +4,7 @@ import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import type { Declared } from "#contract.ts";
 import type { ModuleServices } from "#moduleProof.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
+import type { RpcsOf } from "#RpcsOf.ts";
 import { checkPolicy } from "#readPolicy.ts";
 import { ServedReadPolicy } from "#servedReadPolicy.ts";
 
@@ -14,7 +15,7 @@ export interface AnyModule {
 }
 
 export type ModuleHandlers<TModule extends AnyModule> = Layer.Layer<
-	Rpc.ToHandler<RpcGroup.Rpcs<TModule["application"]>>,
+	Rpc.ToHandler<RpcsOf<TModule["application"]>>,
 	never,
 	TModule["~requires"][keyof TModule["~requires"]]
 >;

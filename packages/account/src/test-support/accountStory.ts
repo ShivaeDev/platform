@@ -83,6 +83,14 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					const { hash, pathname, search } = new URL(answer.headers.get("location") ?? "", host.origin);
 					yield* visits(browser, `${pathname}${search}${hash}`);
 				}),
+				comesBack: Effect.fnUntraced(function* () {
+					story.tell("the browser's back button brings the page as it was left");
+					for (const visibilityState of ["hidden", "visible"]) {
+						Object.defineProperty(document, "visibilityState", { configurable: true, value: visibilityState });
+						document.dispatchEvent(new Event("visibilitychange"));
+					}
+					yield* siteOf(engine).screen.settle();
+				}),
 				dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-sheet :is(h1, p:not(.kit-error))")),
 				everywhere: () => Effect.sync(() => textsIn(siteOf(engine), "nav a, nav button, main h1, main h2, main p, main button, main a, main label")),
 				fills: (label: string, value: string) => siteOf(engine).screen.enter({ label }, value),
@@ -104,7 +112,8 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					return `${subject} to ${to}`;
 				}),
 				notes: () => Effect.sync(() => textsIn(siteOf(engine), "main [role=group] > .kit-hint, main [role=status]")),
-				notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notifications] p")),
+				notices: () => Effect.sync(() => textsIn(siteOf(engine), "[aria-label=Notices] p")),
+				off: () => Effect.sync(() => textsIn(siteOf(engine), "main button:is(:disabled, [aria-disabled=true])")),
 				opens: Effect.fnUntraced(function* (person: Person, path: string) {
 					story.tell(`${person} opens ${path}`);
 					yield* visits(yield* browserOf(person), path);
@@ -118,8 +127,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				rows: () => Effect.sync(() => textsIn(siteOf(engine), "section button[aria-label]")),
 				spoken: () => Effect.sync(() => siteOf(engine).container.querySelector(".kit-hidden[role=status]")?.textContent),
 				timePasses: (time: "2 days" | "2 minutes") => host.timePasses(time),
-				told: () =>
-					Effect.sync(() => [...textsIn(siteOf(engine), ".kit-error, [role=alert]"), ...textsIn(siteOf(engine), "[aria-label=Notifications] p")]),
+				told: () => Effect.sync(() => [...textsIn(siteOf(engine), ".kit-error, [role=alert]"), ...textsIn(siteOf(engine), "[aria-label=Notices] p")]),
 				untilUpToDate: () => siteOf(engine).screen.sync(),
 				windowTitle: () => Effect.sync(() => document.title),
 			};

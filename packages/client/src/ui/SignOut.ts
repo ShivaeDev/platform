@@ -34,7 +34,18 @@ export class SignOut extends Command.Service<SignOut>()("SignOut", { error: Stil
 					Effect.asVoid,
 				);
 				// The page that runs this goes with the session, and must not take the end of it along.
-				return () => Effect.uninterruptible(Effect.andThen(Effect.provideService(endParts(parts), AtomRegistry.AtomRegistry, person), ends));
+				const startsAgain = Effect.sync(() => {
+					for (const query of parts.flatMap(({ warm }) => warm ?? [])) {
+						person.refresh(query);
+					}
+				});
+				return () =>
+					Effect.uninterruptible(
+						Effect.andThen(
+							Effect.provideService(endParts(parts), AtomRegistry.AtomRegistry, person),
+							Effect.tapError(ends, () => startsAgain),
+						),
+					);
 			}),
 		);
 }

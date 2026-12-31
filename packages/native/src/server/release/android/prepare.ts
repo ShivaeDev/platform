@@ -41,7 +41,7 @@ export const prepareAndroid = Effect.fn("Native.prepareAndroid")(function* (requ
 	const { key, play } = yield* Effect.fromResult(
 		allPassed(
 			yield* Effect.all(
-				{ key: uploadKey(request.root, request.app), play: checkPlay(request), supplied: checkSupplied(request), tools: checkTools(request.root) },
+				{ key: uploadKey(request.root), play: checkPlay(request), supplied: checkSupplied(request), tools: checkTools(request.root) },
 				{ mode: "result" },
 			),
 		),

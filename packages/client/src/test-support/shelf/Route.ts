@@ -25,6 +25,7 @@ export const ShelfRoute = Router.navigable(
 			JoinPage: Route.make("/join/:code", { params: { code: Schema.String } }),
 			LatePage: Route.make("/late"),
 			LoansPage: Route.make("/loans"),
+			MemoPage: Route.make("/memo"),
 			MissingPage: Route.make("/*"),
 			NewBookPage: Route.make("/books/new"),
 			ReadersPage: Route.make("/shelves/:shelf/readers", { params: { shelf: Schema.String } }),

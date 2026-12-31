@@ -2,7 +2,7 @@ import { Cause, type Effect, Option } from "effect";
 import { Command } from "effect/ui";
 import type { CheckedCommand } from "@shivaedev/contract/Bound.ts";
 import { chosenFailure, messageOf } from "#chosenFailure.ts";
-import type { FailuresOption } from "#failureChoices.ts";
+import type { FailuresOption, FieldRejected } from "#failureChoices.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import type { SignInFor } from "#ui/needs.ts";
 import { SendCommand } from "#ui/SendCommand.ts";
@@ -14,7 +14,7 @@ interface Sendable<TInput, A, E> {
 	readonly run: (input: TInput) => Effect.Effect<A, E, SendServices>;
 }
 
-type Options<TInput, A, E> = Omit<FailuresOption<E, TInput, Pick<Notice, "message">, false>, "silent"> & {
+type Options<TInput, A, E> = Omit<FailuresOption<E, TInput, Pick<Notice, "message">, false, FieldRejected>, "silent"> & {
 	readonly says?: (value: A, input: TInput) => Notice | undefined;
 };
 type Given<T> = Partial<T> extends T ? [options?: T] : [options: T];

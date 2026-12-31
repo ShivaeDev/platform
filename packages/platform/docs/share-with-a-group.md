@@ -208,11 +208,13 @@ export const memberOf = Effect.fn("Flat.memberOf")(function* (asked: number) {
 	const members = yield* MembersRepository;
 	const { id: userId } = yield* SessionUser;
 	const [member] = yield* members.findMany({ limit: 1, where: { flatId: asked, userId } });
-	return member === undefined ? yield* new NotFound({ message: "Flat not found" }) : member.flatId;
+	return member === undefined ? yield* new Forbidden({ message: "You are not in this flat" }) : member.flatId;
 });
 
 const flatId = yield* memberOf(payload.flatId);
 ```
+
+`memberOf` fails with `Forbidden`, also for a group that does not exist, so that nobody learns which ones do. `Forbidden` takes the list off the screen of somebody who is removed while it is open. After `NotFound` a page keeps showing what it had read before.
 
 Write one story with a stranger who sends the other flat's id, for each command that takes one, `insert` and `delete` included.
 

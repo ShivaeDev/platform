@@ -20,7 +20,7 @@ repositoryStory.it(
 			[
 				"closing line",
 				report.trimEnd().split("\n").at(-1),
-				"quality: left 7 slow checks to CI. `quality lint --full --config quality.config.ts` runs them now.",
+				"quality: left 8 slow checks to CI. `quality lint --full --config quality.config.ts` runs them now.",
 			],
 		]);
 

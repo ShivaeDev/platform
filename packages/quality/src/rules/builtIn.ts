@@ -28,6 +28,7 @@ import { manifestsApplication } from "#rules/manifestsApplication.ts";
 import { manifestsDependencyPins } from "#rules/manifestsDependencyPins.ts";
 import { manifestsExportsShape } from "#rules/manifestsExportsShape.ts";
 import { manifestsNoTestKits } from "#rules/manifestsNoTestKits.ts";
+import { manifestsReplacedPackages } from "#rules/manifestsReplacedPackages.ts";
 import { manifestsSorted } from "#rules/manifestsSorted.ts";
 import { manifestsValid } from "#rules/manifestsValid.ts";
 import { maxDepth } from "#rules/maxDepth.ts";
@@ -36,13 +37,16 @@ import { noBarrel } from "#rules/noBarrel.ts";
 import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { authSql } from "#rules/stories/authSql.ts";
+import { checksSomething } from "#rules/stories/checksSomething.ts";
 import { domainOutcomes } from "#rules/stories/domainOutcomes.ts";
 import { storyEngine } from "#rules/stories/engine.ts";
 import { globalRetries } from "#rules/stories/globalRetries.ts";
 import { groupedOutcomes } from "#rules/stories/groupedOutcomes.ts";
 import { namedValues } from "#rules/stories/namedValues.ts";
+import { openRoutes } from "#rules/stories/openRoutes.ts";
 import { queueSql } from "#rules/stories/queueSql.ts";
 import { rawServers } from "#rules/stories/rawServers.ts";
+import { rawSql } from "#rules/stories/rawSql.ts";
 import { specHelpers } from "#rules/stories/specHelpers.ts";
 import { storySpecs } from "#rules/stories/specs.ts";
 import { waitOnEvents } from "#rules/stories/waitOnEvents.ts";
@@ -91,6 +95,7 @@ export const builtInRules = [
 	manifestsExportsShape,
 	manifestsNoTestKits,
 	manifestsApplication,
+	manifestsReplacedPackages,
 	namedAfterExport,
 	folderNames,
 	distinctCase,
@@ -98,6 +103,7 @@ export const builtInRules = [
 	testsFollow,
 	testsColocated,
 	storySpecs,
+	checksSomething,
 	adapterOnlyFakes,
 	globalRetries,
 	rawServers,
@@ -105,6 +111,8 @@ export const builtInRules = [
 	queueSql,
 	authSql,
 	whoseSql,
+	rawSql,
+	openRoutes,
 	specHelpers,
 	namedValues,
 	domainOutcomes,

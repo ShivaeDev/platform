@@ -1,5 +1,4 @@
-import { Effect, Redacted } from "effect";
-import type { NativeApp } from "#NativeApp.ts";
+import { Effect, FileSystem, Redacted } from "effect";
 import { certificateIn } from "#server/release/adapters/certificateIn.ts";
 import { allPassed } from "#server/release/allPassed.ts";
 import { javaTool } from "#server/release/android/javaTool.ts";
@@ -12,46 +11,44 @@ export interface UploadKey {
 	readonly alias: string;
 	readonly fingerprint: string;
 	readonly password: Redacted.Redacted;
+	readonly passwordFile: string;
 	readonly store: string;
 }
 
-const PASSWORD = "ANDROID_UPLOAD_PASSWORD";
-
-const keychainEntry = Effect.fn("Native.keychainEntry")(function* (app: NativeApp) {
-	const alias = yield* requiredSetting("ANDROID_SIGNING_KEY_ALIAS", "the alias of the upload key in its keystore");
-	const service = `${app.id}-android-upload`;
-	return yield* buildTool("Reading the Keychain", "security", ["find-generic-password", "-s", service, "-a", alias, "-w"]).pipe(
-		Effect.map(({ stdout }) => ({ alias, password: Redacted.make(stdout.trim()) })),
-		Effect.catchTag("ReleaseFailed", ({ message }) =>
-			refuse(
-				`Unlock this Mac's login Keychain and allow the access if the keystore's password is in it. ${message.replaceAll("\n", " ")} If it is not, put it there: security add-generic-password -s ${service} -a ${alias} -w`,
-			),
-		),
-	);
-});
-
 // Opens the keystore and uses the key as Gradle will after some minutes of compiling. A certificate request needs the private key.
-const openKeystore = Effect.fn("Native.openKeystore")(function* (store: string, alias: string, password: Redacted.Redacted) {
+const openKeystore = Effect.fn("Native.openKeystore")(function* ({ alias, password, passwordFile, store }: Omit<UploadKey, "fingerprint">) {
 	const keytool = yield* javaTool("keytool");
-	const opened = ["-J-Duser.language=en", "-keystore", store, "-alias", alias, "-storepass:env", PASSWORD];
-	const options = { env: { [PASSWORD]: Redacted.value(password) }, secrets: [password] };
-	return yield* buildTool("Opening the keystore", keytool, ["-certreq", ...opened, "-keypass:env", PASSWORD], options).pipe(
+	const opened = ["-J-Duser.language=en", "-keystore", store, "-alias", alias, "-storepass:file", passwordFile];
+	const options = { secrets: [password] };
+	return yield* buildTool("Opening the keystore", keytool, ["-certreq", ...opened, "-keypass:file", passwordFile], options).pipe(
 		Effect.andThen(buildTool("Reading the upload key's certificate", keytool, ["-list", "-rfc", ...opened], options)),
 		Effect.flatMap(({ stdout }) => certificateIn(stdout)),
 		Effect.catchTag("ReleaseFailed", ({ message }) =>
-			refuse(`The key ${alias} in ${store} cannot be used with the password in the Keychain. ${message.replaceAll("\n", " ")}`),
+			refuse(`The key ${alias} in ${store} cannot be used with the password in ${passwordFile}. ${message.replaceAll("\n", " ")}`),
 		),
 	);
 });
 
-const keystoreFile = Effect.fn("Native.keystoreFile")(function* (root: string) {
-	return yield* keyFile(root, yield* requiredSetting("ANDROID_SIGNING_STORE_FILE", "the path of the keystore with your upload key"), "keystore");
+const keystore = Effect.fn("Native.keystore")(function* (root: string) {
+	const fs = yield* FileSystem.FileSystem;
+	const store = yield* keyFile(
+		root,
+		yield* requiredSetting("ANDROID_SIGNING_STORE_FILE", "the path of the keystore with your upload key"),
+		"keystore",
+	);
+	const passwordFile = yield* keyFile(root, store.replace(/\.[^./]+$/u, "").concat(".password"), "file with the keystore's password");
+	return { password: Redacted.make((yield* fs.readFileString(passwordFile)).trim()), passwordFile, store };
 });
 
-export const uploadKey = Effect.fn("Native.uploadKey")(function* (root: string, app: NativeApp) {
-	const { file: store, key } = yield* Effect.fromResult(
-		allPassed(yield* Effect.all({ file: keystoreFile(root), key: keychainEntry(app) }, { mode: "result" })),
+export const uploadKey = Effect.fn("Native.uploadKey")(function* (root: string) {
+	const { alias, files } = yield* Effect.fromResult(
+		allPassed(
+			yield* Effect.all(
+				{ alias: requiredSetting("ANDROID_SIGNING_KEY_ALIAS", "the alias of the upload key in its keystore"), files: keystore(root) },
+				{ mode: "result" },
+			),
+		),
 	);
-	const { alias, password } = key;
-	return { alias, fingerprint: yield* openKeystore(store, alias, password), password, store } satisfies UploadKey;
+	const key = { ...files, alias };
+	return { ...key, fingerprint: yield* openKeystore(key) } satisfies UploadKey;
 });

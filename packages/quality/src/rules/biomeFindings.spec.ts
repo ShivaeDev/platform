@@ -6,7 +6,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 const UNTYPED_PARSER = { content: "export function parse(text: string): any {\n\treturn JSON.parse(text);\n}\n", path: "src/parse.ts" };
 
 repositoryStory.it(
-	"quality lint rejects a lint finding at its line with Biome's message, and an unformatted file with the command that repairs it",
+	"quality lint rejects a lint finding at its line and an unformatted file with the command that repairs it",
 	[qualityInstalled(), repositoryHas(UNTYPED_PARSER, { content: "export const b = 1\n", path: "src/b.ts" })],
 	function* ({ outcome, runs, stdout }) {
 		yield* runs("lint");
@@ -16,7 +16,7 @@ repositoryStory.it(
 			[
 				"lint finding",
 				() => stdout(),
-				expect.stringContaining("error biome/lint/suspicious/noExplicitAny (1)\n  src/parse.ts:1  Unexpected any. Specify a different type."),
+				expect.stringContaining("error biome/lint/suspicious/noExplicitAny (1)\n  src/parse.ts:1  Writes any, which turns type checking off"),
 			],
 			[
 				"format finding",

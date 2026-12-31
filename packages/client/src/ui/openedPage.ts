@@ -11,6 +11,7 @@ import { Opening } from "#ui/Opening.ts";
 import { arrives, asksMore, isAsking, PageTurn } from "#ui/PageTurn.ts";
 import { type PageState, pageState } from "#ui/pageState.ts";
 import { type AnyPages, PageShown, type ShownProps, shownPage } from "#ui/shownPage.ts";
+import { Waiting } from "#ui/Waiting.ts";
 import { wholePage } from "#ui/wholePage.ts";
 import { unloadedPage } from "#unexpectedFailure.ts";
 
@@ -66,6 +67,7 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 				const { visit } = $.reads.here;
 				const next = $.evolve({ quiet: visit === 0 && waiting && !stands, said: waiting && stands ? "opening" : "nothing", visit, waiting }).run(
 					Opening.set(waiting && stands),
+					Waiting.set(waiting),
 					...(waiting ? [] : [Arrived.set($.props)]),
 				);
 				return state === "failed" || state === "missing" || state === "unloaded" ? next.run(State.refresh($.props)) : next;
@@ -74,9 +76,9 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 				const { state } = $.reads;
 				if (isAsking(state)) {
 					const asking = asksMore($.model, state);
-					return $.set(asking).run(Opening.set(asking.said === "opening"));
+					return $.set(asking).run(Opening.set(asking.said === "opening"), Waiting.set(asking.waiting));
 				}
-				return $.set(arrives($.model, state, $.props)).run(Opening.set(false), Arrived.set($.props));
+				return $.set(arrives($.model, state, $.props)).run(Opening.set(false), Waiting.set(false), Arrived.set($.props));
 			},
 			Loaded: ($) => $.run(State.refresh($.props)),
 			// What the last page had come to is still in `reads` here.

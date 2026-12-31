@@ -24,7 +24,9 @@ import { UserDirectory } from "#server/UserDirectory.ts";
 import { diagnostic, handlers, ServedApi } from "#test/app/api.ts";
 import { DEFAULT_ROLE } from "#test/app/database.ts";
 import { DeskRule } from "#test/app/desk-rule/service.ts";
+import { helper } from "#test/app/helper.ts";
 import { Membership, outsideRequests, requestMembers } from "#test/app/membership.ts";
+import { ownRoutes } from "#test/app/ownRoutes.ts";
 import { Roles } from "#test/app/roles.ts";
 import type { AppSettings } from "#test/app/settings.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
@@ -89,6 +91,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const receiver = yield* otlpReceiver({});
 	Object.assign(env, { "OTEL_EXPORTER_OTLP_ENDPOINT": receiver.url, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json" });
 	const announced: unknown[] = [];
+	const shredded: string[] = [];
 	const { auth, mounted } = yield* mountAuth(settings, [outage(lookups)]).pipe(
 		Effect.provide([recorder.layer, Layer.succeed(ChangeObserver, recordPublished(announced))]),
 	);
@@ -135,6 +138,8 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 			routes: Layer.mergeAll(
 				mounted.routes,
 				requestMembers(() => settings.members),
+				helper,
+				ownRoutes(shredded),
 				HttpRouter.add("GET", "/diagnostic", diagnostic.pipe(Effect.map(HttpServerResponse.text))),
 			),
 			services: Layer.mergeAll(
@@ -168,6 +173,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 		models: Context.get(context, HostModels),
 		preferences: Context.get(context, AccountPreferencesStore),
 		receiver,
+		shredded,
 		stop,
 	};
 });

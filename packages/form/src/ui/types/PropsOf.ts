@@ -18,6 +18,6 @@ export type Needed<F extends Fields, P extends string = ""> = {
 type First<P> = P extends `${infer Name}.${string}` ? Name : P;
 export type Missing<F extends Fields, C> = First<Exclude<Needed<F>, Always<C>>>;
 export type PropsOf<F extends Fields, Needs> = Types.Simplify<
-	{ readonly [K in keyof F & Needs]: F[K]["Type"] } & { readonly [K in Exclude<keyof F, Needs>]?: F[K]["Type"] }
+	{ readonly [K in keyof F & Needs]: F[K]["Type"] } & { readonly [K in Exclude<keyof F, Needs>]?: F[K]["Type"] | null | undefined }
 >;
 export type Apart<F, X> = [keyof F & keyof X] extends [never] ? unknown : { readonly "page data takes the name of a field": keyof F & keyof X };

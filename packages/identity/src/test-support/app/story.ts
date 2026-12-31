@@ -25,6 +25,7 @@ import { googleVerbs } from "#test/app/googleVerbs.ts";
 import { guestVerbs } from "#test/app/guestVerbs.ts";
 import { type Host, startHost } from "#test/app/host.ts";
 import { logVerbs } from "#test/app/logVerbs.ts";
+import { ownRouteVerbs } from "#test/app/ownRouteVerbs.ts";
 import { type Account, mintGitHubMember, mintPasswordMember } from "#test/app/people.ts";
 import { provisioningVerbs } from "#test/app/provisioningVerbs.ts";
 import { roleVerbs } from "#test/app/roleVerbs.ts";
@@ -65,6 +66,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...googleVerbs(known),
 				...guestVerbs(known),
 				...logVerbs(known),
+				...ownRouteVerbs(known),
 				...provisioningVerbs(known),
 				...roleVerbs(known),
 				...sessionVerbs(known),

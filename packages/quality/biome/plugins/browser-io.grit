@@ -5,7 +5,7 @@ pattern browser_io() { r"(?:fetch|localStorage|sessionStorage|indexedDB|WebSocke
 
 predicate reaches_browser_io($global, $span) {
 	! $program <: contains JsIdentifierBinding() as $binding where { $binding <: $global },
-	register_diagnostic(span=$span, message="Browser I/O globals are banned outside adapters/: they reach the host outside Effect. Send HTTP requests through Effect's HttpClient; bridge storage, sockets and workers in an adapters/ module that returns an Effect.")
+	register_diagnostic(span=$span, message="Browser I/O globals are banned outside adapters/: they reach the host outside Effect. Read your own server through the generated client, and call an outside API on the server with makeApiClient from @shivaedev/http/apiClient.ts. Bridge storage, sockets and workers in an adapters/ module that returns an Effect.")
 }
 
 pattern browser_global() {

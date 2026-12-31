@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { remembered } from "#client/parts/adapters/pageMemory.ts";
+import { remembered } from "#client/adapters/remembered.ts";
 import { originOf, type ShownRoute } from "#client/parts/routeOn.ts";
 
 const Shown = Schema.Struct({ origin: Schema.String, route: Schema.String });

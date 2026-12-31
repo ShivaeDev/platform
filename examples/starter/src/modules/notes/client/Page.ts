@@ -16,7 +16,7 @@ export const NotesPage = page("/notes", {
 	queries: () => ({ notes: api.notes.list.query() }),
 	title: "Notes",
 	view: (h, { notes, refresh, refreshing, title: heading }) =>
-		h.main.class("mx-auto w-full max-w-2xl space-y-8 px-4 py-12 sm:px-6").children(
+		h.main.class("mx-auto w-full max-w-2xl space-y-8 px-4 py-6 sm:px-6 sm:py-12").children(
 			h.header
 				.class("space-y-2")
 				.children(

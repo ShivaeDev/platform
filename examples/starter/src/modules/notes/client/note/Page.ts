@@ -21,7 +21,7 @@ export const NotePage = page("/notes/:noteId", {
 	queries: ({ params }) => ({ note: api.notes.get.query({ id: params.noteId }) }),
 	title: "Edit note",
 	view: (h, { goTo, note, refresh, refreshing, title }) =>
-		h.main.class("mx-auto w-full max-w-2xl space-y-6 px-4 py-12 sm:px-6").children(
+		h.main.class("mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-12").children(
 			backLink(h, AppRoute.NotesPage).class("inline-block underline").children("Back"),
 			h.h1.class("text-3xl font-semibold tracking-tight").children(title),
 			Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),

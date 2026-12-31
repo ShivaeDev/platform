@@ -31,26 +31,7 @@ const sessions = {
 
 ## Know the caller in a route of your own
 
-`withSessionUser` gives an HTTP route the same caller as an operation has. The second argument is the name in the log:
-
-```ts
-import { Effect } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
-import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { withSessionUser } from "@shivaedev/identity/server/session.ts";
-
-export const greetingRoute = HttpRouter.use((router) =>
-	router.add(
-		"GET",
-		"/greeting",
-		Effect.gen(function* () {
-			const { headers } = yield* HttpServerRequest.HttpServerRequest;
-			return yield* Effect.map(SessionUser, ({ name }) => HttpServerResponse.text(`Hello ${name}`)).pipe(withSessionUser(headers, "greeting"));
-		}).pipe(Effect.catch((failure) => Effect.succeed(problemResponse(failure)))),
-	),
-);
-```
+[`httpRoute`](../../server/README.md#add-a-route-of-your-own) works in every host that provides `SessionPolicy` and Effect's `HttpRouter`, and gives the handler the same caller as an operation has.
 
 ## Serve the operations yourself
 

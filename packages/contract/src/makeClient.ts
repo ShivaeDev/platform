@@ -1,7 +1,7 @@
 import { Context, type Effect, type Layer, type Scope } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRpc from "effect/reactivity/AtomRpc";
-import type { Rpc, RpcClient, RpcGroup } from "effect/rpc";
+import type { Rpc, RpcClient } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { Bound } from "#Bound.ts";
 import { bindOperations } from "#bindOperations.ts";
@@ -11,6 +11,7 @@ import { clientOperations } from "#clientOperations.ts";
 import type { Contract, Declared } from "#contract.ts";
 import { forSubject } from "#forSubject.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
+import type { RpcsOf } from "#RpcsOf.ts";
 import { rpcClient } from "#rpcClient.ts";
 
 // Every client made from contracts shares this service identity, so a contract's bound type does not depend on the record it was made from.
@@ -37,7 +38,7 @@ export type ContractClients<TContracts extends Contracts> = { readonly [TKey in 
 // caller act for another one, and changes nothing for a contract that only ever works on the caller's own data.
 export type ClientFor = <TContract extends ClientContract>(contract: TContract, subject?: string) => ContractClient<TContract> | undefined;
 
-type ContractRpcs<TContracts extends Contracts> = { [TKey in keyof TContracts]: RpcGroup.Rpcs<TContracts[TKey]> }[keyof TContracts];
+type ContractRpcs<TContracts extends Contracts> = { [TKey in keyof TContracts]: RpcsOf<TContracts[TKey]> }[keyof TContracts];
 
 export type MadeClient<TContracts extends Contracts> = Layer.Layer<ContractsClient> &
 	ActiveClient & {

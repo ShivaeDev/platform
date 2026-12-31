@@ -60,6 +60,7 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [account](../../account/README.md)       | The pages to sign in, sign up and change or delete an account.     |
 | [table](../../table/README.md)           | Rows that people sort, search and tick.                            |
 | [chart](../../chart/README.md)           | Lines, bars and areas.                                             |
+| [chat](../../chat/README.md)             | Conversations, with an agent or between people.                    |
 | [icon](../../icon/README.md)             | Every icon of Lucide.                                              |
 | [admin](../../admin/README.md)           | Pages for the people who run the app, each behind a permission.    |
 | [feedback](../../feedback/README.md)     | What people say about the app, with an inbox in the admin area.    |
@@ -85,7 +86,7 @@ These jobs have no package, because no app needed them so far. None of them is h
 
 | Job                                | Until then                                                                                                                                                        |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Take payments                      | Send people to Stripe's own page with `http`. A route of your own checks the signature of Stripe's answer and puts a job into the queue.                          |
+| Take payments                      | Send people to Stripe's own page with `http`. `webhooks` checks the signature of Stripe's answer, and its handler puts a job into the queue.                      |
 | Search in long texts               | PostgreSQL does it: a `tsvector` column with an index in a migration, and [SQL of your own](../../sql/README.md#write-the-sql-yourself) that names what it reads. |
 | Attach any file to a row           | `files` stores it, and a route of your own takes it and gives it back to those who may see it. For pictures there is `photos`.                                    |
 | Sign in with a link from a mail    | A password, Google or another provider.                                                                                                                           |

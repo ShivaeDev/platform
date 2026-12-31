@@ -17,15 +17,15 @@ const telling = Subscription.make(
 	),
 );
 
-// While a page opens the one before it stands and can be used, so somebody whose tap brings nothing for a while has to hear why.
+// The words for loading don't say that nothing comes, and the page before it still stands and can be used while another one opens.
 export const SlowOpening = Html.component({
 	message: Schema.Never,
 	model: Schema.Null,
 	name: "SlowOpening",
-	props: Schema.Struct({ opening: Schema.Boolean }),
+	props: Schema.Struct({ waiting: Schema.Boolean }),
 }).make({
 	init: () => null,
-	subscriptions: ({ props }) => [props.opening && telling],
+	subscriptions: ({ props }) => [props.waiting && telling],
 	update: ($) => $.model,
 	view: (h) => h.span.attr("hidden", ""),
 });

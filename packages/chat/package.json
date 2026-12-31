@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/chat",
 	"version": "0.1.0",
-	"description": "Chat screens for apps on Effect UI",
+	"description": "Conversations for apps on Effect UI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme",
 	"bugs": {
 		"url": "https://github.com/ShivaeDev/platform/issues"
@@ -12,15 +12,56 @@
 		"directory": "packages/chat"
 	},
 	"license": "MIT",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.css"
+	],
 	"type": "module",
+	"imports": {
+		"#test/*": "./src/test-support/*",
+		"#*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		}
+	},
 	"exports": {
+		"./*.ts": {
+			"@shivaedev/source": "./src/*.ts",
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./chat.css": "./chat.css",
 		"./package.json": "./package.json"
 	},
 	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.spec.ts",
+		"!src/**/test-support",
+		"chat.css",
 		"CHANGELOG.md",
 		"README.md"
 	],
+	"scripts": {
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@shivaedev/icon": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
+	},
+	"devDependencies": {
+		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/test-story": "workspace:*",
+		"@types/node": "catalog:",
+		"effect": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"effect": "catalog:"
+	},
 	"engines": {
 		"node": ">=24"
 	},

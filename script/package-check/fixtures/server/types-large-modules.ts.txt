@@ -1,0 +1,47 @@
+import { type Effect, type Layer, type Schema } from "effect"
+import type { Module } from "@shivaedev/contract/defineModule.ts"
+import type { Command, Query } from "@shivaedev/contract/operation.ts"
+import type { BadRequest, Conflict, NotFound } from "@shivaedev/errors/taxonomy.ts"
+import type { selfSubject } from "@shivaedev/identity/subject.ts"
+import { appModules } from "@shivaedev/server/appModules.ts"
+
+type Id = Schema.Struct<{ readonly id: Schema.String }>
+type Entry<T extends string> = Schema.Struct<{
+  readonly amount: Schema.NullOr<Schema.Number>
+  readonly at: Schema.Date
+  readonly id: Schema.String
+  readonly kind: Schema.Literals<readonly [T, "other"]>
+  readonly note: Schema.optionalKey<Schema.String>
+}>
+type Row<T extends string> = Schema.Struct<{
+  readonly createdAt: Schema.Date
+  readonly entries: Schema.$Array<Entry<T>>
+  readonly id: Schema.String
+  readonly latest: Schema.NullOr<Entry<T>>
+  readonly name: Schema.String
+  readonly unread: Schema.Int
+}>
+type Rejections = { readonly BadRequest: typeof BadRequest; readonly Conflict: typeof Conflict; readonly NotFound: typeof NotFound }
+type Runs = { readonly run: (payload: never) => Effect.Effect<unknown, unknown, unknown> }
+type Read<TArea extends string, TName extends string> = Query<TName, Id, Row<`${TArea}.${TName}`>, Rejections> & Runs
+type Write<TArea extends string, TName extends string> = Command<TName, Id, Row<`${TArea}.${TName}`>, Rejections> & Runs
+type Operations<T extends string> = readonly [
+  Read<T, "a">, Read<T, "b">, Read<T, "c">, Read<T, "d">, Read<T, "e">,
+  Write<T, "f">, Write<T, "g">, Write<T, "h">, Write<T, "i">, Write<T, "j">,
+]
+type Requires<T extends string> = { readonly [TName in Operations<T>[number]["name"]]: `tables/${T}` }
+
+declare function area<const T extends string>(name: T): {
+  readonly module: Module<T, Operations<T>, Requires<T>, never, typeof selfSubject>
+  readonly services: Layer.Layer<`tables/${T}`>
+}
+
+export const modules = appModules([
+  area("m1"), area("m2"), area("m3"), area("m4"), area("m5"), area("m6"), area("m7"), area("m8"), area("m9"), area("m10"),
+  area("m11"), area("m12"), area("m13"), area("m14"), area("m15"), area("m16"), area("m17"), area("m18"), area("m19"), area("m20"),
+  area("m21"), area("m22"), area("m23"), area("m24"), area("m25"), area("m26"), area("m27"), area("m28"), area("m29"), area("m30"),
+  area("m31"), area("m32"), area("m33"), area("m34"), area("m35"), area("m36"), area("m37"), area("m38"), area("m39"), area("m40"),
+  area("m41"), area("m42"), area("m43"), area("m44"), area("m45"), area("m46"), area("m47"), area("m48"), area("m49"), area("m50"),
+  area("m51"), area("m52"), area("m53"), area("m54"), area("m55"), area("m56"), area("m57"), area("m58"), area("m59"), area("m60"),
+  area("m61"), area("m62"), area("m63"), area("m64"), area("m65"), area("m66"), area("m67"), area("m68"), area("m69"), area("m70"),
+])

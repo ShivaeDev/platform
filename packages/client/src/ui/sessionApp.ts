@@ -26,6 +26,8 @@ export interface BuiltApp extends ReturnType<typeof shownApp> {
 }
 
 export interface Watch {
+	// For a second app in one document, or the ids of their fields would be the same.
+	readonly key?: string | undefined;
 	readonly onConnect?: (registry: AtomRegistry.AtomRegistry) => void;
 	readonly onOpen?: (registry: AtomRegistry.AtomRegistry) => void;
 }
@@ -83,10 +85,10 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 		yield* codeOf(isFinished(container) ? (opened?.visitors ?? opened) : opened);
 		yield* Effect.forkDetach(codeOf(pages[routes.catchAll ?? ""]));
 	});
-	function mounted(App: BuiltApp["App"], container: Element, sent: ReturnType<typeof sentState>) {
+	function mounted(App: BuiltApp["App"], container: Element, sent: ReturnType<typeof sentState>, key: string | undefined) {
 		if (sent === undefined) {
 			container.replaceChildren();
-			return BrowserHost.mount(App, place, container);
+			return BrowserHost.mount(App, place, container, { key });
 		}
 		const hydrated = HtmlHydrate.hydrateEffect(App, place, container, sent);
 		return Layer.effectDiscard(Effect.flatMap(hydrated, ({ adopted }) => Effect.forkScoped(Effect.andThen(adopted, Effect.sync(sendEarly)))));
@@ -96,14 +98,14 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 		built: Effect.map(shown({ auth: { ...auth, session: unanswered } }), (app) => ({ ...app, pages, routes })),
 		client,
 		linked: linkedPages(routes, pages),
-		mountIn: (container, { onConnect = options.onConnect, onOpen } = {}) =>
+		mountIn: (container, { key, onConnect = options.onConnect, onOpen } = {}) =>
 			Layer.unwrap(
 				Effect.gen(function* () {
 					yield* firstIn(container);
 					const sent = sentState(container);
 					const { App, services } = yield* shown({ takesOver: sent !== undefined, ...(onConnect && { onConnect }) });
 					const opened = Layer.effectDiscard(Effect.map(PageRegistry, (page) => onOpen?.(page)));
-					return Layer.provide(Layer.merge(opened, mounted(App, container, sent)), services);
+					return Layer.provide(Layer.merge(opened, mounted(App, container, sent, key)), services);
 				}),
 			),
 		routes,

@@ -35,6 +35,8 @@ const EditNote = form(updateNote, (note, { save }) => [note.title("Title"), note
 EditNote(h, { props: note });
 ```
 
+A field that is `null` or `undefined` in the record and that the command requires starts empty, such as the stars of a book that nobody has rated.
+
 When a newer record arrives while somebody types, their fields stay and the others follow. A save sends the version of the record that stands in the form.
 
 What the form does not ask for has to come from the page, so leaving out `props.id` does not compile. The same holds for a field that the view shows only sometimes. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
@@ -93,7 +95,9 @@ For a control of your own, bind each part of it. A field that is drawn without a
 
 ```ts
 rating.stars.draw("Your rating", (stars) =>
-	h.div.children([1, 2, 3, 4, 5].map((each) => stars.pick(h.label, each, `${each} stars`).children(each <= (stars.value ?? 0) ? "★" : "☆"))),
+	h.div.children(
+		[1, 2, 3, 4, 5].map((each) => stars.pick(h.label.class("star"), each, `${each} stars`).children(each <= (stars.value ?? 0) ? "★" : "☆")),
+	),
 );
 ```
 

@@ -1,0 +1,505 @@
+@layer components {
+	/* What a tool draws, and the button that ends one that runs. */
+	.chat-drawing {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		align-items: start;
+	}
+	.chat-drawing > * {
+		max-inline-size: 100%;
+	}
+	.chat-drawing > :not(button) {
+		inline-size: 100%;
+	}
+
+	/* A page that is a conversation fills the screen, so the field is in reach and only the messages scroll. An app's own rules for its `main` win. */
+	:where(main:has(> .chat)) {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		block-size: 100dvh;
+		padding-block: max(0.75rem, var(--safe-top, env(safe-area-inset-top, 0px))) max(0.75rem, var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+		padding-inline: 0.75rem;
+	}
+	.chat {
+		--chat-width: 46rem;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.5rem;
+		block-size: 100%;
+		min-block-size: 0;
+		max-block-size: 100dvh;
+		color: var(--foreground);
+	}
+	.chat-view {
+		position: relative;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-block-size: 0;
+	}
+	/* `relative` keeps what is only there for a screen reader inside, or the page itself would scroll. */
+	.chat-scroll {
+		position: relative;
+		flex: 1;
+		min-block-size: 0;
+		padding: 0.25rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.chat-scroll > *,
+	.chat-composer {
+		inline-size: 100%;
+		max-inline-size: var(--chat-width);
+		margin-inline: auto;
+	}
+	.chat-scroll > .kit-button {
+		display: flex;
+		inline-size: fit-content;
+	}
+
+	/* Messages. The room between two is part of the lower one, because the list takes every gap to be the same. */
+	.chat-messages {
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		list-style: none;
+	}
+	.chat-messages > li {
+		display: flex;
+		flex-direction: column;
+		padding-block-start: 1rem;
+	}
+	.chat-messages > .chat-again {
+		padding-block-start: 0.25rem;
+	}
+	.chat-messages > .chat-again:has(.chat-written) {
+		padding-block-start: 1rem;
+	}
+	.chat-group {
+		align-self: center;
+		margin-block: 0.5rem 1rem;
+		margin-inline: 0;
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--muted-foreground);
+	}
+	.chat-said {
+		display: flow-root;
+		align-self: flex-start;
+		max-inline-size: min(85%, 34rem);
+		padding-block: 0.5rem;
+		padding-inline: 0.75rem;
+		line-height: 1.375;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+		border: 1px solid var(--border);
+		border-radius: 1.125rem;
+		border-end-start-radius: 0.375rem;
+	}
+	.chat-mine > .chat-said {
+		align-self: flex-end;
+		background: var(--muted);
+		border-color: transparent;
+		border-end-start-radius: 1.125rem;
+		border-end-end-radius: 0.375rem;
+	}
+	/* What an agent says takes the whole width, because tables, charts and code need it. */
+	.chat-agent .chat-theirs > .chat-said,
+	.chat-theirs:has(.chat-written) > .chat-said {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		align-self: stretch;
+		max-inline-size: 100%;
+		padding: 0;
+		line-height: 1.5;
+		white-space: normal;
+		border: 0;
+		border-radius: 0;
+	}
+	/* The time stands behind the last word where it fits, and below it where not. */
+	.chat-said > time {
+		float: inline-end;
+		margin-block: 0.375rem -0.125rem;
+		margin-inline: 0.75rem 0;
+		font-size: 0.6875rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1rem;
+		color: var(--muted-foreground);
+		white-space: nowrap;
+	}
+	.chat-said:has(> time) > :is(a, img) {
+		display: block;
+	}
+	.chat-said > a {
+		font-size: 0.8125rem;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	/* What a model wrote */
+	.chat-text:empty {
+		display: none;
+	}
+	.chat-written {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-inline-size: 0;
+	}
+	.chat-site {
+		font-size: 0.875em;
+		color: var(--muted-foreground);
+	}
+	.chat-text > * {
+		margin-block: 0.75rem 0;
+	}
+	.chat-text > :first-child {
+		margin-block-start: 0;
+	}
+	.chat-text > :is(h1, h2, h3, h4, h5, h6) {
+		margin-block-start: 1.25rem;
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 1.375;
+	}
+	.chat-text > :is(h1, h2) {
+		font-size: 1.125rem;
+	}
+	.chat-text > :is(h1, h2, h3, h4, h5, h6):first-child {
+		margin-block-start: 0;
+	}
+	.chat-text > :is(h1, h2, h3, h4, h5, h6) + * {
+		margin-block-start: 0.375rem;
+	}
+	.chat-text pre,
+	.chat-call pre {
+		max-block-size: 20rem;
+		padding-block: 0.625rem;
+		padding-inline: 0.75rem;
+		overflow: auto;
+		font-size: 0.8125rem;
+		background: var(--muted);
+		border-radius: 0.5rem;
+	}
+	.chat-text :not(pre) > code {
+		padding-block: 0.125rem;
+		padding-inline: 0.25rem;
+		font-size: 0.875em;
+		background: var(--muted);
+		border-radius: 0.25rem;
+	}
+	.chat-text blockquote {
+		padding-inline-start: 0.75rem;
+		color: var(--muted-foreground);
+		border-inline-start: 2px solid var(--border);
+	}
+	.chat-text a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.chat-text :is(ol, ul) {
+		padding-inline-start: 1.5rem;
+	}
+	.chat-text ol {
+		list-style: decimal;
+	}
+	.chat-text ul {
+		list-style: disc;
+	}
+	.chat-text li + li,
+	.chat-text li > :is(ol, ul) {
+		margin-block-start: 0.25rem;
+	}
+	/* A table is as wide as its words and scrolls by itself, so no word and no number breaks. */
+	.chat-wide {
+		overflow-x: auto;
+	}
+	.chat-wide > table {
+		inline-size: max-content;
+		font-size: 0.9375rem;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: normal;
+	}
+	.chat-text :is(th, td) {
+		max-inline-size: 14rem;
+		padding-block: 0.5rem;
+		padding-inline: 0 1rem;
+		vertical-align: top;
+		text-align: start;
+		border-block-end: 1px solid var(--border);
+	}
+
+	/* What stands around the messages */
+	.chat-empty {
+		display: grid;
+		place-items: center;
+		min-block-size: 60%;
+		padding: 1.5rem;
+		color: var(--muted-foreground);
+		text-align: center;
+	}
+	.chat-working,
+	.chat-thought {
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+	}
+	.chat-working {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		margin-block: 0.75rem 0;
+	}
+	/* It is always on the page, because a screen reader hears only what changes in a line it knows. */
+	.chat-working:empty {
+		margin: 0;
+	}
+	.chat-working[aria-busy]::before,
+	.chat-call:is([data-state="running"], [data-state="writing"]) summary::before {
+		flex-shrink: 0;
+		inline-size: 0.5rem;
+		block-size: 0.5rem;
+		content: "";
+		background: currentcolor;
+		border-radius: 50%;
+		animation: chat-breathes 1.2s ease-in-out infinite alternate;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chat-working[aria-busy]::before,
+		.chat-call summary::before {
+			animation: none;
+		}
+	}
+	.chat-failure {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		justify-content: space-between;
+		margin-block-start: 1rem;
+		font-size: 0.9375rem;
+		color: var(--destructive);
+	}
+
+	/* What an agent did is one quiet line, and whoever wants to know more opens it. */
+	.chat-call {
+		font-size: 0.875rem;
+	}
+	.chat-call summary,
+	.chat-thought summary {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		inline-size: fit-content;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		list-style: none;
+	}
+	.chat-call summary::after,
+	.chat-thought summary::after {
+		inline-size: 0.375rem;
+		block-size: 0.375rem;
+		content: "";
+		border-block-end: 1.5px solid;
+		border-inline-end: 1.5px solid;
+		rotate: -45deg;
+	}
+	.chat-call[open] summary::after,
+	.chat-thought[open] summary::after {
+		rotate: 45deg;
+		translate: 0 -0.125rem;
+	}
+	@media (pointer: coarse) {
+		.chat-call summary,
+		.chat-thought summary {
+			min-block-size: 2.75rem;
+			margin-block: -0.5rem;
+		}
+	}
+	.chat-call-name {
+		color: var(--foreground);
+	}
+	.chat-call[data-state="failed"] .chat-call-state {
+		color: var(--destructive);
+	}
+	.chat-call-part {
+		margin-block-start: 0.5rem;
+	}
+	.chat-call-part > p {
+		margin-block: 0 0.25rem;
+		font-size: 0.75rem;
+		color: var(--muted-foreground);
+	}
+
+	.chat-payload {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.chat-latest {
+		position: absolute;
+		inset-block-end: 0.5rem;
+		inset-inline: 0;
+		display: grid;
+		place-items: center;
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		margin-inline: auto;
+		cursor: pointer;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 50%;
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+	}
+
+	/* The field */
+	.chat-composer {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.chat-suggests {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	.chat-suggest {
+		max-inline-size: 100%;
+	}
+	.chat-composer .chat-suggests .kit-button {
+		--kit-radius: 1.125rem;
+		max-inline-size: 100%;
+		block-size: auto;
+		min-block-size: 2.25rem;
+		padding-block: 0.375rem;
+		padding-inline: 0.875rem;
+		font-size: 0.875rem;
+		font-weight: 400;
+		line-height: 1.25rem;
+		text-align: start;
+		white-space: normal;
+	}
+	/* With the keyboard open the messages need the room, so the questions stand in one line that scrolls. */
+	@media (max-height: 37.5rem) {
+		.chat-suggests {
+			flex-wrap: nowrap;
+			padding-block: 0.25rem;
+			/* The room a finger needs around a button, which a line that scrolls would cut. */
+			margin-block: -0.25rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.chat-suggest {
+			flex-shrink: 0;
+		}
+		.chat-composer .chat-suggests .kit-button {
+			white-space: nowrap;
+		}
+	}
+	.chat-box {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: end;
+		padding: 0.25rem;
+		background: var(--card);
+		border: 1px solid var(--input);
+		border-radius: 1.625rem;
+	}
+	.chat-box > :not(.chat-grows, .chat-bar) {
+		grid-column: 1 / -1;
+		margin-block: 0.25rem 0;
+		margin-inline: 0.75rem;
+	}
+	.chat-box:focus-within {
+		border-color: var(--ring);
+	}
+	/* The hidden copy of the text gives the field its height, because an iPhone before iOS 26.2 cannot size a field to its words. */
+	.chat-grows {
+		display: grid;
+		min-inline-size: 0;
+		max-block-size: 10.25rem;
+		overflow: hidden;
+	}
+	.chat-grows::after,
+	.chat-field {
+		box-sizing: border-box;
+		grid-area: 1 / 1;
+		min-inline-size: 0;
+		max-block-size: 10.25rem;
+		font: inherit;
+		font-size: 1rem;
+		line-height: 1.5rem;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+		border: solid transparent;
+		/* A border and no padding, so a long text ends before the round corner while it scrolls. */
+		border-block-width: 0.625rem;
+		border-inline-width: 0.75rem 0.5rem;
+	}
+	.chat-grows::after {
+		visibility: hidden;
+		content: attr(data-text) " ";
+	}
+	.chat-field {
+		padding: 0;
+		margin: 0;
+		color: inherit;
+		resize: none;
+		outline: none;
+		background: transparent;
+	}
+	.chat-field::placeholder {
+		color: var(--muted-foreground);
+		opacity: 1;
+	}
+	.chat-field:placeholder-shown {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.chat-box > div:empty {
+		display: none;
+	}
+	.chat-beside {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		align-items: center;
+		justify-content: end;
+	}
+	.chat-bar {
+		display: flex;
+		gap: 0.5rem;
+		padding: 0.25rem;
+	}
+	/* Drawn at 36 pixels, with the 44 that a finger needs around them. */
+	.chat-composer .chat-bar .kit-icon-button {
+		--icon: 1.125rem;
+		--kit-radius: 50%;
+		inline-size: 2.25rem;
+		block-size: 2.25rem;
+	}
+	.chat-bar [aria-label="Stop"] svg {
+		--icon: 0.875rem;
+		fill: currentcolor;
+	}
+	.chat-failed {
+		padding-inline: 0.75rem;
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--destructive);
+	}
+}
+
+@keyframes chat-breathes {
+	from {
+		opacity: 0.25;
+	}
+}
