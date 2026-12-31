@@ -1,4 +1,5 @@
 import type { Html } from "effect/ui/html";
+import { type Crate, cratesOf } from "#client/cratesOf.ts";
 import { creature } from "#client/creature.ts";
 import { INK } from "#client/ink.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
@@ -11,6 +12,7 @@ export interface Belt {
 	readonly openedAt: number;
 }
 
+const SLOTS = 5;
 const WORDS = {
 	checking: "is read by the check",
 	drawing: "is being drawn",
@@ -36,14 +38,27 @@ function stationsFor(notes: readonly Note[]) {
 		{ name: "Drawing", stage: "drawing", value: pieces === 0 ? undefined : `${pieces} saves` },
 		{ name: "Queue", stage: "waiting", value: between(checked?.createdAt, checked?.checkedAt) },
 		{ name: "Check", stage: "checking", value: between(checked?.checkedAt, checked?.liveAt) },
-		{ name: "On everybody’s page", stage: "live", value: `${live}` },
+		{ name: "On the page", stage: "live", value: `${live}` },
 		{ name: "Janitor", stage: "swept", value: "after 15 min" },
 	];
 }
 
-// Each note is one crate, and the stage in its row says where it stands. The real way takes milliseconds, which the stations tell, so a new
-// crate goes slower than its job.
+function crate<M>(h: Html.H<M>, { count, key, note, oldest, slot, stage }: Crate, { isNew, openedAt }: Pick<Belt, "isNew" | "openedAt">) {
+	const { by, colour, strokes } = note;
+	const says = `${by.name}’s ${count > 1 ? `${count} drawings` : "note"} ${WORDS[stage]}`;
+	const age = Math.max(0, Math.round((openedAt - oldest.epochMilliseconds) / 1000));
+	return h.li
+		.key(key)
+		.class("crate", stage, strokes === null && stage !== "drawing" && isNew(note) && "travels")
+		.style({ "--age": `-${age}s`, "--ink": INK[colour], "--slot": `${slot}` })
+		.attr("title", says)
+		.children(creature(h, by, "nothing"), count > 1 && h.b(`${count}`), h.i, h.span.class("kit-hidden").children(says));
+}
+
+// The real way takes milliseconds, which the stations tell, so a crate goes slower than its job and waits at each station for a moment.
 export function belt<M>(h: Html.H<M>, { isNew, notes, openedAt }: Belt) {
+	const crates = cratesOf(notes);
+	const more = crates.filter(({ slot, stage }) => stage === "live" && slot >= SLOTS).length;
 	return h.section
 		.class("belt")
 		.attr("aria-label", "Jobs at work")
@@ -57,16 +72,8 @@ export function belt<M>(h: Html.H<M>, { isNew, notes, openedAt }: Belt) {
 				),
 			),
 			h.ol.class("track").children(
-				notes.slice(0, 14).map((note) => {
-					const { by, colour, createdAt, id, stage } = note;
-					const says = `${by.name}’s note ${WORDS[stage]}`;
-					return h.li
-						.key(`${id}`)
-						.class("crate", stage, note.strokes === null && stage !== "drawing" && isNew(note) && "travels")
-						.style({ "--age": `-${Math.max(0, Math.round((openedAt - createdAt.epochMilliseconds) / 1000))}s`, "--ink": INK[colour] })
-						.attr("title", says)
-						.children(creature(h, by, "nothing"), h.span.class("kit-hidden").children(says));
-				}),
+				crates.filter(({ slot }) => slot < SLOTS).map((one) => crate(h, one, { isNew, openedAt })),
+				more > 0 && h.li.key("more").class("more").children(`+${more}`),
 			),
 		);
 }

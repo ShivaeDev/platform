@@ -1,12 +1,11 @@
 import type { Html } from "effect/ui/html";
 import { creature, JANITOR } from "#client/creature.ts";
-import { areaOf, drawing, FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
+import { FLIGHT_MS, placeOf, viewBoxOf } from "#client/drawing.ts";
 import { INK } from "#client/ink.ts";
 import { letters } from "#client/letters.ts";
 import { linesOf } from "#client/linesOf.ts";
 import { pathsOf } from "#client/pathsOf.ts";
 import type { Rub } from "#client/rubsOn.ts";
-import { worn } from "#client/worn.ts";
 import type { Chalk, Strokes } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
@@ -72,17 +71,12 @@ function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; re
 	return how.replays ? following(h, by, strokes, "chalk", how.writingMs) : null;
 }
 
-// A saved note says everything that a window needs to show it and to play how it came and went. All of it is CSS.
+// A saved note says everything that a window needs to show it and to play how it came and went. Lines are on the canvas, and words are text.
 function marked<M>(h: Html.H<M>, note: Note, rubs: readonly Rub[], fresh: boolean, openedAt: number, replays: boolean, wipes: Showing<M>["wipes"]) {
 	const { by, colour, id, stage, strokes, text, x, y } = note;
 	const goes = stage === "swept";
 	const { letters: longest, lines, writingMs: written } = sizeOf(note);
 	const writingMs = goes ? written * 0.6 : written;
-	const timing = { starts: FLIGHT_MS, writingMs };
-	const marks =
-		strokes === null
-			? letters(h, note, { openedAt, rubs }, timing)
-			: drawing(h, strokes, worn(h, note, { box: areaOf(strokes), openedAt, rubs }), replays || goes ? timing : undefined);
 	return h.div
 		.key(`note-${id}`)
 		.class("note", fresh && "fresh", goes && "goes", stage === "wiped" && "wiped")
@@ -96,11 +90,8 @@ function marked<M>(h: Html.H<M>, note: Note, rubs: readonly Rub[], fresh: boolea
 			"--y": `${y / 10}%`,
 		})
 		.children(
-			h.div
-				.class("marks")
-				.style(strokes === null ? {} : placeOf(strokes))
-				.children(marks),
-			h.small.class("by").children(by.name),
+			strokes === null && h.div.class("marks").children(letters(h, note, { openedAt, rubs }, { starts: FLIGHT_MS, writingMs })),
+			strokes === null && h.small.class("by").children(by.name),
 			wipes !== undefined
 				&& stage === "live"
 				&& h.button
@@ -113,9 +104,11 @@ function marked<M>(h: Html.H<M>, note: Note, rubs: readonly Rub[], fresh: boolea
 }
 
 export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, openedAt, replays = false, rubs, wipes }: Showing<M>) {
-	if (note.strokes === null && note.text === null) {
+	const { stage, strokes, text } = note;
+	const fresh = stage !== "swept" && isFresh(note);
+	const isOnCanvas = strokes !== null && wipes === undefined && stage !== "swept" && !(fresh && replays);
+	if ((strokes === null && text === null) || isOnCanvas) {
 		return null;
 	}
-	const fresh = note.stage !== "swept" && isFresh(note);
-	return h.lazy(marked, note, rubs.get(note.id) ?? NONE, fresh, openedAt, replays, wipes);
+	return h.lazy(marked, note, strokes === null ? (rubs.get(note.id) ?? NONE) : NONE, fresh, openedAt, replays, wipes);
 }

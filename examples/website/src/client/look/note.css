@@ -15,12 +15,14 @@
 		cursive;
 	pointer-events: none;
 }
-.note:has(.strokes) {
-	inset-inline-start: var(--x);
-}
 .note:hover,
 .note:focus-within {
 	z-index: 4;
+}
+.lines {
+	position: absolute;
+	z-index: 3;
+	pointer-events: none;
 }
 .marks {
 	display: block;
@@ -67,17 +69,6 @@
 	opacity: 0;
 	transition: opacity 0.4s;
 }
-.strokes {
-	display: block;
-	inline-size: 100%;
-	block-size: auto;
-	overflow: visible;
-	fill: none;
-	stroke: currentcolor;
-	stroke-width: 8;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
 .note .by {
 	font-family: Page, sans-serif;
 	font-size: 12px;
@@ -91,16 +82,8 @@
 .fresh .words tspan {
 	animation: appears 0.05s var(--starts) backwards;
 }
-.fresh .strokes path {
-	stroke-dasharray: 1;
-	animation: draws var(--lasts) var(--starts) linear backwards;
-}
 .goes .words tspan {
 	animation: leaves 0.12s var(--starts) forwards;
-}
-.goes .strokes [pathLength] {
-	stroke-dasharray: 1 2;
-	animation: undraws var(--lasts) var(--starts) linear both;
 }
 @keyframes appears {
 	from {
@@ -110,18 +93,5 @@
 @keyframes leaves {
 	to {
 		fill-opacity: 0;
-	}
-}
-@keyframes draws {
-	from {
-		stroke-dashoffset: 1;
-	}
-}
-@keyframes undraws {
-	from {
-		stroke-dashoffset: 0;
-	}
-	to {
-		stroke-dashoffset: -1.1;
 	}
 }

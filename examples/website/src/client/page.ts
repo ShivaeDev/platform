@@ -14,8 +14,10 @@ import { PIECE_MS } from "#client/drawing.ts";
 import { easel } from "#client/easel.ts";
 import { INK } from "#client/ink.ts";
 import { isTheirs } from "#client/isTheirs.ts";
+import { joinButton } from "#client/joinButton.ts";
 import { joinCommand } from "#client/joinCommand.ts";
 import { PageMessage as Message } from "#client/PageMessage.ts";
+import { people } from "#client/people.ts";
 import { ReadClock } from "#client/ReadClock.ts";
 import { replay } from "#client/replay.ts";
 import { goneUnder, hasUnsent, rubsToSave, sending } from "#client/sending.ts";
@@ -91,12 +93,6 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 			const here = AsyncResult.getOrElse(h.reads.here, () => undefined);
 			const isGuest = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
 			const tool = isGuest ? chosen : "none";
-			const joins = h.button
-				.class("join")
-				.attr("type", "button")
-				.disabled(joining)
-				.on("click", Message.PressedJoin())
-				.children(joining ? "One moment…" : "Give me chalk");
 			const { arrived: saved, others } = ownLines(notes, made);
 			function isNew({ id }: (typeof notes)[number]) {
 				return newest !== null && id > newest;
@@ -111,18 +107,18 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 					})
 				);
 			}
+			const theirs = now.rubs.filter(isTheirs(openedAt));
 			const pages = sheet(h, {
-				awake: notes.filter(isNew),
 				code: (part) => Code(h, { props: { part } }),
 				flipped,
 				flips: (part) => Message.PressedPart({ part }),
 				isFresh: (note) => isNew(note) && !isOwn(made)(note),
-				newRubs: now.rubs.filter((rub) => rub.rubbedAt.epochMilliseconds > openedAt && isTheirs(openedAt)(rub)),
+				newRubs: theirs.filter((rub) => rub.rubbedAt.epochMilliseconds > openedAt),
 				notes: others,
 				openedAt,
 				over: easelOver,
 				rubs,
-				sleepers: here?.creatures ?? [],
+				wiped: [...theirs, ...passes],
 				wipes: tool === "wiper" ? Message.PressedWipe : undefined,
 			});
 			const wiper = h.span.key("wiper").onMount(wiperPointer().pipe(Mount.map((swipe) => Message.Swiped({ swipe }))));
@@ -136,14 +132,15 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				.children(
 					h.nav(
 						h.b("Platform"),
+						here !== undefined && people(h, here),
 						h.a.class("link").attr("href", "https://github.com/ShivaeDev/platform").children("GitHub"),
 						h.button.class("link").attr("type", "button").on("click", Message.PressedReplay()).disabled(replaying).children("Replay the day"),
 						isGuest
 							? Tools(h, { onEmit: { Coloured: Message.Coloured, Took: Message.Took }, props: { colour, isDry: bucket.isEmpty, tool } })
-							: joins,
+							: joinButton(h, joining, Message.PressedJoin()),
 					),
 					replaying ? Replay(h, { onEmit: { Ended: () => Message.LeftReplay() } }) : wall,
-					dock(h, { isNew, notes, now, openedAt, own: isGuest ? bucket : undefined, tookMs, windows: here?.windows }),
+					dock(h, { isNew, notes, now, openedAt, own: isGuest ? bucket : undefined, tookMs }),
 				);
 		},
 	});
