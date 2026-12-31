@@ -44,7 +44,7 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 
 ## Limits you meet in the lint
 
-- **Size:** a file has at most 150 lines, a test file 300. Code stays below eight tabs of indentation, so give the rows of a list a function of their own. A file that grows longer does two jobs.
+- **Size:** a file has at most 150 lines, a test file 300. Code stays below eight tabs of indentation, and a page below twelve. When a page gets deeper, give the rows of a list a function of their own. A file that grows longer does two jobs.
 - **Comments:** at most two in a file, each saying why.
 - **Types and failures:** no `any`, no `as` except `as const`, no `try` and no `fetch`. Decode with Schema, fail in the error channel, and call an outside API with `makeApiClient` of `http`.
 - **Catch a failure by its name.** `Effect.option`, `Effect.ignore` or `orElseSucceed` around a read of the database would show an outage as an empty list.
