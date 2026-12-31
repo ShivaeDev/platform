@@ -30,6 +30,7 @@ export const QueueHealth = Schema.Struct({
 	name: Schema.String,
 	queuedCount: Schema.Number,
 	readyCount: Schema.Number,
+	stalled: Schema.Boolean,
 });
 
 export const JobsHealth = Schema.Struct({
