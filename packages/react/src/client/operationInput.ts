@@ -1,7 +1,7 @@
 import { Effect } from "effect";
+import type { AtomServices } from "@shivaedev/client/AtomServices.ts";
+import type { LooseOperation } from "@shivaedev/client/boundOperation.ts";
 import type { Decoded, FieldFailure, Fields } from "@shivaedev/form/shape.ts";
-import type { AtomServices } from "#AtomServices.ts";
-import type { LooseOperation } from "#client/boundOperation.ts";
 import type { FixedOption } from "#client/operationForm.ts";
 
 type Made<TInput, R> = TInput | Effect.Effect<TInput, FieldFailure, AtomServices<R>>;

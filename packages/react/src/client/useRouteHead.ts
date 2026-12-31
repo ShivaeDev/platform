@@ -1,7 +1,7 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { pageAnnouncer } from "@shivaedev/client/pageAnnouncer.ts";
 import { focusHeading, movedTo, type ShownPath } from "#client/focusHeading.ts";
-import { pageAnnouncer } from "#client/pageAnnouncer.ts";
 
 const DEFAULT = "data-default";
 

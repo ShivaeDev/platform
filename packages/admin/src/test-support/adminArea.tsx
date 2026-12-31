@@ -1,8 +1,8 @@
 import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { authSession } from "@shivaedev/client/authSession.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
-import { authSession } from "@shivaedev/react/client/authSession.ts";
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
 import { type Rendered, render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";

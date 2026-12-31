@@ -334,7 +334,7 @@ A handler gets the error and the input. It returns a notice, `"message"` for the
 ```tsx
 import type { ReactNode } from "react";
 import { NoticeHost } from "@shivaedev/react/client/notices.ts";
-import type { UnexpectedFailure } from "@shivaedev/react/client/unexpectedFailure.ts";
+import type { UnexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 
 function words(failure: UnexpectedFailure) {
 	return failure.kind === "connection" ? { message: "You are offline. Nothing was sent." } : { message: failure.message };
@@ -451,7 +451,7 @@ Tell TypeScript about your app once, for typed links, a typed session and what `
 
 ```ts
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import type { AuthActions } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import type { AuthActions } from "@shivaedev/client/adapters/makeAuth.ts";
 import type { SessionRouter } from "@shivaedev/react/client/sessionRouter.ts";
 
 declare module "@shivaedev/react/client/module.ts" {
@@ -470,7 +470,7 @@ declare module "@tanstack/react-router" {
 
 **The shell needs data**, such as the name of her workspace. One module declares `shell: queryRoute(() => workspace.current.query())`, and the shell reads it with `useShellQuery()` from `@shivaedev/react/client/shellQuery.ts`. It is loaded before the first page appears, and `undefined` for a visitor.
 
-**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/react/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
+**A link that leaves the app**, such as an invitation, starts with `hostOrigin()` from `@shivaedev/client/hostOrigin.ts`. In an installed app, `window.location.origin` is the phone and not your website. While a build renders pages, it is `http://localhost`. [`@shivaedev/native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) makes that app.
 
 ## A page that is there before JavaScript
 

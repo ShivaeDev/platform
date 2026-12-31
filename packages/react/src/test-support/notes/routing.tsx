@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SessionRuntime } from "#client/authSession.ts";
+import type { SessionRuntime } from "@shivaedev/client/authSession.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import { FailureScreen } from "#test/notes/FailureScreen.tsx";

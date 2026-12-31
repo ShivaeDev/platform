@@ -2,11 +2,11 @@ import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { createAuthClient } from "better-auth/client";
 import { Effect, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
+import { authAction } from "@shivaedev/client/authAction.ts";
+import { hostOrigin } from "@shivaedev/client/hostOrigin.ts";
 import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
 import { accountRefusal } from "@shivaedev/identity/client/accountRefusal.ts";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
-import { authAction } from "@shivaedev/react/client/authAction.ts";
-import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
 
 export interface ConsentRequest {
 	readonly answersTo: string;

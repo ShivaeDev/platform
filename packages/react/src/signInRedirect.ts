@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/react-router";
+import { type SignInLocation, signInSearch } from "@shivaedev/client/signInSearch.ts";
 import type { QueryRouteRedirect } from "#queryRouteFailure.ts";
-import { type SignInLocation, signInSearch } from "#signInSearch.ts";
 
 declare module "@tanstack/react-router" {
 	interface HistoryState {

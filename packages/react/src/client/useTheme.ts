@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { chooseTheme, chosenTheme, type Theme } from "#client/adapters/themeStorage.ts";
+import { chooseTheme, chosenTheme, type Theme } from "@shivaedev/client/adapters/themeStorage.ts";
 
 function subscribe(changed: () => void) {
 	window.addEventListener("storage", changed);

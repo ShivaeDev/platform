@@ -3,7 +3,7 @@ import { RpcClientError } from "effect/rpc/RpcClientError";
 import { newerPageNow } from "@shivaedev/contract/newerPage.ts";
 import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
 import { isAuthUnavailable, isInternalServerError, isServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { newerPageWords } from "#client/newerPageWords.ts";
+import { newerPageWords } from "#newerPageWords.ts";
 
 export interface UnexpectedFailure {
 	readonly cause: Cause.Cause<unknown>;

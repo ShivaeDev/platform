@@ -25,6 +25,7 @@
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/calendar": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/command": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",

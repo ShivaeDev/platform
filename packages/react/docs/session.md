@@ -7,7 +7,7 @@ Who is signed in decides what the app shows and which connection it uses. An app
 `makeAuth` makes the session, the account actions and Better Auth's client in one call. It needs `better-auth` in your app. The session is an atom. It asks the server when the app starts, when she comes back to the tab and when the server refuses a request, and tries again by itself when the server does not answer:
 
 ```ts
-import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 
 export const { actions, client, session } = makeAuth();
 ```
@@ -20,7 +20,7 @@ For sign-in with GitHub or another provider, add an action that calls the client
 
 ```ts
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
-import { authAction } from "@shivaedev/react/client/authAction.ts";
+import { authAction } from "@shivaedev/client/authAction.ts";
 
 const signInWithGitHub = authAction(
 	authCall((_: undefined, signal) => client.signIn.social({ callbackURL: "/", fetchOptions: { signal }, provider: "github" })),

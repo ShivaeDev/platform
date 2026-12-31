@@ -1,4 +1,4 @@
-import { hostOrigin } from "@shivaedev/react/client/hostOrigin.ts";
+import { hostOrigin } from "@shivaedev/client/hostOrigin.ts";
 import { ConnectedAppsList } from "#client/ConnectedAppsList.tsx";
 import { CopiedText } from "#client/CopiedText.tsx";
 import { PageColumn } from "#client/PageColumn.tsx";

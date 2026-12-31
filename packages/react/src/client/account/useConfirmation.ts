@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useContext, useEffect } from "react";
-import type { AtomServices } from "#AtomServices.ts";
+import type { AtomServices } from "@shivaedev/client/AtomServices.ts";
 import { landingNotice } from "#client/landingNotice.ts";
 import type { RegisteredSession, SessionAuth } from "#client/module.ts";
 import { NoticeContext } from "#client/NoticeContext.ts";

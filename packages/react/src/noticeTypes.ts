@@ -1,6 +1,6 @@
 import type { Duration, Effect } from "effect";
 import type { ReactNode } from "react";
-import type { AtomServices } from "#AtomServices.ts";
+import type { AtomServices } from "@shivaedev/client/AtomServices.ts";
 
 export interface NoticeDescriptor<R = never> {
 	readonly about?: string | undefined;

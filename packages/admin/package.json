@@ -70,6 +70,7 @@
 		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/build": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
@@ -90,6 +91,7 @@
 	},
 	"peerDependencies": {
 		"@effect/atom-react": "catalog:",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/react": "workspace:*",
 		"@tanstack/react-router": "catalog:",
 		"effect": "catalog:",
@@ -97,6 +99,9 @@
 	},
 	"peerDependenciesMeta": {
 		"@effect/atom-react": {
+			"optional": true
+		},
+		"@shivaedev/client": {
 			"optional": true
 		},
 		"@shivaedev/react": {

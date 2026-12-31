@@ -1,10 +1,10 @@
 import { Effect, Exit, type Layer } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useRef, useState } from "react";
+import { pageHidden } from "@shivaedev/client/pageHidden.ts";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { type OpenedQueryStorage, storedQueries } from "@shivaedev/contract/storedQueries.ts";
-import { pageHidden } from "#client/pageHidden.ts";
 
 type Opened = { readonly storage: OpenedQueryStorage | undefined } | undefined;
 

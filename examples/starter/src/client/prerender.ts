@@ -1,4 +1,4 @@
-import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
 import { routing } from "#client/routing.tsx";
 import { modules } from "#generated/client/modules.ts";

@@ -2,7 +2,7 @@ import type { Redacted } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
-import type { NamedOperation } from "#client/boundOperation.ts";
+import type { NamedOperation } from "#boundOperation.ts";
 
 type AccountCommand<TInput> = NamedOperation<TInput, unknown, unknown, never, never>;
 

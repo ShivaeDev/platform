@@ -1,5 +1,5 @@
 import type { RootOptions } from "react-dom/client";
-import type { Theme } from "#client/adapters/themeStorage.ts";
+import type { Theme } from "@shivaedev/client/adapters/themeStorage.ts";
 
 type Breakable = "failure screen" | "menu" | "notice host";
 

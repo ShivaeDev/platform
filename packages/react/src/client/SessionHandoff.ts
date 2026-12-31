@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { returnPath } from "#returnPath.ts";
+import { returnPath } from "@shivaedev/client/returnPath.ts";
 
 function replaceLocation(href: string): void {
 	window.history.replaceState(null, "", href);

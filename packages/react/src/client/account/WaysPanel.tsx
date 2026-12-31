@@ -1,4 +1,5 @@
 import { Option } from "effect";
+import { installedPage } from "@shivaedev/client/hostOrigin.ts";
 import { AddWaySheet } from "#client/account/AddWaySheet.tsx";
 import { OpeningRow } from "#client/account/OpeningRow.tsx";
 import { PasswordSheet } from "#client/account/PasswordSheet.tsx";
@@ -7,7 +8,6 @@ import { RemoveWaySheet } from "#client/account/RemoveWaySheet.tsx";
 import { RowGroup, Rows } from "#client/account/Rows.tsx";
 import { SetPasswordSheet } from "#client/account/SetPasswordSheet.tsx";
 import { sheetNames } from "#client/account/sheetNames.ts";
-import { installedPage } from "#client/hostOrigin.ts";
 import type { SessionAuth } from "#client/module.ts";
 import { useQuery } from "#client/resultState.ts";
 import { useAuth } from "#client/useAuth.ts";

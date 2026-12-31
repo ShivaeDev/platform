@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { BoundOperation } from "@shivaedev/client/boundOperation.ts";
 import { untilReflected } from "@shivaedev/contract/commandSignal.ts";
-import type { BoundOperation } from "#client/boundOperation.ts";
 import type { FailuresOption } from "#client/failures.ts";
 import { type ActionState, useActionState } from "#client/resultState.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";

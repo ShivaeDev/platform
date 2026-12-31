@@ -1,7 +1,7 @@
 import { isNotFound } from "@tanstack/react-router";
 import { Effect } from "effect";
+import type { Theme } from "@shivaedev/client/adapters/themeStorage.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
-import type { Theme } from "#client/adapters/themeStorage.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { Note, StoreCall } from "#test/notes/Store.ts";

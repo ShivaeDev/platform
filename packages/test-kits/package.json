@@ -62,6 +62,7 @@
 		"@capgo/capacitor-updater": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/files": "workspace:*",
 		"@shivaedev/mcp": "workspace:*",
@@ -92,6 +93,7 @@
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/changes": "workspace:*",
+		"@shivaedev/client": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/discord": "workspace:*",
 		"@shivaedev/email": "workspace:*",
@@ -138,6 +140,9 @@
 			"optional": true
 		},
 		"@shivaedev/admin": {
+			"optional": true
+		},
+		"@shivaedev/client": {
 			"optional": true
 		},
 		"@shivaedev/files": {

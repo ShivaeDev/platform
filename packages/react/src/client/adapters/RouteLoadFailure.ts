@@ -3,9 +3,9 @@ import { type AnyRoute, type AnyRouteMatch, type AnyRouter, isNotFound, useMatch
 import { Cause, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
+import { rereadFailedQuery } from "@shivaedev/client/adapters/rereadFailedQuery.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
-import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import type { RouteQuery } from "#client/adapters/queryRoute.ts";
 import { forgetCrash } from "#client/crashReports.ts";

@@ -13,6 +13,7 @@ const LINKED = {
 	"@shivaedev/admin": createRequire(import.meta.url).resolve("@shivaedev/admin/package.json"),
 	"@shivaedev/build": createRequire(import.meta.url).resolve("@shivaedev/build/package.json"),
 	"@shivaedev/changes": createRequire(import.meta.url).resolve("@shivaedev/changes/package.json"),
+	"@shivaedev/client": createRequire(import.meta.url).resolve("@shivaedev/client/package.json"),
 	"@shivaedev/contract": createRequire(import.meta.url).resolve("@shivaedev/contract/package.json"),
 	"@shivaedev/errors": createRequire(import.meta.url).resolve("@shivaedev/errors/package.json"),
 	"@shivaedev/quality": createRequire(import.meta.url).resolve("@shivaedev/quality/package.json"),

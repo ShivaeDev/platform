@@ -1,8 +1,8 @@
 import { type AnyRouter, notFound, useRouter } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useEffect, useRef } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
+import { can } from "@shivaedev/client/can.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
-import { can } from "#can.ts";
 import { PermissionContext } from "#PermissionContext.ts";
 
 export interface PermissionBoundaryProps {

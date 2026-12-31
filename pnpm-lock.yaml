@@ -581,6 +581,9 @@ importers:
       '@shivaedev/build':
         specifier: workspace:*
         version: link:../build
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -712,6 +715,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
@@ -815,6 +821,40 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/client:
+    dependencies:
+      '@shivaedev/access':
+        specifier: workspace:*
+        version: link:../access
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@shivaedev/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@shivaedev/identity':
+        specifier: workspace:*
+        version: link:../identity
+    devDependencies:
+      '@shivaedev/quality':
+        specifier: workspace:*
+        version: link:../quality
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
+      better-auth:
+        specifier: 'catalog:'
+        version: 1.7.32(@opentelemetry/api@1.10.0)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2
@@ -1580,6 +1620,9 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
@@ -1716,6 +1759,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
@@ -1897,6 +1943,9 @@ importers:
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
@@ -2143,6 +2192,9 @@ importers:
       '@shivaedev/access':
         specifier: workspace:*
         version: link:../access
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/contract':
         specifier: workspace:*
         version: link:../contract
@@ -2605,6 +2657,9 @@ importers:
       '@shivaedev/access':
         specifier: workspace:*
         version: link:../access
+      '@shivaedev/client':
+        specifier: workspace:*
+        version: link:../client
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment

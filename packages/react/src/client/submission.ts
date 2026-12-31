@@ -1,9 +1,9 @@
 import { Effect, type Schema } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
+import type { AtomServices } from "@shivaedev/client/AtomServices.ts";
 import { form } from "@shivaedev/form/form.ts";
 import type { PersistedDraftConfig } from "@shivaedev/form/persistence.ts";
 import type { Decoded, Encoded, FieldFailure, Fields, Form, Name, Services, Submitter } from "@shivaedev/form/shape.ts";
-import type { AtomServices } from "#AtomServices.ts";
 import type { AttachmentList } from "#client/attachmentList.ts";
 
 export interface SubmissionConfig<TFields extends Fields, A, E, R, TRuntimeError> {

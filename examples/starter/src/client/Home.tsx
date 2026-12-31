@@ -1,6 +1,6 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { signInSearch } from "@shivaedev/react/signInSearch.ts";
+import { signInSearch } from "@shivaedev/client/signInSearch.ts";
 
 // The page at / for signed-in people until a module has one. Visitors see it only in an app without its marketing page.
 export function Home(): ReactElement {

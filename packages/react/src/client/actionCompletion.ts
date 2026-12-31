@@ -3,7 +3,7 @@ import { Cause, Effect, Option } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
-import type { BoundOperation } from "#client/boundOperation.ts";
+import type { BoundOperation } from "@shivaedev/client/boundOperation.ts";
 import type { FailureChoices, FailuresOption } from "#client/failures.ts";
 import { useFeedback } from "#client/useFeedback.ts";
 import { useWhileShown } from "#client/useWhileShown.ts";

@@ -3,12 +3,12 @@ import { useRouter } from "@tanstack/react-router";
 import { Cause, Option, Predicate, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, type ReactNode, useEffect } from "react";
+import { returnPath } from "@shivaedev/client/returnPath.ts";
 import { ConfirmEmail } from "#client/account/ConfirmEmail.tsx";
 import { useConfirmation } from "#client/account/useConfirmation.ts";
 import type { RegisteredSession, SessionAuth } from "#client/module.ts";
 import { useAuth } from "#client/useAuth.ts";
 import { useOwnerRegistry } from "#client/useOwnerRegistry.ts";
-import { returnPath } from "#returnPath.ts";
 
 export type ConfirmEmailFrame = ComponentType<{ readonly children: ReactNode; readonly description: string; readonly title: string }>;
 

@@ -1,4 +1,4 @@
-import type { Auth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import type { Auth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { SessionApp, type SessionAppProps } from "@shivaedev/react/client/SessionApp.ts";
 import { clientModules } from "#client/modules.ts";
 import { routing } from "#client/routing.tsx";

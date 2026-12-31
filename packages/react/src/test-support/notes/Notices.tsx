@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { SessionRuntime } from "#client/authSession.ts";
+import type { SessionRuntime } from "@shivaedev/client/authSession.ts";
+import type { UnexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import { NoticeHost } from "#client/notices.ts";
-import type { UnexpectedFailure } from "#client/unexpectedFailure.ts";
 import { type AppParts, breaks } from "#test/notes/appParts.ts";
 import { NoticeCard } from "#test/notes/NoticeCard.tsx";
 

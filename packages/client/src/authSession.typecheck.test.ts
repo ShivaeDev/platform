@@ -6,7 +6,7 @@ import { expectTypeOf } from "vitest";
 import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { authSession } from "#client/authSession.ts";
+import { authSession } from "#authSession.ts";
 
 interface ProviderSession {
 	readonly session: { readonly expiresAt: Date; readonly id: string; readonly token: string };

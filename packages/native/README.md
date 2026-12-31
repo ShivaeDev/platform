@@ -46,7 +46,7 @@ The phone gets an entry of its own beside the web's, in `src/client/startPhone.t
 
 ```tsx
 import { startNative } from "@shivaedev/native/client/startNative.ts";
-import { makeAuth } from "@shivaedev/react/client/adapters/makeAuth.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { startClient } from "@shivaedev/react/client/start.ts";
 import { App } from "#client/App.tsx";
 import { nativeApp } from "#nativeApp.ts";
@@ -120,7 +120,7 @@ The rest needs a hand from your pages:
 - **Stick a header to `top-(--safe-top)`**, not to `top-0`, or it slides under the clock as soon as somebody scrolls. Inside a dialog or a list that scrolls by itself, `top-0` is right.
 - **A screen that fills the phone in a color of its own**, such as a celebration, is `fixed inset-0` with a `z-index` of at least 20. Below that, the area behind the clock keeps the page's background.
 - **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.
-- **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from `@shivaedev/react/client/hostOrigin.ts` is `true`.
+- **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from `@shivaedev/client/hostOrigin.ts` is `true`.
 
 ## Run it on a phone
 

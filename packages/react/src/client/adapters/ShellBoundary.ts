@@ -2,7 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import { type AnyRouter, CatchBoundary, type ErrorComponentProps, type RouterHistory, useRouter } from "@tanstack/react-router";
 import { Cause } from "effect";
 import { createElement, type ReactNode, useContext, useEffect, useState } from "react";
-import { rereadFailedQuery } from "#adapters/rereadFailedQuery.ts";
+import { rereadFailedQuery } from "@shivaedev/client/adapters/rereadFailedQuery.ts";
 import { AppFailure } from "#client/AppFailure.ts";
 import { forgetCrash, reportCrash } from "#client/crashReports.ts";
 import { useFailureLayout } from "#client/useFailureLayout.ts";

@@ -1,8 +1,8 @@
 import type { Cause, Option } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import { authAction } from "@shivaedev/client/authAction.ts";
 import type { AuthFailure } from "@shivaedev/identity/client/AuthFailure.ts";
 import { authCall } from "@shivaedev/identity/client/adapters/authCall.ts";
-import { authAction } from "#client/authAction.ts";
 import { useAction } from "#client/resultState.ts";
 
 function run(input: { readonly email: string }, _signal: AbortSignal) {

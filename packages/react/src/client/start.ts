@@ -3,8 +3,8 @@ import { Layer } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { createElement, type ReactNode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
-import { browserTracing } from "#client/adapters/browserTracing.ts";
-import { pageRoot } from "#client/adapters/pageRoot.ts";
+import { browserTracing } from "@shivaedev/client/adapters/browserTracing.ts";
+import { pageRoot } from "@shivaedev/client/adapters/pageRoot.ts";
 
 interface StartClientOptions {
 	readonly serviceName?: string;

@@ -1,11 +1,12 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { RouterHistory } from "@tanstack/react-router";
 import { createElement, type ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { AuthSession } from "@shivaedev/client/authSession.ts";
+import { signingOut } from "@shivaedev/client/signInSearch.ts";
 import { RoutedApp, type RoutedProps } from "#client/adapters/RoutedApp.ts";
 import { SignedOutRoutes, startSentPage, startSignedOut } from "#client/adapters/SignedOutRoutes.ts";
 import { useBrowserErrors } from "#client/adapters/useBrowserErrors.ts";
 import type { AppConnection, ClientApp } from "#client/app.ts";
-import type { AuthSession } from "#client/authSession.ts";
 import { builtPageRouter } from "#client/builtPageRouter.ts";
 import type { RegisteredAuth, RegisteredSession } from "#client/module.ts";
 import { returnTarget } from "#client/returnTarget.ts";
@@ -15,7 +16,6 @@ import { signedOutRouter } from "#client/signedOutRouter.ts";
 import { AuthContext } from "#client/useAuth.ts";
 import { useSentPage } from "#client/useSentPage.ts";
 import { useSessionCheck } from "#client/useSessionCheck.ts";
-import { signingOut } from "#signInSearch.ts";
 
 export interface SessionAppProps extends SessionRouting {
 	readonly app: ClientApp;

@@ -1,7 +1,7 @@
 import { Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ComponentType, createElement, type ReactNode } from "react";
-import type { AuthSession } from "#client/authSession.ts";
+import type { AuthSession } from "@shivaedev/client/authSession.ts";
 import { FailureScreen } from "#client/FailureScreen.ts";
 import type { RegisteredSession } from "#client/module.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
