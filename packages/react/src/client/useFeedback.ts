@@ -1,9 +1,9 @@
 import { Cause, type Effect, Equal, Option, Result } from "effect";
 import type * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
+import { reportBrowserError } from "@shivaedev/client/adapters/browserErrors.ts";
 import { type UnexpectedFailure, unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
-import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
 import { type Decision, decide } from "#client/failureDecision.ts";
 import type { FailureChoices } from "#client/failures.ts";

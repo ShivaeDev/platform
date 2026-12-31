@@ -4,7 +4,8 @@ import { watchedClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { type AppParts, appParts } from "#test/notes/appParts.ts";
 import { appVerbs } from "#test/notes/appVerbs.ts";
 import { browserDevice, installedDevice } from "#test/notes/devices.ts";
-import { type Browser, openBrowser } from "#test/notes/openBrowser.tsx";
+import { drawnBy } from "#test/notes/drawnBy.ts";
+import { type Browser, openBrowser } from "#test/notes/openBrowser.ts";
 import { type Host, openHost } from "#test/notes/openHost.ts";
 import type { Person } from "#test/notes/people.ts";
 import { personVerbs } from "#test/notes/personVerbs.ts";
@@ -72,3 +73,6 @@ export const notesApp = storyKit({
 		};
 	},
 });
+
+// A story about notices, the look of a failure or a page that waits for its data, which the app drawn with Effect UI does not have yet.
+export const onlyInReact = notesApp.it.runIf({ configured: drawnBy === "react", requirement: "it is about a part that only the React app has" });

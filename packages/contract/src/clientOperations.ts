@@ -6,6 +6,7 @@ import type { Rpc } from "effect/rpc";
 import { streamingClient, unaryClient } from "#adapters/erasedClient.ts";
 import type { automaticLive } from "#automaticLive.ts";
 import type { RunOptions } from "#Bound.ts";
+import { CommandRefused } from "#CommandRefused.ts";
 import type { ActivityTracker } from "#clientActivities.ts";
 import { commandPayload } from "#commandPayload.ts";
 import { COMMAND_REFLECTED } from "#commandReflected.ts";
@@ -60,6 +61,7 @@ export function clientOperations(
 			return tracked;
 		});
 		return {
+			name: tag,
 			query: (payload: unknown, { subject }: RunOptions = {}) => atoms({ payload, subject }),
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
 				ordinaryClient.use((client) => client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })),
@@ -82,7 +84,9 @@ export function clientOperations(
 			name: tag,
 			payload: command.payload,
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
-				Effect.flatMap(observed, (observer) => send(observer, payload, runSubject(options))),
+				Effect.flatMap(observed, (observer) => send(observer, payload, runSubject(options))).pipe(
+					Effect.tapError((error) => Effect.flatMap(CommandRefused, (heard) => heard(error))),
+				),
 			runtime: ordinaryClient.runtime,
 		};
 	}

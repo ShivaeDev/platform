@@ -1,13 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { notesApp } from "#test/notes/story.ts";
+import { notesApp, onlyInReact } from "#test/notes/story.ts";
 import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
 const notes = has("alice", note("Buy milk"), note("Call mum"));
 const appStores = notesApp.traits(notes);
 
 notesApp.it(
-	"a note she goes back to within five minutes is there at once and then as it is now, and after that it loads again",
+	"a note she goes back to within five minutes is there at once and then as it is now",
 	[notes, opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone, theServer }) {
 		yield* alice.follows("All notes");
@@ -17,14 +17,20 @@ notesApp.it(
 		expect(yield* alice.page()).toBe("Buy milk");
 		yield* theServer.letsGo("read");
 		expect(yield* alice.page()).toBe("Buy oat milk");
+	},
+);
 
+onlyInReact(
+	"a note she goes back to after more than five minutes loads again, and the page she came from stays until it is there",
+	[notes, opens("alice", "/notes/1")],
+	function* ({ alice, theServer }) {
 		yield* alice.follows("All notes");
 		yield* alice.waits("6 minutes");
 		yield* theServer.holdsNext("read");
 		yield* alice.goesBack();
 		expect(yield* alice.page()).toBe("Your notes");
 		yield* theServer.letsGo("read");
-		expect(yield* alice.page()).toBe("Buy oat milk");
+		expect(yield* alice.page()).toBe("Buy milk");
 	},
 );
 
@@ -141,7 +147,7 @@ notesApp.it(
 	},
 );
 
-notesApp.it(
+onlyInReact(
 	"notes kept by an older app that the new one cannot read load as if none were there",
 	[appStores, opens("alice", "/")],
 	function* ({ alice, theApp, theServer }) {

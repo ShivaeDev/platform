@@ -33,6 +33,7 @@ type Run<TPayload, TResult> = (payload: TPayload, options?: RunOptions | Atom.Fn
 type DeclaredPayload<R> = R extends { readonly payloadSchema: infer TPayload } ? TPayload : never;
 
 export interface BoundQuery<R, TSelf, TSubscription = never> {
+	readonly name: string;
 	readonly query: (
 		payload: Rpc.Payload<R>,
 		options?: RunOptions,

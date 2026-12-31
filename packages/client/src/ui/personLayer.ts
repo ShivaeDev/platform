@@ -1,0 +1,104 @@
+import { Context, Effect, Layer, Option } from "effect";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as Reactivity from "effect/reactivity/Reactivity";
+import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
+import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
+import { LiveConnection } from "@shivaedev/contract/automaticLive.ts";
+import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
+import { liveBindings } from "@shivaedev/contract/composeBindings.ts";
+import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
+import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
+import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { deviceStorage } from "#deviceStorage.ts";
+import { pageHidden } from "#pageHidden.ts";
+import type { AppClient } from "#ui/connect.ts";
+import { sessionWatch } from "#ui/refusedSession.ts";
+import { PageRegistry, refusedSession, type VisitorAuth } from "#ui/visitor.ts";
+
+export interface PersonServices {
+	readonly auth: VisitorAuth;
+	readonly client: AppClient;
+	readonly onConnect?: ((registry: AtomRegistry.AtomRegistry) => void) | undefined;
+	readonly warm: readonly Atom.Atom<unknown>[];
+}
+
+function connects({ client }: PersonServices, registry: AtomRegistry.AtomRegistry, person: string) {
+	for (const binding of liveBindings(client)) {
+		const { connection, identity } = binding[LiveConnection];
+		if (identity !== undefined) {
+			registry.set(identity, person);
+		}
+		registry.mount(connection);
+	}
+}
+
+// The server knows an open connection by the session it began with, so once the session is known again a new connection carries it.
+function renews({ client }: PersonServices, registry: AtomRegistry.AtomRegistry) {
+	return Effect.forEach(
+		liveBindings(client),
+		(binding) => {
+			const { renewal } = binding[LiveConnection];
+			registry.set(renewal, undefined);
+			return AtomRegistry.getResult(registry, renewal, { suspendOnWaiting: true });
+		},
+		{ concurrency: "unbounded", discard: true },
+	);
+}
+
+function sessionNow({ auth: { session } }: PersonServices, page: AtomRegistry.AtomRegistry) {
+	return Option.getOrNull(AsyncResult.value(page.get(session.atom)));
+}
+
+function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {
+	const { session } = services.auth;
+	const sharedCheck = Effect.suspend(() =>
+		page.get(session.atom).waiting ? AtomRegistry.getResult(page, session.atom, { suspendOnWaiting: true }) : session.refresh,
+	).pipe(Effect.provideService(AtomRegistry.AtomRegistry, page));
+	const recheck = Effect.flatMap(sharedCheck, (answer) => (answer?.user.id === person ? renews(services, registry) : Effect.interrupt));
+	registry.set(sessionWatch, {
+		recheck,
+		refusedAgain: () => page.set(refusedSession, sessionNow(services, page)?.session.id),
+	});
+	return (error: unknown) =>
+		isUnauthorized(error) ? Effect.asVoid(Effect.forkDetach(Effect.ignore(recheck), { startImmediately: true })) : Effect.void;
+}
+
+export function personLayer(
+	services: PersonServices,
+	person: string,
+): Layer.Layer<AtomRegistry.AtomRegistry | ContractsClient | Reactivity.Reactivity, never, PageRegistry> {
+	const { client, onConnect, warm } = services;
+	return Layer.effectContext(
+		Effect.gen(function* () {
+			const page = yield* PageRegistry;
+			const device = page.get(deviceStorage);
+			const registry = yield* Effect.acquireRelease(
+				Effect.sync(() => AtomRegistry.make({ "defaultIdleTTL": 400 })),
+				(open) =>
+					Effect.suspend(() => {
+						open.dispose();
+						// The last answers may have reached the device after the check that ended the session had cleared it.
+						return sessionNow(services, page)?.user.id === person ? Effect.void : Effect.provide(clearStoredQueries(person), device);
+					}),
+			);
+			connects(services, registry, person);
+			const heard = watches(services, registry, page, person);
+			onConnect?.(registry);
+			registry.set(storedQueries, yield* Effect.provide(openStoredQueries(person), device));
+			registry.mount(queryPersistence);
+			registry.subscribe(pageHidden, (hidden) => hidden && registry.get(queryPersistence)?.flush());
+			registry.mount(client.hostPage);
+			for (const query of warm) {
+				registry.mount(query);
+			}
+			const context = yield* AtomRegistry.getResult(registry, client.runtime);
+			return context.pipe(
+				Context.add(Reactivity.Reactivity, yield* AtomRegistry.getResult(registry, client.runtime.atom(Reactivity.Reactivity))),
+				Context.add(AtomRegistry.AtomRegistry, registry),
+				Context.add(CommandRefused, heard),
+			);
+		}),
+	);
+}

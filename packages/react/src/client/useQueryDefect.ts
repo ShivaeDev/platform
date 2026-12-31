@@ -1,7 +1,7 @@
 import { Cause, Option, Result } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect, useRef } from "react";
-import { reportBrowserError } from "#client/adapters/useBrowserErrors.ts";
+import { reportBrowserError } from "@shivaedev/client/adapters/browserErrors.ts";
 import { crashMessage } from "#client/crashReports.ts";
 import type { QueryState } from "#client/resultState.ts";
 
