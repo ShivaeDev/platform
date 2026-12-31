@@ -56,11 +56,11 @@ Apple's guideline [2.5.2](https://developer.apple.com/app-store/review/guideline
 >
 > Like the website, these pages are updated often, with fixes and with new or improved features. The app downloads newer pages from our own server, checks their signature and shows "A new version is ready" with a Restart button. If the person does not restart, the new pages start the next time the app opens. The pages and our server change together, so older pages may stop working with it.
 >
-> These updates stay within the purpose described on the app's page in the store. Native code, permissions and that purpose change only with a build that you review.
+> The app is for [its purpose, in one sentence], and these updates stay within that. Native code, permissions and that purpose change only with a build that you review.
 >
 > If this is not acceptable, please tell us which part, and we will change it.
 
-Send only what is true of your app. Something that changes its purpose, or needs new native code, waits for a store build.
+Fill in the purpose, and send only what is true of your app. Something that changes its purpose, or needs new native code, waits for a store build.
 
 ## When to raise `minimumBuild`
 
