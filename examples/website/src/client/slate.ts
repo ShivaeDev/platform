@@ -3,6 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { takesFocus } from "#client/takesFocus.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { Spot } from "#modules/chalk/shapes.ts";
@@ -30,7 +31,7 @@ export function slate(visitor: ContractClient<typeof Visitor>) {
 				.onMount(takesFocus())
 				.children(
 					Words(h, { onEmit: { Saved: ({ value }) => Message.Saved({ id: value.id, left: value.left }) }, props: { colour, part, x, y } }),
-					h.button.class("away").attr("type", "button").on("click", Message.PressedAway()).children("Never mind"),
+					Button(h, "Never mind", { variant: "ghost" }).on("click", Message.PressedAway()),
 				);
 		},
 	});

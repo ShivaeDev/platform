@@ -1,4 +1,6 @@
 import type { Html } from "effect/ui/html";
+import { Button } from "@shivaedev/kit/Button.ts";
+import { IconButton } from "@shivaedev/kit/IconButton.ts";
 import { INK } from "#client/ink.ts";
 import { toolIcon } from "#client/tools/icon.ts";
 import { type Held, isChalk, isWiper, type Tool } from "#client/tools/toolbox.ts";
@@ -17,6 +19,10 @@ const NAMES: Record<Tool, string> = {
 const SIZES = { 1: 7, 2: 14, 3: 23 };
 const STRONG = { 1: "Light", 2: "Medium", 3: "Strong" };
 
+function dot<M>(h: Html.H<M>) {
+	return h.i;
+}
+
 function takes(hand: Held, tool: Tool): Held {
 	if (tool === hand.tool) {
 		return { ...hand, tool: "none" };
@@ -33,10 +39,10 @@ function colours<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
 		.attrs({ "aria-label": "Colour", role: "group" })
 		.children(
 			COLOURS.map((colour) =>
-				h.button
+				IconButton(h, colour, { icon: dot })
 					.key(colour)
-					.attrs({ "aria-label": colour, "aria-pressed": `${hand.colour === colour}`, title: colour, type: "button" })
-					.style({ background: INK[colour] })
+					.attr("aria-pressed", `${hand.colour === colour}`)
+					.style({ "--ink": INK[colour] })
 					.on("click", takesUp(isWiper(hand.tool) ? { colour, strength: 2, tool: "chalk" } : { ...hand, colour })),
 			),
 		);
@@ -49,12 +55,11 @@ function strengths<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
 		.attrs({ "aria-label": "Strength", role: "group" })
 		.children(
 			STRENGTHS.map((strength) =>
-				h.button
+				IconButton(h, STRONG[strength], { icon: dot })
 					.key(`${strength}`)
-					.class("pick")
-					.attrs({ "aria-label": STRONG[strength], "aria-pressed": `${hand.strength === strength}`, title: STRONG[strength], type: "button" })
-					.on("click", takesUp({ ...hand, strength }))
-					.children(h.i.style(hand.tool === "wiper" ? { opacity: `${strength / 3}` } : { "--size": `${SIZES[strength]}px` })),
+					.attr("aria-pressed", `${hand.strength === strength}`)
+					.style(hand.tool === "wiper" ? { "--felt": `${strength / 3}` } : { "--size": `${SIZES[strength]}px` })
+					.on("click", takesUp({ ...hand, strength })),
 			),
 		);
 }
@@ -65,6 +70,7 @@ export function toolbar<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M)
 		.key("toolbar")
 		.class("toolbar")
 		.attrs({ "aria-label": "Tools", role: "toolbar" })
+		.style({ "--chalk": INK[hand.colour] })
 		.children(
 			hand.tool !== "none" && colours(h, hand, takesUp),
 			h.div
@@ -72,12 +78,10 @@ export function toolbar<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M)
 				.class("pots")
 				.children(
 					[...CHALKS, ...WIPERS].map((tool) =>
-						h.button
+						Button(h, NAMES[tool], { icon: (icon) => toolIcon(icon, tool), variant: "ghost" })
 							.key(tool)
-							.class("pick")
-							.attrs({ "aria-pressed": `${hand.tool === tool}`, type: "button" })
-							.on("click", takesUp(takes(hand, tool)))
-							.children(toolIcon(h, tool), NAMES[tool]),
+							.attr("aria-pressed", `${hand.tool === tool}`)
+							.on("click", takesUp(takes(hand, tool))),
 					),
 				),
 			hand.tool !== "none" && strengths(h, hand, takesUp),

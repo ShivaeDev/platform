@@ -1,5 +1,6 @@
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { creature, NOBODY } from "#client/creature/creature.ts";
 import { INK } from "#client/ink.ts";
 import { chance } from "#client/painting/chance.ts";
@@ -54,14 +55,12 @@ export function dressForm({ dress }: ContractClient<typeof Visitor>) {
 			return creature(h, { ...NOBODY, colour: now.colour, ...change }, { how: "still" });
 		}
 		return [
-			h.div.class("mirror").children(
-				creature(h, { ...now, name: "" }, { how: "flies" }),
-				h.button
-					.class("luck")
-					.attr("type", "button")
-					.on("click", set(another(now)))
-					.children("Surprise me"),
-			),
+			h.div
+				.class("mirror")
+				.children(
+					creature(h, { ...now, name: "" }, { how: "flies" }),
+					Button(h, "Surprise me", { variant: "secondary" }).on("click", set(another(now))),
+				),
 			look.name("Name"),
 			look.colour.draw("Colour", (colour) =>
 				h.div.class("swatches").children(COLOURS.map((each) => colour.pick(h.label.style({ background: INK[each] }), each, each))),
