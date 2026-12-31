@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.113.1 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.6 to 0.54.7.
+- Update `@shivaedev/calendar` from 0.2.11 to 0.2.12.
+- Update `@shivaedev/email` from 0.19.12 to 0.19.13.
+- Update `@shivaedev/feedback` from 0.3.16 to 0.3.17.
+- Update `@shivaedev/identity` from 0.80.0 to 0.80.1.
+- Update `@shivaedev/jobs` from 0.67.0 to 0.67.1.
+- Update `@shivaedev/mcp` from 0.26.3 to 0.26.4.
+- Update `@shivaedev/native` from 0.24.5 to 0.24.6.
+- Update `@shivaedev/photos` from 0.3.9 to 0.3.10.
+- Update `@shivaedev/push` from 0.8.6 to 0.8.7.
+- Update `@shivaedev/react` from 0.105.3 to 0.105.4.
+- Update `@shivaedev/server` from 0.81.2 to 0.81.3.
+- Update `@shivaedev/sql` from 0.77.1 to 0.77.2.
+- Update `@shivaedev/webhooks` from 0.18.6 to 0.18.7.
+
 ## 0.113.0 - 2026-12-31
 
 ### Changed
