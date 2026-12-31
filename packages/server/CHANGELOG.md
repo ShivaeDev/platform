@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.9 - 2026-12-31
+
+### Changed
+
+- Opening a live query looks up the session once instead of twice.
+
 ## 0.80.8 - 2026-12-31
 
 ### Changed

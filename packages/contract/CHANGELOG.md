@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.84.0 - 2026-12-31
+
+### Changed
+
+- A change asks an open query's read policy once instead of twice.
+
+### Fixed
+
+- A list that opens at the very moment its data changes no longer stays on "loading" until the page is reloaded.
+- An open list no longer stays refused for good when access ends in the moment between the two policy checks of one update.
+
+### Breaking
+
+- A `$changes` stream follows exactly one query. Bound clients already open one stream for each query, so only a client that calls `$changes` itself with several queries must open several streams. `querySubscription` takes that one reference and leaves the read policy to the query's run.
+- `liveServerLayer` is gone. Provide `LiveServer.layer` from `@shivaedev/contract/live-server/service.ts`. `LiveDispatcher`, `LiveHint` in `live.ts`, `compareQueries`, `liveHintQueue` and `resolveQueries` are gone as well, and `LiveServer.register` gives hints that say only why to read again.
+
 ## 0.83.0 - 2026-12-31
 
 ### Added
