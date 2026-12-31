@@ -8,11 +8,11 @@ A session policy says where sessions come from and which websites may use them. 
 
 ```ts
 import { Effect, Option } from "effect";
-import type { SessionProvider, UserSessionShape } from "@shivaedev/identity/server/session.ts";
+import type { SessionProvider } from "@shivaedev/identity/server/session.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { trustedOrigins } from "@shivaedev/identity/server/trustedOrigins.ts";
 
-const provider: SessionProvider<UserSessionShape> = {
+const provider: SessionProvider = {
 	get: (headers) =>
 		Effect.map(
 			findSession(headers.cookie),
@@ -27,7 +27,7 @@ const sessions = {
 } satisfies SessionPolicy["Service"];
 ```
 
-`findSession` is yours and answers with `id`, `name`, `email` and `emailVerified`, and with `role` when you pass `roles`. It is asked for every request and again before each change that an open screen receives, so read what is true now. When your store does not answer, fail with `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts`: `None` means that nobody is signed in, and signs people out.
+`findSession` is yours and answers with `id`, `name`, `email` and `emailVerified`, and with `role` when you pass `roles`. It is asked for every request and again before each change that an open screen receives, so read what is true now. If your operations ask [which accounts a person has](who-may-sign-in.md#read-which-accounts-a-person-has), return `linkedAccounts` beside `user`, an Effect that reads them. When your store does not answer, fail with `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts`: `None` means that nobody is signed in, and signs people out.
 
 ## Know the caller in a route of your own
 
@@ -60,8 +60,8 @@ export const greetingRoute = HttpRouter.use((router) =>
 import { Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { RequestTracing } from "@shivaedev/identity/middleware.ts";
+import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { authenticatedUserLayer } from "@shivaedev/identity/server/session.ts";
 import { requestTracingLayer } from "@shivaedev/identity/server/tracing.ts";
 
 const served = RpcServer.layer(Notes.middleware(RequestTracing)).pipe(

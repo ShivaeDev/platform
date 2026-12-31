@@ -1,7 +1,7 @@
 import { Option, Predicate, Schema } from "effect";
 import { RpcMiddleware } from "effect/rpc";
 import { Permission } from "@shivaedev/access/permission.ts";
-import type { Identity, SessionUser } from "#identity.ts";
+import type { SignedIn } from "#identity.ts";
 import { IdentityFailures } from "#middleware.ts";
 
 // The check of one permission. The strength is part of it, so that a check of `own` never stands in for one of `any`.
@@ -11,7 +11,7 @@ export interface PermissionCheck<TName extends string = string, TStrength extend
 	readonly [RpcMiddleware.TypeId]: {
 		readonly clientError: never;
 		readonly error: typeof IdentityFailures;
-		readonly provides: Identity | SessionUser;
+		readonly provides: SignedIn;
 		readonly requires: never;
 	};
 }
@@ -23,7 +23,7 @@ export function permissionMiddleware<const TName extends string, const TStrength
 	readonly strength: TStrength;
 }) {
 	return Object.assign(
-		RpcMiddleware.Service<PermissionCheck<TName, TStrength>, { provides: Identity | SessionUser }>()(
+		RpcMiddleware.Service<PermissionCheck<TName, TStrength>, { provides: SignedIn }>()(
 			`@shivaedev/identity/PermissionCheck/${permission.name}:${permission.strength}`,
 			{ error: IdentityFailures },
 		),

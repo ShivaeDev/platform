@@ -2,14 +2,14 @@ import { Brand, Context, Effect, Schema } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
 import type { TaggedRejection } from "@shivaedev/contract/rejection.ts";
 import type { SubjectDeclaration } from "@shivaedev/contract/subject.ts";
-import type { Identity, SessionUser } from "#identity.ts";
+import type { SignedIn } from "#identity.ts";
 import { IdentityFailures } from "#middleware.ts";
 
 export type SubjectId = string & Brand.Brand<"@shivaedev/identity/SubjectId">;
 export const SubjectId = Brand.nominal<SubjectId>();
 export class Subject extends Context.Service<Subject, { readonly id: SubjectId }>()("@shivaedev/identity/Subject") {}
 
-export type SubjectMiddleware<E = never, R = never> = RpcMiddleware.RpcMiddleware<Subject | Identity | SessionUser, IdentityFailures | E, R>;
+export type SubjectMiddleware<E = never, R = never> = RpcMiddleware.RpcMiddleware<Subject | SignedIn, IdentityFailures | E, R>;
 
 // What the guard asks an application's delegation rule about one call. A query, a live query's changes stream and any other stream
 // read; a command writes.

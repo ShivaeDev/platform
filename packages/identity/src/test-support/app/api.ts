@@ -10,12 +10,13 @@ import { AccountPreferences } from "#AccountPreferences.ts";
 import { Account as AccountClient } from "#generated/Account.ts";
 import { AccountPreferences as AccountPreferencesClient } from "#generated/AccountPreferences.ts";
 import { Sessions as SessionsClient } from "#generated/Sessions.ts";
-import { Identity, OptionalIdentity, SessionUser, SessionUserWithProviderAccounts } from "#identity.ts";
-import { AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
+import { CurrentSession, Identity, LinkedAccounts, OptionalIdentity, SessionUser } from "#identity.ts";
+import { AuthenticatedUser, MaybeAuthenticated } from "#middleware.ts";
 import { ManageSessions } from "#roles.ts";
 import { Sessions } from "#Sessions.ts";
+import { authenticatedUserLayer } from "#server/authenticatedUserLayer.ts";
+import { maybeAuthenticatedLayer } from "#server/maybeAuthenticatedLayer.ts";
 import { permissionLayer } from "#server/permissionLayer.ts";
-import { authenticatedUserLayer, authenticatedUserWithProviderAccountsLayer, maybeAuthenticatedLayer } from "#server/session.ts";
 import { Doors, doorHandlers } from "#test/app/doors.ts";
 import { KeepBooks, ReadNotes } from "#test/app/roles.ts";
 
@@ -31,7 +32,7 @@ export const Members = contract("members", {
 		query("profile", {
 			readPolicy: () => Effect.succeed(true),
 			reads: () => [],
-			success: Schema.Struct({ identity: Seen, user: Seen }),
+			success: Schema.Struct({ identity: Seen, session: Schema.Option(Schema.String), user: Seen }),
 		}),
 	],
 }).middleware(AuthenticatedUser);
@@ -46,14 +47,14 @@ const Linked = contract("linked", {
 		query("repositories", {
 			readPolicy: () =>
 				Effect.map(
-					Effect.flatMap(SessionUserWithProviderAccounts, ({ providerAccounts }) => providerAccounts),
+					Effect.flatMap(LinkedAccounts, ({ list }) => list),
 					(accounts) => accounts.length > 0,
 				).pipe(Effect.orDie),
 			reads: () => [],
 			success: Schema.String,
 		}),
 	],
-}).middleware(AuthenticatedUserWithProviderAccounts);
+}).middleware(AuthenticatedUser);
 
 const Public = contract("public", {
 	queries: [query("greeting", { readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String })],
@@ -64,7 +65,7 @@ const App = Members.merge(Linked, Public, Doors);
 export const ServedApi = App.merge(Account, AccountPreferences, Sessions);
 export const Api = App.merge(AccountClient, AccountPreferencesClient, SessionsClient);
 
-const readAccounts = Effect.flatMap(SessionUserWithProviderAccounts, ({ providerAccounts }) => providerAccounts).pipe(
+const readAccounts = Effect.flatMap(LinkedAccounts, ({ list }) => list).pipe(
 	Effect.map((accounts) => accounts.map((account) => ({ ...account }))),
 	Effect.catch((error) => Effect.succeed(error._tag)),
 );
@@ -72,14 +73,14 @@ const readAccounts = Effect.flatMap(SessionUserWithProviderAccounts, ({ provider
 const applications = {
 	linked: rpcHandlers(Linked.application, {
 		"linked.accounts": () => Effect.all([readAccounts, readAccounts, readAccounts]),
-		"linked.repositories": () => Effect.map(SessionUserWithProviderAccounts, ({ name }) => `the repositories of ${name}`),
+		"linked.repositories": () => Effect.map(SessionUser, ({ name }) => `the repositories of ${name}`),
 	}),
 	members: rpcHandlers(Members.application, {
 		"members.note": () => Effect.map(SessionUser, ({ name, role: current }) => `${name}'s note for a ${current}`),
 		"members.profile": () =>
 			Effect.gen(function* () {
 				yield* Effect.logInfo("handled");
-				return { identity: { ...(yield* Identity) }, user: { ...(yield* SessionUser) } };
+				return { identity: { ...(yield* Identity) }, session: yield* CurrentSession, user: { ...(yield* SessionUser) } };
 			}),
 	}),
 	public: rpcHandlers(Public.application, {
@@ -88,8 +89,7 @@ const applications = {
 };
 
 export const handlers = Layer.mergeAll(
-	applications.linked.pipe(Layer.provideMerge(authenticatedUserWithProviderAccountsLayer())),
-	Layer.mergeAll(applications.members, moduleHandlers(Account)).pipe(Layer.provideMerge(authenticatedUserLayer())),
+	Layer.mergeAll(applications.linked, applications.members, moduleHandlers(Account)).pipe(Layer.provideMerge(authenticatedUserLayer())),
 	applications.public.pipe(Layer.provideMerge(maybeAuthenticatedLayer())),
 	doorHandlers.books.pipe(Layer.provideMerge(permissionLayer(KeepBooks))),
 	doorHandlers.desk,

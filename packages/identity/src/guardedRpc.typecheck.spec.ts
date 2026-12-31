@@ -6,8 +6,9 @@ import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, OptionalIdentity, RequestId } from "#identity.ts";
 import { AuthenticatedUser, RequestTracing } from "#middleware.ts";
+import { authenticatedUserLayer } from "#server/authenticatedUserLayer.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { authenticatedUserLayer, type SessionProvider, type SessionShape } from "#server/session.ts";
+import type { SessionProvider } from "#server/session.ts";
 import { requestTracingLayer } from "#server/tracing.ts";
 import { trustedOrigins } from "#server/trustedOrigins.ts";
 
@@ -38,7 +39,9 @@ Effect.gen(function* () {
 			Layer.provide(
 				Layer.succeed(SessionPolicy, {
 					origin: trustedOrigins({ allow: [], missing: "reject" }),
-					provider: { get: () => Effect.succeed(Option.some({ user: { id: "typed" } })) },
+					provider: {
+						get: () => Effect.succeed(Option.some({ user: { email: "typed@app.test", emailVerified: true, id: "typed", name: "Typed" } })),
+					},
 				}),
 			),
 		),
@@ -47,8 +50,8 @@ Effect.gen(function* () {
 	Effect.scoped,
 );
 
-// @ts-expect-error Sessions must carry a user id.
-const withoutId: SessionProvider<SessionShape> = { get: () => Effect.succeed(Option.some({ user: {} })) };
-void withoutId;
+// @ts-expect-error A session carries the profile of its user.
+const withoutProfile: SessionProvider = { get: () => Effect.succeed(Option.some({ user: { id: "typed" } })) };
+void withoutProfile;
 // @ts-expect-error The missing-Origin decision has no default.
 trustedOrigins({ allow: [] });

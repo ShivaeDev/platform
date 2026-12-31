@@ -2,10 +2,11 @@ import { Cause, Effect, ErrorReporter, Layer, Logger, LogLevel, Predicate, type 
 import { McpProtocol, type McpSchema, McpServer, McpTest } from "effect/ai";
 import {
 	Identity,
+	LinkedAccounts,
 	type ProviderAccountValue,
 	SessionUser,
 	type SessionUserValue,
-	SessionUserWithProviderAccounts,
+	type SignedIn,
 } from "@shivaedev/identity/identity.ts";
 import { audienceTools } from "@shivaedev/mcp/server/audienceTools.ts";
 import type { AnyAudience } from "@shivaedev/mcp/server/routes.ts";
@@ -54,7 +55,7 @@ const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, 
 			return reported.pipe(
 				Effect.provideService(Identity, { id: user.id }),
 				Effect.provideService(SessionUser, user),
-				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts: Effect.succeed(providerAccounts) }),
+				Effect.provideService(LinkedAccounts, { list: Effect.succeed(providerAccounts) }),
 			);
 		},
 		{ global: true },
@@ -85,11 +86,7 @@ const connect = Effect.fnUntraced(function* (tools: Layer.Layer<never, unknown, 
 export function aiClient<TAudience extends AnyAudience>(
 	audiences: readonly TAudience[],
 	person: AiClientPerson,
-): Effect.Effect<
-	AiClient,
-	Layer.Error<TAudience["tools"]>,
-	Exclude<AppServices<Layer.Services<TAudience["tools"]>>, Identity | SessionUser | SessionUserWithProviderAccounts> | Scope.Scope
->;
+): Effect.Effect<AiClient, Layer.Error<TAudience["tools"]>, Exclude<AppServices<Layer.Services<TAudience["tools"]>>, SignedIn> | Scope.Scope>;
 export function aiClient(audiences: readonly AnyAudience[], person: AiClientPerson) {
 	return connect(audienceTools(audiences), person);
 }

@@ -3,77 +3,50 @@ import type { Rpc } from "effect/rpc";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
 import { operationKind } from "@shivaedev/contract/operationKind.ts";
-import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { subjectHeader } from "@shivaedev/contract/subjectHeader.ts";
-import { SessionUser, type SessionUserValue } from "#identity.ts";
-import type { IdentityFailures } from "#middleware.ts";
-import { decodeSessionUser } from "#server/decodeSessionUser.ts";
-import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
+import { Identity } from "#identity.ts";
+import { type Call, guarded } from "#server/guarded.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-import { asCaller, requireSession, resolveSession } from "#server/session.ts";
-import { transportHeaders } from "#server/transportHeaders.ts";
 import { type DelegationRequest, type DelegationRule, Subject, SubjectId, type SubjectMiddleware, SubjectResolver } from "#subject.ts";
 
-type Policy<E> = { readonly kind: "self" } | { readonly kind: "delegated"; readonly rule: DelegationRule<E>; readonly deny: (id: string) => E };
-
-function delegationRequest(rpc: Rpc.AnyWithProps, subject: string): DelegationRequest {
+function delegationRequest(rpc: Rpc.AnyWithProps, subject: SubjectId): DelegationRequest {
 	const module = Option.getOrElse(Context.getOption(rpc.annotations, DefinedModule), () => rpc._tag.slice(0, rpc._tag.lastIndexOf(".")));
-	return { kind: operationKind(rpc), module, operation: rpc._tag.slice(module.length + 1), subject: SubjectId(subject) };
+	return { kind: operationKind(rpc), module, operation: rpc._tag.slice(module.length + 1), subject };
 }
 
-// The one place that decides whether an actor may act for a subject; the guard asks it before the handler runs
-// and before each update a live query's changes stream sends.
-function authorize<E>(
-	policy: Policy<E>,
-	actor: Pick<SessionUserValue, "id">,
-	subject: string,
-	rpc: Rpc.AnyWithProps,
-): Effect.Effect<void, E | IdentityFailures> {
-	if (policy.kind === "self" || subject === actor.id) {
-		return Effect.void;
-	}
-	return policy.rule.allows(delegationRequest(rpc, subject)).pipe(
-		Effect.provideService(CurrentViewer, Option.some({ id: actor.id })),
-		Effect.flatMap((allowed) => (allowed ? Effect.void : Effect.fail(policy.deny(subject)))),
+function acts(id: string) {
+	return Context.make(Subject, { id: SubjectId(id) });
+}
+
+const self = guarded(() => Effect.map(Identity, ({ id }) => acts(id)));
+
+// The one place that decides whether an actor may act for a subject.
+function delegated<E>(rule: DelegationRule<E>, deny: (id: string) => E) {
+	return guarded(
+		Effect.fnUntraced(function* ({ headers, rpc }: Call) {
+			const { id: actor } = yield* Identity;
+			// The subject is the only header taken from the call's own message, where anybody can write what they like: it names what to
+			// act on, and the rule decides whether that is allowed. Session, origin and cookies come from the request itself.
+			const subject = subjectHeader(headers) ?? actor;
+			if (subject !== actor && !(yield* rule.allows(delegationRequest(rpc, SubjectId(subject))))) {
+				return yield* Effect.fail(deny(subject));
+			}
+			return acts(subject);
+		}),
 	);
-}
-
-function guard<E>(policy: Policy<E>): SubjectMiddleware<E, SessionPolicy> {
-	return (effect, { headers, rpc }) =>
-		Effect.gen(function* () {
-			const { session, user } = yield* requireSession(headers, rpc._tag);
-			const sessionUser = yield* decodeSessionUser(user);
-			// RPC merges each call's message headers over its transport's, so the call's own subject comes first and a subject set on the
-			// socket upgrade is the fallback. The subject is the only header taken from the message: it names what to act on, and the
-			// authorization below decides whether that is allowed, while the session, origin and cookies stay bound to the transport.
-			const wanted = subjectHeader(headers) ?? subjectHeader(yield* transportHeaders(headers));
-			const id = policy.kind === "self" ? user.id : (wanted ?? user.id);
-			const lookup = resolveSession(headers, rpc._tag).pipe(
-				Effect.tap((next) => (Option.isSome(next) ? authorize(policy, next.value.user, id, rpc) : Effect.void)),
-			);
-			const allowed = effect.pipe(
-				recheckEachUpdate(rpc, user.id, lookup),
-				Effect.provideService(Subject, { id: SubjectId(id) }),
-				Effect.provideService(SessionUser, sessionUser),
-			);
-			return yield* Effect.andThen(authorize(policy, user, id, rpc), allowed).pipe(asCaller(user.id, session));
-		});
 }
 
 export function subjectResolverLayer() {
 	return Layer.effect(
 		SubjectResolver,
 		Effect.map(Effect.serviceOption(SessionPolicy), (sessions) => {
-			function resolved<E>(policy: Policy<E>): SubjectMiddleware<E> {
-				const middleware = guard(policy);
-				return (effect, request) =>
-					Option.isSome(sessions)
-						? middleware(effect, request).pipe(Effect.provideService(SessionPolicy, sessions.value))
-						: Effect.fail(unauthorized());
+			function resolved<E>(guard: SubjectMiddleware<E, SessionPolicy>): SubjectMiddleware<E> {
+				return (effect, call) =>
+					Option.isSome(sessions) ? guard(effect, call).pipe(Effect.provideService(SessionPolicy, sessions.value)) : Effect.fail(unauthorized());
 			}
 			return {
-				delegated: <E>(rule: DelegationRule<E>, deny: (id: string) => E) => resolved({ deny, kind: "delegated", rule }),
-				self: resolved({ kind: "self" }),
+				delegated: <E>(rule: DelegationRule<E>, deny: (id: string) => E) => resolved(delegated(rule, deny)),
+				self: resolved(self),
 			};
 		}),
 	);

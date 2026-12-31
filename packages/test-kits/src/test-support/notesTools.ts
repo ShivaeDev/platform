@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { permission } from "@shivaedev/access/permission.ts";
 import { InternalServerError, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
+import { LinkedAccounts, SessionUser } from "@shivaedev/identity/identity.ts";
 import { mcpTools } from "@shivaedev/mcp/mcpTools.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AiClient, aiClient, localAiClient } from "#mcp/aiClient.ts";
@@ -42,7 +42,7 @@ const noteTools = mcpTools(NoteTools, {
 	}),
 	"search_archive": () => Effect.fail(new ArchiveDown({ message: "the archive refused the connection" })),
 	"whose_github": Effect.fnUntraced(function* () {
-		const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
+		const accounts = yield* (yield* LinkedAccounts).list;
 		return { accountIds: accounts.map(({ accountId }) => accountId) };
 	}),
 });

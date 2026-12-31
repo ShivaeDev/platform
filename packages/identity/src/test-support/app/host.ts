@@ -119,11 +119,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const sessions: SessionPolicy["Service"] = {
 		...(settings.roles === undefined ? Struct.omit(mounted.sessions, ["roles"]) : mounted.sessions),
 		provider: {
-			get: (headers) =>
-				Effect.map(
-					mounted.sessions.provider.get(headers),
-					Option.map(({ user }) => ({ user: settings.user(user) })),
-				),
+			get: (headers) => Effect.map(mounted.sessions.provider.get(headers), Option.map(settings.session)),
 		},
 	};
 	const reactivity = yield* Reactivity.make;

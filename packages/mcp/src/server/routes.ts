@@ -4,8 +4,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { Identity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
-import { withProviderAccountsUser } from "@shivaedev/identity/server/session.ts";
+import { asCaller, requireSession } from "@shivaedev/identity/server/session.ts";
 import { mergedAudiences } from "#server/audienceTools.ts";
 
 export interface Audience<E = never, R = never> {
@@ -32,17 +31,6 @@ function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUr
 	);
 }
 
-const caller = Effect.all({ identity: Identity, user: SessionUser, withAccounts: SessionUserWithProviderAccounts });
-
-function actsAs({ identity, user, withAccounts }: Effect.Success<typeof caller>) {
-	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-		effect.pipe(
-			Effect.provideService(Identity, identity),
-			Effect.provideService(SessionUser, user),
-			Effect.provideService(SessionUserWithProviderAccounts, withAccounts),
-		);
-}
-
 function endpointRoutes<E, R>(options: McpOptions<Audience<E, R>>) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
@@ -56,13 +44,10 @@ function endpointRoutes<E, R>(options: McpOptions<Audience<E, R>>) {
 				}),
 			);
 			yield* router.add("*", options.path, (request) =>
-				caller.pipe(
-					withProviderAccountsUser(request.headers, request.url),
-					Effect.matchEffect({
-						onFailure: (error) => Effect.succeed(rejection(error, options.resourceMetadataUrl)),
-						onSuccess: (person) => endpoint.pipe(actsAs(person)),
-					}),
-				),
+				Effect.matchEffect(requireSession(request.headers, request.url), {
+					onFailure: (error) => Effect.succeed(rejection(error, options.resourceMetadataUrl)),
+					onSuccess: (session) => endpoint.pipe(asCaller(session)),
+				}),
 			);
 		}),
 	);

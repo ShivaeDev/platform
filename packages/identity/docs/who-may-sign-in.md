@@ -58,14 +58,13 @@ In the browser `authCall` fails with `UNKNOWN`, and the error in its `cause` car
 
 ## Read which accounts a person has
 
-Declare `AuthenticatedUserWithProviderAccounts` from `@shivaedev/identity/middleware.ts` as the `middleware` of the module. Its registration needs nothing for it:
+Every operation of a signed-in person can ask, and so can a [tool for AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme):
 
 ```ts
-import { SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
+import { LinkedAccounts } from "@shivaedev/identity/identity.ts";
 
-const user = yield* SessionUserWithProviderAccounts;
-const accounts = yield* user.providerAccounts;
+const accounts = yield* (yield* LinkedAccounts).list;
 const gitHub = accounts.find(({ providerId }) => providerId === "github");
 ```
 
-`accountId` is the same number as in the lists. The accounts are read when you ask for them, once per request. A [tool for AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme) gets the same service without a middleware.
+`accountId` is the same number as in the lists. The accounts are read when you ask for them, once per request.

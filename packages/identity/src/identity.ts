@@ -24,9 +24,9 @@ export const SessionUserSchema = Schema.Struct({
 });
 export type SessionUserValue = typeof SessionUserSchema.Type;
 export class SessionUser extends Context.Service<SessionUser, SessionUserValue>()("@shivaedev/identity/SessionUser") {}
-export interface SessionUserWithProviderAccountsValue extends SessionUserValue {
-	readonly providerAccounts: Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized>;
-}
-export class SessionUserWithProviderAccounts extends Context.Service<SessionUserWithProviderAccounts, SessionUserWithProviderAccountsValue>()(
-	"@shivaedev/identity/SessionUserWithProviderAccounts",
-) {}
+// The accounts at a provider such as GitHub that a caller can sign in with. They are looked up when an operation asks, once per call.
+export class LinkedAccounts extends Context.Service<
+	LinkedAccounts,
+	{ readonly list: Effect.Effect<readonly ProviderAccountValue[], AuthUnavailable | Unauthorized> }
+>()("@shivaedev/identity/LinkedAccounts") {}
+export type SignedIn = Identity | LinkedAccounts | SessionUser;

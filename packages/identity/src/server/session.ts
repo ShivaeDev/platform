@@ -1,126 +1,86 @@
-import { Effect, Layer, Option } from "effect";
+import { Context, Effect, Option } from "effect";
 import type { Headers } from "effect/http";
 import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
-import type { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import {
-	CurrentSession,
-	Identity,
-	OptionalIdentity,
-	SessionUser,
-	type SessionUserValue,
-	SessionUserWithProviderAccounts,
-	type SessionUserWithProviderAccountsValue,
-} from "#identity.ts";
-import { AuthenticatedUser, AuthenticatedUserWithProviderAccounts, MaybeAuthenticated } from "#middleware.ts";
+import { AuthUnavailable, Forbidden } from "@shivaedev/errors/taxonomy.ts";
+import { CurrentSession, Identity, LinkedAccounts, SessionUser, type SessionUserValue } from "#identity.ts";
+import { withCaller } from "#server/adapters/withCaller.ts";
 import { decodeSessionUser } from "#server/decodeSessionUser.ts";
-import { lookupSession, sessionRequest } from "#server/lookupSession.ts";
-import { providerAccountsUser } from "#server/providerAccountsUser.ts";
-import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
+import { transportOriginRequest } from "#server/origin.ts";
+import { resolveRole } from "#server/resolveRole.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
-export interface SessionShape {
+
+export interface Session {
+	readonly linkedAccounts?: LinkedAccounts["Service"]["list"];
 	readonly session?: { readonly id: string };
-	readonly user: {
-		readonly id: string;
-	};
+	readonly user: SessionUserValue;
 }
-export interface SessionProvider<TSession extends SessionShape> {
-	readonly get: (headers: Headers.Headers) => Effect.Effect<Option.Option<TSession>, AuthUnavailable>;
+export interface SessionProvider {
+	readonly get: (headers: Headers.Headers) => Effect.Effect<Option.Option<Session>, AuthUnavailable>;
 }
+
+const unknownAccounts = Effect.andThen(
+	Effect.logError(
+		"The session provider returned a session without linkedAccounts, so what asks for them fails with AuthUnavailable. A provider that serves LinkedAccounts returns linkedAccounts beside its user, an Effect of a list of accountId and providerId.",
+	),
+	Effect.fail(new AuthUnavailable({ message: "Authentication is temporarily unavailable" })),
+);
+
+const admittedHeaders = Effect.fnUntraced(function* (headers: Headers.Headers, rpc: string) {
+	const policy = yield* SessionPolicy;
+	const request = yield* transportOriginRequest(headers, rpc);
+	const native = Option.exists(request.origin, (origin) => policy.nativeOrigins?.includes(origin) === true);
+	if (!(native || policy.origin(request))) {
+		const refused = Option.match(request.origin, { onNone: () => "a request without an Origin header", onSome: (origin) => `origin ${origin}` });
+		yield* Effect.logWarning(
+			`The session policy refused ${refused} calling ${rpc}. Add the origin to the policy's trusted origins if the application is served from it.`,
+		);
+		return yield* new Forbidden({ message: "Open this application from its own address to continue." });
+	}
+	return request.headers;
+});
+
 export const resolveSession = Effect.fn("Identity.resolveSession")(function* (headers: Headers.Headers, rpc: string) {
-	const request = yield* sessionRequest(headers, rpc);
-	return yield* lookupSession(request.headers);
+	const { provider, roles } = yield* SessionPolicy;
+	const found = yield* provider.get(yield* admittedHeaders(headers, rpc));
+	if (Option.isNone(found)) {
+		return found;
+	}
+	const user = yield* decodeSessionUser(found.value.user);
+	const access = roles === undefined ? {} : yield* resolveRole(roles, user.role);
+	const session: Session = { ...found.value, user: { ...user, ...access } };
+	return Option.some(session);
 });
 export const requireSession = Effect.fnUntraced(function* (headers: Headers.Headers, rpc: string) {
 	const session = yield* resolveSession(headers, rpc);
 	return Option.isSome(session) ? session.value : yield* unauthorized();
 });
+
+// What a session says about its person, for one call.
+export const callerOf = Effect.fnUntraced(function* ({ linkedAccounts = unknownAccounts, session, user }: Session) {
+	const list = yield* Effect.cached(
+		Effect.map(linkedAccounts, (accounts) => accounts.map(({ accountId, providerId }) => ({ accountId, providerId }))),
+	);
+	return Context.make(Identity, { id: user.id }).pipe(
+		Context.add(SessionUser, user),
+		Context.add(LinkedAccounts, { list }),
+		Context.add(
+			CurrentSession,
+			Option.map(Option.fromUndefinedOr(session), ({ id }) => id),
+		),
+		Context.add(CurrentViewer, Option.some({ id: user.id })),
+	);
+});
+
 // Every guard runs what it lets through as its caller, so an operator who looks for a person finds all their calls.
-export function asCaller(id: string, session?: SessionShape["session"]) {
+export function asCaller(session: Session) {
 	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-		Effect.andThen(Effect.annotateCurrentSpan("user.id", id), effect).pipe(
-			Effect.provideService(Identity, { id }),
-			Effect.provideService(
-				CurrentSession,
-				Option.map(Option.fromUndefinedOr(session), ({ id: sessionId }) => sessionId),
-			),
-			Effect.provideService(CurrentViewer, Option.some({ id })),
-			Effect.annotateLogs({ userId: id }),
+		Effect.andThen(Effect.annotateCurrentSpan("user.id", session.user.id), effect).pipe(
+			withCaller(callerOf(session)),
+			Effect.annotateLogs({ userId: session.user.id }),
 		);
 }
-export function maybeAuthenticatedLayer() {
-	return Layer.effect(
-		MaybeAuthenticated,
-		Effect.map(
-			SessionPolicy,
-			(policy) =>
-				(effect, { headers, rpc }) =>
-					Effect.gen(function* () {
-						const session = yield* resolveSession(headers, rpc._tag);
-						if (Option.isNone(session)) {
-							const invocation = effect.pipe(Effect.provideService(CurrentViewer, Option.none()));
-							return yield* Effect.provideService(invocation, OptionalIdentity, Option.none());
-						}
-						const { id } = session.value.user;
-						return yield* effect.pipe(
-							recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag)),
-							Effect.provideService(OptionalIdentity, Option.some({ id })),
-							asCaller(id, session.value.session),
-						);
-					}).pipe(Effect.provideService(SessionPolicy, policy)),
-		),
-	);
-}
-export interface UserSessionShape extends SessionShape {
-	readonly user: SessionUserValue;
-}
-export function withSessionUser(headers: Headers.Headers, operation: string) {
-	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-		Effect.gen(function* () {
-			const session = yield* requireSession(headers, operation);
-			const user = yield* decodeSessionUser(session.user);
-			return yield* effect.pipe(Effect.provideService(SessionUser, user), asCaller(user.id, session.session));
-		});
-}
-function recheckCaller(headers: Headers.Headers, rpc: Parameters<typeof recheckEachUpdate>[0]) {
-	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-		Effect.flatMap(Identity, ({ id }) => effect.pipe(recheckEachUpdate(rpc, id, resolveSession(headers, rpc._tag))));
-}
-export function authenticatedUserLayer() {
-	return Layer.effect(
-		AuthenticatedUser,
-		Effect.map(
-			SessionPolicy,
-			(policy) =>
-				(effect, { headers, rpc }) =>
-					effect.pipe(recheckCaller(headers, rpc), withSessionUser(headers, rpc._tag), Effect.provideService(SessionPolicy, policy)),
-		),
-	);
-}
 
-export interface ProviderAccountsSessionShape extends UserSessionShape {
-	readonly user: SessionUserWithProviderAccountsValue;
-}
-export function withProviderAccountsUser(headers: Headers.Headers, operation: string) {
-	return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-		Effect.gen(function* () {
-			const session = yield* requireSession(headers, operation);
-			const { providerAccounts, ...user } = yield* providerAccountsUser(session.user);
-			return yield* effect.pipe(
-				Effect.provideService(SessionUser, user),
-				Effect.provideService(SessionUserWithProviderAccounts, { ...user, providerAccounts }),
-				asCaller(user.id, session.session),
-			);
-		});
-}
-export function authenticatedUserWithProviderAccountsLayer() {
-	return Layer.effect(
-		AuthenticatedUserWithProviderAccounts,
-		Effect.map(
-			SessionPolicy,
-			(policy) =>
-				(effect, { headers, rpc }) =>
-					effect.pipe(recheckCaller(headers, rpc), withProviderAccountsUser(headers, rpc._tag), Effect.provideService(SessionPolicy, policy)),
-		),
-	);
+export function withSessionUser(headers: Headers.Headers, operation: string) {
+	return <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.flatMap(requireSession(headers, operation), (session) => effect.pipe(asCaller(session)));
 }

@@ -4,7 +4,7 @@ import { permission } from "@shivaedev/access/permission.ts";
 import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { Identity, SessionUser, SessionUserWithProviderAccounts } from "@shivaedev/identity/identity.ts";
+import { Identity, LinkedAccounts, SessionUser } from "@shivaedev/identity/identity.ts";
 import { mcpTools } from "#mcpTools.ts";
 import { Answer } from "#test/Answer.ts";
 import type { Desk } from "#test/Desk.ts";
@@ -67,7 +67,7 @@ function openFile(desk: Desk) {
 function memberTools(desk: Desk) {
 	return mcpTools(MemberTools, {
 		accounts: Effect.fnUntraced(function* () {
-			const accounts = yield* (yield* SessionUserWithProviderAccounts).providerAccounts;
+			const accounts = yield* (yield* LinkedAccounts).list;
 			return { text: accounts.map(({ accountId, providerId }) => `${accountId} at ${providerId}`).join(", ") };
 		}),
 		meet: Effect.fnUntraced(function* () {

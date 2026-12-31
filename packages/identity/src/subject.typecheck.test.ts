@@ -1,5 +1,5 @@
-import { Effect, type Layer, Option, Schema } from "effect";
-import { Rpc, type RpcGroup } from "effect/rpc";
+import { Effect, type Layer, Schema } from "effect";
+import type { Rpc, RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { command } from "@shivaedev/contract/operation.ts";
@@ -7,8 +7,6 @@ import type { subjectLayers } from "@shivaedev/contract/subjectLayers.ts";
 import type { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, SessionUser } from "#identity.ts";
 import type { IdentityFailures } from "#middleware.ts";
-import { recheckEachUpdate } from "#server/recheckEachUpdate.ts";
-import type { SessionShape } from "#server/session.ts";
 import { delegatedSubject, Subject, type SubjectId, type SubjectResolver, selfSubject } from "#subject.ts";
 
 type Automatic = InternalServerError | ServiceUnavailable;
@@ -35,9 +33,6 @@ expectTypeOf<Layer.Services<ReturnType<typeof subjectLayers<RpcGroup.Rpcs<typeof
 
 expectTypeOf<Rpc.ServicesServer<RpcGroup.Rpcs<typeof Own>>>().toEqualTypeOf<never>();
 expectTypeOf<Rpc.ServicesClient<RpcGroup.Rpcs<typeof Own>>>().toEqualTypeOf<never>();
-
-const lookup = Effect.succeed(Option.none<SessionShape>());
-recheckEachUpdate<SessionShape, never, never>(Rpc.make("read"), "alice", lookup);
 
 const Coached = contract("coached", {
 	commands: [write],
