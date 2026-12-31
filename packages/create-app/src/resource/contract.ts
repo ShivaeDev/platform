@@ -11,7 +11,7 @@ export class Item extends Model.Class<Item>("${pascal}Item")({
 }) {}
 
 export const Fields = Schema.Struct({ title: Item.fields.title });
-export const keys = collection("${table}", Schema.Number, { userId: Schema.String });
+export const keys = collection("${table}", Schema.String, { userId: Schema.String });
 
 export function toItem({ id, title }: typeof Item.json.Type): typeof Item.json.Type {
 	return { id, title };

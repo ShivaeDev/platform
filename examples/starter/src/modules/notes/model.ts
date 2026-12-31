@@ -14,7 +14,7 @@ const NoteEditFields = Schema.Struct({ title: Note.fields.title, version: Note.f
 export const NoteId = Schema.Struct({ id: Schema.Number });
 export const NoteVersion = Schema.Struct({ ...NoteId.fields, version: Note.fields.version });
 export const NoteEdit = Schema.Struct({ ...NoteId.fields, ...NoteEditFields.fields });
-export const notes = collection("notes", Schema.Number, { userId: Schema.String });
+export const notes = collection("notes", Schema.String, { userId: Schema.String });
 
 export function toNote({ id, title, version, wordCount }: typeof Note.json.Type): typeof Note.json.Type {
 	return { id, title, version, wordCount };
