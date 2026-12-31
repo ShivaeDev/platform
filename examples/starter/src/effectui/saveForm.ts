@@ -49,11 +49,11 @@ export function saveForm<const N extends string, TInput, A, E, R, TFixed = null>
 	const SaveForm = Html.component({
 		events: Events,
 		message: Message,
-		model: Schema.Struct({ form: form.State, refused: Schema.NullOr(Schema.String), sent: Schema.NullOr(Values) }),
+		model: Schema.Struct({ form: form.State, refused: Schema.NullOr(Schema.String), saved: Schema.NullOr(Saved), sent: Schema.NullOr(Values) }),
 		name,
 		props: Schema.Struct({ fixed: Schema.Any as unknown as Schema.Codec<TFixed>, values: Values }),
 	}).make({
-		init: ($) => ({ form: form.init($.props.values), refused: null, sent: null }),
+		init: ($) => ({ form: form.init($.props.values), refused: null, saved: null, sent: null }),
 		onPropsChange: ({ values }, previous) =>
 			Equal.equals(values, previous.values) ? undefined : Message.ReceivedValues({ previous: previous.values }),
 		update: {
@@ -69,7 +69,7 @@ export function saveForm<const N extends string, TInput, A, E, R, TFixed = null>
 			Refused: ($, { message }) => $.evolve({ refused: message, sent: null }).send(ToastProvider, refused(message)),
 			Saved: ($, { value }) => {
 				const typed = $.model.form.values;
-				const next = $.evolve({ sent: null }).emit(Events.Saved({ value }));
+				const next = $.evolve({ saved: (() => value) as never, sent: null }).emit(Events.Saved({ value }));
 				if (options.startsOver !== true) {
 					return next;
 				}
@@ -109,6 +109,7 @@ export function saveForm<const N extends string, TInput, A, E, R, TFixed = null>
 				),
 				label: p.part("label", (b, field: N) => b.attr("for", p.id(field))),
 				root: p.part("form", (b) => b.attr("novalidate", "").on("submit", Message.Submitted())),
+				saved: model.saved,
 				saving: model.sent !== null,
 			};
 		},

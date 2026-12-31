@@ -1,0 +1,36 @@
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Schema } from "effect";
+import type { NotesClient } from "#effectui/client.ts";
+import { saveForm } from "#effectui/saveForm.ts";
+import { buttonClass, labelled } from "#effectui/ui.ts";
+import { Note } from "#modules/notes/model.ts";
+
+export function noteCreate(notes: NotesClient) {
+	const create = saveForm("CreateNote", notes.create, { fields: { title: Note.fields.title }, input: ({ title }) => ({ title }), startsOver: true });
+	return Html.component({ message: Schema.Never, model: Schema.Null, name: "NoteCreate" })
+		.make({
+			init: () => null,
+			update: ($) => $.model,
+			view: (h) => (
+				<create.Form fixed={null} onEmit={{ Saved: () => undefined }} values={EMPTY}>
+					{(form) => (
+						<form.root as={h.form} class="space-y-3">
+							<h.div class="flex flex-col gap-3 sm:flex-row">
+								{labelled(h, form, { field: "title", label: "New note", placeholder: "Something to remember" })}
+								<h.button class={buttonClass("default", "sm:mt-7")} disabled={form.saving}>
+									{form.saving ? "Adding…" : "Add note"}
+								</h.button>
+							</h.div>
+							<h.p aria-live="polite" class="text-muted-foreground text-sm">
+								{form.saved === null ? "Notes are saved to PostgreSQL." : `Added ${form.saved.title}`}
+							</h.p>
+						</form.root>
+					)}
+				</create.Form>
+			),
+		})
+		.pipe(Component.provide(create.layer));
+}
+
+const EMPTY = { title: "" };

@@ -1,0 +1,7 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": { "noEmit": true, "incremental": false, "rootDir": "../../.." },
+	"contentMappers": [{ "package": "hsx-mapper", "extensions": [".hsx"] }],
+	"include": ["./*.hsx"],
+	"exclude": []
+}
