@@ -20,7 +20,7 @@ export const AddingPage = page("/adding", {
 				.attr("aria-label", "To buy")
 				.children(
 					...entries.map((entry) => h.li.key(entry.id).children(entry.name)),
-					...added.map((each) => h.li.key(`coming ${each}`).class("opacity-60").children(each)),
+					...added.map((each) => h.li.class("opacity-60").children(each)),
 				),
 			...again
 				.filter((each) => !added.includes(each))

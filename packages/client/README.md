@@ -294,7 +294,7 @@ view: (h, { notes, sending }) => h.ul.children(...notes.filter(({ id }) => !send
 `coming` has the inputs of a command that is on its way, the oldest first, for just as long. Use it for what is to show before the server has it, such as a name that is being added or an order that is being saved. Nothing has to be taken back when the server refuses:
 
 ```ts
-view: (h, { coming, entries }) => h.ul.children(...entries.map(row), ...coming(api.shopping.add).map(({ name }) => h.li.key(name).children(name))),
+view: (h, { coming, entries }) => h.ul.children(...entries.map(row), ...coming(api.shopping.add).map(({ name }) => h.li(name))),
 ```
 
 A form of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#readme) that is being saved counts as well, for both.

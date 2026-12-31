@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
+import { Forbidden, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { db } from "#test/uses/db.ts";
 import { opens, uses } from "#test/uses/story.ts";
@@ -38,6 +38,16 @@ uses.it("Dan's photos are refused, and Cleo's do not stand under his name", [], 
 	yield* ada.settles();
 	yield* ada.presses("Look at Dan");
 	expect(yield* ada.seesBelow("Look at Dan")).toMatch(/^(?=.*You no longer coach Dan\.)(?!.*2026-11-30)/su);
+});
+
+uses.it("once Cleo has ended the coaching, her photos leave the open page", [opens("/clients")], function* ({ ada, theServer }) {
+	yield* theServer.breaks("bodyPhotos.sets for cleo", new Forbidden({ message: "You no longer coach Cleo." }));
+	yield* theServer.changes(() => undefined);
+	expect(yield* ada.finds("2026-11-30", "You no longer coach Cleo.", "Dan: 2026-10-31")).toStrictEqual([
+		"You no longer coach Cleo.",
+		"You no longer coach Cleo.",
+		"Dan: 2026-10-31",
+	]);
 });
 
 uses.it("what is on its way for one client is not on its way for the other", [opens("/clients")], function* ({ ada, theServer }) {

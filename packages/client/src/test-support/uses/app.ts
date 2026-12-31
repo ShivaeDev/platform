@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Route, Router } from "effect/ui";
 import { AddFilmPage } from "#test/uses/AddFilmPage.ts";
 import { AddingPage } from "#test/uses/AddingPage.ts";
+import { AttemptsPage } from "#test/uses/AttemptsPage.ts";
 import { BodyPage, ClientsPage } from "#test/uses/bodyPhotos.ts";
 import { CatalogPage } from "#test/uses/CatalogPage.ts";
 import { ChangesPage } from "#test/uses/ChangesPage.ts";
@@ -42,6 +43,7 @@ export const UsesRoute = Router.navigable(
 	Route.union({
 		AddFilmPage: Route.make("/add"),
 		AddingPage: Route.make("/adding"),
+		AttemptsPage: Route.make("/attempts/:which", { params: { which: Schema.String } }),
 		BodyPage: Route.make("/body"),
 		CatalogPage: Route.make("/catalog"),
 		ChangesetsPage: Route.make("/changesets"),
@@ -92,6 +94,7 @@ export function usesApp(auth: VisitorAuth) {
 		pages: {
 			AddFilmPage,
 			AddingPage,
+			AttemptsPage,
 			BodyPage,
 			CatalogPage,
 			ChangesetsPage: plain("/changesets", "Changesets", "signedIn"),

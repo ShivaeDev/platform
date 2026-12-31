@@ -40,7 +40,7 @@ export const both = {
 	},
 	shopping: {
 		add: command("shopping.add", { name: Schema.String }, ({ name }) => {
-			db.entries = [...db.entries, { addedBy: "Ada", id: `${name}-again`, inBasket: false, name }];
+			db.entries = [...db.entries, { addedBy: "Ada", id: `${name}-${db.entries.length}`, inBasket: false, name }];
 			return null;
 		}),
 		again: query("shopping.again", (_: undefined) => ["Eggs", "Bread"]),

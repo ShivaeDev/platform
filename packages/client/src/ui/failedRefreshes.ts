@@ -2,12 +2,13 @@ import { type Cause, Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { mayNotRead } from "@shivaedev/contract/retainQuery.ts";
 import { afterRead } from "#adapters/afterRead.ts";
 import { withServices } from "#adapters/withServices.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import { lookOfReads } from "#ui/look.ts";
 import { Notices } from "#ui/Notices.ts";
-import { isDenied, isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
+import { isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
 import { watchLeaving } from "#ui/watchLeaving.ts";
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
@@ -80,17 +81,18 @@ const watch = Effect.gen(function* () {
 	registry.set(refreshWatch, { heard });
 });
 
-// Says so when what is on the screen could not be read again, until it can be or nothing shows it anymore.
 export const failedRefreshes: Layer.Layer<never, never, AtomRegistry.AtomRegistry | Notices> = Layer.effectDiscard(watch);
 
 interface Telling {
+	// The query of the contract, where what is read is made of it: only the contract knows which failure means that this person may not read it.
+	readonly asked?: Atom.Atom<unknown>;
 	readonly failures?: FailureChoices["failures"];
 	readonly showsOther?: boolean;
 }
 
 export function tellingRefreshes<A, E>(
 	query: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
-	{ failures, showsOther = false }: Telling = {},
+	{ asked = query, failures, showsOther = false }: Telling = {},
 ): Atom.Atom<AsyncResult.AsyncResult<A, E>> {
 	const told: typeof query = Atom.transform(query, (get): AsyncResult.AsyncResult<A, E> => {
 		const result = get(query);
@@ -98,7 +100,7 @@ export function tellingRefreshes<A, E>(
 		if (now === undefined) {
 			return result;
 		}
-		const keeps = AsyncResult.isFailure(result) && (Option.isSome(result.previousSuccess) || (showsOther && !isDenied(result.cause)));
+		const keeps = AsyncResult.isFailure(result) && (Option.isSome(result.previousSuccess) || (showsOther && !mayNotRead(asked, result.cause)));
 		const stale = keeps && !isWaitingForConnection(result.cause);
 		now.heard(told, stale ? result.cause : undefined, failures);
 		get.addFinalizer(() => now.heard(told, undefined, failures));

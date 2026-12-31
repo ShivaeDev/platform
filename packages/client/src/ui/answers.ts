@@ -2,6 +2,7 @@ import { type Cause, Equal, Hash, Option, Predicate } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { queryRequest } from "@shivaedev/contract/queryRequest.ts";
+import { mayNotRead } from "@shivaedev/contract/retainQuery.ts";
 import { isMissing, isWaitingForConnection } from "#ui/readFailure.ts";
 import { watchingSession } from "#ui/refusedSession.ts";
 
@@ -12,7 +13,7 @@ type AnyAtom = Atom.Atom<unknown>;
 export type Queries = Readonly<Record<string, AnyAtom | null | readonly AnyAtom[]>>;
 
 export type Answers =
-	| { readonly _tag: "Failed"; readonly cause: Cause.Cause<unknown>; readonly missing: boolean; readonly waiting: boolean }
+	| { readonly _tag: "Failed"; readonly cause: Cause.Cause<unknown>; readonly denied: boolean; readonly missing: boolean; readonly waiting: boolean }
 	| { readonly _tag: "Reading" }
 	| { readonly _tag: "Read"; readonly stale: boolean; readonly values: Readonly<Record<string, unknown>>; readonly waiting: boolean };
 
@@ -26,7 +27,7 @@ const asResult = Atom.family(
 			return AsyncResult.isAsyncResult(value) ? value : AsyncResult.success(value);
 		}),
 );
-export const watched = Atom.family((query: AnyAtom) => watchingSession(asResult(query)));
+export const watched = Atom.family((query: AnyAtom) => watchingSession(asResult(query), query));
 
 function failureIn(results: readonly AsyncResult.AsyncResult<unknown, unknown>[]) {
 	return results.filter(AsyncResult.isFailure).find((result) => Option.isNone(AsyncResult.value(result)) && !isWaitingForConnection(result.cause));
@@ -106,7 +107,11 @@ export function answersOf(queries: Queries, reads: (query: AnyAtom) => Query = w
 			const failed = failureIn(results);
 			const waiting = results.some((result) => result.waiting);
 			if (failed !== undefined) {
-				return { _tag: "Failed", cause: failed.cause, missing: isMissing(failed.cause), waiting };
+				const { cause } = failed;
+				const denied = Object.values(queries)
+					.flat()
+					.some((query) => query !== null && mayNotRead(query, cause));
+				return { _tag: "Failed", cause, denied, missing: isMissing(cause), waiting };
 			}
 			const values = read.flatMap(({ name }, at) => {
 				const value = Option.flatMap(Option.fromUndefinedOr(results[at]), AsyncResult.value);

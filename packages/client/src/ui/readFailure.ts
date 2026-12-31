@@ -49,7 +49,7 @@ export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices
 	};
 }
 
-export function isDenied(cause: Cause.Cause<unknown>): boolean {
+function isDenied(cause: Cause.Cause<unknown>): boolean {
 	const error = errorIn(cause);
 	return isForbidden(error) || Predicate.isTagged(error, "QueryReadDenied");
 }

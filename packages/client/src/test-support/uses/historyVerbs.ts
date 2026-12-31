@@ -9,6 +9,7 @@ export function historyVerbs({ opens: goes, page, work }: Uses, driver: ReturnTy
 		at: () => Effect.sync(() => page.href?.()),
 		follows: (name: string) => Effect.andThen(driver.click({ name, role: "link" }), settles),
 		goesBack: () => Effect.andThen(leansBack, settles),
+		keepsInHistory: () => Effect.sync(() => JSON.stringify(globalThis.history.state)),
 		leansBack: () => leansBack,
 		// The browser keeps what stands in the history through a reload, as a copy without its classes.
 		reloads: () =>

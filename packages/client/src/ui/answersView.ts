@@ -19,7 +19,6 @@ import { Offered, Taken } from "#ui/offeredPage.ts";
 import { type Drawing, oneElement } from "#ui/oneElement.ts";
 import { own } from "#ui/own.ts";
 import { ReadNext } from "#ui/ReadNext.ts";
-import { isDenied } from "#ui/readFailure.ts";
 import { refreshSaid } from "#ui/refreshSaid.ts";
 import { SendingsOf } from "#ui/Sendings.ts";
 import { saidOf } from "#ui/saidOf.ts";
@@ -127,7 +126,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			const { answers, look, sendings } = h.reads;
 			const { at, framed, given } = h.props;
 			const values = answers._tag === "Read" ? answers.values : before;
-			if (values === null || (answers._tag === "Failed" && isDenied(answers.cause))) {
+			if (values === null || (answers._tag === "Failed" && answers.denied)) {
 				return answers._tag === "Failed" ? failedAnswers(h, h.reads, answers, { definition, framed }) : look.loading(h);
 			}
 			const waiting = answers._tag === "Reading" || answers.waiting;
