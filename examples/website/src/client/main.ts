@@ -21,7 +21,7 @@ const { api, client } = connect({ board: Board, visitor: Visitor });
 const auth = makeAuth();
 const guests = startGuest(createAuthClient({ "baseURL": window.location.origin, plugins: [anonymousClient()] }));
 const Home = wall(api, auth.session, guests.run({}));
-const HomePage = page("/", { title: "Platform", view: (h) => checksSession(Home(h, {})), who: "anybody" });
+const HomePage = page("/", { title: "Platform", view: (h) => checksSession(Home(h)), who: "anybody" });
 const MissingPage = page("/*", {
 	title: "There is no page here",
 	view: (h, { title }) =>

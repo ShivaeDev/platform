@@ -1,6 +1,7 @@
 import { Result } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { UiAtom } from "effect/ui";
+import { missingOf } from "#ui/missingOf.ts";
 import { NOT_OPENED } from "#ui/notOpened.ts";
 import { pageAnswers } from "#ui/pageAnswers.ts";
 import type { AnyPages, ShownProps } from "#ui/shownPage.ts";
@@ -20,7 +21,7 @@ export function pageTitle(pages: AnyPages) {
 			return Atom.make((get) => {
 				const reads = get(answers);
 				const page = wholePage(pages[as]);
-				const fixed = gone === true ? page?.missing?.title : page?.title;
+				const fixed = gone === true ? missingOf(page, route)?.title : page?.title;
 				if (fixed !== undefined || page?.titled === undefined) {
 					return fixed ?? "";
 				}

@@ -947,6 +947,9 @@ importers:
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story
@@ -978,6 +981,15 @@ importers:
         specifier: workspace:*
         version: link:../identity
     devDependencies:
+      '@shivaedev/form':
+        specifier: workspace:*
+        version: link:../form
+      '@shivaedev/icon':
+        specifier: workspace:*
+        version: link:../icon
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1757,6 +1769,9 @@ importers:
       '@shivaedev/table':
         specifier: workspace:*
         version: link:../table
+      '@shivaedev/test-kits':
+        specifier: workspace:*
+        version: link:../test-kits
       '@shivaedev/test-story':
         specifier: workspace:*
         version: link:../test-story

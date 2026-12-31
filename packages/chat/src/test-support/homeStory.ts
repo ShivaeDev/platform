@@ -3,12 +3,12 @@ import { KeyValueStore } from "effect/persistence";
 import { AtomRegistry } from "effect/reactivity";
 import { Router } from "effect/ui";
 import { BrowserHost } from "effect/ui/html";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { DanaPage, linesAtom, Place } from "#test/home/DanaPage.ts";
 import { restless } from "#test/home/restless.ts";
 import { slowServer } from "#test/home/slowServer.ts";
-import { painted } from "#test/painted.ts";
 import { personVerbs } from "#test/personVerbs.ts";
 
 // A phone at home: one app, its server and what the app keeps for the person who is signed in.

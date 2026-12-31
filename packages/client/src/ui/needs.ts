@@ -1,6 +1,8 @@
+import type { RpcMiddleware } from "effect/rpc";
 import type { Component } from "effect/ui";
 import type { ContractQuery } from "@shivaedev/contract/Bound.ts";
-import type { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import type { Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import type { SessionUser } from "@shivaedev/identity/identity.ts";
 import type { PermissionCheck } from "@shivaedev/identity/permissionMiddleware.ts";
 import type { Page } from "#ui/pages.ts";
 import type { SendServices } from "#ui/Sending.ts";
@@ -32,9 +34,18 @@ export type Granted<TWho> = TWho extends { readonly name: infer N extends string
 	: never;
 export type HolderOf<TPermission extends string> = TPermission extends string ? ForHolder<TPermission> : never;
 
-export type SignInFor<TChecks> = [Extract<TChecks, AuthenticatedUser | PermissionCheck>] extends [never] ? never : ForSignedIn;
+type ProvidedBy<TCheck> = TCheck extends { readonly [RpcMiddleware.TypeId]: { readonly provides: infer TProvides } } ? TProvides : never;
+export type SignInFor<TChecks> = [Extract<ProvidedBy<TChecks>, SessionUser>] extends [never] ? never : ForSignedIn;
 
-export type ChecksOf<TQuery> = [0] extends [1 & TQuery] ? never : TQuery extends ContractQuery<unknown, unknown, infer TChecks> ? TChecks : never;
+export type SignInOf<E> = [0] extends [1 & E] ? never : [Extract<E, Unauthorized>] extends [never] ? never : ForSignedIn;
+
+export type ChecksOf<TQuery> = [0] extends [1 & TQuery]
+	? never
+	: TQuery extends ContractQuery<unknown, unknown, infer TChecks>
+		? TChecks
+		: TQuery extends readonly (infer TEach)[]
+			? ChecksOf<TEach>
+			: never;
 
 export interface AtPath<out TPath extends string> {
 	readonly "~@shivaedev/client/PageAt": TPath;
@@ -78,3 +89,4 @@ export type WrongPages<TRoutes, TPages, TGiven> = PagesLack<TRoutes, TPages, TGi
 	: "pages"];
 
 export type Unless<TWrong, T> = [TWrong] extends [never] ? T : TWrong;
+export type SignInToSend<TChecks, E> = [TChecks] extends [never] ? SignInOf<E> : SignInFor<TChecks>;

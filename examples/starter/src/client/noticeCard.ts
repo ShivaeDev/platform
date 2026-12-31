@@ -3,7 +3,12 @@ import { Button } from "@shivaedev/kit/Button.ts";
 
 export const noticeCard: NoticeView = (h, { action, answer, kind, message, parts }) =>
 	parts
-		.root(h.div.class("bg-card flex items-center gap-3 rounded-lg border p-3 text-sm shadow-sm", kind === "failure" && "text-destructive"))
+		.root(
+			h.div.class(
+				"bg-card flex translate-x-(--toast-swipe-movement-x) items-center gap-3 rounded-lg border p-3 text-sm shadow-sm",
+				kind === "failure" && "text-destructive",
+			),
+		)
 		.children(
 			parts.message(h.p.class("flex-1")).children(message),
 			answer !== undefined && parts.answer(h.p).children(answer),

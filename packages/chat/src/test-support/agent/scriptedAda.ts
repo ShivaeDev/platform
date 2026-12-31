@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type { AgUiSchema } from "effect/ai";
-import { painted } from "#test/painted.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 
 // The server of an agent that says what the story lets it say, one event after the other. Everything up to `fetch` is real.
 export function scriptedAda() {

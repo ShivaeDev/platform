@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { hostOf, type Shell } from "#test/shell/app.ts";
 import { drawnBy } from "#test/shell/drawnBy.ts";
 
@@ -38,7 +39,7 @@ export function notificationVerbs(shell: Shell, tell: (line: string) => void) {
 			const screen = phoneOf(shell).driver(tell);
 			return screen.select({ label: kind }, option).pipe(Effect.andThen(screen.settle()));
 		},
-		focused: () => Effect.sync(() => (document.activeElement === document.body ? "nothing" : wordsOf(document.activeElement))),
+		focused: () => Effect.map(painted, () => (document.activeElement === document.body ? "nothing" : wordsOf(document.activeElement))),
 		getsNoAddress: (reason: string) => {
 			tell(reason === "" ? "the phone gets an address again" : `the phone gets no address: ${reason}`);
 			return pushOf(shell).givesNoToken(reason);

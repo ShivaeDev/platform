@@ -9,8 +9,6 @@ interface Does<R> {
 	readonly asks: AskedQuestion | undefined;
 	readonly runs: Command.Command<unknown, R> | undefined;
 	readonly sends: unknown;
-	// Whether its control has to say that it failed, because nobody else does.
-	readonly tells: boolean;
 	// What a box or a choice is to become.
 	readonly wants: unknown;
 }

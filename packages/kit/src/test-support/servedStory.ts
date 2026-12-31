@@ -1,12 +1,12 @@
 import { Effect, Layer, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Button } from "#Button.ts";
 import { Dialog } from "#Dialog.ts";
 import { asks, removes } from "#test/answers.ts";
-import { painted } from "#test/painted.ts";
 import { personVerbs } from "#test/personVerbs.ts";
 import { serverVerbs } from "#test/uses/serverVerbs.ts";
 import { services } from "#test/uses/services.ts";

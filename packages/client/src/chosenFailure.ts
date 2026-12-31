@@ -21,7 +21,9 @@ export function chosenFailure(error: unknown, input: unknown, choices: FailureCh
 		return silent;
 	}
 	if (choice === "message") {
-		return { _tag: "message", message: messageOf(error) };
+		const message = messageOf(error);
+		// An error without words of its own gets platform's, or a notice would stand there empty.
+		return message === "" ? undefined : { _tag: "message", message };
 	}
 	return Predicate.isFunction(choice) ? { _tag: "outcome", outcome: choice(error, input) } : undefined;
 }

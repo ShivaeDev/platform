@@ -55,7 +55,7 @@ Button(h, "Delete", {
 - **`disabled`** is a condition, or the words that say why: `disabled: title === "" && "Give it a title first"`. The button keeps the focus and a press shows the words.
 - A control that `runs` takes no `.on("click")` and opens nothing: neither compiles.
 
-Nobody has to draw a failure. A question stays open and says what went wrong. Without a question `send` tells it in the corner of the page, and a `Command.Service` of your own shows the `message` of its error beside the button. `send(command, input, { says: () => ({ message: "Copied" }) })` tells in the corner that it worked.
+Nobody has to draw a failure. A question stays open and says what went wrong. Without a question the words stand below the control, or in the corner of the page where Retry helps or the control has gone. `send(command, input, { says: () => ({ message: "Copied" }) })` tells in the corner that it worked.
 
 `Button`, `IconButton`, `ListRow`, `Switch` and `Checkbox` all take these four. A box that saves at once gets what it is to become:
 

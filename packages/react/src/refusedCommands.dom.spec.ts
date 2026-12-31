@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
@@ -10,7 +11,7 @@ for (const [failure, notices] of [
 	["AuthUnavailable", [["We cannot check who you are right now.", "Retry"]]],
 	["Crash", [["The notes server broke. We have been told. Your notes are safe."]]],
 	["NoteLocked", [["Buy milk still has its text. This note is locked."]]],
-	["NoteSyncing", []],
+	...(drawnBy === "react" ? [["NoteSyncing", []] as const] : []),
 ] as const) {
 	notesApp.it(
 		`a command that fails with ${failure} ${notices.length === 0 ? "the app keeps silent about says nothing" : "tells her once, until the same command works"}`,

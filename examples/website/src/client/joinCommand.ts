@@ -1,12 +1,13 @@
 import { Effect } from "effect";
+import { Command } from "effect/ui";
 import type { AuthSession } from "@shivaedev/client/authSession.ts";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { PageMessage as Message } from "#client/PageMessage.ts";
 
 export function joinCommand(session: AuthSession<RememberedSession | null, unknown>, becomeGuest: Effect.Effect<unknown, unknown>) {
-	return sends(
-		{ name: "join", run: () => Effect.andThen(becomeGuest, session.refresh) },
-		{ onFailure: () => Message.Joined(), onSuccess: () => Message.Joined() },
-	);
+	function join() {
+		return Effect.andThen(becomeGuest, session.refresh);
+	}
+	return send(join, undefined).pipe(Command.match({ onFailure: () => Message.Joined(), onSuccess: () => Message.Joined() }));
 }

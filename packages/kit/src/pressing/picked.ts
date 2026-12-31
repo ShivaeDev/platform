@@ -26,11 +26,11 @@ export function picked<M, V, A, R, R2>(
 	}
 	const about = value === null ? "" : idsOf(runs(value).args);
 	return Holder<M, Settled<R> | R2>(h, nameOf(h, { about, kind: "change", said: "", words }), {
-		control: ({ running, tell, wants }) =>
+		control: ({ me, running, tell, wants }) =>
 			draw({
 				busy: running ? "true" : undefined,
 				chosen: wants === undefined ? value : trusted<V>(wants),
-				onPick: (to) => tell({ _tag: "Pressed", press: pressOf({ onDone, runs: runs(to), wants: to, words }, tell) }),
+				onPick: (to) => tell({ _tag: "Pressed", press: pressOf({ by: h, of: me, onDone, runs: runs(to), wants: to, words }, tell) }),
 			}),
 		is: value,
 	});

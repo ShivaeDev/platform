@@ -1,11 +1,8 @@
-import * as Atom from "effect/reactivity/Atom";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
-import { contractView } from "@shivaedev/client/ui/contractView.ts";
 import { Permitted } from "@shivaedev/client/ui/Permitted.ts";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { Card } from "@shivaedev/kit/Card.ts";
 import { Figures } from "@shivaedev/kit/Figures.ts";
 import { amountText } from "#client/amountText.ts";
@@ -67,37 +64,32 @@ function phoneList<M>(h: Html.H<M>, phones: Overview["phones"]) {
 	);
 }
 
-function overviewScreen(overview: ContractClient<typeof OverviewPage.contract>) {
-	return queryView({
-		name: "AdminOverview",
-		queries: () => ({ read: overview.read.query() }),
-		view: (h, { read: { days, leastUsed, mostUsed, numbers, people, phones, signUps, stayed, users } }) =>
-			h.div.class("space-y-4").children(
-				Figures(h, [
-					["People today", people.today],
-					["Last 7 days", people.week],
-					["Last 30 days", people.month],
-					["New in 7 days", signUps.week],
-					["New in 30 days", signUps.month],
-				]),
-				dayChart(h, "People by day", days),
-				h.div
-					.class("grid gap-4 md:grid-cols-2")
-					.children(
-						whoStays(h, stayed),
-						fromAnotherPage(h, LatestErrors(h), { path: ErrorsPage.path, permission: ReadErrors, title: "Failed lately" }),
-						fromAnotherPage(h, TroubledJobs(h), { path: JobsPage.path, permission: ReadJobs, title: "Jobs that need attention" }),
-						Card(h, "Used most", { description: "uses in 30 days" }).children(operationShares(h, mostUsed, "Nobody has used anything yet.")),
-						leastUsed.length > 0 && Card(h, "Used least", { description: "uses in 30 days" }).children(operationShares(h, leastUsed, "")),
-						Card(h, "Who uses it most", { description: "uses in 30 days" }).children(heavyUsers(h, "all", users)),
-						...numbers.map(({ amount, name, people: behind }) =>
-							Card(h, name, { description: `${amountText(amount)} in 30 days` }).children(heavyUsers(h, name, behind)),
-						),
-						phones.length > 0 && phoneList(h, phones),
+export const OverviewScreen = part("AdminOverview", {
+	contract: OverviewPage.contract,
+	queries: ({ api }) => ({ read: api.read.query() }),
+	view: (h, { read: { days, leastUsed, mostUsed, numbers, people, phones, signUps, stayed, users } }) =>
+		h.div.class("space-y-4").children(
+			Figures(h, [
+				["People today", people.today],
+				["Last 7 days", people.week],
+				["Last 30 days", people.month],
+				["New in 7 days", signUps.week],
+				["New in 30 days", signUps.month],
+			]),
+			dayChart(h, "People by day", days),
+			h.div
+				.class("grid gap-4 md:grid-cols-2")
+				.children(
+					whoStays(h, stayed),
+					fromAnotherPage(h, LatestErrors(h), { path: ErrorsPage.path, permission: ReadErrors, title: "Failed lately" }),
+					fromAnotherPage(h, TroubledJobs(h), { path: JobsPage.path, permission: ReadJobs, title: "Jobs that need attention" }),
+					Card(h, "Used most", { description: "uses in 30 days" }).children(operationShares(h, mostUsed, "Nobody has used anything yet.")),
+					leastUsed.length > 0 && Card(h, "Used least", { description: "uses in 30 days" }).children(operationShares(h, leastUsed, "")),
+					Card(h, "Who uses it most", { description: "uses in 30 days" }).children(heavyUsers(h, "all", users)),
+					...numbers.map(({ amount, name, people: behind }) =>
+						Card(h, name, { description: `${amountText(amount)} in 30 days` }).children(heavyUsers(h, name, behind)),
 					),
-			),
-	});
-}
-
-const screenOf = Atom.family(overviewScreen);
-export const OverviewScreen = contractView("AdminOverviewScreen", OverviewPage.contract, (h, api) => screenOf(api)(h, {}));
+					phones.length > 0 && phoneList(h, phones),
+				),
+		),
+});

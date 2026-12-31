@@ -1,12 +1,16 @@
+import type { Command } from "effect/ui";
 import { trusted } from "#adapters/trusted.ts";
 import type { Press } from "#holding/Press.ts";
 
-// What came of a command: the message that the page wants to hear, or the words of its failure.
-export type Outcome = { readonly _tag: "Answered"; readonly sends: unknown } | { readonly _tag: "Failed"; readonly words: string };
+// What came of a command: the message that the page wants to hear, or the words of its failure. A question says them also where they are told
+// `elsewhere`.
+export type Outcome =
+	| { readonly _tag: "Answered"; readonly sends: unknown; readonly shown?: Command.Command<void, unknown> | undefined }
+	| { readonly _tag: "Failed"; readonly elsewhere: boolean; readonly words: string };
 
 export type What =
 	| Outcome
-	| { readonly _tag: "Confirmed" | "QuestionSettled" | "Redrawn" | "Refused" | "Settled" | "Waited" }
+	| { readonly _tag: "Confirmed" | "QuestionSettled" | "Redrawn" | "Refused" | "Settled" | "Shown" | "Waited" }
 	| { readonly _tag: "Opened"; readonly item?: string | undefined; readonly sends: unknown }
 	| { readonly _tag: "Pressed"; readonly press: Press }
 	| { readonly _tag: "Shut"; readonly sends?: unknown };
@@ -18,6 +22,14 @@ export class Told {
 	constructor(holder: object | undefined, what: What) {
 		this.#holder = holder;
 		this.what = what;
+	}
+
+	alone() {
+		return new Told(this.#holder, this.what._tag === "Shut" ? { _tag: "Shut" } : this.what);
+	}
+
+	carried() {
+		return this.what._tag === "Shut" ? this.what.sends : undefined;
 	}
 
 	isFor(holder: object) {

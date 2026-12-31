@@ -7,6 +7,7 @@ import { readKeys } from "@shivaedev/changes/keys.ts";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
 import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { focusNow } from "@shivaedev/test-kits/ui/adapters/focusNow.ts";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
@@ -97,7 +98,7 @@ function feedbackKit(name: string, sendsMail: boolean) {
 				return deletesAccount(engine, person);
 			},
 			errorRecorded: () => Queue.take(engine.recorded),
-			focused: () => focusNow,
+			focused: () => Effect.andThen(painted, focusNow),
 			goesTo: (path: string) => {
 				story.tell(`they go on to ${path}`);
 				return pageOf(engine).goTo(path);

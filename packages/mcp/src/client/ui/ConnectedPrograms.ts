@@ -1,9 +1,8 @@
 import { DateTime } from "effect";
+import type { Html } from "effect/ui/html";
 import { hostOrigin } from "@shivaedev/client/hostOrigin.ts";
-import { contractView } from "@shivaedev/client/ui/contractView.ts";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
-import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { ConnectedClients } from "@shivaedev/identity/generated/ConnectedClients.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { List } from "@shivaedev/kit/List.ts";
@@ -11,9 +10,9 @@ import { Stack } from "@shivaedev/kit/Stack.ts";
 import { copied } from "#client/ui/copied.ts";
 import { programRow } from "#client/ui/programRow.ts";
 
-const Programs = queryView({
-	name: "ConnectedPrograms",
-	queries: ({ api }: { readonly api: ContractClient<typeof ConnectedClients> }) => ({ programs: api.list.query() }),
+const Programs = part("ConnectedPrograms", {
+	contract: ConnectedClients,
+	queries: ({ api }) => ({ programs: api.list.query() }),
 	view: (h, { api, programs }) =>
 		programs.length === 0
 			? h.p.class("kit-hint").children("Nothing is connected yet.")
@@ -32,6 +31,6 @@ const Programs = queryView({
 
 // The address that a person gives their assistant, with a button that copies it, and the programs that use the app as them, each with a button
 // that ends it.
-export const ConnectedPrograms = contractView("ConnectedProgramsPart", ConnectedClients, (h, api) =>
-	Stack(h).children(copied(h, `${hostOrigin()}/mcp`, "the address"), h.section(h.h2("Connected now"), Programs(h, { props: { api } }))),
-);
+export function ConnectedPrograms<M>(h: Html.H<M>) {
+	return Stack(h).children(copied(h, `${hostOrigin()}/mcp`, "the address"), h.section(h.h2("Connected now"), Programs(h)));
+}

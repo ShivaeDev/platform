@@ -6,6 +6,7 @@ import { crashScreen } from "#ui/crashScreen.ts";
 import { Here, type Place } from "#ui/Here.ts";
 import { LoadAgain } from "#ui/LoadAgain.ts";
 import { Look, type LookOfReads } from "#ui/look.ts";
+import { missingOf } from "#ui/missingOf.ts";
 import { NOT_OPENED } from "#ui/notOpened.ts";
 import { Opening } from "#ui/Opening.ts";
 import { arrives, asksMore, isAsking, PageTurn } from "#ui/PageTurn.ts";
@@ -106,7 +107,7 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 			const words = {
 				failed: "That did not work. Try again.",
 				nothing: "",
-				opened: (state === "missing" && wholePage(pages[h.props.as])?.missing?.title) || title,
+				opened: (state === "missing" && missingOf(wholePage(pages[h.props.as]), h.props.route)?.title) || title,
 				opening: "Loading…",
 			};
 			return h.div.attr("style", "display:contents").children(page(), h.p.attrs({ "aria-live": "polite", style: UNSEEN }).children(words[said]));

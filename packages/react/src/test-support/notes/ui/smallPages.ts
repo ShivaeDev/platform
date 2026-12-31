@@ -1,5 +1,5 @@
 import { page } from "@shivaedev/client/ui/page.ts";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { notebookList } from "#test/notes/ui/notebookList.ts";
@@ -24,8 +24,7 @@ export function notebooksPage({ notes }: NotesApi) {
 }
 
 export function everythingPage({ notes }: NotesApi) {
-	const Total = queryView({
-		name: "Total",
+	const Total = part("Total", {
 		queries: () => ({ all: notes.everything.query() }),
 		view: (_, { all }) => `${all.length} notes`,
 	});
@@ -36,7 +35,7 @@ export function everythingPage({ notes }: NotesApi) {
 			h.main(
 				h.h1("Everybody's notes"),
 				h.ul.attr("aria-label", "Notes").children(...all.map(({ id, title }) => h.li.key(`${id}`).children(h.span(title)))),
-				h.section.attr("aria-label", "Total").children(Total(h, {})),
+				h.section.attr("aria-label", "Total").children(Total(h)),
 			),
 		who: ReadEverything,
 	});

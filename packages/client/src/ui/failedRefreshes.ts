@@ -7,7 +7,7 @@ import { withServices } from "#adapters/withServices.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import { lookOfReads } from "#ui/look.ts";
 import { Notices } from "#ui/Notices.ts";
-import { isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
+import { isDenied, isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
 import { watchLeaving } from "#ui/watchLeaving.ts";
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
@@ -98,7 +98,8 @@ export function tellingRefreshes<A, E>(
 		if (now === undefined) {
 			return result;
 		}
-		const stale = AsyncResult.isFailure(result) && (showsOther || Option.isSome(result.previousSuccess)) && !isWaitingForConnection(result.cause);
+		const keeps = AsyncResult.isFailure(result) && (Option.isSome(result.previousSuccess) || (showsOther && !isDenied(result.cause)));
+		const stale = keeps && !isWaitingForConnection(result.cause);
 		now.heard(told, stale ? result.cause : undefined, failures);
 		get.addFinalizer(() => now.heard(told, undefined, failures));
 		return result;

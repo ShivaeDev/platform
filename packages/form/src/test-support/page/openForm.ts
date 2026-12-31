@@ -6,6 +6,7 @@ import { BrowserHost, Html, HtmlScheduler } from "effect/ui/html";
 import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
+import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
 import { noticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
 import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
@@ -48,6 +49,7 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 	const layers = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
 		Layer.provideMerge(
 			Layer.mergeAll(
+				GoTo.toLayer(() => Effect.void),
 				calls,
 				Reactivity.layer,
 				Layer.effect(PageRegistry, AtomRegistry.AtomRegistry),

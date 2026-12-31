@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -16,6 +16,7 @@ import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
 import type { Auth } from "#Auth.ts";
 import { afterRead } from "#adapters/afterRead.ts";
 import { draftSession } from "#adapters/draftSession.ts";
+import { forgetThisPage } from "#adapters/inThisPage.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
 import type { AppPart } from "#ui/AppPart.ts";
@@ -25,6 +26,7 @@ import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
 import { personStore } from "#ui/personStore.ts";
 import { sessionWatch } from "#ui/refusedSession.ts";
+import { pageClock } from "#ui/rested.ts";
 import { runningApp } from "#ui/runningApp.ts";
 import { PageRegistry, refusedSession } from "#ui/visitor.ts";
 
@@ -109,10 +111,12 @@ export function personLayer(
 				(open) =>
 					Effect.suspend(() => {
 						open.dispose();
+						forgetThisPage();
 						// The last answers may have reached the device after the check that ended the session had cleared it.
 						return isStillThere() ? Effect.void : Effect.provide(clearStoredQueries(person), device);
 					}),
 			);
+			registry.set(pageClock, yield* Clock.Clock);
 			registry.set(lookOfReads, look);
 			registry.set(runningApp, { auth: services.auth, client });
 			registry.set(socketIdentity, person);

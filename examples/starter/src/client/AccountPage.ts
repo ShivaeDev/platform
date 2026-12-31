@@ -9,6 +9,6 @@ export const AccountPage = page("/account", {
 	view: (h, { title }) =>
 		h.main
 			.class("mx-auto w-full max-w-2xl space-y-8 px-4 py-6 sm:px-6 sm:py-12")
-			.children(h.h1.class("text-3xl font-semibold").children(title), AccountSection(h, {}), DataSection(h, { props: { warning: WARNING } })),
+			.children(h.h1.class("text-3xl font-semibold").children(title), AccountSection(h), DataSection(h, { warning: WARNING })),
 	who: "signedIn",
 });

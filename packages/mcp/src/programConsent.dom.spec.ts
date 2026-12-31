@@ -206,7 +206,7 @@ consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the p
 		yield* presses("Remove Morning");
 
 		yield* outcomes([
-			["after the last program", disconnected, "Connected nowNothing is connected yet."],
+			["after the last program", disconnected, "Nothing is connected yet."],
 			["after one of two tokens", () => focused(), "Remove Evening"],
 		]);
 	},

@@ -11,12 +11,13 @@ const CouldNotOpen = Html.component({ message: Message, model: Schema.Struct({ r
 	init: () => ({ retrying: false }),
 	update: { Pressed: ($) => $.set({ retrying: true }).run(StartAgain.make()), Started: ($) => $.model },
 	view: (h, { retrying }) =>
-		h.p
-			.attr("role", "alert")
-			.children(
-				"The app could not open. If this happens again, restart your phone. ",
-				h.button.attr("type", "button").disabled(retrying).on("click", Message.Pressed()).children("Try again"),
-			),
+		h.p.attr("role", "alert").children(
+			"The app could not open. If this happens again, restart your phone. ",
+			h.button
+				.attrs({ "aria-disabled": retrying ? "true" : undefined, type: "button" })
+				.on("click", Message.Pressed())
+				.children("Try again"),
+		),
 });
 
 const asksForRetry = Effect.gen(function* () {

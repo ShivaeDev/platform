@@ -186,8 +186,8 @@ feedbackStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the 
 
 		yield* outcomes([
 			["without words", missing, expect.stringContaining("Write a few words")],
-			["after Send", thanked, "Tell us what happened"],
-			["after the question", () => focused(), "A noteRenameStar0 starsPrintSend feedback"],
+			["after Send", thanked, "Thank you. Your words have arrived."],
+			["after the question", () => focused(), "A note"],
 		]);
 	},
 );

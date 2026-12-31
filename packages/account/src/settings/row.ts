@@ -1,7 +1,8 @@
 import { Schema } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
-import { UiSchema, type View } from "effect/ui";
+import { type Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import type { GoTo } from "@shivaedev/client/ui/GoTo.ts";
 import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { Dialog } from "@shivaedev/kit/Dialog.ts";
@@ -12,7 +13,7 @@ import { pageAddress } from "#pageAddress.ts";
 const Message = UiSchema.TaggedEnum({ Asked: {}, Closed: {}, Done: { words: Schema.NullOr(Schema.String) } });
 type Message = typeof Message.Type;
 
-export type Content<M> = View.Content<M, AtomRegistry | ForSignedIn | NeedsAccount | SendCommand>;
+export type Content<M> = View.Content<M, AtomRegistry | ForSignedIn | GoTo | NeedsAccount | Router.Services | SendCommand>;
 
 export interface Finish {
 	readonly close: Message;
@@ -31,7 +32,7 @@ interface Setting<TProps> {
 		h: Html.H<Message>,
 		props: TProps,
 		finish: Finish,
-	) => View.Children<Message, AtomRegistry | ForSignedIn | NeedsAccount | SendCommand>;
+	) => View.Children<Message, AtomRegistry | ForSignedIn | GoTo | NeedsAccount | Router.Services | SendCommand>;
 	readonly description?: (props: TProps) => string;
 	readonly hash?: (props: TProps) => string;
 	readonly name: string;

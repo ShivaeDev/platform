@@ -32,6 +32,6 @@ export const noticeView: NoticeView = (h, { action, answer, message, parts }) =>
 		.children(
 			parts.message(h.p).children(message),
 			answer !== undefined && parts.answer(h.p).children(answer),
-			action !== undefined && parts.action(h.button).disabled(action.pending).on("click", action.press).children(action.label),
+			action !== undefined && parts.action(h.button).on("click", action.press).children(action.label),
 			parts.dismiss(h.button).children("Dismiss"),
 		);

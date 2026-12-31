@@ -23,7 +23,7 @@ function drawingOf(is?: boolean) {
 }
 
 function pressing(options: { readonly asks?: typeof asks; readonly wants?: boolean }) {
-	return pressOf({ ...options, onDone: "done", runs: Remove.make({ id: `${options.wants}` }), words: "Drop" }, teller(undefined));
+	return pressOf({ ...options, by: {}, onDone: "done", runs: Remove.make({ id: `${options.wants}` }), words: "Drop" }, teller(undefined));
 }
 
 function after(world: World, what: What, drawing: Drawing): World {
@@ -51,7 +51,7 @@ function breaches(drawing: Drawing, happens: (world: World) => readonly What[], 
 
 const answers: readonly What[] = [
 	{ _tag: "Answered", sends: "done" },
-	{ _tag: "Failed", words: "no" },
+	{ _tag: "Failed", elsewhere: false, words: "no" },
 ];
 
 it("in any order of presses and answers a button runs once at a time, and never asks", () => {

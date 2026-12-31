@@ -15,7 +15,8 @@ function wordsOf(error: unknown) {
 	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : "This could not be sent. Try again.";
 }
 
-// `onDone` is the one of the press, so it knows what went out and not what came since.
+// `onDone` is the one of the press, so it knows what went out and not what came since. `asks`: what could not be sent stands in the box again,
+// so the corner has no Retry for it.
 export function sending(command: Sends, { id, onDone }: Sending): Command.Command<unknown> {
 	function onFailure(words: string): unknown {
 		return ComposerMessage.Failed({ id, words });
@@ -24,7 +25,7 @@ export function sending(command: Sends, { id, onDone }: Sending): Command.Comman
 		return ComposerMessage.Sent({ id, value: messageOf(onDone, value) });
 	}
 	if (command.asked !== undefined) {
-		return command.asked({ onFailure, onSuccess });
+		return command.asked({ asks: true, by: command, onDone: () => undefined, onFailure, onSuccess });
 	}
 	return Command.isUnmatched(command)
 		? command.pipe(Command.match({ onFailure: (error: unknown) => onFailure(wordsOf(error)), onSuccess }))

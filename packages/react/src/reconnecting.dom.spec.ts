@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens } from "#test/notes/traits.ts";
 
@@ -71,3 +72,62 @@ notesApp.it(
 		]);
 	},
 );
+
+const LOST = "No connection. What you see may be out of date until there is one again.";
+const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
+const UNANSWERED = "The connection broke before the answer came. It may have worked, so have a look before you try again.";
+
+if (drawnBy === "effect-ui") {
+	notesApp.it(
+		"a list that nothing refreshes says so after four seconds without a connection, and no longer once there is one",
+		[hasMilk, opens("alice", "/")],
+		function* ({ alice }) {
+			yield* alice.losesTheConnection();
+			yield* alice.waits("3 seconds");
+			expect(yield* alice.notices()).toStrictEqual([]);
+			yield* alice.waits("1 second");
+			expect(yield* alice.notices()).toStrictEqual([LOST]);
+
+			yield* alice.getsBackOnline();
+			expect(yield* alice.notices()).toStrictEqual([]);
+		},
+	);
+
+	notesApp.it(
+		"what she did without a connection waits in one notice, and one Retry does all of it",
+		[has("alice", note("Buy milk"), note("Call mum"), note("Water the plants")), opens("alice", "/")],
+		function* ({ alice }) {
+			yield* alice.losesTheConnection();
+			yield* alice.presses("Delete Buy milk");
+			yield* alice.waits("2 seconds");
+			yield* alice.presses("Delete Call mum");
+			yield* alice.waits("10 seconds");
+			expect(yield* alice.noticesInFull()).toStrictEqual([[UNREACHABLE, "Retry"]]);
+
+			yield* alice.getsBackOnline();
+			yield* alice.presses("Retry");
+			yield* outcomes([
+				["list", () => alice.list(), ["Water the plants in Home"]],
+				["notices", () => alice.notices(), ["Deleted Buy milk", "Deleted Call mum"]],
+			]);
+		},
+	);
+
+	notesApp.it(
+		"a change that was stored while its answer got lost says that it may have worked, and she finds it once she is back",
+		[has("alice", note("Buy milk", "1 litre")), opens("alice", "/notes/1")],
+		function* ({ alice, theServer }) {
+			yield* theServer.holdsNext("save", "after it is stored");
+			yield* alice.presses("Clear text");
+			yield* alice.losesTheConnection();
+			yield* alice.waits("1 second");
+			expect(yield* alice.noticesInFull()).toStrictEqual([[UNANSWERED, "Retry"]]);
+
+			yield* alice.getsBackOnline();
+			expect(yield* alice.field("Text")).toBe("");
+			// The version she saved over is not the stored one any more, so a second save changes nothing.
+			yield* alice.presses("Retry");
+			expect(yield* alice.notices()).toStrictEqual(["This note changed on another device. Look at it again before you save."]);
+		},
+	);
+}

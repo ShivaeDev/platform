@@ -13,7 +13,7 @@ import { DataSection } from "#DataSection.ts";
 const auth = makeAuth();
 const { client } = connect({ account: AccountContract });
 const Missing = page("/*", { title: "Page not found", view: (h, { title }) => h.h1(title), who: "anybody" });
-const Account = page("/account", { title: "Your account", view: (h) => AccountSection(h, {}), who: "signedIn" });
+const Account = page("/account", { title: "Your account", view: (h) => AccountSection(h), who: "signedIn" });
 const missing = Route.make("/*");
 const account = Route.make("/account");
 const AppRoute = Route.union({ ...accountRoutes, Account: account, Missing: missing });
@@ -21,9 +21,9 @@ const AppRoute = Route.union({ ...accountRoutes, Account: account, Missing: miss
 export function parts<M>(h: Html.H<M>) {
 	return h.main(
 		// @ts-expect-error the words before a deletion are missing
-		DataSection(h, {}),
+		DataSection(h),
 		// @ts-expect-error the words before a deletion have another name
-		DataSection(h, { props: { goes: "Gone." } }),
+		DataSection(h, { goes: "Gone." }),
 	);
 }
 
@@ -52,7 +52,7 @@ export const visitors = sessionApp(AppRoute, {
 	pages: {
 		...accountPages(AppRoute),
 		// @ts-expect-error a visitor has no account to change
-		Account: page("/account", { title: "Your account", view: (h) => AccountSection(h, {}), who: "anybody" }),
+		Account: page("/account", { title: "Your account", view: (h) => AccountSection(h), who: "anybody" }),
 		Missing,
 	},
 });

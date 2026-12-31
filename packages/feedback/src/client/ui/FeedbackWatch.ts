@@ -3,7 +3,8 @@ import * as Atom from "effect/reactivity/Atom";
 import { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { Subscription, UiAtom, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { sends } from "@shivaedev/client/ui/sends.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
+import { tell } from "@shivaedev/client/ui/tell.ts";
 import type { asksInDialog } from "#client/ui/asking.ts";
 import { loadAsking } from "#client/ui/loadAsking.ts";
 import { watchPresses } from "#client/watchPresses.ts";
@@ -21,10 +22,7 @@ const frustrations = Stream.callback<typeof Message.Type>((queue) =>
 );
 
 const opens = Effect.flatMap(AtomRegistry, (registry) => Effect.map(loadAsking, (asking) => registry.set(opened, asking)));
-const offers = sends(
-	{ name: "Feedback.offer", run: (_: undefined) => Effect.void },
-	{ says: () => ({ action: { label: "Tell us", run: opens }, message: "Is something not working?" }) },
-);
+const offer = { action: { label: "Tell us", runs: send(() => opens) }, message: "Is something not working?" };
 
 // Asks once whether something is broken when somebody presses the same thing again and again and nothing happens.
 export const FeedbackWatch = Html.component({
@@ -37,7 +35,7 @@ export const FeedbackWatch = Html.component({
 	subscriptions: ({ model }) => [!model.offered && Subscription.make("frustration", [], () => frustrations)],
 	update: {
 		Closed: ($) => $.run(Opened.set(null)),
-		Frustrated: ($) => $.set({ offered: true }).run(offers(undefined)),
+		Frustrated: ($) => $.set({ offered: true }).run(tell("feedback", offer)),
 	},
 	view: (h) => h.div.style({ display: "contents" }).children(h.reads.opened?.asksInDialog(h, Message.Closed())),
 });

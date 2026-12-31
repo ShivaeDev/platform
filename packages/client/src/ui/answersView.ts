@@ -1,124 +1,130 @@
 import { Equal, Schema } from "effect";
-import * as Atom from "effect/reactivity/Atom";
-import { Head, UiAtom } from "effect/ui";
+import { Head, UiStruct } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
-import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import type { FailureChoices } from "#failureChoices.ts";
+import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
+import { drawsWith, inbox } from "#adapters/inbox.ts";
+import { trusted } from "#adapters/trusted.ts";
+import type { AnswersShown, Tagged } from "#ui/AnswersShown.ts";
 import { Asks } from "#ui/Asks.ts";
-import { type Answers, answersOf, type Queries, watched } from "#ui/answers.ts";
+import { Asked, asksOther } from "#ui/answers.ts";
+import { answersFor } from "#ui/answersFor.ts";
 import { failedAnswers } from "#ui/failedAnswers.ts";
-import { tellingRefreshes } from "#ui/failedRefreshes.ts";
+import { firstStep, newStep, type Read } from "#ui/firstStep.ts";
 import { GoTo } from "#ui/GoTo.ts";
+import { heldFor, placedWith, type Standing } from "#ui/held.ts";
 import { Look } from "#ui/look.ts";
+import { newName } from "#ui/newName.ts";
 import { NOT_OPENED } from "#ui/notOpened.ts";
 import { Offered, Taken } from "#ui/offeredPage.ts";
-import { partsShown, type Shown } from "#ui/partsShown.ts";
+import { type Drawing, oneElement } from "#ui/oneElement.ts";
+import { own } from "#ui/own.ts";
+import { ReadNext } from "#ui/ReadNext.ts";
 import { isDenied } from "#ui/readFailure.ts";
-import { UNSEEN } from "#ui/unseen.ts";
+import { refreshSaid } from "#ui/refreshSaid.ts";
+import { SendingsOf } from "#ui/Sendings.ts";
+import { saidOf } from "#ui/saidOf.ts";
+import { startedCommand } from "#ui/startedCommand.ts";
+import { type State, steps } from "#ui/steps.ts";
 
 const isOwn = Schema.is(Asks);
-// Where the view stands, for one that is a whole page.
-const Standing = Schema.Struct({ href: Schema.String, session: Schema.NullOr(RememberedSession) });
-
-export interface Tagged {
-	readonly _tag: string;
-}
-
-export interface Reading {
-	readonly refresh: Asks;
-	readonly refreshing: boolean;
-}
-
-type Answered = Readonly<Record<string, unknown>>;
-type Words<TProps> = string | ((shown: Answered & TProps) => string);
-
-interface OfPage {
-	readonly goTo: (href: string, how?: { readonly instead?: boolean }) => Asks;
-	readonly session: RememberedSession | null;
-}
-
-export interface AnswersShown<TProps extends object, TEvent extends Tagged> {
-	readonly description?: Words<TProps> | undefined;
-	readonly events: Schema.Codec<TEvent, unknown>;
-	readonly failures?: FailureChoices["failures"];
-	readonly name: string;
-	readonly props: Schema.Codec<TProps, unknown>;
-	readonly queries: (props: TProps) => Queries;
-	readonly title?: Words<TProps> | undefined;
-	readonly view: (h: Html.H<Asks | TEvent>, shown: Answered & Reading & TProps, whole: OfPage | undefined) => Shown<Asks | TEvent>;
-}
 
 interface Placed<TProps, Msg> {
-	readonly at?: typeof Standing.Type;
+	readonly at?: Standing;
 	readonly framed?: boolean | undefined;
 	readonly key?: string;
-	readonly onEmit?: Readonly<Record<string, (event: Tagged) => Msg>> | undefined;
+	readonly onEmit?: ((event: Tagged) => Msg) | undefined;
 	readonly props: TProps;
 }
 
-interface Asked<TProps> {
-	readonly given: TProps;
-	readonly stays: boolean;
-}
-
-// Whoever sees the page sees the new answers. A failed refresh has a notice of its own.
-function refreshSaid<M>(h: Html.H<M>, answers: Answers) {
-	return h.p
-		.attrs({ "aria-live": "polite", style: UNSEEN })
-		.children(answers._tag === "Read" && !answers.waiting && !answers.stale ? "Up to date." : "");
-}
-
 export function answersView<TProps extends object, TEvent extends Tagged>(definition: AnswersShown<TProps, TEvent>) {
-	const { description, events, name, props: Given, queries, title, view } = definition;
-	function said(words: Words<TProps> | undefined, values: Answered | null, given: TProps) {
-		if (typeof words !== "function") {
-			return words;
-		}
-		return values === null ? undefined : words({ ...given, ...values });
+	const { description, events, isPart = false, name, starts, props: Given, queries, state = {}, title, view } = definition;
+	const Answered = answersFor(name, definition.failures);
+
+	function asking({ before, state: held }: { readonly before: unknown; readonly state: State }, given: TProps) {
+		return new Asked(queries({ ...held, ...given }), before !== null);
 	}
-	const Answered = UiAtom.family(
-		Atom.family(({ given, stays }: Asked<TProps>) =>
-			answersOf(queries(given), (query) => tellingRefreshes(watched(query), { failures: definition.failures, showsOther: stays })),
-		),
-		{ name: `${name}Answers` },
-	);
-	const Component = Html.component({
+	const isEvent = Schema.is(events);
+	const Answers = Html.component({
 		events,
 		message: Schema.Union([Asks, events]),
-		model: Schema.Struct({ asked: Schema.Boolean, before: Schema.NullOr(Schema.Record(Schema.String, Schema.Any)) }),
+		model: heldFor(state),
 		name,
-		props: Schema.Struct({ at: Schema.UndefinedOr(Standing), framed: Schema.Boolean, given: Given }),
+		props: placedWith(Given),
 		reads: {
 			answers: {
+				...(starts && { onChange: () => Asks.QueryRead() }),
 				provider: Answered,
-				select: ({ before }: { readonly before: unknown }, { given }: { readonly given: TProps }) => ({ given, stays: before !== null }),
+				select: (model: { readonly before: unknown; readonly state: State }, { given }: { readonly given: TProps }) => asking(model, given),
 			},
 			look: Look,
 			offered: Offered,
+			sendings: { provider: SendingsOf, select: ({ me }: { readonly me: string }) => me },
 		},
 	}).make({
 		head: ({ model, props, reads }) => {
 			const values = reads.answers._tag === "Read" ? reads.answers.values : model.before;
-			const named = said(title, values, props.given) ?? (title !== undefined && reads.answers._tag === "Failed" ? NOT_OPENED : undefined);
-			const told = said(description, values, props.given);
+			const named = saidOf(title, values, props.given) ?? (title !== undefined && reads.answers._tag === "Failed" ? NOT_OPENED : undefined);
+			const told = saidOf(description, values, props.given);
 			return [...(named ? [Head.title(named)] : []), ...(told ? [HtmlHead.meta({ content: told, name: "description" })] : [])];
 		},
-		init: () => ({ asked: false, before: null }),
-		onPropsChange: ({ given }, before) => (Equal.equals(given, before.given) ? undefined : Asks.QueryChanged()),
+		init: ($) => {
+			const first = $.set({ asked: false, before: null, me: newName(), read: undefined, state });
+			return starts === undefined ? first : first.run(ReadNext.make());
+		},
+		onPropsChange: ({ given }, { given: before }) =>
+			Equal.equals(given, before)
+				? undefined
+				: Asks.QueryChanged({ other: asksOther(queries({ ...state, ...before }), queries({ ...state, ...given })) }),
+		subscriptions: ({ model }) => [inbox<Asks | TEvent>(model.me)],
 		update: ($, message) => {
 			if (!isOwn(message)) {
 				return $.emit(message);
 			}
+			const { answers, sendings } = $.reads;
+			function stepped({ commands, fields }: { readonly commands: readonly unknown[]; readonly fields: object }) {
+				const next = UiStruct.evolve($.model.state, fields);
+				const stays = asking($.model, $.props.given).asksLike(asking({ before: null, state: next }, $.props.given));
+				const shown = !stays && answers._tag === "Read" ? answers.values : $.model.before;
+				const isOther = asksOther(queries({ ...$.model.state, ...$.props.given }), queries({ ...next, ...$.props.given }));
+				const kept = isOther ? { before: null, read: undefined } : { before: shown, read: $.model.read };
+				const step = $.evolve({ before: () => kept.before, read: () => kept.read, state: () => next })
+					.run(...commands.filter((each) => !isEvent(each)).map(startedCommand))
+					.emit(...commands.filter(isEvent));
+				const isPressedAgain = answers._tag === "Failed" && Object.keys(fields).length > 0 && Equal.equals(next, $.model.state);
+				return isPressedAgain ? step.run(Answered.refresh(asking($.model, $.props.given))) : step;
+			}
 			return Asks.match(message, {
-				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make(to)),
-				QueryAsked: () =>
-					$.evolve({ asked: $.reads.answers._tag === "Read" }).run(Answered.refresh({ given: $.props.given, stays: $.model.before !== null })),
-				QueryChanged: () => ($.reads.answers._tag === "Read" ? $.set({ asked: false, before: $.reads.answers.values }) : $.model),
+				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make({ from: $.props.at?.href, ...to })),
+				QueryAsked: () => $.evolve({ asked: () => answers._tag === "Read" }).run(Answered.refresh(asking($.model, $.props.given))),
+				// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs. A part with other
+				// props is about something else, as is a page for another person, and nothing of the last one may stand under the new name.
+				QueryChanged: ({ other }) => {
+					const stays = answers._tag === "Read" ? answers.values : $.model.before;
+					const next = $.evolve({ asked: () => false, before: () => (isPart || other ? null : stays), read: (read) => (other ? undefined : read) });
+					return starts === undefined ? next : next.run(ReadNext.make());
+				},
+				QueryRead: () => {
+					if (starts === undefined || answers._tag !== "Read" || answers.waiting) {
+						return $.model;
+					}
+					const now = { ...$.props.given, ...answers.values };
+					const last = trusted<Read | undefined>($.model.read);
+					const does = own(() =>
+						starts({ ...$.model.state, ...now, ...steps, coming: sendings.coming, sending: sendings.sending }, trusted(last?.now)),
+					);
+					const step = newStep(firstStep(does), last?.sent ?? []);
+					const goes = step.goes.map(({ _tag, ...to }) => GoTo.make({ from: $.props.at?.href, ...to }));
+					return stepped(step)
+						.evolve({ read: () => ({ now, sent: step.sent }) })
+						.run(...goes);
+				},
 				QueryTook: () => $.run(Taken.set(undefined)),
+				Stepped: stepped,
 			});
 		},
-		view: (h, { asked, before }) => {
-			const { answers, look } = h.reads;
+		view: (h, { asked: isAsked, before, me, state: held }) => {
+			drawsWith(h, me);
+			const { answers, look, sendings } = h.reads;
 			const { at, framed, given } = h.props;
 			const values = answers._tag === "Read" ? answers.values : before;
 			if (values === null || (answers._tag === "Failed" && isDenied(answers.cause))) {
@@ -126,15 +132,16 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			}
 			const waiting = answers._tag === "Reading" || answers.waiting;
 			const reading = { refresh: Asks.QueryAsked(), refreshing: waiting };
-			const whole = at && {
-				goTo: (href: string, { instead }: { readonly instead?: boolean } = {}) => Asks.PageLeft({ from: at.href, href, instead }),
-				session: at.session,
-			};
-			return h.div
-				.attr("style", "display:contents")
-				.children(...partsShown(h, view(h, { ...given, ...values, ...reading }, whole)), asked && refreshSaid(h, answers));
+			const { coming, sending } = sendings.drawsAnew();
+			const drawn = view(h, { ...held, ...given, ...values, ...reading, ...steps, coming, sending }, at);
+			return oneElement(h, trusted<Drawing<Asks | TEvent>>(drawn), isAsked && refreshSaid(h, answers));
 		},
 	});
 	return <Msg>(h: Html.H<Msg>, { at, framed = false, key, onEmit, props }: Placed<TProps, Msg>) =>
-		Component(h, { key, onEmit: (event: Tagged) => onEmit?.[event._tag]?.(event), props: { at, framed, given: props } });
+		Answers(h, {
+			...(isPart && { fallback: () => h.p.attr("role", "alert").children(UNEXPECTED_WORDING) }),
+			key,
+			onEmit: (event: Tagged) => onEmit?.(event),
+			props: { at, framed, given: props },
+		});
 }

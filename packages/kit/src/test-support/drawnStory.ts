@@ -1,9 +1,9 @@
 import { Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
+import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { painted } from "#test/painted.ts";
 import { personVerbs } from "#test/personVerbs.ts";
 import { type SaidView, saidPage } from "#test/saidPage.ts";
 import { slowClosing } from "#test/slowClosing.ts";

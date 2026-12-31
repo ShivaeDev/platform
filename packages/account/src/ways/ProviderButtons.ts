@@ -21,7 +21,7 @@ export const ProviderButtons = Html.component({
 			.children(
 				last === "email" && h.p.class("kit-hint").children("Last time you signed in with your password."),
 				providers.map(({ id, name }) =>
-					ProviderButton(h, { key: id, props: { label: `Continue with ${name}`, note: last === id ? "Last used" : undefined, provider: id } }),
+					ProviderButton(h, { key: id, label: `Continue with ${name}`, note: last === id ? "Last used" : undefined, provider: id }),
 				),
 			);
 	},

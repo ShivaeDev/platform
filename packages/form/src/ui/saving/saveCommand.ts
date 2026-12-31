@@ -1,6 +1,7 @@
 import { Cause, Effect, Option } from "effect";
 import { Command } from "effect/ui";
 import { messageOf } from "@shivaedev/client/chosenFailure.ts";
+import { idOf } from "@shivaedev/client/ui/Sendable.ts";
 import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices, SendWay } from "@shivaedev/client/ui/Sending.ts";
 import { keepWay } from "@shivaedev/client/ui/sendWays.ts";
@@ -15,6 +16,7 @@ import type { Save } from "#ui/state/saving.ts";
 export interface Saves {
 	readonly name: string;
 	readonly run: (input: Values) => Effect.Effect<unknown, unknown, SendServices>;
+	readonly subject?: string | undefined;
 }
 
 // A refusal that names a field stands beside it. Once the form is gone, the corner of the page tells it like every other one.
@@ -31,23 +33,24 @@ function refusalOf(cause: Cause.Cause<unknown>) {
 	return FormMessage.Refused(Option.getOrElse(rejected, () => ({ field: null, message: "" })));
 }
 
-export function saveCommand({ name, run }: Saves, { once }: SaveOnce, { settle }: FormDrafts) {
+export function saveCommand(command: Saves, { once }: SaveOnce, { settle }: FormDrafts) {
 	const way = keepWay(() => ({
 		chooses,
+		inputOf: ({ input }: Save) => input,
 		retries: false,
 		run: ({ asked, draft, input, typed }: Save) =>
 			once(
 				draft,
 				asked,
 				Effect.tap(
-					Effect.suspend(() => run(input)),
+					Effect.suspend(() => command.run(input)),
 					() => settle(draft, typed),
 				),
 			),
 		says: undefined,
 	}));
 	return (save: Save) =>
-		SendCommand.make({ command: name, input: save, way }).pipe(
+		SendCommand.make({ command: idOf(command), input: save, way }).pipe(
 			Command.match({ onFailure: refusalOf, onSuccess: (value: unknown) => FormMessage.Saved({ value }) }),
 		);
 }

@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { page } from "@shivaedev/client/ui/page.ts";
-import { queryView } from "@shivaedev/client/ui/queryView.ts";
+import { part } from "@shivaedev/client/ui/part.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { bars } from "#test/notes/bars.ts";
-import type { Note } from "#test/notes/Store.ts";
+import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { clearText } from "#test/notes/ui/clearText.ts";
 import { deletion } from "#test/notes/ui/deletion.ts";
@@ -25,9 +25,9 @@ function chart<Msg>(h: Html.H<Msg>, text: string) {
 }
 
 function sameNotebook({ notes }: NotesApi) {
-	return queryView({
-		name: "SameNotebook",
-		queries: (_: { readonly note: Note }) => ({ mine: notes.list.query() }),
+	return part("SameNotebook", {
+		props: { note: Schema.toType(Note) },
+		queries: () => ({ mine: notes.list.query() }),
 		view: (_, { mine, note }) =>
 			mine
 				.filter(({ id, notebook }) => id !== note.id && notebook === note.notebook)
@@ -44,7 +44,7 @@ export function editPage(api: NotesApi) {
 	return page("/notes/:noteId", {
 		params: { noteId: Schema.NumberFromString },
 		queries: ({ params }) => ({ note: api.notes.get.query({ id: params.noteId }) }),
-		rejections: { NoteLocked: ({ message }) => ({ message: `${message} Ask bob.` }), NoteSyncing: "message" },
+		rejections: { NoteLocked: ({ message }) => `${message} Ask bob.` },
 		search: { from: Schema.optional(Schema.String) },
 		title: "Note",
 		view: (h, { note, refresh, refreshing }) =>
@@ -55,7 +55,7 @@ export function editPage(api: NotesApi) {
 				ClearText(h, { props: { note } }),
 				DeleteNote(h, { props: { note } }),
 				chart(h, note.text),
-				h.section.attr("aria-label", "Same notebook").children(SameNotebook(h, { props: { note } })),
+				h.section.attr("aria-label", "Same notebook").children(SameNotebook(h, { note })),
 				h.a.attr("href", NotesRoute.Note.href({ params: { noteId: note.id + 1 } })).children("Next note"),
 			),
 		who: "signedIn",
