@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { COMPUTER } from "#client/useComputer.ts";
+import { COMPUTER } from "@shivaedev/client/computer.ts";
 import { openPage } from "#test/wide/openPage.tsx";
 
 openPage.it(

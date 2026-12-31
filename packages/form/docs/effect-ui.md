@@ -128,4 +128,6 @@ Under `sessionApp` a form keeps what somebody types on their device, and you wri
 | The field is a password, or is named like a secret | Is never kept                                                |
 | A visitor types it                                 | Is not kept, because the next one there may be somebody else |
 
+The address that a visitor types into a field named `email` goes with them to their next form, so whoever forgot their password need not type it again. It is gone once they reload or sign in.
+
 A record is told from another by its `id`, or by its other ids where it has none. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.

@@ -36,6 +36,22 @@ The page's timers follow the story's clock, which stands still. A story lets tim
 
 An app that starts in another way, such as on a [phone](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), takes `connectionActivity(clientApp(modules))` from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts`. It follows the client that the app makes for each session, and gives the `app`, `activity` and `sync` for a driver of your own.
 
+### On Effect UI
+
+`openedApp` from `@shivaedev/test-kits/ui/openedApp.ts` opens the app that your `src/client/app.ts` makes with `sessionApp`, unchanged:
+
+```ts
+import { openedApp } from "@shivaedev/test-kits/ui/openedApp.ts";
+import { app } from "#client/app.ts";
+
+const page = yield* openedApp({ app, host, route: "/notes", visitor: alice });
+const screen = page.driver(story.tell);
+```
+
+`page.driver`, `page.visits`, `page.history`, `page.view` and `clock` are the same as above. `page.announced()` is what a screen reader was told last about the page that opened.
+
+For an app that talks to no host, `mountedApp(app, "/notes")` from `@shivaedev/test-kits/ui/mountedApp.ts` only shows it, and you bring the client and the driver.
+
 ## Hold the reply to a named call
 
 `heldReplies(protocol)` from `@shivaedev/test-kits/contract/heldReplies.ts` wraps the protocol of a client. It shows what a person sees between the save on the host and the reply: a button that stays busy, a draft that waits, a screen without the news.

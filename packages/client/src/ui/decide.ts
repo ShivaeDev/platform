@@ -31,7 +31,7 @@ function wanted(url: string): string {
 }
 
 function toSignIn(page: string, url: string): Decision {
-	return go(`${page}?${new URLSearchParams({ returnTo: url })}`);
+	return go(url === "/" ? page : `${page}?${new URLSearchParams({ returnTo: url })}`);
 }
 
 function forPerson(audience: Audience, { checking, session }: Extract<Visitor, { _tag: "SignedIn" }>, url: string): Decision {
@@ -48,14 +48,14 @@ function forPerson(audience: Audience, { checking, session }: Extract<Visitor, {
 
 // What a page does for whoever is there. `signUp` says whether the app has a page to sign up, where somebody new follows an invitation to.
 export function decide(audience: Audience, visitor: Visitor, url: string, signUp: boolean): Decision {
-	if (visitor._tag === "Unknown") {
-		return wait;
-	}
 	if (visitor._tag === "SignedIn") {
 		return forPerson(audience, visitor, url);
 	}
-	if (audience === "anybody" || audience === "signedOut") {
+	if (audience === "anybody" || (audience === "signedOut" && !(visitor._tag === "Unknown" && visitor.failed))) {
 		return show;
+	}
+	if (visitor._tag === "Unknown") {
+		return wait;
 	}
 	if (visitor.leaving) {
 		return go(url === "/" ? SIGN_IN : "/");

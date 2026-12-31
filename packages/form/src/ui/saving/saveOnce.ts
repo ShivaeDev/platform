@@ -1,4 +1,5 @@
 import { Clock, Deferred, Effect, Equal, Exit } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { Values } from "#ui/schema/Plan.ts";
 
 const DOUBLE_TAP_MS = 500;
@@ -7,6 +8,7 @@ interface Running {
 	readonly answer: Deferred.Deferred<unknown, unknown>;
 	readonly asked: Values;
 	endedAt?: number;
+	readonly of: AtomRegistry.AtomRegistry;
 }
 
 export type SaveOnce = ReturnType<typeof saveOnce>;
@@ -21,11 +23,13 @@ export function saveOnce() {
 		},
 		once: Effect.fnUntraced(function* <R>(draft: string, asked: Values, run: Effect.Effect<unknown, unknown, R>) {
 			const now = yield* Clock.currentTimeMillis;
+			// Whoever signs in next has a registry of their own, so nobody gets the answer of somebody else's save.
+			const of = yield* AtomRegistry.AtomRegistry;
 			const last = saves.get(draft);
-			if (last !== undefined && Equal.equals(last.asked, asked) && now - (last.endedAt ?? now) < DOUBLE_TAP_MS) {
+			if (last?.of === of && Equal.equals(last.asked, asked) && now - (last.endedAt ?? now) < DOUBLE_TAP_MS) {
 				return yield* Deferred.await(last.answer);
 			}
-			const save: Running = { answer: yield* Deferred.make<unknown, unknown>(), asked };
+			const save: Running = { answer: yield* Deferred.make<unknown, unknown>(), asked, of };
 			saves.set(draft, save);
 			const ends = Effect.fnUntraced(function* (exit: Exit.Exit<unknown, unknown>) {
 				if (Exit.isSuccess(exit)) {

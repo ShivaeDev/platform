@@ -4,13 +4,19 @@ function fromPage(input: string | URL | Request, init: RequestInit | undefined, 
 	return new URL(input instanceof Request ? input.url : input).origin === origin && !headers.has("cookie");
 }
 
+// The modules of an app are loaded before the story has a host, and may have noted the address that the page had then.
+const LOADED_AT = new URL(window.location.href).origin;
+
 export function pageFetch(url: string, page: typeof globalThis.fetch) {
 	const { fetch } = globalThis;
 	const previousUrl = window.location.href;
 	const { origin } = new URL(url);
 	window.location.href = url;
 	globalThis.fetch = async (input, init) => {
-		const address = typeof input === "string" ? new URL(input, window.location.href).href : input;
+		const address = input instanceof Request ? input : new URL(input, window.location.href);
+		if (address instanceof URL && address.origin === LOADED_AT) {
+			address.host = new URL(origin).host;
+		}
 		return await (fromPage(address, init, origin) ? page : fetch)(address, init);
 	};
 	return () => {

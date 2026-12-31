@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from "react";
-
-// The `computer:` classes in tailwind.css ask the same.
-export const COMPUTER = "(width >= 64rem) and (pointer: fine)";
+import { COMPUTER } from "@shivaedev/client/computer.ts";
 
 function subscribe(changed: () => void) {
 	const computer = matchMedia(COMPUTER);

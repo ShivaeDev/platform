@@ -16,7 +16,7 @@ type TagOf<TUnion> = TUnion extends { readonly Type: { readonly _tag: infer TTag
 
 export type PagesOf<TUnion> = { readonly [K in TagOf<TUnion>]: Page<RouteOf<TUnion, K>, unknown> };
 
-export interface SessionAppOptions<TPages, TShell extends View.Content<never, unknown>> {
+export interface SessionAppOptions<TPages, TShell extends View.Content<never, unknown>, TRoute = unknown> {
 	readonly auth: VisitorAuth;
 	readonly client: AppClient;
 	readonly device?: Layer.Layer<never>;
@@ -29,7 +29,7 @@ export interface SessionAppOptions<TPages, TShell extends View.Content<never, un
 	readonly opening?: <Msg>(h: Html.H<Msg>, opening: Opening<Msg>) => View.Content<Msg>;
 	readonly pages: TPages;
 	readonly parts?: readonly AppPart[];
-	readonly shell?: (h: Html.H<never>, page: View.Content<never, AtomRegistry.AtomRegistry | Router.Router>) => TShell;
+	readonly shell?: (h: Html.H<never>, page: View.Content<never, AtomRegistry.AtomRegistry | Router.Router>, route: TRoute) => TShell;
 }
 
 export type SessionAppNeeds<TPages, TShell> = Exclude<

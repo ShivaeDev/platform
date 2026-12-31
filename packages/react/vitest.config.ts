@@ -19,6 +19,7 @@ const SESSION_STORIES = [
 	"failedReads",
 	"keptNotes",
 	"liveNotes",
+	"marketing",
 	"noteRoutes",
 	"notices",
 	"reconnecting",
@@ -28,6 +29,7 @@ const SESSION_STORIES = [
 	"signingIn",
 	"signingOut",
 	"switchingPeople",
+	"theme",
 	"writingNewNotes",
 ];
 

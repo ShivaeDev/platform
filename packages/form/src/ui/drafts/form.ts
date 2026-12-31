@@ -1,11 +1,14 @@
 import { Effect, Equal, Option } from "effect";
 import { type DraftSession, draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
+import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
 import { fromKept, toKept } from "#ui/drafts/kept.ts";
 import { type Draft, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
 import type { Group, Values } from "#ui/schema/Plan.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 import type { FormState } from "#ui/state/form.ts";
+
+const EMAIL = "email";
 
 function changes(session: DraftSession, name: string, change: (raw: string | null, now: number) => string | null) {
 	const key = session.keyOf(name);
@@ -43,11 +46,16 @@ export function formDrafts(plan: Group, starting: () => Values) {
 		keep: Effect.fnUntraced(function* (name: string, draft: Draft) {
 			const session = yield* PersonDrafts;
 			session?.run(changes(session, name, (raw, now) => withDraft(raw, draft, shown, now)));
+			const visitor = yield* VisitorEmail;
+			if (visitor !== undefined && typeof draft.typed[EMAIL] === "string") {
+				visitor.value = draft.typed[EMAIL];
+			}
 		}),
 		open: Effect.fnUntraced(function* (name: string) {
 			const session = yield* PersonDrafts;
 			if (session === undefined) {
-				return NO_DRAFT;
+				const { value = "" } = (yield* VisitorEmail) ?? {};
+				return value === "" ? NO_DRAFT : { ...NO_DRAFT, start: fromKept(plan, { [EMAIL]: value }) };
 			}
 			const read = Effect.flatMap(draftOperation(session.storage), (storage) => draftOperation(() => storage.getItem(session.keyOf(name))));
 			const { byHand, start, typed } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));

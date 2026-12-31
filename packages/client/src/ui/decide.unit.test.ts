@@ -25,7 +25,10 @@ it.each<[string, Audience, Visitor, string, unknown]>([
 	["and not before the check has said that the session goes on", "signedOut", { ...signedIn, checking: true }, "/sign-in", { _tag: "Wait" }],
 	["an address without a page sends her on", ({ user }) => `/people/${user.id}`, signedIn, "/me", { _tag: "Go", href: "/people/alice" }],
 	["or is none when it leads nowhere for her", () => undefined, signedIn, "/me", { _tag: "Missing" }],
-	["nobody sees a page before the app knows who is there", "anybody", { _tag: "Unknown", failed: false }, "/help", { _tag: "Wait" }],
+	["a page for somebody waits until the app knows who is there", "signedIn", { _tag: "Unknown", failed: false }, "/", { _tag: "Wait" }],
+	["the page to sign in stands there meanwhile", "signedOut", { _tag: "Unknown", failed: false }, "/sign-in", { _tag: "Show" }],
+	["but not while the host is out of reach", "signedOut", { _tag: "Unknown", failed: true }, "/sign-in", { _tag: "Wait" }],
+	["a page for anybody does not wait", "anybody", { _tag: "Unknown", failed: false }, "/help", { _tag: "Show" }],
 ])("%s", (_, audience, who, url, decision) => {
 	expect(decide(audience, who, url, true)).toStrictEqual(decision);
 });

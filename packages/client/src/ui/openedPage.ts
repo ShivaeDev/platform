@@ -8,10 +8,9 @@ import { type AnyPages, PageShown, type ShownProps, shownPage } from "#ui/shownP
 
 const Message = UiSchema.TaggedEnum({ Asked: {}, Changed: {}, Moved: { from: PageShown } });
 
-const Ask = Command.make("Ask", {}, () => Effect.succeed(Message.Asked()));
+// It yields, because Effect UI may run the first command of a component before what the component `reads` is connected.
+const Ask = Command.make("Ask", {}, () => Effect.as(Effect.yieldNow, Message.Asked()));
 
-// Opens a page once its queries have answered, and keeps the one before it until then. The router holds the focus, the scroll and what a
-// screen reader says for as long.
 export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) {
 	const ShownPage = shownPage(pages, look);
 	const State = pageState(pages);
