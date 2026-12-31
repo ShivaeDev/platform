@@ -1,10 +1,8 @@
 import { Context, Duration, Effect, Exit, Layer, type Schema, Scope } from "effect";
+import type { ConstructorOptions, FindJobsOptions, PgBoss as PgBossDriver } from "pg-boss";
 import { TestClock as PgBossTestClock } from "pg-boss";
-import type { JobReadOptions } from "@shivaedev/jobs/server/adapters/client.ts";
 import { runScheduleNow } from "@shivaedev/jobs/server/adapters/runScheduleNow.ts";
-import type { ClientOptions } from "@shivaedev/jobs/server/clientOptions.ts";
 import type { JobPayloadSchema, QueueDefinition, ScheduleDefinition } from "@shivaedev/jobs/server/definition.ts";
-import type { EngineClient } from "@shivaedev/jobs/server/engineClient.ts";
 import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { decodeStoredData } from "@shivaedev/jobs/server/storedRows.ts";
@@ -37,7 +35,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		const names = new Set(started?.boss.client.getWipData().map(({ name }) => name));
 		return [...queues.intersection(names)];
 	}
-	const observe = Effect.fnUntraced(function* (client: EngineClient, schema: string, time: PgBossTestClock | undefined) {
+	const observe = Effect.fnUntraced(function* (client: PgBossDriver, schema: string, time: PgBossTestClock | undefined) {
 		const boss = { client, schema };
 		const inspection = Context.get(
 			yield* Layer.buildWithScope(Layer.provide(PgBossInspection.layer, Layer.succeed(PgBoss, boss)), scope),
@@ -56,7 +54,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			},
 		};
 	});
-	function clientFactory(options: ClientOptions): EngineClient {
+	function clientFactory(options: ConstructorOptions): PgBossDriver {
 		if (built) {
 			throw new Error("A testing controller owns one jobs client; create a controller per runtime");
 		}
@@ -78,7 +76,7 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		failNextSend: (queue: Pick<QueueDefinition, "name">) => Effect.sync(() => failures.add(queue.name)).pipe(Effect.asVoid),
 		jobs: <TName extends string, TPayload extends JobPayloadSchema | typeof Schema.Null>(
 			queue: { readonly name: TName; readonly schema: TPayload },
-			options?: JobReadOptions,
+			options?: FindJobsOptions,
 		) =>
 			Effect.gen(function* () {
 				const { inspection } = yield* running;
