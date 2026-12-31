@@ -12,6 +12,7 @@ import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 import type { Send } from "@shivaedev/client/ui/Send.ts";
 import type { SendServices } from "@shivaedev/client/ui/Sending.ts";
+import { PageRegistry } from "@shivaedev/client/ui/visitor.ts";
 
 // `turn` counts how often the page has moved on to its next record or handed the form a newer one.
 export type Content = (h: Html.H<never>, turn: number) => View.Content<never, Send>;
@@ -44,7 +45,9 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 		view: (h, { place, turn }) => h.div(place._tag === "Form" ? Shown(h, { props: { turn } }) : h.p("Another page"), Corner(h, {})),
 	});
 	const layers = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
-		Layer.provideMerge(Layer.mergeAll(calls, Reactivity.layer, Layer.succeed(PersonDrafts, drafts))),
+		Layer.provideMerge(
+			Layer.mergeAll(calls, Reactivity.layer, Layer.effect(PageRegistry, AtomRegistry.AtomRegistry), Layer.succeed(PersonDrafts, drafts)),
+		),
 		Layer.provideMerge(AtomRegistry.layer),
 	);
 	const root = document.body.appendChild(document.createElement("div"));

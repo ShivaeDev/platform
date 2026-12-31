@@ -10,6 +10,7 @@ import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { storedQueries } from "@shivaedev/contract/storedQueries.ts";
 import { isUnauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { afterRead } from "#adapters/afterRead.ts";
 import { draftSession } from "#adapters/draftSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import { pageHidden } from "#pageHidden.ts";
@@ -30,6 +31,31 @@ export interface PersonServices {
 
 function sessionNow({ auth: { session } }: PersonServices, page: AtomRegistry.AtomRegistry) {
 	return Option.getOrNull(AsyncResult.value(page.get(session.atom)));
+}
+
+// The server knows an open connection by the session it began with, so a new session of the same person needs a new connection. The
+// session that the device remembers does not count, because the cookie may already be another one.
+function followsSession(
+	{ auth: { session }, client }: PersonServices,
+	registry: AtomRegistry.AtomRegistry,
+	page: AtomRegistry.AtomRegistry,
+	person: string,
+) {
+	let known: string | undefined;
+	return page.subscribe(
+		session.atom,
+		(check) => {
+			const now = check.waiting ? null : Option.getOrNull(AsyncResult.value(check));
+			if (now?.user.id !== person) {
+				return;
+			}
+			if (known !== undefined && known !== now.session.id) {
+				afterRead(renewConnection(client, registry));
+			}
+			known = now.session.id;
+		},
+		{ immediate: true },
+	);
 }
 
 function watches(services: PersonServices, registry: AtomRegistry.AtomRegistry, page: AtomRegistry.AtomRegistry, person: string) {
@@ -78,6 +104,10 @@ export function personLayer(
 			registry.set(lookOfReads, look);
 			registry.set(socketIdentity, person);
 			registry.mount(client.runtime);
+			yield* Effect.acquireRelease(
+				Effect.sync(() => followsSession(services, registry, page, person)),
+				(stop) => Effect.sync(stop),
+			);
 			const heard = watches(services, registry, page, person);
 			onConnect?.(registry);
 			registry.set(storedQueries, yield* Effect.provide(openStoredQueries(person), device));

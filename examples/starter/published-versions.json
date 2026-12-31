@@ -1,5 +1,6 @@
 {
 	"@shivaedev/access": "0.10.6",
+	"@shivaedev/account": "0.0.0",
 	"@shivaedev/admin": "0.55.1",
 	"@shivaedev/browser-check": "0.11.2",
 	"@shivaedev/build": "0.33.1",

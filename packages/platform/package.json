@@ -22,6 +22,7 @@
 	],
 	"dependencies": {
 		"@shivaedev/access": "workspace:*",
+		"@shivaedev/account": "workspace:*",
 		"@shivaedev/admin": "workspace:*",
 		"@shivaedev/calendar": "workspace:*",
 		"@shivaedev/changes": "workspace:*",

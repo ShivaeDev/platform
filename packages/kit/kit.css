@@ -543,6 +543,106 @@
 		padding-inline: 1.5rem;
 	}
 
+	.kit-settings {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		min-inline-size: 0;
+	}
+	.kit-settings-title {
+		padding-inline: 0.25rem;
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.25rem;
+		color: var(--muted-foreground);
+	}
+	.kit-settings-content {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.kit-settings-group,
+	.kit-settings-note {
+		overflow: hidden;
+		color: var(--card-foreground);
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 0.75rem;
+	}
+	.kit-settings-note {
+		padding: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		overflow-wrap: anywhere;
+	}
+	.kit-settings-row {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		inline-size: 100%;
+		min-block-size: 3.5rem;
+		padding-block: 0.75rem;
+		padding-inline: 1rem;
+		margin: 0;
+		font: inherit;
+		color: inherit;
+		text-align: start;
+		cursor: pointer;
+		background: none;
+		border: 0;
+
+		& > svg {
+			flex-shrink: 0;
+			inline-size: 1rem;
+			block-size: 1rem;
+			color: var(--muted-foreground);
+		}
+		&[aria-disabled="true"] {
+			cursor: default;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--ring);
+			outline-offset: -2px;
+		}
+		@media (hover: hover) {
+			&:hover:not([aria-disabled="true"]) {
+				background: color-mix(in oklab, var(--muted) 60%, transparent);
+			}
+		}
+	}
+	.kit-settings-group > :not(:first-child) {
+		border-block-start: 1px solid var(--border);
+	}
+	.kit-settings-words {
+		display: flex;
+		flex: 1;
+		flex-wrap: wrap;
+		gap: 0 0.75rem;
+		align-items: center;
+		justify-content: space-between;
+		min-inline-size: 0;
+	}
+	.kit-settings-label,
+	.kit-settings-detail {
+		display: block;
+		overflow-wrap: anywhere;
+	}
+	.kit-settings-label {
+		font-weight: 500;
+	}
+	.kit-settings-detail,
+	.kit-settings-value {
+		color: var(--muted-foreground);
+	}
+	.kit-settings-detail {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+	.kit-settings-value {
+		font-size: 0.75rem;
+	}
+
 	.kit-badge {
 		display: inline-flex;
 		flex-shrink: 0;

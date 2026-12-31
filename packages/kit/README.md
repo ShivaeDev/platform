@@ -188,6 +188,20 @@ Tabs(h, {
 });
 ```
 
+## Draw a page of settings
+
+Each row is a button that opens where a person changes one thing. `detail` is what it is now, `value` a word about it at the end:
+
+```ts
+Settings(h, { title: "Mail" }).children(
+	SettingsNote(h).children("We could not reach your address."),
+	SettingsGroup(h).children(
+		SettingsRow(h, { detail: "ada@app.test", label: "Address", value: "Confirmed" }).on("click", Message.Opened({ row: "address" })),
+		SettingsRow(h, { detail: "Every morning", label: "Summary" }).on("click", Message.Opened({ row: "summary" })),
+	),
+);
+```
+
 ## Say why nothing is there
 
 ```ts
