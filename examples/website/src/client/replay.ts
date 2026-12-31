@@ -81,7 +81,7 @@ export function replay({ today }: ContractClient<typeof Board>) {
 						openedAt: Number.POSITIVE_INFINITY,
 						replays: true,
 						rubs: over,
-						sleepers: [],
+						wiped: rubs,
 					}),
 				),
 			);

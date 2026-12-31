@@ -78,6 +78,41 @@ nav > b {
 	font-size: 21px;
 	font-weight: 750;
 }
+.people {
+	display: flex;
+	align-items: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+/* Round pictures that lie on each other, the first one on top. */
+.people li {
+	display: grid;
+	place-items: center;
+	inline-size: 38px;
+	block-size: 38px;
+	margin-inline-start: -9px;
+	font-size: 13px;
+	font-weight: 650;
+	background: #33474a;
+	border: 2px solid var(--background);
+	border-radius: 50%;
+	animation: hatches 0.4s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+.people .creature {
+	block-size: 27px;
+}
+.people .watching {
+	inline-size: auto;
+	margin-inline-start: 8px;
+	color: var(--muted-foreground);
+	background: none;
+}
+@keyframes hatches {
+	from {
+		transform: scale(0);
+	}
+}
 .tools {
 	position: relative;
 	display: flex;

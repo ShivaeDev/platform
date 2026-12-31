@@ -4,6 +4,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { live } from "@shivaedev/client/ui/live.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
+import { companion } from "#client/companion.ts";
 import { creature } from "#client/creature.ts";
 import { dressForm } from "#client/dressForm.ts";
 import { INK } from "#client/ink.ts";
@@ -50,7 +51,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 		message: Message,
 		model: Schema.Struct({ dressing: Schema.Boolean }),
 		name: "Tools",
-		props: Schema.Struct({ colour: Colour, tool: Tool }),
+		props: Schema.Struct({ colour: Colour, isDry: Schema.Boolean, tool: Tool }),
 		reads: { mine: { provider: live(visitor.mine), select: () => undefined } },
 	}).make({
 		init: () => ({ dressing: false }),
@@ -62,7 +63,9 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 		},
 		view: (h, { dressing }) => {
 			const mine = AsyncResult.getOrElse(h.reads.mine, () => undefined);
+			const { isDry, tool: chosen } = h.props;
 			return h.div.class("tools").children(
+				mine !== undefined && chosen !== "none" && companion(h, { isDry, tool: chosen, who: mine }),
 				mine !== undefined
 					&& h.button
 						.class("own")
@@ -72,11 +75,11 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 				(["chalk", "wiper"] as const).map((tool) =>
 					h.button
 						.key(tool)
-						.attrs({ "aria-pressed": `${h.props.tool === tool}`, type: "button" })
+						.attrs({ "aria-pressed": `${chosen === tool}`, type: "button" })
 						.on("click", Message.PressedTool({ tool }))
 						.children(icon(h, tool, h.props.colour), NAMES[tool]),
 				),
-				h.props.tool === "chalk" && chalks(h, h.props.colour, (colour) => Message.PickedColour({ colour })),
+				chosen === "chalk" && chalks(h, h.props.colour, (colour) => Message.PickedColour({ colour })),
 				dressing && mine !== undefined && h.div.class("wardrobe").children(Dress(h, { onEmit: { Saved: () => Message.Dressed() }, props: mine })),
 			);
 		},

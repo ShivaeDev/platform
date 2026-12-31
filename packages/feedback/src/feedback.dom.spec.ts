@@ -28,7 +28,8 @@ feedbackStory.it(
 				kept,
 				[
 					{
-						"Before": "/, /notes/$noteId, notes.rename",
+						// The page of a test run lives as long as its worker, so the steps of earlier stories can come first.
+						"Before": expect.stringMatching(/(?:^|, )\/, \/notes\/\$noteId, notes\.rename$/u),
 						"From": "bob@app.test",
 						"from": "bob",
 						"Page": "/notes/$noteId",

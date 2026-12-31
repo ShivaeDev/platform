@@ -11,7 +11,6 @@ const COMPONENT = /const (?<name>\w+) = createLucideIcon/u;
 // A Mac cannot keep `LetterSIcon.ts` beside `LettersIcon.ts`.
 const SAME_FILE = "LetterS";
 
-// Each of Lucide's icons becomes a module of its own. The modules without data only give an icon its former name.
 export const generate = defineScript(import.meta, {
 	run: () =>
 		Effect.gen(function* () {
@@ -19,16 +18,27 @@ export const generate = defineScript(import.meta, {
 			const path = yield* Path.Path;
 			const icons = yield* path.fromFileUrl(new URL("../esm/icons", import.meta.resolve("lucide-react")));
 			const target = path.join(import.meta.dirname, "../src");
-			const old = (yield* fs.readDirectory(target)).filter((file) => file.endsWith("Icon.ts"));
+			const old = new Set((yield* fs.readDirectory(target)).filter((file) => file.endsWith("Icon.ts")));
 			const modules = yield* Effect.forEach(
 				(yield* fs.readDirectory(icons)).filter((file) => file.endsWith(".mjs")),
 				(file) => moduleOf(path.join(icons, file)),
 				{ concurrency: 32 },
 			);
-			yield* Effect.forEach(old, (file) => fs.remove(path.join(target, file)), { concurrency: 32, discard: true });
+			const made = new Map(modules.filter((module) => module !== undefined).map(({ code, name }) => [`${name}.ts`, code]));
 			yield* Effect.forEach(
-				modules.filter((made) => made !== undefined),
-				({ code, name }) => fs.writeFileString(path.join(target, `${name}.ts`), code),
+				[...old].filter((file) => !made.has(file)),
+				(file) => fs.remove(path.join(target, file)),
+				{ concurrency: 32, discard: true },
+			);
+			// Another lint or test may be reading the icons, so a file that stays the same is not written again.
+			yield* Effect.forEach(
+				made,
+				Effect.fnUntraced(function* ([file, code]) {
+					const module = path.join(target, file);
+					if (!old.has(file) || (yield* fs.readFileString(module)) !== code) {
+						yield* fs.writeFileString(module, code);
+					}
+				}),
 				{ concurrency: 32, discard: true },
 			);
 		}),
