@@ -1,32 +1,29 @@
 import { Effect } from "effect";
-import type { Table } from "#test/createQueryTables.ts";
-import type { QueryEngine } from "#test/queryEngine.ts";
+import type { SqlClient } from "effect/sql";
+import type { Compiled } from "#test/recorded.ts";
 
 interface PlanNode {
 	readonly "Actual Loops": number;
 	readonly "Actual Rows": number;
 	readonly "Index Cond"?: string;
-	readonly "Index Name"?: string;
 	readonly "Node Type": string;
 	readonly Plans?: readonly PlanNode[];
 	readonly "Relation Name"?: string;
 }
 
-function planNodes(plan: PlanNode): readonly PlanNode[] {
-	return [plan, ...(plan.Plans ?? []).flatMap(planNodes)];
+function nodesOf(plan: PlanNode): readonly PlanNode[] {
+	return [plan, ...(plan.Plans ?? []).flatMap(nodesOf)];
 }
 
-export const queryPlan = Effect.fnUntraced(function* (engine: QueryEngine, table: Table) {
-	const [statement] = engine.statements;
-	if (statement === undefined) {
-		return yield* Effect.die(new Error("Read rows before explaining the read"));
-	}
-	const [result] = yield* Effect.orDie(
-		engine.sql.unsafe<{ readonly "QUERY PLAN": readonly { readonly Plan: PlanNode }[] }>(
-			`explain (analyze, format json) ${statement[0]}`,
-			statement[1],
-		),
-	);
-	const nodes = planNodes(result?.["QUERY PLAN"][0]?.Plan ?? { "Actual Loops": 0, "Actual Rows": 0, "Node Type": "none" });
-	return { nodes, scans: nodes.filter((node) => node["Relation Name"] === engine.tables[table] && node["Actual Loops"] > 0) };
+// How PostgreSQL runs the last of the statements.
+export const queryPlan = Effect.fnUntraced(function* (sql: SqlClient.SqlClient, statements: readonly Compiled[]) {
+	const [text, values] = statements.at(-1) ?? ["", []];
+	const rows = yield* sql.unsafe<{ readonly "QUERY PLAN": readonly { readonly Plan: PlanNode }[] }>(`explain (analyze, format json) ${text}`, values);
+	const nodes = rows.flatMap((row) => row["QUERY PLAN"].flatMap(({ Plan }) => nodesOf(Plan)));
+	const scans = nodes.filter((node) => node["Relation Name"] !== undefined && node["Actual Loops"] > 0);
+	return {
+		conditions: scans.map((node) => node["Index Cond"]),
+		rowsRead: scans.reduce((total, node) => total + node["Actual Rows"] * node["Actual Loops"], 0),
+		scans: [...new Set(scans.map((node) => node["Node Type"]))],
+	};
 });

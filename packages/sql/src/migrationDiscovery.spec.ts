@@ -1,73 +1,60 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { discoveredMigrations, folderApplied, folderMissing } from "#test/discoveredMigrations.ts";
+import { deploys } from "#test/deploys.ts";
+import { migrationThatRuns, RUNS_ITS_SQL_FILE } from "#test/migrationFiles.ts";
 
-discoveredMigrations.it(
-	"a new file in the migrations folder is the only one the next deploy runs",
-	[folderApplied("0001_create_labels.ts", "create table folder_labels (label text primary key)")],
-	function* ({ addMigration, labels, migrate, runs }) {
-		yield* addMigration("0002_seed_labels.ts", "insert into folder_labels (label) values ('Discovered')");
+const CREATE = { "0001_create_labels.ts": migrationThatRuns("create table labels (label text primary key)") };
 
-		yield* migrate();
+deploys.it("a new file in the migrations folder is the only one the next deploy runs", [], function* ({ deployFiles, sql }) {
+	yield* deployFiles(CREATE);
 
-		yield* outcomes([
-			["labels", () => labels(), ["Discovered"]],
-			["runs", () => runs(), [[[2, "seed_labels"]]]],
-		]);
-	},
-);
-
-discoveredMigrations.it("a missing migrations folder fails the deploy and is named", [folderMissing], function* ({ migrate, runs }) {
-	yield* migrate();
-
-	expect(yield* runs()).toStrictEqual([
-		'failed with a failed migration: Cannot read the migrations folder <directory>/migrations: pass the folder that contains "migrations"',
+	yield* outcomes([
+		["the next deploy", () => deployFiles({ ...CREATE, "0002_seed.ts": migrationThatRuns("insert into labels values ('New')") }), [[2, "seed"]]],
+		["labels", () => sql`select label from labels`, [{ label: "New" }]],
 	]);
 });
 
-discoveredMigrations.it(
-	"a .sql file runs only through its .ts migration, as a whole or not at all",
-	[],
-	function* ({ addScript, addScriptReader, labels, migrate, runs }) {
-		// The label holds a semicolon and the dollar quote that sqlScript would put around the text.
-		yield* addScript(
-			"0001_create_labels.sql",
-			"create table folder_labels (label text primary key);\ninsert into folder_labels (label) values ('Printer''s; $sql_script_text$');\nselect count(*) from folder_labels;",
-		);
-		yield* addScriptReader("0001_create_labels.ts");
-		yield* addScript("0002_stray_labels.sql", "insert into folder_labels (label) values ('Stray');");
-		yield* migrate();
+deploys.it("a missing migrations folder fails the deploy and is named", [], function* ({ deployFiles }) {
+	yield* outcomes([
+		[
+			"the deploy",
+			() => deployFiles(undefined),
+			expect.stringContaining('Cannot read the migrations folder <directory>/migrations: pass the folder that contains "migrations"'),
+		],
+	]);
+});
 
-		yield* addScript(
-			"0003_failing_labels.sql",
-			"insert into folder_labels (label) values ('Lost');\ninsert into folder_labels (missing) values ('Never');",
-		);
-		yield* addScriptReader("0003_failing_labels.ts");
-		yield* migrate();
+deploys.it("a .sql file runs only through its .ts migration, as a whole or not at all", [], function* ({ deployFiles, sql }) {
+	// The label holds a semicolon and the dollar quote that sqlScript would put around the text.
+	const files = {
+		"0001_create_labels.sql":
+			"create table labels (label text primary key);\ninsert into labels values ('Printer''s; $sql_script_text$');\nselect count(*) from labels;",
+		"0001_create_labels.ts": RUNS_ITS_SQL_FILE,
+		"0002_stray.sql": "insert into labels values ('Stray');",
+	};
+	const failing = {
+		"0003_failing.sql": "insert into labels values ('Lost');\ninsert into labels (missing) values ('Never');",
+		"0003_failing.ts": RUNS_ITS_SQL_FILE,
+	};
 
-		yield* outcomes([
-			["labels", () => labels(), ["Printer's; $sql_script_text$"]],
-			["runs", () => runs(), [[[1, "create_labels"]], 'failed with a failed migration: Migration "3_failing_labels" failed']],
-		]);
-	},
-);
+	yield* outcomes([
+		["a deploy", () => deployFiles(files), [[1, "create_labels"]]],
+		[
+			"one whose second statement fails",
+			() => deployFiles({ ...files, ...failing }),
+			expect.stringContaining('failed with failed migration: Migration "3_failing" failed'),
+		],
+		["labels", () => sql`select label from labels`, [{ label: "Printer's; $sql_script_text$" }]],
+	]);
+});
 
-discoveredMigrations.it(
-	"two files with one number fail the deploy, which names both and applies nothing",
-	[],
-	function* ({ addMigration, labelTableExists, migrate, runs }) {
-		yield* addMigration("0001_create_labels.ts", "create table folder_labels (label text primary key)");
-		yield* addMigration("0001_seed_labels.ts", "insert into folder_labels (label) values ('Seeded')");
-
-		yield* migrate();
-
-		yield* outcomes([
-			["label table exists", () => labelTableExists(), false],
-			[
-				"runs",
-				() => runs(),
-				["failed with duplicate migrations: Migrations share a number: 1_create_labels and 1_seed_labels. Give each its own number"],
-			],
-		]);
-	},
-);
+deploys.it("two files with one number fail the deploy, which names both and applies nothing", [], function* ({ deployFiles, sql }) {
+	yield* outcomes([
+		[
+			"the deploy",
+			() => deployFiles({ ...CREATE, "0001_seed_labels.ts": migrationThatRuns("insert into labels values ('Seeded')") }),
+			"failed with duplicates migration: Migrations share a number: 1_create_labels and 1_seed_labels. Give each its own number",
+		],
+		["the table", () => sql`select to_regclass('labels') as name`, [{ name: null }]],
+	]);
+});

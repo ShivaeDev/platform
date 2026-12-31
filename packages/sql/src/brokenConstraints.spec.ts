@@ -1,53 +1,48 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { constraints, itemStored } from "#test/constraints.ts";
+import { asItemError, items, originalStored } from "#test/items.ts";
+import { attempt } from "#test/outcome.ts";
+import { transact } from "#transact.ts";
 
-constraints.it(
+const mapped = transact({ onSqlError: asItemError });
+
+items.it(
 	"a broken constraint gives the application's own error, and the whole transaction is undone",
-	[itemStored("Original", 1)],
-	function* ({ insertItemWithoutQuantity, insertItems, storedItems }) {
+	[originalStored],
+	function* ({ items: { findMany, insertVoid }, sql }) {
+		function saving(...rows: readonly Parameters<typeof insertVoid>[0][]) {
+			return () => attempt(mapped(Effect.forEach(rows, (row) => insertVoid(row))));
+		}
+
 		yield* outcomes([
-			[
-				"a taken name",
-				() =>
-					insertItems([
-						{ name: "Must roll back", quantity: 2 },
-						{ name: "Original", quantity: 3 },
-					]),
-				"failed with name taken",
-			],
-			["a missing parent", () => insertItems([{ name: "Orphan", parentId: -1, quantity: 1 }]), "failed with parent missing"],
-			["a negative quantity", () => insertItems([{ name: "Invalid", quantity: -1 }]), "failed with invalid quantity"],
+			["a taken name", saving({ name: "Must roll back", quantity: 2 }, { name: "Original", quantity: 3 }), "failed with name taken"],
+			["a missing parent", saving({ name: "Orphan", parentId: -1, quantity: 1 }), "failed with parent missing"],
+			["a negative quantity", saving({ name: "Invalid", quantity: -1 }), "failed with invalid quantity"],
 			[
 				"a shelf that another item reaches",
-				() =>
-					insertItems([
-						{ name: "Wide", quantity: 1, shelf: 1 },
-						{ name: "Too close", quantity: 1, shelf: 2 },
-					]),
+				saving({ name: "Wide", quantity: 1, shelf: 1 }, { name: "Too close", quantity: 1, shelf: 2 }),
 				"failed with shelf taken",
 			],
-			["a constraint whose name PostgreSQL cuts off", () => insertItems([{ name: "n".repeat(41), quantity: 1 }]), "failed with name too long"],
-			["a failure without a constraint of its own", () => insertItemWithoutQuantity(), "failed with storage unavailable"],
-			["items", () => storedItems(), ["Original: 1"]],
+			["a constraint whose name PostgreSQL cuts off", saving({ name: "n".repeat(41), quantity: 1 }), "failed with name too long"],
+			[
+				"a failure without a constraint of its own",
+				() => attempt(Effect.mapError(sql`insert into items (name) values ('No quantity')`, asItemError)),
+				"failed with storage unavailable",
+			],
+			["items", () => findMany({}), [{ name: "Original" }]],
 		]);
 	},
 );
 
-constraints.it(
+items.it(
 	"a person who waits for someone taking the same name is told that it is taken",
 	[],
-	function* ({ insertItemsWhileNameLocked, storedItems }) {
+	function* ({ items: { findMany, insert, insertVoid }, whileUncommitted }) {
+		const second = mapped(Effect.andThen(insertVoid({ name: "Must roll back", quantity: 2 }), insertVoid({ name: "Shared", quantity: 3 })));
+
 		yield* outcomes([
-			[
-				"the transaction that waited",
-				() =>
-					insertItemsWhileNameLocked("Shared", [
-						{ name: "Must roll back", quantity: 2 },
-						{ name: "Shared", quantity: 3 },
-					]),
-				"failed with name taken",
-			],
-			["items", () => storedItems(), ["Shared: 1"]],
+			["the transaction that waited", () => whileUncommitted(insert({ name: "Shared", quantity: 1 }), second), "failed with name taken"],
+			["items", () => findMany({}), [{ name: "Shared", quantity: 1 }]],
 		]);
 	},
 );

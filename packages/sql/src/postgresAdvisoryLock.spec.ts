@@ -1,28 +1,38 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
-import { advisoryLocks, holderHolds } from "#test/advisoryLocks.ts";
+import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { advisoryXactLock } from "#advisoryXactLock.ts";
+import { attempt } from "#test/outcome.ts";
+import { sqlStory } from "#test/sqlStory.ts";
+import { transact } from "#transact.ts";
 
-advisoryLocks.it(
-	"the second worker on a job waits until the first one's transaction ends",
-	[holderHolds("job 1")],
-	function* ({ contenderEnding, contenderTakes, holderCommits }) {
-		expect(yield* contenderTakes("job 1")).toBe("waiting");
-
-		yield* holderCommits();
-
-		expect(yield* contenderEnding()).toBe("acquired");
+const workers = sqlStory({
+	name: "workers",
+	repositories: Effect.all({}),
+	tables: "",
+	verbs: {
+		holds: (job: string) => heldLock(advisoryXactLock(job)),
+		locksOutsideTransaction: (job: string) => attempt(advisoryXactLock(job)),
+		takes: (job: string) => Effect.as(transact(advisoryXactLock(job)), "taken"),
 	},
-);
-
-advisoryLocks.it("a worker on another job does not wait", [holderHolds("job 1")], function* ({ contenderTakes }) {
-	expect(yield* contenderTakes("job 2")).toBe("acquired");
 });
 
-advisoryLocks.it("psql meets a key under its hash", [holderHolds("job 1")], function* ({ rawSqlCallerTries }) {
-	expect(yield* rawSqlCallerTries()).toBe("already held");
+workers.it("the second worker on a job waits until the first one's transaction ends", [], function* ({ takes, whileUncommitted }) {
+	expect(yield* whileUncommitted(advisoryXactLock("job 1"), takes("job 1"))).toBe("taken");
 });
 
-advisoryLocks.it("a lock outside a transaction is refused, because nothing would release it", [], function* ({ lockOutsideTransaction }) {
-	expect(yield* lockOutsideTransaction("job 1")).toBe(
+workers.it("a worker on another job does not wait, and psql meets a key under its hash", [], function* ({ holds, sql, takes }) {
+	yield* holds("job 1");
+
+	yield* outcomes([
+		["another job", () => takes("job 2"), "taken"],
+		["psql", () => sql`select pg_try_advisory_xact_lock(hashtextextended('job 1', 0)) as free`, [{ free: false }]],
+	]);
+});
+
+workers.it("a lock outside a transaction is refused, because nothing would release it", [], function* ({ locksOutsideTransaction }) {
+	expect(yield* locksOutsideTransaction("job 1")).toBe(
 		"died with advisoryXactLock needs a transaction, which holds the lock until it ends: run it inside transact()",
 	);
 });

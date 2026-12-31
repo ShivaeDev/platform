@@ -1,51 +1,45 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { partialWrites, profileStored } from "#test/partialWrites.ts";
+import { attempt } from "#test/outcome.ts";
+import { draft, draftStored, profiles } from "#test/profiles.ts";
+import { unchecked } from "#test/unchecked.ts";
 
-const stored = {
-	details: { amount: 7, routes: [{ routeKey: "home" }] },
-	firstSeen: "2026-10-01T00:00:00.000Z",
-	id: 1,
-	name: "Draft",
-	note: null,
-	owner: "alice",
-};
-partialWrites.it(
-	"an update of chosen columns leaves the others as they are",
-	[profileStored()],
-	function* ({ profile, updateMissingNote, updateName, updateOwnerVoid }) {
-		yield* outcomes([
-			["name only", () => updateName(1), { ...stored, name: "Published" }],
-			["owner only", () => updateOwnerVoid("bob"), "succeeded"],
-			["a chosen note without a value", () => updateMissingNote(), "failed with a schema error at note"],
-			["stored profile", () => profile(), { ...stored, name: "Published", owner: "bob" }],
-		]);
-	},
-);
+const { details: _details, ...others } = draft;
 
-partialWrites.it(
-	"an update of a deleted profile fails, and the caller may ask for a failure it can handle",
-	[],
-	function* ({ updateName, updateNameOrFail }) {
-		yield* outcomes([
-			["onMissing fail", () => updateNameOrFail(1), "failed with no such row"],
-			["nothing asked", () => updateName(1), "died with no such row"],
-		]);
-	},
-);
+profiles.it("an update of chosen columns leaves the others as they are", [draftStored], function* ({ profiles: { findById, update, updateVoid } }) {
+	yield* outcomes([
+		["name only", () => update({ id: 1, name: "Published" }, { columns: ["name"] }), { ...draft, name: "Published" }],
+		["owner only", () => updateVoid({ id: 1, owner: "bob" }, { columns: ["owner"] }), undefined],
+		["a chosen note without a value", () => attempt(unchecked(update)({ id: 1 }, { columns: ["note"] })), "failed with schema error at note"],
+		["stored profile", () => findById(1), { ...draft, name: "Published", owner: "bob" }],
+	]);
+});
 
-partialWrites.it(
+profiles.it("an update of a deleted profile fails, and the caller may ask for a failure it can handle", [], function* ({ profiles: { update } }) {
+	const edit = { id: 1, name: "Published" };
+
+	yield* outcomes([
+		["onMissing fail", () => attempt(update(edit, { columns: ["name"], onMissing: "fail" })), "failed with no such row"],
+		["nothing asked", () => attempt(update(edit, { columns: ["name"] })), "died with no such row"],
+	]);
+});
+
+profiles.it(
 	"nested details come back as written, null is SQL NULL, and details that break the model are not stored",
 	[],
-	function* ({ insertProfile, profile, storedDetails, updateDetails }) {
+	function* ({ profiles: { count, insert, update }, sql }) {
 		const details = { amount: 52, routes: [{ routeKey: "settings" }] };
 
 		yield* outcomes([
-			["a price that is no number", () => insertProfile({ amount: Number.NaN, routes: [] }), "failed with a schema error at details.amount"],
-			["profile after the refusal", () => profile(), "failed with no such row"],
-			["valid details", () => insertProfile(details), { ...stored, details }],
-			["stored JSON", () => storedDetails(), '{"amount": "52", "routes": [{"routeKey": "settings"}]}'],
-			["no details", () => updateDetails(null), { ...stored, details: null }],
-			["stored value", () => storedDetails(), "SQL NULL"],
+			[
+				"a price that is no number",
+				() => attempt(insert({ ...draft, details: { amount: Number.NaN, routes: [] } })),
+				"failed with schema error at details.amount",
+			],
+			["profiles after the refusal", () => count({}), 0],
+			["valid details", () => insert({ ...draft, details }), { ...others, details }],
+			["stored JSON", () => sql`select details::text from profiles`, [{ details: '{"amount": "52", "routes": [{"routeKey": "settings"}]}' }]],
+			["no details", () => update({ details: null, id: 1 }, { columns: ["details"] }), { ...others, details: null }],
+			["stored value", () => sql`select details::text from profiles`, [{ details: null }]],
 		]);
 	},
 );
