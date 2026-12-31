@@ -8,25 +8,32 @@ import { command } from "#package-check/io.ts";
 import { decodeVersions, type Package } from "#package-check/model.ts";
 import { scenarios } from "#package-check/scenarios.ts";
 
-const CONSUMERS_AT_ONCE = 3;
+const CONSUMERS_AT_ONCE = 4;
 
-export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (root: string, packages: readonly Package[], temporary: string) {
+export const writeConsumers = Effect.fn("Packed.writeConsumers")(function* (root: string, packages: readonly Package[], temporary: string) {
 	const fs = yield* FileSystem.FileSystem;
-	const catalog = decodeVersions(yield* command(root, "pnpm", ["config", "get", "catalog", "--json"]));
-	const store = (yield* command(root, "pnpm", ["store", "path", "--silent"])).trim();
 	const folder = yield* fs.makeTempDirectoryScoped({ directory: temporary, prefix: "consumers-" });
 	const consumers = (yield* Effect.forEach(packages, (pkg) => consumersOf(root, pkg, folder))).flat();
 	const written = yield* Effect.forEach(consumers, (consumer) =>
 		Effect.map(writeConsumer(root, packages, consumer), (contents) => ({ consumer, contents })),
 	);
 	yield* fs.writeFileString(join(folder, "pnpm-workspace.yaml"), yield* consumerWorkspace(root, packages));
+	return { folder, written };
+});
+
+export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (
+	root: string,
+	{ folder, written }: Effect.Success<ReturnType<typeof writeConsumers>>,
+) {
+	const catalog = decodeVersions(yield* command(root, "pnpm", ["config", "get", "catalog", "--json"]));
+	const store = (yield* command(root, "pnpm", ["store", "path", "--silent"])).trim();
 	function install(...only: readonly string[]) {
 		const options = ["--recursive", "--loglevel=error", "--ignore-scripts", "--frozen-lockfile=false", "--store-dir", store];
 		return command(folder, "pnpm", [...only, "install", ...options]);
 	}
 	// pnpm does not name the consumer that it cannot install, so a failed run installs them one by one until that one fails.
 	yield* install().pipe(
-		Effect.tapError(() => Effect.forEach(consumers, ({ directory }) => install("--filter", `./${basename(directory)}`), { discard: true })),
+		Effect.tapError(() => Effect.forEach(written, ({ consumer }) => install("--filter", `./${basename(consumer.directory)}`), { discard: true })),
 	);
 	yield* Effect.forEach(
 		written,
@@ -39,11 +46,11 @@ export const checkConsumers = Effect.fn("Packed.checkConsumers")(function* (root
 			);
 			// Deleting the many small files from Node takes two to three times as long.
 			yield* command(folder, "rm", ["-r", "--", consumer.directory]);
-			yield* Console.log(`Passed packed ${name} (${Math.round(Duration.toMillis(duration))}ms, ${yield* freeDiskMebibytes(temporary)} MiB free)`);
+			yield* Console.log(`Passed packed ${name} (${Math.round(Duration.toMillis(duration))}ms, ${yield* freeDiskMebibytes(folder)} MiB free)`);
 		}),
 		{ concurrency: CONSUMERS_AT_ONCE, discard: true },
 	);
-}, Effect.scoped);
+});
 
 const consumersOf = Effect.fn("Packed.consumersOf")(function* (root: string, pkg: Package, folder: string) {
 	const directory = join(folder, pkg.manifest.name.replace(/^@.*\//u, ""));
