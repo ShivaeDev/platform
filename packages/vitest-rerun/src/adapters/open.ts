@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import { Effect } from "effect";
 import * as VitestNode from "vitest/node";
+import { awaitWatchdog } from "#adapters/awaitWatchdog.ts";
 import { dropRepeatedExcludes } from "#dropRepeatedExcludes.ts";
 import { failWith } from "#error.ts";
 import { junitClassname } from "#junitClassname.ts";
@@ -31,6 +32,7 @@ export const open = Effect.fn("VitestRerun.open")(function* (vitestArgs: readonl
 			errors.push(...unhandled);
 		},
 	};
+	yield* awaitWatchdog;
 	const vitest = yield* Effect.acquireRelease(
 		promise("Vitest could not start", () =>
 			VitestNode.createVitest({
