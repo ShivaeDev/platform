@@ -1,17 +1,14 @@
 import { layerWebSocketConstructor } from "@effect/platform-node/NodeSocket";
 import { WebSocket } from "@effect/platform-node/NodeWS";
-import { Clock, Effect, Layer } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Clock, Effect, Layer, type Scope } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { storyRuntime } from "@shivaedev/test-story/client/storyRuntime.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { until } from "@shivaedev/test-story/server/until.ts";
 import { makeClient } from "#makeClient.ts";
 import { nameHost } from "#namedHost.ts";
 import { SocketClock } from "#SocketClock.ts";
 import { Journal } from "#test/journal/Journal.ts";
-import { hostOf } from "#test/notes/host.ts";
-import type { NotesApp } from "#test/notes/story.ts";
+import { openRegistry, screenOf } from "#test/notes/screen.ts";
 
 export interface BundledPage {
 	readonly bearerToken?: string;
@@ -22,71 +19,56 @@ export interface BundledPage {
 
 type OwnClient = Omit<BundledPage, "hostCredential"> & { readonly connects?: "as a browser does" };
 
-const openBundled = Effect.fnUntraced(function* (app: NotesApp, { bearerToken, connects, url }: OwnClient = {}) {
-	const runtime = yield* storyRuntime;
-	runtime.addGlobalLayer(Layer.succeed(SocketClock, yield* Clock.Clock));
-	const registry = yield* Effect.acquireRelease(
-		Effect.sync(() => AtomRegistry.make()),
-		(current) => Effect.sync(() => current.dispose()),
-	);
-	const client = makeClient(
-		{ journal: Journal },
-		{
-			runtime,
-			...(connects === undefined ? { webSocketConstructor: layerWebSocketConstructor } : {}),
-			...(bearerToken === undefined ? {} : { bearerToken: Effect.succeed(bearerToken) }),
-			...(url === undefined ? {} : { url: `${hostOf(app).baseUrl}/rpc` }),
-		},
-	);
-	return { client, registry };
-});
-
 function told(error: unknown) {
 	return error instanceof Error ? error.message : String(error);
 }
 
-type Opened = Effect.Success<ReturnType<typeof openBundled>>;
-
-function read({ client, registry }: Opened) {
-	const entries = client.api.journal.entries.query();
-	const answer = until(AtomRegistry.toStream(registry, entries), (result) => !(AsyncResult.isInitial(result) || result.waiting), {
-		name: "the journal",
-	});
-	return Effect.flatMap(answer, () => answered(AtomRegistry.getResult(registry, entries)));
-}
-
 // A page in an app bundle, such as a phone's, has no cookie: it reaches the host with what makeClient and nameHost give it.
-export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
+export function bundleVerbs(baseUrl: string) {
+	const opens = Effect.fnUntraced(function* ({ bearerToken, connects, url }: OwnClient = {}) {
+		const runtime = yield* storyRuntime;
+		runtime.addGlobalLayer(Layer.succeed(SocketClock, yield* Clock.Clock));
+		const registry = yield* openRegistry;
+		const { api, client } = makeClient(
+			{ journal: Journal },
+			{
+				runtime,
+				...(connects === undefined ? { webSocketConstructor: layerWebSocketConstructor } : {}),
+				...(bearerToken === undefined ? {} : { bearerToken: Effect.succeed(bearerToken) }),
+				...(url === undefined ? {} : { url: `${baseUrl}/rpc` }),
+			},
+		);
+		const entries = api.journal.entries.query();
+		return {
+			firstUse: {
+				"Effect client": Effect.flatMap(client, (rpc) => rpc["journal.entries"]()),
+				query: Effect.suspend(() => AtomRegistry.getResult(registry, entries)),
+			},
+			journal: screenOf(registry, { "the journal": entries }).opens("the journal"),
+		};
+	});
 	function hostNamed({ hostCredential, named }: BundledPage) {
-		const origin = named === undefined ? hostOf(app).baseUrl : "https://notes.example.com";
+		const origin = named === undefined ? baseUrl : "https://notes.example.com";
 		return Effect.acquireRelease(
 			Effect.sync(() => nameHost({ bearerToken: hostCredential === "no sessions" ? null : Effect.succeed(hostCredential), origin })),
 			(release) => Effect.sync(release),
 		);
 	}
-	function opens(page?: OwnClient) {
-		return openBundled(app, page);
+	function withGlobal(key: string | symbol, value: unknown) {
+		return Effect.acquireRelease(
+			Effect.sync(() => Reflect.set(globalThis, key, value)),
+			() => Effect.sync(() => Reflect.deleteProperty(globalThis, key)),
+		);
 	}
 	return {
-		firstUseOutsidePage: (use: "query" | "Effect client") => {
-			tell(`Node code makes a client that knows no host and uses its ${use}`);
-			return Effect.flatMap(opens(), ({ client, registry }) =>
-				use === "query"
-					? answered(AtomRegistry.getResult(registry, client.api.journal.entries.query()), told)
-					: answered(
-							Effect.flatMap(client.client, (rpc) => rpc["journal.entries"]()),
-							told,
-						),
+		firstUseOutsidePage: (use: "Effect client" | "query") =>
+			Effect.flatMap(opens(), ({ firstUse }) => answered<string, unknown, Scope.Scope>(firstUse[use], told)),
+		journalAfterEarlyConnection: Effect.fnUntraced(function* (early: "lost" | "still open") {
+			const connection = yield* Effect.acquireRelease(
+				Effect.sync(() => new WebSocket(`${baseUrl.replace("http", "ws")}/rpc`, { headers: { cookie: "person=olivia", origin: baseUrl } })),
+				(socket) => Effect.sync(() => socket.terminate()),
 			);
-		},
-		journalAfterEarlyConnection: Effect.fnUntraced(function* (early: "still open" | "lost") {
-			tell(`the host's page has connected as olivia before the app's code runs, and that connection is ${early}`);
-			const { baseUrl } = hostOf(app);
-			const connection = new WebSocket(`${baseUrl.replace("http", "ws")}/rpc`, { headers: { cookie: "person=olivia", origin: baseUrl } });
-			yield* Effect.acquireRelease(
-				Effect.sync(() => Reflect.set(globalThis, Symbol.for("@shivaedev/contract/EarlySocket"), connection)),
-				() => Effect.sync(() => connection.terminate()),
-			);
+			yield* withGlobal(Symbol.for("@shivaedev/contract/EarlySocket"), connection);
 			yield* Effect.callback((resume) => {
 				connection.once("open", () => resume(Effect.void));
 			});
@@ -95,26 +77,21 @@ export function bundleVerbs(app: NotesApp, tell: (line: string) => void) {
 					connection.once("close", () => resume(Effect.void)).close();
 				});
 			}
-			return yield* Effect.flatMap(opens({ connects: "as a browser does", url: "this host" }), read);
+			return yield* (yield* opens({ connects: "as a browser does", url: "this host" })).journal;
 		}, Effect.scoped),
-		journalBeside: (path: string) => {
-			tell(`a page at ${path} that names no URL signs in as olivia and opens her journal`);
-			return Effect.acquireRelease(
-				Effect.sync(() => Reflect.set(globalThis, "location", { href: `${hostOf(app).baseUrl}${path}` })),
-				() => Effect.sync(() => Reflect.deleteProperty(globalThis, "location")),
-			).pipe(Effect.andThen(opens({ bearerToken: "olivia" })), Effect.flatMap(read), Effect.scoped);
-		},
+		journalBeside: Effect.fnUntraced(function* (path: string) {
+			yield* withGlobal("location", { href: `${baseUrl}${path}` });
+			return yield* (yield* opens({ bearerToken: "olivia" })).journal;
+		}, Effect.scoped),
 		journalIn: Effect.fnUntraced(function* (page: BundledPage) {
-			tell("a page in an app bundle makes its client, then names its host, and opens the journal");
-			const opened = yield* opens(page);
+			const { journal } = yield* opens(page);
 			yield* hostNamed(page);
-			return yield* read(opened);
+			return yield* journal;
 		}, Effect.scoped),
 		journalOverEffectClient: Effect.fnUntraced(function* () {
-			tell("a page in an app bundle names its host and reads the journal through its client's Effect client");
-			const { client } = yield* opens();
+			const { firstUse } = yield* opens();
 			yield* hostNamed({ hostCredential: "olivia" });
-			return yield* (yield* client.client)["journal.entries"]();
+			return yield* firstUse["Effect client"];
 		}, Effect.scoped),
 	};
 }

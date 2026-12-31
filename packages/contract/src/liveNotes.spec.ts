@@ -63,14 +63,14 @@ notesApp.it(
 	[wrote("alice", "Pack", { list: "trip" }), joined("alice", "trip")],
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my lists", "my notes");
-		yield* theServer.listsFail("are being moved");
+		yield* theServer.fails({ lists: "are being moved" });
 		yield* alice.writes("Tickets", { list: "trip" });
 
 		yield* outcomes([
 			["her lists", () => alice.shown("my lists"), ["Pack", "failed with not found: Your lists are being moved"]],
 			["her notes", () => alice.shown("my notes"), ["Pack", "Pack, Tickets"]],
 		]);
-		yield* theServer.readsListsAgain();
+		yield* theServer.recovers();
 		yield* alice.refreshes("my lists");
 		yield* alice.writes("Sun cream", { list: "trip" });
 
@@ -82,7 +82,7 @@ notesApp.it(
 	"a view alice closes is not read for her again and its trouble is gone with it, while her other view goes on",
 	[wrote("alice", "Buy milk")],
 	function* ({ alice, bob, theServer }) {
-		yield* theServer.listsFail("are being moved");
+		yield* theServer.fails({ lists: "are being moved" });
 		yield* alice.opens("my notes", "note 1", "my lists");
 		const before = yield* alice.liveUpdates();
 		yield* alice.closesView("my lists");
@@ -100,26 +100,26 @@ notesApp.it(
 	"a note bob saves while alice's page is still reading reaches her, on the first look, on a later one and after her connection was gone",
 	[],
 	function* ({ alice, bob, theServer }) {
-		yield* theServer.holdsAnswers();
+		yield* theServer.holds("answers");
 		yield* alice.startsOpening("the wall");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* bob.writes("One");
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.untilShows("the wall", "One");
 
-		yield* theServer.holdsAnswers();
+		yield* theServer.holds("answers");
 		yield* bob.writes("Two");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* bob.writes("Three");
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.untilShows("the wall", "One, Two, Three");
 
 		yield* alice.losesConnection();
-		yield* theServer.holdsAnswers();
+		yield* theServer.holds("answers");
 		yield* alice.reconnects();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* bob.writes("Four");
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.untilShows("the wall", "One, Two, Three, Four");
 	},
 );
@@ -151,11 +151,11 @@ notesApp.it(
 				["alice's lists", "bob's lists", "olivia's lists"].flatMap((lists) => [lists, lists]),
 			],
 		]);
-		yield* theServer.holdsSaves();
+		yield* theServer.holds("saves");
 		const moves = yield* Effect.forkScoped(Effect.all([erin.moves(2, "attic"), olivia.moves(3, "attic")], { concurrency: "unbounded" }));
-		yield* theServer.untilAnswerWaits();
-		yield* theServer.untilAnswerWaits();
-		yield* theServer.letsSavesGo();
+		yield* theServer.untilHeld();
+		yield* theServer.untilHeld();
+		yield* theServer.letsGo("saves");
 		yield* Fiber.join(moves);
 
 		yield* outcomes([

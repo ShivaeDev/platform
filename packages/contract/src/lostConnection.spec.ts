@@ -1,3 +1,4 @@
+import { Effect, Fiber } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp, wrote } from "#test/notes/story.ts";
@@ -15,7 +16,7 @@ notesApp.it(
 
 		yield* alice.entersTunnel();
 		yield* alice.comesBack("online");
-		yield* alice.startsWriting("Two");
+		const writing = yield* Effect.forkScoped(alice.writes("Two"));
 		yield* alice.untilWaitsForConnection();
 		yield* alice.waits("1 second");
 		yield* alice.comesBack("visibilitychange");
@@ -24,7 +25,7 @@ notesApp.it(
 		yield* alice.reconnects();
 
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(writing), "done"],
 			["her screen", () => alice.sees("my notes"), "One, Two"],
 			["saved", () => theServer.keepsNotes(), ["One", "Two"]],
 			["connections", () => alice.connections(), { listening: true, open: 1, opened: 2 }],
@@ -38,10 +39,10 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
 		yield* theServer.holds("replies");
-		yield* alice.startsWriting("One");
-		yield* theServer.untilAnswerWaits();
+		const writing = yield* Effect.forkScoped(alice.writes("One"));
+		yield* theServer.untilHeld();
 		yield* alice.losesConnection();
-		const answer = yield* alice.commandFinishes();
+		const answer = yield* Fiber.join(writing);
 		yield* theServer.letsGo("replies");
 		yield* alice.reconnects();
 		yield* alice.untilShows("my notes", "One");
@@ -58,20 +59,20 @@ notesApp.it(
 	[],
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
-		yield* theServer.holdsAnswers();
-		yield* alice.startsWriting("One");
+		yield* theServer.holds("answers");
+		const writing = yield* Effect.forkScoped(alice.writes("One"));
 		yield* alice.untilSaved();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* alice.losesConnection();
 		yield* outcomes([
 			["her command", () => alice.commandStates(), ["sent", "accepted"]],
 			["her screen", () => alice.sees("my notes"), ""],
 		]);
 
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.reconnects();
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(writing), "done"],
 			["her screen", () => alice.sees("my notes"), "One"],
 		]);
 	},
@@ -83,14 +84,14 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("my notes");
 		yield* alice.losesConnection();
-		yield* alice.startsWriting("Waited too long");
+		const waiting = yield* Effect.forkScoped(alice.writes("Waited too long"));
 		yield* alice.untilWaitsForConnection();
 		yield* alice.waits("10 seconds");
-		const late = yield* alice.commandFinishes();
-		yield* alice.startsWriting("Given up");
+		const late = yield* Fiber.join(waiting);
+		const writing = yield* Effect.forkScoped(alice.writes("Given up"));
 		yield* alice.untilWaitsForConnection();
 		const runs = yield* alice.commandRuns();
-		yield* alice.givesUp();
+		yield* Fiber.interrupt(writing);
 		yield* alice.settles();
 		yield* outcomes([
 			["the late command ends", () => late, 'failed with rpc client error: SocketOpenError: timeout waiting for "open"'],

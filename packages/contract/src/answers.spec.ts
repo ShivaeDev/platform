@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { FIRST_TICKET } from "#test/notes/questions.ts";
+import { FIRST_TICKET } from "#test/notes/openPage.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { DOOR_CODE } from "#test/trips/Cabin.ts";
 
@@ -8,53 +8,48 @@ const ROME = "Rome with ticket 9007199254740993, planned at 2026-11-10T09:30:00.
 const BROKE = "failed with internal server error: The notes app broke.";
 const RESTS = "failed with service unavailable: The notes app is resting. Try again in a minute.";
 
-for (const by of ["socket", "post"] as const) {
+for (const [by, person] of [
+	["socket", "alice"],
+	["plain HTTP", "aliceOverHttp"],
+] as const) {
 	notesApp.it(
-		`by ${by}, alice gets what the app returned, the refusal it declared, or its own words for what went wrong in it`,
+		`over ${by}, alice gets what the app returned, the refusal it declared, or its own words for what went wrong in it`,
 		[],
-		function* ({ alice, theServer }) {
+		function* ({ [person]: alice, theServer }) {
 			yield* outcomes([
-				["a command's result", () => alice.plansTrip("Rome", { by }), ROME],
-				["a command's refusal", () => alice.plansTrip("Rome", { by }), "failed with title taken: You already have a trip with that title"],
-				[
-					"a refusal as the app checks it",
-					() => alice.plansTrip("Oslo", { by, last: 90 }),
-					"failed with bad request: A trip takes thirty days at most",
-				],
+				["a command's result", () => alice.plansTrip("Rome"), ROME],
+				["a command's refusal", () => alice.plansTrip("Rome"), "failed with title taken: You already have a trip with that title"],
+				["a refusal as the app checks it", () => alice.plansTrip("Oslo", { last: 90 }), "failed with bad request: A trip takes thirty days at most"],
 				[
 					"a command that uses another",
-					() => alice.plansTripAgain(FIRST_TICKET, { by }),
+					() => alice.plansTripAgain(FIRST_TICKET),
 					"Rome, again with ticket 9007199254740994, planned at 2026-11-10T09:30:00.000Z",
 				],
-				["the other's refusal", () => alice.plansTripAgain(FIRST_TICKET, { by }), "failed with title taken: You already have a trip with that title"],
-				["a query's result", () => alice.asksForTrips(by), "Rome, Rome, again"],
-				[
-					"a stream that is refused",
-					() => alice.hearsWeather("is refused", by),
-					["sunny", "failed with not found: The cabin has no weather station"],
-				],
-				["a stream that breaks", () => alice.hearsWeather("breaks", by), ["sunny", BROKE]],
+				["the other's refusal", () => alice.plansTripAgain(FIRST_TICKET), "failed with title taken: You already have a trip with that title"],
+				["a query's result", () => alice.asksForTrips(), "Rome, Rome, again"],
+				["a stream that is refused", () => alice.hearsWeather("is refused"), ["sunny", "failed with not found: The cabin has no weather station"]],
+				["a stream that breaks", () => alice.hearsWeather("breaks"), ["sunny", BROKE]],
 			]);
 
-			yield* theServer.tripsHave("a crash");
+			yield* theServer.fails({ trips: "break the server" });
 			yield* outcomes([
-				["a command in a crash", () => alice.plansTrip("Oslo", { by }), BROKE],
-				["a query in a crash", () => alice.asksForTrips(by), BROKE],
+				["a command in a crash", () => alice.plansTrip("Oslo"), BROKE],
+				["a query in a crash", () => alice.asksForTrips(), BROKE],
 			]);
 
-			yield* theServer.tripsHave("an overloaded database");
+			yield* theServer.fails({ trips: "overload the database" });
 			yield* outcomes([
-				["a command in an overload", () => alice.plansTrip("Oslo", { by }), RESTS],
-				["a query in an overload", () => alice.asksForTrips(by), RESTS],
+				["a command in an overload", () => alice.plansTrip("Oslo"), RESTS],
+				["a query in an overload", () => alice.asksForTrips(), RESTS],
 			]);
 		},
 	);
 }
 
 notesApp.it("a live view shows the app's own words for a crash and for an overloaded database", [], function* ({ alice, bob, theServer }) {
-	yield* theServer.tripsHave("a crash");
+	yield* theServer.fails({ trips: "break the server" });
 	yield* alice.opens("my trips");
-	yield* theServer.tripsHave("an overloaded database");
+	yield* theServer.fails({ trips: "overload the database" });
 	yield* bob.opens("my trips");
 
 	yield* outcomes([
@@ -107,10 +102,10 @@ notesApp.it("whoever saves on top of a change they have not seen is told to refr
 
 notesApp.it("a stored door code never leaves the server, also when a handler returns it by mistake", [], function* ({ alice, theServer }) {
 	yield* outcomes([
-		["returned where the contract names the public part", () => alice.readsDoor(), '{"name":"Front door"}'],
+		["returned where the contract names the public part", () => alice.asksForDoor(), '{"name":"Front door"}'],
 		[
 			"returned where the contract names the stored door",
-			() => alice.readsStoredDoor(),
+			() => alice.asksForStoredDoor(),
 			`died with Failed to encode response for RPC "cabin.storedDoor": Cannot encode Redacted\n  at ["value"]["code"]`,
 		],
 		["alice's computer got the code", () => alice.received(DOOR_CODE), false],

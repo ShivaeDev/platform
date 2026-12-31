@@ -1,10 +1,10 @@
+import { Record } from "effect";
 import { expect } from "vitest";
-import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { compilerStory } from "#test/compilerStory.ts";
 
 const COMPILER_TIMEOUT = 60_000;
-
-const STALE = '"the generated file is stale; run pnpm generate"';
+const FIX = '"the generated file is stale; run pnpm generate"';
+const NOTE = "{ readonly id: number; readonly title: string; }";
 
 const MISTAKES = {
 	commandQuery: "Property 'query' does not exist",
@@ -15,91 +15,61 @@ const MISTAKES = {
 	inlineSuccess: "Type 'number' is not assignable to type 'void",
 	invalidatesResult: "Property 'missing' does not exist on type 'Note'",
 	keyId: "Argument of type 'string' is not assignable to parameter of type 'number'",
-	missingReadPolicy: "readPolicy",
+	missingReadPolicy: "Property 'readPolicy' is missing",
 	moduleRepeatedName: `Type '"lists"' is not assignable to type '"lists" & NoInfer<OperationNameRepeated<"list">>'`,
 	moduleWithoutWire: "Property 'wire' is missing",
 	readsPayload: "Property 'slug' does not exist on type '{ readonly id: number; }'",
 	rejectionTag: "must have that _tag",
 	runReturnsAny: 'operationProblem: RunReturnsAny<"parsesDraft", "decode the value with a schema, or give run\'s return a type">',
-	undeclaredRejection:
-		"Type 'Effect<never, Other, never>' is not assignable to type 'WrapperOr<Effect<Deferred<Note, InternalServerError | NoteMissing | QueryReadDenied | ServiceUnavailable> | Note, Denied | InternalServerError | MissingReadPolicy | NoteMissing | QueryReadDenied | ServiceUnavailable | WebSocketRequired, any>>'",
+	undeclaredRejection: "Type 'Effect<never, Other, never>' is not assignable to type 'WrapperOr<Effect<Deferred<Note, ",
+} as const;
+
+// Each pair is what the operation does now, and what the generated file still declares.
+const STALE_ANSWERS = {
+	droppedOptional: ["PlainNote", "{ readonly id: number; readonly pinned?: boolean; readonly title: string; }"],
+	leakedRow: ["StoredNote", NOTE],
+	mutableArray: ["string[]", "readonly string[]"],
+	optional: ["PinnableNote", NOTE],
+	optionalInArray: ["readonly PinnableNote[]", `readonly ${NOTE}[]`],
+	optionalInMutableField: ["{ note: PinnableNote; }", `{ note: ${NOTE}; }`],
+	optionalInOption: ["Option<PinnableNote>", `Option<${NOTE}>`],
+	optionalInOptionalField: ["{ readonly note?: PinnableNote; }", `{ readonly note?: ${NOTE}; }`],
+	optionalInUnion: ["PinnableNote | null", `${NOTE} | null`],
+	optionalInUnionDiscriminant: [
+		"Change",
+		'{ readonly kind: "moved"; readonly note?: string; } | { readonly kind: "renamed"; readonly note?: string; }',
+	],
+	plainForClass: ["PlainNote", "Note"],
+	plainForClassInArray: ["readonly PlainNote[]", "readonly Note[]"],
+	plainForClassInField: ["{ note: PlainNote; }", "{ readonly note: Note; }"],
+	plainForClassInOptionalField: ["{ readonly note?: PlainNote | undefined; }", "{ readonly note?: Note | undefined; }"],
+	success: ["readonly DatedNote[]", `readonly ${NOTE}[]`],
+} as const;
+
+const STALE_REJECTIONS = {
+	automaticRejection: ["never", '"ServiceUnavailable"'],
+	infrastructureRejection: ["never", '"QueryReadDenied"'],
+	neverRaised: ["never", '"NotFound"'],
+	otherRejectionClass: ['"TitleTaken"', '"TitleTaken"'],
+	policyRejection: ['"NotFound"', "never"],
+	rejection: ['"TitleTaken" | "Unauthorized"', '"Unauthorized"'],
 } as const;
 
 const STALE_MODULES = {
-	moduleMissingFromWire: ["missingFromWire", `OperationMissingFromWire<"count", ${STALE}>`],
-	moduleRejectionMissingFromWire: ["removes", `OperationMissingFromWire<"remove", ${STALE}>`],
-	moduleStaleAutomaticRejection: ["listsAutomatic", `WireRejectionsStale<"listsAutomatic", ${STALE}, never, "ServiceUnavailable">`],
-	moduleStaleDroppedOptional: [
-		"neverPins",
-		`WireSuccessStale<"neverPins", ${STALE}, { id: number; title: string; }, { readonly id: number; readonly pinned?: boolean | undefined; readonly title: string; }>`,
-	],
-	moduleStaleInfrastructureRejection: ["listsInfrastructure", `WireRejectionsStale<"listsInfrastructure", ${STALE}, never, "QueryReadDenied">`],
-	moduleStaleLeakedRow: ["leaksRow", `WireSuccessStale<"leaksRow", ${STALE}, StoredNote, { readonly id: number; readonly title: string; }>`],
-	moduleStaleMutableArray: ["titles", `WireSuccessStale<"titles", ${STALE}, string[], readonly string[]>`],
-	moduleStaleNestedClassArray: [
-		"listsPlainNotes",
-		`WireSuccessStale<"listsPlainNotes", ${STALE}, readonly { id: number; title: string; }[], readonly Note[]>`,
-	],
-	moduleStaleNestedClassField: [
-		"createsPlainNote",
-		`WireSuccessStale<"createsPlainNote", ${STALE}, { note: { id: number; title: string; }; saved: boolean; }, { readonly note: Note; readonly saved: boolean; }>`,
-	],
-	moduleStaleNeverRaised: ["listsTooMuch", `WireRejectionsStale<"listsTooMuch", ${STALE}, never, "NoteMissing">`],
-	moduleStaleOptional: ["staleOptional", `WireSuccessStale<"latest", ${STALE}, PinnableNote, { readonly id: number; readonly title: string; }>`],
-	moduleStaleOptionalFieldClass: [
-		"featuresPlainNote",
-		`WireSuccessStale<"featuresPlainNote", ${STALE}, { readonly note?: { id: number; title: string; } | undefined; }, { readonly note?: Note | undefined; }>`,
-	],
-	moduleStaleOptionalInArray: [
-		"listsPinnable",
-		`WireSuccessStale<"listsPinnable", ${STALE}, readonly PinnableNote[], readonly { readonly id: number; readonly title: string; }[]>`,
-	],
-	moduleStaleOptionalInMutableField: [
-		"holdsPinnable",
-		`WireSuccessStale<"holdsPinnable", ${STALE}, { note: PinnableNote; }, { note: { readonly id: number; readonly title: string; }; }>`,
-	],
-	moduleStaleOptionalInOption: [
-		"latestPinnable",
-		`WireSuccessStale<"latestPinnable", ${STALE}, Option<PinnableNote>, Option<{ readonly id: number; readonly title: string; }>>`,
-	],
-	moduleStaleOptionalInOptionalField: [
-		"featuresPinnable",
-		`WireSuccessStale<"featuresPinnable", ${STALE}, { readonly note?: PinnableNote | undefined; }, { readonly note?: { readonly id: number; readonly title: string; } | undefined; }>`,
-	],
-	moduleStaleOptionalInUnion: [
-		"findsPinnable",
-		`WireSuccessStale<"findsPinnable", ${STALE}, PinnableNote | null, { readonly id: number; readonly title: string; } | null>`,
-	],
-	moduleStaleOptionalInUnionDiscriminant: [
-		"changesWithExtra",
-		`WireSuccessStale<"changesWithExtra", ${STALE}, { readonly extra?: number | undefined; readonly kind: "moved" | "renamed"; readonly note?: string | undefined; }, { readonly kind: "moved"; readonly note?: string | undefined; } | { readonly kind: "renamed"; readonly note?: string | undefined; }>`,
-	],
-	moduleStalePolicyRejection: ["forgetsPolicyFailure", `WireRejectionsStale<"forgetsPolicyFailure", ${STALE}, "NotFound", never>`],
-	moduleStaleRejection: ["staleRejection", `WireRejectionsStale<"create", ${STALE}, "TitleTaken" | "Unauthorized", "Unauthorized">`],
-	moduleStaleRejectionClass: ["raisesOtherTitleTaken", `WireRejectionsStale<"raisesOtherTitleTaken", ${STALE}, "TitleTaken", "TitleTaken">`],
-	moduleStaleSuccess: [
-		"staleSuccess",
-		`WireSuccessStale<"list", ${STALE}, readonly Note[], readonly { readonly id: number; readonly title: string; }[]>`,
-	],
-	moduleStaleSuccessClass: ["returnsPlainNote", `WireSuccessStale<"returnsPlainNote", ${STALE}, { id: number; title: string; }, Note>`],
-} as const;
-
-// TypeScript names the differing operation when it can resolve the difference, and prints the comparison otherwise.
-const STALE_CLIENTS = {
-	"declares create's payload with a field the module's create does not take": ["staleNotes", `ClientDiffersFromModule<"create", ${STALE}>`],
-	"declares the module's create command as a query": ["queriedNotes", `${STALE}>`],
-	"leaves out the module's create command": ["listOnlyNotes", `ClientDiffersFromModule<"create", ${STALE}>`],
-} as const;
+	missingAnswer: `OperationMissingFromWire<"read", ${FIX}>`,
+	missingRejection: `OperationMissingFromWire<"read", ${FIX}>`,
+	...Record.map(STALE_ANSWERS, ([now, declared]) => `WireSuccessStale<"read", ${FIX}, ${now}, ${declared}>`),
+	...Record.map(STALE_REJECTIONS, ([now, declared]) => `WireRejectionsStale<"read", ${FIX}, ${now}, ${declared}>`),
+};
 
 compilerStory.it(
-	"valid contracts, operations written as payload and run, and a module whose handlers require exactly what its runs and read policies yield compile to declarations",
+	"contracts, operations written as payload and run, and modules compile to declarations that name everything in them",
 	[],
-	function* ({ compileValid }) {
-		yield* outcomes([
-			["contract with subjects, bindings and handlers", () => compileValid('Rpc<"notes.rename"'), 'compiled cleanly, declaring Rpc<"notes.rename"'],
-			["operations written as payload and run", () => compileValid('Contract<"runNotes"'), 'compiled cleanly, declaring Contract<"runNotes"'],
-			["module defined from those operations", () => compileValid('Module<"sessionNotes"'), 'compiled cleanly, declaring Module<"sessionNotes"'],
-		]);
+	function* ({ declarations }) {
+		const declared = yield* declarations();
+		for (const name of ['Rpc<"notes.rename"', 'Contract<"runNotes"', 'Module<"sessionNotes"']) {
+			expect(declared).toContain(name);
+		}
 	},
 	COMPILER_TIMEOUT,
 );
@@ -107,10 +77,9 @@ compilerStory.it(
 compilerStory.it(
 	"tsc refuses each mistake in a declaration in the words that repair it",
 	[],
-	function* ({ compileInvalid }) {
-		yield* outcomes(
-			Object.entries(MISTAKES).map(([fixture, words]) => [fixture, () => compileInvalid(fixture), expect.stringContaining(words)] as const),
-		);
+	function* ({ refusalsIn }) {
+		const refusals = yield* refusalsIn("mistakes.ts");
+		expect(refusals).toMatchObject(Object.entries(MISTAKES).map(([mistake, words]) => ({ mistake, text: expect.stringContaining(words) })));
 	},
 	COMPILER_TIMEOUT,
 );
@@ -118,16 +87,10 @@ compilerStory.it(
 compilerStory.it(
 	"tsc names each way a module's generated file goes stale, on the first line and at the module's name, and says to run pnpm generate",
 	[],
-	function* ({ compileInvalidOpening }) {
-		yield* outcomes(
-			Object.entries(STALE_MODULES).map(
-				([fixture, [module, problem]]) =>
-					[
-						fixture,
-						() => compileInvalidOpening(fixture),
-						expect.stringContaining(`Type '"${module}"' is not assignable to type '"${module}" & NoInfer<${problem}>'`),
-					] as const,
-			),
+	function* ({ refusalsIn }) {
+		const refusals = yield* refusalsIn("staleModules.ts");
+		expect(Object.fromEntries(refusals.map(({ first, mistake }) => [mistake, first]))).toStrictEqual(
+			Record.map(STALE_MODULES, (problem) => `error TS2322: Type '"notes"' is not assignable to type '"notes" & NoInfer<${problem}>'.`),
 		);
 	},
 	COMPILER_TIMEOUT,
@@ -136,17 +99,16 @@ compilerStory.it(
 compilerStory.it(
 	"tsc refuses a browser contract that differs from its module on the first line of its ClientDiffersFromModule assertion, and says to run pnpm generate",
 	[],
-	function* ({ compileInvalidOpening }) {
-		yield* outcomes(
-			Object.entries(STALE_CLIENTS).flatMap(([difference, [fixture, problem]]) => [
-				[
-					`${difference}: the assertion`,
-					() => compileInvalidOpening(fixture),
-					expect.stringContaining("is not assignable to type 'ClientDiffersFromModule<"),
-				] as const,
-				[`${difference}: the problem`, () => compileInvalidOpening(fixture), expect.stringContaining(problem)] as const,
-			]),
-		);
+	function* ({ refusalsIn }) {
+		// TypeScript names the differing operation when it can resolve the difference, and prints the comparison otherwise.
+		expect(yield* refusalsIn("staleClients.ts")).toMatchObject([
+			{
+				first: expect.stringMatching(/is not assignable to type 'ClientDiffersFromModule<.+, "the generated file is stale; run pnpm generate">'/u),
+				mistake: "otherKind",
+			},
+			{ first: expect.stringContaining(`to type 'ClientDiffersFromModule<"create", ${FIX}>'`), mistake: "otherPayload" },
+			{ first: expect.stringContaining(`to type 'ClientDiffersFromModule<"create", ${FIX}>'`), mistake: "withoutCommand" },
+		]);
 	},
 	COMPILER_TIMEOUT,
 );

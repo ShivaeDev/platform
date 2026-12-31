@@ -67,9 +67,9 @@ export default defineConfig({
 			"rules": ["biome/lint/correctness/noEmptyPattern"],
 		},
 		{
-			"files": ["packages/contract/src/test-support/fixtures/invalid/runReturnsAny.ts"],
+			"files": ["packages/contract/src/test-support/fixtures/mistakes.ts"],
 			"reason":
-				"This fixture must return JSON.parse's any from a command's run, because the compiler fixture spec proves contract's types reject exactly that return.",
+				"One of these mistakes must return JSON.parse's any from a command's run, because the compiler fixture spec proves contract's types reject exactly that return.",
 			"rules": ["biome/lint/nursery/noUnsafeReturn"],
 		},
 		{

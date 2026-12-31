@@ -1,48 +1,40 @@
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect } from "effect";
+import { Effect, FileSystem } from "effect";
+import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { compiler } from "#test/compiler.ts";
 
-// One tsc run checks every invalid fixture and one emits the valid declarations; each story reads its part of those runs.
-let invalidRun: Effect.Success<typeof compiler.invalid> | undefined;
-let validRun: Effect.Success<typeof compiler.declarations> | undefined;
+const cwd = fileURLToPath(new URL("../..", import.meta.url));
+const FIXTURES = "src/test-support/fixtures";
 
-const diagnosticsOf = Effect.fnUntraced(function* (engine: typeof compiler, fixture: string) {
-	invalidRun ??= yield* engine.invalid;
-	const output = invalidRun.stderr || invalidRun.stdout;
-	return output
-		.split(/(?=^src\/test-support\/fixtures\/invalid\/)/mu)
-		.filter((message) => message.startsWith(`src/test-support/fixtures/invalid/${fixture}.ts(`))
-		.join("\n");
-});
+function compile(project: string, ...options: readonly string[]) {
+	return runCommand(join(cwd, "node_modules", ".bin", "tsc"), ["-p", `${FIXTURES}/${project}`, "--pretty", "false", ...options], { cwd });
+}
 
-const declares = Effect.fnUntraced(function* (engine: typeof compiler, marker: string) {
-	validRun ??= yield* engine.declarations;
-	const { declaration, result } = validRun;
-	const diagnostics = result.stderr || result.stdout;
-	if (result.exitCode !== 0 || diagnostics !== "") {
-		return `failed with ${diagnostics}`;
-	}
-	return declaration.includes(marker) ? `compiled cleanly, declaring ${marker}` : `compiled without ${marker}`;
+// A message belongs to the last entry of the fixture's object that starts at or above its line.
+const refusalsIn = Effect.fnUntraced(function* (fixture: string) {
+	const { stdout } = yield* compile("tsconfig.mistakes.json", "--noEmit");
+	const lines = (yield* (yield* FileSystem.FileSystem).readFileString(join(cwd, FIXTURES, fixture))).split("\n");
+	return stdout.split(/^(?=\S+\(\d+,\d+\): )/mu).flatMap((message) => {
+		const { file, line, text = "" } = /^(?<file>\S+)\((?<line>\d+),\d+\): (?<text>.+)/su.exec(message)?.groups ?? {};
+		const above = lines.slice(0, Number(line)).findLast((code) => /^\t\w+: \(\)/u.test(code));
+		return file === `${FIXTURES}/${fixture}` ? [{ first: text.split("\n")[0], mistake: above?.trim().split(":")[0], text }] : [];
+	});
 });
 
 export const compilerStory = storyKit({
-	create: () => Effect.succeed(compiler),
+	create: () => Effect.succeed({}),
 	layer: NodeServices.layer,
 	name: "contract compiler",
 	stages: [],
-	verbs: (engine, story) => ({
-		compileInvalid: (fixture: string) => {
-			story.tell(`tsc checks the invalid ${fixture} fixture`);
-			return Effect.map(diagnosticsOf(engine, fixture), (diagnostics) => (diagnostics === "" ? "no diagnostics" : diagnostics));
-		},
-		compileInvalidOpening: (fixture: string) => {
-			story.tell(`tsc checks the invalid ${fixture} fixture, and the developer reads its first line`);
-			return Effect.map(diagnosticsOf(engine, fixture), (diagnostics) => (diagnostics === "" ? "no diagnostics" : diagnostics.split("\n")[0]));
-		},
-		compileValid: (marker: string) => {
-			story.tell(`tsc compiles the valid fixtures to declarations that hold ${marker}`);
-			return declares(engine, marker);
-		},
+	verbs: () => ({
+		declarations: Effect.fnUntraced(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const output = yield* fs.makeTempDirectoryScoped({ prefix: "contract-" });
+			const { stderr, stdout } = yield* compile("tsconfig.json", "--outDir", output);
+			return stdout + stderr === "" ? yield* fs.readFileString(join(output, FIXTURES, "valid.d.ts")) : stdout + stderr;
+		}),
+		refusalsIn,
 	}),
 });

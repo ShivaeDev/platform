@@ -1,75 +1,102 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
+import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import type { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { type Backstage, make } from "#test/notes/Backstage.ts";
 import { bundleVerbs } from "#test/notes/bundleVerbs.ts";
-import { type Directory, emptyDirectory } from "#test/notes/directory.ts";
-import { type NotesHost, openHost } from "#test/notes/host.ts";
-import { migratedNotes, testDatabase } from "#test/notes/migrated.ts";
-import { oldPageVerbs } from "#test/notes/oldPageVerbs.ts";
-import type { Page } from "#test/notes/page.ts";
-import { personVerbs } from "#test/notes/personVerbs.ts";
-import { Readings } from "#test/notes/Readings.ts";
+import { hostOf, type NotesHost, openHost } from "#test/notes/host.ts";
+import { type Computer, openComputer } from "#test/notes/openComputer.ts";
+import { openOldPage } from "#test/notes/openOldPage.ts";
+import { openPage } from "#test/notes/openPage.ts";
 import { serverVerbs } from "#test/notes/serverVerbs.ts";
-import type { TroubleState } from "#test/trips/Trouble.ts";
+import { migrations } from "#test/notes/tables.ts";
+import { told } from "#test/told.ts";
 
-export type Person = "alice" | "bob" | "erin" | "olivia" | "the visitor";
-
-type Network = Effect.Success<ReturnType<typeof forwardingProxy>>;
+type Person = "alice" | "bob" | "erin" | "olivia" | "the visitor";
 
 export interface NotesApp {
-	readonly directory: Directory;
+	readonly backstage: Backstage["Service"];
+	readonly computers: Computer[];
 	host?: NotesHost;
-	readonly network: Map<string, Network>;
-	readonly pages: Map<string, Page>;
-	readonly readings: Readings["Service"];
+	opened?: Effect.Success<ReturnType<typeof openPages>>;
 	readonly reports: string[];
 	readonly signedIn: Set<string>;
 	readonly spans: SpanRecorder;
-	readonly trouble: TroubleState;
 }
 
-const newApp = Effect.gen(function* () {
-	const app: NotesApp = {
-		directory: emptyDirectory(),
-		network: new Map(),
-		pages: new Map(),
-		readings: yield* Readings.make,
-		reports: [],
-		signedIn: new Set(["alice", "bob", "erin", "olivia"]),
-		spans: yield* spanRecorder,
-		trouble: { kind: "none" },
+const openPages = Effect.fnUntraced(function* (app: NotesApp) {
+	const url = hostOf(app).baseUrl;
+	const alices = yield* openComputer(app, url, "alice");
+	const pages = {
+		alice: yield* openPage(app, alices, "alice"),
+		aliceOverHttp: yield* openPage(app, alices, "alice", "post"),
+		bob: yield* openPage(app, yield* openComputer(app, url, "bob"), "bob"),
+		bobsOldPage: yield* openOldPage(yield* openComputer(app, url, "bob")),
+		erin: yield* openPage(app, yield* openComputer(app, url, "erin"), "erin"),
+		olivia: yield* openPage(app, yield* openComputer(app, url, "olivia"), "olivia"),
+		theVisitor: yield* openPage(app, yield* openComputer(app, url, "the visitor"), "the visitor"),
 	};
-	return app;
+	return { alices, pages };
 });
+
+function pagesOf({ opened }: NotesApp) {
+	if (opened === undefined) {
+		throw new Error("No page is open yet");
+	}
+	return opened;
+}
+
+const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
 export const notesApp = storyKit({
 	after: {
-		host: (app) =>
-			Effect.map(openHost(app), (host) => {
-				app.host = host;
+		host: (app: NotesApp) =>
+			Effect.gen(function* () {
+				app.host = yield* openHost(app);
+				app.opened = yield* openPages(app);
 			}),
 	},
 	around: (effect) => withIsolatedDatabase(effect, { template: "migrated" }),
 	clock: "test",
-	create: () => newApp,
-	inspect: ({ directory, pages, readings: { read } }) => ({ directory, pages: [...pages.keys()], read }),
-	layer: migratedNotes,
+	*create() {
+		const app: NotesApp = {
+			backstage: yield* make,
+			computers: [],
+			reports: [],
+			signedIn: new Set(["alice", "bob", "erin", "olivia"]),
+			spans: yield* spanRecorder,
+		};
+		return app;
+	},
+	inspect: ({ backstage: { admins, faults, guests, read } }) => ({ admins, faults, guests, read }),
+	layer: makePostgresTestLayer({ migrations: { ...migrations, lockTimeout: "5 seconds" }, url: testDatabase.url }),
 	name: "notes app",
 	runIf: testDatabase,
 	stages: ["host", "open"],
-	verbs: (app, { tell }) => ({
-		aBundledPage: bundleVerbs(app, tell),
-		alice: personVerbs(app, "alice", tell),
-		bob: personVerbs(app, "bob", tell),
-		bobsOldPage: oldPageVerbs(app, "bob", tell),
-		erin: personVerbs(app, "erin", tell),
-		olivia: personVerbs(app, "olivia", tell),
-		theServer: serverVerbs(app, tell),
-		theVisitor: personVerbs(app, "the visitor", tell),
-	}),
+	verbs: (app, { tell }) => {
+		const { alices, pages } = pagesOf(app);
+		return {
+			aBundledPage: told("a page in an app bundle", bundleVerbs(hostOf(app).baseUrl), tell),
+			alice: told("alice", pages.alice, tell),
+			aliceOverHttp: told("alice, over plain HTTP,", pages.aliceOverHttp, tell),
+			bob: told("bob", pages.bob, tell),
+			bobSignsInAtAlicesComputer: Effect.fnUntraced(function* () {
+				tell("bob signs in at alice's computer, where her page is still open");
+				alices.signsIn("bob");
+				const page = yield* openPage(app, alices, "bob");
+				yield* page.signsIn();
+				return told("bob, at alice's computer,", page, tell);
+			}),
+			bobsOldPage: told("bob's page from before the deploy", pages.bobsOldPage, tell),
+			erin: told("erin", pages.erin, tell),
+			olivia: told("olivia", pages.olivia, tell),
+			theServer: told("the server", serverVerbs(app), tell),
+			theVisitor: told("the visitor", pages.theVisitor, tell),
+		};
+	},
 });
 
 export function wrote(owner: Person, text: string, { day = 1, list = "home" } = {}) {
@@ -85,14 +112,14 @@ export function joined(person: Person, list: string) {
 }
 
 export function mayRead(reader: Person, owner: Person) {
-	return notesApp.trait("open", `the team's roster lets ${reader} read ${owner}'s notes`, ({ directory: { guests } }) => {
+	return notesApp.trait("open", `the team's roster lets ${reader} read ${owner}'s notes`, ({ backstage: { guests } }) => {
 		guests.set(owner, new Set([...(guests.get(owner) ?? []), reader]));
 	});
 }
 
 export function isAdmin(person: Person) {
-	return notesApp.trait("open", `the team's roster lets ${person} read every note`, ({ directory }) => {
-		directory.admins.add(person);
+	return notesApp.trait("open", `the team's roster lets ${person} read every note`, ({ backstage }) => {
+		backstage.admins.add(person);
 	});
 }
 

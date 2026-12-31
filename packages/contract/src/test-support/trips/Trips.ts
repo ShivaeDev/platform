@@ -9,9 +9,9 @@ import { int8 } from "@shivaedev/sql/int8.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { defineModule } from "#defineModule.ts";
 import { command, query } from "#operation.ts";
+import { tripsReachable } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
 import { AgainFields, TitleTaken, TripFields, tripWire } from "#test/trips/model.ts";
-import { trouble } from "#test/trips/Trouble.ts";
 
 const storedNumber = Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number });
 class Trip extends Model.Class<Trip>("NotesAppTrip")({
@@ -40,7 +40,7 @@ const byTicket = Effect.fnUntraced(function* (ticket: bigint) {
 const Plan = command("plan", {
 	payload: TripFields,
 	*run({ first, last, title }) {
-		yield* trouble;
+		yield* tripsReachable;
 		const owner = yield* caller;
 		const { findOne, insert } = yield* tripRepository;
 		if (last - first > 30) {
@@ -80,7 +80,7 @@ const Cancel = command("cancel", {
 
 const Mine = query("mine", {
 	*run() {
-		yield* trouble;
+		yield* tripsReachable;
 		const { findMany } = yield* tripRepository;
 		return (yield* findMany({ orderBy: { direction: "asc", field: "id" }, where: { owner: yield* caller } })).map(shared);
 	},

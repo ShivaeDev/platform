@@ -1,7 +1,7 @@
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { waysBack } from "#test/notes/openDevice.ts";
+import { waysBack } from "#test/notes/openComputer.ts";
 import { notesApp, wrote } from "#test/notes/story.ts";
 
 const wroteOne = wrote("alice", "One");
@@ -34,15 +34,15 @@ notesApp.it(
 	function* ({ alice, theServer }) {
 		yield* alice.opens("note 1");
 		yield* theServer.changesByHand(1, "Two");
-		yield* theServer.holdsAnswers();
+		yield* theServer.holds("answers");
 		yield* alice.comesBack("visibilitychange");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.untilHeld();
 		yield* outcomes([
 			["she sees", () => alice.sees("note 1"), "One"],
 			["her page waits for", () => alice.waitingFor(), "an answer"],
 		]);
 
-		yield* theServer.letsAnswersGo();
+		yield* theServer.letsGo("answers");
 		yield* alice.settles();
 		expect(yield* alice.sees("note 1")).toBe("Two");
 
@@ -59,14 +59,14 @@ notesApp.it(
 	[wroteOne],
 	function* ({ alice, theServer }) {
 		yield* theServer.holds("catchUps");
-		yield* theServer.holdsSaves();
-		yield* alice.startsMoving(1, "trip");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.holds("saves");
+		const moving = yield* Effect.forkScoped(alice.moves(1, "trip"));
+		yield* theServer.untilHeld();
 		yield* alice.opens("my notes");
-		yield* theServer.letsSavesGo();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.letsGo("saves");
+		yield* theServer.untilHeld();
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(moving), "done"],
 			["her screen", () => alice.sees("my notes"), "One"],
 			["her page waits for", () => alice.waitingFor(), "the end of a catch-up"],
 		]);
@@ -81,25 +81,25 @@ notesApp.it(
 	[wroteOne],
 	function* ({ alice, theServer }) {
 		yield* theServer.holds("catchUps");
-		yield* theServer.holdsSaves();
-		yield* alice.startsMoving(1, "trip");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.holds("saves");
+		const moving = yield* Effect.forkScoped(alice.moves(1, "trip"));
+		yield* theServer.untilHeld();
 		yield* alice.opens("my notes");
-		yield* theServer.letsSavesGo();
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.letsGo("saves");
+		yield* theServer.untilHeld();
 		yield* alice.losesConnection();
 		yield* alice.reconnects();
 		yield* theServer.letsGo("catchUps");
 		yield* alice.waitsOut("500 millis");
-		expect(yield* alice.commandFinishes()).toBe("done");
+		expect(yield* Fiber.join(moving)).toBe("done");
 		yield* alice.settles();
 
-		yield* theServer.holdsSaves();
-		yield* alice.startsMoving(1, "home");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.holds("saves");
+		const movingBack = yield* Effect.forkScoped(alice.moves(1, "home"));
+		yield* theServer.untilHeld();
 		yield* alice.opens("note 1");
-		yield* theServer.letsSavesGo();
-		expect(yield* alice.commandFinishes()).toBe("done");
+		yield* theServer.letsGo("saves");
+		expect(yield* Fiber.join(movingBack)).toBe("done");
 	},
 );
 
@@ -107,15 +107,15 @@ notesApp.it(
 	"a catch-up that the server breaks on while alice's connection stays open is asked again, and her command ends",
 	[wroteOne],
 	function* ({ alice, theServer }) {
-		yield* theServer.breaksOnNextCatchUp();
-		yield* theServer.holdsSaves();
-		yield* alice.startsMoving(1, "trip");
-		yield* theServer.untilAnswerWaits();
+		yield* theServer.fails({ nextCatchUp: "breaks the server" });
+		yield* theServer.holds("saves");
+		const moving = yield* Effect.forkScoped(alice.moves(1, "trip"));
+		yield* theServer.untilHeld();
 		yield* alice.opens("my notes");
-		yield* theServer.letsSavesGo();
+		yield* theServer.letsGo("saves");
 		yield* alice.keepsTrying();
 		yield* outcomes([
-			["her command ends", () => alice.commandFinishes(), "done"],
+			["her command ends", () => Fiber.join(moving), "done"],
 			["catch-ups asked", () => theServer.catchUpsAsked(), 2],
 			["her connections", () => alice.connections(), { listening: true, open: 1, opened: 1 }],
 		]);

@@ -2,136 +2,67 @@ import { Cause, Effect, Queue } from "effect";
 import { SqlClient } from "effect/sql";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { LIVE_SYNC } from "#liveSyncRpc.ts";
+import type { Faults, Gate } from "#test/notes/Backstage.ts";
 import { board } from "#test/notes/Board.ts";
 import { hostOf, startWithoutPolicies } from "#test/notes/host.ts";
-import { sentence } from "#test/notes/page.ts";
-import type { ListsFault } from "#test/notes/Readings.ts";
-import type { NotesApp, Person } from "#test/notes/story.ts";
-import { timePasses } from "#test/notes/timePasses.ts";
-import type { TroubleState } from "#test/trips/Trouble.ts";
+import { passesUntil } from "#test/notes/passes.ts";
+import { sentence } from "#test/notes/screen.ts";
+import type { NotesApp } from "#test/notes/story.ts";
 
-export function serverVerbs(app: NotesApp, tell: (line: string) => void) {
+export function serverVerbs(app: NotesApp) {
+	const { backstage, reports, spans } = app;
 	return {
-		breaksOnNextCatchUp: () => {
-			tell("the server breaks on the next catch-up that a page asks for");
-			return Effect.sync(() => {
-				app.readings.nextCatchUp.breaks = true;
-			});
-		},
-		catchUpsAsked: () => Effect.map(app.spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
+		allows: (reader: string, owner: string) => Effect.sync(() => backstage.guests.set(owner, new Set([reader]))),
+		catchUpsAsked: () => Effect.map(spans.names(), (names) => names.filter((name) => name === LIVE_SYNC).length),
 		// Somebody with a database console tells the app nothing.
-		changesByHand: (id: number, text: string) => {
-			tell(`somebody changes note ${id} to "${text}" by hand in the database`);
-			return SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`);
-		},
+		changesByHand: (id: number, text: string) => SqlClient.SqlClient.use((sql) => sql`update notes set text = ${text} where id = ${id}`),
+		fails: (faults: Faults) =>
+			Effect.sync(() => {
+				backstage.faults = faults;
+			}),
+		forbids: (reader: string, owner: string) => Effect.sync(() => backstage.guests.get(owner)?.delete(reader)),
 		hasReported: (word: string) =>
 			Effect.sync(() =>
-				[...app.reports, ...hostOf(app).logs.map(({ cause, message }) => `${JSON.stringify(message)} ${Cause.pretty(cause)}`)].some((line) =>
+				[...reports, ...hostOf(app).logs.map(({ cause, message }) => `${JSON.stringify(message)} ${Cause.pretty(cause)}`)].some((line) =>
 					line.includes(word),
 				),
 			),
-		hearsDatabaseNewsAgain: <A, E, R>(arrival: Effect.Effect<A, E, R>) => {
-			tell("the server is told about saved changes again");
-			return timePasses(app.pages, arrival);
-		},
-		holds: (what: "catchUps" | "replies") => {
-			tell(`the server holds its ${what === "replies" ? "answer to each saved change" : "word that a catch-up is over"}`);
-			return app.readings[what].close;
-		},
-		holdsAnswers: () => {
-			tell("the server holds what it has read before it answers");
-			return app.readings.answers.close;
-		},
-		holdsSaves: () => {
-			tell("the server holds each change before it saves it");
-			return app.readings.saves.close;
-		},
+		hearsDatabaseNewsAgain: <A, E, R>(arrival: Effect.Effect<A, E, R>) => passesUntil(app, arrival),
+		holds: (gate: Gate) => backstage.gates[gate].close,
 		keepsNotes: () =>
 			Effect.map(
 				SqlClient.SqlClient.use((sql) => sql`select text from notes order by id`),
 				(rows) => rows.map(({ text }) => text),
 			),
-		letsAnswersGo: () => {
-			tell("the server lets its answers go");
-			return app.readings.answers.open;
-		},
-		letsGo: (what: "catchUps" | "replies") => {
-			tell("the server lets go what it held");
-			return app.readings[what].open;
-		},
-		letsRead: (reader: Person, owner: Person) => {
-			tell(`the team's roster lets ${reader} read ${owner}'s notes again`);
-			return Effect.sync(() => app.directory.guests.set(owner, new Set([reader])));
-		},
-		letsSavesGo: () => {
-			tell("the server saves what it held");
-			return app.readings.saves.open;
-		},
-		listsFail: (fault: ListsFault) => {
-			tell(`from now on the lists ${fault}`);
-			return Effect.sync(() => {
-				app.readings.lists.fault = fault;
-			});
-		},
-		losesDatabaseNews: () => {
-			tell("the server loses the connection that tells it about saved changes");
-			return SqlClient.SqlClient.use(
+		letsGo: (gate: Gate) => backstage.gates[gate].open,
+		losesDatabaseNews: () =>
+			SqlClient.SqlClient.use(
 				(sql) => sql`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and query ilike 'listen%'`,
-			).pipe(Effect.andThen(hostOf(app).untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" })));
-		},
+			).pipe(Effect.andThen(hostOf(app).untilLogged(({ message }) => String(message).includes("listener lost"), { name: "the lost listener" }))),
 		// The host is already up, so its check at the start has passed.
-		losesPolicyOfBoard: () => {
-			tell("the running app loses the read policy of the notice board");
-			return Effect.acquireRelease(
+		losesPolicyOfBoard: () =>
+			Effect.acquireRelease(
 				Effect.sync(() => {
 					const declared = board.readPolicy;
 					Reflect.set(board, "readPolicy", undefined);
 					return declared;
 				}),
 				(declared) => Effect.sync(() => Reflect.set(board, "readPolicy", declared)),
-			);
-		},
-		operationSpans: () => Effect.map(app.spans.names(), (names) => names.filter((name) => /^(?:Notes|Trips|Cabin)\.[a-z]+$/u.test(name))),
-		readsListsAgain: () => {
-			tell("the server reads the lists again");
-			return Effect.sync(() => {
-				app.readings.lists.fault = undefined;
-			});
-		},
-		rosterAsked: () => Effect.sync(() => [...app.directory.asked]),
-		rosterGoesDown: () => {
-			tell("the team's roster goes down");
-			return Effect.sync(() => {
-				app.directory.up = false;
-			});
-		},
-		rosterIsBack: () => {
-			tell("the team's roster is back");
-			return Effect.sync(() => {
-				app.directory.up = true;
-			});
-		},
-		startsWithoutPolicies: () => {
-			tell("an app whose queries forgot their read policies starts");
-			return answered(Effect.as(startWithoutPolicies, "started"), sentence);
-		},
-		takesAccessFrom: (reader: Person, owner: Person) => {
-			tell(`the team's roster no longer lets ${reader} read ${owner}'s notes`);
-			return Effect.sync(() => app.directory.guests.get(owner)?.delete(reader));
-		},
-		tripsHave: (kind: TroubleState["kind"]) => {
-			tell(`from now on the trips have ${kind === "none" ? "no trouble" : kind}`);
-			return Effect.sync(() => {
-				app.trouble.kind = kind;
-			});
-		},
-		untilAnswerWaits: () => Queue.take(app.readings.waiting),
+			),
+		operationSpans: () => Effect.map(spans.names(), (names) => names.filter((name) => /^(?:Notes|Trips|Cabin)\.[a-z]+$/u.test(name))),
+		recovers: () =>
+			Effect.sync(() => {
+				backstage.faults = {};
+			}),
+		rosterAsked: () => Effect.sync(() => [...backstage.asked]),
+		startsWithoutPolicies: () => answered(Effect.as(startWithoutPolicies, "started"), sentence),
+		untilHeld: () => Queue.take(backstage.waiting),
 		warned: () =>
 			Effect.sync(() =>
 				hostOf(app)
 					.logs.filter(({ level }) => level === "Warn")
 					.map(({ message }) => String(message)),
 			),
-		wasRead: () => Effect.sync(() => [...app.readings.read]),
+		wasRead: () => Effect.sync(() => [...backstage.read]),
 	};
 }
