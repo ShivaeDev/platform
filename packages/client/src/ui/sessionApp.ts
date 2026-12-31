@@ -1,7 +1,9 @@
 import { Effect, Layer, Option } from "effect";
 import { Component, type Route, Router, UiAtom, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
+import { crashLog } from "#ui/crashLog.ts";
 import { decide, SIGN_UP } from "#ui/decide.ts";
+import { failureView } from "#ui/failureView.ts";
 import { GoTo } from "#ui/GoTo.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { Place, placeOf } from "#ui/Place.ts";
@@ -16,13 +18,13 @@ type AnyOptions = SessionAppOptions<AnyPages, View.Content<never>>;
 const Message = UiSchema.TaggedEnum({ Learned: {}, Moved: { place: Place }, Retried: {} });
 
 function appOf(routes: Routes, missing: string, options: AnyOptions) {
-	const { auth, client, device = Layer.empty, onConnect, opening = openingWords, pages, parts = [], shell } = options;
+	const { auth, client, device = Layer.empty, failure = failureView, onConnect, opening = openingWords, pages, parts = [], shell } = options;
 	const visitor = UiAtom.share(visitorOf(auth), { name: "Visitor" });
 	const Leaving = UiAtom.share(leaving, { name: "Leaving" });
 	const Refused = UiAtom.share(refusedSession, { name: "RefusedSession" });
 	const Check = UiAtom.share(auth.session.atom, { name: "SessionCheck" });
-	const ShownPage = shownPage(pages);
-	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, shell);
+	const ShownPage = shownPage(pages, failure);
+	const Person = personPages(ShownPage, { auth, client, onConnect, parts }, { failure, shell });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function audienceOf({ route }: typeof Place.Type) {
@@ -72,7 +74,7 @@ function appOf(routes: Routes, missing: string, options: AnyOptions) {
 				if (now._tag === "SignedIn") {
 					return Person(h, { key: now.session.user.id, props: { as, page, route, session: now.session } });
 				}
-				return ShownPage(h, { key: page, props: { as, route } });
+				return ShownPage(h, { props: { as, page, route } });
 			},
 		})
 		.pipe(Component.provide(Layer.mergeAll(GoTo.layer, pageRegistry(device))));
@@ -96,5 +98,5 @@ export function sessionApp(routes: Routes, options: AnyOptions): SessionApp<neve
 	}
 	const App = appOf(routes, catchAll, options);
 	const place = Effect.map(Router.Router, (router) => placeOf(router.location()));
-	return { mountIn: (container) => BrowserHost.mount(App, place, container), routes };
+	return { mountIn: (container) => Layer.provide(BrowserHost.mount(App, place, container), crashLog), routes };
 }

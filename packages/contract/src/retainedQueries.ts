@@ -1,16 +1,20 @@
 import { Duration, Option } from "effect";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { runtimeTimer } from "#adapters/runtimeTimer.ts";
 
 export const RETAINED_CAPACITY = 100;
 const RETAINED_FOR = Duration.minutes(5);
 
+type RetainedQuery = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
+
 export const retainedQueries = Atom.keepAlive(
 	Atom.make((get) => {
-		const idle = new Map<Atom.Atom<unknown>, { readonly release: () => void; readonly expire: () => void }>();
+		const idle = new Map<RetainedQuery, { readonly release: () => void; readonly expire: () => void }>();
 		get.addFinalizer(() => idle.clear());
 		return {
-			keep: <A>(query: Atom.Atom<unknown>, snapshot: Atom.Writable<Option.Option<A>>, runtime: Atom.AtomRuntime<unknown, unknown>) => {
+			idle: () => [...idle.keys()],
+			keep: <A>(query: RetainedQuery, snapshot: Atom.Writable<Option.Option<A>>, runtime: Atom.AtomRuntime<unknown, unknown>) => {
 				const registry = get.registry;
 				const unmount = registry.mount(snapshot);
 				function release() {
@@ -31,7 +35,7 @@ export const retainedQueries = Atom.keepAlive(
 					}
 				}
 			},
-			take: (atom: Atom.Atom<unknown>) => idle.get(atom)?.release(),
+			take: (atom: RetainedQuery) => idle.get(atom)?.release(),
 		};
 	}),
 );

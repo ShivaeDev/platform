@@ -91,6 +91,13 @@ export const Count = Html.component({
 
 `sends` from `@shivaedev/client/adapters/sends.ts` turns a contract's command into the body of a component's `Command`, `Session` holds who is signed in, and `SignOut` signs them out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
 
+A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. Such a component leaves its place empty, so give one that may fail a `fallback` where you draw it. Pass `failure` to `sessionApp` for words of your own:
+
+```ts
+failure: (h, { retry, retrying }) =>
+	h.main(h.p.attr("role", "alert").children("This page broke."), h.button.on("click", retry).disabled(retrying).children("Try again")),
+```
+
 A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `phonesPart` from `@shivaedev/native/client/phonesPart.ts` is one: it registers the phone for notifications, and takes it back before the person signs out.
 
 ## Install

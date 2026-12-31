@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import type { Theme } from "@shivaedev/client/adapters/themeStorage.ts";
 import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import type { AppParts } from "#test/notes/appParts.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
 import type { Person } from "#test/notes/people.ts";
 import type { Note, StoreCall } from "#test/notes/Store.ts";
 import { notesApp } from "#test/notes/story.ts";
@@ -84,7 +85,9 @@ function messageOf(error: unknown) {
 // React hands what a page throws to the boundary that shows it. Only a story that says which error it means may have one.
 export function pagesFailWith(...messages: readonly string[]) {
 	return notesApp.trait("server", `a page fails with ${messages.join(" or ")}`, function* ({ parts }) {
-		parts.onCaughtError = yield* expectCaughtError((error) => messages.includes(messageOf(error)));
+		if (drawnBy === "react") {
+			parts.onCaughtError = yield* expectCaughtError((error) => messages.includes(messageOf(error)));
+		}
 	});
 }
 

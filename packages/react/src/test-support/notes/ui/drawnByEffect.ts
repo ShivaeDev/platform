@@ -2,6 +2,7 @@ import { Context, Effect, Exit, Layer, Scope } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { Router } from "effect/ui";
+import { browserErrors } from "@shivaedev/client/adapters/browserErrors.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import type { Drawing, Drawn } from "#test/notes/drawing.ts";
 import { Notes } from "#test/notes/Notes.ts";
@@ -40,7 +41,7 @@ export const drawnByEffectUi = Effect.fnUntraced(function* ({ auth, device, part
 			Effect.runFork(router.navigate(link.getAttribute("href") ?? "/"));
 		}
 	});
-	yield* Scope.provide(Layer.build(Layer.provide(app.mountIn(container), Layer.succeedContext(services))), scope);
+	yield* Scope.provide(Layer.build(Layer.merge(browserErrors, Layer.provide(app.mountIn(container), Layer.succeedContext(services)))), scope);
 	if (registry === undefined) {
 		return yield* Effect.die(new Error("The app never asked who is signed in"));
 	}

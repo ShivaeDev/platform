@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 import { sends } from "@shivaedev/client/adapters/sends.ts";
 import { failureWords } from "@shivaedev/client/ui/failureWords.ts";
 import { live } from "@shivaedev/client/ui/live.ts";
+import { bars } from "#test/notes/bars.ts";
 import { Note } from "#test/notes/Store.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
@@ -89,6 +90,11 @@ function editor({ notes }: NotesApi) {
 		.pipe(Component.provide(Save.layer));
 }
 
+function chart<Msg>(h: Html.H<Msg>, text: string) {
+	const drawn = bars(text);
+	return drawn !== undefined && h.figure.attr("aria-label", "Chart").children(drawn);
+}
+
 export function editPage(api: NotesApi) {
 	const Editor = editor(api);
 	const Mine = live(api.notes.list);
@@ -111,6 +117,7 @@ export function editPage(api: NotesApi) {
 				h.main(
 					h.h1(note.title),
 					Editor(h, { props: { note } }),
+					chart(h, note.text),
 					h.section.attr("aria-label", "Same notebook").children(
 						Option.getOrElse(AsyncResult.value(h.reads.mine), () => [])
 							.filter(({ id, notebook }) => id !== note.id && notebook === note.notebook)
