@@ -142,7 +142,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 				HttpRouter.add("GET", "/diagnostic", diagnostic.pipe(Effect.map(HttpServerResponse.text))),
 			),
 			services: Layer.mergeAll(
-				accountPreferences(dayStart === undefined ? {} : { dayStart }).services,
+				accountPreferences(dayStart === undefined ? {} : { dayStart }).ports,
 				mounted.sessions.accountDeletion.pipe(Layer.provide(handOvers)),
 				DeskRule.layer.pipe(Layer.provide(betterAuthUserDirectory(auth))),
 				Layer.effect(HostModels)(RepositoryModels),
