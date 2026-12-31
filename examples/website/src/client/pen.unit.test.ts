@@ -52,3 +52,10 @@ it("sends only the new points of a line while the chalk moves, and says when it 
 it("leaves nothing behind when a finger turns out to scroll the page", () => {
 	expect(after(RESTS, ["down", 100, 50], ["move", 100, 70], ["lost", 100, 90])).toMatchObject({ lines: [], spot: null });
 });
+
+it("keeps the piece of a line that goes on to the next sheet, and opens no slate for a short one", () => {
+	const long = after(RESTS, ["down", 900, 50], ["move", 950, 50], ["move", 1010, 50], ["leaves", 1010, 50]);
+	expect(sent(long).piece).toMatchObject({ done: true, x: 900 });
+
+	expect(after(RESTS, ["down", 990, 50], ["leaves", 1010, 50])).toMatchObject({ lines: [], spot: null });
+});

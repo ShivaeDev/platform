@@ -2,10 +2,10 @@ import { queryView } from "@shivaedev/client/ui/queryView.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { highlighted } from "#client/highlighted.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
-import type { PARTS } from "#modules/chalk/shapes.ts";
+import type { TOLD } from "#modules/chalk/shapes.ts";
 
 interface Props {
-	readonly part: (typeof PARTS)[number];
+	readonly part: (typeof TOLD)[number];
 }
 
 export function codeOf({ source }: ContractClient<typeof Board>) {

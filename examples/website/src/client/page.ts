@@ -24,7 +24,7 @@ import { wiperPointer } from "#client/wiperPointer.ts";
 import { swiped, unsent } from "#client/wiping.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { CHALKS } from "#modules/chalk/shapes.ts";
+import { CHALKS, type PARTS } from "#modules/chalk/shapes.ts";
 
 interface Api {
 	readonly board: ContractClient<typeof Board>;
@@ -104,7 +104,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				function isNew({ id }: (typeof notes)[number]) {
 					return newest !== null && id > newest;
 				}
-				function easelOver(part: typeof Part.Type) {
+				function easelOver(part: (typeof PARTS)[number]) {
 					return (
 						isGuest && Easel(h, { key: "easel", onEmit: { Made: Message.Made }, props: { arrived: saved, colour, isOpen: tool === "chalk", part } })
 					);
