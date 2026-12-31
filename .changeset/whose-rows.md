@@ -25,7 +25,7 @@
 
 ### Quality rules
 
-- `boundaries/whose-sql` reports SQL of your own that reaches a table of somebody's rows without comparing the column that says whose. Compare it, or write `where ${anyone}` where everybody is meant.
+- `@shivaedev/quality`: `boundaries/whose-sql` reports SQL of your own that reaches a table of somebody's rows without comparing the column that says whose. Compare it, or write `where ${anyone}` where everybody is meant.
 
 ### Fixed
 
