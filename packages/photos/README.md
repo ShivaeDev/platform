@@ -119,7 +119,15 @@ export function WriteEntry() {
    });
    ```
 
-3. **Add the module** to your app's description: `modules: appModules([...modules, photos()])`, with `photos` from `@shivaedev/photos/server/photos.ts`. Your worker then removes the photos that no entry has any more.
+3. **Register it.** Your app finds the registration by itself, and your worker then removes the photos that no entry has any more:
+
+   ```ts
+   // src/server/photosRegistration.ts
+   import { photos } from "@shivaedev/photos/server/photos.ts";
+   import type { AppModule } from "@shivaedev/server/AppModule.ts";
+
+   export const photosRegistration = photos() satisfies AppModule;
+   ```
 
 ## Save an entry with its photos
 

@@ -75,7 +75,20 @@ export const Get = query("get", {
 
 A command changes something. It looks the same, and three things are different:
 
-**Several writes belong together.** End the work with `transact()`, as `Rename` does. Then either all of it is saved or nothing.
+**Several writes belong together.** Put them into one Effect and end it with `transact()` from `@shivaedev/sql/transact.ts`. Then either all of it is saved or nothing:
+
+```ts
+export const Share = command("share", {
+	payload: { id: Schema.Number, withUser: Schema.String },
+	*run({ id, withUser }) {
+		const note = yield* ownedNote(id);
+		return yield* Effect.gen(function* () {
+			yield* (yield* SharesRepository).insert({ noteId: note.id, userId: withUser });
+			yield* (yield* NotesRepository).update({ ...note, shared: true });
+		}).pipe(transact());
+	},
+});
+```
 
 **You decide who may do it.** Only queries have a read policy. A command checks in `run`: `ownedNote` finds only her own notes, and [`requirePermission`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) asks for a permission. With `middleware: MaybeAuthenticated`, a command also runs for somebody who is not signed in.
 
@@ -155,7 +168,7 @@ src/generated/modules/notes/Notes.ts
 
 - `middleware: AuthenticatedUser` gives `run` the `SessionUser` and answers `Unauthorized` to everybody who is not signed in.
 - `wire` comes from the generated file. It holds the schemas that travel between server and browser, written from the types of `run`. **Never edit it, and never write it by hand.**
-- A new module has to be [in the server's list](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) once. The registration also gives it its services; when one is missing, the server does not compile.
+- You list the module nowhere. [The build finds its registration](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list), which also gives it its services; when one is missing, the server does not compile.
 
 The dev server and `pnpm lint` write the generated file. After you change an operation, the compiler can say that it is stale:
 
