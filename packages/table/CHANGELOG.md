@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-31
+
+### Fixed
+
+- A question or a dialog that is open in a table stays when the row above it goes.
+
 ## 0.3.0 - 2026-12-31
 
 ### Added

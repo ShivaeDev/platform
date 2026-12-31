@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.0 - 2026-12-31
+
+### Breaking
+
+- A story of an app on Effect UI stops where a page does not have one `main` and one `h1`, or several unnamed menus, and says what to write.
+
 ## 0.65.1 - 2026-12-31
 
 ### Changed
