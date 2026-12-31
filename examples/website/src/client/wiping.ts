@@ -62,6 +62,10 @@ export function swiped(passes: readonly Pass[], notes: readonly Note[], { touche
 	return on.reduce<readonly Pass[]>((now, touch) => moved(now, touch, name), left);
 }
 
+export function hasUnsent(passes: readonly Pass[]) {
+	return passes.some(({ points, sent }) => points.length > sent);
+}
+
 export function unsent(passes: readonly Pass[], notes: readonly Note[]): readonly (typeof Rub.Type)[] {
 	return passes
 		.filter(({ points, sent }) => points.length > sent)

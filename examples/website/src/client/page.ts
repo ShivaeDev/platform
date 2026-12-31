@@ -21,7 +21,7 @@ import { arrived, Part, START, State } from "#client/state.ts";
 import { Tool, tools } from "#client/tools.ts";
 import { heard, ownLines, wallNow } from "#client/wallNow.ts";
 import { wiperPointer } from "#client/wiperPointer.ts";
-import { swiped, unsent } from "#client/wiping.ts";
+import { hasUnsent, swiped, unsent } from "#client/wiping.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { CHALKS, type PARTS } from "#modules/chalk/shapes.ts";
@@ -68,7 +68,8 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 		.make({
 			init: ($) => $.set(START).run(ReadClock.make().pipe(Command.map((at) => Message.Opened({ at })))),
 			subscriptions: ({ model }) => [
-				model.passes.some(({ points, sent }) => points.length > sent)
+				// A tick that stops between two rubs would start again with each of them, and send every one by itself.
+				((model.passes.length > 0 && model.tool === "wiper") || hasUnsent(model.passes))
 					&& Subscription.make("wipes", Stream.tick(PIECE_MS).pipe(Stream.as(Message.SentRubs()))),
 			],
 			update: {
@@ -84,6 +85,9 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				PressedWipe: ($, { id }) => $.run(wipe({ rubs: [{ gone: true, id, key: "all", points: [], size: 0 }] })),
 				SentRubs: ($) => {
 					const { passes } = $.model;
+					if (!hasUnsent(passes)) {
+						return $.model;
+					}
 					const rubs = unsent(passes, wallNow(heard($.reads), passes));
 					return $.evolve({ passes: passes.map((pass) => ({ ...pass, sent: pass.points.length })) }).run(wipe({ rubs }));
 				},
