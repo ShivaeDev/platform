@@ -4,9 +4,10 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
 import { type BeforeCommit as CommitHook, makeChannel } from "@shivaedev/changes/channel.ts";
+import { invalidationKeys, type Key } from "@shivaedev/changes/keys.ts";
 import type { Publish } from "@shivaedev/changes/publish.ts";
 import { changedUnderneath } from "#changedUnderneath.ts";
-import { flatten, type Invalidation, keysOf } from "#invalidationKeys.ts";
+import { type Invalidation, keysOf } from "#invalidation.ts";
 
 export interface AnnouncementOptions {
 	readonly publication?: "local" | "shared";
@@ -81,9 +82,13 @@ const invalidations = makeChannel<Invalidation, Services, SqlError>({
 	}),
 });
 
-export const invalidateOnCommit = Effect.fn("Sql.invalidateOnCommit")(function* (keys: readonly unknown[], options?: AnnouncementOptions) {
-	yield* invalidations.record(flatten(keys).map((key) => ({ key, publication: options?.publication ?? "shared" })));
+export const announceNames = Effect.fn("Sql.announceNames")(function* (names: readonly unknown[], options?: AnnouncementOptions) {
+	yield* invalidations.record(names.map((key) => ({ key, publication: options?.publication ?? "shared" })));
 });
+
+export function invalidateOnCommit(keys: readonly Key[], options?: AnnouncementOptions) {
+	return announceNames(invalidationKeys(keys), options);
+}
 
 export interface TransactOptions<TError> {
 	readonly onSqlError: (error: SqlError) => TError;

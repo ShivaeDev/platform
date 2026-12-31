@@ -1,5 +1,6 @@
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { SqlClient } from "effect/sql";
+import type { Key } from "@shivaedev/changes/keys.ts";
 import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
 import type { Body, Step } from "#test/body.ts";
@@ -34,13 +35,13 @@ export function transactionVerbs({ announced, logs, main, orderRows, other, tabl
 		return main`insert into ${main(tables.notes)} (order_id) values (${orderId})`;
 	}
 	return {
-		announce: (keys: readonly unknown[]) =>
+		announce: (keys: readonly Key[]) =>
 			Effect.suspend(() => {
 				tell(`${JSON.stringify(keys)} is announced`);
 				return invalidateOnCommit(keys);
 			}),
 		announced: () => Effect.sync(() => announced.splice(0)),
-		announceForOther: (keys: readonly unknown[]) =>
+		announceForOther: (keys: readonly Key[]) =>
 			Effect.suspend(() => {
 				tell(`${JSON.stringify(keys)} is announced for the other client`);
 				return invalidateOnCommit(keys).pipe(onClient(other));

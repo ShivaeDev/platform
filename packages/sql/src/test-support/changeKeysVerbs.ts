@@ -8,7 +8,7 @@ import type { bucketRows } from "#test/bucketRows.ts";
 import { outcomeOf } from "#test/outcome.ts";
 import { recordWrites, type WideWrite, type Write, wideWrites } from "#test/recordWrites.ts";
 import { Rejected } from "#test/transactionEngine.ts";
-import { ChangeObserver, invalidateOnCommit, transact, unobserved } from "#transact.ts";
+import { announceNames, ChangeObserver, transact, unobserved } from "#transact.ts";
 
 type Records = Effect.Success<typeof bucketRows>;
 
@@ -102,7 +102,7 @@ export function changeKeysVerbs({ announced: { keys: published, layer }, records
 		record: (words: readonly string[]) =>
 			Effect.suspend(() => {
 				tell(`the body announces ${words.join(", ")}`);
-				return invalidateOnCommit(keysOf(words));
+				return announceNames(keysOf(words));
 			}),
 		rejects: () =>
 			Effect.suspend(() => {

@@ -5,6 +5,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { readerThrows, transactions, watching } from "#test/transactions.ts";
 
 const orderKeys = collection("orders", Schema.Number);
+const summaryKeys = collection("summary", Schema.String);
 const NOT_OWNED = "died with transact cannot announce changes after a transaction it does not own; begin the outer transaction with transact";
 const SETTLED = "died with @shivaedev/sql/transact: changes arrived after their transaction settled; record them before the transaction body returns";
 
@@ -15,14 +16,14 @@ transactions.it(
 		yield* inTransaction(function* () {
 			yield* saveOrder(1);
 			yield* announce([orderKeys.item(1)]);
-			yield* announce([orderKeys.item(2), orderKeys.list, "summary", "summary"]);
+			yield* announce([orderKeys.item(2), orderKeys.list, summaryKeys.list, summaryKeys.list]);
 			expect(yield* announced()).toStrictEqual([]);
 		});
 
 		yield* outcomes([
 			["woken readers", () => announced(), ["orders:1", "orders", "orders:2", "summary"]],
 			["stored orders", () => orders(), [1]],
-			["an announcement outside a transaction", () => announce(["summary"]), undefined],
+			["an announcement outside a transaction", () => announce([summaryKeys.list]), undefined],
 			["readers woken at once", () => announced(), ["summary"]],
 		]);
 	},
@@ -127,7 +128,7 @@ transactions.it(
 
 transactions.it(
 	"work that meets somebody else's change runs once more and answers from what is there now",
-	[watching("orders:1", "first look")],
+	[watching("orders:1", "summary:first look")],
 	function* ({ announce, announced, closeOrder, inContestedTransaction, orders, saveOrder }) {
 		const saved = yield* inContestedTransaction({ saves: 1 }, function* (othersChange) {
 			const found = yield* orders();
@@ -136,7 +137,7 @@ transactions.it(
 				yield* announce([orderKeys.item(1)]);
 				return "already there";
 			}
-			yield* announce(["first look"]);
+			yield* announce([summaryKeys.item("first look")]);
 			yield* saveOrder(1);
 			return "saved";
 		});
@@ -194,7 +195,7 @@ transactions.it(
 				"announced inside a transaction the application began itself",
 				() =>
 					inForeignTransaction(function* () {
-						yield* announce(["orders"]);
+						yield* announce([orderKeys.list]);
 					}),
 				NOT_OWNED,
 			],
@@ -212,7 +213,7 @@ transactions.it(
 				"announced after its transaction has committed",
 				() =>
 					inLeftoverFiber(function* () {
-						yield* announce(["orders"]);
+						yield* announce([orderKeys.list]);
 					}),
 				SETTLED,
 			],

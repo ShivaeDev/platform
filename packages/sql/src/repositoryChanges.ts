@@ -8,7 +8,7 @@ import { withDeleted } from "#deletedRows.ts";
 import { declaredOwner } from "#owner.ts";
 import { RepositoryModels } from "#RepositoryModels.ts";
 import { sqlNameTransforms } from "#sqlNameTransforms.ts";
-import { invalidateOnCommit, transact } from "#transact.ts";
+import { announceNames, transact } from "#transact.ts";
 
 export type RepositoryChanges = Effect.Success<ReturnType<typeof repositoryChanges>>;
 
@@ -73,7 +73,7 @@ export const repositoryChanges = Effect.fnUntraced(function* (
 				keys.add(key);
 			}
 		}
-		yield* provide(invalidateOnCommit([...keys]));
+		yield* provide(announceNames([...keys]));
 	});
 	function write<A, E, R>(effect: Effect.Effect<A, E, R>) {
 		return provide(transact(effect));
