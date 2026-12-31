@@ -21,6 +21,10 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the 
 
 One web process and one small PostgreSQL. With 30 windows open, the process took 280 MB. The limits in [`.railway/project.ts`](.railway/project.ts) are the most that Railway can charge for.
 
+## Where it runs
+
+It runs on Railway at <https://platform.shivae.dev>. A push to `main` that changes `examples/website` deploys it, with the packages as they are then. After a change in `.railway`, run `railway config plan` and `railway config apply` in this folder.
+
 ## Fonts
 
 `public/chalk.woff2` is Gochi Hand and `public/page.woff2` is Bricolage Grotesque, both under the SIL Open Font License 1.1.
