@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.1 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/mcp` from 0.25.1 to 0.25.2.
+- Update `@shivaedev/react` from 0.103.3 to 0.104.0.
+
 ## 0.54.0 - 2026-12-31
 
 ### Added

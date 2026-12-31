@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 - 2026-12-31
+
+### Added
+
+- A button of the `push` part with `reply` takes a typed answer right in the notification. It needs a new store release.
+- `sounds` of the `push` part names the app's own sounds, WAV files that both phones play. They need a new store release.
+
+### Breaking
+
+- `NotificationSection` lets a person choose "With sound", "Silent" or "Off" for each kind of news. A test that pressed the switch of a kind selects in the list of that name instead. A kind with `urgency: "quiet"` keeps its switch.
+- An app with the `push` part asks Apple for one more right. Before the next `release ios`, tick **Time Sensitive Notifications** on the app's own App ID. An `ios.entitlements` of your own that names `com.apple.developer.usernotifications.time-sensitive` goes away.
+
 ## 0.22.0 - 2026-12-31
 
 ### Added

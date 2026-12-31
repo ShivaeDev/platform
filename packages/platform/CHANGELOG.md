@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.108.0 - 2026-12-31
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.54.0 to 0.54.1.
+- Update `@shivaedev/feedback` from 0.3.10 to 0.3.11.
+- Update `@shivaedev/mcp` from 0.25.1 to 0.25.2.
+- Update `@shivaedev/native` from 0.22.0 to 0.23.0.
+- Update `@shivaedev/photos` from 0.3.3 to 0.3.4.
+- Update `@shivaedev/push` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/react` from 0.103.3 to 0.104.0.
+- Update `@shivaedev/server` from 0.80.7 to 0.80.8.
+
+### Breaking
+
+- `@shivaedev/push`: Run `pnpm migrate` for the new column `silent` of `push_choices`.
+- `@shivaedev/native`: `NotificationSection` lets a person choose "With sound", "Silent" or "Off" for each kind of news. A test that pressed the switch of a kind selects in the list of that name instead. A kind with `urgency: "quiet"` keeps its switch.
+- `@shivaedev/push`: Run `pnpm migrate` for the new columns `token` and `sealed` of `push_standing`.
+- `@shivaedev/native`: An app with the `push` part asks Apple for one more right. Before the next `release ios`, tick **Time Sensitive Notifications** on the app's own App ID. An `ios.entitlements` of your own that names `com.apple.developer.usernotifications.time-sensitive` goes away.
+
 ## 0.107.0 - 2026-12-31
 
 ### Changed
