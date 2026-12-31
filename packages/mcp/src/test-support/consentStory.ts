@@ -46,6 +46,14 @@ const opensPage = Effect.fnUntraced(function* (
 	return page.text();
 });
 
+const namesToken = Effect.fnUntraced(function* (state: Effect.Success<ReturnType<typeof start>>["state"], name: string) {
+	const page = yield* Effect.fromNullishOr(state.page);
+	yield* page.enter({ label: "Name of the program" }, name);
+	yield* page.click({ name: "Create token", role: "button" });
+	yield* page.settle();
+	return page.text();
+});
+
 // A program runs outside the browser, so it does not send its calls through the page.
 function closesBrowser({ browser }: Effect.Success<ReturnType<typeof start>>["state"]) {
 	return Effect.flatMap(Effect.fromNullishOr(browser), (open) => Scope.close(open, Exit.void));
@@ -86,14 +94,14 @@ export const consentStory = storyKit({
 			return yield* signInOnPage(host, authorization, PASSWORD, stays);
 		}),
 		hasPassword: () => givePassword(host, "Ada", PASSWORD),
+		makesAnotherToken: (name: string) => {
+			story.tell(`Ada stays on the page and makes one for ${name}`);
+			return namesToken(state, name);
+		},
 		makesToken: Effect.fnUntraced(function* (name: string) {
 			story.tell(`Ada opens her tokens and makes one for ${name}`);
 			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
-			const page = yield* Effect.fromNullishOr(state.page);
-			yield* page.enter({ label: "Name of the program" }, name);
-			yield* page.click({ name: "Create token", role: "button" });
-			yield* page.settle();
-			return page.text();
+			return yield* namesToken(state, name);
 		}),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);

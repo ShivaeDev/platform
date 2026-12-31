@@ -1,10 +1,9 @@
 import { Option } from "effect";
-import { type ActionState, useAction } from "@shivaedev/react/client/resultState.ts";
-import { copyText } from "#client/adapters/copyText.ts";
+import { useCopy } from "@shivaedev/react/client/useCopy.ts";
 import { pageLook } from "#client/pageLook.ts";
 
 export function CopiedText({ text }: { readonly text: string }) {
-	const copy = useAction(copyText);
+	const copy = useCopy();
 	return (
 		<div style={{ display: "grid", gap: "0.5rem" }}>
 			<div style={{ alignItems: "center", display: "flex", gap: "0.75rem" }}>
@@ -18,7 +17,7 @@ export function CopiedText({ text }: { readonly text: string }) {
 	);
 }
 
-function Outcome({ copy }: { readonly copy: ActionState<string, void, unknown> }) {
+function Outcome({ copy }: { readonly copy: ReturnType<typeof useCopy> }) {
 	if (Option.isSome(copy.cause)) {
 		return (
 			<p role="alert" style={{ margin: 0 }}>
