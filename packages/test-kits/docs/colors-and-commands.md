@@ -4,15 +4,20 @@ Two small kits that few stories need.
 
 ## Theme colors
 
-`unreadableColors(css, accents)` reads the theme of a stylesheet and lists each text that is too close in color to what it stands on, and each focus ring that is hard to see. A story asserts that nothing is on the list:
+`themeStory(stylesheet)` is the whole story kit for a theme. `unreadableColors` lists each text that is too close in color to what it stands on, and each focus ring that is hard to see:
 
 ```ts
-import { unreadableColors } from "@shivaedev/test-kits/theme/unreadableColors.ts";
+import { expect } from "vitest";
+import { themeStory } from "@shivaedev/test-kits/theme/adapters/story.ts";
 
-expect(yield* unreadableColors(css, ["highlight"])).toStrictEqual([]);
+const theme = themeStory(new URL("./main.css", import.meta.url));
+
+theme.it("every text color and focus ring of the theme is readable in light and dark", [], function* ({ unreadableColors }) {
+	expect(yield* unreadableColors(["highlight"])).toStrictEqual([]);
+});
 ```
 
-An entry reads `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. `accents` names text colors of your own beside those of the shadcn theme. The starter checks its themes in [`themes.spec.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/themes.spec.ts).
+An entry reads `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. Its argument names text colors of your own beside those of the shadcn theme. For a pair that only your app draws, `contrast("dark", "success", "primary/0.1 over card")` gives the ratio; text needs 4.5 and a large mark 3.
 
 It reads the tokens in the stylesheet, declared as `--card: light-dark(#ffffff, #171717);`. A color that a component sets itself is not checked.
 

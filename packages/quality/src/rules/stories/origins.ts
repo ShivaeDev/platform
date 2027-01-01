@@ -27,6 +27,7 @@ type From = Trace<Exclude<Origin, undefined>>;
 
 const IMPORTED: ReadonlyMap<string, Origin> = new Map([
 	["@effect/vitest#describe", "suite"],
+	["@shivaedev/test-kits/theme/adapters/story.ts#themeStory", "factory"],
 	["@shivaedev/test-story/server/storyKit.ts#storyKit", "factory"],
 	["vitest#describe", "suite"],
 ]);

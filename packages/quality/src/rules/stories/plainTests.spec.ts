@@ -117,6 +117,12 @@ export const orderLayer = Layer.empty;
 export const runsLive = (variable: string) => it.skipIf(process.env[variable] === undefined);
 export function ships() {}
 `,
+	"src/themes.spec.ts": `import { themeStory } from "@shivaedev/test-kits/theme/adapters/story.ts";
+
+const theme = themeStory(new URL("./main.css", import.meta.url));
+
+theme.it("is readable", [], ({ unreadableColors }) => unreadableColors());
+`,
 };
 
 ruleStory.it(
