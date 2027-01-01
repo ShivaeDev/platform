@@ -1,6 +1,5 @@
 ---
 "@shivaedev/calendar": minor
-"@shivaedev/client": patch
 "@shivaedev/server": minor
 ---
 
@@ -13,7 +12,3 @@
 - `@shivaedev/calendar`: `calendarLink(event)` is the address of a link that adds an event to the calendar on somebody's phone or computer. `calendarFile(events)` answers a route of your own with such a file, for a link in a mail.
 - `@shivaedev/calendar`: An event in Google Calendar can take whole days and a place.
 - `@shivaedev/server`: Every app answers the links that `calendarLink` makes.
-
-### Fixed
-
-- `@shivaedev/client`: A link to an address under `/api/` opens it. Before, the app showed its page for a missing address unless the link had `download`.
