@@ -41,15 +41,12 @@ function sentWords({ email, emailVerified }: Profile, newEmail: string) {
 const EmailForm = form(changeEmail, (own, { save }, { verified }: Words) => [
 	own.newEmail("New email", { autocomplete: "email" }),
 	own.password("Current password", { autocomplete: "current-password" }),
-	save(verified ? "Send approval link" : "Send confirmation link", "Sending…"),
+	save(verified ? "Send approval link" : "Send confirmation link"),
 ]);
 
 const Setting = settingRow<Profile>({
 	content: (h, profile, { done }) => [
-		EmailForm(h, {
-			onEmit: { Saved: ({ value: newEmail }) => done(sentWords(profile, newEmail)) },
-			props: { email: profile.email, verified: profile.emailVerified },
-		}),
+		EmailForm(h, { email: profile.email, onDone: (newEmail) => done(sentWords(profile, newEmail)), verified: profile.emailVerified }),
 	],
 	description: ({ email, emailVerified }) =>
 		emailVerified

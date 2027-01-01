@@ -15,7 +15,7 @@ export const savesWhilePhotoIsOnItsWay = Effect.fnUntraced(function* (engine: En
 	yield* chooses(engine, 1);
 	yield* untilShown("[aria-label=Chosen] li");
 	yield* pageOf(engine).click({ name: "Save", role: "button" });
-	const words = pageOf(engine).text("form button[type=submit]");
+	const words = pageOf(engine).text("form button[type=submit][aria-busy=true]");
 	yield* arrives;
 	yield* pageOf(engine).settle();
 	return words;

@@ -37,7 +37,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 							h,
 							"Your creature",
 							{ button: Button(h, mine.name, { icon: (icon) => creature(icon, mine), variant: "outline" }).class("own") },
-							(close) => Dress(h, { onEmit: { Saved: () => close }, props: mine }),
+							(close) => Dress(h, { ...mine, onDone: close }),
 						),
 					toolbar(h, hand, bucket, (next) => Events.Took({ hand: next })),
 				);

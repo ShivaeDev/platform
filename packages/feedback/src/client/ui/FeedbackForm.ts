@@ -59,7 +59,7 @@ export const FeedbackForm = Html.component({
 		// A screen reader only tells what comes into a status that was there before.
 		return h.div(
 			h.div.attr("role", "status").children(sent && h.p("Thank you. Your words have arrived.")),
-			!sent && Form(h, { onEmit: { Saved: () => Message.Sent() }, props: h.props }),
+			!sent && Form(h, { ...h.props, onDone: Message.Sent() }),
 		);
 	},
 });

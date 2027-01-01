@@ -20,7 +20,7 @@ const EditHousehold = form(api.household.rename, (household, { save }) => [house
 function householdRow<M>(h: Html.H<M>, household: Household) {
 	const { id, members, name } = household;
 	return Dialog(h, "Household", { button: ListRow(h, name, { hint: members.join(", ") }).key(id) }, (close) => [
-		EditHousehold(h, { onEmit: { Saved: () => close }, props: household }),
+		EditHousehold(h, { ...household, onDone: close }),
 		Button(h, "Leave household", {
 			asks: {
 				confirm: `Leave ${name}`,
@@ -41,8 +41,6 @@ export function Households<M>(h: Html.H<M>, { households }: { readonly household
 	const description = "For people who cook together and share their pots.";
 	return List(h, "Households").children(
 		households.map((household) => householdRow(h, household)),
-		Dialog(h, "New household", { button: ListRow(h, "New household"), description }, (close) =>
-			NewHousehold(h, { onEmit: { Saved: () => close }, props: {} }),
-		),
+		Dialog(h, "New household", { button: ListRow(h, "New household"), description }, (close) => NewHousehold(h, { onDone: close })),
 	);
 }

@@ -11,7 +11,7 @@ import { ListRow } from "@shivaedev/kit/ListRow.ts";
 
 function householdRow<M>(h: Html.H<M>, { id, name }: Household) {
 	return Dialog(h, "Household", { button: ListRow(h, name).key(id) }, (close) => [
-		EditHousehold(h, { onEmit: { Saved: () => close }, props: { id, name } }),
+		EditHousehold(h, { id, name, onDone: close }),
 		Button(h, "Leave household", {
 			asks: { description: "To come back you need a new invitation.", title: "Leave the household?" },
 			onDone: close,
@@ -166,7 +166,7 @@ The `as const` is for choices that you make with `map` and put behind another on
 ```ts
 TabBar(h, "Sections").children(
 	pageLink(h, AppRoute.TodayPage).children(CalendarIcon(h), "Today"),
-	Dialog(h, "Log", { button: IconButton(h, "Log or ask", { icon: PlusIcon }) }, (close) => LogForm(h, { onEmit: { Saved: () => close } })),
+	Dialog(h, "Log", { button: IconButton(h, "Log or ask", { icon: PlusIcon }) }, (close) => LogForm(h, { onDone: close })),
 	pageLink(h, AppRoute.ChatsPage, { current: AppRoute.isAnyOf(["MessagesPage"]) }).children(
 		ChatIcon(h),
 		"Chats",

@@ -10,7 +10,7 @@ export type AnyButton = Html.Element<never, never, Html.EventsOf<"button">, HTML
 
 export interface PickedPhotos<R = never> {
 	// Goes on the button that opens the camera or the photos.
-	readonly adds: (button: AnyButton) => View.BuilderRef<never, Shows<"a control">>;
+	readonly adds: (button: AnyButton) => View.BuilderRef<never, Shows<"adds">>;
 	readonly count: number;
 	// Each chosen photo with what a person can do about it, and below them why one did not arrive. Nothing while there is none.
 	readonly photos: View.Content<never, R | Shows<"photos">> | readonly [];

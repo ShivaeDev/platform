@@ -1,8 +1,10 @@
 import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
+import { Button } from "@shivaedev/kit/Button.ts";
 import type { Exercise, NewExercise, Saves } from "#test/apps/exercise.ts";
 import type { Plate } from "#test/apps/plate.ts";
 import { form } from "#ui/form.ts";
+import { formFor } from "#ui/formFor.ts";
 
 declare const h: Html.H<never>;
 declare const create: Saves<typeof NewExercise>;
@@ -28,8 +30,12 @@ form(eat, (plate) => [
 	plate.day("Day", [[3, "Three"]]),
 	// @ts-expect-error Each case of a choice is asked for.
 	plate.serving("By", { grams: ["Weight", ({ grams }) => grams("Weight")] }),
-	// @ts-expect-error A control that an app draws itself is bound to the field.
-	plate.note.draw("Note", (_control) => h.textarea),
+]);
+form(eat, (plate, _ui, { days }: { readonly days: readonly { readonly name: string; readonly value: string }[] }) => [
+	plate.day(
+		"Day",
+		days.map(({ name, value }) => [value, name]),
+	),
 ]);
 form(enter, (account) => [
 	// @ts-expect-error A password says whether it is an old or a new one.
@@ -37,26 +43,28 @@ form(enter, (account) => [
 	// @ts-expect-error Text or a number is no question that one box can ask.
 	account.size("Size"),
 ]);
-form(create, (exercise, { button }) => [
+form(create, (exercise, { h: own, save, set }) => [
 	exercise.name("Name"),
 	// @ts-expect-error A button fills fields of the command.
-	button("Row", { sets: { nam: "Row" } }),
+	Button(own, "Row").on("click", set({ nam: "Row" })),
+	// @ts-expect-error A button without words has an icon.
+	save("Save", { label: "hidden" }),
 ]);
 // @ts-expect-error Page data and a field cannot share a name.
-form(update, (note, { hint }, { title }: { readonly title: number }) => [note.title("Title"), hint(`${title}`)]);
+form(update, (note, _ui, { title }: { readonly title: number }) => [note.title("Title", { hint: `${title}` })]);
 
 const Titled = form(update, (note, { save }) => [note.title("Title"), save("Save")]);
-Titled(h, { props: { body: "", id: 1 } });
+Titled(h, { body: "", id: 1 });
 // A record may lack what the form asks for.
-Titled(h, { props: { body: "", id: 1, title: null } });
+Titled(h, { body: "", id: 1, title: null });
 // @ts-expect-error The page hands in what the form doesn't ask.
-Titled(h, { props: { id: 1 } });
+Titled(h, { id: 1 });
 // @ts-expect-error What the form doesn't ask for cannot be missing in the record.
-Titled(h, { props: { body: null, id: 1 } });
+Titled(h, { body: null, id: 1 });
 
 const Sometimes = form(update, (note, { dirty, row }) => [note.body("Text"), row(dirty && note.title("Title"))]);
 // @ts-expect-error A field that the form only sometimes shows comes from the page too.
-Sometimes(h, { props: { id: 1 } });
+Sometimes(h, { id: 1 });
 
 const Counted = form(update, (note, { save }, { days }: { readonly days: number }) => [
 	note.title("Title"),
@@ -64,4 +72,18 @@ const Counted = form(update, (note, { save }, { days }: { readonly days: number 
 	save(`For ${days} days`),
 ]);
 // @ts-expect-error What the view needs from the page is asked for where the form stands.
-Counted(h, { props: { id: 1 } });
+Counted(h, { id: 1 });
+
+// @ts-expect-error A form that saves by itself is drawn with the record it changes.
+form(update, (note, { autosave }) => [note.title("Title"), note.body("Text"), autosave()])(h, { id: 1 });
+
+declare const ofPerson: Saves<typeof Note> & { readonly subject: string };
+// @ts-expect-error A form for somebody else is made once for each person, and not while a page draws.
+form(ofPerson, (note) => [note.title("Title")]);
+const WriteNote = formFor(
+	() => ofPerson,
+	(note, { save }, { person }: { readonly person: string }) => [note.title("Title"), note.body("Text"), save(`Save for ${person}`)],
+);
+WriteNote(h, { id: 1, person: "cleo" });
+// @ts-expect-error Nothing says for whom.
+WriteNote(h, { id: 1 });

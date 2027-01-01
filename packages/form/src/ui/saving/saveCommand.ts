@@ -4,6 +4,7 @@ import { messageOf } from "@shivaedev/client/chosenFailure.ts";
 import { idOf } from "@shivaedev/client/ui/Sendable.ts";
 import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices, SendWay } from "@shivaedev/client/ui/Sending.ts";
+import { noticeOf, type Says } from "@shivaedev/client/ui/says.ts";
 import { keepWay } from "@shivaedev/client/ui/sendWays.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { rejectedField } from "@shivaedev/errors/rejectedField.ts";
@@ -34,23 +35,24 @@ function refusalOf(cause: Cause.Cause<unknown>) {
 }
 
 export function saveCommand(command: Saves, { once }: SaveOnce, { settle }: FormDrafts) {
-	const way = keepWay(() => ({
-		chooses,
-		inputOf: ({ input }: Save) => input,
-		retries: false,
-		run: ({ asked, draft, input, typed }: Save) =>
-			once(
-				draft,
-				asked,
-				Effect.tap(
-					Effect.suspend(() => command.run(input)),
-					() => settle(draft, typed),
+	return (save: Save, says: Says<unknown> | undefined) => {
+		const way = keepWay(() => ({
+			chooses,
+			inputOf: ({ input }: Save) => input,
+			retries: false,
+			run: ({ asked, draft, input, typed }: Save) =>
+				once(
+					draft,
+					asked,
+					Effect.tap(
+						Effect.suspend(() => command.run(input)),
+						() => settle(draft, typed),
+					),
 				),
-			),
-		says: undefined,
-	}));
-	return (save: Save) =>
-		SendCommand.make({ command: idOf(command), input: save, way }).pipe(
+			says: says === undefined ? undefined : (value: unknown) => noticeOf(says, value),
+		}));
+		return SendCommand.make({ command: idOf(command), input: save, way }).pipe(
 			Command.match({ onFailure: refusalOf, onSuccess: (value: unknown) => FormMessage.Saved({ value }) }),
 		);
+	};
 }

@@ -9,10 +9,10 @@ const Entry = Schema.Struct({ title: Schema.String });
 const diary = shows((server) => {
 	const write = server.saves(Entry);
 	const EntryFor = formFor(
-		(person) => ({ ...write, subject: person }),
+		() => write,
 		(row, { save }) => [row.title("Title"), save("Save")],
 	);
-	return (h, turn) => EntryFor(turn % 2 === 0 ? "cleo" : "dan")(h, { props: { title: "" } });
+	return (h, turn) => EntryFor(h, { person: turn % 2 === 0 ? "cleo" : "dan", title: "" });
 });
 
 forms.it(

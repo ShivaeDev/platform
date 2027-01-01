@@ -25,7 +25,7 @@ export const NotePage = page("/notes/:noteId", {
 			backLink(h, AppRoute.NotesPage).class("inline-block underline").children("Back"),
 			h.h1.class("text-3xl font-semibold tracking-tight").children(title),
 			Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),
-			h.div.class("bg-card rounded-lg border p-5 shadow-sm").children(EditNote(h, { props: note })),
+			h.div.class("bg-card rounded-lg border p-5 shadow-sm").children(EditNote(h, note)),
 			Button(h, "Delete note", {
 				asks: { confirm: "Delete", description: "This cannot be undone.", title: "Delete this note?" },
 				onDone: goTo(AppRoute.NotesPage.href(), { instead: true }),

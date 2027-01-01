@@ -2,7 +2,8 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { expect } from "vitest";
-import { forms, shows } from "#test/page/formStory.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
+import { forms, onPhone, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
 const kinds = { eat: "Food", ideas: "Ideas", shop: "Shopping" };
@@ -19,7 +20,7 @@ forms.it(
 				list.name("List name"),
 				save("Create list"),
 			]);
-			return (h) => Form(h, { props: { spaceId: "s" } });
+			return (h) => Form(h, { spaceId: "s" });
 		}),
 	],
 	function* ({ got, picks, presses, types, value }) {
@@ -59,7 +60,7 @@ forms.it(
 				}),
 				save("Save"),
 			]);
-			return (h) => Form(h, { props: { kcal: null, most: 1 } });
+			return (h) => Form(h, { kcal: null, most: 1 });
 		}),
 	],
 	function* ({ got, picks, presses, types }) {
@@ -98,16 +99,16 @@ const Picker = Html.component({
 });
 
 const trip = shows((server) => {
-	const Form = form(server.saves(Trip), (at, { button, h, hint, save, set }) => [
+	const Form = form(server.saves(Trip), (at, { h, save, set }) => [
 		at.place.name("Place"),
-		button("The gym", { sets: { place: { name: "Gym" } } }),
+		Button(h, "The gym").on("click", set({ place: { name: "Gym" } })),
 		at.note("Note"),
 		at.photo.value === null
 			? Picker(h, { onEmit: { Noted: () => set({ note: "With a photo" }), Picked: () => set({ photo: "photo-1" }) } })
-			: hint("The one you chose"),
+			: h.p("The one you chose"),
 		save("Save"),
 	]);
-	return (h) => Form(h, { props: { id: 1, note: "", photo: null, place: { name: "Home", pin: "52.5,13.4" } } });
+	return (h) => Form(h, { id: 1, note: "", photo: null, place: { name: "Home", pin: "52.5,13.4" } });
 });
 
 forms.it(
@@ -131,3 +132,44 @@ forms.it("a photo she chose before a reload is still there", [trip], function* (
 
 	expect(got()).toMatchObject([{ photo: "photo-1" }]);
 });
+
+const Talk = Schema.Struct({ body: Schema.NonEmptyString.check(Schema.isMaxLength(500)), placeId: Schema.NullOr(Schema.String) });
+const talk = shows((server) => {
+	const Form = form(server.saves(Talk), (message, { save }) => [message.body("Message", { enter: "saves" }), save("Send")]);
+	return (h) => Form(h, { placeId: null });
+});
+
+forms.it("Enter sends a message at a computer", [talk], function* ({ got, strikesEnter, types }) {
+	yield* types("Message", "Hello");
+	yield* strikesEnter("Message");
+	expect(got()).toStrictEqual([{ body: "Hello", placeId: null }]);
+});
+
+forms.it("Enter of a phone's keyboard, which has no Shift, starts a new line", [onPhone, talk], function* ({ got, strikesEnter, types }) {
+	yield* types("Message", "Hello");
+	yield* strikesEnter("Message");
+	expect(got()).toStrictEqual([]);
+});
+
+forms.it(
+	"a picker of the app fills the field that it is drawn for",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Talk), (message, { save }) => [
+				message.body("Message"),
+				message.placeId.draw("Place", ({ h, set, value }) =>
+					h.div(Picker(h, { onEmit: { Noted: () => set((now) => now), Picked: () => set("lake") } }), value),
+				),
+				save("Send"),
+			]);
+			return (h) => Form(h);
+		}),
+	],
+	function* ({ got, group, presses, types }) {
+		yield* types("Message", "Here");
+		yield* presses("Pick a photo");
+		expect(group("Place (optional)")).toBe("valid: ");
+		yield* presses("Send");
+		expect(got()).toStrictEqual([{ body: "Here", placeId: "lake" }]);
+	},
+);

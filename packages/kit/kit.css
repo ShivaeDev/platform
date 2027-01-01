@@ -565,8 +565,22 @@
 		animation: kit-gone 0.15s 0.3s both;
 	}
 
+	/* The app draws what stands in it. */
+	.kit-look {
+		position: relative;
+		display: inline-grid;
+		align-content: center;
+		text-align: center;
+		cursor: pointer;
+
+		@media (pointer: coarse) {
+			min-inline-size: 2.75rem;
+			min-block-size: 2.75rem;
+		}
+	}
+
 	:is(.kit-checkbox, .kit-switch):focus-visible,
-	.kit-choice:has(:focus-visible) {
+	:is(.kit-choice, .kit-look):has(:focus-visible) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
@@ -692,6 +706,19 @@
 			animation:
 				kit-appear 0.15s 0.3s backwards,
 				kit-turn 0.8s linear infinite;
+		}
+	}
+	/* A button with only an icon is as tall as the field beside it. */
+	.kit-row > .kit-field ~ span > .kit-icon-button:not([data-size="sm"]),
+	.kit-row > .kit-field ~ span > span > .kit-icon-button:not([data-size="sm"]) {
+		--kit-icon: 1rem;
+		inline-size: 2.25rem;
+		block-size: 2.25rem;
+
+		@media (pointer: coarse) {
+			--kit-icon: 1.125rem;
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
 		}
 	}
 

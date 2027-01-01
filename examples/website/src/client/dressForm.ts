@@ -11,6 +11,18 @@ type Dressed = Omit<typeof Look.Type, "name">;
 
 const WORDS = {
 	coat: { belly: "Belly", dipped: "Dipped", plain: "Plain", spots: "Spots", stripes: "Stripes" },
+	colour: {
+		blue: "Blue",
+		green: "Green",
+		lilac: "Lilac",
+		mint: "Mint",
+		orange: "Orange",
+		pink: "Pink",
+		red: "Red",
+		sea: "Sea",
+		white: "White",
+		yellow: "Yellow",
+	},
 	face: { cyclops: "One eye", glasses: "Glasses", grumpy: "Grumpy", laugh: "Laughs", shy: "Shy", smile: "Smiles", wink: "Winks" },
 	hat: {
 		beanie: "Beanie",
@@ -62,27 +74,11 @@ export function dressForm({ dress }: ContractClient<typeof Visitor>) {
 					Button(h, "Surprise me", { variant: "secondary" }).on("click", set(another(now))),
 				),
 			look.name("Name"),
-			look.colour.draw("Colour", (colour) =>
-				h.div.class("swatches").children(COLOURS.map((each) => colour.pick(h.label.style({ background: INK[each] }), each, each))),
-			),
-			look.coat.draw("Coat", (coat) =>
-				h.div
-					.class("looks")
-					.children(COATS.map((each) => coat.pick(h.label, each, WORDS.coat[each]).children(worn({ coat: each }), WORDS.coat[each]))),
-			),
-			look.hat.draw("Hat", (hat) =>
-				h.div.class("looks").children(HATS.map((each) => hat.pick(h.label, each, WORDS.hat[each]).children(worn({ hat: each }), WORDS.hat[each]))),
-			),
-			look.wings.draw("Wings", (wings) =>
-				h.div
-					.class("looks")
-					.children(WINGS.map((each) => wings.pick(h.label, each, WORDS.wings[each]).children(worn({ wings: each }), WORDS.wings[each]))),
-			),
-			look.face.draw("Face", (face) =>
-				h.div
-					.class("looks")
-					.children(FACES.map((each) => face.pick(h.label, each, WORDS.face[each]).children(worn({ face: each }), WORDS.face[each]))),
-			),
+			h.div.class("swatches").children(look.colour("Colour", WORDS.colour, { looks: (each) => h.span.style({ background: INK[each] }) })),
+			h.div.class("looks").children(look.coat("Coat", WORDS.coat, { looks: (each) => [worn({ coat: each }), WORDS.coat[each]] })),
+			h.div.class("looks").children(look.hat("Hat", WORDS.hat, { looks: (each) => [worn({ hat: each }), WORDS.hat[each]] })),
+			h.div.class("looks").children(look.wings("Wings", WORDS.wings, { looks: (each) => [worn({ wings: each }), WORDS.wings[each]] })),
+			h.div.class("looks").children(look.face("Face", WORDS.face, { looks: (each) => [worn({ face: each }), WORDS.face[each]] })),
 			look.manner("How it flies", WORDS.manner),
 			save("That’s me"),
 		];

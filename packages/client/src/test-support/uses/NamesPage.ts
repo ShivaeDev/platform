@@ -8,6 +8,6 @@ const AddForm = form(api.shopping.add, (entry, { save }) => [entry.name("Name"),
 
 export const NamesPage = page("/names", {
 	title: "Names",
-	view: (h, { sending, title }) => h.main(h.h1(title), AddForm(h, {}), sending(api.shopping.add, { name: "Eggs" }) && h.p("Adding Eggs")),
+	view: (h, { sending, title }) => h.main(h.h1(title), AddForm(h), sending(api.shopping.add, { name: "Eggs" }) && h.p("Adding Eggs")),
 	who: "signedIn",
 });
