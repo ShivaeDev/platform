@@ -1,10 +1,18 @@
 import { Effect } from "effect";
 
 let loadsNow = 0;
+const listeners = new Set<() => void>();
 
-// For a test that waits until the app is done.
 export function isLoadingPages(): boolean {
 	return loadsNow > 0;
+}
+
+// Code that is loaded ahead draws nothing, so a test that waits for it has to be told.
+export function onPagesLoaded(listener: () => void) {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
 }
 
 interface Code<TFile> {
@@ -21,6 +29,9 @@ export function loadCode<TFile>({ load }: Code<TFile>) {
 		() =>
 			Effect.sync(() => {
 				loadsNow -= 1;
+				for (const listener of listeners) {
+					listener();
+				}
 			}),
 	);
 }
