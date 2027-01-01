@@ -8,6 +8,14 @@ export interface RateLimitOptions {
 	readonly window: Duration.Input;
 }
 
+function whenAgain(millis: number) {
+	const minutes = Math.ceil(millis / 60_000);
+	if (minutes <= 1) {
+		return "Wait a moment and try again.";
+	}
+	return minutes <= 90 ? `Try again in ${minutes} minutes.` : `Try again in ${Math.ceil(minutes / 60)} hours.`;
+}
+
 const Attempt = Schema.Struct({ fullAt: Schema.Number, taken: Schema.Number });
 
 export const countAttempt = Effect.fn("RateLimit.countAttempt")(function* ({ key, per, window }: RateLimitOptions) {
@@ -38,11 +46,8 @@ export const countAttempt = Effect.fn("RateLimit.countAttempt")(function* ({ key
 		)`;
 	}
 	if (attempt.taken > per) {
-		return yield* new TooManyRequests({
-			key,
-			message: "Too many attempts. Wait a moment and try again.",
-			retryAt: attempt.fullAt - (per - 1) * drip,
-		});
+		const retryAt = attempt.fullAt - (per - 1) * drip;
+		return yield* new TooManyRequests({ key, message: `Too many attempts. ${whenAgain(retryAt - now)}`, retryAt });
 	}
 	return { left: per - attempt.taken };
 });

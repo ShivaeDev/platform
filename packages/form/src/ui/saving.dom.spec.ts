@@ -84,7 +84,7 @@ forms.it(
 		yield* presses("Save");
 		yield* turns();
 		yield* turns();
-		expect(said()).toBe("Saving…");
+		expect(said()).toBe("One moment…");
 
 		yield* presses("Save");
 		yield* answers();
@@ -134,7 +134,7 @@ forms.it(
 		yield* types("Email", "ada@b.test");
 		yield* presses("Invite");
 		expect(focused()).toBe("Email: Already invited");
-		expect(said()).toBe("Not saved. Email: Already invited.");
+		expect(said()).toBe("Email: Already invited.");
 
 		yield* types("Email", "ada@c.test");
 		expect(invalid()).toStrictEqual([]);

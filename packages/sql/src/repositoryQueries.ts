@@ -2,7 +2,9 @@ import { Array, Effect, type Option, Schema, Struct } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
+import type * as Statement from "effect/sql/Statement";
 import type { Aggregate } from "#aggregateQuery.ts";
+import { heldRow } from "#heldRow.ts";
 import { latestPerGroup as makeLatestPerGroup } from "#latestPerGroup.ts";
 import { makeAggregate } from "#makeAggregate.ts";
 import { makeQueryClauses } from "#makeQueryClauses.ts";
@@ -73,20 +75,18 @@ const build = Effect.fnUntraced(function* (model: Model.Any, options: QueryOptio
 		},
 		Effect.withSpan(`${tableName}.count`),
 	);
-	const findMany = Effect.fnUntraced(
-		function* (query: AnyFindMany = {}) {
-			const keys = query.select ?? Object.keys(model.fields);
-			yield* Effect.forEach(keys, fieldAt);
-			const predicate = yield* rowsOf(query.where);
-			const order = yield* orderClause(query.orderBy);
-			const limit = yield* limitClause(query.limit);
-			yield* recordRead(query.where);
-			const columns = sql.csv(keys.map((column) => sql`${sql(column)}`));
-			const rows = yield* sql`select ${columns} from ${sql(tableName)} where ${predicate} ${order} ${limit}`;
-			return yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(Struct.pick(model.fields, keys))))(rows);
-		},
-		Effect.withSpan(`${tableName}.findMany`),
-	);
+	const held = yield* heldRow;
+	const rowsFor = Effect.fnUntraced(function* (query: AnyFindMany, lock: Statement.Fragment = sql``) {
+		const keys = query.select ?? Object.keys(model.fields);
+		yield* Effect.forEach(keys, fieldAt);
+		const predicate = yield* rowsOf(query.where);
+		const order = yield* orderClause(query.orderBy);
+		const limit = yield* limitClause(query.limit);
+		yield* recordRead(query.where);
+		const columns = sql.csv(keys.map((column) => sql`${sql(column)}`));
+		const rows = yield* sql`select ${columns} from ${sql(tableName)} where ${predicate} ${order} ${limit} ${lock}`;
+		return yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(Struct.pick(model.fields, keys))))(rows);
+	});
 	const latestPerGroup = Effect.fnUntraced(
 		function* (query: LatestPerGroup<Model.Any>) {
 			const order = yield* orderClause(query.orderBy);
@@ -99,8 +99,13 @@ const build = Effect.fnUntraced(function* (model: Model.Any, options: QueryOptio
 	return {
 		aggregate: yield* makeAggregate(model, options),
 		count,
-		findMany,
-		findOne: (query: AnyFindMany = {}) => findMany({ ...query, limit: 1 }).pipe(Effect.map(Array.head), Effect.withSpan(`${tableName}.findOne`)),
+		findMany: (query: AnyFindMany = {}) => rowsFor(query).pipe(Effect.withSpan(`${tableName}.findMany`)),
+		findOne: (query: AnyFindMany = {}) =>
+			held.pipe(
+				Effect.flatMap((lock) => rowsFor({ ...query, limit: 1 }, lock)),
+				Effect.map(Array.head),
+				Effect.withSpan(`${tableName}.findOne`),
+			),
 		latestPerGroup,
 	};
 });

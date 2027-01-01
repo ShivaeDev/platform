@@ -11,7 +11,7 @@ import {
 	HttpStaticServer,
 } from "effect/http";
 import type { AssetOptions } from "#AssetOptions.ts";
-import { askedByVisitor } from "#askedByVisitor.ts";
+import { askedBy } from "#askedBy.ts";
 import { assetHeaders, pageHeaders } from "#assetHeaders.ts";
 import { packedFiles } from "#packedFiles.ts";
 import { builtFor, PICTURES, PRERENDERED, prerenderedPages } from "#prerenderedPages.ts";
@@ -36,9 +36,9 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		.map(({ addresses, response, text, type }) => ({
 			addresses,
 			response,
-			started: HttpServerResponse.setBody(response, HttpBody.text(startedPage(text), type)),
+			started: (person: string | undefined) => HttpServerResponse.setBody(response, HttpBody.text(startedPage(text, person), type)),
 		}));
-	const staticFile = Effect.fnUntraced(function* (visiting: ReturnType<typeof askedByVisitor>, pathname: string) {
+	const staticFile = Effect.fnUntraced(function* (asking: ReturnType<typeof askedBy>, pathname: string) {
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const platform = yield* Effect.provideService(packedFiles, HttpPlatform.HttpPlatform, host);
 		let file: string | undefined;
@@ -66,7 +66,8 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		if (file !== index || app === undefined) {
 			return HttpServerResponse.setHeaders(response, headers);
 		}
-		return HttpServerResponse.setHeaders((yield* visiting) ? app.response : app.started, headers);
+		const { person, visitor } = yield* asking;
+		return HttpServerResponse.setHeaders(visitor ? app.response : app.started(person), headers);
 	});
 	return Effect.gen(function* () {
 		const request = yield* HttpServerRequest.HttpServerRequest;
@@ -74,13 +75,13 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 		if (pathname.startsWith(PRERENDERED) && !pathname.startsWith(PICTURES)) {
 			return HttpServerResponse.empty({ status: 404 });
 		}
-		const visiting = yield* Effect.cached(askedByVisitor());
+		const asking = yield* Effect.cached(askedBy());
 		const page = written.find(({ addresses }) => addresses.test(pathname));
 		if (page === undefined || !builtFor(page, searchParams)) {
-			return yield* staticFile(visiting, pathname);
+			return yield* staticFile(asking, pathname);
 		}
-		if (page.visitors && !(yield* visiting)) {
-			return HttpServerResponse.setHeader(yield* staticFile(visiting, pathname), "vary", "Cookie");
+		if (page.visitors && !(yield* asking).visitor) {
+			return HttpServerResponse.setHeader(yield* staticFile(asking, pathname), "vary", "Cookie");
 		}
 		return HttpServerResponse.setHeaders(page.response, pageHeaders(page.visitors));
 	}).pipe(Effect.catch(HttpServerRespondable.toResponse), HttpMiddleware.compression());

@@ -25,7 +25,7 @@ function told(h: Html.H<typeof Message.Type>, { name, value }: typeof Created.Ty
 	return h.p.key(value).style({ marginBlock: "1rem 0" }).children(`The token for ${name}. Copy it now, because it is not shown again.`);
 }
 
-// Back must not show the token again, and the history of the browser must not keep it.
+// Back must not show the token again, and neither the history of the browser nor the page it keeps for the next start may hold it.
 export const NewPersonalToken = Html.component({
 	message: Message,
 	model: Schema.Struct({ created: Schema.NullOr(Created) }),
@@ -41,6 +41,6 @@ export const NewPersonalToken = Html.component({
 				// A screen reader only tells what comes into a status that was there before.
 				h.div.attr("role", "status").children(created !== null && told(h, created)),
 			),
-			created !== null && h.div.key(created.value).children(copied(h, created.value)),
+			created !== null && h.div.key(created.value).attr("data-shown-once", "").children(copied(h, created.value)),
 		),
 });

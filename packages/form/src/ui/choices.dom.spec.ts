@@ -58,7 +58,7 @@ forms.it(
 	],
 	function* ({ click, got, presses, said, settle }) {
 		yield* presses("Book");
-		expect(said()).toBe("Not saved. Client: Pick one.");
+		expect(said()).toBe("Client: Pick one.");
 
 		yield* click("label:last-of-type > input");
 		yield* settle();
@@ -143,7 +143,7 @@ forms.it(
 	function* ({ got, picks, presses, said, types }) {
 		yield* types("Note (optional)", "Slow start");
 		yield* presses("Save");
-		expect(said()).toBe("Not saved. Stars: Pick one.");
+		expect(said()).toBe("Stars: Pick one.");
 
 		yield* picks("Two");
 		yield* presses("Save");

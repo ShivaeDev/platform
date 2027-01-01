@@ -31,8 +31,12 @@ const storedCodecs = memoize((query: QueryShape) => ({
 }));
 
 // What an admin reads is about other people, who may take it back, so it stays off the admin's device.
+export function staysOffTheDevice(tag: string): boolean {
+	return tag.startsWith("admin.");
+}
+
 export function storedForm(tag: string, query: QueryShape, value: unknown, subject: string | undefined): StoredForm<unknown> | undefined {
-	if (tag.startsWith("admin.")) {
+	if (staysOffTheDevice(tag)) {
 		return undefined;
 	}
 	const { decode, encode, payload } = storedCodecs(query);
