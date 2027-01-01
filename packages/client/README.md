@@ -127,11 +127,11 @@ What changes by itself is among the `queries` too, and is there at once:
 import { AtComputer } from "@shivaedev/client/ui/AtComputer.ts";
 import { now } from "@shivaedev/client/ui/now.ts";
 
-queries: () => ({ computer: AtComputer.atom, round: api.rounds.current.query(), time: now }),
+queries: () => ({ computer: AtComputer, round: api.rounds.current.query(), time: now }),
 view: (h, { computer, round, time }) => [h.p(minutesLeft(round.endsAt, time)), computer && Invitation(h)],
 ```
 
-- **`now`** is the time in milliseconds and moves on when the minute turns. `nowInSeconds` beside it is for a clock that counts seconds. For "5 minutes ago" the kit has [`Ago`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#all-controls). Ask the server for the person's day and for whether something is over: a query [follows midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer).
+- **`now`** is the time in milliseconds and moves on when the minute turns. `everySecond` beside it turns with the second, for a clock that counts. It is for what the screen says: a command that keeps when something happened reads Effect's `Clock`. `starts` of the same page or part runs at each turn too, so compare with `before` there. For "5 minutes ago" the kit has [`Ago`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#all-controls). Ask the server for the person's day and for whether something is over: a query [follows midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer).
 - **`AtComputer`** is true in a wide window with a mouse, where the `computer:` classes apply. A class is enough where only the look changes. A component such as the shell reads it with `reads: { computer: AtComputer }`. A page from the build is drawn for a phone first.
 
 ## Send a command

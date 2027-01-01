@@ -13,6 +13,18 @@ uses.it("a page that stays open counts down with the clock, also one that opened
 	]);
 });
 
+uses.it("a visitor's page counts down as well", [], function* ({ ada, theDevice }) {
+	yield* theDevice.leaves(null);
+	yield* ada.opens("/tonight");
+	yield* ada.timePasses("3 minutes");
+	expect(yield* ada.seesBelow("Open")).toBe("Open for 17 more minutes");
+});
+
+uses.it("somebody who comes back to a phone that slept sees the time of then at once", [opens("/tonight")], function* ({ ada, theDevice }) {
+	yield* theDevice.sleeps("25 minutes");
+	expect(yield* ada.seesBelow("The")).toBe("The round is over");
+});
+
 uses.it(
 	"a page takes its other shape when somebody sits at a computer, and a press leads to the field that it opens",
 	[opens("/tonight")],

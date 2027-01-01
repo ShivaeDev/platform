@@ -1,5 +1,5 @@
 import type { View } from "effect/ui";
-import type { FirstOf } from "#ui/pageChecks.ts";
+import type { FirstOf, Unasked, Unread } from "#ui/pageChecks.ts";
 import type { StuckState } from "#ui/StuckState.ts";
 
 type Taken = "api" | "coming" | "goTo" | "key" | "onEmit" | "refresh" | "refreshing" | "sending" | "set";
@@ -8,7 +8,8 @@ type Renamed<TTwice> = TTwice extends string ? `rename ${TTwice}: the view gets 
 
 // Each of these is what the error says at the name of the part. It waits for the view, because an error before that leaves the view's own
 // arguments without types.
-export type Complete<TName, P, S, TQueries, C> =
+export type Complete<TName, P, S, TQueries, C> = [Unasked<TQueries>] extends [never] ? Whole<TName, P, S, TQueries, C> : Unread<TQueries>;
+type Whole<TName, P, S, TQueries, C> =
 	unknown extends View.Requirements<C> ? TName : FirstOf<FirstOf<Renamed<Twice<P, S, TQueries>>, StuckState<S>>, TName>;
 
 type Keys = "contract" | "events" | "props" | "queries" | "rejections" | "starts" | "state" | "view" | "who";

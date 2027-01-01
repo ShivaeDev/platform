@@ -27,7 +27,7 @@ predicate in_core() {
 or {
 	JsNewExpression() as $match where {
 		$match <: `new Date()`,
-		register_diagnostic(span=$match, message="Ambient time is banned. Read time through Effect's Clock service.")
+		register_diagnostic(span=$match, message="Ambient time is banned. Read time through Effect's Clock service, and a view asks for `now` of @shivaedev/client in its queries.")
 	},
 	JsStaticMemberExpression(object=$object, member=$member) as $match where {
 		$member <: r"(?:env|currentTimeMillisUnsafe|argv|cwd|exit|exitCode)",

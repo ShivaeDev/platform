@@ -11,7 +11,7 @@ const ENDS = 20 * 60_000;
 const Name = Html.ref("Name", "input");
 
 export const TonightPage = page("/tonight", {
-	queries: () => ({ computer: AtComputer.atom, time: now }),
+	queries: () => ({ computer: AtComputer, time: now }),
 	state: { invites: false },
 	title: "Tonight",
 	view: (h, { computer, invites, set, time, title }) =>
@@ -21,5 +21,5 @@ export const TonightPage = page("/tonight", {
 			computer && Button(h, "Invite somebody").on("click", set({ invites: true }, HtmlCommand.Focus.make({ ref: Name }).pipe(Command.asNoop))),
 			invites && Input(h, "Their name").ref(Name),
 		),
-	who: "signedIn",
+	who: "anybody",
 });

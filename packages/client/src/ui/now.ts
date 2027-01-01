@@ -1,25 +1,24 @@
-import { Clock, Duration, Effect, Stream } from "effect";
+import { Clock, Duration, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { pageHidden } from "#pageHidden.ts";
 import { pageClock } from "#ui/rested.ts";
 
-// When the clock turns and not a whole minute after the page opened, or what it shows would be late. A timer may come a moment early.
-const nextTurn = Effect.fnUntraced(function* (length: number) {
-	const next = (Math.floor((yield* Clock.currentTimeMillis) / length) + 1) * length;
-	let time = yield* Clock.currentTimeMillis;
-	while (time < next) {
-		yield* Effect.sleep(next - time);
-		time = yield* Clock.currentTimeMillis;
-	}
-	return time;
-});
-
+// When the clock turns and not a whole minute after the page opened, or what it shows would be late.
 function turning(every: Duration.Input) {
-	const turns = Stream.concat(Stream.fromEffect(Clock.currentTimeMillis), Stream.fromEffectRepeat(nextTurn(Duration.toMillis(every))));
-	const times = Atom.make((get) => Stream.provideService(turns, Clock.Clock, get(pageClock)));
-	// The next turn is always on its way, and no page should look as if it loaded because of it.
-	return Atom.map(times, (time) => (AsyncResult.isSuccess(time) ? AsyncResult.success(time.value) : time));
+	const length = Duration.toMillis(every);
+	const times = Atom.make((get) => {
+		// The timer of a phone that sleeps stands still.
+		get(pageHidden);
+		const time = Effect.gen(function* () {
+			const at = yield* Clock.currentTimeMillis;
+			yield* Effect.sync(() => get.refreshSelf()).pipe(Effect.delay(length - (at % length)), Effect.forkScoped);
+			return at;
+		});
+		return Effect.provideService(time, Clock.Clock, get(pageClock));
+	});
+	return Atom.map(times, AsyncResult.getOrThrow);
 }
 
 export const now = turning("1 minute");
-export const nowInSeconds = turning("1 second");
+export const everySecond = turning("1 second");
