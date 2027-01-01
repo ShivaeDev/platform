@@ -103,7 +103,7 @@ function question(h: Html.H<SetOrGoTo | typeof Told.Type>, { answersTo, calls, c
 				.style({ listStyle: "disc", margin: "0.25rem 0 0", paddingLeft: "1.25rem" })
 				.children(powers.map((power) => h.li.key(power).children(power))),
 		),
-		h.p("What it reads goes to whoever runs the program. You can end this at any time under Connected apps."),
+		h.p("What it reads goes to whoever runs the program. You can end this at any time under Connected programs."),
 		h.p("Allow only if you started this yourself just now."),
 		Row(h).children(Button(h, "Not now", { ...answers(false), variant: "outline" }), Button(h, "Allow", { ...answers(true), disabled: !settled })),
 	);

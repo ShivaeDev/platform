@@ -50,7 +50,7 @@ const Setting = settingRow<Profile>({
 	],
 	description: ({ email, emailVerified }) =>
 		emailVerified
-			? `First you approve the change in a mail to ${email}. Then you confirm the new address.`
+			? `First you approve the change in an email to ${email}. Then you confirm the new address.`
 			: "We send a link to the new address. Your email changes when you open it.",
 	name: "EmailSetting",
 	row: ({ email, emailVerified }) => ({ hint: email, label: "Email", value: emailVerified ? undefined : "Not confirmed" }),

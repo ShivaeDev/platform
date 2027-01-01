@@ -8,7 +8,7 @@ const milkIsOpen = notesApp.traits(has("alice", note("Buy milk", "1 litre"), not
 
 for (const [failure, notices] of [
 	["Conflict", [["Somebody else is changing this note."]]],
-	["AuthUnavailable", [["We cannot check who you are right now.", "Retry"]]],
+	["AuthUnavailable", [["We cannot check who you are right now.", "Try again"]]],
 	["Crash", [["The notes server broke. We have been told. Your notes are safe."]]],
 	["NoteLocked", [["Buy milk still has its text. This note is locked."]]],
 	...(drawnBy === "react" ? [["NoteSyncing", []] as const] : []),
@@ -36,12 +36,12 @@ for (const [failure, notices] of [
 	);
 }
 
-notesApp.it("Retry on a notice sends the same thing again and says that it worked", [milkIsOpen], function* ({ alice, theServer }) {
+notesApp.it("a second try on a notice sends the same thing again and says that it worked", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.fails("save", "AuthUnavailable");
 	yield* alice.presses("Clear text");
 	yield* theServer.answersAgain();
 
-	yield* alice.presses("Retry");
+	yield* alice.presses("Try again");
 
 	yield* outcomes([
 		["text", () => alice.field("Text"), ""],

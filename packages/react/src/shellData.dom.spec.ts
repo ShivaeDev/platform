@@ -24,7 +24,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"when the menu's data does not load she sees why instead of half an app, and Retry brings both",
+	"when the menu's data does not load she sees why instead of half an app, and Try again brings both",
 	[menuCounts, pagesFailWith(OUTAGE), opens("alice", "/account")],
 	function* ({ alice, theServer }) {
 		yield* theServer.stopsAnswering("list");
@@ -32,11 +32,11 @@ notesApp.it(
 		yield* alice.reloads();
 		yield* outcomes([
 			["menu", () => alice.links(), []],
-			["screen", () => alice.failureScreen(), { says: `${OUTAGE} Retry` }],
+			["screen", () => alice.failureScreen(), { says: `${OUTAGE} Try again` }],
 		]);
 
 		yield* theServer.answersAgain();
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["count", () => alice.region("Note count"), "1 notes"],
 			["page", () => alice.page(), "Your account"],

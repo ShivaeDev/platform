@@ -175,7 +175,7 @@ notesApp.it(
 		yield* alice.types("Find", "rent");
 		yield* outcomes([
 			["found", () => alice.list(), ["Call mum"]],
-			["notices", () => alice.noticesInFull(), [[OUTAGE, "Retry"]]],
+			["notices", () => alice.noticesInFull(), [[OUTAGE, "Try again"]]],
 		]);
 	},
 );

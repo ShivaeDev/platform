@@ -23,7 +23,7 @@ function crashed() {
 	return Message.Crashed();
 }
 
-// Keeps a crash of the part it draws from taking the rest of the app along. Retry or another page draws the part again.
+// Keeps a crash of the part it draws from taking the rest of the app along. Try again or another page draws the part again.
 export function guarded<TProps extends { readonly page: string }>(
 	name: string,
 	props: Schema.Codec<TProps, unknown>,
@@ -51,7 +51,14 @@ export function guarded<TProps extends { readonly page: string }>(
 				// The app's own words for a crash can crash as well, and then platform's stand there.
 				const words = {
 					fallback: () =>
-						failureView(h, { heading: NOT_OPENED, message: UNEXPECTED_WORDING, retry: Message.Asked(), retrying, retryLabel: "Retry", whole: true }),
+						failureView(h, {
+							heading: NOT_OPENED,
+							message: UNEXPECTED_WORDING,
+							retry: Message.Asked(),
+							retrying,
+							retryLabel: "Try again",
+							whole: true,
+						}),
 					key,
 					onEmit: { Retry: () => Message.Asked() },
 					onFailure: crashed,

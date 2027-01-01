@@ -25,46 +25,54 @@ uses.it("what she picked last is sent when the pick before it fails", [opens("/s
 	expect(db.sound).toBe("loud");
 });
 
-uses.it("Retry does not tick what she had unticked again in the tunnel", [opens("/shopping")], function* ({ ada, theServer }) {
+uses.it("a second try does not tick what she had unticked again in the tunnel", [opens("/shopping")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("shopping.tick", down);
 	yield* theServer.holds("shopping.tick");
 	yield* ada.ticksOnly("Milk");
 	yield* ada.ticksOnly("Milk");
 	yield* theServer.letsGo("shopping.tick");
 	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* outcomes([
 		["last sent", (yield* theServer.got("shopping.tick")).at(-1), { id: "milk", inBasket: false }],
 		["stored", db.entries.find(({ name }) => name === "Milk"), expect.objectContaining({ inBasket: false })],
 	]);
 });
 
-uses.it("no Retry brings back the stars she had before, though that answer failed last", [opens("/attempts/stars")], function* ({ ada, theServer }) {
-	const three = yield* theServer.delaysNext("notes.write");
-	yield* theServer.breaks(`notes.write {"id":"a","words":"1"}`, down);
-	yield* ada.pressesOnly("1 stars");
-	yield* ada.pressesOnly("3 stars");
-	yield* ada.looksAgain();
-	yield* three;
-	yield* ada.settles();
-	yield* outcomes([
-		["stored", db.notes[0], { id: "a", words: "3" }],
-		["on the screen", () => ada.finds("Retry"), []],
-	]);
-});
+uses.it(
+	"no second try brings back the stars she had before, though that answer failed last",
+	[opens("/attempts/stars")],
+	function* ({ ada, theServer }) {
+		const three = yield* theServer.delaysNext("notes.write");
+		yield* theServer.breaks(`notes.write {"id":"a","words":"1"}`, down);
+		yield* ada.pressesOnly("1 stars");
+		yield* ada.pressesOnly("3 stars");
+		yield* ada.looksAgain();
+		yield* three;
+		yield* ada.settles();
+		yield* outcomes([
+			["stored", db.notes[0], { id: "a", words: "3" }],
+			["on the screen", () => ada.finds("Try again"), []],
+		]);
+	},
+);
 
-uses.it("Retry sends both ticks also after she closed the notice while the last try ran", [opens("/shopping")], function* ({ ada, theServer }) {
-	yield* theServer.breaks("shopping.tick", down);
-	yield* ada.ticks("Milk");
-	yield* ada.ticks("Rice");
-	yield* theServer.holds("shopping.tick");
-	yield* ada.pressesOnly("Retry");
-	yield* ada.pressesOnly("Dismiss");
-	yield* theServer.letsGo("shopping.tick");
-	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
-	expect(db.entries.map(({ inBasket }) => inBasket)).toStrictEqual([true, true]);
-});
+uses.it(
+	"a second try sends both ticks also after she closed the notice while the last try ran",
+	[opens("/shopping")],
+	function* ({ ada, theServer }) {
+		yield* theServer.breaks("shopping.tick", down);
+		yield* ada.ticks("Milk");
+		yield* ada.ticks("Rice");
+		yield* theServer.holds("shopping.tick");
+		yield* ada.pressesOnly("Try again");
+		yield* ada.pressesOnly("Dismiss");
+		yield* theServer.letsGo("shopping.tick");
+		yield* theServer.works("shopping.tick");
+		yield* ada.presses("Try again");
+		expect(db.entries.map(({ inBasket }) => inBasket)).toStrictEqual([true, true]);
+	},
+);
 
 uses.it("why Rice came back stays to be read when Milk is removed", [opens("/shopping")], function* ({ ada, theServer }) {
 	yield* theServer.breaks(`shopping.remove {"id":"rice"}`, new NotFound({ message: "Bob needs the rice." }));
@@ -79,11 +87,11 @@ uses.it("the next person hears nothing of what Ada had sent", [opens("/shopping"
 	yield* ada.ticks("Milk");
 	yield* theServer.works("shopping.tick");
 	yield* theServer.holds("shopping.tick");
-	yield* ada.pressesOnly("Retry");
+	yield* ada.pressesOnly("Try again");
 	yield* ada.becomes("Bob");
 	yield* theServer.letsGo("shopping.tick");
 	yield* ada.waits("1 second");
-	expect(yield* ada.finds("Retry", "Down.")).toStrictEqual([]);
+	expect(yield* ada.finds("Try again", "Down.")).toStrictEqual([]);
 });
 
 uses.it("a refusal below a switch goes once the switch is where she wanted it", [opens("/repositories")], function* ({ ada, theServer }) {

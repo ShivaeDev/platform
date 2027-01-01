@@ -17,19 +17,19 @@ for (const [failure, message, shown] of [
 	["Crash", CRASH, `${CRASH} Your notes are safe.`],
 ] as const) {
 	notesApp.it(
-		`a note that cannot be read for ${failure} says why under the page's title, and Retry opens it once the server is well`,
+		`a note that cannot be read for ${failure} says why under the page's title, and Try again opens it once the server is well`,
 		[pagesFailWith(message), notes, opens("alice", "/")],
 		function* ({ alice, theServer }) {
 			yield* theServer.fails("read", failure);
 			yield* alice.follows("Buy milk");
 			yield* outcomes([
-				["screen", () => alice.failureScreen(), { heading: "Note", says: `${shown} Retry` }],
+				["screen", () => alice.failureScreen(), { heading: "Note", says: `${shown} Try again` }],
 				["notices", () => alice.notices(), []],
 				["errors the server heard of", () => theServer.errorsHeard(), []],
 			]);
 
 			yield* theServer.answersAgain();
-			yield* alice.presses("Retry");
+			yield* alice.presses("Try again");
 
 			expect(yield* alice.editor()).toStrictEqual(milk);
 		},
@@ -37,21 +37,21 @@ for (const [failure, message, shown] of [
 }
 
 notesApp.it(
-	"a refresh that fails leaves the note and her typing, and one notice with Retry until it works",
+	"a refresh that fails leaves the note and her typing, and one notice with Try again until it works",
 	[milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* alice.types("Title", "Buy oat milk");
 		yield* theServer.fails("read", "Crash");
 
 		yield* alice.presses("Refresh");
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["editor", () => alice.editor(), unsavedMilk],
-			["notices", () => alice.noticesInFull(), [[`${CRASH} Your notes are safe.`, "Retry"]]],
+			["notices", () => alice.noticesInFull(), [[`${CRASH} Your notes are safe.`, "Try again"]]],
 		]);
 
 		yield* theServer.answersAgain();
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		yield* outcomes([
 			["editor", () => alice.editor(), unsavedMilk],
@@ -61,7 +61,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a locked note says so in the app's own words, without a Retry that could not help",
+	"a locked note says so in the app's own words, without a second try that could not help",
 	[pagesFailWith(LOCKED), milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* theServer.fails("read", "NoteLocked");
@@ -78,23 +78,23 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a part of the page that cannot be read says so in its place, and Retry fills it",
+	"a part of the page that cannot be read says so in its place, and Try again fills it",
 	[isDownFor("list"), milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* outcomes([
 			["editor", () => alice.editor(), milk],
-			["same notebook", () => alice.region("Same notebook"), `${OUTAGE} Retry`],
+			["same notebook", () => alice.region("Same notebook"), `${OUTAGE} Try again`],
 		]);
 
 		yield* theServer.answersAgain();
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		expect(yield* alice.region("Same notebook")).toBe("Call mum");
 	},
 );
 
 notesApp.it(
-	"when nothing on her page can be read again, it all stays, one notice says so, and its Retry brings everything up to date",
+	"when nothing on her page can be read again, it all stays, one notice says so, and its Try again brings everything up to date",
 	[milkIsOpen],
 	function* ({ alice, theServer }) {
 		yield* theServer.fails("read", "Outage");
@@ -103,12 +103,12 @@ notesApp.it(
 		yield* alice.getsBackOnline();
 		yield* outcomes([
 			["editor", () => alice.editor(), milk],
-			["notices", () => alice.noticesInFull(), [[OUTAGE, "Retry"]]],
+			["notices", () => alice.noticesInFull(), [[OUTAGE, "Try again"]]],
 			["same notebook", () => alice.region("Same notebook"), "Call mum"],
 		]);
 
 		yield* theServer.answersAgain();
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		yield* outcomes([["notices", () => alice.notices(), []]]);
 	},
@@ -173,15 +173,15 @@ for (const [failure, message] of [
 	);
 }
 
-notesApp.it("a refusal that waiting does not change keeps its notice until she presses Retry", [milkIsOpen], function* ({ alice, theServer }) {
+notesApp.it("a refusal that waiting does not change keeps its notice until she tries again", [milkIsOpen], function* ({ alice, theServer }) {
 	yield* theServer.fails("read", "Conflict");
 	yield* alice.presses("Refresh");
 	yield* theServer.answersAgain();
 
 	yield* alice.waits("1 minute");
-	expect(yield* alice.noticesInFull()).toStrictEqual([["Somebody else is changing this note.", "Retry"]]);
+	expect(yield* alice.noticesInFull()).toStrictEqual([["Somebody else is changing this note.", "Try again"]]);
 
-	yield* alice.presses("Retry");
+	yield* alice.presses("Try again");
 	expect(yield* alice.notices()).toStrictEqual([]);
 });
 

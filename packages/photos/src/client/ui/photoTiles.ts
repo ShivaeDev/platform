@@ -33,7 +33,9 @@ export function photoTiles<R = never>(h: Html.H<never>, { many, photos, removes,
 				Picture(h, { key: id, props: { alt: altOf(many, index), id } }),
 				removes(IconButton(h, `Remove ${which}`, { icon: XIcon }), id),
 				// One that this device cannot read stays unreadable.
-				problem !== null && url !== null && retries(Button(h, "Retry", { size: "sm" }).attr("aria-label", many ? `Retry ${which}` : undefined), id),
+				problem !== null
+					&& url !== null
+					&& retries(Button(h, "Try again", { size: "sm" }).attr("aria-label", many ? `Try again with ${which}` : undefined), id),
 				upon,
 			);
 	}

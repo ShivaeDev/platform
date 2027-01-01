@@ -54,7 +54,7 @@ uses.it("retry in the corner tells the row as well", [opens("/catalog")], functi
 	yield* theServer.breaks("items.addFromCatalog", new ServiceUnavailable({ message: "down" }));
 	yield* ada.presses("Add: Alien");
 	yield* theServer.works("items.addFromCatalog");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* outcomes([
 		["stored", db.added.has("alien"), true],
 		["on the screen", () => ada.finds("Added."), ["Added."]],
@@ -89,7 +89,7 @@ uses.it("a search that fails says so below the box, which keeps what was typed",
 		["Town", () => ada.valueOf("Town"), "brem"],
 	]);
 	yield* theServer.works("places.towns");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	expect(yield* ada.sees()).toContain("Bremerhaven");
 	yield* theServer.breaks("places.setTown", new GeocoderDown({ message: "Nobody knows where that is." }));
 	yield* ada.presses("Bremen");

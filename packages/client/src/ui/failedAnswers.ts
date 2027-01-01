@@ -26,5 +26,5 @@ export function failedAnswers<M>(
 	if (outdated && offered !== undefined) {
 		return look.failure(h, { ...part, retry: Asks.QueryTook(), retrying: offered.taking, retryLabel: offered.action });
 	}
-	return look.failure(h, { ...part, retry: retries ? Asks.QueryAsked() : undefined, retrying: waiting, retryLabel: "Retry" });
+	return look.failure(h, { ...part, retry: retries ? Asks.QueryAsked() : undefined, retrying: waiting, retryLabel: "Try again" });
 }

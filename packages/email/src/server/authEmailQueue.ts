@@ -5,6 +5,7 @@ import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
 import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 import type { Letter } from "#server/letter.ts";
+import { MailLook } from "#server/MailLook.ts";
 
 export interface AuthEmailQueueOptions extends Pick<BetterAuthEmails, "window" | "windows"> {
 	readonly copy?: Partial<AuthEmailCopies>;
@@ -22,7 +23,9 @@ const paths: Readonly<Record<AuthEmailKind, string>> = {
 
 export function authEmailQueue({ copy, ...windows }: AuthEmailQueueOptions = {}) {
 	const copies: AuthEmailCopies = { ...defaultAuthEmailCopy, ...copy };
-	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.succeed(letter(message, copies)), { name: authEmailJobs.name });
+	const queue = defineEmailQueue(authEmailJobs.schema, (message) => Effect.map(MailLook, ({ name: app }) => letter({ ...message, app }, copies)), {
+		name: authEmailJobs.name,
+	});
 	const emails = Effect.gen(function* () {
 		const { origin } = yield* publicOrigin;
 		const client = yield* queue.queue;
@@ -53,11 +56,13 @@ function job(message: AuthEmail): AuthEmailJob {
 	}
 }
 
-function copyFor<TKind extends AuthEmailKind>(copies: AuthEmailCopies, kind: TKind, message: AuthEmailJob & { readonly kind: TKind }) {
+type Told = AuthEmailJob & { readonly app: string };
+
+function copyFor<TKind extends AuthEmailKind>(copies: AuthEmailCopies, kind: TKind, message: Told & { readonly kind: TKind }) {
 	return copies[kind](message);
 }
 
-function letter(message: AuthEmailJob, copies: AuthEmailCopies): Letter {
+function letter(message: Told, copies: AuthEmailCopies): Letter {
 	const { action, ...copy } = copyFor(copies, message.kind, message);
 	return { ...copy, action: { label: action, path: Redacted.value(message.url) }, to: message.to };
 }

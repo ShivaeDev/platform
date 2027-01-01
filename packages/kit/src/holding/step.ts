@@ -52,7 +52,7 @@ function redrawn({ failed: words, press, running, wants }: Held, is: unknown): S
 	return running || !(isDone || Equal.equals(wants, is)) ? {} : { keeps: { wants: undefined, ...(isDone && { failed: undefined }) } };
 }
 
-// What somebody chose last is sent also when the choice before it failed, or Retry would bring that one back.
+// What somebody chose last is sent also when the choice before it failed, or Try again would bring that one back.
 function failed(held: Held, { elsewhere, read, words }: Extract<What, { _tag: "Failed" }>): Step {
 	const { asking, me, next, press } = held;
 	if (next !== undefined && !Equal.equals(next.does.wants, press?.does.wants)) {

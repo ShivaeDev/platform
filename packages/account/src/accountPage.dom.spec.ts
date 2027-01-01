@@ -19,7 +19,7 @@ account.it(
 	"alice asks for another email address: a wrong password says so beside its field, the right one sends a link and says where to open it",
 	[],
 	function* ({ dialog, fills, mailTo, opens, presses, refusals }) {
-		const explained = "First you approve the change in a mail to alice@app.test. Then you confirm the new address.";
+		const explained = "First you approve the change in an email to alice@app.test. Then you confirm the new address.";
 		yield* opens("alice", "/account");
 		yield* presses("Email");
 		yield* fills("New email", "liddell@app.test");
@@ -42,7 +42,7 @@ account.it(
 					"If liddell@app.test has no account here yet, a link is on its way to alice@app.test. Open it to approve the change. The next link goes to liddell@app.test.",
 				],
 			],
-			["mail", () => mailTo(), "Approve your email change to alice@app.test"],
+			["mail", () => mailTo(), "Approve your Notes email change to alice@app.test"],
 		]);
 	},
 );
@@ -58,7 +58,7 @@ account.it(
 
 		yield* outcomes([
 			["note", () => notes(), ["A link is on its way to ben@app.test."]],
-			["mail", () => mailTo(), "Confirm your account to ben@app.test"],
+			["mail", () => mailTo(), "Confirm your Notes account to ben@app.test"],
 		]);
 	},
 );

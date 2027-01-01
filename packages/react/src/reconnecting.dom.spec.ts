@@ -94,7 +94,7 @@ if (drawnBy === "effect-ui") {
 	);
 
 	notesApp.it(
-		"what she did without a connection waits in one notice, and one Retry does all of it",
+		"what she did without a connection waits in one notice, and one second try does all of it",
 		[has("alice", note("Buy milk"), note("Call mum"), note("Water the plants")), opens("alice", "/")],
 		function* ({ alice }) {
 			yield* alice.losesTheConnection();
@@ -102,10 +102,10 @@ if (drawnBy === "effect-ui") {
 			yield* alice.waits("2 seconds");
 			yield* alice.presses("Delete Call mum");
 			yield* alice.waits("10 seconds");
-			expect(yield* alice.noticesInFull()).toStrictEqual([[UNREACHABLE, "Retry"]]);
+			expect(yield* alice.noticesInFull()).toStrictEqual([[UNREACHABLE, "Try again"]]);
 
 			yield* alice.getsBackOnline();
-			yield* alice.presses("Retry");
+			yield* alice.presses("Try again");
 			yield* outcomes([
 				["list", () => alice.list(), ["Water the plants in Home"]],
 				["notices", () => alice.notices(), ["Deleted Buy milk", "Deleted Call mum"]],
@@ -121,12 +121,12 @@ if (drawnBy === "effect-ui") {
 			yield* alice.presses("Clear text");
 			yield* alice.losesTheConnection();
 			yield* alice.waits("1 second");
-			expect(yield* alice.noticesInFull()).toStrictEqual([[UNANSWERED, "Retry"]]);
+			expect(yield* alice.noticesInFull()).toStrictEqual([[UNANSWERED, "Try again"]]);
 
 			yield* alice.getsBackOnline();
 			expect(yield* alice.field("Text")).toBe("");
 			// The version she saved over is not the stored one any more, so a second save changes nothing.
-			yield* alice.presses("Retry");
+			yield* alice.presses("Try again");
 			expect(yield* alice.notices()).toStrictEqual(["This note changed on another device. Look at it again before you save."]);
 		},
 	);

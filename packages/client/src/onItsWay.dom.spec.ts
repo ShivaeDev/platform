@@ -73,11 +73,11 @@ uses.it("the stars open also when the line goes before the answer is there", [op
 	expect(yield* ada.sees()).toContain("Stars for Heat");
 });
 
-uses.it("the stars open also when Retry got the answer through", [opens("/front")], function* ({ ada, theServer }) {
+uses.it("the stars open also when Try again got the answer through", [opens("/front")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("items.setProgress", new ServiceUnavailable({ message: "" }));
 	yield* ada.presses("Yes");
 	yield* theServer.works("items.setProgress");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	expect(yield* ada.sees()).toContain("Stars for Heat");
 });
 

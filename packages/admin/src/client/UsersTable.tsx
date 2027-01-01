@@ -49,7 +49,7 @@ function UsageCells({ shown, usage }: { readonly shown: boolean; readonly usage:
 		<>
 			<AdminCell label="Last active">
 				{Option.match(usage, {
-					onNone: () => "Not in 90 days",
+					onNone: () => "No activity lately",
 					onSome: ({ lastActiveAt }) => <Timestamp className="sm:whitespace-nowrap" time={lastActiveAt} />,
 				})}
 			</AdminCell>

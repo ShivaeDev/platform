@@ -64,7 +64,7 @@ function LastActive({ activity }: Pick<PersonDetail, "activity">) {
 	}
 	return (
 		<Fact label="Last active">
-			{Option.match(activity.value.lastActiveAt, { onNone: () => "Not in 90 days", onSome: (time) => <Timestamp time={time} /> })}
+			{Option.match(activity.value.lastActiveAt, { onNone: () => "No activity lately", onSome: (time) => <Timestamp time={time} /> })}
 		</Fact>
 	);
 }
