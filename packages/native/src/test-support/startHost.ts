@@ -4,7 +4,7 @@ import { RpcGroup } from "effect/rpc";
 import { PhoneCount } from "@shivaedev/contract/PhoneCount.ts";
 import { NativeOrigins } from "@shivaedev/identity/server/NativeOrigins.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
 import { nativeRoutes } from "#server/nativeRoutes.ts";
@@ -30,7 +30,7 @@ export const startHost = Effect.fnUntraced(function* (app: NativeApp, updates?: 
 	});
 	const counted: string[] = [];
 	const services = yield* Layer.build(
-		appHost({
+		bareHost({
 			config: { port: 0 },
 			group: RpcGroup.make(),
 			handlers: Layer.empty,

@@ -29,8 +29,6 @@ export const app = sessionApp(AppRoute, {
 
 `pnpm generate` writes `routes`, `pages` and `contracts`. `AppRoute` is `Router.navigable(Route.union({ ...accountRoutes, ...routes }))`, `auth` is `makeAuth()` from `@shivaedev/client/adapters/makeAuth.ts`, and `connect({ ...contracts, account: Account })` from `@shivaedev/client/ui/connect.ts` gives `client` and the `api` that pages use. `openApp(app).pipe(Layer.launch, Effect.runFork)` in `main.ts` opens it. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/client) has all of these files.
 
-An app without Better Auth gives `auth` a session of its own. `authSession(readSession)` from `@shivaedev/client/authSession.ts` makes it from an Effect that succeeds with the session or with `null`. **Let it fail when it could not find out**, because `null` signs the person out.
-
 ## Know who is signed in
 
 A page gets the `session` in its `view`. A component outside of a page, such as the shell, reads `Here` from `@shivaedev/client/ui/Here.ts` with `reads: { here: Here }`. It has the `session`, the `path` and the `route`.

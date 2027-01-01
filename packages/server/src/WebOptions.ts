@@ -8,8 +8,7 @@ export interface WebOptions {
 	readonly aliasHosts?: readonly string[];
 	readonly assets?: AssetOptions;
 	readonly maxBodySize?: number;
-	readonly policy?: "loopback";
 	readonly routes?: Layer.Layer<never, unknown, unknown>;
 	readonly services?: ModuleLayer;
-	readonly sessions?: SessionPolicy["Service"];
+	readonly sessions: SessionPolicy["Service"];
 }

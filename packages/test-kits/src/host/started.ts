@@ -27,15 +27,12 @@ export interface StartedHostOptions extends StoryProcessOptions {
 
 // One person's browser, which arrives at the app with the cookies of a sign-in.
 const signedInVisitor = Effect.fnUntraced(function* <TAuth extends AuthDeclaration>(
-	auth: TAuth | undefined,
+	auth: TAuth,
 	visitor: () => ReturnType<typeof httpVisitor>,
 	origin: string,
 	name: string,
 	options?: PersonOptions<TAuth>,
 ) {
-	if (auth === undefined) {
-		return yield* Effect.die("Nobody can sign in to an app whose description has no `auth`");
-	}
 	const { cookies, user } = yield* mintUser(auth, { origin }, name, options);
 	const person = yield* visitor();
 	yield* person.seedCookies(cookies);

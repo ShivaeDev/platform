@@ -9,7 +9,7 @@ export class ErrorLines extends Context.Service<ErrorLines, Queue.Queue<SeenErro
 
 // A host provides it below its redaction, which wraps every logger it finds: this one then sees each line once, with its secrets masked.
 export function errorLines({ auth }: AppDescription) {
-	return auth?.roles === undefined
+	return auth.roles === undefined
 		? Layer.empty
 		: Layer.effectContext(
 				Effect.gen(function* () {

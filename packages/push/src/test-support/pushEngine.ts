@@ -35,7 +35,7 @@ export interface PushEngine {
 	worker: Context.Context<never> | undefined;
 }
 
-// appHost's default body limit, which the answer route needs from a server built outside it.
+// webHost's default body limit, which the answer route needs from a server built outside it.
 const hostRequestLimit = HttpRouter.middleware(
 	(effect) => Effect.provideService(effect, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(1024 * 1024)),
 	{ global: true },

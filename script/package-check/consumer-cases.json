@@ -15,6 +15,7 @@
 				"./server/origin.ts",
 				"./server/oauthGrants.ts",
 				"./server/session.ts",
+				"./server/SessionPolicy.ts",
 				"./server/tracing.ts",
 				"./server/transportHeaders.ts"
 			],
@@ -41,13 +42,6 @@
 			"entries": ["./client/resultState.ts"],
 			"fixtures": ["hooks-types.ts.txt"],
 			"run": []
-		}
-	],
-	"server": [
-		{
-			"entries": ["./appHost.ts"],
-			"fixtures": ["host-minimal.ts.txt"],
-			"run": ["host-minimal.ts"]
 		}
 	]
 }

@@ -11,8 +11,8 @@ import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts
 import { personalTokens } from "@shivaedev/identity/server/personalTokens.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
 import { signInAgain } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -99,7 +99,7 @@ export const startHost = Effect.fnUntraced(function* (address: Address) {
 	}).pipe(Effect.provide(environment), Effect.provideContext(services));
 	const recorder = yield* logRecorder;
 	const serve = Effect.fnUntraced(function* (onPort: number) {
-		const host = appHost({
+		const host = bareHost({
 			config: { port: onPort },
 			group: BrowserApi.merge(modules.group),
 			handlers: Layer.mergeAll(browserHandlers, modules.handlers),

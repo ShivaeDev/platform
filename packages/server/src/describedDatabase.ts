@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { pgBossSchema } from "@shivaedev/jobs/server/schema.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import type { AppDescription, DescribedModules } from "#AppDescription.ts";
 import { appDatabase } from "#appDatabase.ts";
@@ -12,13 +13,12 @@ export const describedDatabase = Effect.fnUntraced(function* (
 	{ migrations: { components = [], loader } }: DescribedModules,
 	process: keyof typeof MODES,
 ) {
-	const release = jobs?.runIn === process ? yield* appRelease : undefined;
-	const tables = jobs === undefined ? [] : [(yield* Effect.promise(() => import("@shivaedev/jobs/server/schema.ts"))).pgBossSchema(jobs)];
-	const admin = auth?.roles === undefined ? [] : (yield* Effect.promise(() => import("#adminTables.ts"))).adminTables;
+	const release = jobs.runIn === process ? yield* appRelease : undefined;
+	const admin = auth.roles === undefined ? [] : (yield* Effect.promise(() => import("#adminTables.ts"))).adminTables;
 	return appDatabase({
 		config: clientOptions({ ...pool, applicationName: process }),
 		migrations: {
-			components: [...tables, ...admin, ...components],
+			components: [pgBossSchema(jobs), ...admin, ...components],
 			loader,
 			mode: MODES[process],
 			...(migrationsTable === undefined ? {} : { table: migrationsTable }),

@@ -92,12 +92,6 @@
 		"effect": "catalog:"
 	},
 	"peerDependenciesMeta": {
-		"@effect/platform-node": {
-			"optional": true
-		},
-		"@effect/sql-pg": {
-			"optional": true
-		},
 		"@effect/vitest": {
 			"optional": true
 		},
@@ -105,12 +99,6 @@
 			"optional": true
 		},
 		"@shivaedev/email": {
-			"optional": true
-		},
-		"@shivaedev/jobs": {
-			"optional": true
-		},
-		"better-auth": {
 			"optional": true
 		}
 	},

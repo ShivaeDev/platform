@@ -26,7 +26,7 @@ JsCallExpression(callee=$callee) as $match where {
 			}
 		},
 		`HttpMiddleware.cors($...)` where {
-			$message = "HttpMiddleware.cors answers CORS beside the host, so this route's origins can drift from the session policy. Delete it: appHost answers CORS for every route it serves, from identity's trustedOrigins and the auth declaration's nativeOrigins."
+			$message = "HttpMiddleware.cors answers CORS beside the host, so this route's origins can drift from the session policy. Delete it: webHost answers CORS for every route it serves, from identity's trustedOrigins and the auth declaration's nativeOrigins."
 		},
 		`$_.toLayer($...)` where {
 			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
