@@ -26,6 +26,12 @@ browser.it(
 	},
 );
 
+browser.it("an app that still shows its outline is photographed once its notes are there", [], function* ({ checks, pictures }) {
+	yield* checks("--page", "/slow");
+
+	expect(yield* pictures()).toContain("slow-computer.png: 2880x4000");
+});
+
 browser.it(
 	"after the notes got a new heading, a comparison with the run before names the notes alone, though another page shows the time",
 	[],

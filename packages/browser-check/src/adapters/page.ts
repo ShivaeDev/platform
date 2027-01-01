@@ -6,10 +6,12 @@ import type { BrowserPage } from "#BrowserPage.ts";
 
 const PATIENCE = { timeout: 5000 };
 
+const STILL_LOADING = '#root:empty, #boot-outline, .kit-loading, [aria-busy="true"]';
+
 const PICTURE = { animations: "disabled", caret: "hide" } as const;
 
 async function photograph(page: Page) {
-	await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null, undefined, PATIENCE).catch(() => undefined);
+	await page.waitForFunction((loading) => document.querySelector(loading) === null, STILL_LOADING, PATIENCE).catch(() => undefined);
 	return page.screenshot(PICTURE);
 }
 
