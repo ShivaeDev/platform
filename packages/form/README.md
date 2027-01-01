@@ -126,7 +126,7 @@ label.colour.draw("Colour", ({ attributes, h, set, texts }) =>
 
 ## Save it
 
-`save` takes the look of a button: `save("Delete for good", { variant: "destructive" })`, or `save("Send", { icon: SendIcon, label: "hidden" })`. A command that asks for no field needs no form: that is a button with `runs`.
+`save` takes the look of a button: `save("Delete for good", { variant: "destructive" })`, or `save("Send", { icon: SendIcon, label: "hidden" })`. It is a `<button>`, so a class goes onto it: `save("Send").class("rounded-full")`. A command that asks for no field needs no form: that is a button with `runs`.
 
 `says` tells in the corner of the page what the save did, as on [`send`](https://github.com/ShivaeDev/platform/tree/main/packages/client#send-a-command). An Undo sends the record from before with the `version` that the save made, or the server would refuse it as out of date:
 
