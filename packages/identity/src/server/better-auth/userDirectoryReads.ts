@@ -57,11 +57,17 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
 		// Whoever shows a name hears when that person changes it or deletes their account.
-		names: Effect.fn("UserDirectory.names")(function* (userIds: Iterable<string | null>) {
+		names: Effect.fn("UserDirectory.names")(function* <Id extends string | null>(userIds: Iterable<Id>) {
 			const ids = [...new Set(userIds)].filter((id) => id !== null);
 			yield* recordRead(ids.map(userKeys.item), { inferred: true });
 			const rows = yield* read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)}`;
-			return new Map<string | null, string>(rows.map(({ id, name }) => [id, name]));
+			const found = new Map(rows.map(({ id, name }) => [id, name]));
+			return new Map<Id, string>(
+				ids.flatMap((id): (readonly [Id, string])[] => {
+					const name = found.get(id);
+					return name === undefined ? [] : [[id, name]];
+				}),
+			);
 		}),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
 			const [found] = yield* read(Schema.Struct({ role: access.Role }))`

@@ -18,6 +18,6 @@ export class UserDirectory extends Context.Service<
 		readonly roles: () => Effect.Effect<readonly string[]>;
 		readonly assignRole: (userId: string, role: string) => Effect.Effect<boolean, AuthUnavailable | NotFound | LastRoleAssigner>;
 		readonly deleteUser: (userId: string) => Effect.Effect<void, AuthUnavailable | NotFound | LastRoleAssigner, AccountDeletion>;
-		readonly names: (userIds: Iterable<string | null>) => Effect.Effect<ReadonlyMap<string | null, string>, AuthUnavailable>;
+		readonly names: <Id extends string | null>(userIds: Iterable<Id>) => Effect.Effect<ReadonlyMap<Id, string>, AuthUnavailable>;
 	}
 >()("@shivaedev/identity/UserDirectory") {}
