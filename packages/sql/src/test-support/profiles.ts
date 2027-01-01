@@ -61,7 +61,7 @@ export const profiles = sqlStory({
 	tables: `create table profiles (id text primary key, name text not null, note text, owner text not null, details jsonb, "firstSeen" timestamptz not null);
 		create table rules (id integer primary key, name text not null, limits jsonb);
 		create table turns (id integer primary key, message json, indexed jsonb, reply json)`,
-	verbs: {},
+	verbs: { answersWith: Schema.encodeEffect(Schema.toCodecJson(Turn)) },
 });
 
 export const draftStored = profiles.trait("rows", "alice's draft is profile 1", ({ repositories }) => repositories.profiles.insertVoid(draft));
