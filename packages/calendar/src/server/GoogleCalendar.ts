@@ -1,15 +1,10 @@
 import { Context, type Effect, type Option, type Redacted } from "effect";
+import type { CalendarEvent } from "#CalendarEvent.ts";
 import type { CalendarAccessLost, CalendarUnavailable } from "#failures.ts";
 
 export interface TimeRange {
 	readonly end: Date;
 	readonly start: Date;
-}
-
-export interface CalendarEvent extends TimeRange {
-	readonly description?: string;
-	readonly id: string;
-	readonly title: string;
 }
 
 export interface CalendarGrant {

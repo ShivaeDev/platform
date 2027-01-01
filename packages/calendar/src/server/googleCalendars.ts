@@ -2,9 +2,11 @@ import { Effect, Option, type Redacted, Schema } from "effect";
 import * as Hex from "effect/encoding/Hex";
 import { HttpClientRequest } from "effect/http";
 import { type ApiClientFailure, makeApiClient } from "@shivaedev/http/apiClient.ts";
+import type { CalendarEvent } from "#CalendarEvent.ts";
 import { CalendarUnavailable } from "#failures.ts";
 import { calendarUnavailable } from "#server/calendarUnavailable.ts";
-import type { CalendarEvent, TimeRange } from "#server/GoogleCalendar.ts";
+import type { TimeRange } from "#server/GoogleCalendar.ts";
+import { dayAfter, spanOf } from "#spanOf.ts";
 
 const API = "https://www.googleapis.com/calendar/v3";
 const CONFLICT = 409;
@@ -39,6 +41,19 @@ function withBody(request: HttpClientRequest.HttpClientRequest, body: unknown) {
 	return HttpClientRequest.bodyJson(request, body).pipe(Effect.orDie);
 }
 
+function eventBody({ description, place, title, when }: CalendarEvent) {
+	const span = spanOf(when);
+	return {
+		description: description ?? undefined,
+		location: place ?? undefined,
+		status: "confirmed",
+		summary: title,
+		...("from" in span
+			? { end: { date: dayAfter(span.to) }, start: { date: span.from } }
+			: { end: { dateTime: span.end.toISOString() }, start: { dateTime: span.start.toISOString() } }),
+	};
+}
+
 export const googleCalendars = Effect.gen(function* () {
 	const google = yield* makeApiClient({ bodyLimit: 1024 * 1024, errorSchema: ApiError, source: "google-calendar" });
 
@@ -64,24 +79,15 @@ export const googleCalendars = Effect.gen(function* () {
 			return id;
 		}),
 		// "no calendar" when the person deleted the calendar at Google.
-		put: Effect.fnUntraced(function* (
-			accessToken: Redacted.Redacted<string>,
-			calendarId: string,
-			{ description, end, id, start, title }: CalendarEvent,
-		) {
-			const event = {
-				description,
-				end: { dateTime: end.toISOString() },
-				start: { dateTime: start.toISOString() },
-				status: "confirmed",
-				summary: title,
-			};
+		put: Effect.fnUntraced(function* (accessToken: Redacted.Redacted<string>, calendarId: string, event: CalendarEvent) {
+			const { id } = event;
+			const body = eventBody(event);
 			const insert = HttpClientRequest.post(`${calendarUrl(calendarId)}/events`).pipe(HttpClientRequest.bearerToken(accessToken));
 			const update = HttpClientRequest.put(eventUrl(calendarId, id)).pipe(HttpClientRequest.bearerToken(accessToken));
-			return yield* google.send(yield* withBody(insert, { ...event, id: Hex.encode(id) })).pipe(
+			return yield* google.send(yield* withBody(insert, { ...body, id: Hex.encode(id) })).pipe(
 				Effect.catchIf(
 					({ status }) => status === CONFLICT,
-					() => Effect.flatMap(withBody(update, event), google.send),
+					() => Effect.flatMap(withBody(update, body), google.send),
 				),
 				Effect.as("put" as const),
 				Effect.catch((failure) => (ABSENT.has(failure.status) ? Effect.succeed("no calendar" as const) : Effect.fail(refused(failure)))),

@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/calendar",
 	"version": "0.3.2",
-	"description": "A person's Google Calendar for an Effect app: their busy times, and the app's events in it",
+	"description": "An Effect app's events in people's calendars: a link that adds one, and a connected Google Calendar",
 	"keywords": [
 		"effect"
 	],
@@ -47,8 +47,10 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/environment": "workspace:*",
 		"@shivaedev/http": "workspace:*",
+		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/service": "workspace:*",
 		"@shivaedev/sql": "workspace:*"
 	},

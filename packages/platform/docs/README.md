@@ -70,14 +70,14 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 
 ### Talking to something outside
 
-| Package                              | Its job                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| [http](../../http/README.md)         | Any JSON API, with a time limit, a size limit and typed failures.      |
-| [github](../../github/README.md)     | GitHub's API, with care for its rate limits.                           |
-| [discord](../../discord/README.md)   | Discord's API and its live connection.                                 |
-| [mcp](../../mcp/README.md)           | Tools that AI clients call as a signed-in person.                      |
-| [calendar](../../calendar/README.md) | A person's Google Calendar: when they are busy, and your events in it. |
-| [command](../../command/README.md)   | Other programs on the same machine, stopped when your code stops.      |
+| Package                              | Its job                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| [http](../../http/README.md)         | Any JSON API, with a time limit, a size limit and typed failures.                                       |
+| [github](../../github/README.md)     | GitHub's API, with care for its rate limits.                                                            |
+| [discord](../../discord/README.md)   | Discord's API and its live connection.                                                                  |
+| [mcp](../../mcp/README.md)           | Tools that AI clients call as a signed-in person.                                                       |
+| [calendar](../../calendar/README.md) | Your events in people's calendars: a link that adds one, and their Google Calendar with its busy times. |
+| [command](../../command/README.md)   | Other programs on the same machine, stopped when your code stops.                                       |
 
 ### Nobody has asked for it yet
 

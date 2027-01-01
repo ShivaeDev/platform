@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import type { Rpc, RpcGroup } from "effect/rpc";
+import { calendarLinks } from "@shivaedev/calendar/server/calendarLinks.ts";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { aliasRedirect } from "#aliasRedirect.ts";
@@ -33,7 +34,7 @@ export function servedHost<TRpcs extends Rpc.Any, THandlers extends ModuleLayer,
 			yield* sensitive.serve(options.group);
 			const calls = hostRpcRoutes(options, transport, sensitive);
 			const server = nodeHttpServer(host, { ...options.config, maxBodySize: bodySize, port });
-			const applicationRoutes = hostApplicationRoutes(Layer.mergeAll(options.routes ?? Layer.empty), bodySize, options.assets);
+			const applicationRoutes = hostApplicationRoutes(Layer.mergeAll(calendarLinks, options.routes ?? Layer.empty), bodySize, options.assets);
 			const httpRoutes = Layer.mergeAll(calls, healthRoute, browserErrorRoute(options.assets), browserTraceRoute, assets, applicationRoutes).pipe(
 				Layer.provide(hostCors(trustedProxy)),
 				Layer.provide(HttpRouter.middleware((effect) => Effect.provideService(effect, HostClientAddress, client), { global: true })),

@@ -1,12 +1,18 @@
 import { Effect } from "effect";
+import { Day } from "@shivaedev/identity/day.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { Calendar } from "#server/calendar/service.ts";
 import { calendar, withStandIn } from "#test/calendar.ts";
 
 const TUESDAY = { end: new Date("2026-03-03T22:00:00Z"), start: new Date("2026-03-03T06:00:00Z") };
-const SESSION = { end: new Date("2026-03-03T10:00:00Z"), id: "booking-7f3a", start: new Date("2026-03-03T09:00:00Z"), title: "Session with Bob" };
+const TIME = { end: new Date("2026-03-03T10:00:00Z"), start: new Date("2026-03-03T09:00:00Z") };
+const SESSION = { id: "booking-7f3a", title: "Session with Bob", when: TIME };
 const AT_GOOGLE = { end: "2026-03-03T10:00:00.000Z", start: "2026-03-03T09:00:00.000Z", title: "Session with Bob" };
-const MOVED = { ...SESSION, description: "Bring the notes", end: new Date("2026-03-03T15:00:00Z"), start: new Date("2026-03-03T14:00:00Z") };
+const MOVED = {
+	...SESSION,
+	description: "Bring the notes",
+	when: { end: new Date("2026-03-03T15:00:00Z"), start: new Date("2026-03-03T14:00:00Z") },
+};
 const MOVED_AT_GOOGLE = { ...AT_GOOGLE, description: "Bring the notes", end: "2026-03-03T15:00:00.000Z", start: "2026-03-03T14:00:00.000Z" };
 
 calendar.it("the app reads when anna is busy that day, in whatever time zone Google answers", [], function* ({ busy, busyAtGoogle, connect }) {
@@ -45,6 +51,19 @@ calendar.it(
 		]);
 	},
 );
+
+calendar.it("whole days and a place reach anna's calendar", [], function* ({ atGoogle, connect, put }) {
+	yield* connect("anna", "anna@gmail");
+	yield* put("anna", { id: "stay", place: "Lake Como", title: "Holiday house", when: { from: Day.make("2026-12-30"), to: Day.make("2026-12-31") } });
+
+	yield* outcomes([
+		[
+			"anna's calendar",
+			() => atGoogle("anna@gmail"),
+			[{ events: [{ end: "2027-01-01", location: "Lake Como", start: "2026-12-30", title: "Holiday house" }], name: "Notes" }],
+		],
+	]);
+});
 
 calendar.it(
 	"the app makes its calendar again after anna deleted it at Google, and stays with that one",
@@ -107,7 +126,7 @@ calendar.it(
 	"an app's own stories connect people, read their calendar and take the access away without Google",
 	[withStandIn],
 	function* ({ finish, googleRequests, land, run, standIn, startConnecting }) {
-		yield* standIn.isBusy("anna@gmail", [SESSION]);
+		yield* standIn.isBusy("anna@gmail", [TIME]);
 		yield* run(standIn.connected("anna", "anna@gmail"));
 		const declined = yield* finish("bob", yield* land(standIn.decline(yield* startConnecting("bob"))));
 		const agreed = yield* finish("bob", yield* land(yield* standIn.agree(yield* startConnecting("bob"), "bob@gmail")));
@@ -119,7 +138,7 @@ calendar.it(
 		yield* standIn.takeAccessAway("anna@gmail");
 
 		yield* outcomes([
-			["busy", busy, [SESSION]],
+			["busy", busy, [TIME]],
 			["put", events, [MOVED]],
 			["removed", () => standIn.events("anna@gmail"), []],
 			["access taken away", () => Effect.flip(run(service.busy("anna", TUESDAY))), { _tag: "CalendarAccessLost" }],

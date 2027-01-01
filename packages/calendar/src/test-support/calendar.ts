@@ -1,4 +1,4 @@
-import { type Context, DateTime, type Duration, Effect, Layer } from "effect";
+import { type Context, DateTime, type Duration, Effect, Layer, Ref } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
@@ -10,10 +10,12 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import type { CalendarEvent } from "#CalendarEvent.ts";
 import { Calendar } from "#server/calendar/service.ts";
+import { calendarFile, type FiledEvent } from "#server/calendarFile.ts";
 import { calendarMigration } from "#server/calendarMigration.ts";
 import { fakeGoogleCalendar } from "#server/fakeGoogleCalendar.ts";
-import type { CalendarEvent, TimeRange } from "#server/GoogleCalendar.ts";
+import type { TimeRange } from "#server/GoogleCalendar.ts";
 import { googleCalendarLayer } from "#server/googleCalendarLayer.ts";
 import { type CalendarApp, calendarApp } from "#test/calendarApp.ts";
 import { fakeGoogle } from "#test/fakeGoogle.ts";
@@ -36,6 +38,7 @@ interface CalendarEngine {
 	readonly google: Effect.Success<ReturnType<typeof fakeGoogle>>;
 	readonly logs: LogRecorder;
 	provider: CalendarApp["google"];
+	readonly sessions: CalendarApp["sessions"];
 	readonly sql: CalendarApp["sql"];
 	readonly standIn: ReturnType<typeof fakeGoogleCalendar>;
 }
@@ -50,6 +53,7 @@ export const calendar = storyKit({
 			google: yield* fakeGoogle(),
 			logs: yield* logRecorder,
 			provider: googleCalendarLayer({ calendarName: "Notes" }).pipe(Layer.provide(FetchHttpClient.layer)),
+			sessions: yield* Ref.make<readonly FiledEvent[]>([]),
 			sql: yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>(),
 			standIn: fakeGoogleCalendar(),
 		};
@@ -61,10 +65,10 @@ export const calendar = storyKit({
 	runIf: testDatabase,
 	stages: ["settings"],
 	verbs: (engine, story) => {
-		const { google, sql, standIn } = engine;
+		const { google, sessions, sql, standIn } = engine;
 		const running = Effect.suspend(() =>
 			engine.app === undefined
-				? Effect.tap(calendarApp({ environment: engine.environment, google: engine.provider, logs: engine.logs, sql }), (app) =>
+				? Effect.tap(calendarApp({ environment: engine.environment, google: engine.provider, logs: engine.logs, sessions, sql }), (app) =>
 						Effect.sync(() => {
 							engine.app = app;
 						}),
@@ -126,6 +130,12 @@ export const calendar = storyKit({
 			googleTokens: (account: string) => Effect.sync(() => [...google.account(account).tokens]),
 			land,
 			logged: () => Effect.sync(() => engine.logs.logs.map(({ message }) => (Array.isArray(message) ? message[0] : message))),
+			mailedSessionsAre: (...events: readonly FiledEvent[]) => Ref.set(sessions, events),
+			opens: Effect.fnUntraced(function* (link: string) {
+				const { browser } = yield* running;
+				const response = yield* browser.request(link);
+				return { file: yield* Effect.promise(() => response.text()), headers: response.headers, status: response.status };
+			}),
 			ownedTables: () =>
 				run(
 					Effect.gen(function* () {
@@ -137,6 +147,11 @@ export const calendar = storyKit({
 				story.tell(`the app puts "${event.title}" into ${owner}'s calendar`);
 				return run(Effect.flatMap(Calendar, (service) => service.put(owner, event)));
 			},
+			refusal: (...events: readonly FiledEvent[]) =>
+				run(calendarFile(events)).pipe(
+					Effect.as("accepted"),
+					Effect.catchDefect((defect) => Effect.succeed(String(defect))),
+				),
 			remove: (owner: string, eventId: string) => {
 				story.tell(`the app takes ${eventId} out of ${owner}'s calendar`);
 				return run(Effect.flatMap(Calendar, (service) => service.remove(owner, eventId)));

@@ -7,11 +7,17 @@ const APP_CREATED = "https://www.googleapis.com/auth/calendar.app.created";
 const NOT_FOUND = { body: { error: { code: 404, errors: [{ domain: "global", reason: "notFound" }] } }, status: 404 };
 const NOT_SIGNED_IN = { body: { error: { code: 401, errors: [{ domain: "global", reason: "authError" }] } }, status: 401 };
 
+const When = Schema.Union([Schema.Struct({ date: Schema.String }), Schema.Struct({ dateTime: Schema.String })]);
+function said(when: typeof When.Type) {
+	return "date" in when ? when.date : when.dateTime;
+}
+
 const EventBody = Schema.Struct({
 	description: Schema.optionalKey(Schema.String),
-	end: Schema.Struct({ dateTime: Schema.String }),
+	end: When,
 	id: Schema.optionalKey(Schema.String),
-	start: Schema.Struct({ dateTime: Schema.String }),
+	location: Schema.optionalKey(Schema.String),
+	start: When,
 	status: Schema.String,
 	summary: Schema.String,
 });
@@ -183,10 +189,11 @@ export const fakeGoogle = Effect.fnUntraced(function* () {
 			[...account(name).calendars.values()].map((calendar) => ({
 				events: [...calendar.events.values()]
 					.filter(({ status }) => status !== "cancelled")
-					.map(({ description, end, start, summary }) => ({
+					.map(({ description, end, location, start, summary }) => ({
 						...(description === undefined ? {} : { description }),
-						end: end.dateTime,
-						start: start.dateTime,
+						...(location === undefined ? {} : { location }),
+						end: said(end),
+						start: said(start),
 						title: summary,
 					})),
 				name: calendar.name,
