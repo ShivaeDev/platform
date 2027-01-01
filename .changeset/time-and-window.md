@@ -17,6 +17,7 @@
 ### Changed
 
 - `@shivaedev/admin`, `@shivaedev/react`: the `computer:` variant of Tailwind comes with the colors of `admin`, so an app without `react` has it too. An app on `@shivaedev/build` that declares it itself deletes that line.
+- `@shivaedev/client`: `set` takes any command of Effect UI that needs nobody signed in, so `HtmlCommand.Focus.make({ ref })` needs no `Command.asNoop`.
 
 ### Fixed
 

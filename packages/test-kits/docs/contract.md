@@ -22,7 +22,7 @@ Everything the page asks goes through the visitor, so signing in on the page sig
 - `page.visits("/notes/7")` goes to another address of the app, and `page.history` holds where it is.
 - `page.holds("notes.add")` holds the reply to a call, [as described below](#hold-the-reply-to-a-named-call).
 - `page.announced()` is what a screen reader was told last about the page that opened.
-- **The page's timers follow the story's clock, which stands still.** A story lets time pass itself, such as `TestClock.adjust("1 second")` before a retry, or [passes a `clock`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#wait-for-the-page) that moves while it waits.
+- **The page's timers follow the story's clock, which stands still.** A story lets time pass itself, such as `TestClock.adjust("1 second")` before a retry, or [passes a `clock`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#wait-for-the-page) that moves while it waits. `host.timePasses("3 minutes")` moves [`now`](https://github.com/ShivaeDev/platform/tree/main/packages/client#follow-the-time-and-the-window) on a page that is open.
 
 For an app that talks to no host, `mountedApp(app, "/notes")` from `@shivaedev/test-kits/ui/mountedApp.ts` only shows it, and you bring the client and the driver. An app that draws with React has [an `openedApp` of its own](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/react.md).
 

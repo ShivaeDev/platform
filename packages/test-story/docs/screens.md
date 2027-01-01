@@ -40,7 +40,7 @@ expect(screen.text({ name: "Notes", role: "list" })).toBe("Buy milk");
 
 `settle()` is for the person's own action, and `sync()` for a change from elsewhere, such as another person's save or a finished job. `find(target)` and `findText(text)` wait for something that appears later, `gone(target)` for something that disappears, and `navigatedAway("/sign-in")` for a redirect that leaves the page.
 
-**A page with a debounce** needs time to pass before it shows what was searched, and a story's clock stands still. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it as `clock` to `openedApp`. Then wait with `findText` for what the page will show: until it is there, the wait moves the clock to the next timer. Leave it out where a story uses an undo or another offer that runs out, because the wait would let it expire.
+**A page with a debounce** needs time to pass before it shows what was searched, and a story's clock stands still. Acquire `yield* watchedClock` from `@shivaedev/test-story/server/watchedClock.ts` in `create` and pass it as `clock` to `openedApp`. Then wait with `findText` for what the page will show: until it is there, the wait moves the clock to the next timer. Leave it out where a story uses an undo or another offer that runs out, because the wait would let it expire, and where the page shows `now` or `everySecond`, whose next timer never ends.
 
 ## A second device or person
 

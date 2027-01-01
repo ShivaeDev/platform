@@ -1,5 +1,4 @@
 // Both, a round that is open until a fixed time: src/modules/tonight/client/OpenRoundBanner.ts. At a computer the invitation stands beside it.
-import { Command } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { AtComputer } from "@shivaedev/client/ui/AtComputer.ts";
 import { now } from "@shivaedev/client/ui/now.ts";
@@ -18,7 +17,7 @@ export const TonightPage = page("/tonight", {
 		h.main(
 			h.h1(title),
 			h.p(time < ENDS ? `Open for ${Math.ceil((ENDS - time) / 60_000)} more minutes` : "The round is over"),
-			computer && Button(h, "Invite somebody").on("click", set({ invites: true }, HtmlCommand.Focus.make({ ref: Name }).pipe(Command.asNoop))),
+			computer && Button(h, "Invite somebody").on("click", set({ invites: true }, HtmlCommand.Focus.make({ ref: Name }))),
 			invites && Input(h, "Their name").ref(Name),
 		),
 	who: "anybody",

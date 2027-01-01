@@ -139,7 +139,7 @@ SortableList(
 
 ## Chips
 
-Choices that flow over several lines, and choices of which several count, are `Choice` in a `Group`. They are boxes that somebody ticks, so you write no `aria-pressed` and no look for "on":
+Choices that flow over several lines, and choices of which several count, are `Choice` in a `Group`. Write no `aria-pressed` and no look for "on":
 
 ```ts
 Group(h, "Days").children(
@@ -152,7 +152,7 @@ Group(h, "Days").children(
 );
 ```
 
-Where only one counts, leave out `many` and say `one: true` to the group. `looks` draws something else than the words, such as a color. In a `form`, a field with such a schema draws them by itself.
+Each group on a page needs a `group` of its own, such as `` `days-${id}` `` in a list. Where only one counts, leave out `many` and say `one: true` to the group. Where a second press takes that one back, keep `many` and change `set({ day: checked ? day : null })`. `looks` draws something in place of the words, such as a color. In a `form`, a field with such a schema draws them by itself. What saves at once is a [`Checkbox` or a `Button` with `runs`](#say-what-a-press-does).
 
 ## Set it up
 

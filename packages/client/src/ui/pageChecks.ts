@@ -44,7 +44,7 @@ export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinishe
 		? [Route.PathParams<TPath>] extends [never]
 			? [keyof TQueries] extends [never]
 				? true
-				: "false: the build has no server to read from"
+				: "false: the build has no answers yet, so read them in a part of the view"
 			: `false: the build writes one address, and this one has :${Route.PathParams<TPath>}`
 		: 'false: the build knows no person, so this needs who: "anybody" or "signedOut"'
 	: TFinished;

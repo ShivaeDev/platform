@@ -1,9 +1,10 @@
 import type * as Atom from "effect/reactivity/Atom";
-import type { UiAtom } from "effect/ui";
 import type { Queries as Atoms } from "#ui/answers.ts";
 
 // What a component names in its `reads`, such as `AtComputer`, a page asks for by the same name.
-type Shared = Pick<UiAtom.Shared<string, unknown>, "atom" | "name">;
+interface Shared {
+	readonly atom: Atom.Atom<unknown>;
+}
 export type Queries = Readonly<Record<string, Atoms[string] | Shared>>;
 export type AtomOf<TQuery> = [0] extends [1 & TQuery]
 	? TQuery
