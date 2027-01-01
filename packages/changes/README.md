@@ -100,7 +100,7 @@ export const Invitations = query("invitations", {
 });
 ```
 
-`isAhead` is true until the moment and false from then on. An open query that got a yes runs again as soon as the moment is there. **`DateTime.now`, `DateTime.isFuture` and `now()` in SQL tell nobody,** so a page that asks them stays as it was. Where old rows pile up, keep a condition in SQL as well, so that you don't read them all.
+`isAhead` is true until the moment and false from then on. An open query that got a yes runs again as soon as the moment is there. **`DateTime.now`, `DateTime.isFuture` and `now()` in SQL tell nobody,** so a page that asks them stays as it was. In an application the lint reports a query that does. Where old rows pile up, keep a condition in SQL as well, so that you don't read them all.
 
 - **What nobody may see yet stays out of the answer.** Return `null` for a surprise while its `revealAt` is ahead. A page that gets it and hides it has already given it away.
 - **The command asks again.** A page without a connection still shows the code, so whatever accepts the invitation checks `isAhead(expiresAt)` itself.
