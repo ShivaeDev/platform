@@ -9,12 +9,12 @@ const UNKNOWN = "unknown";
 
 // One household with IPv6 may use any address of its network, so the network names it.
 function household(address: string) {
-	return Result.match(
-		Result.map(NetAddress.ipFromString(address), (ip) => NetAddress.toCanonical(ip)),
-		{
-			onFailure: () => UNKNOWN,
-			onSuccess: (ip) => (NetAddress.isIpv6Address(ip) ? IpNetwork.format(IpNetwork.fromAddressUnsafe(ip, 64)) : NetAddress.formatIp(ip)),
-		},
+	return NetAddress.ipFromString(address).pipe(
+		Result.map((ip) => NetAddress.toCanonical(ip)),
+		Result.flatMap((ip) =>
+			NetAddress.isIpv6Address(ip) ? Result.map(IpNetwork.fromAddress(ip, 64), IpNetwork.format) : Result.succeed(NetAddress.formatIp(ip)),
+		),
+		Result.getOrElse(() => UNKNOWN),
 	);
 }
 
