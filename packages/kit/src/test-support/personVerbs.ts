@@ -47,6 +47,7 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 			named(name)
 				.map((each) => each === document.activeElement)
 				.indexOf(true),
+		goesTo: (path: string) => acts(`the page at ${path} opens`, () => history.pushState(null, "", path)),
 		open: () => [...root.querySelectorAll(OPEN)].map((each) => computeAccessibleName(each)),
 		openWith: () =>
 			[...root.querySelectorAll(OPEN)].map((each) => [each.getAttribute("role"), computeAccessibleName(each), computeAccessibleDescription(each)]),

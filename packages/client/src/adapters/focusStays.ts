@@ -12,6 +12,7 @@ interface Step {
 interface Stop {
 	readonly area: Element;
 	readonly control: HTMLElement;
+	readonly page: string;
 	readonly steps: readonly Step[];
 }
 
@@ -33,7 +34,7 @@ function stopAt(control: HTMLElement): Stop | undefined {
 		steps.push({ at: [...parent.children].indexOf(child), nth: controlsIn(child).indexOf(control), parent });
 		child = parent;
 	}
-	return { area, control, steps };
+	return { area, control, page: location.pathname, steps };
 }
 
 function placesIn(element: Element | undefined, { control }: Stop, nth: number): readonly HTMLElement[] {
@@ -77,12 +78,16 @@ export function focusStays(): () => void {
 	let inCorner: HTMLElement | undefined;
 	let pressedOn: EventTarget | null = null;
 
+	function onThisPage() {
+		return stop?.page === location.pathname ? stop : undefined;
+	}
 	function returnsToThePage() {
 		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === true) {
 			takesFocus(stop.control);
 		}
 	}
 	function look() {
+		stop = onThisPage();
 		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === false && (stop.area.isConnected || stop.area.matches(DIALOG))) {
 			placesOf(stop).some(takesFocus);
 		}
@@ -90,6 +95,9 @@ export function focusStays(): () => void {
 	document.addEventListener(
 		"focusin",
 		({ target }) => {
+			if (target === document.body) {
+				stop = onThisPage();
+			}
 			inCorner = target instanceof HTMLElement && target.closest(CORNER) !== null ? target : undefined;
 			stop = target instanceof HTMLElement && !isLost() ? (stopAt(target) ?? stop) : stop;
 		},

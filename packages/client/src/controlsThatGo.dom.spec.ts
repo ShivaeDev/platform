@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { removalsStory } from "#test/removals/story.ts";
 
@@ -30,3 +31,10 @@ removalsStory.it(
 		yield* outcomes([["focus", () => focused(), "div"]]);
 	},
 );
+
+removalsStory.it("on a page that has just opened nothing takes the focus from its start", [], function* ({ focused, goes, opensPage, uses }) {
+	uses("Two");
+	opensPage();
+	yield* goes("Two");
+	expect(focused()).toBe("nothing");
+});
