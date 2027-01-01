@@ -30,6 +30,8 @@ const domEnvironment: Environment = {
 		const { documentTransport }: typeof import("#server/adapters/documentTransport.ts") = load("#server/adapters/documentTransport.ts");
 		const { installOutbound }: typeof import("#server/adapters/installOutbound.ts") = load("#server/adapters/installOutbound.ts");
 		const { installDomTimers }: typeof import("#server/installDomTimers.ts") = load("#server/installDomTimers.ts");
+		const { quickerHappyDom }: typeof import("#server/adapters/quickerHappyDom.ts") = load("#server/adapters/quickerHappyDom.ts");
+		quickerHappyDom();
 		const native = Object.fromEntries(
 			["fetch", "AbortController", "AbortSignal", "Headers", "Request", "Response"].map((name) => [name, Reflect.get(global, name)]),
 		);

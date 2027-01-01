@@ -1,8 +1,9 @@
 import { computeAccessibleDescription } from "dom-accessibility-api";
 import { screenElements } from "#server/adapters/screenElements.ts";
 import { optionWords } from "#server/optionWords.ts";
-import { accessibility, fieldErrorElements, isRendered } from "#server/screenAccessibility.ts";
+import { accessibility, fieldErrorElements } from "#server/screenAccessibility.ts";
 import type { ScreenFieldTarget, ScreenTarget } from "#server/screenDriver.ts";
+import { screenStyles } from "#server/screenStyles.ts";
 import { targetName } from "#server/targetName.ts";
 
 export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: string) => void, dialogs = true) {
@@ -41,6 +42,7 @@ export function screenReadouts(currentRoot: () => HTMLElement, tell: (line: stri
 		table: (label: string | RegExp) => {
 			const target = { name: label, role: "table" };
 			const table = elements.table(target);
+			const { isRendered } = screenStyles();
 			const rows = [...table.rows].filter(isRendered).map((row) => [...row.cells].filter(isRendered).map(elements.text));
 			tell(`read ${targetName(target)}: ${JSON.stringify(rows)}`);
 			return rows;
