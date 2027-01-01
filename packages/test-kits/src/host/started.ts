@@ -67,7 +67,7 @@ export function startedHost(
 	{ behindProxy = false, env, replacements = Layer.empty }: StartedHostOptions = {},
 ): Effect.Effect<StartedHost<never, AuthDeclaration>, unknown, unknown> {
 	return Effect.gen(function* () {
-		const host = requireErasableAccounts(app.auth, (collector) => webHost(storyApp(app, Layer.merge(collector, replacements)), web));
+		const host = requireErasableAccounts(app, (collector) => webHost(storyApp(app, Layer.merge(collector, replacements)), web));
 		const started = yield* storyProcess(app, host, { "PORT": "0", ...(behindProxy ? PROXIED : {}), ...env });
 		const address = Option.map(Context.getOption(started.context, HttpServer.HttpServer), (server) => server.address);
 		if (Option.isNone(address) || !NetAddress.isInetAddress(address.value)) {

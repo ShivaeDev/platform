@@ -4,6 +4,7 @@ import { type Rpc, type RpcGroup, RpcSerialization } from "effect/rpc";
 import { validateReadPolicies } from "@shivaedev/contract/validateReadPolicies.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
+import { RequestTracing } from "@shivaedev/identity/middleware.ts";
 import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
 import { maybeAuthenticatedLayer } from "@shivaedev/identity/server/maybeAuthenticatedLayer.ts";
@@ -19,6 +20,7 @@ import { permissionChecks } from "#permissionChecks.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
 import { rpcRequestTracing } from "#rpcRequestTracing.ts";
 import { lineOf, SocketLine } from "#SocketLine.ts";
+import { servedGroup } from "#servedGroup.ts";
 import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
@@ -53,8 +55,15 @@ export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers extends ModuleLay
 					};
 				},
 			};
-			const guarded = localRpcGuard(yield* Effect.provideService(hostRpc(group, false), RpcSerialization.RpcSerialization, httpWire), trustedProxy);
-			const websocket = yield* socketRpc(yield* Effect.provideService(hostRpc(group, true), RpcSerialization.RpcSerialization, wire), trustedProxy);
+			const served = servedGroup(group, [RequestTracing]);
+			const guarded = localRpcGuard(
+				yield* Effect.provideService(hostRpc(group, served, false), RpcSerialization.RpcSerialization, httpWire),
+				trustedProxy,
+			);
+			const websocket = yield* socketRpc(
+				yield* Effect.provideService(hostRpc(group, served, true), RpcSerialization.RpcSerialization, wire),
+				trustedProxy,
+			);
 			yield* router.add("OPTIONS", "/rpc", problemResponse(new Forbidden({ message: "Local same-origin requests only" })));
 			yield* router.add("GET", "/rpc", () =>
 				Effect.flatMap(boundedRpcSocket(bodySize, "/rpc"), ({ line, request }) =>
