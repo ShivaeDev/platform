@@ -17,7 +17,7 @@ export interface PressedBy<A, T> {
 	// runs it after the answer, and where the control has gone by then, it is up to `send`.
 	readonly of?: { readonly next?: Command.Command<unknown, unknown> | undefined } | undefined;
 	readonly onDone: (value: A) => unknown;
-	readonly onFailure: (words: string, elsewhere: boolean) => T;
+	readonly onFailure: (words: string, elsewhere: boolean, read?: Command.Command<void, unknown>) => T;
 	readonly onSuccess: (value: A, heard: boolean, shown?: Command.Command<void, unknown>) => T;
 }
 

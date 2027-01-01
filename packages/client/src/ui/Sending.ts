@@ -25,6 +25,7 @@ export interface Notice {
 
 export interface Heard {
 	readonly elsewhere: boolean;
+	readonly unread: Effect.Effect<void>;
 	readonly words: string;
 }
 

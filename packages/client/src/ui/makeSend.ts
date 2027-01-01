@@ -7,6 +7,7 @@ import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import { forgetSent, onItsWay } from "#ui/sentNow.ts";
 import { type ToldFailure, toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
+import { unreadOnes } from "#ui/unreadOnes.ts";
 import { isAboutTheSame, isSame, isSettledBy, type Sender, unsentOnes } from "#ui/unsent.ts";
 
 export type Serve = <A, E>(effect: Effect.Effect<A, E, SendServices>) => Effect.Effect<A, E>;
@@ -36,6 +37,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 	const unsent = unsentOnes();
 	const retrying = new Set<string>();
 	const flying = new Set<Flight>();
+	const below = unreadOnes();
 	let actions = 0;
 
 	// What was never sent stays until its own input went through, or a drink that was not saved would look saved as soon as the next one is.
@@ -65,9 +67,9 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		const run = Effect.flatMap(wayOf(sends.way), (way) => Effect.ignoreCause(send({ ...way, ...sends }, { notice, sender: { gone: false } })));
 		return notices.post({ button: { label: action.label, run }, id: notice, kind, message });
 	}
-	function isLeftToTheCorner({ control }: Sending, { sender }: By, { kind, message }: ToldFailure) {
+	function isLeftToTheCorner({ control }: Sending, { sender }: By, { kind, message }: ToldFailure, unread: Effect.Effect<void>) {
 		const elsewhere = sender.gone || control === undefined || (!control.asks && kind !== "refused");
-		control?.hears({ elsewhere, words: message });
+		control?.hears({ elsewhere, unread, words: message });
 		return elsewhere;
 	}
 	const cornerTells = Effect.fnUntraced(function* (sending: Sending, { sender }: By, { id, kind, message, unreachable }: ToldFailure) {
@@ -100,12 +102,9 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 			return yield* notices.failed(by.notice, told.message);
 		}
 		if (told !== undefined) {
-			const tells = cornerTells(sending, by, told);
-			yield* isLeftToTheCorner(sending, by, told)
-				? tells
-				: Effect.sync(() => {
-						by.sender.unheard = tells;
-					});
+			const unread = below.add(sending, cornerTells(sending, by, told));
+			by.sender.unheard = unread;
+			yield* isLeftToTheCorner(sending, by, told, unread) ? unread : Effect.void;
 		}
 	});
 	const succeeds = Effect.fnUntraced(function* (sending: Sending, { notice }: By, settled: readonly string[], value: unknown) {
@@ -127,6 +126,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 				return news === null ? notices.close(command) : says(sending, news);
 			}
 			const settled = [...refused].filter(([, each]) => isSettledBy(each, sending)).map(([id]) => id);
+			below.forget((each) => isSettledBy(each, sending));
 			const flight: Flight = { overtaken: false, sending };
 			function isOlder(each: Sending) {
 				return isAboutTheSame(each, sending) && !isSame(each, sending);

@@ -8,6 +8,7 @@ import { Notices } from "#ui/Notices.ts";
 import { PressNotice } from "#ui/noticeCorner.ts";
 import { SendCommand } from "#ui/SendCommand.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
+import { WaitBeforeRead } from "#ui/WaitBeforeRead.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
 
 // The build draws pages as well, and has no document.
@@ -34,9 +35,13 @@ const everyNotice = Layer.effect(
 export function noticeServices<R>(
 	words: UnexpectedWords,
 	serve: Effect.Effect<Serve, never, R>,
-): Layer.Layer<Notices | PressNotice | SendCommand | Toaster | WaitBeforeShown, never, AtomRegistry.AtomRegistry | R> {
-	return Layer.mergeAll(SendCommand.for(words, serve), PressNotice.layer, WaitBeforeShown.layer, failedRefreshes, keepsFocus).pipe(
-		Layer.provideMerge(Notices.layer),
-		Layer.provideMerge(everyNotice),
-	);
+): Layer.Layer<Notices | PressNotice | SendCommand | Toaster | WaitBeforeRead | WaitBeforeShown, never, AtomRegistry.AtomRegistry | R> {
+	return Layer.mergeAll(
+		SendCommand.for(words, serve),
+		PressNotice.layer,
+		WaitBeforeRead.layer,
+		WaitBeforeShown.layer,
+		failedRefreshes,
+		keepsFocus,
+	).pipe(Layer.provideMerge(Notices.layer), Layer.provideMerge(everyNotice));
 }

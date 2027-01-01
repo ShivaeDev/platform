@@ -53,12 +53,15 @@ function redrawn({ failed: words, press, running, wants }: Held, is: unknown): S
 }
 
 // What somebody chose last is sent also when the choice before it failed, or Retry would bring that one back.
-function failed(held: Held, { elsewhere, words }: Extract<What, { _tag: "Failed" }>): Step {
-	const { asking, next, press } = held;
+function failed(held: Held, { elsewhere, read, words }: Extract<What, { _tag: "Failed" }>): Step {
+	const { asking, me, next, press } = held;
 	if (next !== undefined && !Equal.equals(next.does.wants, press?.does.wants)) {
 		return acts(held, next);
 	}
-	return { keeps: { failed: elsewhere && !asking ? undefined : words, next: undefined, running: false, wants: undefined } };
+	return {
+		keeps: { failed: elsewhere && !asking ? undefined : words, next: undefined, running: false, wants: undefined },
+		runs: read && Command.map(read, () => teller(me)({ _tag: "Read" })),
+	};
 }
 
 export function step(held: Held, what: What, drawing: Drawing): Step {
@@ -71,6 +74,7 @@ export function step(held: Held, what: What, drawing: Drawing): Step {
 		Opened: ({ item, sends }) => ({ keeps: { item, left: undefined, open: true }, sends }),
 		Pressed: (happened) => pressed(held, happened.press),
 		QuestionSettled: () => (asking || running ? {} : { keeps: { press: undefined } }),
+		Read: () => ({}),
 		Redrawn: () => redrawn(held, is),
 		Refused: () => (running ? {} : { keeps: { asking: false, failed: undefined } }),
 		Settled: () => ({ keeps: { left: undefined } }),
