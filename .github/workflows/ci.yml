@@ -84,14 +84,12 @@ jobs:
           persist-credentials: false
           # Tally reads the measured commit's first parent as its base.
           fetch-depth: 2
-      - uses: ./.github/actions/setup
-        with:
-          postgres: "true"
       # A shard that splits the tests by other timings than the rest leaves files that no shard runs, and nobody would see it. So all of them,
       # also one that runs again tomorrow, take the last run that was over ten minutes before this commit existed: GitHub's list of runs
       # can lag, and shards that ask minutes apart must get the same answer. A failed lookup has to fail the shard.
-      - name: Find the last merge-queue run that was over ten minutes before this commit
-        id: measured
+      - name: Download the timings of the last merge-queue run that was over ten minutes before this commit
+        id: timings
+        background: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -99,16 +97,13 @@ jobs:
           run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
             -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 \
             --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
-          echo "run-id=$run" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+          gh run download "$run" --name test-balancing --dir .ci/test-balancing
+      - uses: ./.github/actions/setup
         with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.measured.outputs.run-id }}
-          name: test-balancing
-          path: .ci/test-balancing
+          postgres: "true"
       - run: pnpm db:setup
-      - name: Log PostgreSQL checkpoints, lock waits, connections and disconnections
-        run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - name: Wait for the timings
+        wait: timings
       - name: Test workspace shard
         run: >-
           pnpm test --workspace --ci-shard --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage $RELATED_TESTS
