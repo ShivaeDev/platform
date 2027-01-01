@@ -5,8 +5,8 @@ import { trusted } from "#adapters/trusted.ts";
 import type { State } from "#ui/steps.ts";
 
 const Shown = Schema.Record(Schema.String, Schema.Any);
-// Where the view stands, for one that is a whole page.
-const Standing = Schema.Struct({ href: Schema.String, session: Schema.NullOr(RememberedSession) });
+// What only a whole page has.
+const Standing = Schema.Struct({ session: Schema.NullOr(RememberedSession) });
 export type Standing = typeof Standing.Type;
 
 export function heldFor(state: State) {

@@ -111,6 +111,6 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 		queries: queriesOf,
 		title: typeof title === "string" ? title : undefined,
 		titled: typeof title === "function" ? (values, { params, search }) => title({ ...values, params, search }) : undefined,
-		view: (h, { params, search }, { framed, href, session }) => Answers(h, { at: { href, session }, framed, props: { params, search } }),
+		view: (h, { params, search }, { framed, session }) => Answers(h, { at: { session }, framed, props: { params, search } }),
 	};
 }
