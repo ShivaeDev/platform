@@ -18,5 +18,5 @@ const downloads = {
 
 export const DownloadRow = profileView({
 	name: "DownloadRow",
-	view: (h) => ListRow(h, "Download my data", { hint: "Everything that is yours, as one file", runs: send(downloads, undefined) }),
+	view: (h) => ListRow(h, "Download my data", { hint: "Everything that goes with your account, as one file", runs: send(downloads, undefined) }),
 });

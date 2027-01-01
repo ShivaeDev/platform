@@ -5,6 +5,7 @@ import { markedColumns, OWNER, SHARED } from "#markedColumns.ts";
 import { type AnyOptions, type RepositoryOf, repositoryOf } from "#repository.ts";
 import { nameOf } from "#repositoryCollection.ts";
 import type { CheckedOptions, TableOf, TableOptions } from "#tableOptions.ts";
+import type { SaysWhatTheGroupLoses } from "#WhoseColumn.ts";
 
 type NamedModel = Model.Any & { readonly identifier: string };
 // A name that is only a string would stand in for the forgotten layer of every other table.
@@ -12,7 +13,7 @@ type Named<TName extends string> = string extends TName ? "a table whose name is
 export type Table<TOptions> = Named<TableOf<TOptions>>;
 
 export function defineRepository<TModel extends NamedModel, const TOptions extends TableOptions<TModel>>(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: CheckedOptions<TModel, TOptions>,
 ): Context.Service<Table<TOptions>, RepositoryOf<TModel, TOptions>> & {
 	readonly layer: Layer.Layer<Table<TOptions>, never, Effect.Services<RepositoryBuild<TModel, unknown>>>;

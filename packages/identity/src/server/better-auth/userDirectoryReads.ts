@@ -1,12 +1,13 @@
 import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { tables } from "#server/better-auth/tables.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
-import { DirectoryUser, type UserListInput } from "#users.ts";
+import { DirectoryUser, type UserListInput, userKeys } from "#users.ts";
 
 const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
 const Joined = Schema.Struct({ createdAt: Schema.DateTimeUtcFromDate, id: Schema.String });
@@ -55,10 +56,13 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 			}).pipe(Effect.mapError(unavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
-		names: (ids: Iterable<string>) =>
-			read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", [...ids])}`.pipe(
-				Effect.map((rows) => new Map(rows.map(({ id, name }) => [id, name]))),
-			),
+		// Whoever shows a name hears when that person changes it or deletes their account.
+		names: Effect.fn("UserDirectory.names")(function* (userIds: Iterable<string | null>) {
+			const ids = [...new Set(userIds)].filter((id) => id !== null);
+			yield* recordRead(ids.map(userKeys.item), { inferred: true });
+			const rows = yield* read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)}`;
+			return new Map<string | null, string>(rows.map(({ id, name }) => [id, name]));
+		}),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
 			const [found] = yield* read(Schema.Struct({ role: access.Role }))`
 				select ${sql(user.role)} as role from ${sql(user.table)} where id = ${id}`;

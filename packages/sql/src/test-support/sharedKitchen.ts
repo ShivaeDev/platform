@@ -13,7 +13,7 @@ export class Pot extends Model.Class<Pot>("Pot")({
 	home: sharedWith(bucket(Schema.NullOr(Schema.String))),
 	id: Schema.String,
 	name: Schema.String,
-	owner: owner(bucket(Schema.String)),
+	owner: owner(bucket(Schema.String), { groupLosesIt: true }),
 }) {}
 export class Wish extends Model.Class<Wish>("Wish")({ home: sharedWith(Schema.NullOr(Schema.String)), id: Schema.String, name: Schema.String }) {}
 // The owner may be missing, reaches the server as an Option, and never changes.

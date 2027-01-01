@@ -37,7 +37,9 @@ export const checkCoverage = Effect.fn("Identity.checkCoverage")(function* (refe
 	for (const foreignKey of keys) {
 		const refersToPerson = key(foreignKey.target) === user || erased.has(key(foreignKey.target));
 		const covered =
-			erased.has(key(foreignKey)) || foreignKey.onDelete === SET_NULL || (foreignKey.schema === reference.schema && authTables.has(foreignKey.table));
+			erased.has(key(foreignKey))
+			|| (foreignKey.onDelete === SET_NULL && foreignKey.canBeNull)
+			|| (foreignKey.schema === reference.schema && authTables.has(foreignKey.table));
 		if (refersToPerson && !covered) {
 			uncovered.set(key(foreignKey), { column: foreignKey.column, schema: foreignKey.schema, table: foreignKey.table });
 		}

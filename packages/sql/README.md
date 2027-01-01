@@ -106,11 +106,16 @@ Leave the person or the family out, and it does not compile. `{ id, userId }` fi
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | is one person's                                                                              | `owner` on their user id, at most one in a table. The row is in [the copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) and goes with their account |
 | is shared by a list, a family or a team                                                      | `sharedWith` on that id. Whoever added the row is only something to show, so that column gets no mark                                                                                                         |
-| is one person's, and a coach or everybody in the group may see every row of theirs           | both. A list or a delete then names either of them, `findById` and `update` name the owner                                                                                                                    |
+| is one person's, and a coach or everybody in the group may see every row of theirs           | both, with `owner(..., { groupLosesIt: true })`. A list or a delete then names either of them, `findById` and `update` name the owner                                                                         |
 | is one person's, and the group may see only some, such as a surprise planned for one of them | `owner` alone, on whoever planned it. To show the rows of several people whom you checked, write `userId: { in: others }`, and leave out what the reader may not see yourself                                 |
 | is nobody's, such as a price list                                                            | none                                                                                                                                                                                                          |
 
-**Nothing tells you that a mark is missing or one too many.** For each id in a new model, ask whether everybody behind it may see the row. If so, mark it.
+**A table with both marks loses the row when the person deletes their account.** That is right for a membership, a vote or a note of one's own. It is wrong for a loan that is still out or an expense that the others share: mark only the group there, and make the person's column `Schema.NullOr` in the model and `on delete set null` without `not null` in the migration. Point that column at the person and not at their membership, because the membership goes too. If an empty column already means something, such as "for everybody", keep that in a column of its own.
+
+**Nothing tells you that a mark is missing.** So ask about each id in a new model:
+
+- A group's id: does the row belong to the group, or may everybody in it see the row? Then `sharedWith`. Where only some of them may read it, such as the treasurer, mark the group all the same and check the role in the query.
+- A person's id: does the row go with their account? Then `owner`. If not, make the column nullable.
 
 A job that got only an id, a page for the people who run the app, or a public page means everybody, and says so with `anyone` from `@shivaedev/sql/anyone.ts`:
 
@@ -189,7 +194,7 @@ An import that runs again, or a button pressed twice, meets rows that exist. Two
 
 `insertOrFind` is for a save that the browser sends again because it never heard the answer. Where the answer does not matter, `insertOrIgnore` is enough. `insertOrFind` finds the stored row by its key, so a table whose `conflictColumns` are not its key does not have it. Compare `row` with what was sent when the same id could arrive with another text.
 
-If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, which a command has to answer, such as with `Effect.catchTag("NoSuchElementError", () => new NotFound())`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`.
+If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, which a command has to answer, such as with `Effect.catchTag("NoSuchElementError", () => new NotFound())`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`. Mark the owner of such a table with `owner(Schema.String, { device: true })`, and its rows go when the person gets a new password.
 
 When messages can arrive in the wrong order, let an older one lose. `excluded` is the row that comes in:
 

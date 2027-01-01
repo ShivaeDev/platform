@@ -28,6 +28,8 @@ class Marks extends Model.Class<Marks>("Marks")({
 expectTypeOf<OwnerColumn<typeof Marks>>().toEqualTypeOf<Exclude<keyof (typeof Marks)["fields"], "list" | "plain">>();
 expectTypeOf<WhoseColumn<typeof Marks>>().toEqualTypeOf<Exclude<keyof (typeof Marks)["fields"], "plain">>();
 
+class Loan extends Model.Class<Loan>("Loan")({ borrower: owner(Schema.String), home: sharedWith(Schema.String), id: Schema.String }) {}
+
 const { id } = { id: "curry" };
 const lost: { readonly home?: string; readonly owner?: string } = {};
 const mine = { owner: "alice" };
@@ -63,6 +65,8 @@ const program = Effect.gen(function* () {
 	wishes.delete({ home: "hill", id });
 	tags.findMany();
 
+	// @ts-expect-error A home would lose the loan with the borrower's account, and nobody said that it may.
+	yield* makeRepository(Loan, { table: "loans" });
 	// @ts-expect-error A list of rows that are somebody's says whose.
 	pots.findMany();
 	// @ts-expect-error A list of rows that are somebody's says whose.
