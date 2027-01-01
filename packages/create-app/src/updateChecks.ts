@@ -70,7 +70,7 @@ const appChecks = Effect.fn("CreateApp.appChecks")(function* (target: string, in
 	if (types !== "") {
 		return [
 			...failures,
-			`pnpm typecheck failed:\n${typeErrors(types)}\n\nOnce it passes, run pnpm format and pnpm lint before any test, because new rules often find something after an update, and pnpm ready last.`,
+			`pnpm typecheck failed:\n${typeErrors(types)}\n\nOnce it passes, run pnpm format and pnpm lint before any test, because new rules often find something after an update, and then pnpm ready. After a failed test run only that file until it passes, and pnpm ready once more at the end.`,
 		];
 	}
 	yield* appScript(target, "format");

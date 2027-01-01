@@ -50,7 +50,6 @@ function namesOfPackages(modules: FrameworkModules) {
 	);
 }
 
-// A name that a file imports from where it is now needs no change, whatever an entry says about its old place.
 function ownWords(source: string, modules: FrameworkModules) {
 	const found = frameworkImports(source).flatMap(({ module, names }) => names.filter((name) => modules.get(module)?.exports.has(name) === true));
 	return new Set(words(source)).difference(new Set(found));
@@ -66,6 +65,22 @@ function filesConcerned(entry: string, owner: string, uses: Uses) {
 		(use) => use.endsWith(".ts") && (code.includes(use) || (packageOf(use) === owner && code.includes(use.slice(owner.length + 1)))),
 	);
 	return new Set([...modules, ...words(code).map((word) => `${owner} ${word}`)].flatMap((use) => [...(uses.get(use) ?? [])]));
+}
+
+// A word such as sync can mean anything, and one such as makeAuth is surely a name.
+function isOurs(word: string) {
+	return /[a-z][A-Z]/u.test(word);
+}
+
+function isExported(modules: FrameworkModules, word: string) {
+	return [...modules.values()].some(({ exports }) => exports.has(word));
+}
+
+function importersOfGone(entry: string, sources: ReadonlyMap<string, string>, before: FrameworkModules, after: FrameworkModules) {
+	const gone = new Set(words(codeOf(entry)).filter((word) => isExported(before, word) && !isExported(after, word)));
+	return [...sources]
+		.filter(([, source]) => frameworkImports(source).some(({ names }) => names.some((name) => gone.has(name))))
+		.map(([file]) => file);
 }
 
 function ownerOf(entry: string, name: string) {
@@ -103,28 +118,49 @@ export function breakingChanges(
 				const using = wordsOfFiles
 					.filter(({ source, words: found }) => source.includes(`"${owner}/`) && gone.some((word) => found.has(word)))
 					.map(({ file }) => file);
-				// Only a name such as makeAuth is surely a name of ours where a document has it, and another package may still have it.
-				const goneEverywhere = gone.filter((word) => /[a-z][A-Z]/u.test(word) && ![...after.values()].some((found) => found.words.has(word)));
+				const goneEverywhere = gone.filter((word) => isOurs(word) && ![...after.values()].some((found) => found.words.has(word)));
 				const named = wordsOfDocs.filter(({ words: found }) => goneEverywhere.some((word) => found.has(word)));
 				const importing = filesConcerned(entry, owner, uses);
+				const stays = words(codeOf(entry)).some(
+					(word) => isOurs(word) && uses.has(`${owner} ${word}`) && after.get(owner)?.exports.has(word) === true,
+				);
+				const goneImports = importersOfGone(entry, sources, modulesBefore, modulesAfter);
 				const importers = [...sources.keys()].filter((file) => importing.has(file));
 				return {
 					docs: named.map(({ file }) => file),
 					entry: `- \`${owner}\`: ${entry.replace(OWNER, "").replace(/^- /u, "")}`,
 					gone: gone.length > 0,
+					goneImports,
 					importing: importers,
+					stays,
+					// No export says whether the app is concerned, as with a step for the owner, so the reader decides.
+					unclear:
+						importers.length === 0
+						&& gone.length === 0
+						&& [...uses.keys()].some((use) => packageOf(use) === owner)
+						&& !words(codeOf(entry))
+							.filter(isOurs)
+							.some((word) => isExported(modulesBefore, word) || isExported(modulesAfter, word)),
 					using,
 				};
 			}),
 	);
 	const entries = [...new Map(all.map((found) => [found.entry, found])).values()];
 	const concerned = entries.filter(({ importing }) => importing.length > 0);
+	const toChange = entries
+		.map(({ docs: named, entry, goneImports, importing, using }) => ({
+			entry,
+			files: [...new Set([...(importing.length > 0 ? using : []), ...goneImports, ...named])],
+		}))
+		.filter(({ files }) => files.length > 0);
+	const changing = new Set(toChange.map(({ entry }) => entry));
 	return {
 		entries: entries.map(({ entry }) => entry),
-		toChange: entries
-			.map(({ docs: named, entry, importing, using }) => ({ entry, files: [...(importing.length > 0 ? using : []), ...named] }))
-			.filter(({ files }) => files.length > 0),
-		toRead: concerned.filter(({ gone }) => !gone).map(({ entry, importing }) => ({ entry, files: importing })),
+		toChange,
+		toRead: concerned
+			.filter(({ entry, gone, stays }) => !changing.has(entry) && (stays || !gone))
+			.map(({ entry, importing }) => ({ entry, files: importing })),
 		total: entries.length,
+		unclear: entries.filter(({ unclear }) => unclear).map(({ entry }) => entry),
 	};
 }

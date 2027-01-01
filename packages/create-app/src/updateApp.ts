@@ -121,5 +121,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 			message: `${generated ? "Recorded" : "Raised the packages to those of"} create-app ${version}. Finish the update before committing:\n${failures.join("\n\n")}`,
 		});
 	}
-	yield* Console.log(`Applied create-app ${version}. Install, typecheck and lint passed. Run pnpm ready, review the changes and commit them.`);
+	yield* Console.log(
+		`Applied create-app ${version}. Install, typecheck and lint passed. Run pnpm ready, and after a failed test only that file until it passes. Then review the changes and commit them.`,
+	);
 }, Effect.scoped);
