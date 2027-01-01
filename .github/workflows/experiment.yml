@@ -1,0 +1,50 @@
+name: Experiment
+on: { push: { branches: [ shivae/project-thread-14tuqd ] } }
+permissions: { contents: read, actions: read }
+jobs:
+  pull:
+    runs-on: ubuntu-24.04-arm
+    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4 ], from: [ docker.io/library, mirror.gcr.io/library, public.ecr.aws/docker/library ] } }
+    steps:
+      - run: |
+          docker info --format '{{.Driver}} {{.ServerVersion}} {{json .RegistryConfig.Mirrors}}'; nproc; df -h / | tail -1; psql --version || true; ls /usr/lib/postgresql || true
+          i=postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+          s=$(date +%s.%N); docker pull --quiet ${{ matrix.from }}/$i; e=$(date +%s.%N); echo "PULL ${{ matrix.from }} $(echo "$e-$s"|bc)"
+          s=$(date +%s.%N); docker run -d --name p -e POSTGRES_PASSWORD=p -p 55432:5432 ${{ matrix.from }}/$i >/dev/null; e=$(date +%s.%N); echo "RUN $(echo "$e-$s"|bc)"
+          until docker logs p 2>&1 | grep -q 'listening on IPv4'; do sleep .05; done; e=$(date +%s.%N); echo "READY $(echo "$e-$s"|bc)"
+  old:
+    runs-on: ubuntu-24.04-arm
+    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ] } }
+    steps:
+      - { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false, fetch-depth: 2, ref: main } }
+      - { uses: ./.github/actions/setup, with: { postgres: "true" } }
+      - id: measured
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          before=$(date --utc --date="@$(($(git show --no-patch --format=%ct) - 600))" +%FT%TZ)
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
+          echo "run-id=$run" >> "$GITHUB_OUTPUT"
+      - {
+          uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333,
+          with:
+            { github-token: "${{ github.token }}", run-id: "${{ steps.measured.outputs.run-id }}", name: test-balancing, path: .ci/test-balancing },
+        }
+      - run: pnpm db:setup
+      - run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - run: echo SETUP-DONE
+  new:
+    runs-on: ubuntu-24.04-arm
+    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ] } }
+    steps:
+      - { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false, fetch-depth: 2 } }
+      - id: timings
+        background: true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          before=$(date --utc --date="@$(($(git show --no-patch --format=%ct) - 600))" +%FT%TZ)
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
+          gh run download "$run" --name test-balancing --dir .ci/test-balancing
+      - { uses: ./.github/actions/setup, with: { postgres: "true" } }
+      - run: pnpm db:setup
+      - wait: timings
+      - run: ls .ci/test-balancing | head -3; echo SETUP-DONE
