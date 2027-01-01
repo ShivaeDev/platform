@@ -28,10 +28,15 @@ export function Group<M, R = never>(
 				.class("kit-field")
 				.attrs({
 					"aria-describedby": attributes["aria-describedby"],
+					"aria-label": words,
 					...(one
 						? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" }
 						: { "data-wrong": attributes["aria-invalid"] }),
 				})
-				.children(h.legend.class(label === "hidden" ? "kit-hidden" : "kit-label").children(words), box, drawn),
+				.children(
+					label === "hidden" ? h.legend.class("kit-hidden").children(words) : h.legend.children(h.span.class("kit-label").children(words)),
+					box,
+					drawn,
+				),
 		);
 }

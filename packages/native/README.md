@@ -1,6 +1,6 @@
 # @shivaedev/native
 
-Your web application as an installed app on Android and iPhone. You declare the app once, and everything that both systems and your host have to know about it is made from that declaration:
+Your web application as an installed app on Android and iPhone. You declare the app once, in `src/nativeApp.ts`, and everything that both systems and your host have to know about it is made from that declaration:
 
 ```ts
 import { defineNativeApp } from "@shivaedev/native/defineNativeApp.ts";
@@ -30,72 +30,58 @@ pnpm shivaedev-native release ios --build 8 --version 1.2.0
 
 ## Declare the app
 
-The declaration above lives in `src/nativeApp.ts`. The browser, the server and the command all read that file, so keep it plain data. A wrong value stops the program that imports it, and the message names the place.
+**The `id` and the `origin` are for good once people have the app.** A store never lets you change the `id`, and the logins and saved data on the phones belong to the `origin`.
 
-Two values are for good once people have the app. A store never lets you change the `id`, and the logins and saved data on the phones belong to the `origin`.
-
-- **`background`** is the color until the page draws. After that the page's own background counts.
-- **`icon`** and **`mark`** are PNG files of 1024x1024 pixels. The icon has no alpha channel, because the App Store refuses one. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture, because Android crops the rest. An app from `create-app` has both in `native/`, for you to replace.
-- **`collects`** names the data the app collects, in the words of Apple's privacy manifest. The manifest then says that each is linked to the person, serves the app itself and is not used for tracking.
-- **`association`** connects the app to your site: which links open the app, and that both share saved passwords. `playCertificates` stays empty until [the first Android release](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md#the-first-android-release).
-- **`appScheme: true`** lets links such as `com.example.notes://settings` open the app. [Sign-in with Google](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md) works without it. The debug build on Android answers to `com.example.notes.debug`.
+- **`icon`** and **`mark`** are PNG files of 1024x1024 pixels, which an app from `create-app` has in `native/` for you to replace. The mark is the artwork alone on a transparent ground, inside a centered circle 60% as wide as the picture, because Android crops the rest.
+- **`collects`** names the data the app collects, in the words of Apple's privacy manifest. The manifest then says that each is linked to the person, serves the app itself and is not used for tracking, so check that this is true.
+- **`association`** says which links open the app, and lets app and site share saved passwords. `playCertificates` stays empty until [the first Android release](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md#the-first-android-release).
+- **`appScheme: true`** lets links such as `com.example.notes://settings` open the app.
 
 ## Start the app on the phone
 
-The phone gets an entry of its own beside the web's, in `src/client/startPhone.tsx`:
-
-```tsx
-import { startNative } from "@shivaedev/native/client/startNative.ts";
-import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
-import { startClient } from "@shivaedev/react/client/start.ts";
-import { App } from "#client/App.tsx";
-import { nativeApp } from "#nativeApp.ts";
-
-export function startPhone() {
-	return startNative(nativeApp, ({ credential }) => startClient(<App auth={makeAuth({ credential })} />));
-}
-```
-
-`credential` is the login in the phone's secure storage; leave it out on the web. The requests go to your host in both: on the web the page's own origin, on the phone the `origin` you declared, which `startNative` names before it calls you.
-
-The page's entry, `src/client/main.tsx`, chooses between the two:
-
-```tsx
-import { startWithRetry } from "@shivaedev/react/client/startWithRetry.ts";
-
-const start = Effect.gen(function* () {
-	if (import.meta.env.MODE === "native") {
-		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.tsx"));
-		return yield* startWithRetry(startPhone());
-	}
-	startClient(<App auth={makeAuth()} />);
-});
-
-void Effect.runPromise(start);
-```
-
-- **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
-- **`startWithRetry` keeps the app running.** When the phone's storage does not answer, the person reads that the app could not open and gets a Try again button, which starts it again.
-- **For a screen of your own**, pass a component as its second argument. It gets `retry`, which starts the app again, and `retrying`, which is `true` until that start has ended.
-
-An app on Effect UI opens with `openApp` on both. Its phone entry returns the app as a Layer, and `openWithRetry` runs it with the same message and button:
+The phone gets an entry of its own beside the web's. In it the app is built with a `credential`, which is the login in the phone's secure storage. So let `src/client/app.ts` export a function `notesApp(auth)` in place of the finished app:
 
 ```ts
+// src/client/startPhone.ts
+import { Layer } from "effect";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
-import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
+import { startNative } from "@shivaedev/native/client/startNative.ts";
+import { notesApp } from "#client/app.ts";
+import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone() {
 	return Layer.unwrap(startNative(nativeApp, ({ credential }) => openApp(notesApp(makeAuth({ credential })))));
 }
-
-openWithRetry(startPhone()).pipe(Effect.runFork);
 ```
 
-An app from `create-app` already has the rest of this step. In another app, `import.meta.env` needs `"vite/client"` among the `types` in `tsconfig.json`. Load the safe areas in the stylesheet that both builds share, and let `index.html` say `viewport-fit=cover`:
+`src/client/main.ts` chooses between the two:
 
-```css
-@import "@shivaedev/native/safe-area.css";
+```ts
+import { Effect, Layer } from "effect";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
+import { openApp } from "@shivaedev/client/ui/openApp.ts";
+import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
+import { notesApp } from "#client/app.ts";
+import "#client/main.css";
+
+const start = Effect.gen(function* () {
+	if (import.meta.env.MODE === "native") {
+		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.ts"));
+		return yield* openWithRetry(startPhone());
+	}
+	return yield* Layer.launch(openApp(notesApp(makeAuth())));
+});
+
+Effect.runFork(start);
 ```
+
+- **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
+- **`openWithRetry` keeps the app running.** When the phone's storage does not answer, the person gets a button to try again.
+
+An app that did not come from `create-app` also imports `@shivaedev/native/safe-area.css` in its stylesheet and says `viewport-fit=cover` in `index.html`.
+
+An app that is still drawn with React follows [Native on React](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/react.md) in place of this section.
 
 ## Connect the host
 
@@ -109,7 +95,7 @@ import { nativeApp } from "#nativeApp.ts";
 export const AppAuth = defineAuth({ nativeOrigins: nativeOrigins(nativeApp), options: {} });
 ```
 
-`nativeRoutes` serves what the phones ask your host for: the two files by which they know that app and site belong together, and newer pages once you use [the `updates` part](#update-the-page-without-a-store-release):
+`nativeRoutes` serves the files by which the phones know that app and site belong together, and newer pages for [the `updates` part](#update-the-page-without-a-store-release):
 
 ```ts
 import { nativeRoutes } from "@shivaedev/native/server/nativeRoutes.ts";
@@ -117,42 +103,33 @@ import { nativeRoutes } from "@shivaedev/native/server/nativeRoutes.ts";
 return { routes: Layer.mergeAll(mounted.routes, nativeRoutes(nativeApp)), sessions } satisfies WebOptions;
 ```
 
-The page's address on the phone is `app.` before your host without its `www.`, here `app.notes.example.com`. Serve nothing there: Android answers every request to it from the app.
+**Serve nothing at `app.` before your host,** here `app.notes.example.com`. The page has that address on the phone, and Android answers every request to it from the app.
 
 ## What your screens have to do
 
-The person stays signed in, and coming back to the app refreshes what is on the screen. Only the first start after an installation on iOS removes a login that an earlier one left in the Keychain, so that person signs in once more.
-
-The rest needs a hand from your pages:
-
-- **A signed-out person starts on `/sign-in`** and never sees a route with `staticData: { marketing: true }` at `/`. Give the page that explains the app a path of its own as well, such as `/about`.
 - **An iPhone has no back button.** Every page below the first needs a way back on the screen.
-- **Android's back gesture closes an open dialog first**, by [the same rule as in a browser](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-and-its-address), and an open menu before that.
-- **The status bar's text is light while `<html>` has the class `dark`.** Give `<body>` a background color, because the area behind the bars takes it, also while the page scrolls.
-- **Pad what touches an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0. In an app from `create-app` the page and its notices already have this, so pad only what you fix to an edge yourself.
+- **The landing page never shows.** A signed-out person starts on `/sign-in`, so give the page that explains the app a path of its own as well, such as `/about`.
+- **Give `<body>` a background color**, because the area behind the bars takes it. The status bar's text is light while `<html>` has the class `dark`.
+- **Pad what you fix to an edge** with `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left`. In a browser on a computer they are 0.
 - **Stick a header to `top-(--safe-top)`**, not to `top-0`, or it slides under the clock as soon as somebody scrolls. Inside a dialog or a list that scrolls by itself, `top-0` is right.
 - **A screen that fills the phone in a color of its own**, such as a celebration, is `fixed inset-0` with a `z-index` of at least 20. Below that, the area behind the clock keeps the page's background.
-- **Build a link that leaves the app with [`hostOrigin()`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app)**, such as an invite. The page's own address means nothing outside the phone.
-- **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from `@shivaedev/client/hostOrigin.ts` is `true`.
+- **Build a link that leaves the app**, such as an invite, with `hostOrigin()` from `@shivaedev/client/hostOrigin.ts`. The page's own address means nothing outside the phone.
+- **Leave out what only a browser needs**, such as a button that gets the app, while `installedPage()` from the same file is `true`.
 
 ## Run it on a phone
 
-```sh
-pnpm shivaedev-native sync
-```
-
 `sync` adds the packages the app lacks, builds the page and writes `android/` and `ios/`, which git ignores. Open them in Android Studio or Xcode and run the app. Run `sync` again after a change to the page, the declaration or a plugin.
 
-Never edit the projects, because the next `sync` puts them back, and never run Capacitor's own `cap`. Native code of your own goes into [a plugin](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/own-plugins.md).
+**Never edit the projects**, because the next `sync` puts them back, and never run Capacitor's own `cap`. Native code of your own goes into [a plugin](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/own-plugins.md).
 
-This app talks to your real site. To develop against your computer, name the port of your host, not of Vite:
+**This app talks to your real site.** To develop against your computer, name the port of your host, not of Vite:
 
 ```sh
 pnpm shivaedev-native sync --host http://localhost:3000
 adb reverse tcp:3000 tcp:3000
 ```
 
-An Android device needs the second line after each start; the iPhone simulator does not. The app is then called `Dev Notes`, and no release can be built from it. `sync` without `--host` goes back to the real site. The page's console is in Chrome's `chrome://inspect` or Safari's Develop menu.
+An Android device needs the second line after each start; the iPhone simulator does not. `sync` without `--host` goes back to the real site.
 
 ## Choose optional parts
 
@@ -161,38 +138,29 @@ Five parts each bring a plugin of the phone. An app ships only those it names:
 | Part           | What people get                                                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `haptics`      | A light tap when something is done, and a vibration for a timer that ends                                                         |
-| `push`         | [Notifications](#send-notifications), with buttons                                                                                |
+| `push`         | [Notifications](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md), with buttons              |
 | `storeUpdates` | An offer when the store has a newer version                                                                                       |
 | `tabBar`       | [The phone's own tab bar](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/tab-bar.md) in place of the page's |
-| `updates`      | [A fix the hour you deploy it](#update-the-page-without-a-store-release), without a store review                                  |
+| `updates`      | [A fix the hour you deploy it](#update-the-page-without-a-store-release), without a store release                                 |
 
 1. Name it in the declaration: `parts: { haptics: true, storeUpdates: true }`.
 2. Run `sync`, which adds the plugin to your `package.json` too.
-3. Hand it to `startNative` in `startPhone.tsx`, the only file that imports it:
+3. Hand it to `startNative` in `startPhone.ts`, the only file that imports it:
 
-```tsx
+```ts
 import { haptics } from "@shivaedev/native/client/parts/haptics.ts";
 import { storeUpdates } from "@shivaedev/native/client/parts/storeUpdates.ts";
 
 startNative(nativeApp, render, { haptics, storeUpdates });
 ```
 
-The compiler tells you when the two lists differ, as long as `nativeApp` has no type annotation. To remove a part, take it out of both files, `pnpm remove` its plugin and run `sync`.
+To remove a part, take it out of both files, `pnpm remove` its plugin and run `sync`.
 
-Screens never import a part. What they use instead, below, does nothing on the web and in an app without the part, so no screen needs a condition.
+Screens never import a part. They use what is below, and it may stand on every page: without the part, and on the web, it does nothing or what the browser can.
 
 ### Tap and vibrate
 
-```tsx
-import { lightTap } from "@shivaedev/native/client/lightTap.ts";
-
-function save() {
-	saveNote.dispatch(draft);
-	lightTap();
-}
-```
-
-On Effect UI an update runs it, or `Vibrate`, which is long enough to be felt in a pocket:
+An update runs `LightTap`, or `Vibrate`, which is long enough to be felt in a pocket:
 
 ```ts
 import { LightTap } from "@shivaedev/native/client/ui/LightTap.ts";
@@ -202,52 +170,54 @@ Logged: ($) => $.evolve({ resting: true }).run(LightTap.make()),
 Rested: ($) => $.evolve({ resting: false }).run(Vibrate.make()),
 ```
 
-Both also work in a browser on Android, and in one on an iPhone only the tap.
-
 ### Keep the screen on
 
-The screen stays on for as long as `KeepScreenOn` from `@shivaedev/native/client/ui/KeepScreenOn.ts` is on the page. It needs no part, and an iPhone does it from iOS 18.4:
+The screen stays on for as long as `KeepScreenOn` is on the page. It needs no part:
 
 ```ts
+import { KeepScreenOn } from "@shivaedev/native/client/ui/KeepScreenOn.ts";
+
 view: (h, { running }) => h.main(running && KeepScreenOn(h), Timer(h, {})),
 ```
 
-### Share a link
+### Use the camera and the microphone
 
-`share` opens the phone's own share sheet, and the browser's on the web. It needs no part. Show the button only while `canShare()` is `true`:
+A page that scans a barcode or listens to somebody needs the phone's permission. Say why in the declaration, and run `sync`. An iPhone shows the sentence when it asks:
 
-```tsx
-import * as Atom from "effect/reactivity/Atom";
-import { canShare, share } from "@shivaedev/native/client/share.ts";
-
-const shareInvite = Atom.fn<string>()((url) => share({ text: "Join my notes", url }));
+```ts
+asks: {
+	camera: "Notes scans a barcode into a note.",
+	microphone: "Notes records a voice note.",
+},
 ```
 
-A person who closes the sheet has done nothing wrong, so `share` succeeds. An Android build from before this function has no sheet, and `canShare()` is `false` there.
+**An app that was installed before then cannot open the camera** until the person updates it from the store.
 
-### Offer the store's update
+### Share a link
 
-The [notice for a new version](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#after-a-deployment) offers it, and you write nothing for it. On Android, Update downloads the new version while the app stays open, and then the notice offers Restart. When Google Play does not download it inside the app, and on an iPhone, the button opens the store.
+`share` opens the phone's own share sheet, and the browser's on the web. It needs no part. Not every browser has one, so show the button only while `canShare()` is `true`:
 
-Android offers nothing to an app that Google Play did not install, such as a debug build. An iPhone asks the App Store of the country in its language setting, so it offers nothing where the app is not sold.
+```ts
+import { canShare, share } from "@shivaedev/native/client/share.ts";
+
+canShare() && Button(h, "Invite a friend", { runs: send(share, { text: "Join my notes", url }) }),
+```
 
 ### Send notifications
 
-Google and Apple carry only sealed text that the phone alone can open. The app asks the person when your screen says so, and a button on a notification can answer your host without opening the app. [Notifications](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md) has the setup at Google and Apple, the screen that asks and what your host answers.
+[Notifications](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/notifications.md) has the setup at Google and Apple, the buttons and the pages on which people choose.
 
 ### Update the page without a store release
 
-An installed app takes a newer page from your host, checks its signature and uses it at the next start. Only the page changes this way; native code and plugins still need the store.
+An installed app takes a newer page from your host and uses it at the next start, or when the person presses Restart in the notice. Only the page changes this way; native code and plugins still need the store.
 
-Text in a form of `useEditor` or `useCreate` is [there again after the restart](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). Text that you keep without such a form is lost, so use one wherever a person types something to save.
+**When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, rolling back and what to do when the key is lost.
 
-A notice offers the new page as soon as it is on the phone. It waits while a [command](https://github.com/ShivaeDev/platform/blob/main/packages/contract/README.md) of your client has no answer yet, so a person who taps "Remove" and then "Restart" still learns whether the removal worked. A sign-in or another call through [`authCall`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/README.md) counts in the same way. A request that you send yourself with `fetch` does not hold the update.
-
-**When a change needs something native that older builds lack, raise `minimumBuild` in the same commit.** Otherwise the new page breaks on every phone that takes it. [Page updates](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) has the setup, the offer on the screen, rolling back and what to do when the key is lost.
+**The restart loses what somebody typed outside of a form** of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-stays-on-the-device), so use one wherever a person types something to save.
 
 ## Put widgets on the home screen
 
-People see the app's newest facts without opening it, and a button on a widget can do something at once. You draw the widgets in Kotlin and Swift; Android takes them from your own plugin, and for an iPhone you name their folder in the declaration. [Widgets](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/widgets.md) has the steps.
+You draw them in Kotlin and Swift. [Widgets](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/widgets.md) has the steps.
 
 ## Release to testers
 
@@ -255,12 +225,11 @@ From a checkout with everything in a commit, on a Mac or, for Android, also on L
 
 ```sh
 pnpm shivaedev-native release android --build 8 --version 1.2.0
-pnpm shivaedev-native release ios --build 8 --version 1.2.0
 ```
 
-`--version` is what people see. `--build` has to be higher than every build the store has. The command first lists everything that is missing, then builds, signs, compares the signed file with your declaration and uploads it to Google Play's internal testing or to TestFlight. It never releases to the public; you do that in the store.
+`--version` is what people see. `--build` has to be higher than every build the store has. The command first lists everything that is missing, then builds, signs and uploads to Google Play's internal testing or to TestFlight. It never releases to the public; you do that in the store.
 
-`--dry-run` does everything but the upload. [Releasing](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md) has the accounts and keys you need once, the first release for each store, and what to do when a release fails.
+[Releasing](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md) has the accounts and keys you need once, the first release for each store, and what to do when a release fails.
 
 ## Test it
 
@@ -268,8 +237,6 @@ Stories run your real app on `installedPhone` from [`@shivaedev/test-kits`](http
 
 ## Install
 
-An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: `pnpm shivaedev-native sync` adds everything that is missing to `package.json` and `pnpm-workspace.yaml`. Commit both. It needs pnpm 12.30.
+An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: `pnpm shivaedev-native sync` adds everything that is missing to `package.json` and `pnpm-workspace.yaml`. Commit both.
 
-A library adds it with `pnpm add @shivaedev/native effect`, and `react` where it renders `TabBar`.
-
-Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac. The app runs on Android 8 and iOS 16.4 or later.
+Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac.

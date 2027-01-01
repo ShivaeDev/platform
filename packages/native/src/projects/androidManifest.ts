@@ -41,6 +41,7 @@ export function androidManifest(parts: readonly ProjectPart[]): string {
 	const names = parts.flatMap(({ android }) => Object.keys(android?.metaData ?? {}));
 	const components = parts.map(({ android }) => android?.components ?? "");
 	const permissions = ["android.permission.INTERNET", ...parts.flatMap(({ android }) => android?.permissions ?? [])];
+	const features = parts.flatMap(({ android }) => android?.features ?? []);
 	return `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
@@ -77,7 +78,7 @@ ${links.map(linkFilter).join("")}
 ${names.map(metaData).join("")}${components.join("")}
     </application>
 
-${permissions.map((name) => `    <uses-permission android:name="${name}" />`).join("\n")}
+${permissions.map((name) => `    <uses-permission android:name="${name}" />`).join("\n")}${features.map((name) => `\n    <uses-feature android:name="${name}" android:required="false" />`).join("")}
 ${CAMERA_APPS}
 </manifest>
 `;

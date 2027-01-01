@@ -14,15 +14,7 @@ EntryForm(h, { ...entry, photoIds: entry.photos.map(({ id }) => id) });
 
 A form that starts from a record has to be told its photos, or it does not compile: it would look as if there were none, and a save would take them away. For one photo that is `photoId: item.photo?.id ?? null`. A new entry leaves the field out, so that the form is empty again after a save.
 
-A chosen photo has its id at once and is sent while the person goes on writing.
-
-| What happens                             | What the person sees                                                                                 |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| They save while a photo is on its way    | The save waits for it, also when they leave the page                                                 |
-| The connection drops                     | Why, below the photos, and Retry on the photo. Saving again tries it once more.                      |
-| They close the app before it has arrived | The photo is there again beside their text, and goes on                                              |
-| The phone cannot read the file           | That it cannot, on the photo. They remove it and choose another.                                     |
-| They come back to a draft after a week   | "This photo is no longer there. Remove it and add it again.", because the server keeps it eight days |
+A chosen photo is sent while the person goes on writing, and a save waits for it. You write nothing for a lost connection, a retry or a draft that somebody comes back to.
 
 First [set it up](#set-it-up). An app whose screens are React has [other fields and pages](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md).
 
@@ -46,11 +38,11 @@ const MessageForm = form(api.chat.send, (message, { save }) => {
 });
 ```
 
-`photos` is what is chosen, each with Remove, its progress and Retry. `adds` goes around the button that opens the camera or the photos. A view that leaves one of them out does not compile.
+`photos` is what is chosen, and `adds` goes around the button that opens the camera or the photos.
 
 ## Send a photo with one press
 
-`takesPhoto` asks for a photo and then sends the command that you make from it. The button waits, fails and retries like for any other command:
+`takesPhoto` asks for a photo and then sends the command that you make from it:
 
 ```ts
 import { takesPhoto } from "@shivaedev/photos/client/ui/takesPhoto.ts";
@@ -95,7 +87,7 @@ TookBack: ($, { photo }) => $.set({ ...$.model, back: photo }).run(read({ back: 
    });
    ```
 
-   An entry with one photo needs no table of its own: a column `photo_id uuid references photos (id) on delete set null` does it.
+   An entry with one photo needs no table of its own: a column `photo_id uuid references photos (id) on delete set null` does it. **The foreign key is what keeps a photo.** One that no row points at through a foreign key of a single column is deleted, even when your table has its id.
 
 2. **Say who else may see a photo,** and serve the photos beside your sign-in:
 
@@ -170,16 +162,11 @@ export const Write = command("write", {
 });
 ```
 
-`keepPhotos` comes after your rows and in the same transaction. It refuses a photo that somebody else added, so nobody can put a photo that they once saw into an entry of their own.
+`keepPhotos` comes after your rows and in the same transaction. It refuses a photo that somebody else added, so nobody can put a photo that they once saw into an entry of their own. **Until it has run, only the owner sees the photo**, whatever your rule says.
 
-| A photo                           | Who sees it                          | How long it stays                                   |
-| --------------------------------- | ------------------------------------ | --------------------------------------------------- |
-| is sent, and no entry has it yet  | Nobody else                          | Eight days, because a draft waits for a week        |
-| belongs to an entry               | Its owner, and whom your rule allows | As long as a row of yours points at it              |
-| belonged to an entry that is gone | Its owner                            | At most an hour                                     |
-| of an account that is deleted     | Nobody                               | It goes with the account, also from others' entries |
+A photo that never got an entry is deleted after eight days, and the photo of a deleted entry within an hour. Photos go with the account of the person who added them, also from the entries of others. They are in the [copy of that person's data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md).
 
-A person can add 100 photos at once, and all people behind one internet address together 300. The limits then fill again evenly, over an hour for the person and over a day for the address. [Guests](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) can add none, so leave the button out for them. Their photos are in the [copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md).
+A person can add 100 photos in an hour, and all people behind one internet address together 300 in a day. [Guests](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) can add none, so leave the button out for them.
 
 ## Show a photo
 
@@ -196,15 +183,17 @@ Photo(h, "The lake at noon", entry.photo);
 Photo(h, "The lake at noon", entry.photo).class("size-16 rounded-md");
 ```
 
-`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts`. The place on the page has the photo's shape from the start, or the one that your class gives it, so nothing jumps, and the photo loads when somebody comes near it. A photo that is still on its way shows at once, and a photo from the server is never stored on the device. When it cannot be loaded, a button in its place tries again.
+`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts`. The place on the page has the photo's shape from the start, or the one that your class gives it, and the photo loads when somebody comes near it.
 
 Code on the server that needs the picture itself, for example to show it to an assistant, reads `bytes` from `StoredPhotos` in `@shivaedev/photos/server/StoredPhotos.ts`. It is a JPEG of at most 2,576 pixels on its long side.
 
 ## In a phone app
 
-**An iPhone app closes when somebody takes a photo and it has no text for Apple's question.** Give your [native app](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) the purpose `NSCameraUsageDescription` before you release it with photos.
+**An iPhone app closes when somebody takes a photo and it has no text for Apple's question.** Give your [native app](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) the purpose `NSCameraUsageDescription` before you release it with photos. Android needs nothing.
 
-On Android a button for a photo offers the camera beside the photos on the phone, and your app declares nothing for it.
+## Test it
+
+`photoPicker`, `samplePhoto` and `sentPhoto` of [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#photos) choose a photo on the page, or give a story one that is sent already.
 
 ## Install
 

@@ -11,7 +11,7 @@ On Railway, [`@shivaedev/deploy`](https://github.com/ShivaeDev/platform/tree/mai
 | `BETTER_AUTH_SECRET` | A random text of at least 32 characters that signs the sessions                                                                                |
 | `PORT`               | The port, if it is not 3000                                                                                                                    |
 
-The database must exist; the migration fills it but does not create it. Without `PUBLIC_URL` a deployed app with the sign-in does not start, also when it has no proxy.
+The database must exist; the migration fills it but does not create it.
 
 A worker that sends emails also needs the settings of the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#choose-the-mailer-by-environment).
 
@@ -23,7 +23,7 @@ A worker that sends emails also needs the settings of the [mailer](https://githu
 | `TRUSTED_PROXY`         | The addresses that the proxy calls from, such as `10.0.0.0/24`, separated by commas                             |
 | `AUTH_CLIENT_IP_HEADER` | The header in which the proxy names the visitor's address, if it is not `X-Forwarded-For`                       |
 
-An app with a sign-in is reached from other computers only through a proxy. Whoever opens its own address there gets the page, but every call is refused with 403, and the page says that it cannot reach the server.
+An app with a sign-in is reached from other computers only through a proxy. **Whoever goes around the proxy gets the page, but every call is refused with 403,** and the page says that it cannot reach the server.
 
 The proxy must set two headers itself, for WebSockets too, and pass `Origin` on:
 
@@ -34,7 +34,7 @@ The proxy must set two headers itself, for WebSockets too, and pass `Origin` on:
 
 **Everything in `TRUSTED_PROXY` is believed.** A computer in that range can claim to be any visitor, so name no more than the proxy.
 
-Let the proxy or your hosting ask `GET /health` before it sends people to a new release. It needs no sign-in.
+Let the proxy or your hosting ask `GET /health` before it sends people to a new release.
 
 ## Migrate before the release
 
@@ -44,11 +44,9 @@ Run `pnpm migrate` as a step of the deployment, before the new release starts. I
 
 ## Jobs and releases
 
-During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. Elsewhere set it yourself, to one id for each release. Then the old release takes no new job once the new worker has started, and the new one begins when the old one's jobs are done. If the new worker fails, the old one takes jobs again.
+During a deployment two releases run side by side. Each process reads its release from `RAILWAY_GIT_COMMIT_SHA`, which Railway sets. **Elsewhere set it yourself, to one id for each release.** Then only the newest release [takes jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md#hand-over-to-a-new-release). Without it both do while both run, and nothing says so.
 
 Until the new worker has started, the old one also gets the jobs that the new web server enqueues. One whose payload it cannot read fails, is tried again and normally reaches the new worker. With the default retries that works for about 13 minutes; after that the job stays failed until somebody presses Retry on the Jobs page.
-
-Without it nobody waits, and both releases take jobs while both run.
 
 The hosting must give a worker time to finish. How much is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md).
 
@@ -66,10 +64,10 @@ database: {
 },
 ```
 
-Write each value as PostgreSQL shows it with `show`. Only what differs is written. The log names each setting that waits for the next restart of PostgreSQL. A setting that the app may not change is logged, and the app starts anyway. Nothing is written on your own machine or elsewhere.
+Write each value as PostgreSQL shows it with `show`. Read the log after the deployment: it names each setting that waits for the next restart of PostgreSQL, and each one that could not be changed. On your own machine and on another host nothing is written.
 
 **They hold for the whole server.** Apps that share one must agree on them.
 
-`database.maxConnections` limits what one process opens for itself, 10 without it. One of these connections always listens for changes. The jobs have up to 10 [connections of their own](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
+`database.maxConnections` limits what one process opens for itself, 10 without it. One of these connections always listens for changes. The jobs have up to 10 of their own, which `jobs.maxConnections` limits.
 
-**Leave `max_connections` at PostgreSQL's 100.** During a deployment the old and the new release run side by side, so a web server and a worker may need 80 connections. When none is left, pages and sign-ins fail. A lower limit saves 2 MB of memory.
+**Leave `max_connections` at PostgreSQL's 100.** During a deployment the old and the new release run side by side, so a web server and a worker may need 80 connections. When none is left, pages and sign-ins fail.

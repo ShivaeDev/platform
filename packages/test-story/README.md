@@ -17,57 +17,25 @@ notesScreen.it("a note alice adds stands in her list at once", [], function* ({ 
 
 `notesScreen` is a **story kit**. It starts the app, opens the page as alice and hands the story its words: `addsNote` is a **verb**, something a person does, and `savedNotes` is a **readout**, something they can see. The empty list is for the **traits**, which say what is already true when the story begins.
 
-Which stories are worth writing is in the [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md). This page is about how.
+The [story-testing skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/SKILL.md) says which stories are worth writing and [what belongs in a kit](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/story-testing/kits.md). This page shows how to write them.
 
 ## Write a story
 
-Start with the kit that is there. An app made with [create-app](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) has two for its notes, and each file beside them is a story to copy:
+Start with a kit that is there. An app made with [create-app](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) has two for its notes:
 
-| The story is about                    | Kit                                                                                                                                                                        | Name the file                                         |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| What a person does and sees on a page | [`notesScreen`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/screen.ts) in `src/modules/notes/test-support/screen.ts`   | `writingNotes.dom.spec.ts`, in the module's `client/` |
-| What the server answers and stores    | [`app`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/application.ts) in `src/modules/notes/test-support/application.ts` | `noteImport.spec.ts`, in the module's `server/`       |
-| A screen of your own                  | [One you add](#start-a-kit-for-a-new-screen), in about twenty lines                                                                                                        | As for a page                                         |
+| The story is about                    | Kit                                                                                                                        | Name the file                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| What a person does and sees on a page | [`notesScreen`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/screen.ts) | `writingNotes.dom.spec.ts`, in the module's `client/` |
+| What the server answers and stores    | [`app`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/application.ts)    | `noteImport.spec.ts`, in the module's `server/`       |
+| A screen of your own                  | [One you add](#start-a-kit-for-a-new-screen), in about twenty lines                                                        | As for a page                                         |
 
-`yield*` every verb and readout that returns an Effect. The page's own readouts, such as `text()`, `value()` and `table()`, return their value at once and take none.
+The page is still loading when a story begins, so its first line is often `yield* settle()`, which waits until the page has finished its own work. `sync()` waits until it also shows what others have changed. Each of these waits has to be written, because a verb such as `click` does not wait for its result.
 
-Two waits are enough for most pages. `settle()` waits until the page has finished what the person did, and `sync()` until it also shows what others have changed. A story never sleeps.
-
-## Run it while you write
-
-```sh
-pnpm db:setup                       # once in a new checkout: makes the test database
-pnpm vitest --watch writingNotes    # runs again within a few seconds after each save
-```
-
-`pnpm test writingNotes` runs it once. CI gives a failing story a second try. Vitest checks no types, so run `pnpm ready` before you finish.
-
-**Without `TEST_DATABASE_URL` in `.env.local` the stories are skipped, and a skipped story proves nothing.** The line `notes screen skipped: …` says so.
-
-## Read a failure
-
-This story expects the words to be counted before a worker has run:
-
-```text
-AssertionError: expected [ 'Buy oat milk: Counting words…' ] to strictly equal [ 'Buy oat milk: 3 words' ]
-
-         wait for the screen's pending work
-         enter a value in field labelled "New note"
-         click button named "Add note"
-         wait for the screen's pending work
-✗        the test failed after the line above
-
-The notes screen when the test failed:
-{"route":"/","fields":["Theme: system","New note: (empty)"],
-"text":"…Add note\nAdded Buy oat milk\nSaved notes\nRefresh\nTitleWords\nBuy oat milkCounting words…"}
- ❯ src/modules/notes/client/writingNotes.dom.spec.ts:9:30
-```
-
-Read it from the top: what was expected, what happened until then with a `✗` where it stopped, what was on the page, and the line of the story. Errors that the server logged stand above the page. A trait has a line of its own that starts with `given`.
+Run one file with `pnpm vitest --watch writingNotes`, which repeats it after each save. **Without `TEST_DATABASE_URL` in `.env.local` the stories are skipped and the run is green all the same.** In a new checkout, `pnpm db:setup` makes the test database first.
 
 ## Add a verb or a readout
 
-A story never clicks through a form line by line or asks the database itself. When a word is missing, add it to `verbs` in the kit, and the next story has it too:
+When the story needs a word that is missing, add it to `verbs` in the kit:
 
 ```ts
 renamesNote: Effect.fn("NotesScreen.renamesNote")(function* (from: string, to: string) {
@@ -79,9 +47,7 @@ renamesNote: Effect.fn("NotesScreen.renamesNote")(function* (from: string, to: s
 }),
 ```
 
-`screen` is the [screen driver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md). It finds a field by its label and everything else by its role and name, and it writes what it does into the failure above. A verb that works without the driver is told by its name and arguments, such as `counts "words"`.
-
-A verb fails when it cannot act, and a readout only reports: `expect` belongs in the story.
+`screen` is the [screen driver](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md).
 
 ## Say what is already true
 
@@ -105,7 +71,7 @@ notesScreen.it(
 		yield* sync();
 
 		yield* renamesNote("Buy milk", "Buy oat milk");
-		yield* click({ name: "Back to notes", role: "link" });
+		yield* click({ name: "Back", role: "link" });
 		yield* settle();
 
 		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: Counting words…"]);
@@ -113,7 +79,7 @@ notesScreen.it(
 );
 ```
 
-This story starts with `sync()` because the page was already open when the trait wrote the note. Traits may stand in any order; the kit applies them in the order of its stages. `kit.traits(...)` puts some that always go together under one name.
+It starts with `sync()` because the page was already open when the trait wrote the note. The kit applies the traits in the order of its `stages`, whatever their order in the story.
 
 ## Start a kit for a new screen
 
@@ -147,13 +113,13 @@ export const booksScreen = storyKit({
 });
 ```
 
-Every story gets a fresh app with a database of its own, and alice is signed in without a form. Only a spec may import a kit, because `it` exists as soon as the file is loaded.
+Every story gets a fresh app with a database of its own, and alice is signed in without a form. `inspect` is what a failure shows of the page.
 
-An engine that is no app, such as a simulation or a library, and every other hook of `storyKit` are in [Story kits](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md).
+An engine that is no app, such as a simulation or a library, starts with [Story kits](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md).
 
 ## Check several things after one act
 
-`outcomes` shows every wrong row in one failure, also one whose readout failed, where a list of `expect` calls stops at the first. This story talks to the server without a page:
+`outcomes` shows every wrong row in one failure. This story talks to the server without a page:
 
 ```ts
 import { answered } from "@shivaedev/test-story/server/answers.ts";
@@ -174,10 +140,10 @@ app.it(
 );
 ```
 
-- `answered` turns a refusal into words, so that the story can name the reason.
+- `answered` turns a refusal into words, so that the story can name its reason.
 - A row holds a value you already have, or a function that reads it when its turn comes, such as `() => text()`.
-- Objects match in part, at every depth. Lists must match in length and order.
-- For a limit instead of a value, take `atMost(3)` or `lessThan(100)` from `@shivaedev/test-story/server/outcomeMatchers.ts`.
+- **Objects match in part, at every depth,** so a field that must not be there needs a row of its own. Lists must match in length and order.
+- For a limit, take `atMost(3)` or `lessThan(100)` from `@shivaedev/test-story/server/outcomeMatchers.ts`.
 
 ## When a story needs more
 
@@ -187,9 +153,10 @@ app.it(
 | The same person on a second device, or two people at once       | [A second device or person](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/screens.md#a-second-device-or-person) |
 | Time that passes; the clock stands still until a verb moves it  | [Time and signals](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/time-and-signals.md)                           |
 | An outside service, a request by hand, a connection that drops  | [HTTP](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md)                                                   |
-| Log lines or spans                                              | [Traces and logs](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md)                             |
+| Log lines, spans or exported telemetry                          | [Traces and logs](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/traces-and-logs.md)                             |
 | A job, an email, a phone, GitHub, Discord or a signed-in person | [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme)                                                     |
 | Several people at the same row, or old rows for a migration     | [test-sql](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#when-a-story-needs-more)                                      |
+| A component of an app that still draws with React               | [React](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/react.md)                                                 |
 
 ## Install
 
@@ -199,4 +166,4 @@ An app made with create-app has it. Elsewhere:
 pnpm add --save-dev @shivaedev/test-story @effect/platform-node @effect/vitest effect vitest
 ```
 
-Stories on PostgreSQL also need `@effect/sql-pg`, and stories about a page `happy-dom`. A page runs in happy-dom, which shows what a person can read and do, not how it looks.
+Stories on PostgreSQL also need `@effect/sql-pg`, and stories about a page `happy-dom`.

@@ -89,12 +89,12 @@ function tellErrors(page: BrowserPage, where: string) {
 export const check = Effect.fn("BrowserCheck.check")(function* (options: CheckOptions) {
 	const fs = yield* FileSystem.FileSystem;
 	const earlier = yield* Effect.transposeOption(Option.map(options.against, earlierRun));
-	yield* fs.remove(FOLDER, { force: true, recursive: true });
 	const base = yield* httpUrl(options.url, "--url");
 	const urls = yield* Effect.forEach(options.pages, (path) => httpUrl(path, "--page", base));
 	const sizes = yield* sizesOf(options.size);
 	const now = Option.isSome(earlier) ? earlier.value.takenAt : yield* DateTime.nowAsDate;
 	const session = yield* (yield* Browser).open;
+	yield* fs.remove(FOLDER, { force: true, recursive: true });
 	yield* fs.makeDirectory(FOLDER, { recursive: true });
 	yield* fs.writeFileString(`${FOLDER}/${TAKEN_AT}`, now.toISOString());
 	for (const person of options.people.length === 0 ? [undefined] : options.people) {

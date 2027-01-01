@@ -30,18 +30,25 @@ This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, a
 
 ## Add it to the app
 
-1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and list the job's handler under [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app). The jobs have to be in the same database as the app's `SqlClient`.
-2. Add `webhookReceipts()` to the migrations. It makes the table that remembers the deliveries:
+1. Return the route in the `routes` of the [web options](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and list the job's handler under [`jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#connect-the-jobs-to-the-app).
+2. Add `webhookReceipts()` to the migrations of a module. It makes the table that remembers the deliveries:
 
    ```ts
+   import type { AppModule } from "@shivaedev/server/AppModule.ts";
+   import { migrationsIn } from "@shivaedev/server/migrationsIn.ts";
    import { webhookReceipts } from "@shivaedev/webhooks/server/webhookReceipts.ts";
 
-   export const components = [webhookReceipts()];
+   export const issuesRegistration = {
+   	jobs: [indexIssue],
+   	migrations: { ...migrationsIn(import.meta.dirname), components: [webhookReceipts()] },
+   } satisfies AppModule;
    ```
 
-A receipt is kept for 30 days, and later deliveries delete it. The same delivery sent again after that counts as new.
-
 A missing key stops the app at its start. If it should start without one, add the route only when the key is set.
+
+A delivery is remembered for 30 days. Sent again after that, it counts as new.
+
+To keep the receipts out of your own tables, pass `webhookReceipts({ schema: "webhooks" })` and provide the same name in the `services` of that module, with `Layer.succeed(WebhookReceiptsSchema, "webhooks")` from `@shivaedev/webhooks/server/WebhookReceiptsSchema.ts`. The route finds the table only through that second one.
 
 ## Decide what to do with a delivery
 
@@ -72,13 +79,13 @@ What it writes with your repositories is saved together with the receipt and the
 
 **An ignored delivery is remembered too.** Sending it again after you turned the setting on, or after you added a missing event, does nothing, and the answer is `already received`.
 
-Its second argument is the delivery, with the sender's `id` for it.
+**What you put into a job stays in the database as long as the job does,** while the body itself is never stored or logged. So pass an id where you can.
 
 ## When a delivery fails
 
-The answer is plain text that the sender shows in its delivery log. `401` means that the signature is wrong, nearly always because of the key. `400` means that the body does not fit your Schema, and `503` that your function, the database or the queue failed. The app then logs `Webhook receipt failed` with the `webhook.source`, the `webhook.delivery`, which is the id in the sender's delivery log, and an `errorTag`. It logs nothing else about the error, because its text could contain the payload.
+The sender shows the answer in its delivery log. `401` means that the signature is wrong, nearly always because of the key. `400` means that the body does not fit your Schema, and `503` that your function, the database or the queue failed. The app then logs `Webhook receipt failed` with the sender's id for the delivery and an `errorTag`. It leaves the error's text out, because that could contain the payload.
 
-GitHub does not repeat a failed delivery by itself. [Send it again](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks) from the webhook's settings within three days.
+**GitHub does not repeat a failed delivery by itself.** [Send it again](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks) from the webhook's settings within three days.
 
 ## Receive from somebody else
 
@@ -113,23 +120,6 @@ export const shop: WebhookSource<Mac.Mac> = {
 Compare signatures with `mac.verify` and not with `===`, which tells an attacker by its timing how much was right.
 
 When the sender signs a time as well, refuse a delivery that is more than a few minutes old. When it sends no id, build one from what is signed, such as the time and the signature.
-
-## What is stored
-
-A receipt holds the source, the sender's id, the event, the time and the ids of the jobs. The body is not stored and not logged. What you put into a job stays in the database as long as the job does, so pass an id where you can.
-
-To keep the receipts out of your own tables, name a schema in the registration that lists their table, once for the table and once for the route. Receipts do not move there by themselves, and without them old deliveries count as new.
-
-```ts
-import { WebhookReceiptsSchema } from "@shivaedev/webhooks/server/WebhookReceiptsSchema.ts";
-
-const schema = "webhooks";
-
-export const inbox = {
-	migrations: { components: [webhookReceipts({ schema })], loader: Effect.succeed([]) },
-	services: Layer.succeed(WebhookReceiptsSchema, schema),
-} satisfies AppModule;
-```
 
 ## Test it
 

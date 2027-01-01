@@ -4,7 +4,7 @@ A widget is native code that the phone runs without your page, so it needs a sto
 
 ## On Android
 
-A widget is a receiver. It goes into the manifest of a [native plugin of your own](own-plugins.md) with its layouts, and the declaration has nothing to add.
+A widget is a receiver. It goes into the manifest of a [native plugin of your own](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/own-plugins.md) with its layouts.
 
 ## On the iPhone
 
@@ -34,7 +34,7 @@ export const nativeApp = defineNativeApp({
 2. Register a second App ID with `.widgets` behind your `id`, such as `com.example.notes.widgets`, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list). It needs no capability.
 3. Run `sync` and open the project in Xcode.
 
-`sync` makes the target, its `Info.plist` and its entitlements. Xcode compiles every Swift file in the folder and takes its asset catalogs, texts and `PrivacyInfo.xcprivacy` along. It reads the folder itself, so an edit in Xcode changes your file, and a new file needs no `sync`. `release` gives the widgets the app's version, signs them and checks the signature.
+Xcode reads the folder itself, with its asset catalogs, texts and `PrivacyInfo.xcprivacy`. So an edit in Xcode changes your file, and a new file needs no `sync`.
 
 The app runs on iOS 16.4, so put what needs a later one, such as a button in a widget, behind `if #available(iOS 17, *)`.
 

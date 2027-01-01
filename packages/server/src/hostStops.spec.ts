@@ -13,6 +13,20 @@ host.it(
 );
 
 notesApp.it(
+	"a note that alice is saving when the host is told to stop is saved once, and she hears that it was",
+	[signedIn("alice", "alice's tablet")],
+	function* ({ hostStopsWhileWriting, reads, restarts }) {
+		const answer = yield* hostStopsWhileWriting("alice", "Buy milk");
+		yield* restarts();
+
+		yield* outcomes([
+			["alice's answer", answer, "written"],
+			["her notes", () => reads("alice's tablet", "notes"), "Buy milk"],
+		]);
+	},
+);
+
+notesApp.it(
 	"a host that stops closes its open pages before its database and its trace export, so the last thing a page asks still succeeds and is traced",
 	[signedIn("alice"), traced()],
 	function* ({ follows, noticed, spans, stops }) {

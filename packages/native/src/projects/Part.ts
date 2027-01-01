@@ -51,6 +51,7 @@ export interface ProjectPart {
 		readonly components?: string;
 		readonly classes?: { readonly needed: readonly string[]; readonly removed: readonly string[] };
 		readonly debugFiles?: Files;
+		readonly features?: readonly string[];
 		readonly gradle?: string;
 		readonly links?: readonly LinkFilter[];
 		readonly metaData?: Files;

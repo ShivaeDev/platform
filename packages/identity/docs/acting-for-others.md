@@ -58,17 +58,19 @@ export const CoachDelegation = defineService({
 });
 ```
 
-Put `CoachDelegation.layer` into the `services` of a module's registration. An app without it does not compile.
+Put `CoachDelegation.layer` into the `services` of a module's registration.
 
 This rule lets a coach read an assigned client's data and change none of it. `kind` is `"write"` for a command and `"read"` for everything else; `module` and `operation` say which call it is, for a rule that differs between them.
 
+`allows` is not asked when the caller and the person are the same, and `SessionUser` stays the coach, so a row can say who wrote it.
+
 ## Open the other person's data
 
-Put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page. Everything it reads and saves in these modules is then theirs.
+On Effect UI you [say it with each operation](https://github.com/ShivaeDev/platform/tree/main/packages/client#work-in-somebody-elses-data), as `api.diary.of(clientId)` or `api.diary.mine`. In React, put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page.
 
-On Effect UI you [say it with each operation](https://github.com/ShivaeDev/platform/tree/main/packages/client#work-in-somebody-elses-data), as `api.diary.of(clientId)` or `api.diary.mine`. Without either it does not compile.
+## End the access
 
-- **Your own data needs no rule.** `allows` is not asked when the caller and the person are the same. A page for one's own data still has to say what `NotYourClient` shows, because it asks the same operations.
-- **`SessionUser` stays the coach,** so a row can say who wrote it.
-- **When the coach is no longer allowed,** the next request is refused. With the next change of the data, an open screen shows the refusal in its place, and the browser forgets its copy. For access that ends at a time, let `allows` ask [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer), and the screen closes at that moment.
-- **When access ends, so does every way back.** In the transaction that ends it, withdraw the open invitations between the two as well. Otherwise an older link lets the coach in again.
+When the coach is no longer allowed, the next request is refused, and with the next change of the data an open screen shows the refusal in its place.
+
+- **Access that ends at a time** needs [`isAhead`](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) in `allows`, or a screen that is open at that moment stays.
+- **Withdraw the open invitations between the two in the same transaction.** Otherwise an older link lets the coach in again.

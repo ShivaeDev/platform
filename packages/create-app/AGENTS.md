@@ -1,5 +1,7 @@
 # @shivaedev/create-app
 
-This package removes the manual copying and dependency edits between choosing Platform and running a new app. The ideal is one command that leaves a complete, installed starter with a local environment, ready to prepare PostgreSQL and start development.
+This package removes the copying and the dependency edits between choosing Platform and running a new app, and later between two versions of it. The command makes the app; the app owns its environment, its screens, its production configuration and its deployment.
 
-Keep the starter in `examples/starter` as the source of truth. Package it at pack time with the explicitly published versions that the starter records. When trade-offs conflict, preserve the user's existing files first, prove the generated app against published packages second, and keep the command small third. Filesystem work, processes and failures stay in native Effect. Generated files are pack-time artifacts, never a second checked-in template. Keep the interface to the folder argument and ordinary CLI flags. Keep source modules available through the wildcard export so tooling can compose the generator's Effects. The command owns scaffolding; the application owns its environment, UI, production configuration and deployment.
+`examples/starter` is the one source of the new app. It is packed into `template.json` at pack time, with the published versions that the starter records, so never check in a second template. Keep the interface to the folder and a few flags.
+
+When goals conflict, the user's existing files come first, then a generated app that is proven against published packages, then a small command. An update never touches a migration that the app has, because its databases have run it.

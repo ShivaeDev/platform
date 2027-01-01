@@ -1,6 +1,6 @@
 # @shivaedev/build
 
-You are changing the package that owns an application's build setup. Its first job is the generator: an operation is written as `payload` and `*run`, types are erased, and the success schema and rejection classes the server encodes with and the browser decodes with must exist as values. The generator reads `run`'s types through the type checker and writes them, with the browser's contract, into one file per defined module. Nobody reviews that file, so it must be right by construction: what the type says and what the browser receives are exactly the same. The files stay out of Git, so its Vite plugin and Vitest setup generate wherever they are read, and the plugin fails a build whose browser bundle reaches server code, because with a generated client the browser never needs it. An application takes all of this through `appViteConfig` and `appTestConfig` and passes only what is its own.
+You are changing the package that owns an application's build setup. Its first job is the generator. An operation is written as `payload` and `*run`, and types are erased, but the schemas that the server encodes with and the browser decodes with must exist as values. So the generator reads `run`'s types through the type checker and writes those schemas into one file per defined module. Nobody reviews that file, so what the type says and what the browser receives must be exactly the same. The files stay out of Git, so everything that reads them generates first.
 
 When goals conflict, lean in this order:
 
@@ -10,4 +10,4 @@ When goals conflict, lean in this order:
 4. **Cheap to run again.** A project generates before it reads the files, so an unchanged run must start no compiler and write nothing, and a run that starts one waits for no other command. The record of a run covers every input that can change the output, and the compiler, a process of its own, ends with the command, the build or the dev server that started it.
 5. **Effect at the core, the tools at the edge.** The core decides from plain facts, such as the bundler's module graph.
 
-Contract owns the operation, module and wire types and the compiler checks that keep a generated file current.
+`contract` owns the operation, module and wire types and the compiler checks that keep a generated file current. What only applications on React need stands in `docs/react.md`, which goes away with React.

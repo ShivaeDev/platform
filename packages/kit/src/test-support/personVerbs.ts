@@ -75,6 +75,14 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 					control.click();
 				}
 			}),
+		pressesInSafari: (name: string) =>
+			acts(`the person presses ${name} in Safari`, () => {
+				const pressed = named(name)[0];
+				pressed?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 100 * root.querySelectorAll(CONTROLS).length }));
+				(document.activeElement instanceof HTMLElement ? document.activeElement : undefined)?.blur();
+				pressed?.parentElement?.closest<HTMLElement>("[tabindex]")?.focus();
+				pressed?.click();
+			}),
 		pressesOutside: () =>
 			acts("the person presses beside what is open", () => {
 				for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {

@@ -36,7 +36,7 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 
 - **Reading:** `queries` of the page, or of a `part`, for a piece of a page and for a menu. The page draws no loading and no failure of a read, because the app does.
 - **Pressing:** `Button(h, "Delete", { asks, runs: send(api.books.delete, { id }) })` of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) asks, waits and says what went wrong. `Dialog` and `Menu` take the button that opens them, so no state remembers what is open.
-- **Filling in:** `form(api.books.create, (book, { save }) => [book.title("Title"), save("Add")])` of [`form`](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md) takes its checks and its fields from the command.
+- **Filling in:** `form(api.books.create, (book, { save }) => [book.title("Title"), save("Add")])` of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#readme) takes its checks and its fields from the command.
 - **Going somewhere:** `AppRoute.BookPage.href({ params })`, never an address as text. What is no link uses `goTo`. What somebody filters or opens stands in `search`.
 - **Remembering:** `state` of the page or of a `part`, changed with `set`. Only what draws on a canvas, follows a pointer or counts time is an `Html.component`.
 

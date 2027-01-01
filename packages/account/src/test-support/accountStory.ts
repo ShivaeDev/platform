@@ -101,6 +101,7 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 					yield* siteOf(engine).screen.settle();
 				}),
 				heading: () => Effect.sync(() => textsIn(siteOf(engine), "h1")[0]),
+				holds: (operation: string) => siteOf(engine).holds(operation),
 				links: () => Effect.sync(() => textsIn(siteOf(engine), "main a")),
 				mailedLink: Effect.fnUntraced(function* () {
 					yield* host.jobs.runUntilIdle();

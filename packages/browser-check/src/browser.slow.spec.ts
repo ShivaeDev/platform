@@ -60,7 +60,7 @@ browser.it(
 		yield* checks("--page", "/", "--page", "/missing", "--size", "800x600");
 
 		yield* outcomes([
-			["outcome", () => outcome(), "failed: Error: Page the app/missing returned HTTP 404."],
+			["outcome", () => outcome(), "failed: Page the app/missing returned HTTP 404."],
 			["pictures", () => pictures(), ["home-800x600.png: 1600x1200"]],
 		]);
 	},
@@ -89,12 +89,17 @@ browser.it(
 );
 
 browser.it(
-	"an address typed without http is refused before a browser opens, with what the check expects",
+	"an address typed without http is refused with what the check expects, and the pictures of the run before stay",
 	[],
-	function* ({ checksAddress, outcome }) {
+	function* ({ checks, checksAddress, outcome, pictures }) {
+		yield* checks("--size", "800x600");
+
 		yield* checksAddress("localhost:3000");
 
-		expect(yield* outcome()).toBe("failed: Invalid --url: expected an absolute HTTP(S) URL.");
+		yield* outcomes([
+			["outcome", () => outcome(), "failed: Invalid --url: expected an absolute HTTP(S) URL."],
+			["pictures", () => pictures(), ["home-800x600.png: 1600x1200"]],
+		]);
 	},
 );
 

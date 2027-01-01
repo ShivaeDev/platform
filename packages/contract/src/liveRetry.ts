@@ -7,10 +7,16 @@ export function retriesLive<E>(failure: Cause.Cause<E>): boolean {
 	return Option.isNone(error) || Predicate.isTagged(error.value, "RpcClientError") || isTransientFailure(error.value);
 }
 
-// A declared failure is the server's answer, so the query shows it even while a transient one is asked again.
+// A failure that says no more than that the connection ended is no answer. Any other one is, such as an answer that a page from before a deployment
+// cannot read, so the query shows it even while it is asked again.
 export function shownAsFailed<E>(failure: Option.Option<Cause.Cause<E>>, retry: boolean): boolean {
-	const error = Option.flatMap(failure, Cause.findErrorOption);
-	return !retry || Option.exists(error, (value) => !Predicate.isTagged(value, "RpcClientError"));
+	return (
+		!retry
+		|| Option.exists(
+			failure,
+			(cause) => Cause.hasDies(cause) || Option.exists(Cause.findErrorOption(cause), (error) => !Predicate.isTagged(error, "RpcClientError")),
+		)
+	);
 }
 
 interface LiveRetryOptions<E, R> {

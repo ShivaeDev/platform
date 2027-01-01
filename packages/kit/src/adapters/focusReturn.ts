@@ -1,3 +1,5 @@
+import { lastPressed } from "#takesOnePress.ts";
+
 const TAKES_FOCUS = "button, a[href], input, select, textarea";
 const cameFrom = new WeakMap<Element, HTMLElement>();
 let left: HTMLElement | undefined;
@@ -17,16 +19,29 @@ function besides(start: HTMLElement) {
 	return found;
 }
 
-function startOf(node: HTMLElement) {
-	const focused = document.activeElement;
-	if (!(focused instanceof HTMLElement) || focused === document.body) {
-		return left;
-	}
-	const outer = focused.closest("[data-dialog-portal]");
-	return outer === null || outer.contains(node) ? focused : cameFrom.get(outer);
+function isHolding(focused: Element | null, control: Element | null) {
+	return focused === null || focused === document.body || (focused !== control && focused.contains(control));
 }
 
-// Where the focus belongs after a dialog: the button that opened it, or the one that opened the menu in which that button stood.
+// Safari gives the focus to no button that is pressed, and leaves it on what stands around the button.
+function beganAt() {
+	const focused = document.activeElement;
+	const pressed = lastPressed();
+	if (!isHolding(focused, pressed)) {
+		return focused;
+	}
+	return left ?? (pressed?.matches(TAKES_FOCUS) ? pressed : focused);
+}
+
+function startOf(node: HTMLElement) {
+	const began = beganAt();
+	if (!(began instanceof HTMLElement) || began === document.body) {
+		return undefined;
+	}
+	const outer = began.closest("[data-dialog-portal]");
+	return outer === null || outer.contains(node) ? began : cameFrom.get(outer);
+}
+
 export const focusReturn = {
 	comes(node: HTMLElement) {
 		const start = startOf(node);
@@ -41,7 +56,7 @@ export const focusReturn = {
 		const near = start === undefined ? [] : besides(start);
 		requestAnimationFrame(() => {
 			left = undefined;
-			if (document.activeElement === document.body) {
+			if (isHolding(document.activeElement, start ?? null)) {
 				const next = start?.isConnected ? start : near.map(takesFocus).find((each) => each !== null);
 				next?.focus({ preventScroll: true });
 			}

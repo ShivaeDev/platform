@@ -90,3 +90,27 @@ it(
 		expect([page.open(), page.focused()]).toStrictEqual([[], "Menu"]);
 	},
 );
+
+it(
+	"in Safari, which focuses no button that is pressed, each dialog gives the focus back to the button that opened it",
+	[
+		draws((h, has) => [
+			Button(h, "Menu").on("click", says("menu")),
+			has("menu")
+				&& !has("shut")
+				&& Dialog(h, "Pages", { onClose: says("shut") }, () => [
+					Input(h, "Title"),
+					Button(h, "Settings").on("click", says("settings")),
+					has("settings") && !has("done") && Dialog(h, "Settings", { onClose: says("done") }, () => "Nothing to set"),
+				]),
+		]),
+	],
+	function* (page) {
+		yield* page.pressesInSafari("Menu");
+		yield* page.pressesInSafari("Settings");
+		yield* page.typesKey("Escape");
+		expect([page.open(), page.focused()]).toStrictEqual([["Pages"], "Settings"]);
+		yield* page.typesKey("Escape");
+		expect([page.open(), page.focused()]).toStrictEqual([[], "Menu"]);
+	},
+);
