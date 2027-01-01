@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.109.0 - 2027-01-01
+
+### Added
+
+- The buttons for Google show in the installed app too.
+
+### Fixed
+
+- An open page of a coach, or of anybody who acts for somebody else, shows the refusal in place of the data once their access has ended. Before, it kept the last answer.
+- What one person did last does not go along with the feedback of the next person at the same browser.
+- A phone still gets notifications after a sign-out that failed.
+
 ## 0.108.2 - 2026-12-31
 
 ### Changed

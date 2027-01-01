@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2027-01-01
+
+### Added
+
+- Feedback for apps on Effect UI. `SendFeedback(h, button)` opens the form, `parts: [feedbackPart]` asks when a page breaks or a button does nothing, and `FeedbackInbox(h)` and `AboutError` are the inbox and what people wrote about an error, for pages of the admin area.
+
+### Fixed
+
+- On Effect UI the form shows what is sent along in two columns, as it does with React.
+
 ## 0.3.24 - 2026-12-31
 
 ### Changed

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.123.0 - 2027-01-01
+
+### Changed
+
+- `nesting/max-depth` allows a file that draws with Effect UI up to eleven tabs, because the formatter spends two on each element. All other code stays at seven. Its finding says how to split a page.
+- The finding for unsorted keys says that `quality fix` leaves them to you, because their order can matter.
+- The findings for `any`, a promise nobody waits for, `try`, `fetch` and a replaced package such as `axios` say how to repair them.
+
+### Quality rules
+
+- `boundaries/open-routes` also reports `AgUiServer.layerHttp`, which serves an agent to everybody. Write `httpRoute` with `agentRoute(agent)`.
+- `tests/checks-something` reports a test that expects nothing, or only something about a constant, so it passes whatever the code does.
+- `manifests/replaced-packages` reports a library in an application whose job Platform already does, such as `zustand`, `react-hook-form`, `axios`, `zod`, `drizzle-orm`, `bullmq` or `jest`, and names what to use instead. An application that keeps one lists its `package.json` under `exceptions` with the reason.
+- `boundaries/raw-sql` reports `sql.unsafe` and `sql.literal` in an application when their text isn't written out in the same file, because a person's text could become SQL there.
+- `effect/failure-honesty` also reports `Effect.option`, `Effect.orElseSucceed`, `Effect.ignore` and `Effect.ignoreCause` where the database can fail, because an unreachable database then looks like an empty list. An ignore that logs is accepted. This half needs types, so a local lint leaves it to CI and `quality lint --full`.
+- `boundaries/open-routes` reports `HttpRouter.add`, `HttpRouter.addAll` and `HttpRouter.use` in an application, because such a route says nowhere who may call it. Write it with `httpRoute`, and remove `redactedParams`, the session lookup and the answers to shared errors that the route had for itself. The signed calls of a service take `webhookRoute`.
+- `boundaries/whose-sql` reports SQL of your own that reaches a table of somebody's rows without comparing the column that says whose. Compare it, or write `where ${anyone}` where everybody is meant.
+
 ## 0.122.6 - 2026-12-31
 
 ### Changed

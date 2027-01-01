@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.88.0 - 2027-01-01
+
+### Added
+
+- A command waits until the photos that it names have arrived.
+- `connectionRenewals` counts the new connections, for what the server ties to a session.
+
+### Changed
+
+- What a query of an `admin.…` module answers is never kept on the device.
+
+### Fixed
+
+- Forget the data of a person when the one who acted for them is refused with the app's own error, or when a query answers `Forbidden`. It stayed on the device, and came back after a reload.
+- Read the calls of a contract without comparing it with all of Effect's `RpcGroup`, so that the type check of a large app has room.
+
 ## 0.87.0 - 2026-12-31
 
 ### Added

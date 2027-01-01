@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 - 2027-01-01
+
+### Breaking
+
+- The permissions of the admin area start with `admin.`, such as `admin.users.read`, and `permission("admin.…")` does not compile. Where you wrote such a name as text, such as `users.read`, add `admin.` before it. Nothing changes where you import `ReadUsers`.
+
 ## 0.10.7 - 2026-12-31
 
 ### Changed

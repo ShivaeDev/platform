@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.68.1 - 2027-01-01
+
+### Changed
+
+- The `CLAUDE.md` of an app sends agents to the documentation in `node_modules` and names the commands for an update and for a new module.
+- Pages of a new app and of `resource` start closer to the menu on a phone.
+- The `CLAUDE.md` of an app names the limits of the lint, such as the length of a file and the libraries that Platform replaces, so that an agent knows them before it writes.
+- The `CLAUDE.md` of an app says to mark the owner or the group in each model, and what the compiler then refuses.
+- The `CLAUDE.md` of an app takes its examples from books, so they still hold when the notes are deleted, and says that the singular of a folder's name counts as a repeat.
+
+### Fixed
+
+- A new app no longer lowers PostgreSQL's `max_connections` to 50. During a busy deployment the old and the new web server and worker may open 80 together, and then pages and sign-ins fail. An app with a separate worker that set `"50"` sets `"100"` and restarts PostgreSQL once.
+- `create-app update` keeps the name of your database's volume in `.railway/project.ts`. Since 0.67.3 an app made before then got a new name, and applying that gives the database a new, empty disk. If you updated since, compare the name with `railway config pull --json` before you apply.
+- New apps, and the resources that `create-app` adds, come with the index on the person whose rows they are.
+
 ## 0.68.0 - 2026-12-31
 
 ### Added

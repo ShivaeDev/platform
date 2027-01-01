@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 - 2027-01-01
+
+### Added
+
+- Photos for apps on Effect UI. `item.photoId.draw("Photo", photoPicker)` asks for one or several in a form, `takesPhoto` sends one with a press, and `Photo(h, alt, photo)` shows it.
+
+### Changed
+
+- A photo that no entry has yet stays on the server for eight days instead of one, so that a draft can still be saved after a week.
+
+### Fixed
+
+- A guest who adds a photo reads that photos need an account.
+- Large photos are made small one after the other, so a phone does not run out of memory.
+- Adding a photo while the database is away for a moment answers 503 instead of 500.
+
+### Breaking
+
+- `jpegSize` moved. Import it from `@shivaedev/photos/jpegSize.ts` in place of `@shivaedev/photos/server/jpegSize.ts`.
+
 ## 0.3.17 - 2026-12-31
 
 ### Changed

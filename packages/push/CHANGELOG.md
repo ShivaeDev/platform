@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2027-01-01
+
+### Added
+
+- `Register` in `@shivaedev/push/Kind.ts` names your push once, so the compiler refuses a kind on a page that `definePush` does not name.
+
 ## 0.8.14 - 2026-12-31
 
 ### Changed

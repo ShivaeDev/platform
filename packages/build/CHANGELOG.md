@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.35.0 - 2027-01-01
+
+### Added
+
+- `pnpm generate` names the file when an admin page or module is missing its permission, has the name or the address of a ready one, or shares its name with another.
+
+### Fixed
+
+- An operation that returns one of two objects written in place, such as `{ state: "open", name }` or `{ state: "over", why }`, no longer counts as stale after every `generate`.
+
+### Breaking
+
+- Every exported `defineModule` is served, on React too. Take your own modules out of `module` and `admin` in your registrations, and delete a registration that then holds nothing. `pnpm generate` names each one.
+
 ## 0.34.0 - 2026-12-31
 
 ### Added

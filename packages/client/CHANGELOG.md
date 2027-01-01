@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.6.0 - 2027-01-01
+
+### Added
+
+- `part("Statistics", { …, who: ReadStatistics })` is a part for only some people. Everybody else gets nothing there, and nothing is read for them. The view of a page or a part may return a list.
+- Parts of a page can keep words for the person who is signed in with Effect's `KeyValueStore`. They go when the person signs out and after seven days, like the drafts of a form.
+- On Effect UI, `state` is what a page or a part remembers, `set({ open: true })` changes it, and `starts` runs a command once the answers are there. Somebody who comes back to the page finds it as they left it.
+- `sending(command, input)` and `coming(command)` in a view tell what is on its way until the queries show it, so a row leaves or appears at once and comes back by itself when the server refuses.
+- `send` takes a function that returns an Effect, `about` lets a later answer take the place of one that failed, and `rested(query)` asks once somebody has stopped typing.
+- `tell("invitation", notice)` puts a notice there that no command caused, and takes it back with `null`.
+- A list of queries has a list of answers, and an atom without an `AsyncResult` gives its value.
+- `missing` of a page may be a function of its address.
+- One of the `parts` of `sessionApp` may draw something `beside` every page or `besideCrash`, and an app that does not name a contract which its parts need does not compile.
+- When a button goes away with its own press, the focus goes to what stood beside it.
+- `send(command)` needs no input for a command that takes nothing.
+
+### Changed
+
+- On Effect UI, a refusal stands below the control that was pressed. What could not be sent without a connection shares one notice, whose Retry sends all of it.
+- `send` and `sends` need no `failures` for a rejection of a field, such as one made with `fieldRejection`. A button shows its words in the corner of the page.
+- The page for a provider's refusal comes from the address of the page itself, so it is right in an installed iPhone app too.
+
+### Fixed
+
+- The same for pages on Effect UI.
+- A page of your own for visitors may draw account's `ProviderButton` or send an action of the auth, such as `signIn`. TypeScript asked for `who: "signedIn"` there.
+- A phone still gets notifications after a sign-out that failed.
+- A screen reader hears the corner with the notices as "Notices", so it is not mistaken for the settings of the notifications. A story kit that reads it by `[aria-label=Notifications]` reads `[aria-label=Notices]` now.
+- Somebody who deletes what a page shows no longer reads "not found" in the corner while the next page is on its way. When somebody else deletes it, they still read it.
+- The first page that somebody opens says after four seconds that nothing comes, as every later page does. Where the server could not be reached, it said "Loading…" for good.
+
+### Breaking
+
+- `queryView({ name: "Count", queries, view })` is `part("Count", { queries, view })`. Name its props in `props: { bookId: Schema.Int }`, and draw it with `Count(h, { bookId })` in place of `Count(h, { props: { bookId } })`, or with `Count(h)`. With other props it shows nothing of the last answer until the next one is there. What somebody types into a search goes into `state`, where the last answer stays.
+- `contractView("Greetings", Hello, (h, api) => …)` is `part("Greetings", { contract: Hello, view: (h, { api }) => … })`.
+- `failures` of a query or a command is `rejections`, each with the words alone: ``{ NoteLocked: ({ owner }) => `Ask ${owner}.` }``. A rejection of your own needs no entry any more, because its own message is shown.
+- `live(query)` is gone. Name the query in `queries`, inside `asResult` where the view says itself what it shows until the answer is there.
+- `sends(command)` is gone. Give a control `runs: send(command, input)`, and in the `update` of a component write `$.run(send(command, input).pipe(Command.match({ onFailure, onSuccess })))`.
+- The action of a notice is `{ label: "Undo", runs: send(command, input) }` in place of `run: command.run(input)`.
+- A module that acts for somebody else has no operations of its own on Effect UI. Write `api.diary.mine` or `api.diary.of(person)`.
+
 ## 0.5.0 - 2026-12-31
 
 ### Added
