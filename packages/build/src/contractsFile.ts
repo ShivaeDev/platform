@@ -4,9 +4,9 @@ import { byText } from "#byText.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
 import { generatedFile } from "#generatedFile.ts";
 import { importOf } from "#importOf.ts";
+import { headerFor } from "#listHeader.ts";
 import { initializerOf, moduleCalls, propertyOf } from "#moduleCalls.ts";
 import { ADMIN_CONTRACTS } from "#pages/adminArea.ts";
-import { headerFor } from "#pages/copied.ts";
 import { specifierFor } from "#specifiers.ts";
 
 // What the browser calls a module by: `admin.spaces` is `api.adminSpaces`.
