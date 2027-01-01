@@ -10,13 +10,11 @@ import { allowedAccounts } from "@shivaedev/identity/server/better-auth/allowedA
 const { routes, sessions } = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAccounts } });
 ```
 
-`AUTH_ALLOWED_ACCOUNTS` lists `provider:number`, separated by commas: `github:1001,github:1002`. GitHub shows the number of an account at `https://api.github.com/users/<name>`. A name in its place stops the server, because names can change hands.
+`AUTH_ALLOWED_ACCOUNTS` lists `provider:number`, separated by commas: `github:1001,github:1002`. GitHub shows the number of an account at `https://api.github.com/users/<name>`.
 
 - **Somebody who is not on the list** comes back to your sign-in page with `error=sign_in_refused` in the address. No account is created.
 - **Nobody can sign up with a password,** because such an account is on no list.
 - **Somebody you take off the list** is signed out at their next request after the server has restarted.
-
-For a variable with another name, pass `Config.schema(AllowedAccounts, "NAME")` from the same module.
 
 ## Give a role to the accounts on a list
 
@@ -54,11 +52,11 @@ const mounted = yield* betterAuthMount(AppAuth, {
 });
 ```
 
-In the browser `authCall` fails with `UNKNOWN`, and the error in its `cause` carries your `code` and `message`. This rule is asked at sign-in only, so somebody who loses their membership stays signed in until their session ends. The same hooks exist for `user`, `account` and `verification`, before and after a row is created, changed or deleted. **What a hook writes to the database stays, even when it then refuses.**
+**This rule is asked at sign-in only,** so somebody who loses their membership stays signed in until their session ends. In the browser the command fails with the code `UNKNOWN`, and the error in its `cause` carries your `code` and `message`. What a hook writes to the database stays, even when it then refuses.
 
 ## Read which accounts a person has
 
-Every operation of a signed-in person can ask, and so can a [tool for AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme):
+Every operation of a signed-in person can ask, and so can a [tool for AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme). `accountId` is the same number as in the lists:
 
 ```ts
 import { LinkedAccounts } from "@shivaedev/identity/identity.ts";
@@ -66,5 +64,3 @@ import { LinkedAccounts } from "@shivaedev/identity/identity.ts";
 const accounts = yield* (yield* LinkedAccounts).list;
 const gitHub = accounts.find(({ providerId }) => providerId === "github");
 ```
-
-`accountId` is the same number as in the lists. The accounts are read when you ask for them, once per request.

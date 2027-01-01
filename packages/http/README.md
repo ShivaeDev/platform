@@ -1,6 +1,6 @@
 # @shivaedev/http
 
-Calls to outside HTTP APIs that end in a value or a typed failure, and native routes that read a request body only up to a limit. Everything wraps Effect's own `effect/http`; nothing replaces it.
+Calls to outside HTTP APIs that end in a value or a typed failure, and routes that read a request body only up to a limit. Everything wraps Effect's own `effect/http`.
 
 ## Call an outside API
 
@@ -26,32 +26,21 @@ const example = Effect.gen(function* () {
 });
 ```
 
-| Call                     | Use it to                                                                                  | It gives                                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `read(request, schema)`  | ask for something. A URL is sent as a GET; a search that posts its criteria is a read too. | An `Option`. A 404 is `Option.none()`: the API says that there is no such thing.                                  |
-| `readBytes(request)`     | ask for something that is not JSON, such as a file                                         | An `Option` of the bytes. A 404 is `Option.none()` here too.                                                      |
-| `write(request, schema)` | change something and use the answer                                                        | The decoded value. A 404 fails.                                                                                   |
-| `send(request)`          | change something when only the status matters                                              | Nothing. The body is not read. A redirect fails, because the login page behind it says nothing about the command. |
+- **`read`** asks for something and gives an `Option`. A 404 is `Option.none()`. A search that posts its criteria is a read too. `readBytes` does the same for an answer that is not JSON.
+- **`write`** changes something and gives the decoded answer. A 404 fails.
+- **`send`** changes something when only the status matters, and does not read the answer.
 
-Wrap a field that the API often gets wrong in `optionalField` from `optionalField.ts`: a broken value then reads as missing.
+The client takes `HttpClient` from the environment, so provide `FetchHttpClient.layer` from `effect/http`. Without a `timeout` a call may take 30 seconds; choose less where a person waits.
 
-A timed-out `write` or `send` may still have reached the API, so repeat it only when the API allows that.
+**A `write` or `send` that timed out may still have reached the API,** so repeat it only when the API allows that.
 
 **An address that somebody typed also reaches what only your server can see,** such as another service beside it. Before you open one, for a link preview or an import, compare its host with the ones you mean.
 
-The client takes the native `HttpClient` from the Effect environment; provide `FetchHttpClient.layer` or another one. You can build it for each call. Only a client that keeps answers has to be built once.
+When an API often gets one field wrong, wrap its Schema in `optionalField` from `@shivaedev/http/optionalField.ts`. A broken value then reads as missing instead of failing the whole answer.
 
-### Options
+### Keep answers for a while
 
-| Option        | What it does                                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `source`      | Names the API in failures and logs, and is its circuit breaker's key.                                          |
-| `bodyLimit`   | The most bytes of an answer that are read, counted after unpacking.                                            |
-| `timeout`     | How long one call may take, its body included. 30 seconds unless you set it; choose less where a person waits. |
-| `cacheFor`    | Keeps each answer of `read` this long, a 404 included and a failure never.                                     |
-| `errorSchema` | Decodes the explanation in a refusal, see below.                                                               |
-
-`cacheFor` holds up to 256 answers. Two reads share one only when their schema, method, URL, query, headers and body are the same, so keep the schema in a constant; a body that is a stream or form data is not kept. Build such a client once, in the Layer of the service that owns the API, or the answers are lost with it:
+`cacheFor` keeps each answer of `read`, a 404 included. The answers live in the client, and the Schema is part of what makes two reads the same. So build the client once, in the Layer of the service that owns the API, and keep the Schema in a constant:
 
 ```ts
 import { Context, Effect, Layer, type Option } from "effect";
@@ -71,27 +60,14 @@ export const foodSource = Layer.effect(
 );
 ```
 
-Use a `Context.Service` as above, not the `initialize` of `defineService`, which Quality keeps free of dependencies. Other services name `FoodSource` in `requires`.
-
 ### Failures
 
-Every failure is an `ApiClientError` with the `source` and a `reason`:
-
-| `reason`         | What happened                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`         | The API refused. `status` has the number and `bodyExcerpt` the start of its explanation, if there is one. When the API says when to come back, `retryAfter` is that instant. |
-| `timeout`        | The call took too long.                                                                                                                                                      |
-| `transport`      | No connection, or it was lost.                                                                                                                                               |
-| `body-too-large` | The answer is over `bodyLimit`.                                                                                                                                              |
-| `decode`         | The answer does not fit the call's `schema`.                                                                                                                                 |
-| `circuit-open`   | The circuit breaker let nothing through.                                                                                                                                     |
-
-An operation of `@shivaedev/contract` lets it fail. For `timeout`, `transport`, `circuit-open` and the statuses 429 and 5xx the person reads your app's text for an outage, and a query asks again by itself. Any other failure is an unexpected error, which your [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error) lists. Nothing that the API answered reaches the browser. Catch `ApiClientError` only in two cases:
+Every failure is an `ApiClientError`, and its `reason` says what happened. Let an operation of `@shivaedev/contract` fail with it. For an outage, such as a timeout, a lost connection or the statuses 429 and 5xx, the person reads your app's text for an outage, and a query asks again by itself. Any other failure is on your [Errors page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#hear-of-an-error). Nothing that the API answered reaches the browser. Catch `ApiClientError` only in two cases:
 
 - Your app does something else then, such as showing an older value.
 - The person can do something else meanwhile. Fail with a [`ServiceUnavailable`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#choose-a-failure) in your words, such as "The forecast is away. Plan your trip without it and add it later."
 
-To act on the explanation, such as a revoked grant, give the client an `errorSchema`. `errorBody` then has the decoded explanation, or is missing when it does not fit:
+To act on the API's own explanation, such as a revoked grant, give the client an `errorSchema`. `errorBody` then has the decoded explanation, or is missing when it does not fit:
 
 ```ts
 const OauthError = Schema.Struct({ error: Schema.String });
@@ -109,11 +85,9 @@ const refreshed = yield* tokens
 	);
 ```
 
-**What stays private.** An excerpt has at most 2048 bytes, and secrets in it, such as the value of `refresh_token`, read `<redacted>`; `errorBody` is decoded from that excerpt. Each call writes one debug log line with the source, the method and the address without its query, where a path segment that looks like an id reads `:id`. Spans hide the values of a query. An id that the API repeats in its explanation stays in the excerpt.
-
 ### When the API refuses your key
 
-A key that ran out or was not paid for fails every call until somebody renews it. `reportRefusedKey` logs an error when the API answers 401, 402 or 403, so it stands on the Errors page and in its mail:
+A key that ran out or was not paid for fails every call until somebody renews it. `reportRefusedKey` puts one error on the Errors page that names the service and the setting, whenever the API answers 401, 402 or 403:
 
 ```ts
 import { HttpClient } from "effect/http";
@@ -123,15 +97,13 @@ const http = reportRefusedKey(yield* HttpClient.HttpClient, { service: "USDA", s
 const foods = yield* makeApiClient({ source: "usda", bodyLimit: 256 * 1024 }).pipe(Effect.provideService(HttpClient.HttpClient, http));
 ```
 
-The error reads "USDA refuses our key. Renew it or pay for it at USDA, then set USDA_API_KEY." The call itself fails as before. With `filterStatus`, wrap the client before you pass it on.
-
 **Use it only for a key of your app.** When a person connects an account of their own, such as a watch, a refusal ends that one connection, and there is nothing for you to renew.
 
 ### An API that is down
 
-A short outage only fails the calls that hit it. Once three calls in a row have failed over more than 15 minutes, the client logs one error, such as "usda has been down for more than 15 minutes", which stands on the Errors page and in its mail. The next one comes only after the API has answered again.
+You need no alert of your own: when an API has failed for more than 15 minutes, the client logs one error, which is on the Errors page and in its mail.
 
-Without a circuit breaker, everybody waits for the timeout while an API is down. With Effect's `CircuitBreaker` in the environment in which the client is built, calls fail at once after a run of failures, and after the open time one call tries again:
+While an API is down, everybody waits for the timeout. To fail at once instead, provide Effect's `CircuitBreaker` where the client is built. After the open time one call tries again:
 
 ```ts
 import { CircuitBreaker } from "effect/persistence";
@@ -143,21 +115,17 @@ const breaker = CircuitBreaker.layer({ tripPolicy: CircuitBreaker.consecutive(5)
 export const guardedFoodSource = foodSource.pipe(Layer.provide(breaker));
 ```
 
-A timeout, a lost connection and the statuses 408, 500, 502, 503 and 504 count as failures. Other refusals do not, because the API answered. Clients with the same `source` share a circuit, so give them the same policy. `layerStoreRedis` shares it between processes.
+Clients with the same `source` share a circuit, so give two APIs two names.
 
 ## Build your own integration
 
-When an API needs its own request stack, such as GitHub's or Discord's, use the parts on native responses:
+When an API needs a request stack of its own, as GitHub's and Discord's do, start from `filterStatus(client)` in `@shivaedev/http/filterStatus.ts`. It turns every status outside 2xx into a typed error of `@shivaedev/http/errors.ts`, which an operation can fail with [like an `ApiClientError`](#failures). `readBoundedJson` in `@shivaedev/http/body.ts` reads an answer up to a limit.
 
-- **`filterStatus(client, options?)`** from `filterStatus.ts` lets 2xx through and turns every other status into an error of `errors.ts`: `RemoteUnauthorized` (401), `RemoteForbidden` (403), `RemoteNotFound` (404), `RemoteGone` (410), `RemoteRateLimited` (429, or 503 with `Retry-After`) or `RemoteHttpError`. The message reads `HTTP 400: POST api.example/token: {"error":"invalid_grant"}`. `checkStatus(response, options?)` does the same for one response, and `isRemoteStatusError(error)` recognizes them all. An operation lets them fail [as an `ApiClientError`](#failures).
-- **Their options** are `errorSchema`, `excerptBytes` for an API that explains itself at length, and `url`, a label for the failure when the address itself holds a token.
-- **`readBoundedJson(response, limit, schema)`**, `readBoundedText` and `readBoundedBody` from `body.ts` read an answer up to a limit and fail with `ResponseBodyTooLarge` beyond it. An answer without a body reads as empty.
-- **`parseRetryAfter(header, now)`** gives the instant that a `Retry-After` header names, or `undefined`.
-- **`DEFAULT_EXCHANGE_BUDGET`** from `defaults.ts` is the 30 seconds, for `Effect.timeoutOrElse` around a whole call.
+**The error names the address of the call.** When the address itself holds a token, as a Discord webhook's does, pass a label without it as `url`.
 
 ## Read a request body
 
-`readBoundedBody()` from `server/boundedBody.ts` gives a native route the exact bytes of its request, up to Effect's `MaxBodySize`:
+`readBoundedBody()` gives a route the exact bytes of its request, and answers 413 to a larger one. `webHost` allows 1 MiB. Another limit goes on the route:
 
 ```ts
 import { ByteSize, Effect } from "effect";
@@ -172,8 +140,6 @@ const routes = httpRoute("POST", "/api/echo", "signedIn", () =>
 	),
 );
 ```
-
-A larger body fails with `RequestBodyTooLarge`, which answers 413 by itself. `webHost` sets 1 MiB for every route. On a host without a `MaxBodySize`, every body is refused.
 
 ## Serve a library's Fetch handler
 
@@ -192,9 +158,7 @@ const libraryRoute = httpRoute(
 );
 ```
 
-Except for GET and HEAD, the body needs a `MaxBodySize`, as above. `request.signal` aborts when the caller disconnects before your handler has answered.
-
-`client` is the caller's address, with `source` `"peer"` or `"forwarded"`. Forwarding headers count only from a trusted proxy; from anyone else they are removed. `webHost` sets the proxy from `TRUSTED_PROXY` and the header from `AUTH_CLIENT_IP_HEADER`; elsewhere, provide `HostClientAddress` from `server/HostClientAddress.ts`. `clientAddress(options)` from `server/clientAddress.ts` gives any other route the same address, `clientIpHeaderConfig` beside it reads the header's setting, and `TrustedProxy` from `server/adapters/trustedProxy.ts` is the Schema for a list of addresses and ranges.
+The body has the same limit as above. `client` is the caller's address. Take it from there and not from a header such as `X-Forwarded-For`, which anybody can send: `fetchRoute` believes those only from your proxy. Another route gets the same address from `clientAddress` in `@shivaedev/http/server/clientAddress.ts`, given the settings in `HostClientAddress` beside it.
 
 ## Answer with an agent
 
@@ -214,4 +178,6 @@ A tool that names `SessionUser` in its `dependencies` finds who asks. [`@shivaed
 
 ## Install
 
-`pnpm add @shivaedev/http effect`. There is no root entry; import the module that defines the name.
+```sh
+pnpm add @shivaedev/http effect
+```

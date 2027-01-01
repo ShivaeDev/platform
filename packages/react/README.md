@@ -374,7 +374,7 @@ export const notesModule = clientModule({ notes: Notes }, ({ notes }) => ({
 }));
 ```
 
-`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-list-of-pages) finds every exported module.
+`queryRoute` reads the query before the page appears, so in the page `useQuery().data` is the row itself and not an `Option`. The old page stays until then. The read starts as soon as she points at the link or touches it, so a `beforeLoad` or a loader of your own only reads, throws or redirects. When she goes from `/notes/1` to `/notes/2`, the page starts anew: nothing she opened or pressed on the first note shows on the second. A build with [`@shivaedev/build`](https://github.com/ShivaeDev/platform/blob/main/packages/build/docs/react.md#the-list-of-modules) finds every exported module.
 
 **To another page by code**, after a delete for example, goes `navigate` from the context of the routes. In the page it is `const { navigate } = note.useRouteContext()`, and `navigate("/notes")` goes there. Hand it to the screen as a prop, or take it from `useRouter().options.context` in a component that belongs to no route. Do not use TanStack's `useNavigate`: it returns a Promise, which [the lint](https://github.com/ShivaeDev/platform/tree/main/packages/quality#readme) refuses in a screen.
 
@@ -490,7 +490,7 @@ It renders before anybody is known, so it reads no query and has no loader and n
 
 **A page for visitors**, a route with `signedOut: true`, is written as HTML too, so sign-up and sign-in show at once. So is an invitation: its address opens with the sign-up page. The build knows no address, so an invitation first shows with `$code` for the code, and the real one arrives as soon as the app has started. What somebody has typed stays. It may read data, which then shows as loading. The host leaves an address with anything but `returnTo` in its search to the app, so a password reset never shows without its token. One with a loader or an `$id` in its path is not written, and opens as every other page.
 
-The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
+The [build guide](https://github.com/ShivaeDev/platform/blob/main/packages/build/docs/react.md#prerendered-pages) shows how to switch this on, and what a shared link to a page or to an invitation looks like.
 
 ## Offline and back again
 
@@ -590,7 +590,7 @@ A browser may refuse, such as on a page without HTTPS. Then a notice asks the pe
 
 ## Test a screen
 
-A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does.
+A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/react.md) at an address and does what a person does.
 
 ## Install
 

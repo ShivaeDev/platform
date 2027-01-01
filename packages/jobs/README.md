@@ -22,27 +22,17 @@ yield* SendWelcome.enqueue({ userId });
 
 **A handler can run twice for one job**: after a failure, and after a process that died half-way. Write it so that the second run does no harm.
 
+To send a mail, use [`@shivaedev/email`](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme), which brings a queue of its own.
+
 ## Put work in a queue
 
-`yield* SendWelcome.enqueue(payload)` stores the job, and a worker starts it at once. Inside a SQL transaction the job belongs to that transaction: it is stored when your rows are, and a rollback takes it back too. This needs the jobs and the app's `SqlClient` on the same database.
+`yield* SendWelcome.enqueue(payload)` stores the job, and a worker starts it at once. Inside a SQL transaction the job belongs to that transaction: it is stored when your rows are, and a rollback takes it back too.
 
 The result is `Option.some(id)`, or `Option.none()` when the queue refused the job because the same work is [already there](#do-the-same-work-only-once).
 
-To start later, pass `startAfter` as seconds or a date:
+To start later, pass `startAfter` as seconds or a date, as in `enqueue({ userId }, { startAfter: 3600 })`. Nothing calls such a job off when the plan changes, so the handler looks again whether the work is still wanted.
 
-```ts
-yield* SendWelcome.enqueue({ userId }, { startAfter: 3600 });
-```
-
-A handler can enqueue too.
-
-To mail the person a job is about, put their id in the payload and look them up when it runs. The worker of an app with a sign-in brings the lookup:
-
-```ts
-import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
-
-const { email, name } = yield* (yield* UserDirectory).user(userId);
-```
+To reach the person a job is about, put their id in the payload and ask `UserDirectory` from `@shivaedev/identity/server/UserDirectory.ts` for their name and address when it runs. The worker of an app with a sign-in has that service.
 
 ## Run something at fixed times
 
@@ -54,13 +44,15 @@ const RemoveDrafts = defineSchedule({ name: "remove-drafts", cron: "17 3 * * *" 
 export const removeDrafts = RemoveDrafts.run(removeOldDrafts);
 ```
 
-`removeOldDrafts` is any Effect. The time is UTC; pass `schedule: { tz: "Europe/Berlin" }` for another zone. A schedule runs at most once a minute. When its time passes while no process of the app is running, it runs once as soon as one is back, however often it was missed. Work that makes no sense hours later, such as a wake-up call, checks the time itself.
+`removeOldDrafts` is any Effect. The time is UTC; pass `schedule: { tz: "Europe/Berlin" }` for another zone.
 
-A schedule runs wherever a worker lists it, so the worker you start on your own machine runs it as well.
+**A time that passed while the app was down is made up for.** The schedule then runs once as soon as a worker is back. Work that makes no sense hours later, such as a wake-up call, checks the time itself.
+
+A schedule also runs on the worker that you start on your own machine.
 
 ## Connect the jobs to the app
 
-A module lists its handlers and schedules under `jobs` in its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme):
+A module lists its handlers and schedules under `jobs` in its registration for [`@shivaedev/server`](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in):
 
 ```ts
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
@@ -71,11 +63,9 @@ export const mailRegistration = {
 } satisfies AppModule;
 ```
 
-That one list does everything: the worker process runs the handlers, and the whole app can enqueue. A queue whose handler no module lists does not compile where the app starts; the compiler asks for the missing service `"queue send-welcome"`.
+That one list does everything: the worker process runs the handlers, and the whole app can enqueue. The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says in which process the jobs run.
 
-The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says where the jobs run, and its host brings the connection and pg-boss's tables. Only your migration step creates or upgrades those tables, and without them no process starts. A migration that upgrades pg-boss also builds its new indexes; when a build fails, so does the migration, and running it again repairs the index. The starter shows the whole set-up: the [description of the app](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/app.ts) and a [module with a job](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/modules/notes/server).
-
-What happens when a worker stops or a new release takes over is in [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md). Read it before you choose how long your hosting waits for a worker to stop, or run two releases side by side.
+**A deployment interrupts a job that needs more than about a minute,** and runs it again later. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) says how long your hosting has to wait, and what happens while two releases run.
 
 ## Do the same work only once
 
@@ -89,7 +79,7 @@ const SendInvoice = defineQueue({
 });
 ```
 
-A second `enqueue` for the invoice answers `Option.none()`, even when `requestedBy` differs. This holds until pg-boss deletes the first job, seven days after it finished or failed for good. To send a failed one again before that, [retry it](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md#read-and-retry). For longer than seven days, keep a mark in your own table.
+A second `enqueue` for the invoice answers `Option.none()`, even when `requestedBy` differs. **This holds for seven days** after the first job finished or failed for good. For longer, keep a mark in your own table. To send a failed one again before that, [retry it](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md#read-and-retry).
 
 **One at a time for each thing.** Name the thing with `key` and choose a `policy`:
 
@@ -108,17 +98,15 @@ const RefreshAccount = defineQueue({
 | `"exclusive"` | one, waiting or running.                                                                             |
 | `"singleton"` | one running and any number waiting. Use it when every job counts but two must not overlap.           |
 
-With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state. When you enqueue in a transaction, the waiting job starts only after your commit, so it reads what you wrote.
+With `stately` and `exclusive`, a refused job is gone and the waiting one keeps its own payload. So put only the thing's id in the payload, and let the handler read the current state.
 
-None of them promises an order. With `stately` and `singleton`, a job that waits for its retry lets the next one pass.
-
-With `stately`, a job that passes this way has **one try only** and counts as failed after it. The older job keeps its tries, and because it reads the current state, it makes up for the newer one.
+None of them promises an order: a job that waits for its retry can be overtaken by the next one.
 
 ## When a job fails
 
-A handler that fails, or gets a payload its Schema refuses, is tried again nine times, with a longer pause before each try. That takes about 13 minutes, so a provider that is down for a few minutes costs you nothing. Then the job stays `failed`, and a copy goes to the queue's dead-letter queue, named after it with `-dlq`.
+A handler that fails is tried again nine times, with a longer pause before each try. That takes about 13 minutes, so a provider that is down for a few minutes costs you nothing. Then the job stays `failed` until somebody retries it.
 
-The log has a warning for each try and an error only for the last one. So a mistake in your handler shows as an error about a quarter of an hour late.
+**Only the last try is logged as an error,** the others as warnings. So a mistake in your handler shows on the Errors page about a quarter of an hour late.
 
 Give a queue its own numbers when it has to outlast a longer outage, or when late is worse than never:
 
@@ -147,20 +135,9 @@ const later = Effect.fail(new RetryAt({ at: quotaResetsAt, reason: "Provider quo
 
 ## Give long work its own limits
 
-An attempt has 15 minutes unless the queue sets `expireInSeconds`. After that the handler is interrupted and the job is tried again.
+**After 15 minutes a handler is interrupted** and its job is tried again. Set `queue: { expireInSeconds }` for work that needs longer, or that should give up sooner.
 
-When a worker process crashes, its jobs start again on another worker after one to two minutes, however long their limit is. A handler that computes for a minute without a pause looks the same from outside, so its job runs a second time beside it. Give such work a worker thread.
-
-A worker process handles the jobs of a queue one after another. Let several run side by side with `localConcurrency`:
-
-```ts
-const ImportBook = defineQueue({
-	name: "import-book",
-	schema: Schema.Struct({ bookId: Schema.Number }),
-	queue: { expireInSeconds: 300 },
-	worker: { localConcurrency: 3 },
-});
-```
+A worker process handles the jobs of a queue one after another, so one slow job holds up the rest. `worker: { localConcurrency: 3 }` lets three run side by side.
 
 ## Rename, remove or change a queue
 
@@ -174,45 +151,28 @@ export const mailRegistration = {
 } satisfies AppModule;
 ```
 
-What you set under `queue` can change with a release and applies to jobs enqueued from then on. When you delete a setting from the code, `retryLimit` and `retryBackoff` go back to their defaults, and every other one keeps its last value in the database. The `policy` cannot change: startup fails with `PgBossQueueOptionsError`, so give the queue a new name and retire the old one.
+The name with `-dlq` is the queue's dead-letter queue, which has a copy of each failed job.
+
+What you set under `queue` can change with a release and applies to jobs enqueued from then on. **A setting that you delete from the code stays in the database,** except for `retryLimit` and `retryBackoff`, so write the value you want instead. The `policy` cannot change: give the queue a new name and retire the old one.
 
 A payload that changes shape meets jobs stored by the last release. Add new fields as optional, or use a new queue name.
 
 ## Keep a secret in a payload
 
-```ts
-const SendLogin = defineQueue({
-	name: "send-login",
-	schema: Schema.Struct({ link: Schema.Redacted(Schema.String), to: Schema.String }),
-});
-
-export const sendLogin = SendLogin.handle(({ link, to }) => mailLink(to, Redacted.value(link)));
-```
-
-Logs and the Jobs page then mask the link. **PostgreSQL stores it readable**, so anybody who can read the database or a backup can read it.
+Wrap it in the Schema, as in `link: Schema.Redacted(Schema.String)`. Logs and the Jobs page then mask it. **PostgreSQL stores it readable**, so anybody who can read the database or a backup can read it.
 
 ## See what the jobs do
 
-The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. It writes the name of a queue in words, `send-welcome` as "Send welcome", and `subject` says what it shows for each job:
+The [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/admin#make-the-jobs-page-easy-to-read) of `@shivaedev/admin` shows what waits, runs and failed, and can retry a job or run a schedule now. Name the fields that tell one job from another as `subject` in the queue, or its rows all look the same.
 
-```ts
-export const SendWelcome = defineQueue({
-	name: "send-welcome",
-	schema: Schema.Struct({ userId: Schema.Number }),
-	subject: [{ field: "userId", label: "User" }],
-});
-```
-
-To read the queues in your own code, for a health check or an alert, or to follow a job in your traces, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
+To read the queues in your own code, for a health check or an alert, see [Look at the jobs](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/looking-at-jobs.md).
 
 ## Test it
 
-A story runs your real workers on its own database with [`makePgBossTesting`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md): it waits until the queues are empty, moves the time forward and makes an enqueue fail.
+A story on the [running app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) lets the real jobs run and moves the time forward. A kit without that host takes [`makePgBossTesting`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md).
 
 ## Install
 
 ```sh
 pnpm add @shivaedev/jobs @effect/sql-pg effect
 ```
-
-It needs Node.js 24 or later. The jobs open connections of their own beside the app's SQL client. When they reach the database over the internet, end `DATABASE_URL` with `?sslmode=verify-full`, which means the same to both: encrypted, with the server's certificate checked. The other values do not.

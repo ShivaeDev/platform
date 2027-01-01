@@ -1,12 +1,12 @@
 # @shivaedev/changes
 
-You are changing the boundary between a committed write and the notification that tells readers to refresh. Announcing a write before it commits can refresh readers for data that rolls back; announcing every write separately repeats work for the same subject. This package gives explicitly recorded changes one ordered buffer per transaction owner and lets the owner's real commit decide when they can leave it. It owns the after-commit boundary and the shared record-key format that contract queries, SQL writes and subscriptions use to name the same records and buckets; it does not own the database, the application's change vocabulary or the delivery transport.
-
-## Which way to lean
+You are changing the boundary between a committed write and the notification that tells readers to refresh. Announcing a write before it commits can refresh readers for data that rolls back. So this package gives recorded changes one ordered buffer per transaction owner and lets the owner's real commit decide when they leave it. It also owns the record-key format by which contract queries, SQL writes and subscriptions name the same records and buckets. It does not own the database or the delivery.
 
 When goals conflict, they win in this order:
 
-1. **Preserve the native transaction's outcome and Effect semantics.** A successful body is not a successful commit. Interruption must not erase an announcement for a commit that landed, and typed failures, context and native transaction control must remain visible.
-2. **Keep one boundary per job and the right boundary per owner.** Extend the channel instead of creating another after-commit mechanism. Independent owners must remain independent; nested work for the same owner belongs to its enclosing transaction.
-3. **Keep recording explicit and behavior proven.** Write code names what needs refreshing. Do not infer application changes from arbitrary data, and test driver claims against the actual driver before documenting them.
-4. **Keep the channel small and independent of drivers.** Driver bindings such as SQL belong in their packages. Durable delivery, cache policy and the meaning of a change belong outside the core channel.
+1. **Preserve the native transaction's outcome.** A successful body is not a successful commit. Interruption must not erase an announcement for a commit that landed, and a failed `publish` is logged, because the write is already saved.
+2. **One after-commit mechanism, one boundary per owner.** Extend the channel instead of creating another one. What one owner commits is announced even when another rolls back; nested work for the same owner belongs to its enclosing transaction.
+3. **Recording is explicit.** Write code names what needs refreshing. Do not infer application changes from arbitrary data.
+4. **The channel knows no driver.** Bindings such as `sql/src/transact.ts` belong in their packages. Durable delivery, cache policy and the meaning of a change stay outside.
+
+`within` relies on the function that it wraps: it runs the body once, succeeds only after the commit, and a transaction inside another one undoes only its own part. A function that wraps the body alone and commits later announces data that may never arrive. Work that `beforeCommit` did must not happen twice, so a binding with a `beforeCommit` gives the rest as `publishCommitted`.

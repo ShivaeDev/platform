@@ -20,13 +20,13 @@ In an app that you have, add `@shivaedev/platform` to `dependencies`, and `@shiv
 publicHoistPattern: [ "@shivaedev/*" ]
 ```
 
-Without that line, TypeScript finds none of them. Do not list a package that Platform or test-story brings: two entries can end up at two versions. Quality names such an entry, and a missing line.
+Without that line, TypeScript finds none of them. Do not list a package that Platform or test-story brings: two entries can end up at two versions.
 
 Install the libraries that your packages work with, such as `effect`, `react`, `react-dom`, `pg-boss` and `better-auth`, at the versions pnpm asks for. Tools such as `@shivaedev/build` and `@shivaedev/deploy` are development dependencies of their own.
 
 ## Upgrade
 
-A release with something to do for you raises the minor version and has a `### Breaking` section in the changelog, with the steps for every package. Without that section there is nothing to do. `pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app, and lists only the breaking changes that are about something the app uses, with its files. So start with the command and not with the changelogs. An app made by `create-app` also gets what changed in new apps.
+`pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app and lists only the breaking changes that are about something the app uses, with its files. So start with the command and not with the changelogs.
 
 ## In a library or a published tool
 

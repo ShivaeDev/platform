@@ -1,7 +1,5 @@
 # @shivaedev/discord
 
-Applications should share one Discord transport instead of owning bot REST pacing and gateway session recovery. This package owns those protocol responsibilities; channel choices, message rendering, authorization policy and MCP tool definitions belong to applications.
+This package owns the pacing of a bot's REST calls and the recovery of its gateway session. Channel choices, message rendering, authorization policy and MCP tool definitions belong to applications.
 
-Preserve native Effect scopes, interruption, typed failures and clocks first, Discord's rate limits and session semantics next, then a small public surface. Keep HTTP on `@shivaedev/http` and sockets behind the native transport port. REST-only consumers should not start a gateway.
-
-The story kit drives the real clients against the stateful Discord provider in test-kits; runtime code ships no fake.
+When goals conflict, Effect's scopes, interruption and clocks come first, then Discord's rate limits and session rules, then a small public surface. Keep HTTP on `@shivaedev/http` and sockets behind the native transport port. REST-only consumers should not start a gateway. The fake Discord lives in test-kits, never here.

@@ -12,28 +12,15 @@ Run one heavy command at a time on a machine. A build in one repository waits wh
 }
 ```
 
-Put it before each script that needs much memory, in every repository. The first command runs, and the next one waits for its turn. A wrapped script may call another one, as `ready` calls `build` here: both run under the same lock. The command gets its arguments unchanged, and its exit code is the script's.
+Put it before each script that needs much memory, in every repository. A wrapped script may call another one, as `ready` calls `build` here: both run under the same lock. In CI, where `CI` is set, nothing waits.
 
-In CI, where `CI` is set, nothing waits.
+## When a command waits for long
 
-## What a waiting command says
+A waiting command names the command it waits for, its process and its folder, and after 15 minutes adds `holder may be hung`. The lock is never taken away from a running command, so look whether that process still does something, and stop it if it does not.
 
-It says so when it starts to wait and again every minute:
+A command that crashed or was killed blocks nobody, because the next one sees that its process is gone. **Never delete the lock's file to hurry,** or two heavy commands run at once.
 
-```text
-heavy-process lock: waiting for pid 41235 running `pnpm test` in /repo on branch feature/users since 14:02:10 (15m 5s); holder may be hung
-heavy-process lock: acquired after 2m 0s
-```
-
-`holder may be hung` comes when a command has held the lock for 15 minutes. It keeps the lock all the same; look whether it still does something, and stop it yourself if not.
-
-A command that crashed or was killed blocks nobody: the next one sees that its process is gone. **Never delete the lock's file to hurry,** or two heavy commands run at once.
-
-## Where the lock is
-
-It is the file `~/.cache/heavy-process.lock`. Set `HEAVY_PROCESS_LOCK` to another path to use one of your own, for all commands that should wait for each other.
-
-It needs `ps`. Without one, the command runs without the lock and says so. On Alpine, install `procps`, because the `ps` there cannot tell when a process started.
+The lock is the file `~/.cache/heavy-process.lock`. Set `HEAVY_PROCESS_LOCK` to another path for commands that should wait only for each other.
 
 ## In an Effect program
 
@@ -53,10 +40,12 @@ const build = Effect.gen(function* () {
 const program = withHeavyLock(build, { command: "pnpm build" }).pipe(Effect.provide([NodeServices.layer, NodeCrypto.layerSecureRandom]));
 ```
 
-The lock is free again when `build` ends, however it ends. Pass `held.env` to a program that you start, or a wrapped script in it waits for you forever. `command` is what the others read while they wait.
+**Pass `held.env` to every program that you start,** or a wrapped script in it waits for you forever. `command` is what the others read while they wait.
 
 ## Install
 
 ```sh
 pnpm add --save-dev @shivaedev/heavy-lock @effect/platform-node @effect/platform-node-shared effect
 ```
+
+It needs `ps`. On Alpine, install `procps`.

@@ -1,6 +1,6 @@
 # Traces
 
-Every request can leave a trace: the call, what it did in the database, the calls it made to others, and what it logged. The web process and the worker both record.
+Every request and every job can leave a trace: what it did in the database, the calls it made to others, and what it logged.
 
 ## Find out why something is slow
 
@@ -9,7 +9,7 @@ The log does not say how long a call took. Its trace does, with every step and t
 1. **Find the trace.** A call is named after its operation, such as `notes.create`. What an open page shows is in `notes.$changes`, the live queries of the module `notes`. A request to a route of your own is named by the route, as in `GET /orders/:id`.
 2. **Look at the spans inside it.** Follow the longest one down, until one has no long span inside it. That is the step that takes the time.
 
-`notes.$changes` itself lasts as long as the page is open and arrives when the page is closed, marked as interrupted. That is normal. The queries inside it arrive as each one ends.
+`notes.$changes` itself lasts as long as the page is open and arrives when the page is closed, marked as interrupted. That is normal.
 
 If the app runs outside Railway and sends its traces nowhere yet, name a [collector](#somewhere-else), start the app again and wait until it is slow again.
 
@@ -29,8 +29,6 @@ To find the trace of one order, look for the attribute in the spans that carry i
 ```sh
 sqlite3 $DB "SELECT DISTINCT trace_id FROM spans WHERE data ->> '$.attributes.orderId' = 'order-42'"
 ```
-
-If a viewer keeps the file locked for more than a second, the app goes on and logs that it dropped some spans.
 
 ## On Railway
 
@@ -53,12 +51,8 @@ On Railway, set no `OTEL_EXPORTER_OTLP_ENDPOINT` of your own, or it no longer pa
 | `OTEL_SERVICE_NAME`           | The name you want to see, one for each process                          |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json`, if it does not read `http/protobuf`                        |
 
-`OTEL_EXPORTER_OTLP_TIMEOUT` and the [standard variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) that name the service's version and attributes work too. The variables that are for traces alone do not, and neither does gRPC.
-
-A collector that is down costs no request its answer. The app logs it once, and again only after it has worked in between.
+The variables that are for traces alone, such as `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, do nothing, and neither does gRPC.
 
 ## What a trace hides
 
 Ids in a request's path, credentials and [marked fields](https://github.com/ShivaeDev/platform/tree/main/packages/server#keep-secrets-out-of-the-logs) are covered before anything leaves the process, and what a person sent with a call is left out whole. In the file on your machine only the secret fields of it are covered, so that you can see what you sent.
-
-Spans from people's browsers come through the app, are covered in the same way and use the app's own key, so the browser never holds it.

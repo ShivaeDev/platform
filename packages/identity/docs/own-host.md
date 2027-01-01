@@ -27,15 +27,11 @@ const sessions = {
 } satisfies SessionPolicy["Service"];
 ```
 
-`findSession` is yours and answers with `id`, `name`, `email` and `emailVerified`, and with `role` when you pass `roles`. It is asked for every request and again before each change that an open screen receives, so read what is true now. If your operations ask [which accounts a person has](who-may-sign-in.md#read-which-accounts-a-person-has), return `linkedAccounts` beside `user`, an Effect that reads them. When your store does not answer, fail with `AuthUnavailable` from `@shivaedev/errors/taxonomy.ts`: `None` means that nobody is signed in, and signs people out.
-
-## Know the caller in a route of your own
-
-[`httpRoute`](../../server/README.md#add-a-route-of-your-own) works in every host that provides `SessionPolicy` and Effect's `HttpRouter`, and gives the handler the same caller as an operation has.
+`findSession` is yours. It is asked for every request and again before each change that an open screen receives, so read what is true now. **When your store does not answer, fail with `AuthUnavailable`** from `@shivaedev/errors/taxonomy.ts`: `None` means that nobody is signed in, and signs people out.
 
 ## Serve the operations yourself
 
-`webHost` adds what a server needs around your operations. A server that you build with Effect's `RpcServer` adds it itself, with the logging last:
+`webHost` adds what a server needs around your operations. A server that you build with Effect's `RpcServer` adds it itself:
 
 ```ts
 import { Layer } from "effect";
@@ -51,16 +47,10 @@ const served = RpcServer.layer(Notes.middleware(RequestTracing)).pipe(
 );
 ```
 
-- **`RequestTracing` comes last,** because the middleware that is added last runs first. Then it also hides secrets in what the sign-in check logs. What fails outside it is logged as it is; put `redactingErrorReporter` from `@shivaedev/errors/redactCause.ts` around a reporter of your own.
-- **`authenticatedUserLayer`** answers for `AuthenticatedUser`, and the other declarations have their own beside it. `permissionMiddleware(PublishNotes)` needs `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, and `PublishNotes.any` one more.
-- **A server on one computer** goes behind `localRpcGuard(effect)` from `@shivaedev/identity/server/adapters/local.ts`. It refuses other computers and foreign websites.
+- **Add `RequestTracing` last,** because the middleware that is added last runs first. Added earlier, it does not hide the secrets in what the sign-in check logs.
+- **Each declaration has its layer.** `permissionMiddleware(PublishNotes)` needs `permissionLayer(PublishNotes)` from `@shivaedev/identity/server/permissionLayer.ts`, and `PublishNotes.any` one more.
+- **A server on one computer** goes behind `localRpcGuard(effect)` from `@shivaedev/identity/server/adapters/local.ts`, which refuses other computers and foreign websites.
 
-**Never decide by a header that your middleware is given.** A call can carry headers of its own in its body, and they win over the real ones. Any website could write `cookie` or `authorization` there. Ask for the headers of the request itself:
+**Never decide by a header that your middleware is given.** A call can carry headers of its own in its body, and they win over the real ones, so any website could write `cookie` or `authorization` there. `resolveSession(headers, rpc)` from `@shivaedev/identity/server/session.ts` reads the real ones, checks the website and finds the session. For another header, ask `transportHeaders(headers)` from `@shivaedev/identity/server/transportHeaders.ts`.
 
-```ts
-import { transportHeaders } from "@shivaedev/identity/server/transportHeaders.ts";
-
-const real = yield* transportHeaders(headers);
-```
-
-`resolveSession(headers, rpc)` from `@shivaedev/identity/server/session.ts` does so, checks the website and finds the session. A middleware of your own that starts there needs nothing else, except that an open screen keeps its access until you also use `recheckEachUpdate` from `@shivaedev/identity/server/recheckEachUpdate.ts`.
+A middleware of your own that starts with `resolveSession` leaves an open screen its access after a sign-out, until you also use `recheckEachUpdate` from `@shivaedev/identity/server/recheckEachUpdate.ts`.
