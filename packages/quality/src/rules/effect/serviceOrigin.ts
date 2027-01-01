@@ -1,3 +1,4 @@
+import { memoize } from "effect/Function";
 import {
 	type Declaration,
 	isArrowFunction,
@@ -26,7 +27,7 @@ import { declarationsOf, declaredAt, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt, targetOf } from "#compiler/symbols.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";
 
-const origins = new WeakMap<Checker, Map<TypeScriptSymbol, boolean>>();
+const originsIn = memoize<Checker, Map<TypeScriptSymbol, boolean>>(() => new Map());
 
 const CONTEXT = /\/effect\/(?:src|dist)\/(?:Context|Effect)(?:\.d)?\.ts$/iu;
 const DEFINE_SERVICE = /\/service\/src\/defineService\.ts$/iu;
@@ -72,8 +73,7 @@ function declarationOrigin(checker: Checker, declaration: Declaration, seen: Set
 
 function symbolOrigin(checker: Checker, symbol: TypeScriptSymbol, seen: Set<TypeScriptSymbol>): boolean {
 	const target = targetOf(checker, symbol);
-	const known = origins.get(checker) ?? new Map<TypeScriptSymbol, boolean>();
-	origins.set(checker, known);
+	const known = originsIn(checker);
 	const previous = known.get(target);
 	if (previous !== undefined) {
 		return previous;

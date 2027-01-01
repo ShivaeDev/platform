@@ -43,6 +43,12 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 			})),
 		{ concurrency: "unbounded" },
 	);
+	function inDirectory(directory: string, file: string): boolean {
+		return (packageOf(packages, file)?.directory ?? ".") === directory;
+	}
+	function within(directory: string, files: readonly string[]): readonly string[] {
+		return files.filter((file) => inDirectory(directory, file)).map((file) => posix.relative(directory, file));
+	}
 	const listed = new Set(inputs.files);
 	const scripted = new Set(manifests.flatMap(({ directory, manifest }) => scriptPaths(directory, manifest.scripts ?? {})));
 	const reached = new Set([...(yield* mockEntries(inputs)), ...(yield* programs(inputs.sources))]);
@@ -50,7 +56,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 	const members = yield* Effect.forEach(
 		manifests,
 		Effect.fnUntraced(function* ({ directory, manifest }) {
-			const owned = inputs.sources.filter(({ path }) => (packageOf(packages, path)?.directory ?? ".") === directory);
+			const owned = inputs.sources.filter(({ path }) => inDirectory(directory, path));
 			const needed = yield* companionDependencies(inputs, { directory, manifest, sources: owned }, directories);
 			const locked = yield* lockedCommands(inputs, directory, manifest, directories);
 			return { directory, locked, manifest, needed, sources: owned.map(({ path }) => posix.relative(directory, path)) };
@@ -68,15 +74,12 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		const configs = sources.filter(isToolConfig);
 		// Migration runners load the first from their directory and the build finds the second by its path, so no import reaches them.
 		const foundByPath = sources.filter((path) => /(?:^|\/)server\/migrations\//u.test(path) || path === "src/client/prerender.ts");
-		const followed = unchecked
-			.filter((file) => (packageOf(packages, file)?.directory ?? ".") === directory)
-			.map((file) => posix.relative(directory, file));
-		const workspaceEntries = declared
-			.filter((file) => (packageOf(packages, file)?.directory ?? ".") === directory)
-			.map((file) => posix.relative(directory, file));
-		const styles = inputs.files
-			.filter((path) => path.endsWith(".css") && (packageOf(packages, path)?.directory ?? ".") === directory)
-			.map((path) => posix.relative(directory, path));
+		const followed = within(directory, unchecked);
+		const workspaceEntries = within(directory, declared);
+		const styles = within(
+			directory,
+			inputs.files.filter((path) => path.endsWith(".css")),
+		);
 		return [
 			directory,
 			{

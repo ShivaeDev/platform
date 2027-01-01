@@ -28,10 +28,7 @@ const PS_WITHOUT_START_TIME =
 // Without `ps` no waiter could check this process's hold, so the command runs unlocked; a `ps` that runs without a start time is broken and fails.
 const ownStartTime = Effect.fn("HeavyLock.ownStartTime")(function* (pid: number) {
 	const started = yield* processStartTime(pid).pipe(
-		Effect.catchIf(
-			(error) => error.reason._tag === "NotFound",
-			() => Effect.succeed(undefined),
-		),
+		Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)),
 		Effect.mapError(failWith("Could not run ps to read this process's start time.")),
 	);
 	if (started === undefined) {

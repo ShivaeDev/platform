@@ -1,6 +1,5 @@
-import { Codegen, Effect } from "effect";
+import { Codegen, Effect, Order } from "effect";
 import { isIdentifier, isObjectLiteralExpression, isStringLiteral } from "typescript/ast";
-import { byText } from "#byText.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
 import { generatedFile } from "#generatedFile.ts";
 import { importOf } from "#importOf.ts";
@@ -31,7 +30,7 @@ export const contractsFile = Effect.fnUntraced(function* (
 				: [];
 		}),
 	);
-	const contracts = found.flat().sort((left, right) => byText(left.key, right.key));
+	const contracts = found.flat().sort((left, right) => Order.String(left.key, right.key));
 	return generatedFile(
 		headerFor("every contract of the app, by the name of its module"),
 		[...(hasAdmin ? [ADMIN_CONTRACTS] : []), ...contracts.map(({ imported }) => imported)],

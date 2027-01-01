@@ -14,8 +14,9 @@ import {
 	SyntaxKind,
 	type SourceFile as TypeScriptSourceFile,
 } from "typescript/ast";
+import { findingAt } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
-import type { Finding, SourceFile } from "#rule.ts";
+import type { SourceFile } from "#rule.ts";
 
 export function unwrapped(node: Expression): Expression {
 	return isParenthesizedExpression(node) || isAsExpression(node) || isSatisfiesExpression(node) || isNonNullExpression(node)
@@ -68,6 +69,6 @@ export const syntaxFindings = Effect.fn("Syntax.syntaxFindings")(function* (
 ) {
 	const compiler = yield* Compiler;
 	return [...(yield* compiler.sourceTrees(files))].flatMap(([file, source]) =>
-		select(source).map((node): Finding => ({ file: file.path, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, message })),
+		select(source).map((node) => findingAt({ path: file.path, tree: source }, node, message)),
 	);
 });

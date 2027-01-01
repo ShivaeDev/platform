@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { appliedMigrations } from "#appliedMigrations.ts";
+import { MIGRATIONS_TABLE } from "#migration.ts";
 import type { PostgresMigrationOptions } from "#migrations.ts";
 import { runSchemaComponent } from "#SchemaComponent.ts";
 import { tableExists } from "#tableExists.ts";
@@ -13,7 +14,7 @@ export interface PendingPostgresMigrations {
 export const pendingPostgresMigrations = Effect.fn("Sql.pendingPostgresMigrations")(function* <R, E = never>({
 	loader,
 	components = [],
-	table = "effect_sql_migrations",
+	table = MIGRATIONS_TABLE,
 }: Pick<PostgresMigrationOptions<R, E>, "loader" | "table" | "components">) {
 	const sql = yield* SqlClient.SqlClient;
 	const expected = yield* loader;

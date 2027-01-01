@@ -7,19 +7,14 @@ import type { LatestPerGroup } from "#repository.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 
 function groupMasks(input: readonly (readonly unknown[])[]) {
-	const masks = new Map<string, (readonly unknown[])[]>();
-	for (const group of input) {
-		const mask = group.map((value) => (value === null ? "0" : "1")).join("");
-		const groups = masks.get(mask) ?? [];
-		groups.push(group);
-		masks.set(mask, groups);
-	}
-	return [...masks.values()];
+	return [...Map.groupBy(input, (group) => group.map((value) => (value === null ? "0" : "1")).join("")).values()];
 }
 
 export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tableName: string) {
 	const sql = yield* SqlClient.SqlClient;
 	const { fieldAt, rowsOf, where } = yield* makeFilter(model);
+	const decodeRows = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(model.fields)));
+
 	function groupSource(groups: readonly (readonly unknown[])[], partitionBy: readonly string[]) {
 		const partitions = sql.csv(partitionBy.map((key) => sql`${sql(key)}`));
 		const values = sql.join(" union ", false)(groups.map((group) => sql`select ${sql.csv(group.map((value) => sql`${value}`))}`));
@@ -54,7 +49,7 @@ export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tab
 			const ordering = sql.csv(query.orderBy.map(({ field, direction }) => sql`${sql(field)} ${sql.literal(direction === "desc" ? "desc" : "asc")}`));
 			const rows =
 				yield* sql`select ${columns} from (${sql.join(" union all ")(branches)}) as ${sql("__effect_sql_pinned")} order by ${partitions}, ${ordering}`;
-			return yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(model.fields)))(rows);
+			return yield* decodeRows(rows);
 		}
 		let rankColumn = "__effect_sql_rank";
 		while (Object.hasOwn(model.fields, rankColumn)) {
@@ -65,6 +60,6 @@ export const latestPerGroup = Effect.fnUntraced(function* (model: Model.Any, tab
 			from ${sql(tableName)} where ${predicate}
 		) as ${sql("__effect_sql_ranked")} where ${sql(rankColumn)} <= ${rowLimit}
 		order by ${partitions}, ${sql(rankColumn)}`;
-		return yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Struct(model.fields)))(rows);
+		return yield* decodeRows(rows);
 	});
 });

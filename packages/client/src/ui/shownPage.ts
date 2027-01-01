@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { memoize } from "effect/Function";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { handCrashOn } from "#adapters/handCrashOn.ts";
@@ -26,18 +27,12 @@ export type ShownProps = typeof PageShown.Type;
 
 const Renamed = UiSchema.TaggedEnum({ Asked: {} });
 
-const frames = new WeakMap<object, number>();
 let numbered = 0;
 
-function numberOf(frame: object = shownPage) {
-	const known = frames.get(frame);
-	if (known !== undefined) {
-		return known;
-	}
+const numberOf = memoize<object, number>(() => {
 	numbered += 1;
-	frames.set(frame, numbered);
 	return numbered;
-}
+});
 
 export function shownPage(pages: AnyPages, look: LookOfReads) {
 	const Drawn = Html.component({
@@ -96,7 +91,7 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 				framed === undefined
 					? shown
 					: h.div
-							.key(`frame ${numberOf(page?.frame)}`)
+							.key(`frame ${numberOf(page?.frame ?? shownPage)}`)
 							.attr("style", "display:contents")
 							.children(framed);
 			return page?.around?.(h, inside, props.route, title) ?? inside;

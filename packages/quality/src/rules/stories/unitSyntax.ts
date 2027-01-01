@@ -1,6 +1,7 @@
 import { basename } from "node:path";
+import { memoize } from "effect/Function";
 import { isIdentifier, isPropertyAccessExpression, type SourceFile as Tree } from "typescript/ast";
-import { lineOf } from "#imports/sites.ts";
+import { lineOf } from "#compiler/nodes.ts";
 import { importBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
@@ -24,11 +25,5 @@ function usesIn(tree: Tree): readonly LibraryUse[] {
 	});
 }
 
-const known = new WeakMap<Tree, readonly LibraryUse[]>();
-
 // The members of Effect and Vitest that a module reads. Many unit tests reach the same modules, so each is read once.
-export function libraryUses(tree: Tree): readonly LibraryUse[] {
-	const uses = known.get(tree) ?? usesIn(tree);
-	known.set(tree, uses);
-	return uses;
-}
+export const libraryUses = memoize(usesIn);

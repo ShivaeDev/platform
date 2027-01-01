@@ -39,13 +39,7 @@ export const saveShards = Effect.fn("Baseline.saveShards")(function* (
 	const { join } = yield* Path.Path;
 
 	const fs = yield* FileSystem.FileSystem;
-	const grouped = new Map<string, BaselineEntry[]>();
-	for (const entry of entries) {
-		const path = shardOf(entry.file);
-		const group = grouped.get(path) ?? [];
-		group.push(entry);
-		grouped.set(path, group);
-	}
+	const grouped = Map.groupBy(entries, ({ file }) => shardOf(file));
 	for (const path of new Set([...before.keys(), ...grouped.keys()])) {
 		const old = before.get(path);
 		const next = grouped.get(path) ?? [];

@@ -79,7 +79,6 @@ export function ownedServiceParameters(compiled: PackageProgram, sources: readon
 	}
 	const originates = parameterOrigins(compiled, sources);
 	const results = new Map<ParameterDeclaration, boolean>();
-	const wrappedArguments = new Map<ParameterDeclaration, readonly Expression[] | undefined>();
 	function owned(parameter: ParameterDeclaration, active: ReadonlySet<ParameterDeclaration> = new Set()): boolean {
 		if (active.has(parameter)) {
 			return false;
@@ -89,14 +88,11 @@ export function ownedServiceParameters(compiled: PackageProgram, sources: readon
 			return cached;
 		}
 		const visited = new Set([...active, parameter]);
-		const wrapped = wrappedArguments.has(parameter) ? wrappedArguments.get(parameter) : wrappedCallArguments(checker, parameter, sources);
-		wrappedArguments.set(parameter, wrapped);
-		if (wrapped !== undefined) {
-			const result = wrapped.length > 0 && wrapped.every((argument) => ownedValue(argument, visited));
-			results.set(parameter, result);
-			return result;
-		}
-		const result = originates(parameter, (value) => ownedValue(value, visited));
+		const wrapped = wrappedCallArguments(checker, parameter, sources);
+		const result =
+			wrapped === undefined
+				? originates(parameter, (value) => ownedValue(value, visited))
+				: wrapped.length > 0 && wrapped.every((argument) => ownedValue(argument, visited));
 		results.set(parameter, result);
 		return result;
 	}

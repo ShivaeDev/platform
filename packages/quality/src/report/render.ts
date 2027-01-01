@@ -1,6 +1,6 @@
 import type { Regression } from "#baseline/compare.ts";
 import { type Outcome, passes } from "#engine/evaluate.ts";
-import { groupBy, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 import { exceptionHint } from "#report/exceptionHint.ts";
 import { findingLines } from "#report/findingLines.ts";
 import { plural } from "#report/plural.ts";
@@ -36,7 +36,7 @@ function exception([first]: readonly Violation[], { alone, configFile, rules }: 
 }
 
 function ruleSections(violations: readonly Violation[], context: ReportContext, regressions: ReadonlyMap<string, Regression>): readonly string[] {
-	return [...groupBy(violations, (violation) => violation.rule).entries()].map(([rule, inRule]) =>
+	return [...Map.groupBy(violations, (violation) => violation.rule).entries()].map(([rule, inRule]) =>
 		[...heading(rule, inRule, context), ...detailed(inRule, regressions), ...exception(inRule, context)].join("\n"),
 	);
 }

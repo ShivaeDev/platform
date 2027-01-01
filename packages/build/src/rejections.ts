@@ -1,5 +1,4 @@
-import { Effect, Option } from "effect";
-import { byText } from "#byText.ts";
+import { Effect, Option, Order } from "effect";
 import type { DeclaredClass, Failure } from "#facts.ts";
 import { packageScopeOf } from "#packageScope.ts";
 import { MISSING_IMPORT } from "#wireForm.ts";
@@ -71,6 +70,6 @@ export const rejectionsOf = Effect.fn("Build.rejectionsOf")(function* (label: st
 		}
 		byTag.set(failure.tag, failure);
 	}
-	const rejections = [...byTag.values()].sort((left, right) => byText(left.tag, right.tag));
+	const rejections = [...byTag.values()].sort((left, right) => Order.String(left.tag, right.tag));
 	return { refusals, rejections };
 });

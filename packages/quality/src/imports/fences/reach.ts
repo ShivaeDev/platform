@@ -22,13 +22,7 @@ export function labelOf(endpoint: Endpoint): string {
 }
 
 export function outgoing(edges: readonly ImportEdge[]): ReadonlyMap<string, readonly ImportEdge[]> {
-	const from = new Map<string, ImportEdge[]>();
-	for (const edge of edges) {
-		const known = from.get(edge.from) ?? [];
-		known.push(edge);
-		from.set(edge.from, known);
-	}
-	return from;
+	return Map.groupBy(edges, ({ from }) => from);
 }
 
 interface Walk<TMatch> {

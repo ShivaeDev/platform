@@ -8,8 +8,8 @@ import {
 	isVariableDeclaration,
 	type SourceFile as Tree,
 } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
-import { lineOf } from "#imports/sites.ts";
 import { isTestSupport } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { type ImportBindings, importBindings, importedValue } from "#rules/stories/importBindings.ts";

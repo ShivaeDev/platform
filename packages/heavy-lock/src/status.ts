@@ -14,7 +14,7 @@ function localTime(ms: number): string {
 	});
 }
 
-export function waitingLine(holder: Holder, nowMs: number, mayBeHung = false): string {
+export function waitingLine(holder: Holder, nowMs: number, mayBeHung: boolean): string {
 	const branch = holder.branch === undefined ? "" : ` on branch ${holder.branch}`;
 	const warning = mayBeHung ? "; holder may be hung" : "";
 	return `heavy-process lock: waiting for pid ${holder.pid} running \`${holder.command}\` in ${holder.cwd}${branch} since ${localTime(holder.startedAtMs)} (${elapsed(holder.startedAtMs, nowMs)})${warning}`;

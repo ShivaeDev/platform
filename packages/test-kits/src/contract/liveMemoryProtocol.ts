@@ -1,9 +1,9 @@
-import { Effect, Layer } from "effect";
+import { Layer } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 import type { LiveGroup } from "@shivaedev/contract/LiveGroup.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
-import { servedGroup } from "@shivaedev/server/servedGroup.ts";
+import { servedGroup, servedGuards } from "@shivaedev/server/servedGroup.ts";
 import { servedHandlers } from "@shivaedev/server/servedHandlers.ts";
 import { type LiveChannel, onChannel } from "#contract/adapters/onChannel.ts";
 import { layerMemoryProtocol, type MemoryProtocolOptions } from "#contract/testing.ts";
@@ -18,10 +18,11 @@ export function liveHost<R extends Rpc.Any, THandlers, E, TRequirements>(
 	handlers: Layer.Layer<THandlers, E, TRequirements>,
 	options: { readonly channel?: Layer.Layer<LiveChannel>; readonly protocol: "http" | "websocket" },
 ) {
-	return Effect.map(servedGroup(group, options.protocol === "websocket"), (served) => ({
-		group: served.group,
-		handlers: Layer.mergeAll(servedHandlers(group, handlers), onChannel(served.guards)).pipe(Layer.provide(options.channel ?? liveChannel())),
-	}));
+	const guards = onChannel(servedGuards(options.protocol === "websocket"));
+	return {
+		group: servedGroup(group),
+		handlers: Layer.mergeAll(servedHandlers(group, handlers), guards).pipe(Layer.provide(options.channel ?? liveChannel())),
+	};
 }
 
 export function layerLiveMemoryProtocol<R extends Rpc.Any, THandlers, E, TRequirements>(
@@ -29,9 +30,6 @@ export function layerLiveMemoryProtocol<R extends Rpc.Any, THandlers, E, TRequir
 	handlers: Layer.Layer<THandlers, E, TRequirements>,
 	options?: MemoryProtocolOptions,
 ) {
-	return Layer.unwrap(
-		Effect.map(liveHost(group, handlers, { protocol: "websocket" }), (host) =>
-			layerMemoryProtocol(host.group, options).pipe(Layer.provide(host.handlers)),
-		),
-	);
+	const host = liveHost(group, handlers, { protocol: "websocket" });
+	return layerMemoryProtocol(host.group, options).pipe(Layer.provide(host.handlers));
 }

@@ -1,3 +1,4 @@
+import { memoize } from "effect/Function";
 import {
 	type Declaration,
 	isCallExpression,
@@ -22,8 +23,6 @@ const SHAPED = new Set(["Service", "ServiceClass"]);
 // Effect names a service's shape after its key, so a shape under another name, such as TimeZone, is data.
 const EFFECT = /\/effect\/(?:src|dist)\//u;
 
-const known = new WeakMap<SourceFile, ReadonlyMap<string, string>>();
-
 function shapeArgument(node: Node): TypeNode | undefined {
 	if (isCallExpression(node)) {
 		return isPropertyAccessExpression(node.expression) && SHAPED.has(node.expression.name.text) ? node.typeArguments?.at(-1) : undefined;
@@ -39,7 +38,7 @@ function ownerOf(node: Node): string {
 	return declaration?.name?.getText() ?? (node.parent === undefined ? "" : ownerOf(node.parent));
 }
 
-function shapesIn(source: SourceFile): ReadonlyMap<string, string> {
+const shapesIn = memoize((source: SourceFile): ReadonlyMap<string, string> => {
 	const names = new Map<string, string>();
 	function visit(node: Node): void {
 		const shape = shapeArgument(node);
@@ -54,7 +53,7 @@ function shapesIn(source: SourceFile): ReadonlyMap<string, string> {
 		visit(source);
 	}
 	return names;
-}
+});
 
 // The service that uses the declared type as its shape, looked for in the file of the type. An alias of a value's type, such as a schema's, is data.
 export function shapeOwner(declaration: Declaration): string | undefined {
@@ -64,10 +63,7 @@ export function shapeOwner(declaration: Declaration): string | undefined {
 	if (!(isInterfaceDeclaration(declaration) || (isTypeAliasDeclaration(declaration) && !isTypeQueryNode(declaration.type)))) {
 		return undefined;
 	}
-	const source = declaration.getSourceFile();
-	const names = known.get(source) ?? shapesIn(source);
-	known.set(source, names);
-	return names.get(declaration.name.text);
+	return shapesIn(declaration.getSourceFile()).get(declaration.name.text);
 }
 
 export function serviceShape(declaration: Declaration): boolean {

@@ -29,14 +29,8 @@ function attempt(lock: string, holder: Holder) {
 	);
 }
 
-function shouldAnnounce(
-	announced: Announced | undefined,
-	blocker: Holder,
-	nowMs: number,
-	remindEvery: Duration.Duration,
-	mayBeHung: boolean,
-): boolean {
-	return announced?.id !== blocker.id || announced.mayBeHung !== mayBeHung || nowMs - announced.atMs >= Duration.toMillis(remindEvery);
+function shouldAnnounce(announced: Announced | undefined, now: Announced): boolean {
+	return announced?.id !== now.id || announced.mayBeHung !== now.mayBeHung || now.atMs - announced.atMs >= Duration.toMillis(REMIND_EVERY);
 }
 
 export const waitForLock = Effect.fn("HeavyLock.waitForLock")(function* (lock: string, claim: Claim) {
@@ -52,8 +46,9 @@ export const waitForLock = Effect.fn("HeavyLock.waitForLock")(function* (lock: s
 			return holder;
 		}
 		const mayBeHung = holder.startedAtMs - blocker.value.startedAtMs >= Duration.toMillis(HUNG_AFTER);
-		if (shouldAnnounce(announced, blocker.value, holder.startedAtMs, REMIND_EVERY, mayBeHung)) {
-			announced = { atMs: holder.startedAtMs, id: blocker.value.id, mayBeHung };
+		const now = { atMs: holder.startedAtMs, id: blocker.value.id, mayBeHung };
+		if (shouldAnnounce(announced, now)) {
+			announced = now;
 			yield* Console.error(waitingLine(blocker.value, holder.startedAtMs, mayBeHung));
 		}
 		yield* Effect.sleep(POLL_INTERVAL);

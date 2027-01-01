@@ -7,8 +7,8 @@ import {
 	type Node,
 	type SourceFile,
 } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
-import { lineOf } from "#imports/sites.ts";
 import { FilesystemFailure } from "#inventory/filesystem.ts";
 import type { RuleInputs } from "#rule.ts";
 

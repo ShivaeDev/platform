@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import { androidResources } from "#naming/androidResources.ts";
+import { foldersAbove } from "#naming/foldersAbove.ts";
 
 const BUNDLE = /\.(?:lproj|xcodeproj|xcworkspace)$/u;
 
@@ -8,7 +9,7 @@ const CATALOG = /(?:^|\/)[^/]+\.xcassets\//u;
 function xcodeFolders(files: readonly string[]): ReadonlySet<string> {
 	const folders = new Set<string>();
 	for (const file of files) {
-		for (let folder = posix.dirname(file); folder !== "."; folder = posix.dirname(folder)) {
+		for (const folder of foldersAbove(file)) {
 			if (BUNDLE.test(folder) || CATALOG.test(`${folder}/`)) {
 				folders.add(folder);
 			}

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { isCallExpression, isIdentifier, isNewExpression, isVariableDeclaration, isVariableStatement, type Node, NodeFlags } from "typescript/ast";
-import { lineOf } from "#imports/sites.ts";
+import { lineOf } from "#compiler/nodes.ts";
 import { defineRule, type Finding } from "#rule.ts";
 import { applicationSources } from "#rules/stories/applicationSources.ts";
 import { calledName } from "#rules/stories/calledName.ts";
