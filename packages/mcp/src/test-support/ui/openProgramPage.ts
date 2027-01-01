@@ -3,6 +3,7 @@ import { openedApp } from "@shivaedev/test-kits/ui/openedApp.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import type { McpHost } from "#test/McpHost.ts";
 import type { Member } from "#test/team.ts";
+import { servedFor } from "#test/ui/adapters/servedFor.ts";
 import { site } from "#test/ui/site.ts";
 
 function notices() {
@@ -23,7 +24,9 @@ const namesTheApp = Effect.acquireRelease(
 export const openProgramPage = Effect.fnUntraced(function* (host: McpHost, person: Member, address: string, tell: (line: string) => void) {
 	const visitor = yield* httpVisitor(host.baseUrl, { headers: { cookie: host.team[person].cookie } });
 	yield* namesTheApp;
+	servedFor(person);
 	const opened = yield* openedApp({ app: site(), host: { origin: host.baseUrl }, route: address, visitor });
+	opened.view.container.id = "root";
 	const screen = opened.driver(tell);
 	// A link that the app did not draw is followed inside it as well.
 	const leavesAndReturns = Effect.gen(function* () {

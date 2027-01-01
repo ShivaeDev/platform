@@ -1,14 +1,14 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { APP_PAGE, NOTE_PAGE, STARTED_PAGE } from "#test/notes-app/siteFiles.ts";
+import { APP_PAGE, NOTE_PAGE, pageOf } from "#test/notes-app/siteFiles.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { servesSite, signedIn } from "#test/notes-app/traits.ts";
 
 const page = { accept: "text/html" };
 const UNFRAMED = ["DENY", "frame-ancestors 'none'"];
 const APP = { body: APP_PAGE, cached: "no-store", frames: UNFRAMED, status: 200 };
-const STARTED = { ...APP, body: STARTED_PAGE };
+const STARTED = { ...APP, body: pageOf("alice") };
 const FOREVER = { cached: "public, max-age=31536000, immutable", frames: [], status: 200 };
 const WELCOME = { body: "welcome to the notes", cached: "private, no-cache", frames: UNFRAMED, status: 200, varies: "Cookie, Accept-Encoding" };
 

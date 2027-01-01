@@ -30,7 +30,7 @@ notesApp.it("a save without a connection goes out once she is back online", [has
 	yield* alice.losesTheConnection();
 	yield* alice.types("Title", "Buy oat milk");
 	yield* alice.presses("Save");
-	expect(yield* alice.editor()).toMatchObject({ status: "Saving…", title: "Buy oat milk" });
+	expect(yield* alice.editor()).toMatchObject({ status: "One moment…", title: "Buy oat milk" });
 
 	yield* alice.getsBackOnline();
 	yield* alice.reloads();

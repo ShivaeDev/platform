@@ -1,5 +1,6 @@
 import { Data, Effect, Semaphore } from "effect";
 import { memoize } from "effect/Function";
+import { forgetLooks } from "#adapters/lastLook.ts";
 import { type QueryStorage, type QueryStorageOperation, QueryStorageProvider } from "#QueryStorage.ts";
 import type { OpenedQueryStorage } from "#storedQueries.ts";
 
@@ -25,6 +26,7 @@ export const openStoredQueries = Effect.fn("Contract.openStoredQueries")(functio
 });
 
 export const clearStoredQueries = Effect.fn("Contract.clearStoredQueries")(function* (user?: string) {
+	forgetLooks();
 	const storage = (yield* QueryStorageProvider)();
 	yield* storageQueue(storage)(storageOperation(() => storage.clear(user))).pipe(Effect.catchTag("QueryStorageUnavailable", () => Effect.void));
 });

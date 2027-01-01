@@ -6,6 +6,7 @@ import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
 import { authSession } from "#authSession.ts";
 import { type Person, sessionOf } from "#test/shelf/people.ts";
+import { startedRoot } from "#test/uses/adapters/startedRoot.ts";
 import { usesApp } from "#test/uses/app.ts";
 import { appVerbs } from "#test/uses/appVerbs.ts";
 import { resetDb } from "#test/uses/db.ts";
@@ -25,6 +26,7 @@ export const openUses = Effect.gen(function* () {
 		href?: () => string;
 		go?: (steps: number) => void;
 		registry?: AtomRegistry.AtomRegistry;
+		root?: HTMLElement;
 	} = {};
 	const atom = Atom.transform(session.atom, (get) => {
 		page.registry = get.registry;
@@ -49,8 +51,16 @@ export const openUses = Effect.gen(function* () {
 				who.name = person;
 				return page.registry === undefined ? Effect.void : Effect.provideService(session.refresh, AtomRegistry.AtomRegistry, page.registry);
 			}),
+		loadsPage: Effect.fnUntraced(function* (person: Person, path: string) {
+			yield* page.close ?? Effect.void;
+			page.root?.remove();
+			window.history.replaceState(null, "", path);
+			page.root = startedRoot(person);
+			return page.root.nextElementSibling?.textContent ?? "";
+		}),
 		opens: Effect.fnUntraced(function* (path: string) {
-			const { container, history, unmount } = yield* Effect.provide(mountedApp(app, path), work.services);
+			const { root } = page;
+			const { container, history, unmount } = yield* Effect.provide(mountedApp(app, path, root && { root }), work.services);
 			page.close = unmount;
 			page.container = container;
 			page.href = () => history.location.href;

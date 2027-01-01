@@ -24,7 +24,9 @@ interface Words {
 // Each mail asks for one thing: press the button, or type the code where it was asked for.
 export type Letter = Words & ({ readonly action: LetterLink; readonly code?: never } | { readonly action?: never; readonly code: string });
 
-export const writeEmail = Effect.fnUntraced(function* ({ action, code, footer, heading, lines, replyTo, subject, to }: Letter) {
+// A subject is one line, and an app may put something into it that a person typed.
+export const writeEmail = Effect.fnUntraced(function* ({ action, code, footer, heading, lines, replyTo, subject: typed, to }: Letter) {
+	const subject = typed.replaceAll(/\p{Cc}+/gu, " ");
 	const from = yield* emailSender;
 	const { origin } = yield* publicOrigin;
 	const look = yield* MailLook;

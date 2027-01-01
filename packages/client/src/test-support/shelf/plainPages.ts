@@ -11,7 +11,11 @@ export const plainPages = {
 		view: (h, { title }) => h.main(h.h1(title)),
 		who: "signedIn",
 	}),
-	FilePage: page("/files/*", { title: ({ params }) => params["*"], view: (h, { title }) => h.main(h.h1(title)), who: "signedIn" }),
+	FilePage: page("/files/*", {
+		title: ({ params }) => params["*"],
+		view: (h, { title }) => h.main(h.h1(title), h.a.attr("href", "/api/files/tea.pdf").children("Save it")),
+		who: "signedIn",
+	}),
 	JoinPage: page("/join/:code", { title: ({ params }) => `Join with ${params.code}`, view: (h, { title }) => h.main(h.h1(title)), who: "invited" }),
 	MemoPage: page("/memo", { title: "Memo", view: (h, { title }) => h.main(h.h1(title), Memo(h, {})), who: "signedIn" }),
 	MissingPage: page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
