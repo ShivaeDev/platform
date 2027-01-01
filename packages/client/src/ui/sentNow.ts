@@ -2,13 +2,9 @@ import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { CommandSignal } from "@shivaedev/contract/commandSignal.ts";
+import type { OnItsWay } from "#ui/Sending.ts";
 
-export interface Sent {
-	readonly command: string;
-	readonly input: unknown;
-}
-
-export const sentNow = Atom.keepAlive(Atom.make<readonly Sent[]>([]));
+export const sentNow = Atom.keepAlive(Atom.make<readonly OnItsWay[]>([]));
 
 export function forgetSent(registry: AtomRegistry) {
 	registry.set(sentNow, []);
@@ -22,9 +18,18 @@ interface Pages {
 
 // A command is on its way until it is over and the queries show what each of its steps did, so what stepped aside for it does not come back for
 // a moment. Where it fails, what came of its earlier steps does not hold that back.
-export function onItsWay<A, E, R>({ isClosed, registry }: Pages, sent: Sent, run: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> {
+export function onItsWay<A, E, R>(
+	{ isClosed, registry }: Pages,
+	sent: OnItsWay,
+	run: (alsoSends: (next: OnItsWay) => void) => Effect.Effect<A, E, R>,
+): Effect.Effect<A, E, R> {
 	return Effect.suspend(() => {
-		const entry = { ...sent };
+		const entries: OnItsWay[] = [];
+		function adds(each: OnItsWay) {
+			const entry = { ...each };
+			entries.push(entry);
+			registry.set(sentNow, [...registry.get(sentNow), entry]);
+		}
 		let ended = false;
 		let unseen = 0;
 		function arrived() {
@@ -33,11 +38,11 @@ export function onItsWay<A, E, R>({ isClosed, registry }: Pages, sent: Sent, run
 			}
 			registry.set(
 				sentNow,
-				registry.get(sentNow).filter((each) => each !== entry),
+				registry.get(sentNow).filter((each) => !entries.includes(each)),
 			);
 		}
-		registry.set(sentNow, [...registry.get(sentNow), entry]);
-		return run.pipe(
+		adds(sent);
+		return run(adds).pipe(
 			Effect.updateService(CommandSignal, (outer) => (state) => {
 				outer(state);
 				if (state === "accepted") {

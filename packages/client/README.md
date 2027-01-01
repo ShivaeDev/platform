@@ -149,7 +149,7 @@ const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording, return another `send` made of its result: Retry then sends only that one. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
+Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording, return another `send` made of its result: Retry then sends only that one, and `sending` and `coming` count it under its own name. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
 
 ### Show it before the server has it
 
