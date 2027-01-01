@@ -1,14 +1,8 @@
-import { Config, Option, Result } from "effect";
-import * as NetAddress from "effect/net/NetAddress";
+import { Config, Option } from "effect";
+import { loopbackAddress } from "#loopbackAddress.ts";
 
-function loopback(hostname: string): boolean {
-	return (
-		/(?:^|\.)localhost$/u.test(hostname)
-		|| Result.match(NetAddress.ipFromString(hostname), {
-			onFailure: () => false,
-			onSuccess: (address) => NetAddress.isLoopback(NetAddress.toCanonical(address)),
-		})
-	);
+function loopback(hostname: string) {
+	return /(?:^|\.)localhost$/u.test(hostname) || loopbackAddress(hostname);
 }
 
 // PUBLIC_URL when development is opened from another device: plain HTTP at an address of this machine in its network.

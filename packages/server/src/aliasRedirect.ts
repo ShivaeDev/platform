@@ -2,7 +2,7 @@ import { Effect, Option } from "effect";
 import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
-import { trustedProxyPeer } from "@shivaedev/identity/server/adapters/local.ts";
+import { trustedProxyPeer } from "@shivaedev/http/server/trustedProxy.ts";
 import { InvalidAliasHost } from "#InvalidAliasHost.ts";
 
 const WELL_KNOWN = "/.well-known/";

@@ -1,10 +1,10 @@
 import { Clock, Effect, FileSystem, Redacted, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 import type { NativeApp } from "#NativeApp.ts";
-import { signToken } from "#server/release/adapters/signToken.ts";
 import { askStore, storeProblem } from "#server/release/askStore.ts";
 import type { AppleKey } from "#server/release/ios/AppleKey.ts";
 import { refuse } from "#server/release/Refused.ts";
+import { signToken } from "#server/release/signToken.ts";
 
 const STORE = "App Store Connect";
 const API = "https://api.appstoreconnect.apple.com/v1";
@@ -22,7 +22,7 @@ const appleToken = Effect.fn("Native.appleToken")(function* ({ file, id, issuer 
 	const fs = yield* FileSystem.FileSystem;
 	const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 	const claims = { aud: "appstoreconnect-v1", exp: now + LIFETIME_SECONDS, iat: now, iss: issuer };
-	return yield* signToken("ES256", Redacted.make(yield* fs.readFileString(file)), { kid: id }, claims);
+	return yield* signToken("ES256", Redacted.make(yield* fs.readFileString(file)), claims, id);
 });
 
 // The highest build number App Store Connect has of the app. A build that is still processed or has expired counts too, because it

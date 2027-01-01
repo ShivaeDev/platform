@@ -1,21 +1,15 @@
 import { Effect, Option } from "effect";
 import { HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { RpcSerialization } from "effect/rpc";
+import { loopbackAddress } from "@shivaedev/environment/loopbackAddress.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
-import { proxyAddresses, proxyMatches } from "@shivaedev/http/server/adapters/trustedProxy.ts";
 import { HostClientAddress } from "@shivaedev/http/server/HostClientAddress.ts";
+import { trustedProxyPeer } from "@shivaedev/http/server/trustedProxy.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 type TransportRequest = Pick<HttpServerRequest.HttpServerRequest, "headers" | "remoteAddress">;
 
-function loopbackAddress(address: string): boolean {
-	const unmapped = unmapAddress(address);
-	return unmapped === "::1" || (/^127(?:\.\d{1,3}){3}$/u.test(unmapped) && unmapped.split(".").every((part) => Number(part) <= 255));
-}
-function unmapAddress(address: string): string {
-	return address.replace(/^::ffff:/iu, "");
-}
 function loopbackHost(host: string | undefined): boolean {
 	if (host === undefined) {
 		return false;
@@ -38,10 +32,6 @@ export function sameOrigin(request: Pick<TransportRequest, "headers">): boolean 
 	} catch {
 		return false;
 	}
-}
-export function trustedProxyPeer(trustedProxy?: string): (address: string) => boolean {
-	const addresses = trustedProxy === undefined ? undefined : proxyAddresses(trustedProxy);
-	return (address) => addresses !== undefined && proxyMatches(addresses, address);
 }
 
 function proxyOrigin({ headers, remoteAddress }: TransportRequest, isTrustedProxy: (address: string) => boolean, native: boolean): boolean {

@@ -7,6 +7,5 @@ export const archivePage = Effect.fn("Native.archivePage")(function* (files: Rea
 	const entries = [...files]
 		.toSorted(([left], [right]) => (left < right ? -1 : 1))
 		.map(([file, content]) => Zip.file(file.slice(`${PAGE_FOLDER}/`.length), content));
-	const chunks = yield* Stream.fromIterable(entries).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.runCollect);
-	return new Uint8Array(Buffer.concat(chunks));
+	return yield* Stream.fromIterable(entries).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.mkUint8Array);
 });

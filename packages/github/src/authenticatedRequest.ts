@@ -1,7 +1,8 @@
-import { DateTime, Effect, Option, Redacted, Stream } from "effect";
+import { DateTime, Effect, Option, Redacted } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { DEFAULT_EXCHANGE_BUDGET } from "@shivaedev/http/defaults.ts";
+import { releaseBody } from "@shivaedev/http/releaseBody.ts";
 import { GitHubTransportError } from "#errors.ts";
 import { GitHubToken } from "#GitHubToken.ts";
 import { manualRedirects } from "#manualRedirects.ts";
@@ -35,14 +36,14 @@ export function authenticatedRequest(rates: RateLimits) {
 		const credential = yield* accessToken;
 		let response = yield* send(credential);
 		if (isUnauthorized(response) && refresh !== undefined) {
-			yield* Effect.scoped(Stream.toPull(response.stream));
+			yield* releaseBody(response);
 			yield* refresh(credential);
 			response = yield* send(yield* accessToken);
 		}
 		const observedResource = resourceOf(path, response.headers);
 		if (!((mode === "revalidate" && isUnchanged(response)) || (mode === "manual" && response.status === HttpStatus.fromLiteral("Found")))) {
 			yield* checkStatus(response, observedResource, rates.failures.get(observedResource) ?? 0).pipe(
-				Effect.onError(() => Effect.scoped(Stream.toPull(response.stream))),
+				Effect.onError(() => releaseBody(response)),
 				Effect.catchTag("HttpClientError", (error) => Effect.fail(transportFailure(path, error))),
 				Effect.catchTag("GitHubRateLimited", (error) => {
 					rates.blocked.set(error.resource, error);

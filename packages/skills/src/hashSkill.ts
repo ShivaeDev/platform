@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path } from "effect";
+import { Bytes, Effect, FileSystem, Path } from "effect";
 import { Digest } from "effect/crypto";
 
 export const hashSkill = Effect.fn("Skills.hashSkill")(function* (folder: string) {
@@ -14,11 +14,5 @@ export const hashSkill = Effect.fn("Skills.hashSkill")(function* (folder: string
 		}
 	}
 	const digest = yield* Digest.Digest.pipe(Effect.provide(Digest.layerWebCrypto));
-	const bytes = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
-	let offset = 0;
-	for (const part of parts) {
-		bytes.set(part, offset);
-		offset += part.length;
-	}
-	return yield* digest.digestHex(Digest.sha256, bytes);
+	return yield* digest.digestHex(Digest.sha256, Bytes.concat(parts));
 });

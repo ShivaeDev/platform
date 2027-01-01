@@ -1,5 +1,5 @@
 import * as PgTypes from "@effect/sql-pg/PgTypes";
-import { Effect, Schema, SchemaGetter, SchemaIssue } from "effect";
+import { Bytes, Effect, Schema, SchemaGetter, SchemaIssue } from "effect";
 import { Aead, SecureRandom } from "effect/crypto";
 import { Model } from "effect/schema";
 import { ColumnKey } from "#ColumnKey.ts";
@@ -27,11 +27,7 @@ const seal = Effect.fnUntraced(function* (text: string) {
 	const sealed = yield* Effect.mapError((yield* Aead.Aead).encrypt(key, encoder.encode(text), { aad: header, nonce }), () =>
 		refused("the value could not be sealed with the column key"),
 	);
-	const stored = new Uint8Array(header.length + nonceLength + sealed.length);
-	stored.set(header);
-	stored.set(nonce, header.length);
-	stored.set(sealed, header.length + nonceLength);
-	return PgTypes.bytea(stored);
+	return PgTypes.bytea(Bytes.concat([header, nonce, sealed]));
 });
 
 const open = Effect.fnUntraced(function* (stored: unknown) {
