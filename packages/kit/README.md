@@ -127,7 +127,7 @@ SortableList(
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pressing                 | `Button`, `IconButton`, `ButtonLink` for a link that looks like one, `IconLink` for one with only an icon, `CopyButton(h, "Copy", { text })`                                                                                                                                                   |
 | Typing                   | `Input`, `Textarea`, and `InputBox` for the box without its label                                                                                                                                                                                                                              |
-| Choosing                 | `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it. Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none.                                                 |
+| Choosing                 | `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it. Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none. [Chips](#chips) for several of a few.           |
 | Opening                  | `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot                                                                                                                                                                                                                        |
 | Rows and boxes           | `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`                                                                                                                                                                                                                       |
 | Saying something         | `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`                                                                                                                                                                          |
@@ -136,6 +136,23 @@ SortableList(
 | A phone                  | [`TabBar`, `Recording`, `BarcodeScanner`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md)                                                                                                                                                                          |
 
 `label: "hidden"` on a field keeps its words for a screen reader alone. Choices that you make with `map` and put behind another one need `as const` on each pair: `[[null, "No item"], ...items.map(({ slug, title }) => [slug, title] as const)]`.
+
+## Chips
+
+Choices that flow over several lines, and choices of which several count, are `Choice` in a `Group`. They are boxes that somebody ticks, so you write no `aria-pressed` and no look for "on":
+
+```ts
+Group(h, "Days").children(
+	DAYS.map((day) =>
+		Choice(h, day, { group: "days", many: true })
+			.key(day)
+			.checked(days.includes(day))
+			.on("change", ({ checked }) => set({ days: (before) => (checked ? [...before, day] : before.filter((each) => each !== day)) })),
+	),
+);
+```
+
+Where only one counts, leave out `many` and say `one: true` to the group. `looks` draws something else than the words, such as a color. In a `form`, a field with such a schema draws them by itself.
 
 ## Set it up
 

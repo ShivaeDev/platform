@@ -108,6 +108,32 @@ Finder(h, { onEmit: { Picked: ({ id }) => set({ id }) } });
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),
 ```
 
+To put the focus on something or scroll to it, give it a ref and run Effect's `HtmlCommand` after the change that draws it. `Html` and `HtmlCommand` come from `effect/ui/html`, `Command` from `effect/ui`. A ref finds only what the same page or part draws:
+
+```ts
+const Title = Html.ref("Title", "input");
+
+Button(h, "Rename").on("click", set({ renames: true }, HtmlCommand.Focus.make({ ref: Title }).pipe(Command.asNoop))),
+renames && Input(h, "Title").ref(Title),
+```
+
+`HtmlCommand.ScrollIntoView.make({ ref })` scrolls, and in `starts` either runs when the page opens.
+
+### Follow the time and the window
+
+What changes by itself is among the `queries` too, and is there at once:
+
+```ts
+import { AtComputer } from "@shivaedev/client/ui/AtComputer.ts";
+import { now } from "@shivaedev/client/ui/now.ts";
+
+queries: () => ({ computer: AtComputer.atom, round: api.rounds.current.query(), time: now }),
+view: (h, { computer, round, time }) => [h.p(minutesLeft(round.endsAt, time)), computer && Invitation(h)],
+```
+
+- **`now`** is the time in milliseconds and moves on when the minute turns. `nowInSeconds` beside it is for a clock that counts seconds. For "5 minutes ago" the kit has [`Ago`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#all-controls). Ask the server for the person's day and for whether something is over: a query [follows midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer).
+- **`AtComputer`** is true in a wide window with a mouse, where the `computer:` classes apply. A class is enough where only the look changes. A component such as the shell reads it with `reads: { computer: AtComputer }`. A page from the build is drawn for a phone first.
+
 ## Send a command
 
 `send` gives a control of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#say-what-a-press-does) the command with its input. The control asks first, waits for the answer and says what went wrong. What `says` returns stands in the corner of the page once it has worked:
@@ -230,7 +256,7 @@ Failures, loading and notices look like the rest of [`kit`](https://github.com/S
 
 - **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way. They are the same for every page and part: `loading: (h) => Loading(h, "One moment…")`.
 - **`failureWords`** of `sessionApp` puts other words in place of platform's for a failure that is no refusal. Its `kind` is `"unexpected"` when the server failed, `"unavailable"` when it cannot do its work now, `"connection"` when nobody reached it, and `"unanswered"` when the connection broke and it may have worked; the type `UnexpectedWords` has all of them. `failureWords: ({ kind, message }) => (kind === "unexpected" ? "That is our fault. We are on it." : message)` changes one.
-- **`shell`** stands around every page. It reads `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and has `subscriptions: () => [atComputer((wide) => Message.Resized({ wide }))]` from `@shivaedev/client/ui/atComputer.ts` to put its menu beside the page in a wide window with a mouse. `atSuccess(() => Message.Worked())` from `@shivaedev/client/ui/atSuccess.ts` hears each command that says it worked, for [the light tap of a phone](https://github.com/ShivaeDev/platform/tree/main/packages/native#tap-and-vibrate).
+- **`shell`** stands around every page. It reads `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and [`AtComputer`](#follow-the-time-and-the-window) to put its menu beside the page. `atSuccess(() => Message.Worked())` from `@shivaedev/client/ui/atSuccess.ts` hears each command that says it worked, for [the light tap of a phone](https://github.com/ShivaeDev/platform/tree/main/packages/native#tap-and-vibrate).
 - **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
 
 You write nothing for a lost connection, for a new version while the page is open, and for where the focus goes when a pressed button disappears. A page that crashes says so in its place and the host hears of it. Only a component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it, or put a `part` around it.

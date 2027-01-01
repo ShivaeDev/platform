@@ -137,7 +137,7 @@ Write `data-theme="system"` on the `<html>` of your `index.html`, or `"light"` o
 
 ## Change the colors
 
-Your stylesheet gives the colors their values, such as `--background`, `--card` and `--muted-foreground`. The build adds the classes for these names, such as `bg-card` and `text-muted-foreground`, and a `dark:` variant that follows `data-theme`, so declare neither yourself. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) lists the names.
+Your stylesheet gives the colors their values, such as `--background`, `--card` and `--muted-foreground`. The build adds the classes for these names, such as `bg-card` and `text-muted-foreground`, a `dark:` variant that follows `data-theme`, and a `computer:` variant for a [wide window with a mouse](https://github.com/ShivaeDev/platform/tree/main/packages/client#follow-the-time-and-the-window), so declare none of them yourself. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) lists the names.
 
 ## Run two apps side by side
 
