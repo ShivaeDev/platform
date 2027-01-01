@@ -18,8 +18,12 @@ export function resolvable(routes: Routes): Routes {
 			return Option.some({ invalid: [], notFound: true, redirected: false, route });
 		});
 	}
+	// A route of the server, such as a file, is the browser's to open. The page for a missing address would take the click.
+	function parse(address: string) {
+		return address.startsWith("/api/") ? Option.none() : Option.map(resolve(address), ({ route }) => route);
+	}
 	return Object.create(routes, {
-		parse: { value: (address: string) => Option.map(resolve(address), ({ route }) => route) },
+		parse: { value: parse },
 		resolve: { value: resolve },
 	});
 }
