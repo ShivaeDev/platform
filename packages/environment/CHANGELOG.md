@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2027-01-01
+
+### Added
+
+- `loopbackAddress(address)` from `loopbackAddress.ts` says whether an IP address is this machine's own.
+
 ## 0.5.0 - 2027-01-01
 
 ### Added

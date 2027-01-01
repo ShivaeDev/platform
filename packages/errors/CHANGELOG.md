@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.5 - 2027-01-01
+
+### Changed
+
+- A host with many operations and sensitive names works out faster what its logs mask.
+
 ## 0.26.4 - 2027-01-01
 
 ### Fixed

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.126.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/heavy-lock` from 0.14.2 to 0.14.3.
+- Update `@shivaedev/skills` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/test-story` from 0.81.10 to 0.81.11.
+
 ## 0.126.0 - 2027-01-01
 
 ### Changed

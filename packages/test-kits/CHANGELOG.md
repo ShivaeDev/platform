@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.73.0 - 2027-01-01
+
+### Changed
+
+- `installedPhone` starts the `startPhone` of an app on Effect UI as it is, and waits for its client by itself: leave `client` out and write `start: startPhone`. Before, a story had to build the Layer and give back an `unmount` that did nothing. An app on React changes nothing.
+- `startedHost` checks once in each test worker that an account can be deleted, instead of at the start of every story.
+
+### Fixed
+
+- A screen story waits until a dialog has closed and the focus has found its new place. Both take some frames, and a story on a fast page could read the page before them. A page has now also noticed a lost connection by the time the story goes on, so what is sent after it fails with "Could not reach …" instead of "The connection broke before the answer came."
+- A screen story no longer waits until its time is over when the last thing that the app did was to load code for later. On a phone every story of a visitor could end that way.
+
+### Breaking
+
+- `liveHost` of `contract/liveMemoryProtocol.ts` returns the group and its handlers and no Effect. Where a test kit wrote `Layer.unwrap(Effect.map(liveHost(…), (host) => …))`, it writes `const host = liveHost(…)`.
+
 ## 0.72.1 - 2027-01-01
 
 ### Fixed

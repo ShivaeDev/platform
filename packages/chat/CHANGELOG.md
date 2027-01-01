@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7 - 2027-01-01
+
+### Fixed
+
+- A notice, such as the one about a new version, no longer lies over the Send button of a chat.
+
 ## 0.2.6 - 2027-01-01
 
 ### Fixed

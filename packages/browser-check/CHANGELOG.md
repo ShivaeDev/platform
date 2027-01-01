@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.5.0 to 0.6.0.
+
 ## 0.12.1 - 2027-01-01
 
 ### Fixed
