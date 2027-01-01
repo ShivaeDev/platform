@@ -94,6 +94,14 @@ for (const comes of [visits, visitsUnrecognized]) {
 	);
 }
 
+shelf.it("a guest who tries the app again asks for no second guest", [visits("/guestbook")], function* ({ ada }) {
+	yield* ada.presses("Try it");
+
+	yield* ada.presses("Try it");
+
+	expect(yield* ada.askedForGuests()).toStrictEqual(["Guest"]);
+});
+
 shelf.it(
 	"what follows waits for the guest's connection when the app first fails to learn who they are",
 	[missesOnce("/guestbook")],

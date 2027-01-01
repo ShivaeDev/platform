@@ -1,5 +1,3 @@
-import type { Effect } from "effect";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Api } from "#client/Api.ts";
@@ -27,16 +25,15 @@ import { Tunnel } from "#client/tunnel/Tunnel.ts";
 // Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest and opens the secret below it. Once they have found the
 // secret, they also see everybody's chalk, the tools to draw with and who else is here. The app that they put together in the first scene, the `order`,
 // shows up in the later ones.
-export function pageView({ board, visitor }: Api, becomeGuest: Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>) {
+export function pageView({ board, visitor }: Api) {
 	const VisitorTools = visitorTools(visitor);
 	const DayReplay = dayReplay(board);
 	const DrawingLayer = drawingLayer(visitor);
-	const Flowerbed = flowerbed({ board, visitor }, becomeGuest);
+	const Flowerbed = flowerbed({ board, visitor });
 	const SecretContent = secretContent(board);
 	const PeopleOnline = peopleOnline(board);
 	return (h: Html.H<typeof Message.Type>, model: typeof State.Type, boardData: BoardData) => {
 		const { hand, isReplaying, lastSaveDelayMs, order, ownNoteKeys, ownWiperPaths, rateLimit, secretStage, serverClockOffsetMs } = model;
-		const isGuest = ["opening", "open", "found"].includes(secretStage);
 		const isSecretOpen = ["open", "found"].includes(secretStage);
 		const isSecretFound = secretStage === "found";
 		const canDraw = isSecretFound && !isReplaying;
@@ -63,7 +60,7 @@ export function pageView({ board, visitor }: Api, becomeGuest: Effect.Effect<unk
 		const scenes = sections(h, {
 			ask: Ask(h, { onEmit: { AppOrdered: Message.AppOrdered }, props: { order } }),
 			bugs: Bugs(h, { props: { order } }),
-			flower: Flowerbed(h, { colour: hand.colour, isGuest, onEmit: { FlowerPlanted: Message.SavesLeftChanged }, order }),
+			flower: Flowerbed(h, { colour: hand.colour, onEmit: { FlowerPlanted: Message.SavesLeftChanged }, order }),
 			renderSheet,
 		});
 		const secret =
