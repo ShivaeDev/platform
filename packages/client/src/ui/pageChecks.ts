@@ -57,6 +57,7 @@ export type RejectionsOf<E> = { readonly [TTag in TagOf<E>]?: FailureOf<E, TTag>
 type Keys =
 	| "description"
 	| "frame"
+	| "linkPreview"
 	| "missing"
 	| "starts"
 	| "params"

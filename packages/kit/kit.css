@@ -1477,7 +1477,7 @@
 		inset-block-start: 0.875rem;
 		inset-inline-end: 0.75rem;
 
-		.kit-sheet-left & {
+		.kit-sheet-left > .kit-popup > & {
 			inset-block-start: calc(0.875rem + var(--kit-safe-top));
 		}
 	}

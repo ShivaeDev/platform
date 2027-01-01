@@ -81,11 +81,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 		history,
 		holds: gates.holds,
 		view: { container, unmount },
-		visits: (address: string) =>
-			Effect.sync(() => {
-				window.history.pushState(null, "", address);
-				window.dispatchEvent(new PopStateEvent("popstate"));
-			}),
+		visits: history.push,
 	};
 });
 

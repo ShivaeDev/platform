@@ -219,7 +219,7 @@ export const prerender = prerenderApp(app);
 
 A finished page may have live parts. The build writes each of them as it looks before anything is known: a query in `asResult` and the session of `auth` are an `Initial` then, and both are asked once the page is open in a browser.
 
-The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
+The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. `linkPreview: { title, description }` gives the link other words, also on a page that is not finished, such as [an invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation). A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
 
 ### Light and dark
 

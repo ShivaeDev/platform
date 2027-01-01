@@ -76,6 +76,7 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 	const {
 		description,
 		frame,
+		linkPreview,
 		missing,
 		starts,
 		prerendered = false,
@@ -105,6 +106,7 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 	return {
 		audience: audienceOf(who),
 		frame: frame && placed(frame),
+		linkPreview,
 		missing,
 		path,
 		prerendered,

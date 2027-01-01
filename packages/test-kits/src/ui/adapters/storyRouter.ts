@@ -5,6 +5,7 @@ import { BrowserRouter } from "effect/ui/html";
 export interface StoryHistory {
 	readonly go: (steps: number) => void;
 	readonly location: { readonly href: string; readonly pathname: string };
+	readonly push: (address: string) => Effect.Effect<void>;
 }
 
 interface Opened {
@@ -39,6 +40,7 @@ const inAddressBar = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: 
 			const { pathname, search } = new URL(url, window.location.href);
 			return { href: `${pathname}${search}${hash === "" ? "" : `#${hash.replace(/^#/u, "")}`}`, pathname };
 		},
+		push: router.navigate,
 	};
 	return { announced: () => document.querySelector("body > [aria-live][aria-atomic]")?.textContent, history, services };
 });
@@ -61,6 +63,7 @@ const beside = Effect.fnUntraced(function* (routes: Route.AnyUnion, path: string
 			const { url } = memory.current();
 			return { href: url, pathname: new URL(url, "http://app.example").pathname };
 		},
+		push: router.navigate,
 	};
 	return { announced: () => undefined, history, services };
 });

@@ -36,7 +36,7 @@ export function markedBox<M, A, R>(
 		.attrs({ role: look === "kit-switch" ? "switch" : undefined, type: "checkbox" })
 		.forward((element) => {
 			const why = typeof press.disabled === "string" ? press.disabled : undefined;
-			const below = [hint, why].filter((said) => said !== undefined).join(" ");
+			const below = [hint, why].filter(Boolean).join(" ");
 			const notes = fieldNotes(h, idOf(h, "box", words), { error, hint: below });
 			return pressed(h, press, {
 				checked: element.elementProps.checked === true,
