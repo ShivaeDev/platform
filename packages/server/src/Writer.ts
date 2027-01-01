@@ -22,7 +22,7 @@ export class Writer {
 	varint(value: bigint) {
 		let rest = BigInt.asUintN(64, value);
 		while (rest >= 0x80n) {
-			this.chunks.push(Number(rest & 0x7fn) | 0x80);
+			this.chunks.push(Number.parseInt((rest & 0x7fn).toString(), 10) | 0x80);
 			rest >>= 7n;
 		}
 		this.chunks.push(Number(rest));
@@ -40,7 +40,7 @@ export class Writer {
 		this.varint(BigInt((field << 3) | FIXED64));
 		let rest = BigInt.asUintN(64, BigInt(value));
 		for (let index = 0; index < 8; index++) {
-			this.chunks.push(Number(rest & 0xffn));
+			this.chunks.push(Number.parseInt((rest & 0xffn).toString(), 10));
 			rest >>= 8n;
 		}
 	}
