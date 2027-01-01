@@ -71,7 +71,7 @@ function nameFinding(tree: Tree, stem: string, folders: readonly string[], advic
 		: `"${stem}" exports several things, so it is a topic file named in camelCase, such as helpers.ts. Or split it so each file has one main export. ${SHAPES}`;
 }
 
-function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout): readonly Finding[] {
+function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout, taken: ReadonlySet<string>): readonly Finding[] {
 	if (posix.basename(file.path) === "service.ts" && directServiceDefinitions(tree).length > 0) {
 		return [];
 	}
@@ -92,7 +92,7 @@ function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout): readon
 	const prefixes = admin === undefined ? folders : posix.dirname(admin).split("/");
 	const folder = HOOK.test(stem) || exportsConvention(tree) ? undefined : repeatedFolder(stem, prefixes);
 	function advice(name: string | undefined) {
-		const suggested = name === undefined ? undefined : suggestedFile(file.path, name, folders, prefixes);
+		const suggested = name === undefined ? undefined : suggestedFile(name, { folders, path: file.path, prefixes, taken });
 		return suggested === undefined ? "Rename the file or the export." : `Name the file ${suggested}.`;
 	}
 	const messages = [
@@ -121,8 +121,9 @@ export const namedAfterExport = defineRule({
 						|| PathFilter.excludes(toolOwned, file.path)
 					),
 			);
+			const taken = new Set(sources.map((file) => file.path.toLowerCase()));
 			const compiler = yield* Compiler;
-			return [...(yield* compiler.sourceTrees(named))].flatMap(([file, tree]) => findingsOf(file, tree, layout));
+			return [...(yield* compiler.sourceTrees(named))].flatMap(([file, tree]) => findingsOf(file, tree, layout, taken));
 		}),
 	description:
 		"A file is named after its main runtime export, with its folders as the prefix. Rename the file or the export.\n\nThe name ignores private constants and plain-data constants beside the export, and the rule holds in test-support too; module client/admin and server/admin files may repeat names from above the admin folder. A file named like its own folder, ignoring case and separators, does not repeat it: notes/Notes.ts exports Notes and reading-lists/ReadingLists.ts exports ReadingLists. A file whose one export is a query or command from @shivaedev/contract/operation.ts may repeat words of the folders above it: reading-lists/server/List.ts exports List, and so may a file whose one export is a clientModule(...) from @shivaedev/react/client/module.ts: notes/client/module.tsx exports notesModule. A hook's file may repeat its folder, because a hook's name starts with use: client/useClient.ts exports useClient. defineService declarations use service.ts; tool configs and files in entries keep their names. A constants module holds only plain data and derived types, in a camelCase file named for words every constant shares (timeouts.ts), limits for max/min/limit constants, or defaults for default constants. Split unrelated constants. A file of several non-constant exports is a camelCase topic file, and a script is kebab-case. Nothing renames them for you.",

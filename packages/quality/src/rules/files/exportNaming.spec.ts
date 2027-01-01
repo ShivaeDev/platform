@@ -59,6 +59,7 @@ const MISNAMED = {
 	],
 	"packages/app/src/item-panel.tsx": ["export default function ItemPanel() {}", '"item-panel" does not name its export ItemPanel.'],
 	"packages/app/src/items/listItems.ts": ["export function listItems() {}", '"listItems" repeats its folder "items". Name the file list.ts.'],
+	"packages/app/src/labels/phones.ts": ["export class TellPhone {}", '"phones" does not name its export TellPhone. Rename the file or the export.'],
 	"packages/app/src/labels/queues.ts": ["export class SendLabel {}", '"queues" does not name its export SendLabel. Name the file Send.ts.'],
 	"packages/app/src/limits.ts": [
 		"export const MAX_ITEMS = 10; export function available() { return MAX_ITEMS; }",
@@ -115,7 +116,13 @@ ruleStory.it(
 
 ruleStory.it(
 	"files/named-after-export reports each file that does not name its export or repeats a folder, with its repair",
-	[repositoryHas(APP, ...Object.entries(MISNAMED).map(([path, [content]]) => ({ content, path })))],
+	[
+		repositoryHas(
+			APP,
+			{ content: "export function tellPhone() {}", path: "packages/app/src/labels/tellPhone.ts" },
+			...Object.entries(MISNAMED).map(([path, [content]]) => ({ content, path })),
+		),
+	],
 	function* ({ check }) {
 		const findings = yield* check(namedAfterExport);
 

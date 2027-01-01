@@ -121,7 +121,7 @@ updates.it(
 			[
 				"answer",
 				() => answer(),
-				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm skills:sync...\nRunning pnpm typecheck...\nRunning pnpm format...\nRunning pnpm lint...\nApplied create-app 0.2.0. Install, typecheck and lint passed. Run pnpm ready, review the changes and commit them.",
+				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm skills:sync...\nRunning pnpm typecheck...\nRunning pnpm format...\nRunning pnpm lint...\nApplied create-app 0.2.0. Install, typecheck and lint passed. Run pnpm ready, and after a failed test only that file until it passes. Then review the changes and commit them.",
 			],
 			["changed files", () => changedFiles(), { "foundation.txt": "added: starter file\n", "rewritten.txt": "changed: starter text\n" }],
 			["notes example", () => exists("src/modules/notes"), false],
