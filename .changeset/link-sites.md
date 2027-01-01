@@ -4,4 +4,4 @@
 
 ### Fixed
 
-- The site that stands behind a link in `markdown` reads the same whatever signs the words of the link hold.
+- The site that `markdown` names behind a link always reads the right way round.
