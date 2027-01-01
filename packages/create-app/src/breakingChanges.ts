@@ -1,3 +1,6 @@
+import { frameworkImports } from "#frameworkImports.ts";
+import { type FrameworkModules, words } from "#installedFramework.ts";
+
 type PackageWords = ReadonlySet<string>;
 type Uses = ReadonlyMap<string, ReadonlySet<string>>;
 
@@ -7,34 +10,43 @@ interface Update {
 	readonly name: string;
 }
 
-const IMPORT = /\b(?:import|export)\s+(?<names>[^;"]*?)\s*from\s*"(?<module>@shivaedev\/[^"]+)"/gu;
+const OWNER = /^- `(?<owner>@shivaedev\/[\w-]+)`: /u;
 const RELEASE = /^## (?<version>\d+\.\d+\.\d+)[^\n]*\n(?<text>(?:(?!^## ).*(?:\n|$))*)/gmu;
 const BREAKING = /^### Breaking\n(?<entries>(?:(?!^### ).*(?:\n|$))*)/mu;
-
-export function words(text: string) {
-	return text.match(/[A-Za-z_]\w*/gu) ?? [];
-}
 
 function packageOf(module: string) {
 	return module.split("/").slice(0, 2).join("/");
 }
 
-function newer(version: string, than: string) {
+export function newer(version: string, than: string) {
 	return version.localeCompare(than, "en", { numeric: true }) > 0;
 }
 
-// Maps each module and each of its imported names, as `package name`, to the files that import it.
 function frameworkUses(files: ReadonlyMap<string, string>): Uses {
 	const uses = new Map<string, Set<string>>();
 	for (const [file, source] of files) {
-		for (const { groups } of source.matchAll(IMPORT)) {
-			const module = groups?.module ?? "";
-			for (const use of [module, ...words(groups?.names ?? "").map((name) => `${packageOf(module)} ${name}`)]) {
+		for (const { module, names } of frameworkImports(source)) {
+			for (const use of [module, ...names.map((name) => `${packageOf(module)} ${name}`)]) {
 				uses.set(use, (uses.get(use) ?? new Set()).add(file));
 			}
 		}
 	}
 	return uses;
+}
+
+function wordsOfPackages(modules: FrameworkModules) {
+	return new Map(
+		[...Map.groupBy(modules, ([module]) => packageOf(module))].map(([name, found]) => [
+			name,
+			found.reduce<PackageWords>((all, [, module]) => all.union(module.words), new Set()),
+		]),
+	);
+}
+
+// A name that a file imports from where it is now needs no change, whatever an entry says about its old place.
+function ownWords(source: string, modules: FrameworkModules) {
+	const found = frameworkImports(source).flatMap(({ module, names }) => names.filter((name) => modules.get(module)?.exports.has(name) === true));
+	return new Set(words(source)).difference(new Set(found));
 }
 
 function codeOf(entry: string) {
@@ -50,23 +62,25 @@ function filesConcerned(entry: string, owner: string, uses: Uses) {
 }
 
 function ownerOf(entry: string, name: string) {
-	return /^- `(?<owner>@shivaedev\/[\w-]+)`:/u.exec(entry)?.groups?.owner ?? name;
+	return OWNER.exec(entry)?.groups?.owner ?? name;
 }
 
 function goneNames(entry: string, before: PackageWords | undefined, after: PackageWords | undefined) {
 	return words(codeOf(entry)).filter((word) => before?.has(word) === true && after?.has(word) !== true);
 }
 
-// An entry that only takes away names is nothing to an app that uses none of them.
 export function breakingChanges(
 	updates: readonly Update[],
 	sources: ReadonlyMap<string, string>,
-	before: ReadonlyMap<string, PackageWords>,
-	after: ReadonlyMap<string, PackageWords>,
+	modulesBefore: FrameworkModules,
+	modulesAfter: FrameworkModules,
+	docs: ReadonlyMap<string, string>,
 ) {
+	const [before, after] = [wordsOfPackages(modulesBefore), wordsOfPackages(modulesAfter)];
 	const uses = frameworkUses(sources);
-	const wordsOfFiles = [...sources].map(([file, source]) => ({ file, source, words: new Set(words(source)) }));
-	const entries = updates.flatMap(({ changelog, from, name }) =>
+	const wordsOfDocs = [...docs].map(([file, text]) => ({ file, words: new Set(words(codeOf(text))) }));
+	const wordsOfFiles = [...sources].map(([file, source]) => ({ file, source, words: ownWords(source, modulesAfter) }));
+	const all = updates.flatMap(({ changelog, from, name }) =>
 		[...changelog.matchAll(RELEASE)]
 			.filter(({ groups }) => newer(groups?.version ?? "", from))
 			.flatMap(({ groups }) => (BREAKING.exec(groups?.text ?? "")?.groups?.entries ?? "").split(/\n(?=- )/u))
@@ -78,13 +92,27 @@ export function breakingChanges(
 				const using = wordsOfFiles
 					.filter(({ source, words: found }) => source.includes(`"${owner}/`) && gone.some((word) => found.has(word)))
 					.map(({ file }) => file);
+				// Only a name such as makeAuth is surely a name of ours where a document has it, and another package may still have it.
+				const goneEverywhere = gone.filter((word) => /[a-z][A-Z]/u.test(word) && ![...after.values()].some((found) => found.has(word)));
+				const named = wordsOfDocs.filter(({ words: found }) => goneEverywhere.some((word) => found.has(word)));
 				const importing = filesConcerned(entry, owner, uses);
-				return { entry, gone: gone.length > 0, importing: [...sources.keys()].filter((file) => importing.has(file)), using };
+				const importers = [...sources.keys()].filter((file) => importing.has(file));
+				return {
+					docs: named.map(({ file }) => file),
+					entry: `- \`${owner}\`: ${entry.replace(OWNER, "").replace(/^- /u, "")}`,
+					gone: gone.length > 0,
+					importing: importers,
+					using,
+				};
 			}),
 	);
+	const entries = [...new Map(all.map((found) => [found.entry, found])).values()];
 	const concerned = entries.filter(({ importing }) => importing.length > 0);
 	return {
-		toChange: concerned.filter(({ using }) => using.length > 0).map(({ entry, using }) => ({ entry, files: using })),
+		entries: entries.map(({ entry }) => entry),
+		toChange: entries
+			.map(({ docs: named, entry, importing, using }) => ({ entry, files: [...(importing.length > 0 ? using : []), ...named] }))
+			.filter(({ files }) => files.length > 0),
 		toRead: concerned.filter(({ gone }) => !gone).map(({ entry, importing }) => ({ entry, files: importing })),
 		total: entries.length,
 	};

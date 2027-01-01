@@ -82,14 +82,21 @@ export function installedChangelog(name: string, changelog: string) {
 	);
 }
 
-export function installedSource(name: string, sources: { readonly before: string; readonly after: string }) {
-	return updates.trait("current", `the install replaces the source of ${name}, ${sources.before}, by ${sources.after}`, (engine) =>
+export function installedSource(name: string, file: string, sources: { readonly before: string; readonly after: string }) {
+	return updates.trait("current", `the install replaces ${file} of ${name}, ${sources.before}, by ${sources.after}`, (engine) =>
 		Effect.sync(() => {
-			const file = `node_modules/${name}/src/index.ts`;
-			applyTo(engine.target, { [file]: sources.before });
-			engine.processes.installed[file] = sources.after;
+			const path = `node_modules/${name}/src/${file}`;
+			applyTo(engine.target, { [path]: sources.before });
+			engine.processes.installed[path] = sources.after;
 		}),
 	);
+}
+
+export function lastReactStarter(described: string, change: Change) {
+	return updates.trait("created", `create-app 0.67.4, the last with React, is published and its starter ${described}`, (engine) => {
+		applyTo(engine.source.starter, change);
+		return Effect.andThen(engine.source.pack(), engine.publish("0.67.4"));
+	});
 }
 
 export function starterPins(release: "current" | "previous", version: string) {

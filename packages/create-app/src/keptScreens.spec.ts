@@ -2,10 +2,10 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { packageJson } from "#test/settingEdits.ts";
 import { updates } from "#test/updates.ts";
-import { appCommits, createdWith010, published010, starterAt010, starterAt020 } from "#test/updateTraits.ts";
+import { appCommits, createdWith010, lastReactStarter, published010, starterAt010, starterAt020 } from "#test/updateTraits.ts";
 
 updates.it(
-	"an app with React screens takes the server's changes of a starter that moved to Effect UI and keeps its screens, also when they were never edited, and its React packages",
+	"an app with React screens takes the server's changes of a starter that moved to Effect UI, the screens of the last starter with React and none newer, and keeps its React packages",
 	[
 		starterAt010("draws with React", {
 			"package.json": (source) => packageJson({ dependencies: { "react-dom": "19.0.0" } })(source).replace("{\n", '{\n\t"quality": {},\n'),
@@ -18,6 +18,7 @@ updates.it(
 		appCommits("adds a screen", {
 			"src/client/Lamp.tsx": "export const Lamp = 1;\n",
 		}),
+		lastReactStarter("has a better menu", { "src/client/Menu.tsx": "export const Menu = 1.5;\n" }),
 		starterAt020("draws with Effect UI and greets differently", {
 			"package.json": (source) =>
 				packageJson({ dependencies: { "effect-ui-only": "1.0.0", "react-dom": null } })(source).replace(/^.*"quality".*\n/mu, ""),
@@ -31,8 +32,15 @@ updates.it(
 		yield* update();
 
 		yield* outcomes([
-			["answer", () => answer(), expect.stringContaining("your screens, their stories and their settings stay as they are")],
-			["changed files", () => changedFiles(), { "src/server/greeting.ts": "changed: export const greeting = 2;\n" }],
+			["answer", () => answer(), expect.stringContaining("got what changed in the last starter with React, and get nothing newer")],
+			[
+				"changed files",
+				() => changedFiles(),
+				{
+					"src/client/Menu.tsx": "changed: export const Menu = 1.5;\n",
+					"src/server/greeting.ts": "changed: export const greeting = 2;\n",
+				},
+			],
 			["React", () => dependsOn("react-dom"), true],
 			["what Quality skips among its screens", () => manifestFields(), expect.arrayContaining(["quality"])],
 			["what only the new screens need", () => dependsOn("effect-ui-only"), false],

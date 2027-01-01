@@ -6,18 +6,19 @@ import { decodeManifest, manifestJson, type Template, templateText } from "#temp
 
 const ENTRY = "src/client/main.tsx";
 const MANIFEST = "package.json";
-// Everything that a screen is made of, tested with or explained by.
+export const LAST_REACT = "0.67.4";
+// Everything that a screen is made of, tested with or explained by, and the example that is about its screens.
 const SCREENS =
-	/^src\/(?:modules\/(?:[^/]+\/)+)?client\/|(?:^|\/)test-support\/|\.dom\.spec\.ts$|^(?:AGENTS\.md|README\.md|components\.json|index\.html|quality\.config\.ts|tsconfig\.json|vite\.config\.ts)$/u;
+	/^src\/(?:modules\/(?:[^/]+\/)+)?client\/|^src\/modules\/notes\/|(?:^|\/)test-support\/|\.spec\.ts$|^(?:AGENTS\.md|README\.md|components\.json|index\.html|quality\.config\.ts|tsconfig\.json|vite\.config\.ts)$/u;
 
-// An app from before the starter drew with Effect UI keeps its React screens for as long as it has them.
 export const isReactApp = Effect.fn("CreateApp.isReactApp")(function* (target: string, starter: Template) {
 	const fs = yield* FileSystem.FileSystem;
 	return (yield* fs.exists(join(target, ENTRY))) && !starter.some(({ path }) => path === ENTRY);
 });
 
-export const besideScreens = Effect.fn("CreateApp.besideScreens")(function* (before: Template, after: Template) {
-	const was = decodeManifest(yield* templateText(before, MANIFEST));
+// An app that is older than the last React starter gets its screens, and a younger one has had them.
+export const besideScreens = Effect.fn("CreateApp.besideScreens")(function* (before: Template, after: Template, lastReact?: Template) {
+	const was = decodeManifest(yield* templateText(lastReact ?? before, MANIFEST));
 	const now = decodeManifest(yield* templateText(after, MANIFEST));
 	function keeping(field: "dependencies" | "devDependencies" | "imports" | "scripts") {
 		return Object.fromEntries(Object.entries(was[field]).map(([name, value]) => [name, now[field][name] ?? value]));
@@ -30,13 +31,11 @@ export const besideScreens = Effect.fn("CreateApp.besideScreens")(function* (bef
 		quality: was.quality,
 		scripts: keeping("scripts"),
 	};
+	const beside = after
+		.filter(({ path }) => !SCREENS.test(path))
+		.map((entry) => (entry.path === MANIFEST ? { ...entry, content: Base64.encode(bytesOf(manifestJson(manifest))) } : entry));
 	return {
-		after: after.flatMap((entry) => {
-			if (entry.path === MANIFEST) {
-				return [{ ...entry, content: Base64.encode(bytesOf(manifestJson(manifest))) }];
-			}
-			return SCREENS.test(entry.path) ? [] : [entry];
-		}),
-		before: before.filter(({ path }) => !SCREENS.test(path)),
+		after: [...beside, ...(lastReact ?? []).filter(({ path }) => SCREENS.test(path))],
+		before: lastReact === undefined ? before.filter(({ path }) => !SCREENS.test(path)) : before,
 	};
 });
