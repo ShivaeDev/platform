@@ -71,7 +71,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 				const { description: answer, id, title: message = "", type } = toast;
 				const button = buttonOf(id);
 				const action = button && { label: button.label, pending: "pending" in button && button.pending, press: Message.Pressed({ id }) };
-				return view(h, { about: open[id]?.about, action, answer, kind: type === "failure" ? "failure" : "success", message, parts });
+				return view(h, { about: open[id]?.about, action, answer, id, kind: type === "failure" ? "failure" : "success", message, parts });
 			}
 			return ToastProvider(h, {
 				onEmit: { Dismissed: ({ id }) => Message.Dismissed({ id }) },

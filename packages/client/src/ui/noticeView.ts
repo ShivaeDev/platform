@@ -19,6 +19,7 @@ export interface ShownNotice<Msg> {
 	readonly action?: { readonly label: string; readonly pending: boolean; readonly press: Msg } | undefined;
 	// What came of the action, once it is known.
 	readonly answer?: string | undefined;
+	readonly id: string;
 	readonly kind: NoticeKind;
 	readonly message: string;
 	readonly parts: NoticeParts;
