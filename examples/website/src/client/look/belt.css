@@ -22,6 +22,11 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--foreground);
 }
+.stations .says {
+	inset-block-start: 2px;
+	inset-inline-start: 45%;
+	font-size: 12px;
+}
 .track {
 	position: relative;
 	block-size: var(--high);
@@ -225,6 +230,11 @@
 	border-radius: 4px;
 }
 
+@media (width < 1280px) {
+	.stations .says {
+		display: none;
+	}
+}
 @media (width < 1240px) {
 	.belt {
 		--queue: 15%;
