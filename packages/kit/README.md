@@ -101,7 +101,7 @@ List(h, "Account", { description: "Only you see this." }).children(
 
 `List` holds rows that somebody presses, switches or reads, and `Card(h, title, { action, description })` anything else. A row to read with buttons of its own is `ListItem(h, "Milk").children(Button(h, "Bring back"))`, which says "Milk" before the button to somebody who cannot see the row. It takes a `hint`, an `icon` and a `value`, like `ListRow`. For rows of data with columns, use [`table`](https://github.com/ShivaeDev/platform/tree/main/packages/table#readme).
 
-Give each row a key, which is text: ``h.li.key(`${id}`)``. Where nothing in a row tells its buttons from those of the next, neither their words nor an id in their command, give the button one too, or an open dialog can move to another row.
+Give each row a key, which is text: ``h.li.key(`${id}`)``. Where nothing in a row tells its buttons from those of the next, neither their words nor an id in their command, give the button one too, or an open dialog can move to another row. Two with the same key in one place stop the page, so take an id or the place in the list, and no words or numbers that can come twice.
 
 A dialog is known by its title and the words of its button. Where both hold a name that can change, as in ``Dialog(h, list.name, { button: IconButton(h, `${list.name}, options`, …) }, …)``, give the button `.key(list.id)`, or the open dialog closes when somebody else renames the list.
 

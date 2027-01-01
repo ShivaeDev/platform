@@ -146,6 +146,20 @@ shelf.it(
 );
 
 shelf.it(
+	"a fault in the code of a page reaches the host, and code that did not come does not",
+	[opens("/books/one")],
+	function* ({ ada, theServer }) {
+		yield* theServer.losesItsCode();
+		yield* ada.landsOn("/late");
+		yield* theServer.breaksItsCode("rows is not a function");
+
+		yield* ada.presses("Retry");
+
+		expect(yield* theServer.hasHeardOf()).toStrictEqual([expect.stringContaining("rows is not a function")]);
+	},
+);
+
+shelf.it(
 	"pages in one frame keep it with what she typed there, and its heading when one of them cannot be read",
 	[opens("/shelves/a")],
 	function* ({ ada, theServer }) {
