@@ -20,7 +20,7 @@ forms.it(
 		yield* picks("Share");
 		yield* picks("Half");
 		yield* presses("Log plate");
-		expect(said()).toBe("Not saved. Day: Pick a day.");
+		expect(said()).toBe("Day: Pick a day.");
 
 		yield* types("Day", "2026-12-31");
 		yield* types("Note (optional)", "Good");
@@ -40,7 +40,7 @@ forms.it(
 	],
 	function* ({ got, presses, said, types }) {
 		yield* presses("Log plate");
-		expect(said()).toContain("Not saved. Weight");
+		expect(said()).toContain("Weight");
 
 		yield* types("Weight (g)", "400");
 		yield* presses("Log plate");
@@ -70,7 +70,7 @@ forms.it(
 	],
 	function* ({ got, picks, presses, said, types }) {
 		yield* presses("Save");
-		expect(said()).toBe("Not saved. How much?: Pick one.");
+		expect(said()).toBe("How much?: Pick one.");
 
 		yield* picks("Weight");
 		yield* types("Weight (g)", "300");

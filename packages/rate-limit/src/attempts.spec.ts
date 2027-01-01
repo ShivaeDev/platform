@@ -42,6 +42,14 @@ rateLimits.it("alice gets one of her two notes back after half a minute, and bot
 	]);
 });
 
+rateLimits.it("whoever has to wait for longer than a moment reads for how long", [], function* ({ secondAttemptWithin }) {
+	yield* outcomes([
+		["a minute", () => secondAttemptWithin("1 minute"), "Too many attempts. Wait a moment and try again."],
+		["an hour", () => secondAttemptWithin("1 hour"), "Too many attempts. Try again in 60 minutes."],
+		["a day", () => secondAttemptWithin("1 day"), "Too many attempts. Try again in 24 hours."],
+	]);
+});
+
 rateLimits.it("an app can show alice how many attempts she has left", [], function* ({ attemptsLeft, secondsPass }) {
 	yield* outcomes([
 		["after the first", attemptsLeft, 1],

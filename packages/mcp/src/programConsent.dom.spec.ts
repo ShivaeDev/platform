@@ -118,6 +118,18 @@ consentStory.it(
 	},
 );
 
+consentStory.it(
+	"a token that Ada made is not in what her browser keeps when she goes to paste it elsewhere",
+	[],
+	function* ({ keptInTheBrowser, leavesTheBrowser, makesToken }) {
+		yield* makesToken("Morning briefing");
+
+		yield* leavesTheBrowser();
+
+		expect(yield* keptInTheBrowser()).not.toContain("story_pat_");
+	},
+);
+
 consentStory.it("Ada answers not now, and the program gets no token", [], function* ({ asks, opens, presses, toolsOfProgram }) {
 	yield* asks({ name: null });
 	yield* outcomes([

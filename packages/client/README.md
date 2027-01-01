@@ -121,6 +121,14 @@ renames && Input(h, "Title").ref(Title),
 
 `HtmlCommand.ScrollIntoView.make({ ref })` scrolls. Once, when the page opens: `starts: (_, before) => before === undefined && HtmlCommand.Focus.make({ ref: Title })`.
 
+### Keep a secret out of the next start
+
+The browser keeps what somebody's page looked like, and it stands there while the app starts the next time. Put `data-shown-once` on a text that they may read only now, such as a backup code, and a page that shows it is not kept:
+
+```ts
+h.code.attr("data-shown-once", "").children(backupCode),
+```
+
 ### Follow the time and the window
 
 The time and the window are among the `queries` too, and never keep the page waiting:

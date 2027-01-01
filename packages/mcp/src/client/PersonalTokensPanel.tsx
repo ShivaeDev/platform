@@ -22,7 +22,8 @@ export function PersonalTokensPanel() {
 	return (
 		<div style={{ display: "grid", gap: "0.75rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
 			<p style={{ ...pageLook.muted, margin: 0 }}>
-				A program that cannot sign in takes a personal token instead. It can do what a connected program can, until you remove it.
+				A program that cannot sign in takes a personal token instead. It can do what a connected program can, until you remove it or change your
+				password.
 			</p>
 			<NewToken />
 			<QueryView
