@@ -63,10 +63,11 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
-	"the declared links and the app's scheme open the app on both phones, and an iPhone gets what the app's own plugins and widgets need",
+	"the declared links and the app's scheme open the app on both phones, both ask for the camera and the microphone, and an iPhone gets what the app's own plugins and widgets need",
 	[
 		declared("has the id com.Example.Notes, links, its app scheme, a light background and what its own plugins and widgets need on iOS", {
 			appScheme: true,
+			asks: notes.asks,
 			association: { ...notes.association, links: ["/join/*", "/reset-password"] },
 			background: "#f6f8fa",
 			id: "com.Example.Notes",
@@ -89,9 +90,16 @@ phoneProjects.it(
 							verified: true,
 						},
 					],
+					permissions: [
+						"android.permission.INTERNET",
+						"android.permission.CAMERA",
+						"android.permission.RECORD_AUDIO",
+						"android.permission.MODIFY_AUDIO_SETTINGS",
+					],
 					// Browsers write a scheme in lower case, whatever the id is.
 					schemes: ["com.example.notes", "com.example.notes.debug"],
 					statusBarText: "dark",
+					worksWithout: ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.microphone"],
 				},
 			],
 			[
@@ -114,7 +122,11 @@ phoneProjects.it(
 							runs: "com.apple.widgetkit-extension",
 						},
 					},
-					purposes: Object.entries(notes.ios.purposes),
+					purposes: [
+						["NSCameraUsageDescription", notes.asks.camera],
+						["NSMicrophoneUsageDescription", notes.asks.microphone],
+						...Object.entries(notes.ios.purposes),
+					],
 					schemes: ["com.example.notes"],
 					statusBarText: "dark",
 				},

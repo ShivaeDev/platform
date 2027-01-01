@@ -212,6 +212,19 @@ The screen stays on for as long as `KeepScreenOn` from `@shivaedev/native/client
 view: (h, { running }) => h.main(running && KeepScreenOn(h), Timer(h, {})),
 ```
 
+### Use the camera and the microphone
+
+A page that scans a barcode or listens to somebody, such as with [`BarcodeScanner` and `Recording`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/README.md) of `kit`, needs the phone's permission in the installed app. Say why in the declaration, and run `sync`:
+
+```ts
+asks: {
+	camera: "Notes scans a barcode into a note.",
+	microphone: "Notes records a voice note.",
+},
+```
+
+An iPhone shows the sentence when it asks. The stores want to know what the app does with both, so a new one needs a new build and an answer there. An app that was installed before then cannot open the camera until it is updated.
+
 ### Share a link
 
 `share` opens the phone's own share sheet, and the browser's on the web. It needs no part. Show the button only while `canShare()` is `true`:

@@ -28,14 +28,14 @@ releases.it(
 
 releases.it(
 	"an app with every part goes out with the questions that the declaration names for its own plugins",
-	[declares("names what the app's own plugins need on iOS", { ios: notes.ios }), withPush, takesUpdates("it takes")],
+	[declares("names what the app's own plugins need on iOS", { asks: notes.asks, ios: notes.ios }), withPush, takesUpdates("it takes")],
 	function* ({ releases: release, testFlight }) {
 		yield* outcomes([
 			[
 				"release",
 				() => release("ios"),
 				expect.stringContaining(
-					"permissions NSCameraUsageDescription, NSHealthShareUsageDescription, NSHealthUpdateUsageDescription, NSMicrophoneUsageDescription",
+					"permissions NSCameraUsageDescription, NSMicrophoneUsageDescription, NSHealthShareUsageDescription, NSHealthUpdateUsageDescription",
 				),
 			],
 			["TestFlight", () => testFlight(), ["the signed file"]],

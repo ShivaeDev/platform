@@ -80,7 +80,7 @@ releases.it(
 releases.it(
 	"a signed iOS file that is wrong in every way is not uploaded, and the refusal names each mismatch",
 	[
-		declares("names what the app's own plugins need on iOS", { ios: notes.ios }),
+		declares("names what the app's own plugins need on iOS", { asks: notes.asks, ios: notes.ios }),
 		withPush,
 		takesUpdates("it takes"),
 		builds("is another app's, for development, with other entitlements, questions and an older extension", {
