@@ -41,18 +41,18 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 
 ## Which control a field gets
 
-| The schema says                          | The form draws                                         | You write                                         |
-| ---------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
-| Text or a number                         | A box. It grows when more than 200 characters fit.     | `note.title("Title")`                             |
-| Literals or an enum                      | A button for each, or a list above six                 | `day.meal("Meal", { dinner: "Dinner", … })`       |
-| An array of literals                     | Buttons that take several                              | `space.kinds("Lists", { eat: "Food", … })`        |
-| An array of numbers or texts             | A box for each and an empty one                        | `goal.amounts("Quick amounts")`                   |
-| A boolean                                | A checkbox                                             | `note.pinned("Pin it")`                           |
-| A text with `format: "date"` or `"time"` | The phone's own picker                                 | `plan.day("Day")`                                 |
-| A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                | `session.startsAt("When", { zone })`              |
-| `Schema.Redacted`                        | A password                                             | `own.password("Password", { autocomplete: "…" })` |
-| A union of structs                       | The choice, and below it the fields of the chosen case | [see below](#ask-for-one-of-several-cases)        |
-| A struct                                 | Nothing by itself: its fields are fields               | `move.address.city("City")`                       |
+| The schema says                          | The form draws                                                                    | You write                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Text or a number                         | A box, with number keys for a number. It grows when more than 200 characters fit. | `note.title("Title")`                             |
+| Literals or an enum                      | A button for each, or a list above six                                            | `day.meal("Meal", { dinner: "Dinner", … })`       |
+| An array of literals                     | Buttons that take several                                                         | `space.kinds("Lists", { eat: "Food", … })`        |
+| An array of numbers or texts             | A box for each and an empty one                                                   | `goal.amounts("Quick amounts")`                   |
+| A boolean                                | A checkbox                                                                        | `note.pinned("Pin it")`                           |
+| A text with `format: "date"` or `"time"` | The phone's own picker                                                            | `plan.day("Day")`                                 |
+| A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`              |
+| `Schema.Redacted`                        | A password                                                                        | `own.password("Password", { autocomplete: "…" })` |
+| A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)        |
+| A struct                                 | Nothing by itself: its fields are fields                                          | `move.address.city("City")`                       |
 
 Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
 
