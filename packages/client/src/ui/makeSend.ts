@@ -135,7 +135,9 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 			}
 			flying.add(flight);
 			return forgets(isOlder).pipe(
-				Effect.andThen(onItsWay(pages, { command, input: inputOf?.(input) ?? input }, served(Effect.suspend(() => run(input))))),
+				Effect.andThen(
+					onItsWay(pages, { command, input: inputOf?.(input) ?? input }, (alsoSends) => served(Effect.suspend(() => run(input, alsoSends)))),
+				),
 				Effect.sandbox,
 				Effect.tapError((cause) => fails(flight, by, cause)),
 				Effect.tap((value) => succeeds(sending, by, settled, value)),

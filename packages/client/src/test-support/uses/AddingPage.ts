@@ -1,11 +1,17 @@
 // Both, adding to the shopping list: src/modules/shopping/client/AddEntry.tsx, useAdding.ts, ComingEntry.tsx and Again.tsx. Each name stands in the
 // list from the press on and the field is empty for the next one, so a whole list is typed over the slow network of a supermarket. A name that was
 // not saved goes back into the field, unless the next one stands there.
+import { Effect } from "effect";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Input } from "@shivaedev/kit/Input.ts";
 import { api } from "#test/uses/api/api.ts";
+
+// Marginalia, a drink: src/modules/water/client/commands.ts. What is sent is made at the press, such as its id and its time.
+function addAgain({ name }: { readonly name: string }) {
+	return Effect.sync(() => send(api.shopping.add, { name }));
+}
 
 export const AddingPage = page("/adding", {
 	queries: () => ({ again: api.shopping.again.query(), entries: api.shopping.list.query() }),
@@ -24,7 +30,7 @@ export const AddingPage = page("/adding", {
 				),
 			...again
 				.filter((each) => !added.includes(each))
-				.map((each) => Button(h, `Add ${each}`, { runs: send(api.shopping.add, { name: each }) }).key(`again ${each}`)),
+				.map((each) => Button(h, `Add ${each}`, { runs: send(addAgain, { name: each }) }).key(`again ${each}`)),
 			h.form.children(
 				Input(h, "Add to the list")
 					.value(sending(api.shopping.add, { name }) ? "" : typed)
