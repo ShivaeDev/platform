@@ -33,7 +33,7 @@ const WORDS: Readonly<Record<Stage, { readonly description: string; readonly tit
 	confirmed: { description: "One moment.", title: "Confirming your email…" },
 	foreign: { description: "Sign out of this account first. Then open the link again.", title: "This link is for another account" },
 	signIn: {
-		description: "Changing your email? Sign in with the old one. If you don't have an account here, close this page.",
+		description: "If you don't have an account here, close this page. Changing your email? Sign in with the old one.",
 		title: "Sign in to confirm your email",
 	},
 	spent: { description: "This link has expired or was already used.", title: "This link doesn't work anymore" },

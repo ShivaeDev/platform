@@ -88,7 +88,11 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			databaseHooksPlugin("sign-in-policy", policy?.hooks),
 			databaseHooksPlugin("role-seed", seed && roleSeedHooks(seed, runtime)),
 		],
-		user: { ...options.user, ...(policy && { validateUserInfo: policy.validateUserInfo }) },
+		user: {
+			...options.user,
+			...(options.user?.changeEmail && { changeEmail: { ...options.user.changeEmail, updateEmailWithoutVerification: false } }),
+			...(policy && { validateUserInfo: policy.validateUserInfo }),
+		},
 	};
 	const auth = yield* acquireAuth({
 		...storedRoleOptions(yield* emailOptions(guarded, mount.emails, runtime), storedRole(declaration)),

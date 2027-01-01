@@ -36,7 +36,7 @@ account.it(
 		yield* opens("a visitor", yield* mailedLink());
 		yield* outcomes([
 			["page", () => heading(), "Sign in to confirm your email"],
-			["words", () => notes(), ["Changing your email? Sign in with the old one. If you don't have an account here, close this page."]],
+			["words", () => notes(), ["If you don't have an account here, close this page. Changing your email? Sign in with the old one."]],
 		]);
 
 		yield* presses("Sign in");

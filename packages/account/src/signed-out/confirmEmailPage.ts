@@ -19,7 +19,7 @@ const WORDS = {
 	signIn: [
 		"ConfirmEmailSignIn",
 		"Sign in to confirm your email",
-		"Changing your email? Sign in with the old one. If you don't have an account here, close this page.",
+		"If you don't have an account here, close this page. Changing your email? Sign in with the old one.",
 	],
 	spent: ["ConfirmEmailSpent", "This link doesn't work anymore", "This link has expired or was already used."],
 	unanswered: ["ConfirmEmailUnanswered", "We couldn't confirm your email", "Check your connection and try again. Your link still works."],

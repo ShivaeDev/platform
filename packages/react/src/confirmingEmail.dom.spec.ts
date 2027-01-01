@@ -38,7 +38,7 @@ notesApp.it(
 			[
 				"what happened",
 				() => alice.region("What happened"),
-				"Changing your email? Sign in with the old one. If you don't have an account here, close this page.",
+				"If you don't have an account here, close this page. Changing your email? Sign in with the old one.",
 			],
 		]);
 

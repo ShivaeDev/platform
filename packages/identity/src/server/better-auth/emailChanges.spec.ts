@@ -1,11 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
-import { app, passwordMember, signedIn } from "#test/app/story.ts";
+import { app, configured, passwordMember, signedIn } from "#test/app/story.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 const NEW_PASSWORD = "alice-newer-password";
 const REFUSED = "INVALID_PASSWORD";
+const atOnce = { enabled: true, updateEmailWithoutVerification: true };
+const changesAtOnce = configured("the app wants an address to change without a link", { options: { user: { changeEmail: atOnce } } });
 
 app.it(
 	"nobody changes an address without the current password, in a browser or on the phone, and no email leaves",
@@ -34,8 +36,8 @@ app.it(
 );
 
 app.it(
-	"with the current password an address that was never confirmed gets a link, in a browser and on the phone, and stays as it is until then",
-	[sendsEmails(), unconfirmed("alice", "dana")],
+	"with the current password an address that was never confirmed gets a link, in a browser and on the phone, and stays as it is until then, whatever the app sets",
+	[sendsEmails(), changesAtOnce, unconfirmed("alice", "dana")],
 	function* ({ changesEmail, sentEmails, storedEmails }) {
 		yield* outcomes([
 			["alice", () => changesEmail({ cookie: "alice" }, CURRENT_PASSWORD), "accepted"],
