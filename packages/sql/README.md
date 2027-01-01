@@ -158,6 +158,8 @@ To let only one caller at a time do something, such as an import, take a lock fr
 yield* advisoryXactLock("import-books").pipe(Effect.andThen(importBooks), transact());
 ```
 
+**Take one too where a rule is about several rows,** such as "a club keeps one organiser". Two people who step down in the same second each still see the other, and `transact` alone lets both go. Take the lock first, then read, then decide, in every command that touches what the rule is about. [Share with a group](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/share-with-a-group.md#2-one-place-that-knows-the-group-of-whoever-asks) has an example.
+
 ## Save the same thing twice without harm
 
 An import that runs again, or a button pressed twice, meets rows that exist. `conflictColumns` says which columns make a row "the same"; they need a unique constraint in the database.
@@ -169,9 +171,9 @@ An import that runs again, or a button pressed twice, meets rows that exist. `co
 | `insertOrFind(book)`   | saved, `{ row, inserted: true }` | stays as it is, `{ row, inserted: false }`           |
 | `upsert(book, …)`      | saved, `{ row, inserted: true }` | gets the `updateColumns`, `{ row, inserted: false }` |
 
-`insertOrFind` is for a save that the browser sends again because it never heard the answer. It finds the stored row by its key, so a table has it when its `conflictColumns` are part of the `idColumn`. Compare `row` with what was sent when the same id could arrive with another text.
+`insertOrFind` is for a save that the browser sends again because it never heard the answer. Where the answer does not matter, `insertOrIgnore` is enough. `insertOrFind` finds the stored row by its key, so a table has it when its `conflictColumns` are part of the `idColumn`. Compare `row` with what was sent when the same id could arrive with another text.
 
-If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`.
+If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, which a command has to answer, such as with `NotFound`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`.
 
 When messages can arrive in the wrong order, let an older one lose. `excluded` is the row that comes in:
 

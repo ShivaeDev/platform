@@ -33,8 +33,6 @@ EditNote(h, { ...note, onDone: close });
 
 When a newer record arrives while somebody types, their fields stay and the others follow. The save sends the `version` of the record that they started from or have since seen, so the server can refuse one that is out of date.
 
-**A newer record that is already on the page does not stop the save.** When a colleague changed the same field while somebody typed in it, the save replaces the colleague's text and says nothing. Where that matters, keep the record as it was when the editing began in the part's `state`, hand that one in, and show the newer one beside the form when its `version` differs.
-
 What the form does not ask for has to come from the page, such as `id`, or it does not compile. **A field that is shown only sometimes has to come from the page too.** The compiler sees that in the list of the view and in `row(…)`, but not in a condition inside another element, such as `h.div(open && note.body("Text"))`.
 
 **A record without an `id` may need a `key`.** The form tells records apart by their `id`, else by the ids of what they belong to and their day. Where it is a `slug` or something else that tells them, write `EditTag(h, { ...tag, key: tag.slug })`, or the text that somebody typed for one tag stands in the next. Two forms on one page that add something new with the same command need a `key` each as well.
@@ -95,7 +93,7 @@ const ChangeAmount = form(api.food.changeAmount, (item, { h, save, set }, { kcal
 
 ## Lay it out
 
-`row(…)`, beside `save`, puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and hand it to both.
+`row(…)`, beside `save`, puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and give it to each `form(…)` in place of its view. Calling it inside a view does not compile.
 
 `looks` draws each choice your way, while a screen reader still says its word:
 
