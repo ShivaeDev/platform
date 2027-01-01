@@ -1,9 +1,10 @@
 import { Predicate } from "effect";
-import { chosenFailure, messageOf } from "@shivaedev/client/chosenFailure.ts";
+import { chosenFailure } from "@shivaedev/client/chosenFailure.ts";
 import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 import type { FieldRejection } from "@shivaedev/form/fieldRejection.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import type { NoticeDescriptor } from "#noticeTypes.ts";
 
 export type Decision<R = never> =
@@ -64,5 +65,5 @@ export function decide<R>(
 	if (routed !== undefined) {
 		return { _tag: "field", rejection: routed };
 	}
-	return failureKind(error) === "request" ? { _tag: "notice", descriptor: { message: messageOf(error) } } : unexpected;
+	return failureKind(error) === "request" ? { _tag: "notice", descriptor: { message: wordsOf(error) } } : unexpected;
 }

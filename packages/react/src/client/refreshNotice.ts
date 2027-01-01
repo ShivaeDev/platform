@@ -1,10 +1,10 @@
 import { Cause, Effect, Layer, Option, Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import type { ContextType } from "react";
-import { messageOf } from "@shivaedev/client/chosenFailure.ts";
 import type { FailureChoices } from "@shivaedev/client/failureChoices.ts";
 import { type UnexpectedFailure, unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import type { FailureHost } from "#client/FailureHostContext.ts";
 import { decide, defaultRetry } from "#client/failureDecision.ts";
 import type { NoticeContext } from "#client/NoticeContext.ts";
@@ -29,7 +29,7 @@ function wordsFor(error: unknown, cause: Cause.Cause<unknown>, choices: FailureC
 	if (decision._tag !== "unexpected") {
 		return undefined;
 	}
-	const message = failureKind(error) === "app" ? messageOf(error) : "";
+	const message = failureKind(error) === "app" ? wordsOf(error) : "";
 	return message === "" ? { unexpected: unexpectedFailure(cause) } : { descriptor: { message } };
 }
 

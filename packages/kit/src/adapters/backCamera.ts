@@ -1,15 +1,11 @@
+import { stopTracks } from "#stopTracks.ts";
+
 const SIZE = { height: { ideal: 1080 }, width: { ideal: 1920 } } satisfies MediaTrackConstraints;
 const ANDROID_BACK_LENS = /^camera2 (?<id>\d+), facing back$/u;
 
 interface Lens extends MediaTrackCapabilities {
 	readonly focusMode?: readonly string[];
 	readonly zoom?: { readonly max: number; readonly min: number };
-}
-
-export function stopCamera(stream: MediaStream) {
-	for (const track of stream.getTracks()) {
-		track.stop();
-	}
 }
 
 function opens(which: MediaTrackConstraints) {
@@ -40,7 +36,7 @@ export async function backCamera() {
 	const main = await mainAndroidLens();
 	const isMain = main === undefined || first.getVideoTracks()[0]?.getSettings().deviceId === main;
 	if (!isMain) {
-		stopCamera(first);
+		stopTracks(first);
 	}
 	const stream = isMain ? first : await opens({ deviceId: { exact: main } });
 	await settles(stream.getVideoTracks()[0]);

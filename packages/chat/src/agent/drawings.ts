@@ -1,5 +1,5 @@
 import type { View } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import type { Drawn } from "#Drawn.ts";
 
 // How the calls of one tool look. `R` is what the drawing needs from the page.

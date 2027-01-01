@@ -1,8 +1,8 @@
 import type { AtomRegistry } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { trusted } from "#adapters/trusted.ts";
 import { drawingsOf, type NeedsOf, type ToolDrawing, type Tools } from "#agent/drawings.ts";
 import { partOf } from "#agent/partOf.ts";
 import type { Agent } from "#agent.ts";

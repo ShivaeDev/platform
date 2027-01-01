@@ -2487,6 +2487,9 @@ importers:
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'

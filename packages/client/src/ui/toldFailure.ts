@@ -1,6 +1,6 @@
 import { Cause, Option, Predicate } from "effect";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
-import { messageOf } from "#chosenFailure.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import type { Sending } from "#ui/Sending.ts";
 import { canTryAgain, commandFailure, type UnexpectedFailure } from "#unexpectedFailure.ts";
 
@@ -25,10 +25,10 @@ export function toldFailure(cause: Cause.Cause<unknown>, sending: Sending, gone:
 		return refused(chosen.message);
 	}
 	if (chosen !== undefined) {
-		return chosen._tag === "outcome" && Predicate.isObject(chosen.outcome) ? refused(messageOf(chosen.outcome)) : undefined;
+		return chosen._tag === "outcome" && Predicate.isObject(chosen.outcome) ? refused(wordsOf(chosen.outcome)) : undefined;
 	}
 	const kind = failureKind(error);
-	const why = kind === "framework" ? "" : messageOf(error);
+	const why = kind === "framework" ? "" : wordsOf(error);
 	if (why !== "") {
 		return refused(why);
 	}

@@ -1,10 +1,7 @@
 import { Effect, Fiber, Schema, Stream } from "effect";
 import { Command, Router } from "effect/ui";
 import { Behind } from "#ui/Behind.ts";
-
-function pathOf(url: string) {
-	return url.split(/[?#]/u, 1)[0];
-}
+import { pathOf } from "#ui/pathOf.ts";
 
 // Back in the history, or to `href` for whoever has no page of the app behind them, or only sign-in, which would send them here again.
 export class GoBack extends Command.Service<GoBack>()("GoBack", { args: { href: Schema.String } }) {
