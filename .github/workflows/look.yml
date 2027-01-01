@@ -5,6 +5,47 @@ on:
     branches: [ shivae/project-thread-m62d48 ]
 permissions: {}
 jobs:
+  webkit:
+    name: webkit ${{ matrix.version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: latest, os: macos-latest }
+          - { version: 1.42.1, os: ubuntu-22.04 }
+    steps:
+      - name: Write the script
+        run: |
+          cat > real.cjs <<'SCRIPT'
+          // a save that fails on a phone: how big is the notice?
+          const { createRequire } = require("node:module"); const pw = createRequire(process.env.PW ?? __filename)("playwright"); const { devices } = pw, name_ = process.argv[3] ?? "chromium";
+          (async () => { const b = await pw[name_].launch(); const d = devices["iPhone 15"] ?? devices["iPhone 14"];
+          for (const [name, o] of [["ph", { ...d, deviceScaleFactor: 1 }], ["pc", { viewport: { width: 1440, height: 900 } }]]) {
+          	const c = await b.newContext(o); const p = await c.newPage(); await p.addInitScript(() => { const Real = WebSocket, open = []; window.WebSocket = class extends Real { constructor(...a) { super(window.isCut ? "ws://127.0.0.1:9/" : a[0], a[1]); open.push(this) } }; window.cutNow = () => { window.isCut = true; window.fetch = () => Promise.reject(new TypeError("Load failed")); for (const w of open) w.close() } });
+          	await p.goto(process.argv[2]); await p.waitForSelector(".flower", { state: "attached" }); await p.waitForTimeout(1500);
+          	await p.locator(".flower-touch-area").scrollIntoViewIfNeeded();
+          	const r = await p.locator(".flower-touch-area").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, R = r.width / 2.5;
+          	await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 0; i <= 30; i++) { const k = i / 30 * 6.28; await p.mouse.move(cx + Math.sin(k) * R * .25, cy - R * (.55 - .42 * Math.cos(k))) } await p.mouse.up();
+          	await p.waitForSelector(".is-planted", { state: "attached", timeout: 12000 }); await p.waitForTimeout(3500); await p.locator("text=/psst/i").first().click(); await p.waitForTimeout(3500); await p.locator(".take-chalk-button").click(); await p.waitForTimeout(900);
+          	await p.evaluate(() => cutNow()); await c.route(/.*/, (r) => r.abort());
+          	const v = p.viewportSize(); await p.mouse.move(40, v.height * .8); await p.mouse.down(); for (let i = 0; i < 20; i++) { await p.mouse.move(40 + i * 9, v.height * .8 + Math.sin(i / 3) * 20); await p.waitForTimeout(30) } await p.mouse.up();
+          	await p.waitForSelector(".kit-notices > *:not([aria-live=assertive])", { timeout: 20000 }).catch(() => console.log(name, "no notice")); await p.waitForTimeout(900);
+          	console.log(name, JSON.stringify(await p.evaluate(() => ["[aria-label=Notices]", "[aria-label=Notices] [data-toast-root]"].map((s) => { const e = document.querySelector(s); if (!e) return s + " none"; const r = e.getBoundingClientRect(), y = getComputedStyle(e); return [s, e.tagName, r.x, r.y, r.width, r.height, y.position, y.inset, y.height, y.display, e.getAttribute("style"), e.outerHTML.slice(0, 600)] }))));
+          	await p.screenshot({ path: __dirname + `/notice-${name_}-${name}.png` }); await c.close() }
+          await b.close() })().catch((e) => { console.log("FAILED", e.message.slice(0, 300)); process.exit(1) });
+          SCRIPT
+      - name: Measure
+        run: |
+          mkdir -p out; npm init -y > /dev/null && npm install playwright@${{ matrix.version }} > /dev/null && npx playwright install --with-deps webkit > /dev/null
+          node real.cjs https://platform.shivae.dev/ webkit | cut -c1-280; mv notice-*.png out/ || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: notice-${{ matrix.version }}
+          path: out
+          retention-days: 3
   iphone:
     name: iphone
     runs-on: macos-latest
@@ -25,7 +66,7 @@ jobs:
           setTimeout(() => document.querySelector(".flower-touch-area")?.scrollIntoView({ block: "center" }), 4000);
           const at = (q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null };
           const ink = () => [...document.querySelectorAll("canvas.line-canvas")].reduce((n, c) => { if (!c.width) return n; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 16) k += d[i] > 40; return n + k }, 0);
-          setInterval(() => fetch("/told", { method: "POST", body: JSON.stringify({ broke, draw: at(".draw-button"), hint: at(".secret-hint"), ink: ink(), notice: (() => { const r = document.querySelector(".notice")?.getBoundingClientRect(); return r && [r.top, r.height] })(), planted: document.querySelectorAll(".is-planted").length, ring: at(".flower-touch-area"), screen: [innerWidth, innerHeight], scrolled: Math.round(scrollY), seen: seen.length, started: document.querySelectorAll(".is-started").length, take: at(".take-chalk-button"), tools: at(".open-toolbox-button"), some: seen.slice(-5) }) }), 500) })()</script>`;
+          setInterval(() => fetch("/told", { method: "POST", body: JSON.stringify({ broke, draw: at(".draw-button"), hint: at(".secret-hint"), ink: ink(), notice: (() => { const r = document.querySelector("[data-toast-root]")?.getBoundingClientRect(); return r && [r.top, r.height] })(), planted: document.querySelectorAll(".is-planted").length, ring: at(".flower-touch-area"), screen: [innerWidth, innerHeight], scrolled: Math.round(scrollY), seen: seen.length, started: document.querySelectorAll(".is-started").length, take: at(".take-chalk-button"), tools: at(".open-toolbox-button"), some: seen.slice(-5) }) }), 500) })()</script>`;
           let told, cut = false; const sockets = new Set();
           // Safari drops connections as it likes.
           process.on("uncaughtException", (error) => { if (error.code !== "ECONNRESET" && error.code !== "EPIPE") { console.log("STOPPED", String(error), JSON.stringify(told)); process.exit(1) } });
@@ -78,6 +119,7 @@ jobs:
           	mouse(...line, ["du", line.at(-1)[1], line.at(-1)[2]]); await pause(6000); say(`the line, ink ${before} before`); shot("line"); await pause(3000); say("the line, later");
           	mouse(...line.map(([what, x, y]) => [what, x, y - 50]), ["du", line.at(-1)[1], line.at(-1)[2] - 50]); await pause(6000); say("a second line"); shot("second-line");
           	tap(told.draw); await pause(2500); mouse(["dd", 40, 560], ...Array.from({ length: 12 }, (_, i) => ["dm", 40, 560 - i * 25]), ["du", 40, 260]); await pause(4000); say("swiped with the chalk put down"); shot("swiped");
+          	tap(told.draw); await pause(2500); await fetch("http://localhost:4299/cut"); await pause(1000); mouse(...line.map(([what, x, y]) => [what, x, y - 20]), ["du", line.at(-1)[1], line.at(-1)[2] - 20]); await until(() => told.notice, 40); await pause(1500); say("without a connection"); shot("notice");
           	proxy.kill();
           	process.exit(0);
           }
