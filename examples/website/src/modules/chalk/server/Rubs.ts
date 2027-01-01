@@ -4,12 +4,12 @@ import { serverNow } from "#modules/chalk/server/now.ts";
 import { RubRows } from "#modules/chalk/server/repositories.ts";
 import { rubbed } from "#modules/chalk/server/rubbed.ts";
 
-// Where the wiper went, for one block of rubs.
+// Where the wiper went, for some blocks of rubs.
 export const Rubs = query("rubs", {
-	payload: { block: Schema.Int },
+	payload: { blocks: Schema.Array(Schema.Int) },
 	readPolicy: () => Effect.succeed(true),
-	*run({ block }) {
-		const rows = yield* (yield* RubRows).findMany({ orderBy: { direction: "desc", field: "id" }, where: { block } });
+	*run({ blocks }) {
+		const rows = yield* (yield* RubRows).findMany({ orderBy: { direction: "desc", field: "id" }, where: { block: { in: blocks } } });
 		return { rubs: yield* rubbed(rows), ...(yield* serverNow) };
 	},
 });
