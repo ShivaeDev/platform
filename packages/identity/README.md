@@ -213,7 +213,6 @@ When your server answers on two addresses, such as `example.com` and `www.exampl
 ## When you need more
 
 - [Let strangers try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) without an address or a password
-- [Without Better Auth or without the app host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/own-host.md)
 - [Keep the auth tables you have](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/existing-users.md)
 - [Let people see and disconnect their AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), or [give a program a token](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/personal-tokens.md)
 
@@ -226,5 +225,3 @@ A story starts with a person who is signed in, or plays a whole sign-in with a p
 ```sh
 pnpm add @shivaedev/identity better-auth effect
 ```
-
-Without Better Auth, leave `better-auth` out.

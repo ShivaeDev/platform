@@ -7,7 +7,7 @@ import { defineModule } from "@shivaedev/contract/defineModule.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { ConnectedClients } from "@shivaedev/identity/ConnectedClients.ts";
 import { SessionUser } from "@shivaedev/identity/identity.ts";
-import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { AuthenticatedUser, MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
 import type { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import { defineQueue, type RegistrationRequirements } from "@shivaedev/jobs/server/definition.ts";
@@ -19,6 +19,7 @@ import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
 import { migrateApp } from "#migrateApp.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { Readings, readingsModule } from "#test/club/readings.ts";
+import { sessions } from "#test/club/sessions.ts";
 import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { UseTools } from "#test/permissions.ts";
 import { webHost } from "#webHost.ts";
@@ -28,18 +29,18 @@ class Port extends Context.Service<Port, string>()("@shivaedev/server/test/modul
 class Service extends Context.Service<Service, string>()("@shivaedev/server/test/modules/Service") {}
 class Input extends Context.Service<Input, string>()("@shivaedev/server/test/modules/Input") {}
 class BuildFailure extends Schema.TaggedError<BuildFailure>()("ModuleBuildFailure", {}) {}
-const group = RpcGroup.make(Rpc.make("read", { success: Schema.String }));
+const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const module = {
 	group,
 	handlers: rpcHandlers(group, { read: () => Service }),
 	name: "example",
 	services: Layer.effect(Service, Port),
 } satisfies AppModule;
-const loopback = Effect.succeed({ policy: "loopback" } as const);
+const web = Effect.succeed({ sessions });
 const portFromInput = Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
-const incomplete = webHost({ database: {}, modules: appModules([module]) }, loopback);
-const complete = webHost({ database: {}, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, loopback);
-const replaced = webHost({ database: {}, modules: appModules([module]), replacements: portFromInput }, loopback);
+const incomplete = webHost({ database: {}, modules: appModules([module]) }, web);
+const complete = webHost({ database: {}, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, web);
+const replaced = webHost({ database: {}, modules: appModules([module]), replacements: portFromInput }, web);
 const migrated = webHost(
 	{
 		database: {},
@@ -56,7 +57,7 @@ const migrated = webHost(
 			},
 		]),
 	},
-	loopback,
+	web,
 );
 
 expectTypeOf<Layer.Services<typeof incomplete>>().toEqualTypeOf<Port>();
@@ -87,7 +88,7 @@ const unavailable = Effect.fail(new BuildFailure());
 const failingMigrations = { components: [{ apply: unavailable, name: "storage", pending: unavailable }], loader: Migrator.fromRecord({}) };
 const unmigratable = { database: {}, jobs, modules: appModules([{ migrations: failingMigrations, name: "storage" }]) } as const;
 const failingDatabase = appDatabase({ migrations: failingMigrations, postgresSettings: {} });
-const failingWeb = webHost(unmigratable, Effect.succeed({}));
+const failingWeb = webHost(unmigratable, web);
 const failingWorker = workerHost(unmigratable);
 const failingMigration = migrateApp(unmigratable);
 
@@ -96,8 +97,8 @@ expectTypeOf<Extract<Layer.Error<typeof failingWeb>, BuildFailure>>().toEqualTyp
 expectTypeOf<Extract<Layer.Error<typeof failingWorker>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 expectTypeOf<Extract<Effect.Error<typeof failingMigration>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
-const coached = webHost({ database: {}, modules: appModules([coachingModule]) }, loopback);
-const coachedWithoutRule = webHost({ database: {}, modules: appModules([coachingWithoutRule]) }, loopback);
+const coached = webHost({ database: {}, modules: appModules([coachingModule]) }, web);
+const coachedWithoutRule = webHost({ database: {}, modules: appModules([coachingWithoutRule]) }, web);
 
 expectTypeOf<Layer.Services<typeof coached>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof coachedWithoutRule>>().toEqualTypeOf<"@shivaedev/server/test/notes-app/CoachDelegation">();

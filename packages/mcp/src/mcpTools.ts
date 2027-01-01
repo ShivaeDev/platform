@@ -28,7 +28,7 @@ type ServicesOf<THandlers> = THandlers[keyof THandlers] extends (...args: never)
 
 type AnyHandler = (params: unknown, context: unknown) => Effect.Effect<unknown, unknown, unknown>;
 
-// Effect's McpServer words an undeclared failure with its own fixed text before the application sees it, so the host's boundary wraps each handler, as appHost wraps each RPC handler.
+// Effect's McpServer words an undeclared failure with its own fixed text before the application sees it, so the host's boundary wraps each handler, as the host wraps each RPC handler.
 function bounded(tool: Tool.Any, handler: AnyHandler): AnyHandler {
 	const boundary = rpcBoundary(Schema.Union([tool.failureSchema, McpSchema.InvalidParams]));
 	return (params, context) => boundary(Effect.suspend(() => handler(params, context)));

@@ -7,7 +7,6 @@ import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { localRpcGuard } from "@shivaedev/identity/server/adapters/local.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
 import { maybeAuthenticatedLayer } from "@shivaedev/identity/server/maybeAuthenticatedLayer.ts";
-import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { subjectResolverLayer } from "@shivaedev/identity/server/subjectResolverLayer.ts";
 import type { AssetOptions } from "#AssetOptions.ts";
 import { boundedRpcSocket } from "#boundedRpcSocket.ts";
@@ -28,7 +27,6 @@ interface RouteOptions<TRpcs extends Rpc.Any, THandlers> {
 	readonly assets?: AssetOptions;
 	readonly group: RpcGroup.RpcGroup<TRpcs>;
 	readonly handlers: THandlers;
-	readonly sessions?: Layer.Layer<SessionPolicy>;
 }
 
 export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers extends ModuleLayer>(
@@ -36,11 +34,8 @@ export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers extends ModuleLay
 	{ bodySize, trustedProxy }: Effect.Success<ReturnType<typeof hostTransport>>,
 	sensitive: HostSensitivePolicy,
 ) {
-	const { assets, group, sessions } = options;
-	const signedIn =
-		sessions === undefined
-			? Layer.empty
-			: Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(group)).pipe(Layer.provide(sessions));
+	const { assets, group } = options;
+	const signedIn = Layer.mergeAll(authenticatedUserLayer(), maybeAuthenticatedLayer(), permissionChecks(group));
 	const script = assets === undefined ? Effect.succeed(undefined) : pageScript(assets);
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {

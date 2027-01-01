@@ -1,6 +1,7 @@
-import { DateTime, type Duration, Effect, Schema } from "effect";
+import { DateTime, type Duration, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { Sessions } from "@shivaedev/identity/Sessions.ts";
+import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { authTestDatabase } from "@shivaedev/identity/server/better-auth/testDatabase.ts";
 import { keepDeleted } from "@shivaedev/sql/keepDeleted.ts";
@@ -20,16 +21,17 @@ const options = { emailAndPassword: { enabled: true } };
 const auth = defineAuth({ defaultRole: "member", options, roles: Roles });
 const withGuests = defineAuth({ defaultRole: "member", guests: { name: "Guest", role: "member" }, options, roles: Roles });
 const withoutRoles = defineAuth({ options });
-const loopback = Effect.succeed({ policy: "loopback" } as const);
+const accountDeletion = Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void });
+const web = Effect.succeed({ sessions: { ...sessions, accountDeletion } });
 
 // The process of each app that sweeps what has expired.
 const SWEEPERS = {
 	"a worker": startedWorker({ auth, database: {}, jobs: { runIn: "worker" } }),
 	"a worker of an app with guests": startedWorker({ auth: withGuests, database: {}, jobs: { runIn: "worker" } }),
-	"the web server": startedHost({ auth, database: {}, jobs: { runIn: "web" } }, loopback),
+	"the web server": startedHost({ auth, database: {}, jobs: { runIn: "web" } }, web),
 	"the web server of an app without roles": startedHost(
 		{ auth: withoutRoles, database: {}, jobs: { runIn: "web" }, modules: appModules([{ admin: [Sessions], name: "own" }]) },
-		Effect.succeed({ sessions }),
+		web,
 	),
 };
 

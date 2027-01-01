@@ -1,5 +1,6 @@
 import { Identity } from "@shivaedev/identity/identity.ts"
 import { localRpcGuard, sameOrigin } from "@shivaedev/identity/server/adapters/local.ts"
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts"
 import { Effect, Option } from "effect"
 import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { RpcSerialization } from "effect/rpc"
@@ -14,6 +15,7 @@ const incoming = HttpServerRequest.fromWeb(new Request("http://localhost/rpc", {
 const guarded = await Effect.runPromise(localRpcGuard(Effect.succeed(HttpServerResponse.empty())).pipe(
 	Effect.provideService(HttpServerRequest.HttpServerRequest, incoming),
 	Effect.provide(RpcSerialization.layerNdjson),
+	Effect.provideService(SessionPolicy, { origin: () => true, provider: { get: () => Effect.succeed(Option.none()) } }),
 ))
 
 if (identity.id !== "consumer" || guarded.status !== 204 || !sameOrigin(incoming)) {

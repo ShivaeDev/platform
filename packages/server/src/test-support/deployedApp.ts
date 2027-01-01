@@ -10,6 +10,7 @@ import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
 import { readouts } from "#test/app-host/readouts.ts";
 import { attempt, newHost, start, stop } from "#test/app-host/state.ts";
+import { nobodySignedIn } from "#test/nobody.ts";
 import { settingsFor } from "#test/notes-app/settingsFor.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { webHost } from "#webHost.ts";
@@ -51,7 +52,7 @@ export const deployedDatabase = storyKit({
 		const app = described({ ...FIRST, ...SECOND }, opened);
 		return {
 			opened,
-			web: yield* newHost(() => webHost(app, Effect.succeed({ policy: "loopback" })), env),
+			web: yield* newHost(() => webHost(app, Effect.succeed({ sessions: nobodySignedIn })), env),
 			worker: yield* newHost(() => workerHost(app), env),
 		};
 	},

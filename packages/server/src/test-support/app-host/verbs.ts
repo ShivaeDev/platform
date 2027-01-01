@@ -7,7 +7,6 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { TestClock } from "effect/testing";
 import { causeWords } from "@shivaedev/test-story/server/answers.ts";
 import { passes, untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
-import { appHost } from "#appHost.ts";
 import { type Asked, asks } from "#test/app-host/asks.ts";
 import { Calls, NoteBothPrivateAndPublic, noteHandlers } from "#test/app-host/calls.ts";
 import { collectorOf, flush } from "#test/app-host/collector.ts";
@@ -16,6 +15,7 @@ import { logsOf, readouts } from "#test/app-host/readouts.ts";
 import type { Gate } from "#test/app-host/routes.ts";
 import { socketVerbs } from "#test/app-host/socketVerbs.ts";
 import { attempt, type HostState, newHost, runningOf, stop } from "#test/app-host/state.ts";
+import { bareHost } from "#test/bareHost.ts";
 import { readLocalTraces } from "#test/localTraces.ts";
 
 // The bare answer is kept as it came, so that a story can say what never crossed the wire.
@@ -91,9 +91,7 @@ export function hostVerbs(host: HostState & { readonly gate: Gate }, { tell }: {
 		startsWithNoteBothPrivateAndPublic: () => {
 			tell("a host starts whose readDiary answers with a note that is private and refuses with one that is public");
 			return Effect.flatMap(
-				newHost(() =>
-					appHost({ config: { port: 0 }, group: NoteBothPrivateAndPublic, handlers: noteHandlers, policy: "loopback", services: Layer.empty }),
-				),
+				newHost(() => bareHost({ config: { port: 0 }, group: NoteBothPrivateAndPublic, handlers: noteHandlers, services: Layer.empty })),
 				attempt,
 			);
 		},

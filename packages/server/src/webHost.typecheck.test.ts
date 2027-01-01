@@ -23,7 +23,8 @@ class BuildFailure extends Schema.TaggedError<BuildFailure>()("WebBuildFailure",
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const read = { group, handlers: rpcHandlers(group, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) }), name: "read" };
 const modules = appModules([read]);
-const servedApp = webHost({ database: {}, modules }, Effect.succeed({ sessions }));
+const web = Effect.succeed({ sessions });
+const servedApp = webHost({ database: {}, modules }, web);
 expectTypeOf<Layer.Services<typeof servedApp>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof servedApp>>().not.toBeUnknown();
 
@@ -40,36 +41,35 @@ expectTypeOf<Layer.Services<typeof outside>>().toEqualTypeOf<Outside>();
 expectTypeOf<Extract<Layer.Error<typeof outside>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 const routes = HttpRouter.add("GET", "/metadata", Required.pipe(Effect.map(HttpServerResponse.text)));
-const withoutModules = webHost({ database: {} }, Effect.succeed({ routes }));
-const withServices = webHost({ database: {} }, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata") }));
+const withoutModules = webHost({ database: {} }, Effect.succeed({ routes, sessions }));
+const withServices = webHost({ database: {} }, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata"), sessions }));
 expectTypeOf<Layer.Services<typeof withoutModules>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof withServices>>().toEqualTypeOf<never>();
 
-// @ts-expect-error An app that serves RPCs says whose sessions decide them, or that only this computer may call.
+// @ts-expect-error An app says whose sessions decide who gets in.
 webHost({ database: {}, modules }, Effect.succeed({}));
 
 const open = RpcGroup.make(Rpc.make("rename", { success: Schema.Void }));
 const renaming = appModules([{ group: open, handlers: rpcHandlers(open, { rename: () => Effect.void }), name: "renaming" }]);
 // @ts-expect-error A module that says nothing about its callers would let a stranger rename.
-webHost({ database: {}, modules: renaming }, Effect.succeed({ sessions }));
-webHost({ database: {}, modules: renaming }, Effect.succeed({ policy: "loopback" as const }));
+webHost({ database: {}, modules: renaming }, web);
 
 const Remind = defineQueue({ name: "remind", schema: Schema.Struct({}) });
 const working = appModules([{ jobs: [Remind.handle(() => Required)], name: "working" }]);
 // @ts-expect-error A description without jobs would leave the jobs of its modules out.
-webHost({ database: {}, modules: working }, Effect.succeed({}));
-const inWeb = webHost({ database: {}, jobs: { runIn: "web" }, modules: working } as const, Effect.succeed({}));
-const inWorker = webHost({ database: {}, jobs: { runIn: "worker" }, modules: working } as const, Effect.succeed({}));
+webHost({ database: {}, modules: working }, web);
+const inWeb = webHost({ database: {}, jobs: { runIn: "web" }, modules: working } as const, web);
+const inWorker = webHost({ database: {}, jobs: { runIn: "worker" }, modules: working } as const, web);
 expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
 workerHost({ database: {}, jobs: { runIn: "web" }, modules: working });
 
 const reminding = Layer.effectDiscard(Remind.enqueue({}));
-const unworked = webHost({ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }]) } as const, Effect.succeed({}));
+const unworked = webHost({ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }]) } as const, web);
 const workedElsewhere = webHost(
 	{ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }, { jobs: [Remind.handle(() => Effect.void)] }]) } as const,
-	Effect.succeed({}),
+	web,
 );
 expectTypeOf<Layer.Services<typeof unworked>>().toEqualTypeOf<"queue remind">();
 expectTypeOf<Layer.Services<typeof workedElsewhere>>().toEqualTypeOf<never>();
@@ -88,7 +88,7 @@ const mounted = Effect.succeed({
 const Household = Context.Service<Required, AccountHandOver>("@shivaedev/server/web-host-test/Household");
 const deleting = webHost({ ...described, modules: appModules([{ module: Account }]) }, mounted);
 // Sessions that cannot delete an account leave the Users page and the account page without what they call.
-const undeletable = webHost({ ...described, modules: appModules([{ module: Account }]) }, Effect.succeed({ sessions }));
+const undeletable = webHost({ ...described, modules: appModules([{ module: Account }]) }, web);
 const handingOver = webHost(
 	{
 		...described,

@@ -92,12 +92,6 @@
 		"effect": "catalog:"
 	},
 	"peerDependenciesMeta": {
-		"@effect/platform-node": {
-			"optional": true
-		},
-		"@effect/sql-pg": {
-			"optional": true
-		},
 		"@effect/vitest": {
 			"optional": true
 		},

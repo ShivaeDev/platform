@@ -17,7 +17,6 @@ const jobs = { runIn: "worker" as const };
 function file<T>(exported: T) {
 	return () => Promise.resolve(exported);
 }
-const plain = file({ web: Effect.succeed({}) });
 const withSessions = file({ web: Effect.succeed({ sessions }) });
 const needsOutside = file({ web: Effect.as(Outside, { sessions }) });
 const small = file({ app: { database: {} } });
@@ -31,19 +30,17 @@ const seedNeedsOutside = file({ seed: Outside });
 
 export function mainFiles() {
 	appCommands({ app: reads, seed, web: withSessions });
-	appCommands({ app: works, web: plain });
+	appCommands({ app: works, web: withSessions });
 	// @ts-expect-error The web server needs a service that nothing provides.
 	appCommands({ app: reads, web: needsOutside });
 	// @ts-expect-error Modules with jobs need the app to say where they run.
-	appCommands({ app: worksWithoutJobs, web: plain });
-	// @ts-expect-error Modules with RPCs need sessions.
-	appCommands({ app: reads, web: plain });
+	appCommands({ app: worksWithoutJobs, web: withSessions });
 	// @ts-expect-error The worker needs a service that nothing provides.
-	appCommands({ app: worksWithoutOutside, web: plain });
+	appCommands({ app: worksWithoutOutside, web: withSessions });
 	// @ts-expect-error The preflight needs a service that nothing provides.
-	appCommands({ app: checksOutside, web: plain });
+	appCommands({ app: checksOutside, web: withSessions });
 	// @ts-expect-error An app without roles has no administrator.
-	appCommands({ admin: "owner", app: small, web: plain });
+	appCommands({ admin: "owner", app: small, web: withSessions });
 	// @ts-expect-error The seed needs a service that nothing provides.
-	appCommands({ app: small, seed: seedNeedsOutside, web: plain });
+	appCommands({ app: small, seed: seedNeedsOutside, web: withSessions });
 }

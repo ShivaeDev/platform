@@ -6,13 +6,13 @@ import { ConfigProvider, Effect, Latch, Layer } from "effect";
 import { vi } from "vitest";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { appHost } from "#appHost.ts";
 import { Calls, callHandlers, logsAsEvents } from "#test/app-host/calls.ts";
 import { type CollectorOptions, collectsTraces } from "#test/app-host/collector.ts";
 import { recordedReports } from "#test/app-host/recordedReports.ts";
 import { type Gate, heldRoutes, routes } from "#test/app-host/routes.ts";
 import { type HostState, newHost, start } from "#test/app-host/state.ts";
 import { hostVerbs } from "#test/app-host/verbs.ts";
+import { bareHost } from "#test/bareHost.ts";
 
 interface Served {
 	readonly gate: Gate;
@@ -21,17 +21,16 @@ interface Served {
 }
 
 function served({ gate, maxBodySize, services }: Served, reports: HostState["reported"]) {
-	return appHost({
+	return bareHost({
 		config: { port: 0, sensitiveKeys: ["customerRef"], ...(maxBodySize === undefined ? {} : { maxBodySize }) },
 		group: Calls,
 		handlers: callHandlers,
-		policy: "loopback",
 		routes: Layer.merge(routes, heldRoutes(gate)),
 		services,
 	}).pipe(Layer.provide(recordedReports(reports)));
 }
 
-// An app without a database and without sign-in, whose calls and routes log, trace and fail with secrets in every place.
+// A host without a database, whose calls and routes log, trace and fail with secrets in every place.
 export const host = storyKit({
 	after: { configured: start },
 	clock: "test",

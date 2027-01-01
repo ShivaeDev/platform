@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { bodyLimit, servesOldApiOnly, servesSite, signedIn, wrote } from "#test/notes-app/traits.ts";
+import { bodyLimit, servesSite, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 const NDJSON = { "content-type": "application/ndjson" };
 const PRIVATE = "private, no-store";
@@ -75,10 +75,3 @@ notesApp.it(
 		]);
 	},
 );
-
-notesApp.it("an app that has moved no call yet keeps its old API at /rpc and is healthy", [servesOldApiOnly], function* ({ asksFor }) {
-	yield* outcomes([
-		["the old API", () => asksFor("/rpc", { body: "hello", method: "POST" }), { body: "hello from 127.0.0.1, forwarded by nobody", status: 200 }],
-		["the health", () => asksFor("/health"), { cached: "no-store", status: 200 }],
-	]);
-});

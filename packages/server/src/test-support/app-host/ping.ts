@@ -1,9 +1,10 @@
 import { Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
+import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 
-export const Ping = RpcGroup.make(Rpc.make("ping", { success: Schema.String }));
+export const Ping = RpcGroup.make(Rpc.make("ping", { success: Schema.String })).middleware(MaybeAuthenticated);
 export const pingHandlers = rpcHandlers(Ping, { ping: () => Effect.succeed("pong") });
 
 export function ping(url: string) {

@@ -16,14 +16,12 @@ import { unheldPermissions } from "#unheldPermissions.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import type { WrongSetting } from "#WrongSetting.ts";
 
-type Pages<TApp, TWeb> = [Sessions<TWeb>] extends [never] ? never : ReadyPages<Part<TApp, "auth">>;
-type Rpcs<TApp, TWeb = never> = RpcsOf<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp, TWeb>, "group">>;
-type Handlers<TApp, TWeb> = LayerPart<ModulesOf<TApp> | Pages<TApp, TWeb>, "handlers">;
-type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp, TWeb>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
-type Sessions<TWeb> = [Part<TWeb, "sessions">] extends [never] ? never : SessionPolicy;
-type ServedApp<TApp, TWeb> = ReturnType<
-	typeof servedHost<Rpcs<TApp, TWeb>, Handlers<TApp, TWeb>, WebServices<TApp, TWeb>, LayerPart<TWeb, "routes">, Sessions<TWeb>>
->;
+type Pages<TApp> = ReadyPages<Part<TApp, "auth">>;
+type OwnRpcs<TApp> = RpcsOf<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any>>;
+type Rpcs<TApp> = RpcsOf<Extract<Part<ModulesOf<TApp>, "group">, RpcGroup.Any> | Part<Pages<TApp>, "group">>;
+type Handlers<TApp> = LayerPart<ModulesOf<TApp> | Pages<TApp>, "handlers">;
+type WebServices<TApp, TWeb> = LayerPart<TWeb | Pages<TApp>, "services"> | LayerPart<Part<TWeb, "sessions">, "accountDeletion">;
+type ServedApp<TApp, TWeb> = ReturnType<typeof servedHost<Rpcs<TApp>, Handlers<TApp>, WebServices<TApp, TWeb>, LayerPart<TWeb, "routes">>>;
 type RunsJobs<TApp> = "web" extends Part<Part<TApp, "jobs">, "runIn"> ? TApp : never;
 
 export type WebHost<TApp, TWeb, E, R> = Layer.Layer<
@@ -41,18 +39,13 @@ type OpenToAnyone<TRpc> =
 			? TTag
 			: never
 		: never;
-type Guarded<TApp, TWeb> = [Rpcs<TApp>] extends [never]
+type Guarded<TApp> = [OpenToAnyone<OwnRpcs<TApp>>] extends [never]
 	? unknown
-	: TWeb extends { readonly policy: "loopback" }
-		? unknown
-		: TWeb extends { readonly sessions: SessionPolicy["Service"] }
-			? [OpenToAnyone<Rpcs<TApp>>] extends [never]
-				? unknown
-				: { readonly "A module says who may call it, with a middleware or a subject. These calls are open to anyone": OpenToAnyone<Rpcs<TApp>> }
-			: { readonly "Modules with RPCs need sessions, or the loopback policy": never };
+	: { readonly "A module says who may call it, with a middleware or a subject. These calls are open to anyone": OpenToAnyone<OwnRpcs<TApp>> };
+
 export function webHost<const TApp extends AppDescription, TWeb extends WebOptions, E, R>(
 	app: TApp & JobsDescribed<TApp>,
-	web: Effect.Effect<TWeb & Guarded<TApp, TWeb>, E, R>,
+	web: Effect.Effect<TWeb & Guarded<TApp>, E, R>,
 ): WebHost<TApp, TWeb, E, R>;
 export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unknown, unknown>): Layer.Layer<never, unknown, unknown> {
 	return describedHost(app, "web", ({ jobs, modules, sensitive }) =>
@@ -63,20 +56,20 @@ export function webHost(app: AppDescription, web: Effect.Effect<WebOptions, unkn
 				yield* Effect.logInfo("The jobs of this app run in its worker, not in this process");
 			}
 			const served = Effect.gen(function* () {
-				const { maxBodySize, policy, services = Layer.empty, sessions, ...options } = yield* web;
-				const pages = sessions === undefined ? NO_PAGES : yield* pagesFor(app, modules, jobs);
-				const shared = {
-					...options,
-					config: { maxBodySize },
-					services: Layer.mergeAll(pages.services, services, sessions?.accountDeletion ?? Layer.empty),
-				};
-				if (sessions === undefined && policy === undefined) {
-					return servedHost(shared, sensitive);
-				}
+				const { maxBodySize, services = Layer.empty, sessions, ...options } = yield* web;
+				const pages = yield* pagesFor(app, modules, jobs);
 				const groups: readonly RpcGroup.Any[] = [pages.group, modules.group];
-				const calls = { group: RpcGroup.make().merge(...groups), handlers: Layer.mergeAll(pages.handlers, modules.handlers) };
-				const callers = sessions === undefined ? { policy: "loopback" as const } : { sessions: Layer.succeed(SessionPolicy, sessions) };
-				return servedHost({ ...shared, ...calls, ...callers }, sensitive);
+				return servedHost(
+					{
+						...options,
+						config: { maxBodySize },
+						group: RpcGroup.make().merge(...groups),
+						handlers: Layer.mergeAll(pages.handlers, modules.handlers),
+						services: Layer.mergeAll(pages.services, services, sessions.accountDeletion ?? Layer.empty),
+						sessions: Layer.succeed(SessionPolicy, sessions),
+					},
+					sensitive,
+				);
 			});
 			return Layer.unwrap(served).pipe(Layer.provide(phoneCounts));
 		}),

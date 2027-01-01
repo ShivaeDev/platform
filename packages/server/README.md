@@ -193,8 +193,6 @@ A mark on a repository's model holds in the whole app, and one on an operation's
 
 To open the app on your phone, start it at your computer's address, `PUBLIC_URL=http://192.168.1.20:5173 pnpm dev`. Everybody in that network can then open the app and its source, so do this only at home.
 
-A tool that runs only beside its user needs [no database and no sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/on-your-own-machine.md).
-
 ## Test it
 
 A story starts the real app with a [database of its own](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-apps-database) and calls it as a person would. Give `startedHost` your app, with `replacements` for what it must not reach:
@@ -216,4 +214,4 @@ An application on `@shivaedev/platform` already has it. Another one adds it with
 pnpm add @shivaedev/server @effect/platform-node @effect/sql-pg effect
 ```
 
-It needs Node.js 24 or later. An app without a database can leave out `@effect/sql-pg`.
+It needs Node.js 24 or later.
