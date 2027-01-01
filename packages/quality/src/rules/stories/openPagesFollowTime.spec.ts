@@ -10,6 +10,7 @@ import { command, query } from "@shivaedev/contract/operation.ts";
 import { Codes } from "./Codes.ts";
 import { Invitations } from "./Invitations.ts";
 import { stands } from "./stands.ts";
+import { Visits } from "./Visits.ts";
 
 export const Open = query("open", {
 	*run() {
@@ -57,6 +58,23 @@ export const Names = query("names", {
 	*run() {
 		const { names } = yield* Codes;
 		return yield* names();
+	},
+});
+
+export const Kept = query("kept", {
+	*run() {
+		return yield* (yield* Visits).list();
+	},
+});
+
+export const Seen = query("seen", {
+	*run({ today }) {
+		if (today) {
+			const readAt = yield* DateTime.now;
+			return { readAt };
+		}
+		const readAt = yield* DateTime.now;
+		return { readAt };
 	},
 });
 
@@ -114,6 +132,25 @@ const initialize = Effect.gen(function* () {
 export const Codes = defineService({ id: "shop/Codes", initialize });
 `;
 
+const VISITS = `import { Clock, Context, Effect, Layer } from "effect";
+
+const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
+
+const make = Effect.gen(function* () {
+	const list = Effect.fn("Visits.list")(function* () {
+		return [];
+	});
+	const forget = Effect.fn("Visits.forget")(function* (before: Date) {
+		return before < (yield* now);
+	});
+	return { forget, list };
+});
+
+export class Visits extends Context.Service<Visits>()("shop/Visits", { make }) {
+	static readonly layer = Layer.effect(this, this.make);
+}
+`;
+
 const UNMARKED = QUERIES.replaceAll(/ \/\/ reported.*/gu, "");
 const SHOP = {
 	"package.json": APPLICATION,
@@ -122,6 +159,7 @@ const SHOP = {
 	"src/queries.spec.ts": UNMARKED,
 	"src/queries.ts": QUERIES,
 	"src/stands.ts": STANDS,
+	"src/Visits.ts": VISITS,
 	"tools/host/package.json": '{ "name": "host" }',
 	"tools/host/src/queries.ts": UNMARKED,
 };
