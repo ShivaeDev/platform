@@ -56,7 +56,7 @@ function officeApp<TOptions extends DeclaredOptions, const TJob extends AppJob>(
 	{ jobs = { runIn: "worker" }, registrations, replacements }: OfficeJobs<TJob>,
 ) {
 	return {
-		auth,
+		auth: mountedAuth(auth),
 		database: {},
 		jobs,
 		modules: appModules([

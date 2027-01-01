@@ -5,7 +5,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 interface BoardControls<M, R> {
 	readonly peopleOnline: View.Content<M, R>;
 	readonly replay: { readonly isOn: boolean; readonly onPress: M };
-	readonly visitorTools: View.Content<M, R>;
+	readonly visitorTools: View.Content<M, R> | false;
 }
 
 // The bar at the top of the page. It starts with only the site's name and a link to the code. Once the visitor has found the secret, that the page is

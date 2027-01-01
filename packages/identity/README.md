@@ -156,7 +156,7 @@ import { owner } from "@shivaedev/sql/owner.ts";
 userId: owner(Schema.String),
 ```
 
-The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion and every copy,** and only the log names it. So check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
+The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion and every copy,** and only the log names it. The tests of your app name it before that, as soon as one of them [starts the app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app).
 
 To show who wrote something, ask for the names instead of reading the user table:
 
@@ -182,7 +182,7 @@ node src/server/main.ts auth-migration > src/server/migrations/0006_auth_roles.t
 pnpm migrate
 ```
 
-Never edit an older one: it has run in production. Until the new one has run, the web server does not start. The same [story](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) tells you before you deploy which columns are missing.
+Never edit an older one: it has run in production. Until the new one has run, the web server does not start. Your tests stop at a missing column and name it, so you learn of it before you deploy.
 
 ## When sign-in fails
 

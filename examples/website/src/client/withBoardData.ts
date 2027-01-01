@@ -9,7 +9,7 @@ import { type BoardData, statsOfAnswer } from "#client/BoardData.ts";
 import { groupBlocks } from "#client/groupBlocks.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 
-const NOTHING_READ: BoardData = { answerStats: [], hasLoaded: false, lines: [], notes: [], wiperPaths: [] };
+const NOTHING_READ: BoardData = { answerStats: [], hasLoaded: false, isFull: false, lines: [], notes: [], wiperPaths: [] };
 
 function uniqueBy<T>(rows: readonly T[], keyOf: (row: T) => number | string): readonly T[] {
 	return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
@@ -32,6 +32,10 @@ export function withBoardData<C extends View.Content<never, unknown>>(
 		if (!hasSession) {
 			return NOTHING_READ;
 		}
+		const [people] = answersTo([board.peopleOnline.query()]);
+		if (people === undefined || people.isBoardFull) {
+			return { ...NOTHING_READ, isFull: people !== undefined };
+		}
 		const lineQueries = [board.linesBeingDrawn.query()];
 		const lineAnswers = answersTo(lineQueries);
 		const [range] = answersTo([board.blockRange.query()]);
@@ -48,6 +52,7 @@ export function withBoardData<C extends View.Content<never, unknown>>(
 		return {
 			answerStats: answers.map(statsOfAnswer),
 			hasLoaded: answers.length === lineQueries.length + noteQueries.length + pathQueries.length,
+			isFull: false,
 			lines: lineAnswers.flatMap(({ lines }) => lines),
 			// A block that moves from its own query into a shared one is in both answers for a moment.
 			notes: uniqueBy(notes, ({ id }) => id),

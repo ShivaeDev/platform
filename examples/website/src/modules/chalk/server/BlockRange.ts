@@ -4,6 +4,7 @@ import { anyone } from "@shivaedev/sql/anyone.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { notes, wiperPaths } from "#modules/chalk/model.ts";
 import { LONGEST_NOTE_LIFETIME_SECONDS } from "#modules/chalk/noteLifetime.ts";
+import { waitInCrowd } from "#modules/chalk/server/waitInCrowd.ts";
 
 const BlockNumbers = Schema.Struct({
 	firstNoteBlock: Schema.Int,
@@ -21,6 +22,7 @@ export const BlockRange = query("blockRange", {
 	readPolicy: () => Effect.succeed(true),
 	reads: () => [notes.list, wiperPaths.list],
 	*run() {
+		yield* waitInCrowd;
 		const since = DateTime.toDateUtc(DateTime.subtract(yield* DateTime.now, { seconds: LONGEST_NOTE_LIFETIME_SECONDS }));
 		const [ranges] = yield* readSql(BlockNumbers)`select first_note_block, last_note_block, first_path_block, last_path_block
 			from (select coalesce(min(block), 0) as first_note_block, coalesce(max(block), -1) as last_note_block
