@@ -1,11 +1,19 @@
-import { Effect, Layer, Scheduler, Stream, SubscriptionRef } from "effect";
+import { Effect, Layer, Queue, Scheduler, Stream, SubscriptionRef } from "effect";
 import { MessageLog } from "effect/ui";
 import { HtmlScheduler } from "effect/ui/html";
+import { onPagesLoaded } from "@shivaedev/client/ui/loadCode.ts";
 
 // A delay of the kit, such as the one before a tooltip opens. Nobody who looks at the page waits for it.
 const DELAY = /\bWaitBefore/u;
 const AWAITS_ANSWER = "SendCommand";
 const NONE_HELD = { changes: Stream.empty, held: Effect.succeed(0) };
+
+const pagesLoaded = Stream.callback<void>((queue) =>
+	Effect.acquireRelease(
+		Effect.sync(() => onPagesLoaded(() => Queue.offerUnsafe(queue, undefined))),
+		(stop) => Effect.sync(stop),
+	),
+);
 
 interface Answers {
 	readonly changes: Stream.Stream<unknown>;
@@ -88,7 +96,7 @@ export const componentWork = Effect.gen(function* () {
 				return { pending: !resting || running.size > sends || sends > held || isElseBusy() };
 			});
 			return Object.assign(
-				Stream.mapEffect(Stream.merge(SubscriptionRef.changes(changes), answers.changes), () => now),
+				Stream.mapEffect(Stream.mergeAll([SubscriptionRef.changes(changes), answers.changes, pagesLoaded], { concurrency: "unbounded" }), () => now),
 				{ current: now },
 			);
 		},
