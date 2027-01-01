@@ -47,5 +47,5 @@ uses.it("a press leads to the field that it opens", [opens("/tonight")], functio
 	yield* ada.driver.atComputer();
 	yield* ada.looks();
 	yield* ada.pressesByKey("Invite somebody");
-	expect(document.activeElement).toBe(document.querySelector("input"));
+	expect(yield* ada.focus()).toBe("Their name");
 });

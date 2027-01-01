@@ -17,7 +17,8 @@
 
 ### Changed
 
-- `@shivaedev/admin`, `@shivaedev/react`: the `computer:` variant of Tailwind comes with the colors of `admin`, so an app without `react` has it too. An app on `@shivaedev/build` that declares it itself deletes that line.
+- `@shivaedev/admin`: its `tailwind.css` brings the `computer:` variant, so an app without `react` has it too. An app on `@shivaedev/build` that declares the variant itself deletes that line.
+- `@shivaedev/react`: its `tailwind.css` leaves the `computer:` variant to the one of `admin`. Whoever imports it by hand imports both.
 - `@shivaedev/client`: `set` takes any command of Effect UI that needs nobody signed in, so `HtmlCommand.Focus.make({ ref })` needs no `Command.asNoop`.
 - `@shivaedev/quality`: the finding for `Date.now()` and `new Date()` also names `now`, which a view asks for in its `queries`.
 

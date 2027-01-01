@@ -7,6 +7,9 @@ export function keyVerbs({ work }: Uses, root: () => HTMLElement) {
 		focus: () =>
 			Effect.sync(() => {
 				const { activeElement } = document;
+				if (activeElement instanceof HTMLInputElement) {
+					return activeElement.labels?.[0]?.textContent;
+				}
 				return activeElement === document.body ? undefined : (activeElement?.getAttribute("aria-label") ?? activeElement?.textContent);
 			}),
 		// As with the Enter key, which presses what has the focus.
