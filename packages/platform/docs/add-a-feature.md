@@ -43,7 +43,7 @@ A book has only a title, and nobody can tick it off yet. That is your part.
 
 ## 1. Give the table a column
 
-A migration that has run never changes. So the new column gets a file of its own, `server/migrations/0006_finished_books.ts`. Take the number after the highest one in your app:
+A migration that has run never changes. So the new column gets a file of its own, `server/migrations/0007_finished_books.ts`. Take the number after the highest one in your app:
 
 ```ts
 import { Effect } from "effect";
@@ -160,23 +160,26 @@ It checks what Ada types, sends it, and is empty again once the book is saved. W
 Put the button beside each book. `send` gives it the command to run:
 
 ```ts
+import type { Effect } from "effect";
+import type { Html } from "effect/ui/html";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 
-// in view, in place of the list:
-h.ul.attr("aria-label", title).children(
-	items.map((book) =>
-		h.li.key(`${book.id}`).children(
-			`${book.title} `,
-			book.finished
+type Book = Effect.Success<ReturnType<typeof api.books.list.run>>[number];
+
+function bookRow<M>(h: Html.H<M>, { finished, id, title }: Book) {
+	return h.li
+		.key(`${id}`)
+		.children(
+			`${title} `,
+			finished
 				? "✓"
-				: Button(h, "I have read it", { runs: send(api.books.finish, { id: book.id }), variant: "outline" }).attr(
-						"aria-label",
-						`I have read ${book.title}`,
-					),
-		),
-	),
-),
+				: Button(h, "I have read it", { runs: send(api.books.finish, { id }), variant: "outline" }).attr("aria-label", `I have read ${title}`),
+		);
+}
+
+// in view, in place of the list:
+h.ul.attr("aria-label", title).children(items.map((book) => bookRow(h, book))),
 ```
 
 Add a book and press "I have read it". The list shows both changes, and nothing in your code told it to: the repository saved a book of Ada's, and the server ran her open list again. A second window shows them too. You also draw no failure: the page says what to do when the list cannot be read, and a refused press shows the message that the command failed with.
@@ -192,8 +195,6 @@ import { expect } from "vitest";
 import { screen } from "#modules/books/test-support/screen.ts";
 
 screen.it("ada adds a book and ticks it off when she has read it", [], function* ({ click, controlTexts, enter, settle }) {
-	yield* settle();
-	yield* click({ name: "Books", role: "link" });
 	yield* settle();
 	yield* enter({ label: "Title" }, "Emma");
 	yield* click({ name: "Add", role: "button" });
