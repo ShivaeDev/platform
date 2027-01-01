@@ -12,6 +12,7 @@ import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
 import { Combobox } from "#Combobox.ts";
 import { CopyButton } from "#CopyButton.ts";
+import { Datestamp } from "#Datestamp.ts";
 import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
 import { EmptyState } from "#EmptyState.ts";
@@ -151,6 +152,8 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			Combobox(h, "Size", [["l", "Large"]], { onPick: () => "", value: stored }),
 			// @ts-expect-error What does it copy?
 			CopyButton(h, "Copy", {}),
+			// @ts-expect-error Text that nobody checked may be a day in UTC, or none at all.
+			Datestamp(h, "2026-12-31"),
 			// @ts-expect-error A section says what it holds.
 			Details(h),
 			// @ts-expect-error A failure says what went wrong.
