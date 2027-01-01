@@ -5,6 +5,7 @@ import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
 import { replacesSession } from "#client/adapters/sessionReplacement.ts";
 import { startGuest } from "#client/startGuest.ts";
+import { waitingConfirmation } from "#client/waitingConfirmation.ts";
 import { SIGN_IN_OFFERS_PATH, SignInOffers } from "#signInOffers.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
@@ -27,7 +28,7 @@ export interface AccountRoutes {
 	readonly resetPassword: Route<{ newPassword: string; token: string }>;
 	readonly sendVerificationEmail: Route<{ "callbackURL"?: string; email: string }>;
 	readonly signIn: {
-		readonly email: Route<{ email: string; "oauth_query"?: string; password: string }>;
+		readonly email: Route<{ confirmationToken?: string; email: string; "oauth_query"?: string; password: string }>;
 		readonly social: Route<ProviderSignIn & { readonly "oauth_query"?: string }>;
 	};
 	readonly signOut: Route<Record<never, never>>;
@@ -118,7 +119,7 @@ export function accountClient(client: AccountRoutes) {
 			"signIn",
 			{ email: EmailAddress, password: TypedPassword },
 			authCall(({ password, ...input }, signal) =>
-				client.signIn.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal }),
+				client.signIn.email(continuedSignIn({ ...input, ...waitingConfirmation(), password: Redacted.value(password) }), { signal }),
 			),
 			{ email: "email", password: "password" },
 		),

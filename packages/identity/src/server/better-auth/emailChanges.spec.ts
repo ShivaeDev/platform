@@ -1,11 +1,13 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { newAddressesConfirmedFirst, sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
-import { app, passwordMember, signedIn } from "#test/app/story.ts";
+import { sendsEmails, unconfirmed } from "#test/app/emailTraits.ts";
+import { app, configured, passwordMember, signedIn } from "#test/app/story.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
 const NEW_PASSWORD = "alice-newer-password";
 const REFUSED = "INVALID_PASSWORD";
+const atOnce = { enabled: true, updateEmailWithoutVerification: true };
+const changesAtOnce = configured("the app wants an address to change without a link", { options: { user: { changeEmail: atOnce } } });
 
 app.it(
 	"nobody changes an address without the current password, in a browser or on the phone, and no email leaves",
@@ -34,13 +36,14 @@ app.it(
 );
 
 app.it(
-	"with the current password an address that was never confirmed changes at once, in a browser and on the phone",
-	[sendsEmails(), unconfirmed("alice", "dana")],
-	function* ({ changesEmail, storedEmails }) {
+	"with the current password an address that was never confirmed gets a link, in a browser and on the phone, and stays as it is until then, whatever the app sets",
+	[sendsEmails(), changesAtOnce, unconfirmed("alice", "dana")],
+	function* ({ changesEmail, sentEmails, storedEmails }) {
 		yield* outcomes([
 			["alice", () => changesEmail({ cookie: "alice" }, CURRENT_PASSWORD), "accepted"],
 			["dana, on her phone", () => changesEmail({ bearer: "dana" }, CURRENT_PASSWORD), "accepted"],
-			["the addresses", () => storedEmails(), ["new-by-phone@example.test", "new@example.test"]],
+			["the mails", () => sentEmails(), ["ConfirmNewAddress to new", "ConfirmNewAddress to new-by-phone"]],
+			["the addresses", () => storedEmails(), ["alice@example.test", "dana@example.test"]],
 		]);
 	},
 );
@@ -54,7 +57,13 @@ app.it(
 			["bob asks", () => clientChangesEmail("bob"), "accepted"],
 			["bob approves", () => opensLink("ApproveEmailChange"), goesOn],
 			["the address", () => storedEmails(), ["bob@example.test"]],
-			["bob confirms", () => opensLink("ConfirmNewAddress"), goesOn],
+			[
+				"the new link where nobody is signed in",
+				() => opensLink("ConfirmNewAddress"),
+				{ body: expect.stringContaining("sign_in_to_confirm"), status: 401 },
+			],
+			["the address", () => storedEmails(), ["bob@example.test"]],
+			["bob confirms", () => opensLink("ConfirmNewAddress", { cookie: "bob" }), goesOn],
 			["the address", () => storedEmails(), ["bob-new@example.test"]],
 		]);
 	},
@@ -62,12 +71,12 @@ app.it(
 
 app.it(
 	"alice, who mistyped her address at sign-up, corrects it through the link sent to the right one, and that confirms it",
-	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
+	[sendsEmails(), unconfirmed("alice")],
 	function* ({ clientChangesEmail, opensLink, sees }) {
 		yield* outcomes([
 			["alice asks", () => clientChangesEmail("alice"), "accepted"],
 			["before", () => sees({ cookie: "alice" }), { user: { email: "alice@example.test", emailVerified: false } }],
-			["the link", () => opensLink("ConfirmNewAddress"), { body: "", location: "/settings", status: 302 }],
+			["the link", () => opensLink("ConfirmNewAddress", { cookie: "alice" }), { body: "", location: "/settings", status: 302 }],
 			["after", () => sees({ cookie: "alice" }), { user: { email: "alice-new@example.test", emailVerified: true } }],
 		]);
 	},
@@ -75,19 +84,19 @@ app.it(
 
 app.it(
 	"a new password ends the link to a new address that was asked for before it, and not the one that alice asks for afterwards",
-	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
+	[sendsEmails(), unconfirmed("alice")],
 	function* ({ changesEmail, changesPassword, clientChangesEmail, opensLink, storedEmails, timePasses }) {
 		const spent = { body: "", location: "/settings?error=INVALID_TOKEN", status: 302 };
 		yield* clientChangesEmail("alice");
 		yield* timePasses("5 minutes");
 		yield* outcomes([
 			["alice changes her password", () => changesPassword({ cookie: "alice" }, NEW_PASSWORD), "accepted"],
-			["the older link", () => opensLink("ConfirmNewAddress"), spent],
+			["the older link", () => opensLink("ConfirmNewAddress", { cookie: "the browser that changed it" }), spent],
 		]);
 
 		yield* timePasses("5 minutes");
 		yield* changesEmail({ cookie: "the browser that changed it" }, NEW_PASSWORD);
-		yield* opensLink("ConfirmNewAddress");
+		yield* opensLink("ConfirmNewAddress", { cookie: "the browser that changed it" });
 
 		expect(yield* storedEmails()).toStrictEqual(["new@example.test"]);
 	},
@@ -95,7 +104,7 @@ app.it(
 
 app.it(
 	"a link to a new address that was asked for before alice set a new password through her email leaves her address as it is",
-	[sendsEmails(), newAddressesConfirmedFirst, unconfirmed("alice")],
+	[sendsEmails(), unconfirmed("alice")],
 	function* ({ clientChangesEmail, forgotPassword, opensLink, resetsPassword, storedEmails, timePasses }) {
 		yield* clientChangesEmail("alice");
 		yield* timePasses("5 minutes");
@@ -121,7 +130,7 @@ app.it(
 
 		yield* outcomes([["corrected later", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bobby" }), "accepted"]]);
 		yield* opensLink("ApproveEmailChange");
-		yield* opensLink("ConfirmNewAddress");
+		yield* opensLink("ConfirmNewAddress", { cookie: "bob" });
 
 		yield* outcomes([
 			["the address", () => storedEmails(), ["bobby@example.test"]],

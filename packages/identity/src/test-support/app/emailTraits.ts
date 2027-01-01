@@ -33,7 +33,7 @@ export function sendsEmails(windows: Pick<BetterAuthEmails, "window" | "windows"
 			mount: { emails: { deliver: mailService(state), routes, ...windows } },
 			options: {
 				emailAndPassword: { enabled: true, requireEmailVerification: true },
-				user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
+				user: { changeEmail: { enabled: true } },
 			},
 			siblingOrigins: [APP_PAGE],
 		}),
@@ -44,10 +44,6 @@ export const confirmsSignUps = configured("the app confirms new accounts by emai
 
 export const linksSignIn = configured("a link that confirms an account signs its owner in", {
 	options: { emailVerification: { autoSignInAfterVerification: true } },
-});
-
-export const newAddressesConfirmedFirst = configured("an address changes only once the new one is confirmed", {
-	options: { user: { changeEmail: { enabled: true } } },
 });
 
 export const mailIsDown = app.trait("configured", "the app's mail service is down", ({ mail }) => {
