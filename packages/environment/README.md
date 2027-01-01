@@ -22,12 +22,12 @@ import { Effect } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 
 const inviteLink = Effect.gen(function* () {
-	const { origin } = yield* publicOrigin;
+	const { origin } = yield* Effect.orDie(publicOrigin);
 	return new URL("/invite", origin).href;
 });
 ```
 
-`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`. Inside an operation write `yield* Effect.orDie(publicOrigin)`, because a person can do nothing about a wrong setting.
+`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`. Without `Effect.orDie`, `pnpm generate` refuses an operation that reads it: a wrong setting is nothing that a person can answer.
 
 ## Test what a deployment does
 
