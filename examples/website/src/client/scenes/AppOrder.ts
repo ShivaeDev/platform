@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, String } from "effect";
 
 export const FEATURE_SENTENCES = {
 	bell: "Reminds me on Fridays.",
@@ -10,8 +10,8 @@ export const FEATURE_SENTENCES = {
 export const DEFAULT_WISH = "keeps my shopping list";
 const FIRST_STEP = 'Start with "pnpm create @shivaedev/app my-app" and read its AGENTS.md.';
 
-export type Feature = keyof typeof FEATURE_SENTENCES;
 export const Feature = Schema.Literals(["phone", "login", "live", "bell", "chart"]);
+export type Feature = typeof Feature.Type;
 
 // The app that a visitor asks for on this page. `wish` is what they type after "Build me an app with Platform. It …", and `features` are the features
 // they switch on with buttons. Together they make the prompt that the visitor copies for their coding agent.
@@ -40,5 +40,5 @@ export function appName(order: Pick<Order, "wish">) {
 	const wish = cleanWish(order);
 	const [, ...wordsAfterVerb] = wish.split(" ");
 	const name = wordsAfterVerb.join(" ").replace(LEADING_PERSON, "").replace(LEADING_ARTICLE, "") || wish;
-	return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+	return String.capitalize(name);
 }

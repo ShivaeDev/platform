@@ -1,24 +1,17 @@
-import { Array as Arr, Equivalence } from "effect";
+import { Array as Arr, type DateTime, Equivalence, Function } from "effect";
 import { type Box, boundingBox, placeOnSheet } from "#client/placeOnSheet.ts";
-import type { PublicNote, SavedWiperPath } from "#modules/chalk/shapes.ts";
+import type { PublicNote, WiperPath } from "#modules/chalk/shapes.ts";
 
-type Note = Pick<typeof PublicNote.Type, "createdAt" | "sheet" | "pieces" | "text" | "x" | "y"> & { readonly id: number };
+type Note = typeof PublicNote.Type;
 
 // A wiper path of this window has no `savedAt`, because it is shown before the server has all of it.
-export interface ShownWiperPath extends Pick<typeof SavedWiperPath.Type, "beganAt" | "key" | "sheet" | "points" | "size" | "strength" | "tool"> {
-	readonly savedAt?: (typeof SavedWiperPath.Type)["savedAt"];
-}
+export type ShownWiperPath = typeof WiperPath.Type & { readonly savedAt?: DateTime.Utc };
 export type WiperPathsByNote = ReadonlyMap<number, readonly ShownWiperPath[]>;
 
 const hasSamePaths = Arr.makeEquivalence(Equivalence.strictEqual<ShownWiperPath>());
 
-const boxCache = new WeakMap<Note | ShownWiperPath["points"], Box>();
-
-function cachedBox(key: Note | ShownWiperPath["points"], measure: () => Box) {
-	const box = boxCache.get(key) ?? measure();
-	boxCache.set(key, box);
-	return box;
-}
+const boxOfNote = Function.memoize((note: Note) => placeOnSheet(note).box);
+const boxOfPoints = Function.memoize(boundingBox);
 
 function isOverlapping(box: Box, other: Box, margin: number) {
 	return (
@@ -34,9 +27,7 @@ function isPathOverNote(path: ShownWiperPath, note: Note) {
 	if (!hasChalk || path.sheet !== note.sheet || path.beganAt.epochMilliseconds < note.createdAt.epochMilliseconds) {
 		return false;
 	}
-	const noteBox = cachedBox(note, () => placeOnSheet(note).box);
-	const pathBox = cachedBox(path.points, () => boundingBox(path.points));
-	return isOverlapping(noteBox, pathBox, path.size / 2);
+	return isOverlapping(boxOfNote(note), boxOfPoints(path.points), path.size / 2);
 }
 
 // Finds the wiper paths that lie over each note and began after it. A note whose paths did not change keeps its list from `previous`, so that it is

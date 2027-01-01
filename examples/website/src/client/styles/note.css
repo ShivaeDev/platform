@@ -23,7 +23,6 @@
 	color: var(--chalk-colour);
 	pointer-events: none;
 }
-.note:hover,
 .note:focus-within {
 	z-index: 4;
 }
@@ -36,7 +35,6 @@
 	animation: fade-in 0.8s;
 }
 .note-text {
-	display: block;
 	mask: var(--grain-chalk);
 }
 /* For whoever wipes with the keyboard: nobody sees it until it has the focus. */
@@ -54,14 +52,12 @@
 }
 .chalk-letters {
 	display: block;
-	block-size: auto;
 	overflow: visible;
-	font-size: 1em;
-	fill: currentcolor;
 }
 .chalk-letters text {
 	font-size: 100px;
 	white-space: pre;
+	fill: currentcolor;
 }
 .wiper-paths {
 	fill: none;

@@ -27,3 +27,8 @@ export function repeatedPetals<M>(h: Html.H<M>, petals: readonly Petal[]) {
 			.children(petals.map((petal, index) => h.g.key(`${index}`).children(h.lazy(petalPath, petal)))),
 	);
 }
+
+// A finished flower with its centre, for the places that show a whole one much smaller.
+export function smallFlower<M>(h: Html.H<M>, petals: readonly Petal[]) {
+	return h.g.class("flower-petals", "chalk-grain").children(repeatedPetals(h, petals), h.circle.class("flower-centre").attr("r", "170"));
+}

@@ -28,7 +28,7 @@ const HINTS = [
 	},
 	{
 		explanation: "Each save costs a slice of your tokens. An empty bucket throws the chalk away and queues nothing.",
-		file: "modules/chalk/server/spendSlice.ts",
+		file: "modules/chalk/server/spendSave.ts",
 		title: "Nobody can flood it",
 	},
 	{

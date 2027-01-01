@@ -1,13 +1,13 @@
+import type { LiveNote } from "#client/BoardData.ts";
 import type { DrawingState } from "#client/DrawingState.ts";
 import { pathLength } from "#client/pathMath.ts";
 import { type Box, boundingBox, placeOnSheet } from "#client/placeOnSheet.ts";
 import { paintMargin, type Tool, toolWidth } from "#client/tools/toolbox.ts";
 import type { ShownWiperPath } from "#client/wiperPathsByNote.ts";
-import type { COLOURS, PublicNote } from "#modules/chalk/shapes.ts";
+import type { COLOURS } from "#modules/chalk/shapes.ts";
 
-type Note = typeof PublicNote.Type & { readonly sweptPieces?: number };
-type LineNote = Pick<Note, "colour" | "createdAt" | "id" | "sheet" | "stage" | "strength" | "sweptPieces" | "text" | "tool" | "x" | "y">;
-type Pieces = NonNullable<Note["pieces"]>;
+type LineNote = Pick<LiveNote, "colour" | "createdAt" | "id" | "sheet" | "stage" | "strength" | "sweptPieces" | "text" | "tool" | "x" | "y">;
+type Pieces = NonNullable<LiveNote["pieces"]>;
 type Point = readonly [number, number];
 
 // A line or a wiper path as the canvas paints it, in thousandths of the width of its sheet, a region of the page. It can `grow` while somebody draws
@@ -21,7 +21,7 @@ export interface Mark {
 	readonly colour: (typeof COLOURS)[number];
 	readonly key: string;
 	readonly points: readonly Point[];
-	readonly strength: Note["strength"];
+	readonly strength: LiveNote["strength"];
 	readonly sweptLength: number;
 	readonly tool: Tool;
 	readonly totalLength: number;
@@ -45,7 +45,7 @@ function cachedShape(cacheKey: Pieces | readonly Point[], margin: number, points
 	return shape;
 }
 
-function lineAnimation({ stage, sweptPieces = 0 }: Note, isFresh: boolean, isReplay: boolean): Mark["animation"] {
+function lineAnimation({ stage, sweptPieces = 0 }: LiveNote, isFresh: boolean, isReplay: boolean): Mark["animation"] {
 	if (stage === "swept" || sweptPieces > 0) {
 		return "sweep";
 	}
@@ -56,11 +56,8 @@ function lineAnimation({ stage, sweptPieces = 0 }: Note, isFresh: boolean, isRep
 	return isFresh ? entrance : "none";
 }
 
-function lengthOfSweptPieces({ stage, sweptPieces = 0 }: LineNote, pieces: Pieces, { points, totalLength }: Shape) {
-	if (stage === "swept" || sweptPieces >= pieces.length) {
-		return totalLength;
-	}
-	const sweptPointCount = pieces.slice(0, sweptPieces).flat().length;
+function sweptPathLength({ stage, sweptPieces = 0 }: LineNote, pieces: Pieces, points: readonly Point[]) {
+	const sweptPointCount = stage === "swept" ? points.length : pieces.slice(0, sweptPieces).flat().length;
 	return pathLength(points.slice(0, sweptPointCount + 1));
 }
 
@@ -71,7 +68,7 @@ function lineMark(note: LineNote, pieces: Pieces, animation: Mark["animation"]):
 		const start = placeOnSheet({ ...note, pieces });
 		return pieces.flat().map(([x, y]) => [start.x + x, start.y + y] as const);
 	});
-	const sweptLength = animation === "sweep" ? lengthOfSweptPieces(note, pieces, shape) : 0;
+	const sweptLength = sweptPathLength(note, pieces, shape.points);
 	return { ...shape, animation, beganAtMs: createdAt.epochMilliseconds, colour, key: `line-${id}`, strength, sweptLength, tool, width };
 }
 
@@ -95,21 +92,18 @@ function inPaintingOrder(marks: readonly Mark[]) {
 }
 
 interface ChalkOfSheet {
-	readonly isFresh: (note: Note) => boolean;
+	readonly isFresh: (note: LiveNote) => boolean;
 	readonly isReplay: boolean;
-	readonly notes: readonly Note[];
+	readonly notes: readonly LiveNote[];
 	readonly openedAtMs: number;
 	readonly wiperPaths: readonly ShownWiperPath[];
 }
 
-export function marksFromNotes({ isFresh, notes, openedAtMs, isReplay, wiperPaths }: ChalkOfSheet): readonly Mark[] {
+export function marksFromNotes({ isFresh, isReplay, notes, openedAtMs, wiperPaths }: ChalkOfSheet): readonly Mark[] {
 	const lineMarks = notes.flatMap((note) =>
 		note.pieces === null ? [] : [lineMark(note, note.pieces, lineAnimation(note, isFresh(note), isReplay))],
 	);
-	const wiperPathMarks = wiperPaths.map((path) => {
-		const isNew = path.savedAt !== undefined && path.savedAt.epochMilliseconds > openedAtMs;
-		return wiperPathMark(path, isNew ? "grow" : "none");
-	});
+	const wiperPathMarks = wiperPaths.map((path) => wiperPathMark(path, (path.savedAt?.epochMilliseconds ?? 0) > openedAtMs ? "grow" : "none"));
 	return inPaintingOrder([...lineMarks, ...wiperPathMarks]);
 }
 
