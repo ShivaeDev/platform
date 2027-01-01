@@ -9,11 +9,17 @@ import { AccountSection } from "#AccountSection.ts";
 import { accountPages } from "#accountPages.ts";
 import { accountRoutes } from "#accountRoutes.ts";
 import { DataSection } from "#DataSection.ts";
+import { ProviderButton } from "#ways/ProviderButton.ts";
 
 const auth = makeAuth();
 const { client } = connect({ account: AccountContract });
 const Missing = page("/*", { title: "Page not found", view: (h, { title }) => h.h1(title), who: "anybody" });
 const Account = page("/account", { title: "Your account", view: (h) => AccountSection(h), who: "signedIn" });
+export const ownSignIn = page("/sign-in", {
+	title: "Sign in",
+	view: (h) => h.main(ProviderButton(h, { label: "Sign in with GitHub", provider: "github" })),
+	who: "signedOut",
+});
 const missing = Route.make("/*");
 const account = Route.make("/account");
 const AppRoute = Route.union({ ...accountRoutes, Account: account, Missing: missing });
