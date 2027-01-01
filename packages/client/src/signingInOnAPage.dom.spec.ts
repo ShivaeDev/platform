@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { hasDraft, missesOnce, opens, shelf, visits, visitsRemembered, visitsUnrecognized } from "#test/shelf/story.ts";
+import { missesOnce, opens, shelf, visits, visitsRemembered, visitsUnrecognized } from "#test/shelf/story.ts";
 
 shelf.it(
 	"what a visitor typed on a finished page stays when she signs in there, and she sees what is hers",
@@ -122,8 +122,9 @@ shelf.it(
 	},
 );
 
-shelf.it("her steps and her drafts go when somebody takes her place on a page that stayed", [hasDraft, visits("/guestbook")], function* ({ ada }) {
+shelf.it("her steps and her drafts go when somebody takes her place on a page that stayed", [visits("/guestbook")], function* ({ ada }) {
 	yield* ada.becomes("Ada");
+	yield* ada.keepsDraft();
 
 	yield* ada.becomes("Bob");
 

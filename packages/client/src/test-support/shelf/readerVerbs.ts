@@ -50,6 +50,13 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
 		isAt: () => Effect.sync(() => ({ address: page.href?.(), heading: root().querySelector("h1")?.textContent, window: document.title })),
+		keepsDraft: () => {
+			tell("the device keeps a draft of Ada's");
+			return Effect.acquireRelease(
+				Effect.sync(() => localStorage.setItem("@shivaedev/form/draft/Ada/memo", "{}")),
+				() => Effect.sync(() => localStorage.clear()),
+			);
+		},
 		// A link outside of the app's own pages, such as one in a mail that the browser opens here.
 		landsOn: (address: string) => {
 			tell(`she lands on ${address}`);

@@ -68,13 +68,6 @@ export function visitsRemembered(path: string) {
 	);
 }
 
-export const hasDraft = shelf.trait("server", "the device keeps a draft of Ada's", () =>
-	Effect.acquireRelease(
-		Effect.sync(() => localStorage.setItem("@shivaedev/form/draft/Ada/memo", "{}")),
-		() => Effect.sync(() => localStorage.clear()),
-	),
-);
-
 export function missesOnce(path: string) {
 	return shelf.trait("page", `Ada is not signed in and opens ${path}, and the first question who the guest is fails`, (engine) => {
 		engine.signedIn.misses = 1;
