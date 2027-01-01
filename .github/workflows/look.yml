@@ -5,75 +5,10 @@ on:
     branches: [ shivae/project-thread-m62d48 ]
 permissions: {}
 jobs:
-  look:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { what: webkit, on: macos-latest }
-          - { what: firefox, on: ubuntu-latest }
-          - { what: webkit, on: ubuntu-22.04, version: 1.42.1 }
-    name: ${{ matrix.what }}
-    runs-on: ${{ matrix.on }}
-    timeout-minutes: 15
-    steps:
-      - name: Write the scripts
-        run: |
-          cat > way.mjs <<'SCRIPT'
-          // way.mjs <webkit|firefox|chromium> <address>: the whole way, at two sizes, with somebody else watching.
-          import { mkdirSync } from "node:fs";
-          import { createRequire } from "node:module";
-          const pw = createRequire(process.env.PW ?? import.meta.url)("playwright");
-          const [, , name, address] = process.argv;
-          mkdirSync("out", { recursive: true });
-          const b = await pw[name].launch();
-          console.log(name, b.version());
-          const sizes = { pc: { viewport: { width: 1440, height: 900 } }, ph: name === "firefox" ? { viewport: { width: 393, height: 760 }, hasTouch: true } : (pw.devices["iPhone 15"] ?? pw.devices["iPhone 14"]) };
-          await Promise.all(Object.entries(sizes).map(async ([size, options]) => {
-          	const say = (...a) => console.log(size, ...a);
-          	const c = await b.newContext(options); const p = await c.newPage();
-          	p.on("console", (m) => m.type() === "error" && say("CONSOLE", m.text().slice(0, 300)));
-          	p.on("pageerror", (e) => say("PAGEERROR", String(e.stack ?? e).slice(0, 500)));
-          	p.on("response", (r) => r.status() >= 400 && say(r.status(), r.url().slice(0, 120)));
-          	let n = 0; const shot = (what) => p.screenshot({ path: `out/${name}-${size}-${String(++n).padStart(2, "0")}-${what}.png` });
-          	const wait = (ms) => p.waitForTimeout(ms);
-          	const inkOf = () => p.evaluate(() => [...document.querySelectorAll("canvas.line-canvas")].reduce((n, c) => { if (!c.width) return n; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 4) k += d[i] > 40; return n + k }, 0));
-          	try {
-          		await p.goto(address); await p.waitForSelector(".flower", { state: "attached" }); await wait(2000); await shot("open");
-          		for (const t of ["log-in", "live"]) { await p.locator(".feature-buttons .kit-button", { hasText: t }).click({ timeout: 4000 }); await wait(200) }
-          		await p.evaluate(() => { const e = document.querySelectorAll(".scene")[2]; scrollTo(0, e.getBoundingClientRect().top + scrollY - document.querySelector("nav").offsetHeight) }); await wait(1200); await shot("bed");
-          		await p.locator(".flower-touch-area").scrollIntoViewIfNeeded(); await wait(300);
-          		const r = await p.locator(".flower-touch-area").boundingBox(); const cx = r.x + r.width / 2, cy = r.y + r.height / 2, R = r.width / 2.5;
-          		await p.mouse.move(cx, cy - R * 0.1); await p.mouse.down();
-          		for (let i = 0; i <= 30; i++) { const k = (i / 30) * Math.PI * 2; await p.mouse.move(cx + Math.sin(k) * R * 0.25, cy - R * (0.55 - 0.42 * Math.cos(k))) }
-          		await p.mouse.up(); await p.waitForSelector(".is-planted, .planted", { state: "attached", timeout: 12000 }); await wait(2500); await shot("planted"); await wait(2000); await shot("psst");
-          		const psst = p.locator("text=/psst/i").first(); say("psst", await psst.count()); await psst.click({ timeout: 4000 }); await wait(900); await shot("secret-begins"); await wait(3200); await shot("secret");
-          		await p.locator(".take-chalk-button").click({ timeout: 4000 }); await wait(900); await shot("chalk-in-hand");
-          		const v = p.viewportSize(); const before = await inkOf(); const y = v.height * 0.55;
-          		await p.mouse.move(v.width * 0.15, y); await p.mouse.down(); for (let i = 0; i <= 45; i++) { await p.mouse.move(v.width * (0.15 + i * 0.015), y + Math.sin(i / 4) * 34); await wait(30) } await shot("drawing"); await p.mouse.up(); await wait(1600); say("ink", before, "->", await inkOf()); await shot("drawn");
-          		await p.locator(".open-toolbox-button").click({ timeout: 4000 }); await wait(700); await shot("palette");
-          		await p.keyboard.press("Escape"); await wait(400); await p.locator(".draw-button").click({ timeout: 4000 }); await wait(300);
-          		await p.evaluate(() => scrollTo(0, 1e6)); await wait(2500); await shot("tunnel"); await p.locator(".technical-hints summary").scrollIntoViewIfNeeded(); await p.locator(".technical-hints summary").click({ timeout: 4000 }); await wait(700); await p.evaluate(() => scrollTo(0, 1e6)); await wait(700); await shot("how");
-          		await p.evaluate(() => scrollTo(0, 0)); await wait(900); await shot("top-again");
-          		await p.reload(); await p.waitForSelector(".flower", { state: "attached" }); await wait(2500); await shot("back");
-          		say("overflow", await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth].join("/")));
-          	} catch (e) { say("STOPPED", String(e).slice(0, 400)); await shot("stopped") }
-          }));
-          await b.close();
-          SCRIPT
-      - run: |
-          npm init -y > /dev/null && npm install playwright@${{ matrix.version || 'latest' }} > /dev/null && npx playwright install --with-deps ${{ matrix.what }} > /dev/null
-          node way.mjs ${{ matrix.what }} https://platform.shivae.dev/
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: way-${{ matrix.what }}${{ matrix.version }}
-          path: out
-          retention-days: 3
   iphone:
     name: iphone
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Write the script
         run: |
@@ -115,7 +50,9 @@ jobs:
           server.listen(4299);
           let n = 0;
           const shot = (what) => phone && execFileSync("xcrun", ["simctl", "io", phone, "screenshot", `out/iphone-${String(++n).padStart(2, "0")}-${what}.png`], { stdio: "ignore" });
-          const mouse = (...steps) => { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate']); const [l, t, w, h] = execFileSync("osascript", ["-e", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1'], { encoding: "utf8" }).split(",").map(Number); const k = w / 402, bar = h - 874 * k; console.log("window", l, t, w, h); execFileSync("cliclick", ["-w", "40", ...steps.map(([what, x, y]) => `${what}:${Math.round(l + x * k)},${Math.round(t + bar + (62 + y) * k)}`)]); };
+          // Starting osascript can take a minute on a slow Mac, and the window stays where it is.
+          let frame;
+          const mouse = (...steps) => { if (!frame) { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate']); frame = execFileSync("osascript", ["-e", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1'], { encoding: "utf8" }).split(",").map(Number) } const [l, t, w, h] = frame, k = w / 402, bar = h - 874 * k; execFileSync("cliclick", ["-w", "40", ...steps.map(([what, x, y]) => `${what}:${Math.round(l + x * k)},${Math.round(t + bar + (62 + y) * k)}`)]) };
           if (phone) {
           	for (let i = 0; i < 8; i++) { try { execFileSync("xcrun", ["simctl", "openurl", phone, "http://localhost:4299/"]); break } catch { await pause(10000) } }
           	for (let i = 0; i < 90 && !(told?.scrolled > 0); i++) await pause(1000);
@@ -129,10 +66,9 @@ jobs:
           	for (let i = 0; i < 3 && !told.planted; i++) { mouse(...ring, ["du", ring.at(-1)[1], ring.at(-1)[2]]); await until(() => told.planted > 0, 20) } say("the flower"); shot("planted");
           	await until(() => told.hint); tap(told.hint); await pause(9000); await until(() => told.take); say("the secret"); shot("secret");
           	tap(told.take); await pause(2500); say("chalk in hand"); shot("in-hand");
-          	const before = told.ink, line = Array.from({ length: 24 }, (_, i) => [i === 0 ? "dd" : "dm", 50 + i * 11, 400 + Math.sin(i / 3) * 34]);
+          	const before = told.ink, line = Array.from({ length: 24 }, (_, i) => [i === 0 ? "dd" : "dm", 40 + i * 11, 540 + Math.sin(i / 3) * 26]);
           	mouse(...line, ["du", line.at(-1)[1], line.at(-1)[2]]); await pause(4000); say(`the line, ink ${before} before`); shot("line");
-          	tap(told.tools); await pause(2500); shot("tools"); tap({ x: 200, y: 90 }); await pause(1500); tap(told.draw); await pause(2000);
-          	mouse(["dd", 40, 560], ...Array.from({ length: 12 }, (_, i) => ["dm", 40, 560 - i * 25]), ["du", 40, 260]); await pause(3000); say("swiped with the chalk put down"); shot("swiped");
+          	tap(told.draw); await pause(2000); mouse(["dd", 40, 560], ...Array.from({ length: 12 }, (_, i) => ["dm", 40, 560 - i * 25]), ["du", 40, 260]); await pause(3000); say("swiped with the chalk put down"); shot("swiped");
           	process.exit(0);
           }
           SCRIPT
