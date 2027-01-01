@@ -2,6 +2,7 @@ import { Duration, Schema, SchemaGetter } from "effect";
 
 export const ASK_CODE_PATH = "/ask-sign-in-code";
 export const USE_CODE_PATH = "/sign-in/code";
+export const MORE_CODES_PATH = "/more-sign-in-codes";
 
 export const CODE_LIVES = Duration.minutes(10);
 

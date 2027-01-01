@@ -26,7 +26,14 @@ export interface CodeEmail {
 	readonly user: { readonly email: string };
 }
 
-export type AuthEmail = CodeEmail | LinkEmail;
+// Goes out with the last code of an address, so that nobody who uses up its codes keeps its owner out. The link signs nobody in, so a program that opens every link of a mail does no harm.
+export interface MoreCodesEmail {
+	readonly _tag: "MoreCodes";
+	readonly url: Redacted.Redacted<string>;
+	readonly user: { readonly email: string };
+}
+
+export type AuthEmail = CodeEmail | LinkEmail | MoreCodesEmail;
 
 export interface BetterAuthEmails<R = never> {
 	readonly deliver: (message: AuthEmail) => Effect.Effect<void, BetterAuthHookError, R>;

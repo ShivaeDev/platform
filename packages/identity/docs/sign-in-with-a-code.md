@@ -51,7 +51,7 @@ Does your app keep its own list of members? Then refuse in [a rule of your own](
 - A code works once, for 10 minutes, for three tries, and only on the page that asked for it. The same browser finds it again when it closed the page. What somebody else asks or guesses with the same address does not end it.
 - Whoever asks gets in with the code from that mail. So nobody may read out a code, and the mail says so. It also names the address of your app, because a copy of your page can pass a code on.
 - Your mail account is the front door. While no mail goes out, nobody signs in. Resend's free plan stops at 100 mails a day, and where everybody may sign up, one stranger can use those up in four hours.
-- An address gets thirty codes at once, ten of them from one network, and as many again over a day. So a stranger has about one chance in ten thousand a day, with however many networks. Who keeps at it for a whole year has about 3 in 100, and that person gets thirty mails on each of those days. The browsers where its owner has signed in with a code have ten of their own, so nobody shuts them out there.
+- An address gets thirty codes at once, ten of them from one network, and as many again over a day. So a stranger has about one chance in ten thousand a day, with however many networks. Who keeps at it for a whole year has about 3 in 100, and that person gets thirty mails on each of those days. The browsers where its owner has signed in with a code have ten of their own, so nobody shuts them out there. Any other browser becomes one of these with a link, which goes out with the last code. Who signs in with Google needs no code.
 - One network asks 30 times and tries 100 times an hour. `pnpm dev` does not count the codes of an address.
 - The sign-in stores a digest that nobody can turn back into the code. The job of the mail holds the code itself, as it holds the link of any other mail, so whoever reads your database can sign in as anybody. The code, its count and its mail are stored together or not at all.
 - With their first code, the owner of an address gets their account for themselves. Did somebody else make it with that address, or has it a password from before? Then sessions, phones, programs, links and linked providers from before end. What was written there stays.
@@ -60,13 +60,13 @@ Does your app keep its own list of members? Then refuse in [a rule of your own](
 
 ## When somebody cannot get in
 
-| They say                             | Look at                                                                                                                                                    |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "No mail came"                       | The Jobs page, `Email auth emails`. A failed job names the reason. Without one the mail went out: look for it in the spam folder, and at your mail company |
-| The same, with `signUp: false`       | The People page. Somebody who is not there gets no mail, and the page does not tell them                                                                   |
-| "That code no longer works"          | It was older than 10 minutes, tried three times, used, or asked for in another browser. They ask for another one                                           |
-| "We sent many codes to this address" | Wait a few hours, or delete `identity:code:<address>` and what begins with `identity:code:<address>:` from `rate_limit_windows`                            |
-| Nobody gets in, and you neither      | The log of the worker, which says why a mail failed. `The queue refused a mail for signing in` in the log of the web server means that no job was made     |
+| They say                             | Look at                                                                                                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "No mail came"                       | The Jobs page, `Email auth emails`. A failed job names the reason. Without one the mail went out: look for it in the spam folder, and at your mail company                                                   |
+| The same, with `signUp: false`       | The People page. Somebody who is not there gets no mail, and the page does not tell them                                                                                                                     |
+| "That code no longer works"          | It was older than 10 minutes, tried three times, used, or asked for in another browser. They ask for another one                                                                                             |
+| "We sent many codes to this address" | Open the link from the mail "More codes for …" in that browser, and ask again. Without that mail, delete `identity:code:<address>` and what begins with `identity:code:<address>:` from `rate_limit_windows` |
+| Nobody gets in, and you neither      | The log of the worker, which says why a mail failed. `The queue refused a mail for signing in` in the log of the web server means that no job was made                                                       |
 
 When no mail leaves, your own code is in its job. Ask for one on the sign-in page, and read it in the database:
 

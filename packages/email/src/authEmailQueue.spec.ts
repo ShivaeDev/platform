@@ -101,6 +101,12 @@ authEmails.it(
 	},
 );
 
+authEmails.it("the last code brings a second mail, whose link lets alice ask for more", [signsInWithCodes], function* ({ tenthCodeEmails }) {
+	yield* outcomes([
+		["after ten codes", () => tenthCodeEmails(), [{ link: "/api/auth/more-sign-in-codes", subject: "More codes for Example", to: ALICE }]],
+	]);
+});
+
 authEmails.it(
 	"alice's reset request says EMAIL_UNAVAILABLE when the queue refuses its job",
 	[aliceAccount, queueUnavailable],

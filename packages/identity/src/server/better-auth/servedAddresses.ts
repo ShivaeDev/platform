@@ -1,6 +1,6 @@
 import type { AuthContext, BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { ASK_CODE_PATH, USE_CODE_PATH } from "#mailedCode.ts";
+import { ASK_CODE_PATH, MORE_CODES_PATH, USE_CODE_PATH } from "#mailedCode.ts";
 import { MAILS_CODES } from "#server/better-auth/signInCode.ts";
 
 const everyApp = new Set(["/error", "/get-session", "/sign-out", "/update-user"]);
@@ -20,7 +20,7 @@ const linkingApp = new Set(["/link-social"]);
 const neededFromPlugin: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	["admin", new Set<string>()],
 	["anonymous", new Set(["/sign-in/anonymous"])],
-	[MAILS_CODES, new Set([ASK_CODE_PATH, USE_CODE_PATH, "/change-email", "/verify-email"])],
+	[MAILS_CODES, new Set([ASK_CODE_PATH, MORE_CODES_PATH, USE_CODE_PATH, "/change-email", "/verify-email"])],
 	["jwt", new Set(["/jwks"])],
 	[
 		"oauth-provider",

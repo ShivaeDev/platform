@@ -20,7 +20,8 @@ const WRONG_TRY = ".";
 
 export const codeRefusals = {
 	over: { code: "CODE_OVER", message: "That code no longer works. Ask for another one." },
-	tooMany: { code: "TOO_MANY_CODES", message: "We sent many codes to this address already. Try again in a few hours." },
+	tooMany: { code: "TOO_MANY_CODES", message: "We sent many codes to this address already. One of our emails has a link, and with it you get more." },
+	tooManyHere: { code: "TOO_MANY_CODES", message: "You asked for many codes already. Try again in a few hours." },
 	unnamed: { code: "NAME_NEEDED", message: "Say what to call you." },
 	wrong: { code: "CODE_WRONG", message: "That code is wrong." },
 } satisfies Record<string, BetterAuthHookError>;
@@ -32,15 +33,29 @@ const digest = Effect.fnUntraced(function* (...parts: readonly string[]) {
 });
 
 // Three tries for each of thirty codes leave a stranger about one chance in ten thousand a day. Ten of them may come from one network, so
-// nobody uses up all the codes of somebody else from one place and shuts them out. Whoever does it from three places still leaves ten to the
-// browsers where that person has been signed in.
+// nobody uses up all the codes of somebody else from one place. Whoever does it from three places still leaves ten to the browsers where that
+// person has been signed in, and the last code brings a link that makes another browser one of these. It works for a
+// day, and a new one goes out after twelve hours, so there is always one that works.
 export function countCode(email: string, network: string | null | undefined, wasHere: boolean) {
 	const own = countAttempt({ key: `identity:code:${email}:own`, per: 10, window: "1 day" });
-	const anybody = Effect.andThen(
+	const anybody = Effect.zipWith(
 		countAttempt({ key: `identity:code:${email}:${network ?? "unknown"}`, per: 10, window: "1 day" }),
 		countAttempt({ key: `identity:code:${email}`, per: 30, window: "1 day" }),
+		(here, everywhere) => ({ isLast: here.left === 0 || everywhere.left === 0 }),
 	);
-	return (wasHere ? own : anybody).pipe(Effect.catchTag("TooManyRequests", () => Effect.fail(codeRefusals.tooMany)));
+	return wasHere
+		? own.pipe(
+				Effect.as({ isLast: false }),
+				Effect.catchTag("TooManyRequests", () => Effect.fail(codeRefusals.tooManyHere)),
+			)
+		: anybody.pipe(Effect.catchTag("TooManyRequests", () => Effect.fail(codeRefusals.tooMany)));
+}
+
+export function sendsLink(email: string) {
+	return countAttempt({ key: `identity:code:${email}:link`, per: 1, window: "12 hours" }).pipe(
+		Effect.as(true),
+		Effect.catchTag("TooManyRequests", () => Effect.succeed(false)),
+	);
 }
 
 export const issueCode = Effect.fn("Identity.issueCode")(function* ({ verification }: Names, email: string) {

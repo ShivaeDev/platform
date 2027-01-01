@@ -53,6 +53,14 @@ export const defaultAuthEmailCopy: AuthEmailCopies = {
 		lines: ["Confirm this address to make it your account's sign-in email."],
 		subject: "Confirm your new email address",
 	}),
+	MoreCodes: (_, { name }) => ({
+		action: "Get more codes",
+		lines: [
+			"Somebody asked for many codes for your address. If it was not you, you can ignore this email.",
+			"Do you want to sign in, and the page says that we sent many codes already? Open this link in the same browser and ask again.",
+		],
+		subject: `More codes for ${name}`,
+	}),
 	ResetPassword: () => ({
 		action: "Choose a new password",
 		footer: "If you did not ask to reset your password, ignore this email and your password stays the same.",

@@ -17,7 +17,7 @@ interface AuthEmailEngine {
 	process: Layer.Layer<never>;
 }
 
-type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress" | "SignInCode">;
+type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress" | "MoreCodes" | "SignInCode">;
 
 const Refusal = Schema.Struct({ code: Schema.String });
 
@@ -62,6 +62,16 @@ function answer(response: Response) {
 
 const ALICE_PASSWORD = "alice-current-password";
 
+function asksForCode(baseUrl: string) {
+	return Effect.promise(() =>
+		fetch(`${baseUrl}/api/auth${ASK_CODE_PATH}`, {
+			body: JSON.stringify({ email: "alice@example.test" }),
+			headers: { "content-type": "application/json", origin: baseUrl },
+			method: "POST",
+		}),
+	);
+}
+
 export const authEmails = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: AuthEmailEngine) {
@@ -92,13 +102,7 @@ export const authEmails = storyKit({
 			Effect.gen(function* () {
 				const { baseUrl, jobs, mail } = started(engine);
 				story.tell("alice asks for a code");
-				yield* Effect.promise(() =>
-					fetch(`${baseUrl}/api/auth${ASK_CODE_PATH}`, {
-						body: JSON.stringify({ email: "alice@example.test" }),
-						headers: { "content-type": "application/json", origin: baseUrl },
-						method: "POST",
-					}),
-				);
+				yield* asksForCode(baseUrl);
 				yield* jobs.runUntilIdle();
 				const email = yield* mail.nextEmail;
 				const code = email.subject.slice(0, 6);
@@ -133,6 +137,15 @@ export const authEmails = storyKit({
 			story.tell(`alice requests ${kind}`);
 			return Effect.promise(() => send(engine, kind)).pipe(Effect.flatMap(answer));
 		},
+		tenthCodeEmails: () =>
+			Effect.gen(function* () {
+				const { baseUrl, jobs, mail } = started(engine);
+				story.tell("alice asks for ten codes");
+				yield* Effect.replicateEffect(asksForCode(baseUrl), 10, { discard: true });
+				yield* jobs.runUntilIdle();
+				const more = (yield* mail.emails()).filter(({ subject }) => subject.startsWith("More"));
+				return more.map(({ subject, text, to }) => ({ link: new URL(/https?:\S+/u.exec(text)?.[0] ?? "about:blank").pathname, subject, to }));
+			}),
 		timePasses: (duration: Duration.Input) => {
 			story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
 			return TestClock.adjust(duration);

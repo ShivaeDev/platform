@@ -74,7 +74,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 				? []
 				: [
 						yield* mailedCodes({
-							deliver: mount.emails.deliver,
+							emails: mount.emails,
 							endAccess,
 							names: tables(declaration.options),
 							runHook: runtime.runHook,

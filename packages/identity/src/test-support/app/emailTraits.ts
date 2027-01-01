@@ -25,6 +25,8 @@ function mailService({ holds, mail }: State) {
 		yield* Effect.annotateCurrentSpan("email", message);
 		if (message._tag === "SignInCode") {
 			mail.codes.push(message);
+		} else if (message._tag === "MoreCodes") {
+			mail.moreCodes.push(message);
 		} else {
 			mail.messages.push(message);
 		}

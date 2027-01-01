@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { mailsCodes } from "#test/app/emailTraits.ts";
+import { APP_PAGE, mailsCodes } from "#test/app/emailTraits.ts";
 import { googleAnswers } from "#test/app/googleTraits.ts";
 import { guestsMayTry } from "#test/app/guestTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
@@ -10,6 +10,7 @@ import { app, guestApp, passwordMember } from "#test/app/story.ts";
 
 const WRONG = "CODE_WRONG";
 const OVER = "CODE_OVER";
+const SIGN_IN = `${APP_PAGE}/sign-in?from=email`;
 
 app.it(
 	"alice is new: she gets a code, says her name once the code is right, and is in with a confirmed address",
@@ -134,9 +135,9 @@ app.it(
 );
 
 app.it(
-	"a stranger asks for codes all day: after ten their network gets none, alice still gets hers, and after thirty only where she has been before",
+	"a stranger asks for codes all day: after ten their network gets none, alice still gets hers, and after thirty only where she has been before or opens the link that came with the last one",
 	[mailsCodes(), proxyNamesVisitors, passwordMember("alice")],
-	function* ({ asksForCode, codesSentTo, timePasses, usesCode }) {
+	function* ({ asksForCode, codesSentTo, linksForMoreCodes, opensLinkForMoreCodes, timePasses, usesCode }) {
 		function asks(times: number, name: string, from: Parameters<typeof asksForCode>[1]) {
 			return Effect.map(Effect.replicateEffect(asksForCode(name, from), times), (answers) => answers.at(-1));
 		}
@@ -150,11 +151,17 @@ app.it(
 			["from two other networks", () => Effect.andThen(asks(9, "alice", "her train"), asks(10, "alice", "her phone")), "accepted"],
 			["from a fourth", () => asksForCode("alice", "her office"), "TOO_MANY_CODES"],
 			["mails to alice", () => codesSentTo("alice"), 30],
-			["where she signed in before", () => asks(10, "alice", "her laptop"), "accepted"],
+			["links to alice", () => linksForMoreCodes("alice"), 1],
+			["her link, opened in her office", () => opensLinkForMoreCodes("alice", "her office"), { session: false, status: 302, to: SIGN_IN }],
+			["her office now", () => asksForCode("alice", "her office"), "accepted"],
+			["her code there", () => usesCode("alice", { from: "her office" }), "alice's account"],
+			["bob's link, opened by the stranger", () => opensLinkForMoreCodes("bob", "the stranger's"), { session: false, status: 302, to: SIGN_IN }],
+			["the stranger with it", () => asksForCode("alice", "the stranger's"), "TOO_MANY_CODES"],
+			["where she signed in before", () => asks(9, "alice", "her laptop"), "accepted"],
 			["also there no more than ten", () => asksForCode("alice"), "TOO_MANY_CODES"],
 		]);
 		yield* timePasses("1 hour");
-		yield* outcomes([["an hour later", () => asksForCode("alice", "her office"), "accepted"]]);
+		yield* outcomes([["an hour later", () => asksForCode("alice", "her train"), "accepted"]]);
 	},
 );
 

@@ -2,7 +2,7 @@ import { Effect, Record, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AuthEmail, BetterAuthEmails, LinkEmail } from "@shivaedev/identity/server/better-auth/emails.ts";
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
-import { type AuthEmailCopies, defaultAuthEmailCopy, type MailedApp } from "#server/authEmailCopy.ts";
+import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy, type MailedApp } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 import type { Letter } from "#server/letter.ts";
 import { MailLook } from "#server/MailLook.ts";
@@ -60,12 +60,13 @@ function job(message: AuthEmail): AuthEmailJob {
 			return { code: message.code, kind: message._tag, to: message.user.email };
 		case "AccountAlreadyExists":
 		case "ConfirmAccount":
+		case "MoreCodes":
 		case "ResetPassword":
 			return { kind: message._tag, to: message.user.email, url: message.url };
 	}
 }
 
-function copyFor<TKind extends LinkEmail["_tag"]>(
+function copyFor<TKind extends Exclude<AuthEmailKind, "SignInCode">>(
 	copies: AuthEmailCopies,
 	kind: TKind,
 	message: AuthEmailJob & { readonly kind: TKind },

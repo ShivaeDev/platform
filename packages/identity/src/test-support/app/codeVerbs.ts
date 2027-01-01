@@ -1,5 +1,5 @@
 import { Effect, Redacted, Schema } from "effect";
-import { ASK_CODE_PATH, CodeTicket, USE_CODE_PATH } from "#mailedCode.ts";
+import { ASK_CODE_PATH, CodeTicket, MORE_CODES_PATH, USE_CODE_PATH } from "#mailedCode.ts";
 import { answerWords } from "#test/app/answerWords.ts";
 import { type Callers, stored } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
@@ -40,8 +40,17 @@ export function codeVerbs({ host, named, state }: Callers) {
 	function codes(name: string) {
 		return state.mail.codes.filter(({ user }) => user.email === emailOf(name)).map(({ code }) => Redacted.value(code));
 	}
+	function moreCodes(name: string) {
+		return state.mail.moreCodes.filter(({ user }) => user.email === emailOf(name)).map(({ url }) => Redacted.value(url));
+	}
 	function newest(name: string) {
 		return codes(name).at(-1) ?? "000000";
+	}
+	function keepCookie(from: Browser, headers: Headers) {
+		const kept = headers.get("set-cookie")?.match(/[^ ,;]+code_was_here=[^;]+/u)?.[0];
+		if (kept !== undefined) {
+			wasHere.set(from, { cookie: kept });
+		}
 	}
 	return {
 		asksForCode: Effect.fnUntraced(function* (name: string, from: Browser = "her laptop") {
@@ -54,6 +63,13 @@ export function codeVerbs({ host, named, state }: Callers) {
 		codeOf: newest,
 		codesInDatabase: () => stored(({ verifications }) => verifications),
 		codesSentTo: (name: string) => codes(name).length,
+		linksForMoreCodes: (name: string) => moreCodes(name).length,
+		opensLinkForMoreCodes: Effect.fnUntraced(function* (name: string, from: Browser) {
+			const link = new URL(moreCodes(name).at(-1) ?? MORE_CODES_PATH, host.baseUrl);
+			const { headers, status } = yield* authRequest(host, `${MORE_CODES_PATH.slice(1)}${link.search}`, { "x-real-ip": NETWORKS[from] });
+			keepCookie(from, headers);
+			return { session: headers.get("set-cookie")?.includes("session_token") ?? false, status, to: headers.get("location") };
+		}),
 		usesCode: Effect.fnUntraced(function* (name: string, { as = name, calls, code = newest(name), from = "her laptop" }: Use = {}) {
 			const given = { code, email: emailOf(name), ticket: tickets.get(from) ?? "none", ...(calls !== undefined && { name: calls }) };
 			const { body, headers, status } = yield* posts(from, USE_CODE_PATH, given);
@@ -61,10 +77,7 @@ export function codeVerbs({ host, named, state }: Callers) {
 			if (cookie === undefined || status !== 200) {
 				return answerWords(status, body, "no session");
 			}
-			const kept = headers.get("set-cookie")?.match(/[^ ,;]+code_was_here=[^;]+/u)?.[0];
-			if (kept !== undefined) {
-				wasHere.set(from, { cookie: kept });
-			}
+			keepCookie(from, headers);
 			const { session, user } = Schema.decodeUnknownSync(Entered)((yield* authRequest(host, "get-session", { cookie })).body);
 			const owner = named(user.id);
 			state.accounts.set(as, { cookie, credential: "", session: session.id, user });
