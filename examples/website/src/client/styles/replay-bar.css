@@ -1,0 +1,26 @@
+/* The bar right below the top bar while the last day is replayed: the time of day, how far the replay is, and a Stop button. */
+.replay-bar {
+	position: sticky;
+	inset-block-start: var(--top-bar-height);
+	z-index: 19;
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding-block: 6px;
+	padding-inline: var(--page-side-padding);
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+	background: var(--background);
+}
+.replay-progress {
+	flex: 1;
+	background: var(--accent);
+	border-radius: 4px;
+}
+/* dayReplay.ts makes it longer every 0.7 seconds, so with this transition it grows without a stop. */
+.replay-progress-fill {
+	block-size: 8px;
+	background: var(--primary);
+	border-radius: inherit;
+	transition: inline-size 0.7s linear;
+}

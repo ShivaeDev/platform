@@ -1,41 +1,41 @@
 import { DateTime } from "effect";
-import type { Chalk, Face } from "#modules/chalk/shapes.ts";
+import type { PublicCreature, PublicNote } from "#modules/chalk/shapes.ts";
 
-const PIP: typeof Face.Type = {
+const PIP: typeof PublicCreature.Type = {
 	coat: "plain",
 	colour: "pink",
 	face: "smile",
 	hat: "none",
 	id: 1,
-	manner: "calm",
 	name: "Pip",
+	temperament: "calm",
 	wings: "round",
 };
 
-// A line of 200 from left to right that somebody finished.
-export function note(some: Partial<typeof Chalk.Type> = {}): typeof Chalk.Type {
+// A finished line of three points on the top edge of a sheet, 200 thousandths of its width long. A test passes only the fields it is about.
+export function note(changes: Partial<typeof PublicNote.Type> = {}): typeof PublicNote.Type {
 	return {
-		by: PIP,
 		checkedAt: null,
 		colour: "blue",
 		createdAt: DateTime.makeUnsafe(100),
+		creature: PIP,
 		endedAt: null,
 		id: 5,
 		liveAt: DateTime.makeUnsafe(900),
-		part: "ask-words",
-		stage: "live",
-		strength: 2,
-		strokes: [
+		pieces: [
 			[
 				[0, 0],
 				[100, 0],
 				[200, 0],
 			],
 		],
+		sheet: "ask-words",
+		stage: "live",
+		strength: 2,
 		text: null,
 		tool: "chalk",
 		x: 0,
 		y: 0,
-		...some,
+		...changes,
 	};
 }
