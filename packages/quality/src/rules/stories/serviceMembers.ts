@@ -20,7 +20,7 @@ const DEFINES = /^define(?:Repository|Service)$/u;
 
 export function definesService(node: Node): boolean {
 	if (isClassDeclaration(node)) {
-		return node.heritageClauses?.some(({ types }) => types.some(({ expression }) => SERVICE_CLASS.test(expression.getText()))) ?? false;
+		return node.heritageClauses?.some(({ types }) => types.some((type) => SERVICE_CLASS.test(type.getText()))) ?? false;
 	}
 	const made = isVariableDeclaration(node) ? node.initializer : undefined;
 	return made !== undefined && isCallExpression(made) && DEFINES.test(calledName(made) ?? "");
