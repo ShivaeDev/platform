@@ -67,6 +67,8 @@ export const ListPage = page("/", {
 });
 ```
 
+`set` and `goTo` do nothing by themselves: a press gives back what should happen. `() => set({ open: true })` works, and `() => { set({ open: true }); }` compiles and does nothing.
+
 `identity` gives a field that starts as `null` or `[]` its type. A field that a slow answer changes takes a function, because somebody may have changed it meanwhile: `set({ added: (before) => [...before, id] })`.
 
 When the state changes what `queries` asks, the last answer stays on the screen until the next one is there, and `refreshing` is true. A part that gets other props shows nothing until it has their answer, so keep what somebody types into a search in the `state` of whatever asks for it. `rested` asks once somebody has stopped typing:
