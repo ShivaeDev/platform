@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - 2027-01-01
+
+### Breaking
+
+- `SignedOutPage` has one more page, `ConfirmEmailSignIn`. A frame that words or draws each page by its name adds it.
+
 ## 0.6.6 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.3 - 2027-01-01
+
+### Changed
+
+- `browser-check` waits up to eight seconds for an app that is still starting, so you can run it right after `pnpm dev` without a pause.
+
 ## 0.12.2 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.1 - 2027-01-01
+
+### Changed
+
+- Release with updated workspace dependencies.
+
 ## 0.92.0 - 2027-01-01
 
 ### Breaking
