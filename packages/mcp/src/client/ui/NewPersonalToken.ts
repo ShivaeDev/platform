@@ -41,6 +41,6 @@ export const NewPersonalToken = Html.component({
 				// A screen reader only tells what comes into a status that was there before.
 				h.div.attr("role", "status").children(created !== null && told(h, created)),
 			),
-			created !== null && h.div.key(created.value).children(copied(h, created.value, `the token for ${created.name}`)),
+			created !== null && h.div.key(created.value).children(copied(h, created.value)),
 		),
 });

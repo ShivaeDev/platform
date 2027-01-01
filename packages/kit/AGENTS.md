@@ -15,7 +15,7 @@ When goals conflict, they win in this order:
 
 A function that draws keeps nothing, so whatever opens, asks or runs stands in a `Holder`, a component of Effect that no page sees. `holding/step.ts` says what it does next, for every state and every event.
 
-A `Holder` has to stay with its own row when rows come, go and change places, and no page says which is which. `naming/` works it out: the words of a control, the ids in what it sends and what stands beside it make its name, and `likeness.ts` recognizes it when one of them changes. What a press runs is kept as it was pressed, so a wrong guess never sends something else. An open panel shows what is there now, so there it rather closes than guesses. A name counts once each time a control is drawn: a caller that turns one builder into a node twice makes two controls of it.
+A `Holder` has to stay with its own row when rows come, go and change places, and no page says which is which. `naming/` works it out: the words of a control, the ids in what it sends and what stands beside it make its name, and `likeness.ts` recognizes it when one of them changes. What a press runs is kept as it was pressed, so a wrong guess never sends something else. An open panel shows what is there now, so there it rather closes than guesses. What stands in a row of `SortableList` carries that row's id, through `inRow.ts`. A name counts once each time a control is drawn: a caller that turns one builder into a node twice makes two controls of it.
 
 `adapters/` holds what Effect UI and the types don't offer. `trusted` is the one place that gives a value a type nobody checks, for what goes into the `Holder` and comes back.
 

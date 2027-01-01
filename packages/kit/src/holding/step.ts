@@ -1,4 +1,4 @@
-import { Effect, Match } from "effect";
+import { Effect, Equal, Match } from "effect";
 import { Command } from "effect/ui";
 import type { Drawing } from "#holding/Drawing.ts";
 import type { Held } from "#holding/Held.ts";
@@ -35,10 +35,10 @@ function waits({ me }: Held): Step["runs"] {
 
 function answered(held: Held, { sends, shown }: Extract<What, { _tag: "Answered" }>, is: unknown): Step {
 	const { me, next, press, wants } = held;
-	if (next !== undefined && next.does.wants !== press?.does.wants) {
+	if (next !== undefined && !Equal.equals(next.does.wants, press?.does.wants)) {
 		return acts(held, next);
 	}
-	const isBehind = wants !== undefined && wants !== is;
+	const isBehind = wants !== undefined && !Equal.equals(wants, is);
 	const reads = shown === undefined ? waits(held) : Command.map(shown, () => teller(me)({ _tag: "Shown" }));
 	return {
 		keeps: { asking: false, next: undefined, running: false, wants: isBehind ? wants : undefined },
@@ -48,14 +48,14 @@ function answered(held: Held, { sends, shown }: Extract<What, { _tag: "Answered"
 }
 
 function redrawn({ failed: words, press, running, wants }: Held, is: unknown): Step {
-	const isDone = words !== undefined && press?.does.wants === is;
-	return running || !(isDone || wants === is) ? {} : { keeps: { wants: undefined, ...(isDone && { failed: undefined }) } };
+	const isDone = words !== undefined && Equal.equals(press?.does.wants, is);
+	return running || !(isDone || Equal.equals(wants, is)) ? {} : { keeps: { wants: undefined, ...(isDone && { failed: undefined }) } };
 }
 
 // What somebody chose last is sent also when the choice before it failed, or Retry would bring that one back.
 function failed(held: Held, { elsewhere, words }: Extract<What, { _tag: "Failed" }>): Step {
 	const { asking, next, press } = held;
-	if (next !== undefined && next.does.wants !== press?.does.wants) {
+	if (next !== undefined && !Equal.equals(next.does.wants, press?.does.wants)) {
 		return acts(held, next);
 	}
 	return { keeps: { failed: elsewhere && !asking ? undefined : words, next: undefined, running: false, wants: undefined } };

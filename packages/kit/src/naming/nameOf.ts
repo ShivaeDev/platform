@@ -2,6 +2,7 @@ import { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { placeNow } from "#naming/drawnIn.ts";
 import { tellInside } from "#naming/idsInside.ts";
+import { rowNow } from "#naming/inRow.ts";
 import type { Name, Traits } from "#naming/Name.ts";
 import { Place } from "#naming/Place.ts";
 
@@ -29,5 +30,5 @@ export function nameOf<M>(h: Html.H<M>, traits: Traits): Name {
 	const at = placeNow();
 	const place = places.get(at) ?? new Place(at);
 	places.set(at, place);
-	return place.add(traits);
+	return place.add({ ...traits, about: `${rowNow()}${traits.about}` });
 }

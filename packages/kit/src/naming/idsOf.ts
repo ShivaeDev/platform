@@ -2,7 +2,7 @@ import { Predicate } from "effect";
 
 const DEEP = 2;
 
-function idsIn(sent: unknown, depth = 0): readonly unknown[] {
+export function idsIn(sent: unknown, depth = 0): readonly unknown[] {
 	return Predicate.isObject(sent) && depth <= DEEP
 		? Object.entries(sent).flatMap(([name, value]) => (/^id$|Id$/u.test(name) ? [value] : idsIn(value, depth + 1)))
 		: [];

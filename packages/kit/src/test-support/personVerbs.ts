@@ -3,15 +3,18 @@ import { Effect, Function } from "effect";
 import { closeDialog } from "@shivaedev/contract/closeDialog.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { findingVerbs } from "#test/findingVerbs.ts";
+import { press, strike } from "#test/hands.ts";
 
-const CONTROLS = "button, a, input, select, [role^=menuitem]";
+const CONTROLS = "button, a, input, select, summary, [role^=menuitem]";
+const CLOSED = "details:not([open]) > :not(summary)";
 const OPEN = "[role=dialog]:not([data-closed]), [role=alertdialog]:not([data-closed]), [role=menu]:not([data-closed])";
 
 // What a person sees and does on a page of the kit. `place` tells controls of one name apart, in the order in which they stand.
 export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 	const screen = screenDriver({ pending: Function.constFalse, root, tell });
 	function named(name: string) {
-		return [...root.querySelectorAll<HTMLElement>(CONTROLS)].filter((each) => computeAccessibleName(each) === name);
+		return [...root.querySelectorAll<HTMLElement>(CONTROLS)].filter((each) => each.closest(CLOSED) === null && computeAccessibleName(each) === name);
 	}
 	function acts(line: string, act: () => void) {
 		return Effect.gen(function* () {
@@ -22,6 +25,7 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 	}
 	return {
 		...screen,
+		...findingVerbs(root, acts),
 		acts,
 		alerts: () => [...root.querySelectorAll("[role=alert]")].map(({ textContent }) => textContent),
 		// Read off its label, because what an open dialog covers has no name for a screen reader.
@@ -39,9 +43,22 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 			const at = document.activeElement;
 			return at === null || at === document.body ? "nothing" : computeAccessibleName(at);
 		},
+		focusedPlace: (name: string) =>
+			named(name)
+				.map((each) => each === document.activeElement)
+				.indexOf(true),
 		open: () => [...root.querySelectorAll(OPEN)].map((each) => computeAccessibleName(each)),
 		openWith: () =>
 			[...root.querySelectorAll(OPEN)].map((each) => [each.getAttribute("role"), computeAccessibleName(each), computeAccessibleDescription(each)]),
+		picksIn: (label: string, words: string, place = 0) =>
+			acts(`the person picks ${words} in ${label} ${place}`, () => {
+				const select = named(label)[place];
+				if (select instanceof HTMLSelectElement) {
+					select.focus();
+					select.selectedIndex = [...select.options].findIndex(({ textContent }) => textContent === words);
+					select.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+			}),
 		presses: (name: string, place = 0, times = 1) =>
 			acts(`the person presses ${name} ${place}`, () => {
 				const pressed = named(name)[place];
@@ -49,8 +66,7 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 					throw new Error(`No control number ${place} is called ${name}`);
 				}
 				for (let count = 0; count < times; count += 1) {
-					pressed.focus();
-					pressed.click();
+					press(pressed);
 				}
 			}),
 		pressesAll: (...controls: readonly HTMLElement[]) =>
@@ -59,14 +75,21 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 					control.click();
 				}
 			}),
+		rows: (list: string) =>
+			[...root.querySelectorAll("section")]
+				.filter((each) => computeAccessibleName(each) === list)
+				.flatMap((each) => [...each.querySelectorAll("li > button:last-of-type")].map((grip) => computeAccessibleName(grip).slice("Move ".length))),
 		rowsWith: (name: string) => named(name).map((each) => computeAccessibleName(each.closest("[role=group]") ?? each)),
 		scrolls: () => document.body.style.overflow === "",
 		statuses: () => [...root.querySelectorAll("[role=status]")].map(({ textContent }) => textContent).filter((words) => words !== ""),
+		taps: (name: string) =>
+			acts(`the person taps ${name}`, () => {
+				const [tapped] = named(name);
+				tapped?.focus();
+				tapped?.dispatchEvent(new PointerEvent("click", { bubbles: true, detail: 1, pointerType: "touch" }));
+			}),
 		told: () => root.querySelector("output")?.textContent ?? "",
 		types: (label: string, text: string) => Effect.andThen(screen.enter({ label }, text), painted),
-		typesKey: (key: string) =>
-			acts(`the person presses the key ${key}`, () => {
-				document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }));
-			}),
+		typesKey: (key: string) => acts(`the person presses the key ${key}`, () => strike(key)),
 	};
 }

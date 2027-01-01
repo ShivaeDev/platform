@@ -5,7 +5,11 @@ import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Button } from "#Button.ts";
+import { Combobox } from "#Combobox.ts";
+import { CopyButton } from "#CopyButton.ts";
+import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
+import { SortableList } from "#SortableList.ts";
 import { asks, removes } from "#test/answers.ts";
 import { personVerbs } from "#test/personVerbs.ts";
 import { serverVerbs } from "#test/uses/serverVerbs.ts";
@@ -13,18 +17,33 @@ import { services } from "#test/uses/services.ts";
 
 const Message = UiSchema.TaggedEnum({ Dropped: { id: Schema.String }, Started: {} });
 
+const ZONES = [
+	["d", "Dublin"],
+	["n", "New York"],
+] as const;
+
 const Served = Html.component({ message: Message, model: Schema.Array(Schema.String), name: "Served" }).make({
 	init: () => [],
 	update: { Dropped: ($, { id }) => $.set([...$.model, id]), Started: ($) => $.set(["started"]) },
 	view: (h, said) =>
 		h.main(
 			["a", "b"].map((id) => h.p(Button(h, "Drop", { asks: asks(`Drop ${id}?`), onDone: Message.Dropped({ id }), runs: removes(id) }))),
-			said.length === 0 && Dialog(h, "Welcome", { onClose: Message.Started() }, (close) => Button(h, "Start").on("click", close)),
+			said.length === 0
+				&& Dialog(h, "Welcome", { onClose: Message.Started() }, (close) => [
+					Combobox(h, "Zone", ZONES, { onPick: (id) => Message.Dropped({ id }), value: "d" }),
+					Button(h, "Start").on("click", close),
+				]),
+			SortableList(h, "Order", ["x", "y"], { id: String, name: String, onPick: (all) => Message.Dropped({ id: all.join("") }) }, (id) => [
+				Details(h, "Notes")
+					.open(id === "y")
+					.children(h.p(id)),
+				CopyButton(h, "Copy", { text: id }),
+			]),
 			h.output(said.join()),
 		),
 });
 
-// A page that the server drew, and that the browser takes over with what the server sent along.
+// A page that the server drew, and that the browser takes over once a story says so, with what the server sent along.
 export const servedStory = storyKit({
 	*create() {
 		const server = serverVerbs();
@@ -32,16 +51,17 @@ export const servedStory = storyKit({
 		const { failures, html, state } = yield* HtmlServer.renderToHtml(Served, {}).pipe(Effect.provide(services));
 		root.innerHTML = html;
 		const sent = root.querySelector("button");
-		yield* Layer.build(Layer.provide(HtmlHydrate.hydrate(Served, {}, root, state), services));
-		yield* painted;
-		return { failures, root, sent, server };
+		const page = yield* Effect.scope;
+		const takesOver = Layer.buildWithScope(Layer.provide(HtmlHydrate.hydrate(Served, {}, root, state), services), page);
+		return { failures, root, sent, server, takesOver };
 	},
 	inspect: ({ root }) => pageState(root),
 	name: "served page",
 	stages: [],
-	verbs: ({ failures, root, sent, server }, { tell }) => ({
+	verbs: ({ failures, root, sent, server, takesOver }, { tell }) => ({
 		...personVerbs(root, tell),
 		...server,
+		browserTakesOver: () => Effect.andThen(takesOver, painted),
 		failures: () => failures,
 		isWhatTheServerSent: () => root.querySelector("button") === sent,
 	}),
