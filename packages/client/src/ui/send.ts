@@ -1,7 +1,8 @@
-import type { Cause } from "effect";
+import { type Cause, Schema } from "effect";
 import { Command } from "effect/ui";
 import { inboxOf } from "#adapters/inbox.ts";
 import { chosenFailure } from "#chosenFailure.ts";
+import { Asks } from "#ui/Asks.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import { leadsOn } from "#ui/leadsOn.ts";
 import type { MayRun, NeedsOfRun, SignInToSend } from "#ui/needs.ts";
@@ -14,6 +15,8 @@ import { noticeOf, type Says } from "#ui/says.ts";
 import { keepWay } from "#ui/sendWays.ts";
 import { WaitBeforeRead } from "#ui/WaitBeforeRead.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
+
+const isLeaving = Schema.is(Asks.cases.PageLeft);
 
 interface Options<TInput, A, E, TSilent = true> {
 	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the Retry of one that
@@ -104,24 +107,25 @@ export function send<TInput, A, E>(command: Sendable<TInput, A, E, unknown>, inp
 	const sent: Command.Unmatched<A, Cause.Cause<E>, SendCommand, "Effect"> = SendCommand.make(unpressed);
 	return Object.assign(sent, {
 		asked: <T>({ asks, by, of, onDone, onFailure, onSuccess }: Pressed<A, T>) => {
-			const tellsPart = inboxOf(by);
+			const part = inboxOf(by);
 			let failure: Heard | undefined;
 			function hears(heard: Heard) {
 				failure = heard;
 			}
 			function succeeds(value: A) {
 				const message = own(() => onDone(value));
-				if (message !== undefined) {
-					tellsPart?.(message);
+				if (message === undefined || part === undefined || part.tells(message) || part.at === undefined || !isLeaving(message)) {
+					return;
 				}
+				return { from: part.at, href: message.href, instead: message.instead };
 			}
-			return SendCommand.make(sends({ about: about ?? of, control: { asks, hears, of }, succeeds: tellsPart && succeeds })).pipe(
+			return SendCommand.make(sends({ about: about ?? of, control: { asks, hears, of }, succeeds: part && succeeds })).pipe(
 				Command.match({
 					onFailure: (cause: Cause.Cause<E>) =>
 						failure === undefined
 							? onFailure(failureWords(cause), true)
 							: onFailure(failure.words, failure.elsewhere, failure.elsewhere ? undefined : WaitBeforeRead.make({ unread: failure.unread })),
-					onSuccess: (value: A) => onSuccess(value, tellsPart !== undefined, WaitBeforeShown.make({ command: id, input })),
+					onSuccess: (value: A) => onSuccess(value, part !== undefined, WaitBeforeShown.make({ command: id, input })),
 				}),
 			);
 		},

@@ -42,7 +42,7 @@ export const HearsEarly = part("HearsEarly", {
 	state: { heard: "nothing" },
 	view: (h, { heard, set }) => {
 		if (heard === "nothing") {
-			inboxOf(h)?.(set({ heard: "what came early" }));
+			inboxOf(h)?.tells(set({ heard: "what came early" }));
 		}
 		return h.p(`Heard ${heard}`);
 	},

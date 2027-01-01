@@ -124,7 +124,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			});
 		},
 		view: (h, { asked: isAsked, before, me, state: held }) => {
-			drawsWith(h, me);
+			drawsWith(h, me, h.reads.pageAt);
 			const { answers, look, sendings } = h.reads;
 			const { at, framed, given } = h.props;
 			const values = answers._tag === "Read" ? answers.values : before;
