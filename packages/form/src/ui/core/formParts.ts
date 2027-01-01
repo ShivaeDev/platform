@@ -59,6 +59,9 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 		return Equal.equals(drafts[path] ?? null, value);
 	}
 	return {
+		chooses: p.part("button", (button, field: string, whose: "mine" | "theirs") =>
+			button.attr("type", "button").on("click", FormMessage.Chose({ field, whose })),
+		),
 		flag: p.part("input", (box, path: string, sets?: Sets) =>
 			box.checked(drafts[path] === true).on("change", ({ checked }) => changed(path, checked, sets)),
 		),

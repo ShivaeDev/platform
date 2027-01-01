@@ -1,0 +1,231 @@
+/* How a creature flies, rests and sleeps, by its temperament. Only transforms, because the browser animates them without painting the page again. */
+.is-calm.is-flying {
+	animation: calm-flying 2.6s infinite ease-in-out;
+}
+@keyframes calm-flying {
+	0%,
+	100% {
+		transform: translateY(5%) rotate(-2deg);
+	}
+	50% {
+		transform: translateY(-9%) rotate(3deg);
+	}
+}
+.is-calm.is-resting,
+.is-calm.is-asleep {
+	animation: calm-breathing 3.2s infinite ease-in-out;
+}
+@keyframes calm-breathing {
+	50% {
+		transform: scaleY(0.94);
+	}
+}
+
+.is-bouncy.is-flying {
+	animation: bouncy-flying 0.62s infinite;
+}
+@keyframes bouncy-flying {
+	0%,
+	100% {
+		transform: translateY(12%) scale(1.1, 0.86);
+		animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+	}
+	14% {
+		transform: translateY(5%) scale(0.95, 1.07);
+	}
+	50% {
+		transform: translateY(-26%);
+		animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+	}
+	86% {
+		transform: translateY(5%) scale(0.95, 1.07);
+	}
+}
+.is-bouncy.is-resting {
+	animation: bouncy-resting 2.8s infinite;
+}
+@keyframes bouncy-resting {
+	0%,
+	54%,
+	72%,
+	90%,
+	100% {
+		transform: scale(1.05, 0.94);
+	}
+	8%,
+	46% {
+		transform: none;
+	}
+	63% {
+		transform: translateY(-20%);
+	}
+	81% {
+		transform: translateY(-11%);
+	}
+}
+.is-bouncy.is-asleep {
+	animation: bouncy-sleeping 2s infinite ease-in-out;
+}
+@keyframes bouncy-sleeping {
+	50% {
+		transform: scale(1.1, 0.84);
+	}
+}
+
+.is-loopy {
+	transform-origin: 46% 52%;
+}
+.is-loopy.is-flying {
+	animation: loopy-flying 3.4s infinite ease-in-out;
+}
+@keyframes loopy-flying {
+	0%,
+	100% {
+		transform: rotate(-7deg);
+	}
+	25% {
+		transform: translateY(-7%) rotate(7deg);
+	}
+	45% {
+		transform: translate(10%, 4%) rotate(10deg);
+	}
+	62% {
+		transform: translate(0, -46%) rotate(-180deg);
+	}
+	80% {
+		transform: translate(-9%, 2%) rotate(-360deg);
+	}
+	/* After its full turn the creature is upright again. Without this step it would turn back on the way to 100%. */
+	81% {
+		transform: translate(-9%, 2%);
+	}
+}
+.is-loopy.is-resting {
+	animation: loopy-resting 3.8s infinite ease-in-out;
+}
+@keyframes loopy-resting {
+	0%,
+	100% {
+		transform: translateY(-3%) rotate(-12deg);
+	}
+	50% {
+		transform: translateY(-3%) rotate(12deg);
+	}
+}
+.is-loopy.is-asleep {
+	animation: loopy-sleeping 3.6s infinite ease-in-out;
+}
+@keyframes loopy-sleeping {
+	0%,
+	100% {
+		transform: rotate(174deg);
+	}
+	50% {
+		transform: rotate(186deg);
+	}
+}
+
+.is-lazy.is-flying {
+	animation: lazy-flying 3.6s infinite;
+}
+@keyframes lazy-flying {
+	0%,
+	100% {
+		transform: translateY(-12%) rotate(4deg);
+		animation-timing-function: ease-in;
+	}
+	76% {
+		transform: translateY(24%) rotate(-13deg);
+		animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+}
+.is-lazy.is-resting {
+	animation: lazy-resting 5s infinite ease-in-out;
+}
+@keyframes lazy-resting {
+	0%,
+	100% {
+		transform: rotate(9deg);
+	}
+	60% {
+		transform: rotate(17deg) scaleY(0.96);
+	}
+}
+.is-lazy.is-asleep {
+	animation: lazy-sleeping 4s infinite ease-in-out;
+}
+@keyframes lazy-sleeping {
+	0%,
+	100% {
+		transform: translate(29%, -15%) rotate(-82deg);
+	}
+	50% {
+		transform: translate(29%, -15%) rotate(-82deg) scale(0.93, 1.03);
+	}
+}
+
+.is-jumpy.is-flying {
+	animation: jumpy-flying 2.2s infinite cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes jumpy-flying {
+	0%,
+	100% {
+		transform: translate(-14%, 4%) rotate(-6deg);
+	}
+	22% {
+		transform: translate(12%, -14%) rotate(8deg);
+	}
+	41% {
+		transform: translate(17%, 9%) rotate(-3deg);
+	}
+	58% {
+		transform: translate(-6%, -16%) rotate(-9deg);
+	}
+	79% {
+		transform: translate(-17%, -5%) rotate(5deg);
+	}
+}
+.is-jumpy.is-resting {
+	animation: jumpy-resting 4s infinite;
+}
+@keyframes jumpy-resting {
+	0%,
+	38%,
+	100% {
+		transform: none;
+	}
+	40%,
+	60% {
+		transform: rotate(-7deg);
+	}
+	62%,
+	88% {
+		transform: rotate(6deg);
+	}
+	90% {
+		transform: translateY(-9%);
+	}
+}
+.is-jumpy.is-asleep {
+	animation: jumpy-sleeping 3.4s infinite;
+}
+@keyframes jumpy-sleeping {
+	0%,
+	100% {
+		transform: scaleY(0.93);
+	}
+	40% {
+		transform: none;
+	}
+	70% {
+		transform: scaleY(0.93);
+	}
+	73%,
+	79% {
+		transform: scaleY(0.93) translateX(-2%);
+	}
+	76%,
+	82% {
+		transform: scaleY(0.93) translateX(2%);
+	}
+}

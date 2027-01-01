@@ -1,0 +1,107 @@
+/* Notes on a sheet. A note is a text or a drawn line in chalk, and a sheet is a region of the page. Drawn lines are painted on the canvas `.line-canvas`, and
+   each text is an SVG with 100 units to an em. The page is `.is-secret-found` once the visitor may see the chalk.
+   Text size: a sheet is 376 units wide, the font 23 units high, a line of text 1.02em high and a letter 0.52em wide on average. placeOnSheet.ts
+   calculates with the same numbers. `--letter-count` counts the letters of the longest line, so that a long text moves left and stays inside the sheet.
+   Changes: a text that appears while the visitor watches is `.is-fresh` and is written letter by letter. One that a visitor wiped (`.is-wiped`) fades as
+   a whole. One that the janitor, the job that removes old chalk, took (`.is-swept`) goes letter by letter.
+   The wiper erases parts of a text: `.wiper-paths` are its paths in the mask of the text, where black hides the chalk. A `.is-new` path draws itself as one dash
+   that grows to the length of the path, `--path-length`, and the gap of 99999px after it is longer than any path, so no second dash appears.
+   `.scene` is a section of the page, and pointing at it shows who wrote its texts. `--line-creature-scale` is how much creature.css enlarges the creature, the
+   flying avatar of a visitor, that draws a line again when the page replays the last day. */
+.chalk-sheet {
+	--chalk-font-size: calc(100cqw / 376 * 23);
+	--line-creature-scale: 1.25;
+}
+.note {
+	position: absolute;
+	inset-block-start: var(--y);
+	inset-inline-start: min(var(--x), 100% - var(--letter-count, 0) * 0.52em);
+	z-index: 3;
+	font:
+		var(--chalk-font-size) / 1.02 Chalk,
+		cursive;
+	color: var(--chalk-colour);
+	pointer-events: none;
+}
+.note:hover,
+.note:focus-within {
+	z-index: 4;
+}
+.line-canvas {
+	position: absolute;
+	z-index: 3;
+	pointer-events: none;
+}
+.is-secret-found .line-canvas {
+	animation: fade-in 0.8s;
+}
+.note-text {
+	display: block;
+	mask: var(--grain-chalk);
+}
+/* For whoever wipes with the keyboard: nobody sees it until it has the focus. */
+.wipe-button {
+	position: absolute;
+	inset-block-start: 100%;
+	inline-size: max-content;
+	font:
+		14px Page,
+		sans-serif;
+	opacity: 0;
+}
+.wipe-button:focus-visible {
+	opacity: 1;
+}
+.chalk-letters {
+	display: block;
+	block-size: auto;
+	overflow: visible;
+	font-size: 1em;
+	fill: currentcolor;
+}
+.chalk-letters text {
+	font-size: 100px;
+	white-space: pre;
+}
+.wiper-paths {
+	fill: none;
+	stroke: #000;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.wiper-paths .is-new {
+	stroke-dasharray: var(--path-length) 99999px;
+	transition: stroke-dasharray 0.55s linear;
+	@starting-style {
+		stroke-dasharray: 0 99999px;
+	}
+}
+.is-wiped .note-text {
+	opacity: 0;
+	transition: opacity 0.4s;
+}
+.note .note-author {
+	font-family: Page, sans-serif;
+	font-size: 12px;
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+.scene:hover .note .note-author {
+	opacity: 0.75;
+}
+.is-fresh .chalk-letters tspan {
+	animation: letter-fades-in 0.05s var(--letter-start) backwards;
+}
+.is-swept .chalk-letters tspan {
+	animation: letter-fades-out 0.12s var(--letter-start) forwards;
+}
+@keyframes letter-fades-in {
+	from {
+		fill-opacity: 0;
+	}
+}
+@keyframes letter-fades-out {
+	to {
+		fill-opacity: 0;
+	}
+}

@@ -1,0 +1,56 @@
+import { Button } from "@shivaedev/kit/Button.ts";
+import { Row } from "@shivaedev/kit/Row.ts";
+import type { Drawing } from "#ui/draw/Drawing.ts";
+import { type Drawn, isInside } from "#ui/state/Drawn.ts";
+
+const A_LINE = 60;
+const GIVES_UP = { confirm: "Take theirs", description: "What you wrote is then gone.", title: "Give up your text?" };
+
+function isLong(mine: unknown) {
+	return typeof mine === "string" && mine.length > A_LINE;
+}
+
+function nameOf({ names }: Drawn, field: string): string {
+	return [...names].find(([path]) => isInside(path, field))?.[1] ?? "something";
+}
+
+export function overtakenWords({ drawn, form }: Pick<Drawing, "drawn" | "form">): string {
+	const names = form.overtaken.map((field) => nameOf(drawn, field));
+	const all = [names.slice(0, -1).join(", "), names.at(-1)].filter((part) => part !== "").join(" and ");
+	return `Somebody changed ${all} while you were writing. Choose whose to save.`;
+}
+
+function theirsOf({ drawn, form, h }: Drawing, field: string) {
+	const theirs = form.theirsAt(field);
+	const text = theirs === null || theirs === "" ? "They left it empty." : drawn.reads.get(field)?.(theirs);
+	return text !== undefined && h.p.children(text);
+}
+
+// Stands beside the button that saves, which waits for the answers.
+export function asksWhose(drawing: Drawing) {
+	const { drawn, form, h } = drawing;
+	if (form.overtaken.length === 0) {
+		return false;
+	}
+	return h.div.class("kit-versions").children(
+		h.p(overtakenWords(drawing)),
+		form.overtaken.map((field) => {
+			const name = nameOf(drawn, field);
+			return h.div
+				.key(field)
+				.attrs({ "aria-label": `Somebody changed ${name}`, "data-asks-whose": "", role: "group", tabindex: "-1" })
+				.children(
+					h.strong(`${name}, theirs`),
+					theirsOf(drawing, field),
+					Row(h).children(
+						form.chooses(Button(h, "Keep mine", { size: "sm", variant: "outline" }), field, "mine"),
+						form.chooses(
+							Button(h, "Take theirs", { asks: isLong(form.draftAt(field)) && GIVES_UP, size: "sm", variant: "outline" }),
+							field,
+							"theirs",
+						),
+					),
+				);
+		}),
+	);
+}

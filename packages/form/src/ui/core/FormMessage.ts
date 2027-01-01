@@ -9,6 +9,7 @@ const Values = Schema.Record(Schema.String, Schema.Unknown);
 export const FormMessage = UiSchema.TaggedEnum({
 	Changed: { also: Values, at: Schema.NullOr(Schema.Number), done: Schema.Boolean, path: Schema.String, value: Schema.Unknown },
 	Checked: { half: Schema.NullOr(Refusal) },
+	Chose: { field: Schema.String, whose: Schema.Literals(["mine", "theirs"]) },
 	Filled: { fills: Schema.Array(Fill) },
 	Finished: {},
 	Judged: { id: Schema.String, path: Schema.String },

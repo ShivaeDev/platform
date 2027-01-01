@@ -5,7 +5,7 @@ import { forms, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
 forms.it(
-	"a newer record replaces what she has not typed over, also between two words, and is the version that she saves on",
+	"a newer record replaces what she has not typed over, and is the version that she saves on once she has kept her title",
 	[noteFrom([first, { ...first, exerciseId: "row", text: "Eggs", title: "Theirs", version: 2 }])],
 	function* ({ got, presses, text, turns, types, value }) {
 		expect(value({ label: "Text (optional)" })).toBe("Eggs\nMilk");
@@ -17,6 +17,7 @@ forms.it(
 		expect(value({ label: "Text (optional)" })).toBe("Eggs");
 		expect(text()).toContain("Unsaved");
 
+		yield* presses("Keep mine");
 		yield* presses("Save");
 
 		expect(got()).toStrictEqual([{ exerciseId: "row", id: 1, text: "Eggs", title: "Buy", version: 2 }]);

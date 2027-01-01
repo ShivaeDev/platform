@@ -1,6 +1,9 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
+// The tables of Better Auth, the library that signs visitors in. @shivaedev/identity generated this SQL, including the last three statements, which
+// give every user a role. It is one DO block because the database driver accepts only one statement per query. Platform's lint rule knows it by its
+// tag.
 export default Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql.unsafe(`do $auth_migration$

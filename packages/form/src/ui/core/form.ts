@@ -14,7 +14,7 @@ import { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, FormState } from "#ui/state/form.ts";
 import { type FormCommand, formRules } from "#ui/state/formRules.ts";
 import { receivedRow, restored, startedOver } from "#ui/state/receiving.ts";
-import { asks, refused, type Step, save, saved } from "#ui/state/saving.ts";
+import { asks, chose, refused, type Step, save, saved } from "#ui/state/saving.ts";
 import { shownForm } from "#ui/state/shownForm.ts";
 import { filled, left, typed } from "#ui/state/typing.ts";
 
@@ -100,6 +100,11 @@ export function formCore(command: FormCommand & Saves) {
 			Checked: ($, { half }) => {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
 				return $.set(step.state).run(...commandsOf(step, $.props));
+			},
+			Chose: ($, choice) => {
+				const step = chose(rules, $.model, $.props, choice);
+				const { commands, state } = changed(step.state, $.props, true);
+				return $.set(state).run(...commandsOf(step, $.props), ...commands);
 			},
 			Filled: ($, { fills }) => {
 				const { commands, state } = changed(filled(rules, $.model, $.props, fills), $.props, true);
