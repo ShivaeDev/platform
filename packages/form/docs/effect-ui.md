@@ -103,7 +103,7 @@ rating.stars.draw("Your rating", (stars) =>
 );
 ```
 
-A picker that is a component of its own goes into `draw` as well, such as [`photoPicker`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md): `item.photoId.draw("Photo", photoPicker)`. When you write one, `stars.given((h, { change, texts }) => …)` hands it what stands in the field, and `change` makes the message that puts something else there.
+A picker that is a component of its own goes into `draw` as well, such as [`photoPicker`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme): `item.photoId.draw("Photo", photoPicker)`. When you write one, `stars.given((h, { change, texts }) => …)` hands it what stands in the field, and `change` makes the message that puts something else there.
 
 In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line.
 

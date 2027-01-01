@@ -45,6 +45,12 @@ ${plugins.map((name) => `        registerPlugin(${name}.class);`).join("\n")}
     }
 
     @Override
+    protected void load() {
+        super.load();
+        getBridge().getWebView().setWebChromeClient(new PhotoChooser(getBridge()));
+    }
+
+    @Override
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         paint();

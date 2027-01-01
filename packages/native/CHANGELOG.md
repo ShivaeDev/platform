@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0 - 2027-01-01
+
+### Added
+
+- `KeepScreenOn` keeps the screen on for as long as it is on the page of an app on Effect UI, and `LightTap` and `Vibrate` are commands that an update runs, also in a browser.
+- With the `tabBar` part, the phone draws the `TabBar` of `kit` that stands on a page of Effect UI, and a tap presses the page's own link or button.
+
+### Fixed
+
+- The installed Android app offers the camera beside the photos on the phone wherever the page asks for an image, as browsers and iPhones do. Before, it offered only photos that existed. This needs a store release.
+- An icon with an ellipse, such as `DatabaseIcon`, is drawn whole in the phone's tab bar.
+
 ## 0.27.0 - 2027-01-01
 
 ### Added

@@ -1,4 +1,4 @@
-// Both, the front page: src/modules/tonight/client/front/PlanLine.tsx. "Heat: did you watch it?" goes once it is answered, and the stars stay.
+// Both, the front page: src/modules/tonight/client/front/PlanLine.tsx. "Heat: did you watch it?" goes once it is answered, and the stars stay. Whoever has one space is led here from `/spaces`.
 import { identity } from "effect";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
@@ -22,4 +22,16 @@ const PlanLine = part("PlanLine", {
 		),
 });
 
-export const FrontPage = page("/front", { title: "Tonight", view: (h, { title }) => h.main(h.h1(title), PlanLine(h)), who: "signedIn" });
+export const FrontPage = page("/front", {
+	title: "Tonight",
+	view: (h, { title }) => h.main(h.h1(title), PlanLine(h), h.a.attr("href", "/spaces").children("Spaces")),
+	who: "signedIn",
+});
+
+export const SpacesPage = page("/spaces", {
+	queries: () => ({ plan: api.tonight.plan.query() }),
+	starts: ({ goTo, plan }) => plan !== null && goTo("/front", { instead: true }),
+	title: "Your spaces",
+	view: (h, { title }) => h.main(h.h1(title)),
+	who: "signedIn",
+});

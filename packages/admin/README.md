@@ -2,18 +2,23 @@
 
 Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages that show who uses the app, the people, errors, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
 
-**On [Effect UI](https://effect.website),** which a new app draws with, the area [needs no setup](#use-the-area-on-effect-ui) and a page of your own is [a `page`](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages). The screens below are React; the permissions and the server's side are the same for both.
+The area is in every app whose accounts have [roles](https://github.com/ShivaeDev/platform/tree/main/packages/identity#give-people-roles), and a page of your own is a page like any other whose address starts with `/admin/`:
 
-```tsx
-import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
-import { clientApp } from "@shivaedev/react/client/app.ts";
-import { adminScreens } from "#generated/client/adminScreens.ts";
-import { modules } from "#generated/client/modules.ts";
+```ts
+import { page } from "@shivaedev/client/ui/page.ts";
+import { Figures } from "@shivaedev/kit/Figures.ts";
+import { api } from "#client/api.ts";
+import { ReadStatistics } from "#ReadStatistics.ts";
 
-export const clientModules = clientApp([...modules, adminApp({ screens: adminScreens })]);
+export const StatisticsPage = page("/admin/notes", {
+	queries: () => ({ count: api.adminNotes.count.query() }),
+	title: "Note statistics",
+	view: (h, { count }) => Figures(h, [["Notes", count.notes]]),
+	who: ReadStatistics,
+});
 ```
 
-The area brings its own frame, with the menu and a way back to the app, and takes its colours from your theme. `adminScreens` are your own pages, which `pnpm generate` finds. The ready pages come with `adminApp`, and the server serves them once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles.
+`pnpm generate` adds the page and the ready ones to your app. The server serves their data once your [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) names an `auth` with roles. An app whose screens are React [sets the area up itself](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/react.md).
 
 An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/platform/tree/main/packages/create-app#readme) already has the area with all ready pages. Make yourself its first owner, then open `/admin`:
 
@@ -21,20 +26,16 @@ An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/pla
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
 ```
 
-An older React app [adds the area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) first.
-
 ## Add a page of your own
 
 This page shows how many notes everybody has written. It belongs to the `notes` feature, so its files are in `src/modules/notes`.
 
-1. Name the page's permission beside the role that gets it, in `src/roles/Admin.ts`:
+1. Name the page's permission in `src/ReadStatistics.ts`, and add it to the role that gets it:
 
    ```ts
    import { permission } from "@shivaedev/access/permission.ts";
-   import { role } from "@shivaedev/access/role.ts";
 
    export const ReadStatistics = permission("notes.statistics.read");
-   export const Admin = role("admin", [ReadStatistics]);
    ```
 
 2. Write what the page reads and does as a [module](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) in `admin/Statistics.ts`. Its `middleware` asks for the permission. Then run `pnpm generate`:
@@ -44,15 +45,16 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
    import { defineModule } from "@shivaedev/contract/defineModule.ts";
    import { query } from "@shivaedev/contract/operation.ts";
    import { permissionMiddleware } from "@shivaedev/identity/permissionMiddleware.ts";
+   import { anyone } from "@shivaedev/sql/anyone.ts";
    import { readSql } from "@shivaedev/sql/readSql.ts";
    import { adminNotesWire } from "#generated/modules/notes/admin/Statistics.ts";
    import { notes } from "#modules/notes/model.ts";
-   import { ReadStatistics } from "#roles/Admin.ts";
+   import { ReadStatistics } from "#ReadStatistics.ts";
 
    const Count = query("count", {
    	reads: () => [notes.list],
    	*run() {
-   		const [count] = yield* readSql(Schema.Struct({ notes: Schema.Number }))`select count(*)::int as notes from notes`;
+   		const [count] = yield* readSql(Schema.Struct({ notes: Schema.Number }))`select count(*)::int as notes from notes where ${anyone}`;
    		return yield* Effect.orDie(Effect.fromNullishOr(count));
    	},
    });
@@ -67,53 +69,9 @@ This page shows how many notes everybody has written. It belongs to the `notes` 
 
    Export it and it is served.
 
-3. Show it in `client/admin/StatisticsView.tsx`. The generated `Statistics` is the one that the browser can load:
+3. Draw it in `client/admin/StatisticsPage.ts`, as [above](#shivaedevadmin), and run `pnpm generate` again. [Admin pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages) has the parts that the ready pages are made of, the page of one row, and how to say more on a ready page.
 
-   ```tsx
-   import { QueryView } from "@shivaedev/react/client/QueryView.ts";
-   import { useQuery } from "@shivaedev/react/client/resultState.ts";
-   import { useClient } from "@shivaedev/react/client/useClient.ts";
-   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
-
-   export function StatisticsView() {
-   	const count = useQuery(useClient(Statistics).count.query());
-   	return <QueryView content={({ notes }) => <p>{notes} notes</p>} query={count} />;
-   }
-   ```
-
-   Give it an address in `client/admin/statisticsScreen.tsx`:
-
-   ```tsx
-   import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
-   import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
-   import { StatisticsView } from "#modules/notes/client/admin/StatisticsView.tsx";
-
-   export const statisticsScreen = adminScreen(
-   	{ contract: Statistics, path: "/admin/notes", title: "Note statistics" },
-   	{ component: StatisticsView },
-   );
-   ```
-
-   `pnpm generate` finds the screen and puts it on the list that the admin area is built from.
-
-The page is now in the menu of everybody who has `notes.statistics.read`. Your own pages stand between People and Errors, in the order of their addresses. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
-
-Build the view from the parts that the ready pages use, and it looks like them: `Figures`, `AdminTable`, `AdminButton`, `AdminSelect`, `EmptyState` and `Timestamp`, each from its file in `@shivaedev/admin/client`:
-
-```tsx
-import { AdminCell, AdminRow, AdminTable } from "@shivaedev/admin/client/AdminTable.ts";
-
-<AdminTable caption="Notes by person" headings={["Name", "Notes"]}>
-	{people.map(({ id, name, notes }) => (
-		<AdminRow key={id}>
-			<AdminCell label="Name">{name}</AdminCell>
-			<AdminCell label="Notes">{notes}</AdminCell>
-		</AdminRow>
-	))}
-</AdminTable>;
-```
-
-A list often needs [a page for each of its rows](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/detail-page.md).
+The page is now in the menu of everybody who has `notes.statistics.read`. Everything in its module needs that permission, and TypeScript refuses a page whose module asks for none. When one operation needs more, such as a delete button, start its `run` with `yield* requirePermission(DeleteNotes)` from `@shivaedev/identity/server/requirePermission.ts`.
 
 ## Choose who may do what
 
@@ -139,13 +97,7 @@ export const Support = role("support", [ReadUsers, ReadJobs, RetryJobs]);
 
 `AssignRoles` and `DeleteUsers` need `ReadUsers` too, and `RetryJobs` needs `ReadJobs`, because the buttons are on those pages. Without `ReadUsage`, the People page still lists everybody, but not when they were last active or how much they use. A new role counts from the person's next request. Nobody can take `AssignRoles` from the last person who has it, or delete that person, so an app never loses its last owner. When no role has `AssignRoles`, the same protects the last person who has `DeleteUsers` from being deleted. People delete their own account in their account settings, not here.
 
-The People page shows roles by their key. To show other names, put `RoleNamesContext` around your app, in its own shell:
-
-```tsx
-import { RoleNamesContext } from "@shivaedev/admin/client/RoleNamesContext.ts";
-
-<RoleNamesContext.Provider value={{ support: "Support team", user: "Member" }}>{children}</RoleNamesContext.Provider>;
-```
+A role is shown by its name as words: `super_admin` is "Super admin".
 
 ## Hear of an error
 
@@ -157,7 +109,7 @@ Five minutes after a new error, everybody whose role has `ReadErrors` gets one m
 yield* Effect.logError("Invoice not sent", error);
 ```
 
-A screen of your own can say something about each error: give its `adminScreen` a `besideError` component, and the Errors page shows it under every error with the error's `errorId`. [`@shivaedev/feedback`](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) shows there what people wrote about it.
+A part of your own can [say something about each error](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages). [`@shivaedev/feedback`](https://github.com/ShivaeDev/platform/tree/main/packages/feedback#readme) shows there what people wrote about it.
 
 ## Let an assistant read errors and failed jobs
 
@@ -229,39 +181,19 @@ Operators see the whole payload of a job. Fields that hold a secret, by their na
 
 A queue or schedule is on the page when its feature lists it under `queues` in the server registration. A schedule has a **Run now** button there, which leaves its timetable alone.
 
-## Show a ready page your way
-
-Export a screen for the same page, and it takes the place of the ready one. The server's part stays as it is, and `OurUsers` and `OurPerson` get their client with `useClient(UsersPage.contract)`:
-
-```tsx
-import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
-import { UsersPage } from "@shivaedev/admin/users/Page.ts";
-
-export const usersScreen = adminScreen(UsersPage, { component: OurUsers, detail: { component: OurPerson } });
-```
-
-Any other two pages with the same address are refused when the app starts.
-
 ## Link to the area from the app
 
-`useAdminNavigation()` gives the pages that the person may open, so the link is there only for them:
+`pageLink` shows a link only to somebody who may open a page of the area, and `/admin` leads each person to the first one:
 
-```tsx
-import { Link } from "@tanstack/react-router";
-import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
+```ts
+import { pageLink } from "@shivaedev/client/ui/pageLink.ts";
 
-export function AdminLink() {
-	return useAdminNavigation().length > 0 ? <Link to="/admin">Admin</Link> : null;
-}
+pageLink(h, AppRoute.AdminPage).children("Admin");
 ```
 
-`/admin` leads each person to the first page they may open.
+## Style the ready pages
 
-## Use the area on Effect UI
-
-An app on [Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) sets up nothing. Once it has roles in a `roleSet`, `pnpm generate` adds the ready pages, their addresses and their contracts to its own. [Admin pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages) shows how to add a page and how to say more on a ready one.
-
-The charts and tables of the ready pages need two stylesheets beside the one of `@shivaedev/kit`:
+Their charts and tables need two stylesheets beside the one of `@shivaedev/kit`. A new app has them:
 
 ```css
 @import "@shivaedev/chart/chart.css";
@@ -307,4 +239,4 @@ An application on `@shivaedev/platform` already has it. A library adds it with:
 pnpm add @shivaedev/admin effect
 ```
 
-Screens in React also need `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`. Screens on Effect UI need `@shivaedev/kit`, `@shivaedev/chart` and `@shivaedev/table`.
+The pages also need `@shivaedev/kit`, `@shivaedev/chart` and `@shivaedev/table`. [Screens in React](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/react.md) need other packages.

@@ -19,11 +19,21 @@ runs:
       if: inputs.postgres == 'true'
       shell: bash
       # The module that starts the container cannot load before the install. `pnpm db:setup` takes the container that it finds.
+      # Docker keeps its files in memory here: unpacking the image on the disk that pnpm fills at the same time takes both several seconds longer.
+      # The logged settings name the session that holds up a server-wide barrier, such as the one every DROP DATABASE waits on.
       run: |
         image=$(grep --only-matching --max-count=1 'postgres:[^"]*@sha256:[0-9a-f]*' packages/local-postgres/src/server/localContainer.ts)
-        nohup docker run --detach --quiet --name development-postgres --publish 127.0.0.1:55432:5432 \
-          --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" \
-          --mount type=volume,src=development-postgres,dst=/var/lib/postgresql "$image" > "$RUNNER_TEMP/postgres.log" 2>&1 &
+        {
+          set -e
+          sudo systemctl stop docker.socket docker containerd
+          sudo mount --types tmpfs tmpfs /var/lib/docker
+          sudo mount --types tmpfs tmpfs /var/lib/containerd
+          sudo systemctl start docker
+          docker run --detach --quiet --name development-postgres --publish 127.0.0.1:55432:5432 \
+            --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" \
+            --mount type=volume,src=development-postgres,dst=/var/lib/postgresql "$image" \
+            -c log_connections=on -c log_disconnections=on -c log_lock_waits=on
+        } > "$RUNNER_TEMP/postgres.log" 2>&1 &
         echo $! > "$RUNNER_TEMP/postgres.pid"
     # It installs Node too. `actions/setup-node` copies a Node that the image lacks once more after unpacking it, for up to 12 seconds.
     - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0

@@ -18,7 +18,8 @@ import { tabbedApp } from "#test/tabbed/app.ts";
 import { ICONS_LOADED } from "#test/tabbed/iconsLoaded.ts";
 import { lengthOf } from "#test/tabbed/lengthOf.ts";
 import { notesView } from "#test/tabbed/notesView.tsx";
-import { fade, safeAreas, standing } from "#test/tabbed/pageStyles.ts";
+import { fade, phoneOnly, safeAreas, standing } from "#test/tabbed/pageStyles.ts";
+import { startDiary } from "#test/tabbed/ui/startDiary.ts";
 
 interface TabsStory {
 	fade?: Effect.Success<typeof fade>;
@@ -113,6 +114,12 @@ export const phoneTabs = storyKit({
 			turnsPhone: happens("the person turns the phone", () => phoneOf(engine).turns()),
 			typed: (label: string) => Effect.sync(() => fieldOf(label).value),
 			webTabs: () => Effect.sync(() => [...document.querySelectorAll("nav a")].map(({ textContent }) => textContent)),
+			widensWindow: happens("the person makes the app's window wide", () =>
+				Effect.sync(() => {
+					window.innerWidth = 860;
+					window.dispatchEvent(new Event("resize"));
+				}),
+			),
 		};
 	},
 });
@@ -151,6 +158,23 @@ export function installed(system: PhoneSystem, { link, project, ...bar }: Given 
 			yield* engine.phone.opens();
 		},
 	);
+}
+
+// The same bar, on pages of Effect UI whose tabs are kit's.
+export function diaryOn(system: PhoneSystem) {
+	return phoneTabs.trait("app", `${system} runs the diary, whose pages have the tab bar of kit`, function* (engine) {
+		yield* standing;
+		yield* safeAreas;
+		yield* phoneOnly;
+		engine.phone = yield* installedPhone({
+			app: notes.app,
+			host: (yield* startHost(notes.app)).url,
+			parts: [engine.tabs],
+			start: () => Effect.as(startDiary(), { unmount: () => undefined }),
+			system,
+		});
+		yield* engine.phone.opens();
+	});
 }
 
 export function onTheWeb() {

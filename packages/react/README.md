@@ -218,7 +218,7 @@ const create = useCreate(
 );
 ```
 
-`recording.add([blob])` adds a file, `recording.chosen` has a `key` and a `url` for each, and `recording.remove(key)` takes one away. Each of `recording.files` has the `Blob` as its Effect `file`. A save removes the files that it sent. For photos, use `usePhotos` from [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme), which makes them small and sends them.
+`recording.add([blob])` adds a file, `recording.chosen` has a `key` and a `url` for each, and `recording.remove(key)` takes one away. Each of `recording.files` has the `Blob` as its Effect `file`. A save removes the files that it sent. For photos, use `usePhotos` from [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md), which makes them small and sends them.
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 
