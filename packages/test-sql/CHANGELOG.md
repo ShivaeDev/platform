@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.9 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/local-postgres` from 0.21.1 to 0.21.2.
+- Update `@shivaedev/sql` from 0.81.2 to 0.81.3.
+
 ## 0.38.8 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.110.0 - 2027-01-01
+
+### Changed
+
+- The page behind a confirmation link asks for the sign-in where it is needed.
+
 ## 0.109.7 - 2027-01-01
 
 ### Changed
