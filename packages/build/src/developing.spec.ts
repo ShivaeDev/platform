@@ -87,6 +87,23 @@ developmentApp.it(
 );
 
 developmentApp.it(
+	"what an open page asks for while the server restarts waits for the new one",
+	[],
+	function* ({ callsTheApp, connects, hostStarts, saves, start }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+		expect(yield* callsTheApp()).toBe("hello");
+
+		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
+		yield* hostStarts();
+		yield* outcomes([
+			["its connection", () => connects(), true],
+			["its call", () => callsTheApp(), "good morning"],
+		]);
+	},
+);
+
+developmentApp.it(
 	"a server that ends on a mistake starts again with the save that repairs it, and not when the output goes to a log in the app's folder",
 	[],
 	function* ({ endsAgain, hostStarts, saves, start, untilPrinted }) {
@@ -117,8 +134,20 @@ developmentApp.it(
 	[],
 	function* ({ portIsTaken, runningHosts, untilPrinted }) {
 		expect(yield* portIsTaken()).toBe(FAILED);
-		yield* untilPrinted("is already in use");
+		yield* untilPrinted("is already in use by another program. To run this app beside it, set a PORT and a PUBLIC_URL of its own in .env.local.");
 		expect(yield* runningHosts()).toStrictEqual([]);
+	},
+);
+
+developmentApp.it(
+	"a second development runner says which one holds its port and how to end it",
+	[],
+	function* ({ hostStarts, start, startsTwice, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		expect(yield* startsTwice()).toBe(FAILED);
+		yield* untilPrinted("is already in use by the pnpm dev in /");
 	},
 );
 

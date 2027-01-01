@@ -11,7 +11,14 @@ deployedApp.it(
 		yield* outcomes([
 			["nothing set", () => startsWith({}), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
 			["a migration with nothing set", () => migratesWith({}), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
-			["the setup with nothing set", () => runs("setup"), { exitCode: 1, log: "ERROR (#1): WrongSetting: DATABASE_URL is not set\n" }],
+			[
+				"the setup with nothing set",
+				() => runs("setup"),
+				{
+					exitCode: 1,
+					log: "ERROR (#1): WrongSetting: DATABASE_URL is not set. Set it in .env.local, which starts as a copy of .env.example\n",
+				},
+			],
 			[
 				"a rule of the app that quotes the value",
 				() => startsWith({ "SEASON": "hidden" }),

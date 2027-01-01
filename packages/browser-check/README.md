@@ -4,7 +4,7 @@ See the app you changed. This command takes pictures of your running app, as a p
 
 ## Look at your app
 
-Start the app, then name the pages and who looks at them:
+Start the app with `pnpm dev`, then name the pages and who looks at them. An app that is still starting is waited for, so the two commands can follow each other at once:
 
 ```sh
 pnpm browser-check --page / --page /account --as owner@demo.test
