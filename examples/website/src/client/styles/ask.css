@@ -1,0 +1,220 @@
+/* The first scene, where a visitor asks for an app. On a wide screen the slip of paper with the prompt and the buttons that add features are on the left,
+and the drawing is on the right. Both are 376 units wide: `--sheet-unit` is one of them on the page, and points given in px are units of the drawing.
+In the drawing a plant grows for each feature that the visitor adds. The parts of such a `.feature-plant` are in the page from the start, scaled to
+nothing, and grow once it `.is-grown`: a part that stands on the ground, such as a stem, `.is-rooted` and grows upwards, any other grows out of the point
+where it hangs. `--delay` lets the parts grow one after another. The `.agent` is the visitor's coding agent, a figure that walks to the new plant and
+waters it. The `.drawn-visitor` sleeps meanwhile and wakes once every feature is added. The `.friend` comes flying when the app updates live, and ticks
+off items of its shopping list. With all features the prompt is so long that its font is smaller. */
+.ask {
+	background: linear-gradient(#25604d, #1f5444);
+}
+.ask-words {
+	grid-area: 1 / 1;
+}
+.ask-stage {
+	grid-area: 1 / 2;
+	align-self: end;
+}
+.app-prompt.has-all-features {
+	font-size: calc(var(--sheet-unit) * 13.4);
+}
+.app-prompt-footer {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+}
+.app-prompt-footer small {
+	font-size: calc(var(--sheet-unit) * 12);
+	font-weight: 400;
+	color: #6a5f49;
+}
+.feature-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--sheet-unit) * 3);
+	margin-block-start: calc(var(--sheet-unit) * 12);
+}
+.feature-buttons .kit-button {
+	gap: 0.25em;
+	block-size: max(38px, calc(var(--sheet-unit) * 32));
+	padding-inline: calc(var(--sheet-unit) * 6);
+	font-size: calc(var(--sheet-unit) * 12);
+	font-weight: 700;
+	border-radius: 99px;
+}
+.feature-buttons i {
+	inline-size: 0.64em;
+	font-size: 1.05em;
+	font-style: normal;
+	line-height: 0;
+}
+
+.feature-plant .plant-part {
+	visibility: hidden;
+	transform: scale(0);
+	transition:
+		transform 0.16s ease-in,
+		visibility 0s 0.16s;
+}
+.feature-plant .is-rooted {
+	transform: scaleY(0);
+}
+.feature-plant.is-grown .plant-part {
+	visibility: visible;
+	transform: none;
+	transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) var(--delay);
+}
+.poppy-stem {
+	transform-origin: 186px 350px;
+	animation: grow-upwards 0.5s 0.2s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.poppy-leaves {
+	transform-origin: 185px 336px;
+	animation: grow 0.5s 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.poppy-head {
+	transform-origin: 188px 206px;
+	animation: grow-and-turn 0.6s 0.75s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+.app-card {
+	transform-origin: 188px 136px;
+	animation: grow 0.35s 1.25s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+}
+@keyframes grow-upwards {
+	from {
+		transform: scaleY(0);
+	}
+}
+@keyframes grow {
+	from {
+		transform: scale(0);
+	}
+}
+@keyframes grow-and-turn {
+	from {
+		transform: scale(0) rotate(-40deg);
+	}
+}
+.app-title {
+	transform-origin: 188px 104px;
+	animation: grow 0.3s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.shopping-item text,
+.plant-part text:not([font-size]) {
+	font-size: 12.5px;
+}
+
+.shopping-item {
+	cursor: pointer;
+}
+.shopping-item .press-area {
+	fill: transparent;
+}
+.shopping-item .checkbox {
+	fill: #f7dc6f;
+	stroke: #5b5140;
+	stroke-width: 1.2;
+}
+.is-bought .checkbox {
+	fill: #5b8a4c;
+}
+.shopping-item:focus-visible {
+	outline: none;
+}
+.shopping-item:focus-visible .checkbox {
+	stroke: #a5321f;
+	stroke-width: 2.5;
+}
+.shopping-item .check-mark {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 1.6;
+}
+.shopping-item .text-placeholder {
+	fill: none;
+	stroke: #b9a981;
+	stroke-width: 3.5;
+	stroke-linecap: round;
+}
+
+.agent {
+	transition: transform 0.35s cubic-bezier(0.4, 0, 0.3, 1);
+}
+.is-watering {
+	animation: hop 0.35s ease-out;
+}
+.is-watering .watering-can {
+	transform-origin: -13px -20px;
+	animation: tip-can 0.75s 0.3s ease-in-out;
+}
+.water-drop {
+	opacity: 0;
+	fill: #9fd0ee;
+	animation: fall-from-can 0.28s calc(0.5s + var(--delay)) ease-in 2;
+}
+@keyframes hop {
+	50% {
+		transform: translateY(-14px);
+	}
+}
+@keyframes tip-can {
+	20%,
+	75% {
+		transform: rotate(-20deg);
+	}
+}
+@keyframes fall-from-can {
+	0%,
+	90% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+}
+
+.friend {
+	transition: transform 0.62s cubic-bezier(0.4, 0, 0.3, 1);
+}
+.friend.is-away {
+	visibility: hidden;
+	transition:
+		transform 0.62s cubic-bezier(0.4, 0, 0.3, 1),
+		visibility 0s 0.62s;
+}
+.hovering-friend {
+	animation: hover 1.6s ease-in-out infinite;
+}
+@keyframes hover {
+	50% {
+		transform: translateY(-5px);
+	}
+}
+.drawn-visitor .waking-visitor {
+	transform: scale(0);
+}
+.drawn-visitor.is-awake .waking-visitor {
+	transform: none;
+	transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.drawn-visitor.is-awake .sleeping-visitor {
+	opacity: 0;
+}
+
+@media (width >= 900px) {
+	.feature-buttons {
+		flex-wrap: nowrap;
+		margin-inline-end: calc(var(--sheet-unit) * -30);
+	}
+}
+@media (width < 900px) {
+	.ask-stage {
+		grid-area: 2 / 1;
+	}
+	.feature-buttons .kit-button {
+		padding-inline: calc(var(--sheet-unit) * 5);
+		font-size: max(12px, calc(var(--sheet-unit) * 13));
+	}
+}

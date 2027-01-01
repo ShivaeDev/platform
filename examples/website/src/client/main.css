@@ -1,20 +1,21 @@
+/* All styles of the website. Each file styles the part of the page that it is named after, in one layer above the components of @shivaedev/kit. */
 @import "@shivaedev/kit/kit.css";
-@import "#client/look/page.css" layer(page);
-@import "#client/look/scene.css" layer(page);
-@import "#client/look/ask.css" layer(page);
-@import "#client/look/bugs.css" layer(page);
-@import "#client/look/flower.css" layer(page);
-@import "#client/look/slate.css" layer(page);
-@import "#client/look/clock.css" layer(page);
-@import "#client/look/note.css" layer(page);
-@import "#client/look/creature.css" layer(page);
-@import "#client/look/manner.css" layer(page);
-@import "#client/look/companion.css" layer(page);
-@import "#client/look/toolbar.css" layer(page);
-@import "#client/look/secret.css" layer(page);
-@import "#client/look/tunnel.css" layer(page);
-@import "#client/look/numbers.css" layer(page);
-@import "#client/look/notices.css" layer(page);
+@import "#client/styles/page.css" layer(page);
+@import "#client/styles/scene.css" layer(page);
+@import "#client/styles/ask.css" layer(page);
+@import "#client/styles/bugs.css" layer(page);
+@import "#client/styles/flower.css" layer(page);
+@import "#client/styles/note-editor.css" layer(page);
+@import "#client/styles/replay-bar.css" layer(page);
+@import "#client/styles/note.css" layer(page);
+@import "#client/styles/creature.css" layer(page);
+@import "#client/styles/temperament.css" layer(page);
+@import "#client/styles/own-creature.css" layer(page);
+@import "#client/styles/toolbar.css" layer(page);
+@import "#client/styles/secret.css" layer(page);
+@import "#client/styles/tunnel.css" layer(page);
+@import "#client/styles/live-numbers.css" layer(page);
+@import "#client/styles/notices.css" layer(page);
 
 @layer base {
 	button {
@@ -23,6 +24,8 @@
 		cursor: pointer;
 	}
 }
+
+/* For visitors who asked their system for less motion, every animation jumps straight to its end. */
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::after {

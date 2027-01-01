@@ -13,7 +13,7 @@
 	</head>
 	<body>
 		<svg aria-hidden="true" height="0" style="position: absolute;" width="0">
-			<!-- What the wiper takes: soft edges, and five rubs of a fifth each, which leave 0.8^5 of the chalk, stretched until they leave nothing. -->
+			<!-- Softens what the wiper removes from chalk words. Five light passes of 20% each remove only 67%, so the slope of 1.49 raises that to 100%. -->
 			<filter color-interpolation-filters="sRGB" height="1" id="rubbed" width="1" x="0" y="0">
 				<feGaussianBlur stdDeviation="16" />
 				<feComponentTransfer><feFuncA slope="1.49" type="linear" /></feComponentTransfer>
@@ -23,7 +23,7 @@
 				<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.85" />
 				<feComposite in="SourceGraphic" operator="in" />
 			</filter>
-			<!-- Brings all drawings of the page on their way before its script runs. -->
+			<!-- Shows nothing. It makes the browser load art.svg, which holds all drawings of the page, before the script runs. -->
 			<use href="/art.svg#leaf" />
 		</svg>
 		<div id="root">

@@ -1,7 +1,12 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
-// The running server still writes `notes.rubs` while this one starts, so that column stays for now. A half wiped note ends, so that nothing comes back.
+// A rub is one stroke of the wiper, the eraser for chalk. Until now each note, a text or a drawn line, kept the rubs over it in `notes.rubs`. Now a
+// rub is a row of its own with the creature (the visitor's avatar) that made it, and each browser works out which chalk lies under it. Its `points`
+// are x and y positions on a `part`, a named region of the page, and `size` is the width of the wiper. While a rub grows, the browser sends it again
+// under the same `key`, which replaces its row and sets `rubbed_at`. Old rubs are not copied, so partly wiped notes are wiped completely instead of
+// reappearing whole, also "swept" ones, which the server removed because of their age. The old column stays for the previous server, which runs
+// during this migration.
 export default Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`create table rubs (

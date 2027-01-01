@@ -1,0 +1,250 @@
+/* The page is a column of scenes: first `.ask`, below it `.bugs`, then `.flower`. This is the layout they share: words in one column and a drawing in
+the other, standing on ground that is as wide as the page. Words and drawing each lie on a `.sheet`, which is 376 units wide, so everything on it scales
+together and text breaks at the same words on every screen. The sheets with the visitors' chalk (`.chalk-sheet`) lie over `.scene-content` in the same
+grid cells.
+Each column has a limit in vw, so that both fit beside each other, and one that follows from the height, so that a scene fits into the window below the
+top bar. 74px is the scene's padding, 1.01 the width of a drawing divided by its height, and 0.86 the width of the words divided by that of the drawing.
+A scene can make its drawing narrower than the column, and the ground reaches `--ground-height-units` up into it. `.edge` is the soil of the scene above.
+`.root-down` and `.root-up` are the two halves of one root, which grows from the plant of one scene into the top of the next. `--drawing-offset` is where
+the drawing with that plant starts, and `--stem-position` where its stem stands, as a fraction of the drawing's width. The plant of `.ask` is in the
+right column and the plant of `.bugs` in the left one.
+`.app-prompt` is the piece of paper with the prompt that a visitor copies for their agent. In it, `.wish` is what their app should do, and `.wish-input`
+the place where they type it. `.kit-button` is a button of Platform's interface kit. */
+@font-face {
+	font-family: Besley;
+	font-weight: 400 900;
+	src: url("/besley.woff2") format("woff2");
+}
+@font-face {
+	font-family: Besley;
+	font-style: italic;
+	font-weight: 400 700;
+	src: url("/besley-italic.woff2") format("woff2");
+}
+@font-face {
+	font-family: Courier Prime;
+	font-weight: 700;
+	src: url("/courier.woff2") format("woff2");
+}
+
+.page {
+	--scene-height: calc(100dvh - var(--top-bar-height) - 74px);
+	--drawing-column-width: min(50vw, var(--scene-height) * 1.01);
+	--words-width: min(39vw, var(--drawing-column-width) * 0.86);
+	--column-gap: min(5vw, 64px);
+	--words-and-gap: calc(var(--words-width) + var(--column-gap));
+	--page-side-padding: max(18px, calc((100vw - var(--drawing-column-width) - var(--words-and-gap)) / 2));
+}
+.chalkboard {
+	position: relative;
+	font-family: Besley, Georgia, serif;
+	color: #f3ead2;
+}
+.is-tool-in-hand .chalkboard {
+	touch-action: none;
+	cursor: none;
+}
+/* Dragging draws chalk or petals here and must not select the words. Safari only knows the prefixed property, and the other browsers accept it. */
+.is-tool-in-hand .chalkboard,
+.flower-touch-area {
+	-webkit-user-select: none;
+}
+.chalkboard :is(input, [contenteditable]) {
+	-webkit-user-select: text;
+}
+.scene {
+	--drawing-width: var(--drawing-column-width);
+	--space-below-drawing: 16px;
+	--ground-height-units: 52;
+
+	position: relative;
+	display: grid;
+	grid-template-rows: auto;
+	grid-template-columns: var(--words-width) var(--drawing-column-width);
+	column-gap: var(--column-gap);
+	align-content: end;
+	justify-content: center;
+	padding-block: 58px var(--space-below-drawing);
+}
+.scene + .scene {
+	padding-block-start: 104px;
+}
+.scene-content {
+	display: grid;
+	grid-area: 1 / 1 / -1 / -1;
+	grid-template: subgrid / subgrid;
+}
+.sheet {
+	--sheet-unit: calc(100cqw / 376);
+
+	position: relative;
+	min-block-size: 0;
+	aspect-ratio: 376 / var(--sheet-height-units);
+	container-type: inline-size;
+}
+.scene-content > .sheet:has(.kit-button) {
+	z-index: 2;
+}
+.sheet > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: visible;
+}
+.chalk-sheet {
+	z-index: 5;
+	pointer-events: none;
+}
+.scene :is(h1, h2) {
+	margin: 0;
+	font-size: calc(var(--sheet-unit) * 52);
+	font-weight: 820;
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+	white-space: nowrap;
+}
+.scene :is(h1, h2) small {
+	display: block;
+	margin-block-start: 0.22em;
+	font-size: 0.6em;
+	font-weight: 480;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+.scene em {
+	color: #f0a267;
+}
+.landing-headline {
+	transform-origin: 0 60%;
+	animation: settle 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes settle {
+	from {
+		transform: scale(1.12);
+	}
+}
+.scene text {
+	fill: #2b2a24;
+}
+.scene .bold {
+	font-weight: 750;
+}
+.scene .labels text {
+	font-size: 14px;
+	font-style: italic;
+	fill: #f3ead2;
+}
+
+.ground {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 0;
+	inline-size: 100%;
+	block-size: calc(var(--space-below-drawing) + var(--ground-height-units) * var(--drawing-width) / 376 + 4px);
+}
+.edge {
+	position: absolute;
+	inset-block-start: -1px;
+	inset-inline: 0;
+	inline-size: 100%;
+	block-size: clamp(84px, 9vw, 128px);
+}
+:is(.root-down, .root-up) {
+	--drawing-offset: 0px;
+	--stem-position: 0.82;
+	--columns-start: calc((100% - var(--drawing-column-width) - var(--words-and-gap)) / 2);
+	--stem-start: calc(var(--drawing-offset) + var(--drawing-column-width) * var(--stem-position));
+	--root-width: calc(var(--drawing-column-width) * 0.2);
+
+	position: absolute;
+	inset-inline-start: calc(var(--columns-start) + var(--stem-start) - var(--root-width) / 2);
+	inline-size: var(--root-width);
+	overflow: visible;
+}
+.root-down {
+	inset-block-end: 0;
+	block-size: calc(var(--space-below-drawing) + var(--ground-height-units) * var(--drawing-width) / 376);
+}
+.root-up {
+	inset-block-start: 0;
+}
+.ask > .root-down,
+.bugs > .root-up {
+	--drawing-offset: var(--words-and-gap);
+	--stem-position: 0.495;
+}
+
+.app-prompt {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--sheet-unit) * 8);
+	justify-content: space-between;
+	min-block-size: calc(var(--sheet-unit) * 152);
+	padding-block: calc(var(--sheet-unit) * 11);
+	padding-inline: calc(var(--sheet-unit) * 13);
+	margin-block-start: calc(var(--sheet-unit) * 16);
+	font:
+		700 calc(var(--sheet-unit) * 14.6) / 1.5 "Courier Prime",
+		monospace;
+	color: #2b2a24;
+	background: #efe5cb;
+	box-shadow: 2px 4px 10px #0005;
+	transform: rotate(-0.5deg);
+}
+.app-prompt p {
+	max-block-size: calc(var(--sheet-unit) * 102);
+	padding: 3px;
+	margin: -3px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.app-prompt .kit-button {
+	flex: none;
+	block-size: max(38px, calc(var(--sheet-unit) * 32));
+	padding-inline: 1em;
+	font:
+		780 calc(var(--sheet-unit) * 14.5) / 1 Besley,
+		serif;
+}
+.app-prompt :focus-visible {
+	outline-color: #2b2a24;
+}
+.app-prompt .wish {
+	padding-inline: 3px;
+	overflow-wrap: anywhere;
+	background: #f7dc6f;
+}
+.wish-input {
+	cursor: text;
+	caret-color: #a5321f;
+}
+.app-prompt mark {
+	color: inherit;
+	background: none;
+	animation: fade-highlight 0.7s;
+}
+@keyframes fade-highlight {
+	from {
+		background: #f7dc6f;
+		box-shadow: 0 0 0 3px #f7dc6f;
+	}
+}
+
+@media (width < 900px) {
+	.page {
+		--drawing-column-width: min(100vw - 36px, 560px);
+		--words-width: var(--drawing-column-width);
+		--words-and-gap: 0px;
+	}
+	.scene {
+		--space-below-drawing: 30px;
+
+		grid-template-rows: auto auto;
+		grid-template-columns: var(--drawing-column-width);
+		row-gap: 14px;
+		padding-block-start: 30px;
+	}
+	.scene + .scene {
+		padding-block-start: 116px;
+	}
+}
