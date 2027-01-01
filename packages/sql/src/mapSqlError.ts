@@ -1,18 +1,20 @@
-import { Predicate } from "effect";
+import { identity, Predicate } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
+import { storedIdentifier } from "#storedIdentifier.ts";
 
-export function mapSqlError<TConstraints extends Readonly<Record<string, (error: SqlError) => unknown>>, TFallback>(options: {
+// Without `fallback` every other error stays as it is, so that an app tells people to try again when the connection was lost.
+export function mapSqlError<TConstraints extends Readonly<Record<string, (error: SqlError) => unknown>>, TFallback = SqlError>(options: {
 	readonly constraints: TConstraints;
-	readonly fallback: (error: SqlError) => TFallback;
+	readonly fallback?: (error: SqlError) => TFallback;
 }): (error: SqlError) => ReturnType<TConstraints[keyof TConstraints]> | TFallback;
 export function mapSqlError(options: {
 	readonly constraints: Readonly<Record<string, (error: SqlError) => unknown>>;
-	readonly fallback: (error: SqlError) => unknown;
+	readonly fallback?: (error: SqlError) => unknown;
 }) {
 	const handlers = new Map(Object.entries(options.constraints).map(([name, handler]) => [storedIdentifier(name), handler]));
 	return (error: SqlError) => {
 		const constraint = constraintOf(error);
-		return ((constraint === undefined ? undefined : handlers.get(constraint)) ?? options.fallback)(error);
+		return ((constraint === undefined ? undefined : handlers.get(constraint)) ?? options.fallback ?? identity)(error);
 	};
 }
 
@@ -23,21 +25,4 @@ function constraintOf({ reason }: SqlError) {
 	}
 	const named = reason._tag === "ConstraintError" && Predicate.hasProperty(reason.cause, "constraint") ? reason.cause.constraint : undefined;
 	return Predicate.isString(named) ? named : undefined;
-}
-
-const IDENTIFIER_BYTES = 63;
-const encoder = new TextEncoder();
-
-// PostgreSQL stores identifiers clipped to 63 bytes at a character boundary, and reports that clipped name.
-function storedIdentifier(name: string) {
-	let bytes = 0;
-	let stored = "";
-	for (const character of name) {
-		bytes += encoder.encode(character).length;
-		if (bytes > IDENTIFIER_BYTES) {
-			return stored;
-		}
-		stored += character;
-	}
-	return stored;
 }

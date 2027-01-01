@@ -125,11 +125,11 @@ SortableList(
 
 - **Pressing:** `Button`, `IconButton`, `ButtonLink` for a link that looks like one, `IconLink` for one with only an icon, `CopyButton(h, "Copy", { text })`
 - **Typing:** `Input`, `Textarea`, and `InputBox` for the box without its label
-- **Choosing:** `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it. Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none. [Chips](#chips) for several of a few.
+- **Choosing:** `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it, and `DaysPicker` for [days in a calendar](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md). Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none. [Chips](#chips) for several of a few.
 - **Opening:** `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot
 - **Rows and boxes:** `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`
 - **Saying something:** `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`
-- **Numbers, facts and times:** `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Datestamp` for the date alone, of a moment or of a `Day` of `@shivaedev/identity`, `Ago` for "5 minutes ago", which counts on. The three are elements, so they stand beside the words: `h.li("Off since ", Datestamp(h, at))`. A year or an order number in `Figures` is text, or it gets a comma.
+- **Numbers, facts and times:** `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Datestamp` for the date alone, of a moment or of a `Day` or `Days` of `@shivaedev/identity`, `Ago` for "5 minutes ago", which counts on. The three are elements, so they stand beside the words: `h.li("Off since ", Datestamp(h, at))`. A year or an order number in `Figures` is text, or it gets a comma.
 - **Putting things in place:** `Stack(h)` for a column with the space between fields, `Row(h)` for things side by side while they fit
 - **A phone:** [`TabBar`, `Recording`, `BarcodeScanner`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md)
 

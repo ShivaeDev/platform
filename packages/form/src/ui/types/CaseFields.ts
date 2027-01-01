@@ -30,7 +30,10 @@ type CaseOf<Member, Tag extends string, V> = Member extends unknown
 	: never;
 
 export type CaseFields<S, V> = CaseOf<MembersOf<S>, TagOf<MembersOf<S>>, V>;
-export type CaseNames<S> = {
+// Beside a value that is no group of fields, such as a word or a span of days, a case has nothing that tells it apart.
+type Alone<Member> = Member extends unknown ? ([StructOf<Member>] extends [never] ? true : never) : never;
+export type CaseNames<S> = [Alone<MembersOf<S>>] extends [never] ? NamesOf<S> : never;
+type NamesOf<S> = {
 	[Tag in TagOf<MembersOf<S>>]: MembersOf<S> extends infer M ? (M extends unknown ? StructOf<M>[Tag]["Type"] : never) : never;
 }[TagOf<MembersOf<S>>] &
 	string;

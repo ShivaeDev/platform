@@ -40,7 +40,7 @@ When the person's day ends, the server runs the open query again and sends the n
 
 The clock answers for any person, so a job can use it too. `dayOfMoment(personId, moment)` is the day that an entry belongs to. `boundsOfDay(personId, day)` gives `start` and `end`, and a row belongs to the day when its time is at or after `start` and before `end`.
 
-A `Day` from `@shivaedev/identity/day.ts` is text such as `2026-12-31`, which sorts by time, and a schema for payloads and rows. The same file has `addDays`, `daysBetween`, `weekdayOf` and `formatDay(day, { dateStyle: "medium", locale })`, and the schema `Weekday`, a number from 1 for Monday to 7.
+A `Day` from `@shivaedev/identity/day.ts` is text such as `2026-12-31`, which sorts by time, and a schema for payloads and rows. The same file has `addDays`, `daysBetween`, `weekdayOf` and `formatDay`, and the schema `Weekday`. `Days` is from one day to another, which people [book in a calendar](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md).
 
 ## The day at a place
 

@@ -16,7 +16,7 @@ import { AppAuth } from "#server/AppAuth.ts";
 export const app = {
 	auth: AppAuth,
 	database: {},
-	jobs: { runIn: "worker" },
+	jobs: { runIn: "web" },
 	modules: appModules(modules),
 } satisfies AppDescription;
 ```
@@ -81,12 +81,12 @@ Services from outside that a test may want to replace go into `ports`. Write `sa
 export const app = {
 	auth: AppAuth,
 	database: {},
-	jobs: { runIn: "worker", services: mailerLayer(mailLook) },
+	jobs: { runIn: "web", services: mailerLayer(mailLook) },
 	modules: appModules(modules),
 } satisfies AppDescription;
 ```
 
-With `"worker"`, a second process does the jobs, and a slow one never holds up a page. With `"web"`, the web server does them too, and you pay for one process. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). Jobs that wait stay behind when you change `schema` later.
+With `"web"`, the web server does the jobs too, so you pay for one process. Start with that. When jobs make the pages slow, [give them a worker of their own](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/worker.md), a second process, with `"worker"`. `services` holds what the jobs alone need, here the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme). Jobs that wait stay behind when you change `schema` later.
 
 `auth` is your [sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). It is a plain value, so a secret from the settings goes in where you mount the sign-in:
 

@@ -3,15 +3,13 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesScreen } from "#modules/notes/test-support/screen.ts";
 
 notesScreen.it(
-	"a note alice adds stands in her list at once, and its words are counted when the worker has run",
+	"a note alice adds stands in her list, and the app counts its words in the background",
 	[],
-	function* ({ addsNote, savedNotes, settle, workerCountsWords }) {
+	function* ({ addsNote, savedNotes, settle }) {
 		yield* settle();
 		expect(yield* savedNotes()).toStrictEqual([]);
 
 		yield* addsNote("Buy oat milk");
-		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: Counting words…"]);
-		yield* workerCountsWords();
 
 		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: 3 words"]);
 	},
@@ -20,17 +18,18 @@ notesScreen.it(
 notesScreen.it(
 	"alice renames a note, and her list shows the new title",
 	[],
-	function* ({ addsNote, click, enter, opensNote, savedNotes, savesNote, settle }) {
+	function* ({ addsNote, appCountsWords, click, enter, opensNote, savedNotes, savesNote, settle }) {
 		yield* settle();
 		yield* addsNote("Buy milk");
 		yield* opensNote("Buy milk");
 
 		yield* enter({ label: "Title" }, "Buy oat milk");
 		yield* savesNote();
+		yield* appCountsWords();
 		yield* click({ name: "Back", role: "link" });
 		yield* settle();
 
-		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: Counting words…"]);
+		expect(yield* savedNotes()).toStrictEqual(["Buy oat milk: 3 words"]);
 	},
 );
 
@@ -47,6 +46,6 @@ notesScreen.it("alice deletes a note and is back at her list without it", [], fu
 
 	yield* outcomes([
 		["address", route, "/notes"],
-		["saved notes", savedNotes, ["Call the dentist: Counting words…"]],
+		["saved notes", savedNotes, ["Call the dentist: 3 words"]],
 	]);
 });

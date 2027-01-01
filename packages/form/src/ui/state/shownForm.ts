@@ -7,6 +7,7 @@ import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
 import { overtaken, theirsAt } from "#ui/state/overtaken.ts";
+import { ownAt } from "#ui/state/ownAt.ts";
 
 function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
 	const own = Object.entries(wrong).filter(([path]) => submitted || asked.includes(path));
@@ -31,6 +32,7 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),
 		overtaken: fields,
+		ownAt: ownAt(rules, state, props, drafts),
 		place: rules.draftKey(props),
 		saving: state.sent !== null,
 		theirsAt: (path: string) => theirsAt(state, props, fields, path),

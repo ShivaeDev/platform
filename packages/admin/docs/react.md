@@ -10,7 +10,7 @@ An app on Effect UI, such as a new one, [has the area by itself](https://github.
    export const app = {
    	auth: AppAuth,
    	database: {},
-   	jobs: { runIn: "worker" },
+   	jobs: { runIn: "web" },
    	modules: appModules(modules),
    } satisfies AppDescription;
    ```

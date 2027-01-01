@@ -9,6 +9,6 @@ import { postgresSettings } from "#server/postgresSettings.ts";
 export const app = {
 	auth: AppAuth,
 	database: { migrationsTable: "app_migrations", settings: postgresSettings },
-	jobs: { runIn: "worker", services: mailerLayer(mailLook) },
+	jobs: { runIn: "web", services: mailerLayer(mailLook) },
 	modules: appModules(modules),
 } satisfies AppDescription;
