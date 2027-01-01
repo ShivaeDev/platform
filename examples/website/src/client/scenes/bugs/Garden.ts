@@ -7,9 +7,12 @@ export const FLOWER_X = 308;
 export const STEM_HEIGHT = 200;
 const PETAL_LENGTH = 54;
 export const TRAP_X = 176;
+export const HIDDEN_TRAP_Y = GROUND_Y + 40;
 export const TRAP_HEAD_SCALE = 0.86;
 
 const Position = { x: Schema.Number, y: Schema.Number };
+
+const Sign = Schema.Struct({ advice: Schema.String, problemLines: Schema.Array(Schema.String) });
 
 export const Bug = Schema.Struct({
 	...Position,
@@ -18,19 +21,15 @@ export const Bug = Schema.Struct({
 	fallSpeed: Schema.Number,
 	key: Schema.Int,
 	seat: Schema.Int,
-	signIndex: Schema.NullOr(Schema.Int),
+	sign: Schema.NullOr(Sign),
 });
 
 export const Trap = Schema.Struct({
 	...Position,
-	activity: Schema.Literals(["hidden", "rising", "resting", "biting"]),
-	biteStart: Schema.Struct(Position),
-	chewSecondsLeft: Schema.Number,
 	isFacingLeft: Schema.Boolean,
 	jawAngle: Schema.Number,
-	preyKey: Schema.NullOr(Schema.Int),
-	secondsIntoMove: Schema.Number,
-	swallowedFraction: Schema.Number,
+	lunge: Schema.NullOr(Schema.Struct({ preyKey: Schema.Int, startedAt: Schema.Number, startX: Schema.Number, startY: Schema.Number })),
+	sentAt: Schema.Number,
 });
 
 // Everything that moves in the bugs scene. An agent writes bugs, and they walk to a flower, which stands for the visitor's app, and eat it. The trap
@@ -38,40 +37,27 @@ export const Trap = Schema.Struct({
 // Positions are in units of the viewBox in Bugs.ts, angles in degrees, times in seconds since the start, and health goes from 0 to 1.
 export const Garden = Schema.Struct({
 	biteCount: Schema.Int,
-	biteFlashes: Schema.Array(Schema.Struct({ ...Position, bittenAt: Schema.Number, key: Schema.Int })),
 	bugs: Schema.Array(Bug),
-	fixNote: Schema.NullOr(Schema.Struct({ isLearnt: Schema.Boolean, shownAt: Schema.Number, signIndex: Schema.Int })),
+	fixNote: Schema.NullOr(Schema.Struct({ shownAt: Schema.Number, sign: Sign })),
+	fixNoteCount: Schema.Int,
 	health: Schema.Number,
-	learntFixCount: Schema.Int,
+	lastBite: Schema.NullOr(Schema.Struct({ ...Position, at: Schema.Number })),
 	nextBugAt: Schema.Number,
-	nextFixSignIndex: Schema.NullOr(Schema.Int),
+	nextFixSign: Schema.NullOr(Sign),
 	nextWaveSize: Schema.Int,
 	singleBugsLeft: Schema.Int,
 	targetHealth: Schema.Number,
 	time: Schema.Number,
-	trap: Trap,
-	trapSentAt: Schema.NullOr(Schema.Number),
+	trap: Schema.NullOr(Trap),
 	waveBugsLeft: Schema.Int,
 	writtenBugCount: Schema.Int,
 	writtenSignCount: Schema.Int,
 });
 
 export type Bug = typeof Bug.Type;
+export type Sign = typeof Sign.Type;
 export type Trap = typeof Trap.Type;
 export type Garden = typeof Garden.Type;
-
-export const HIDDEN_TRAP: Trap = {
-	activity: "hidden",
-	biteStart: { x: 0, y: 0 },
-	chewSecondsLeft: 0,
-	isFacingLeft: true,
-	jawAngle: 0,
-	preyKey: null,
-	secondsIntoMove: 0,
-	swallowedFraction: 1,
-	x: TRAP_X,
-	y: GROUND_Y + 40,
-};
 
 export const BUG_SIGNS = [
 	{ advice: "Check who asks.", problemLines: ["Anybody reads", "Alice’s list"] },
@@ -81,6 +67,10 @@ export const BUG_SIGNS = [
 	{ advice: "Write it once.", problemLines: ["The same code", "five times"] },
 	{ advice: "Test something.", problemLines: ["A test that", "tests nothing"] },
 ] as const;
+
+export function secondsSinceBite({ lastBite, time }: Garden) {
+	return lastBite === null ? Number.POSITIVE_INFINITY : time - lastBite.at;
+}
 
 export function interpolate(from: number, to: number, fraction: number) {
 	return from + (to - from) * fraction;
@@ -107,7 +97,6 @@ const SEATS_ON_FLOWER = [
 	{ angle: -120, petalLengths: 0.6 },
 	{ angle: -62, petalLengths: 0.62 },
 ] as const;
-const SEAT_WHEN_ALL_ARE_TAKEN = 6;
 
 export function seatPosition(health: number, seat: number) {
 	const head = flowerHeadPosition(health);
@@ -128,6 +117,5 @@ export function isOnFlower({ activity }: Bug) {
 
 export function findFreeSeat(bugs: readonly Bug[]) {
 	const takenSeats = new Set(bugs.filter(isOnFlower).map(({ seat }) => seat));
-	const freeSeat = SEATS_ON_FLOWER.findIndex((_, seat) => !takenSeats.has(seat));
-	return freeSeat === -1 ? SEAT_WHEN_ALL_ARE_TAKEN : freeSeat;
+	return SEATS_ON_FLOWER.findIndex((_, seat) => !takenSeats.has(seat));
 }

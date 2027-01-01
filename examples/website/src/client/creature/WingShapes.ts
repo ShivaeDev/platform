@@ -4,7 +4,8 @@ import type { WINGS } from "#modules/chalk/shapes.ts";
 const UPPER_WING_TILT = "rotate(-30 40 32)";
 const LOWER_WING_TILT = "rotate(12 40 34)";
 
-const WING_SHAPES: Record<(typeof WINGS)[number], readonly Shape[]> = {
+// The wings on the back of a creature, in the units of the viewBox in creature.ts.
+export const WING_SHAPES: Record<(typeof WINGS)[number], readonly Shape[]> = {
 	bat: [
 		filledShape("M40 35C42 21 50 11 63 7 63.5 11 66 13 69 14 65.5 20 65.5 25 67.5 31 62 29.5 58 32 56.5 37 52 33.5 46 34 40 35Z", "#8a76bd"),
 		outlinedShape("M41 34Q50 22 63 8M42 34.5Q54 25 66 29.5M42 34.7Q50 30 56 36", "#54437f", 1.5),
@@ -35,8 +36,3 @@ const WING_SHAPES: Record<(typeof WINGS)[number], readonly Shape[]> = {
 		filledShape("M40 34C52 34 62 42 55 49 49 53 42 44 40 34Z", "#e9f3f2", ".55"),
 	],
 };
-
-// The wings on the back of a creature, in the units of the viewBox in creature.ts.
-export function wingShapes(wings: (typeof WINGS)[number]) {
-	return WING_SHAPES[wings];
-}

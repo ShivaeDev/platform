@@ -35,8 +35,7 @@ export function createGrain(canvas: HTMLCanvasElement, pixelRatio: number, onLoa
 	return (context: CanvasRenderingContext2D, colour: Colour, canvasScale: number, tool: GrainyTool) => {
 		const hasLoaded = textures[tool].complete && textures[tool].naturalWidth > 0;
 		const pattern = hasLoaded ? context.createPattern(colouredTile(colour, tool), "repeat") : null;
-		const unscaled = new DOMMatrix().scale(1 / canvasScale);
-		pattern?.setTransform(unscaled);
+		pattern?.setTransform(new DOMMatrix().scale(1 / canvasScale));
 		return pattern ?? CHALK_COLOURS[colour];
 	};
 }

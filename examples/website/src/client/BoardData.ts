@@ -1,4 +1,4 @@
-import { type DateTime, Schema } from "effect";
+import { Schema } from "effect";
 import { LinesInProgress, PublicNote, SavedWiperPath } from "#modules/chalk/shapes.ts";
 
 type Note = typeof PublicNote.Type;
@@ -25,11 +25,12 @@ export const BoardData = Schema.toType(
 );
 export type BoardData = typeof BoardData.Type;
 
-export function statsOfAnswer(
-	{ answeredAtMs, sqlStatementCount }: Pick<AnswerStats, "answeredAtMs" | "sqlStatementCount">,
-	saves: readonly DateTime.Utc[],
-): AnswerStats {
-	return { answeredAtMs, newestSaveAtMs: Math.max(0, ...saves.map(({ epochMilliseconds }) => epochMilliseconds)), sqlStatementCount };
+type Answer = Omit<AnswerStats, "newestSaveAtMs"> & Partial<Pick<BoardData, "lines" | "notes" | "wiperPaths">>;
+
+export function statsOfAnswer({ answeredAtMs, lines = [], notes = [], sqlStatementCount, wiperPaths = [] }: Answer): AnswerStats {
+	const readableTexts = notes.filter(({ text }) => text !== null);
+	const savedAt = [...lines.map((line) => line.updatedAt), ...readableTexts.map((text) => text.createdAt), ...wiperPaths.map((path) => path.savedAt)];
+	return { answeredAtMs, newestSaveAtMs: Math.max(0, ...savedAt.map(({ epochMilliseconds }) => epochMilliseconds)), sqlStatementCount };
 }
 
 export function notesWithSavedPieces({ lines, notes }: Pick<BoardData, "lines" | "notes">): readonly LiveNote[] {
@@ -54,19 +55,14 @@ export function hideUnfinishedOwnLines(notes: readonly LiveNote[], ownNoteKeys: 
 	return notes.filter((note) => note.stage !== "drawing" || !isOwn(note));
 }
 
-export function finishedOwnNoteIds(notes: readonly LiveNote[], ownNoteKeys: readonly number[]) {
+export function ownNoteIdsOnBoard(notes: readonly LiveNote[], ownNoteKeys: readonly number[]) {
 	return notes
 		.filter(isOwnNote(ownNoteKeys))
 		.filter(({ stage }) => stage !== "drawing")
 		.map(({ id }) => id);
 }
 
-export function findNewestSave({ answerStats }: BoardData): Pick<AnswerStats, "answeredAtMs" | "newestSaveAtMs"> {
-	return answerStats.reduce<Pick<AnswerStats, "answeredAtMs" | "newestSaveAtMs">>(
-		(newest, answer) => (answer.newestSaveAtMs > newest.newestSaveAtMs ? answer : newest),
-		{
-			answeredAtMs: 0,
-			newestSaveAtMs: 0,
-		},
-	);
+export function findNewestSave({ answerStats }: BoardData): AnswerStats {
+	const noAnswer = { answeredAtMs: 0, newestSaveAtMs: 0, sqlStatementCount: 0 };
+	return answerStats.reduce((newest, answer) => (answer.newestSaveAtMs > newest.newestSaveAtMs ? answer : newest), noAnswer);
 }

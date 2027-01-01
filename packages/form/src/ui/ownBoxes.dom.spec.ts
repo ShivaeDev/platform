@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
 import { InputBox } from "@shivaedev/kit/InputBox.ts";
+import { Line, linesEditor } from "#test/apps/linesEditor.ts";
 import { forms, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
@@ -31,5 +32,28 @@ forms.it(
 		yield* types("Colour", "#ff0000");
 		yield* presses("Save");
 		expect(got()).toStrictEqual([{ colour: "#ff0000" }]);
+	},
+);
+
+const Release = Schema.Struct({ id: Schema.Number, lines: Schema.Array(Line) });
+
+forms.it(
+	"the lines of a changelog stay on the screen while she empties one to write it anew",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Release), (release, { save }) => [release.lines.draw("Lines", linesEditor), save("Save")]);
+			return (h) => Form(h, { id: 1, lines: [{ text: "Faster" }, { text: "Fewer bugs" }] });
+		}),
+	],
+	function* ({ got, presses, text, types, value }) {
+		yield* types("Line 1", "");
+		expect(value({ label: "Line 2" })).toBe("Fewer bugs");
+		yield* presses("Save");
+		expect(got()).toStrictEqual([]);
+		expect(text()).toContain("Write something or remove the line");
+
+		yield* types("Line 1", "Simpler");
+		yield* presses("Save");
+		expect(got()).toStrictEqual([{ id: 1, lines: [{ text: "Simpler" }, { text: "Fewer bugs" }] }]);
 	},
 );

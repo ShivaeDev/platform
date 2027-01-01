@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { creature, type NamedCreature } from "#client/creature/creature.ts";
-import { TOOL_TIPS } from "#client/creature/toolShapes.ts";
+import { TOOL_TIPS } from "#client/creature/ToolShapes.ts";
 import { followPointer } from "#client/followPointer.ts";
 import { type Tool, type ToolInHand, toolWidth } from "#client/tools/toolbox.ts";
 

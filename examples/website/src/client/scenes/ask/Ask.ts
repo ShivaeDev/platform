@@ -6,15 +6,10 @@ import { AppOrder, Feature } from "#client/scenes/AppOrder.ts";
 import { askStage } from "#client/scenes/ask/stage.ts";
 import { askWords } from "#client/scenes/ask/words.ts";
 
-// Where the drawn agent stands, in units of the drawing's viewBox. It waters the plant that grows for a feature. "live", an app that updates live for
-// everyone who uses it, has no plant: a drawn friend comes instead and ticks off the shopping list in the drawing, one item after another.
-const AGENT_HOME_X = 336;
-const WATERING_X = { bell: AGENT_HOME_X, chart: 302, live: null, login: 258, phone: 168 } as const satisfies Record<Feature, number | null>;
-const WATERING_TIME = "1500 millis";
-const VISITOR_AWAKE_TIME = "3500 millis";
-const FRIEND_STEP_TIME = "1300 millis";
+// Where the drawn agent stands while it waters the plant of a feature, in units of the drawing's viewBox. "live", an app that updates live for everyone
+// who uses it, has no plant: a drawn friend comes instead and ticks off the shopping list in the drawing, one item after another.
+const WATERING_X: Record<Feature, number | null> = { bell: 336, chart: 302, live: null, login: 258, phone: 168 };
 const FRIEND_BUYING_ORDER = [1, 2, 0];
-const ITEMS_BOUGHT_AT_START = [true, false, false];
 
 const Events = UiSchema.TaggedEnum({ AppOrdered: { order: AppOrder } });
 const Message = UiSchema.TaggedEnum({
@@ -33,30 +28,28 @@ export const Ask = Html.component({
 	events: Events,
 	message: Message,
 	model: Schema.Struct({
-		agentX: Schema.Number,
 		isDrawnVisitorAwake: Schema.Boolean,
 		isItemBought: Schema.Array(Schema.Boolean),
-		isWatering: Schema.Boolean,
 		itemAtFriend: Schema.NullOr(Schema.Int),
 		wateringCount: Schema.Int,
+		wateringX: Schema.NullOr(Schema.Number),
 	}),
 	name: "Ask",
 	props: Schema.Struct({ order: AppOrder }),
 }).make({
 	init: () => ({
-		agentX: AGENT_HOME_X,
 		isDrawnVisitorAwake: false,
-		isItemBought: ITEMS_BOUGHT_AT_START,
-		isWatering: false,
+		isItemBought: [true, false, false],
 		itemAtFriend: null,
 		wateringCount: 0,
+		wateringX: null,
 	}),
 	subscriptions: ({ model, props }) => [
-		model.isWatering && Subscription.make("watering", model.wateringCount, () => messageAfter(WATERING_TIME, Message.WateringEnded())),
-		model.isDrawnVisitorAwake && Subscription.make("awake", messageAfter(VISITOR_AWAKE_TIME, Message.DrawnVisitorFellAsleep())),
+		model.wateringX !== null && Subscription.make("watering", model.wateringCount, () => messageAfter("1500 millis", Message.WateringEnded())),
+		model.isDrawnVisitorAwake && Subscription.make("awake", messageAfter("3500 millis", Message.DrawnVisitorFellAsleep())),
 		props.order.features.includes("live")
 			&& model.isItemBought.includes(false)
-			&& Subscription.make("friend", Stream.tick(FRIEND_STEP_TIME).pipe(Stream.as(Message.FriendStepDue()))),
+			&& Subscription.make("friend", Stream.tick("1300 millis").pipe(Stream.as(Message.FriendStepDue()))),
 	],
 	update: {
 		DrawnVisitorFellAsleep: ($) => $.evolve({ isDrawnVisitorAwake: false }),
@@ -72,16 +65,15 @@ export const Ask = Html.component({
 			const isNew = !order.features.includes(feature);
 			const features = isNew ? [...order.features, feature] : order.features.filter((added) => added !== feature);
 			const wateringX = isNew ? WATERING_X[feature] : null;
-			const watering = wateringX === null ? {} : { agentX: wateringX, isWatering: true, wateringCount: $.model.wateringCount + 1 };
 			return $.evolve({
-				...watering,
-				isDrawnVisitorAwake: isNew && features.length === Feature.literals.length,
+				...(wateringX !== null && { wateringCount: $.model.wateringCount + 1, wateringX }),
+				isDrawnVisitorAwake: features.length === Feature.literals.length,
 				itemAtFriend: features.includes("live") ? $.model.itemAtFriend : null,
 			}).emit(Events.AppOrdered({ order: { ...order, features } }));
 		},
 		PressedShoppingItem: ($, { item }) => $.evolve({ isItemBought: (isItemBought) => isItemBought.with(item, isItemBought[item] !== true) }),
 		TypedWish: ($, { wish }) => $.emit(Events.AppOrdered({ order: { ...$.props.order, wish } })),
-		WateringEnded: ($) => $.evolve({ agentX: AGENT_HOME_X, isWatering: false }),
+		WateringEnded: ($) => $.evolve({ wateringX: null }),
 	},
 	view: (h, model) => {
 		const { order } = h.props;

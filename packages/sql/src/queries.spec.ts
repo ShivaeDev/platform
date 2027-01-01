@@ -57,7 +57,6 @@ queries.it("a filter finds exactly the payments its operator means", [fourPaymen
 		["after a UTC time", () => utcPayments.findMany({ orderBy: BY_ID, where: { "settled_at": afterNoon } }), [{ note: "" }, { note: null }]],
 		["a pattern", notes({ note: { like: "Rent_l" } }), ["Rental"]],
 		["two fields at once", notes({ note: { not: null }, "settled_at": deposit.settled_at }), [""]],
-		["a field left undefined", notes({ note: undefined, sequence: deposit.sequence }), [null]],
 		["a pair counts only as a whole", notes(tupleIn(Payment, ["note", "sequence"], halfMatches, pairTypes)), ["Rent"]],
 		["three fields of a date, a bigint and a decimal", notes(settled), ["Rental"]],
 		["a pair with null", notes(tupleIn(Payment, ["note", "sequence"], [[null, deposit.sequence]], pairTypes)), []],
@@ -79,6 +78,7 @@ queries.it(
 
 		yield* outcomes([
 			["a list beside a range", finding({ where: listAndRange }), "failed with schema error at note.in"],
+			["a field that is undefined", finding({ where: { note: undefined } }), "failed with schema error at where.note"],
 			["a list that is undefined", finding({ where: { note: { in: undefined } } }), "failed with schema error at note"],
 			["a bound that is undefined", finding({ where: { note: { gt: undefined } } }), "failed with schema error at note.gt"],
 			["a bound that is null", finding({ where: { note: { lt: null } } }), "failed with schema error at note.lt"],
@@ -115,7 +115,7 @@ profiles.it(
 	"a JSON object is compared as a value even when its keys look like operators, and null means SQL NULL",
 	[rulesNamedAfterLimits],
 	function* ({ rules: { findMany } }) {
-		function limited(limits: NonNullable<NonNullable<Parameters<typeof findMany>[0]>["where"]>["limits"]) {
+		function limited(limits: Exclude<NonNullable<NonNullable<Parameters<typeof findMany>[0]>["where"]>["limits"], undefined>) {
 			return () => Effect.map(findMany({ orderBy: BY_ID, where: { limits } }), (rows) => rows.map(({ name }) => name));
 		}
 

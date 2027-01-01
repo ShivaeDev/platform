@@ -39,17 +39,15 @@ export const checkText = CheckTextQueue.handle(
 
 const sweepPieces = Effect.fn("Chalk.sweepPieces")(function* (noteId: number, pieceCount: number) {
 	const lines = yield* LineRepository;
-	const line = yield* lines.findOne({ where: { noteId } });
-	if (Option.isNone(line)) {
-		return { isLineSwept: true };
-	}
-	const sweptPieces = Math.max(pieceCount, line.value.sweptPieces);
+	const line = yield* lines.findById(noteId);
+	const sweptPieces = Math.max(pieceCount, line.sweptPieces);
 	yield* lines.update({ noteId, sweptPieces, updatedAt: yield* DateTime.now }, { columns: ["sweptPieces", "updatedAt"] });
-	return { isLineSwept: sweptPieces >= line.value.pieces.length };
+	return { isLineSwept: sweptPieces >= line.pieces.length };
 });
 
-// The janitor, who removes chalk 15 minutes after it was drawn. A text has one job without a `pieceCount` and goes as a whole. A line has a job
-// for each piece that was saved of it: the job removes the first `pieceCount` pieces, and the note ends with the last one.
+// The janitor, who removes chalk 15 minutes after it was drawn. A note is a text or a line. A text has one job without a `pieceCount` and goes as a
+// whole. A line is saved in pieces and each piece has its own job: the job of piece 3 makes sure that the first 3 are gone, whatever order the jobs
+// run in, and the job of the last piece ends the note.
 export const sweepNote = SweepNoteQueue.handle(
 	Effect.fn("Chalk.sweepNote")(function* ({ id, pieceCount }) {
 		const notes = yield* NoteRepository;

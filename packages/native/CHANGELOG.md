@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 - 2027-01-01
+
+### Added
+
+- An app says under `asks` why it wants the camera and the microphone, and both phones get what they need for it. A purpose for either under `ios.purposes` still works.
+
 ## 0.28.0 - 2027-01-01
 
 ### Added

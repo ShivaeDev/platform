@@ -2,6 +2,8 @@ import { ConfigProvider, Effect, Option, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
+import { postgresLayer } from "@shivaedev/sql/postgresLayer.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { Identity, SessionUser } from "#identity.ts";
@@ -62,7 +64,11 @@ export function provisioningVerbs({ named, state: { accounts, settings } }: Call
 				password: Redacted.make(password),
 				role,
 			}));
-			const seed = Effect.provideService(defineSeed(auth, { run, users }), ProcessConfigProvider, ConfigProvider.fromEnvRecord({}));
+			const seed = Effect.provideService(
+				defineSeed(auth, { run, users }).pipe(Effect.provide(postgresLayer((yield* PostgresTestDatabase).url, clientOptions({})))),
+				ProcessConfigProvider,
+				ConfigProvider.fromEnvRecord({}),
+			);
 			const answer = yield* command(Effect.as(seed, "seeded"), env);
 			return { answer, ran };
 		}),

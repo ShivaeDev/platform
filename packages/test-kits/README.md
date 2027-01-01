@@ -51,7 +51,7 @@ const alice = yield* host.signedIn("alice", { role: "owner" });
 
 `visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#visit-the-app). `signedIn` is somebody with an account who has signed in already. Ask for the same name again and you get the same person, so a verb can take a name. She is `alice@app.test`, and gives a `password` when the story asks for it later.
 
-`host.timePasses("31 days")` lets that time pass: the jobs that came due have run when it returns, and everybody stays signed in. **`TestClock.adjust` alone moves neither,** so jobs stay where they are and sessions run out.
+`host.timePasses("31 days")` lets that time pass: the jobs and schedules that came due have run when it returns, also those of a worker, and everybody stays signed in. **`TestClock.adjust` alone moves neither,** so jobs stay where they are and sessions run out.
 
 The app and its jobs live in the story's time, which starts on 14 October 2026 at noon UTC. Only a host in a kit's [`layer`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/story-kits.md#one-host-for-the-whole-file) runs in real time, because it starts before any story does.
 
@@ -69,8 +69,6 @@ import { startedWorker } from "@shivaedev/test-kits/host/startedWorker.ts";
 const worker = yield* startedWorker(app, { replacements: mail.mailerLayer });
 yield* worker.jobs.runUntilIdle();
 ```
-
-**With a worker, let time pass with `worker.timePasses("1 day")`.** `host.timePasses` moves the clock but runs no job there, and says nothing.
 
 `runUntilIdle` runs what is due, retries included, and [fails when a job crashed](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md). A web server that does the jobs itself has the same in `host.jobs`. Both also have `logs`, and `context` with their services.
 

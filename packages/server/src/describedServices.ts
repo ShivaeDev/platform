@@ -13,7 +13,7 @@ export const describedServices = Effect.fnUntraced(function* (
 	app: AppDescription,
 	modules: DescribedModules,
 	jobs: readonly JobRegistration[],
-	process: "web" | "worker",
+	process: "seed" | "web" | "worker",
 ) {
 	const replacements = Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty);
 	const opened = Layer.mergeAll(yield* queuesOf(app, jobs), yield* directoryOf(app)).pipe(Layer.provideMerge(replacements));

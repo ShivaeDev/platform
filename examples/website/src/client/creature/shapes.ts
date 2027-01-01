@@ -9,7 +9,7 @@ export interface Shape {
 	readonly fill?: string;
 	readonly opacity?: string;
 	readonly stroke?: string;
-	readonly strokeWidth?: number;
+	readonly "stroke-width"?: string;
 	readonly transform?: string;
 }
 
@@ -36,16 +36,11 @@ export function filledShape(d: string, fill: string, opacity = "1"): Shape {
 }
 
 export function outlinedShape(d: string, stroke: string, strokeWidth: number, fill = "none"): Shape {
-	return { d, fill, stroke, strokeWidth };
+	return { d, fill, stroke, "stroke-width": `${strokeWidth}` };
 }
 
 export function renderShapes<M>(h: Html.H<M>, shapes: readonly Shape[]) {
-	return shapes.map(({ className, strokeWidth, ...attributes }) =>
-		h.path.class(className).attrs({
-			...attributes,
-			"stroke-linecap": "round",
-			"stroke-linejoin": "round",
-			"stroke-width": strokeWidth === undefined ? undefined : `${strokeWidth}`,
-		}),
+	return shapes.map(({ className, ...attributes }) =>
+		h.path.class(className).attrs({ ...attributes, "stroke-linecap": "round", "stroke-linejoin": "round" }),
 	);
 }

@@ -5,7 +5,7 @@ import { appDatabase } from "#appDatabase.ts";
 import { appRelease } from "#appRelease.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 
-const MODES = { migrate: "migrate", web: "check", worker: "wait" } as const satisfies Record<string, MigrationOptions["mode"]>;
+const MODES = { migrate: "migrate", seed: "check", web: "check", worker: "wait" } as const satisfies Record<string, MigrationOptions["mode"]>;
 
 export const describedDatabase = Effect.fnUntraced(function* (
 	{ auth, database: { migrationsTable, settings, ...pool }, jobs }: AppDescription,

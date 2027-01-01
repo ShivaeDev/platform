@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/http` from 0.28.0 to 0.29.0.
+- Update `@shivaedev/identity` from 0.87.0 to 0.87.1.
+
 ## 0.9.1 - 2027-01-01
 
 ### Changed

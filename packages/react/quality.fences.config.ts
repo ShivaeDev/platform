@@ -19,6 +19,7 @@ export default [
 				files(
 					"packages/changes/src/compositeKeys.ts",
 					"packages/changes/src/keys.ts",
+					"packages/changes/src/readRecorder.ts",
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",
@@ -55,6 +56,7 @@ export default [
 				files(
 					"packages/changes/src/compositeKeys.ts",
 					"packages/changes/src/keys.ts",
+					"packages/changes/src/readRecorder.ts",
 					"packages/changes/src/syncToken.ts",
 					"packages/identity/src/client/SessionMemory.ts",
 					"packages/identity/src/client/adapters/browserSessionMemory.ts",

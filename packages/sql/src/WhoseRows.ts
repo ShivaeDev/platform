@@ -12,9 +12,9 @@ type IdOrInList<TModel extends Model.Any, TColumn> =
 	| OneOf<TColumn extends OwnerColumn<TModel> ? Value<TModel, TColumn> : NonNullable<Value<TModel, TColumn>>>
 	| (TColumn extends KeeperColumn<TModel> ? Anyone : never);
 type Naming<TModel extends Model.Any, TColumn extends WhoseColumn<TModel>> = Omit<FindManyFilter<TModel>, WhoseColumn<TModel>> & {
-	readonly [TField in Exclude<WhoseColumn<TModel>, TColumn>]?: Exclude<FindManyFilter<TModel>[TField & keyof FindManyFilter<TModel>], undefined>;
+	readonly [TField in Exclude<WhoseColumn<TModel>, TColumn>]?: FindManyFilter<TModel>[TField & keyof FindManyFilter<TModel>];
 } & { readonly [TField in TColumn]: IdOrInList<TModel, TField> };
-// One flat object, so that TypeScript says on one line which column is missing. None of its marked columns may be undefined, because a lost id would show more rows and not fewer.
+// One flat object, so that TypeScript says on one line which column is missing.
 type RowsOf<TModel extends Model.Any, TColumn extends WhoseColumn<TModel>> = {
 	readonly [TField in keyof Naming<TModel, TColumn>]: Naming<TModel, TColumn>[TField];
 };

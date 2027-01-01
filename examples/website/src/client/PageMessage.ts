@@ -9,7 +9,7 @@ const Touch = Schema.declare((value): value is WiperTouch => typeof value === "o
 
 // Everything that can happen on the page; `page.ts` says what each message changes. The visitor puts together an app to ask for (`order`) and plants
 // a flower by drawing it, which opens the secret: the live part of the page, where everybody draws on one chalkboard. Each save on it, the flower's
-// too, costs one slice of the visitor's rate limit, and eight slices are a token. By its `noteKeys` a window recognises the notes, lines and texts,
+// too, counts against the visitor's rate limit, and `savesLeft` is what remains of it. By its `noteKeys` a window recognises the notes, lines and texts,
 // that it made: the time at which it began a line, and the id that the server gives each note later. `PressedWipe` has the id of the note to remove.
 // The wiper, an eraser, the wet finger and the water drops all send `WiperMoved`, with an undefined `touch` once they are lifted. Their strokes, the
 // wiper paths, are saved at each `WiperPathsSaveDue`. `BoardDataChanged` says that the server sent new notes or wiper paths. `browserTime` is in
@@ -19,7 +19,6 @@ export const PageMessage = UiSchema.TaggedEnum({
 	BoardDataChanged: {},
 	ChalkTaken: {},
 	ClockRead: { browserTime: Schema.Number },
-	FlowerPlanted: { slicesLeft: Schema.Int },
 	NotesMade: { noteKeys: Schema.Array(Schema.Number) },
 	PageOpened: { browserTime: Schema.Number },
 	PressedReplay: {},
@@ -27,11 +26,11 @@ export const PageMessage = UiSchema.TaggedEnum({
 	PressedWipe: { id: Schema.Int },
 	ReplayAdvanced: { frame: ReplayFrame },
 	ReplayEnded: {},
+	SavesLeftChanged: { savesLeft: Schema.Int },
+	SavingPossibleAgain: {},
 	SecretOpened: {},
 	SecretVisibilityChanged: { isVisible: Schema.Boolean },
 	SessionChanged: {},
-	SliceSpent: { slicesLeft: Schema.Int },
-	TokenRefilled: {},
 	ToolChanged: { hand: ToolInHand },
 	WiperMoved: { touch: Schema.UndefinedOr(Touch) },
 	WiperPathsSaveDue: {},

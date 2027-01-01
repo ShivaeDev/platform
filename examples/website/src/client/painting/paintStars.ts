@@ -12,40 +12,28 @@ const RANDOMS_PER_STEP = 6;
 const SPRITES = { fivePointedStar: 1, fourPointedStar: 0, speck: 2 };
 const SPRITE_COUNT = 3;
 
-interface StarShape {
-	readonly innerRadiusFraction: number;
-	readonly pointCount: number;
-	readonly rotation: number;
-}
-
-function fillStar(
-	context: CanvasRenderingContext2D,
-	centre: { readonly x: number; readonly y: number },
-	outerRadius: number,
-	{ innerRadiusFraction, pointCount, rotation }: StarShape,
-) {
+function fillStar(context: CanvasRenderingContext2D, pointCount: number, outerRadius: number, innerRadius: number, rotation: number) {
 	context.beginPath();
 	for (let corner = 0; corner < pointCount * 2; corner += 1) {
 		const angle = rotation + (corner * Math.PI) / pointCount;
-		const radius = corner % 2 === 0 ? outerRadius : outerRadius * innerRadiusFraction;
-		context.lineTo(centre.x + Math.sin(angle) * radius, centre.y - Math.cos(angle) * radius);
+		const radius = corner % 2 === 0 ? outerRadius : innerRadius;
+		context.lineTo(Math.sin(angle) * radius, -Math.cos(angle) * radius);
 	}
-	context.closePath();
 	context.fill();
 }
 
+// The pictures of SPRITES, side by side.
 function paintedSprites(colour: string, spriteSize: number) {
 	return cachedCanvas(`stars ${colour} ${spriteSize}`, spriteSize * SPRITE_COUNT, spriteSize, (context) => {
 		const radius = spriteSize / 2 - 1;
-		function centreOf(sprite: number) {
-			return { x: (sprite + 0.5) * spriteSize, y: spriteSize / 2 };
-		}
 		context.fillStyle = colour;
-		fillStar(context, centreOf(SPRITES.fourPointedStar), radius, { innerRadiusFraction: 0.24, pointCount: 4, rotation: 0 });
-		fillStar(context, centreOf(SPRITES.fivePointedStar), radius, { innerRadiusFraction: 0.46, pointCount: 5, rotation: 0.2 });
-		const speck = centreOf(SPRITES.speck);
+		context.translate(spriteSize / 2, spriteSize / 2);
+		fillStar(context, 4, radius, radius * 0.24, 0);
+		context.translate(spriteSize, 0);
+		fillStar(context, 5, radius, radius * 0.46, 0.2);
+		context.translate(spriteSize, 0);
 		context.beginPath();
-		context.arc(speck.x, speck.y, radius / 2, 0, FULL_CIRCLE);
+		context.arc(0, 0, radius / 2, 0, FULL_CIRCLE);
 		context.fill();
 	});
 }

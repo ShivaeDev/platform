@@ -29,7 +29,6 @@ function declarationOf(checker: Checker, element: Expression) {
 	return declaration === undefined || literal === undefined || !isObjectLiteralExpression(literal) ? undefined : { declaration, literal };
 }
 
-// What an Effect-returning property of the operation succeeds and fails with.
 function effectArguments(checker: Checker, owner: Type, property: string, at: Node): readonly Type[] {
 	const symbol = owner.getProperty(property);
 	const [signature] = symbol === undefined ? [] : checker.getTypeOfSymbolAtLocation(symbol, at).getCallSignatures();
@@ -85,11 +84,13 @@ export function operationFacts(context: OperationReading, element: Expression): 
 	const [, policyError] = kind === "query" ? effectArguments(reading.checker, type, "readPolicy", found.declaration) : [];
 	const payload = initializerOf(propertyOf(found.literal, "payload"));
 	const file = found.declaration.getSourceFile().fileName;
-	const runFailures = failuresOf(context.reading(label), runError === undefined ? [] : [runError]);
+	// A query's run asks its readPolicy, so it fails with what the policy fails with too.
+	const failures = failuresOf(context.reading(label), runError === undefined ? [] : [runError]);
 	const policyFailures = failuresOf(context.reading(label), policyError === undefined ? [] : [policyError]);
-	refuseLocalRejections(context, label, file, "run", runFailures);
+	const policyTags = new Set(policyFailures.map((failure) => ("tag" in failure ? failure.tag : undefined)));
+	const ownFailures = failures.filter((failure) => !("tag" in failure && policyTags.has(failure.tag)));
+	refuseLocalRejections(context, label, file, "run", ownFailures);
 	refuseLocalRejections(context, label, file, "readPolicy", policyFailures);
-	const failures = [...runFailures, ...policyFailures];
 	return {
 		failures,
 		kind,

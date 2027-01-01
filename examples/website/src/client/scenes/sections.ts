@@ -12,20 +12,19 @@ interface SceneContents<M, ContentServices, SheetServices> {
 	readonly renderSheet: (sheet: Sheet) => View.Content<M, SheetServices>;
 }
 
-const STRIP_WIDTH = 1600;
 const STRIP_HEIGHTS = { edge: 140, ground: 300 };
 
 const SCENES = [
 	{ name: "ask", sheets: ["ask-words", "ask-stage"] },
 	{ name: "bugs", sheets: ["bugs-stage", "bugs-words"] },
 	{ name: "flower", sheets: ["flower-words", "flower-stage", "flower-end"] },
-] as const satisfies readonly { readonly name: string; readonly sheets: readonly Sheet[] }[];
+] as const;
 
 // Soil across the whole width of the page: "ground" is what a scene stands on, "edge" is the soil of the scene above, at the top of the next one.
 export function groundStrip<M>(h: Html.H<M>, name: keyof typeof STRIP_HEIGHTS) {
 	return h.svg
 		.class(name)
-		.attrs({ "aria-hidden": "true", preserveAspectRatio: "xMidYMin slice", viewBox: `0 0 ${STRIP_WIDTH} ${STRIP_HEIGHTS[name]}` })
+		.attrs({ "aria-hidden": "true", preserveAspectRatio: "xMidYMin slice", viewBox: `0 0 1600 ${STRIP_HEIGHTS[name]}` })
 		.children(art(h, name));
 }
 
@@ -39,18 +38,16 @@ export function sections<M, ContentServices, SheetServices>(
 	h: Html.H<M>,
 	{ renderSheet, ...contents }: SceneContents<M, ContentServices, SheetServices>,
 ) {
-	return SCENES.map(({ name, sheets }) => {
-		const isFirst = name === "ask";
-		const isLast = name === "flower";
-		return h.section
+	return SCENES.map(({ name, sheets }) =>
+		h.section
 			.key(name)
 			.class("scene", name)
 			.children(
-				!isFirst && [groundStrip(h, "edge"), plantRoot(h, "root-up")],
+				name !== "ask" && [groundStrip(h, "edge"), plantRoot(h, "root-up")],
 				groundStrip(h, "ground"),
-				!isLast && plantRoot(h, "root-down"),
+				name !== "flower" && plantRoot(h, "root-down"),
 				contents[name],
 				sheets.map(renderSheet),
-			);
-	});
+			),
+	);
 }

@@ -2,8 +2,7 @@ import type { Html } from "effect/ui/html";
 import { art } from "#client/scenes/art.ts";
 import { type FlowerHead, flowerHead } from "#client/scenes/flower/head.ts";
 import { neighbours, standingCreature } from "#client/scenes/flower/neighbours.ts";
-import { EYE_RADIUS } from "#client/scenes/flower/petals.ts";
-import { repeatedPetals } from "#client/scenes/flower/repeatedPetals.ts";
+import { smallFlower } from "#client/scenes/flower/repeatedPetals.ts";
 import type { Flower } from "#modules/chalk/Flower.ts";
 import type { PublicCreature } from "#modules/chalk/shapes.ts";
 
@@ -13,19 +12,6 @@ interface Stage extends FlowerHead {
 }
 
 const OWN_CREATURE_X = 136;
-
-function jarWithFlower<M>(h: Html.H<M>, petals: FlowerHead["petals"]) {
-	return h.g
-		.key("jar")
-		.class("flower-jar")
-		.children(
-			art(h, "jar"),
-			h.g
-				.attr("transform", "translate(188 367) scale(.021)")
-				.class("flower-petals", "chalk-grain")
-				.children(repeatedPetals(h, petals), h.circle.class("flower-centre").attr("r", EYE_RADIUS)),
-		);
-}
 
 function confirmations<M>(h: Html.H<M>) {
 	return h.g
@@ -51,7 +37,7 @@ export function flowerStage<M>(h: Html.H<M>, { newestFlowers, ownCreature, ...he
 			viewBox: "0 0 376 414",
 		})
 		.children(
-			jarWithFlower(h, head.petals),
+			h.g.key("jar").class("flower-jar").children(art(h, "jar"), smallFlower(h, head.petals).attr("transform", "translate(188 367) scale(.021)")),
 			neighbours(h, flowersOfOthers),
 			art(h, "stem"),
 			h.circle.class("falling-seed").attr("r", "7"),

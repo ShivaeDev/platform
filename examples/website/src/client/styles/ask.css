@@ -8,11 +8,8 @@ off items of its shopping list. With all features the prompt is so long that its
 .ask {
 	background: linear-gradient(#25604d, #1f5444);
 }
-.ask-words {
-	grid-area: 1 / 1;
-}
 .ask-stage {
-	grid-area: 1 / 2;
+	grid-area: stage;
 	align-self: end;
 }
 .app-prompt.has-all-features {
@@ -71,7 +68,7 @@ off items of its shopping list. With all features the prompt is so long that its
 }
 .poppy-leaves {
 	transform-origin: 185px 336px;
-	animation: grow 0.5s 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+	animation: pop-in 0.5s 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
 }
 .poppy-head {
 	transform-origin: 188px 206px;
@@ -79,16 +76,11 @@ off items of its shopping list. With all features the prompt is so long that its
 }
 .app-card {
 	transform-origin: 188px 136px;
-	animation: grow 0.35s 1.25s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
+	animation: pop-in 0.35s 1.25s cubic-bezier(0.3, 1.25, 0.5, 1) backwards;
 }
 @keyframes grow-upwards {
 	from {
 		transform: scaleY(0);
-	}
-}
-@keyframes grow {
-	from {
-		transform: scale(0);
 	}
 }
 @keyframes grow-and-turn {
@@ -98,7 +90,7 @@ off items of its shopping list. With all features the prompt is so long that its
 }
 .app-title {
 	transform-origin: 188px 104px;
-	animation: grow 0.3s cubic-bezier(0.3, 1.25, 0.5, 1);
+	animation: pop-in 0.3s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 .shopping-item text,
 .plant-part text:not([font-size]) {
@@ -210,9 +202,6 @@ off items of its shopping list. With all features the prompt is so long that its
 	}
 }
 @media (width < 900px) {
-	.ask-stage {
-		grid-area: 2 / 1;
-	}
 	.feature-buttons .kit-button {
 		padding-inline: calc(var(--sheet-unit) * 5);
 		font-size: max(12px, calc(var(--sheet-unit) * 13));

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0 - 2027-01-01
+
+### Added
+
+- `Choice` takes `looks`, which stands in place of its words.
+- `IconLink(h, "Search", { href: "/search", icon: SearchIcon })` is a link that shows only an icon. A screen reader and a resting mouse get its words.
+- `BarcodeScanner` reads the barcode of a product through the camera. Safari and most computers need `zxing-wasm` beside it.
+- `ListItem` takes a `hint`, an `icon` and a `value`, like `ListRow`.
+
+### Fixed
+
+- A button with only an icon is as tall as the field beside it, such as Send beside a message.
+- In Safari, a dialog that closes gives the focus back to the button that opened it, also from inside another dialog or a popover.
+- On an iPhone, a date and a time beside each other fit their row and are as high as the other fields. In Safari on a Mac, an empty one is grey and no longer looks filled in with today.
+- On an iPhone, a form with `Choices` no longer jumps at the first tap, which then hit the button below the one that was meant.
+- In Safari, `Choices` in a `List` stands in its row like the others, without a grey strip above it.
+- A `Checkbox` or `Switch` whose hint is `false` or `null` no longer writes that word below it.
+- The close button of a dialog that opens inside a sheet from the left stands where it does in any other dialog.
+- `Dialog` with `onClose` no longer offers methods such as `class` in its type, because it draws no element of its own.
+- A menu from the left that is longer than the screen can be scrolled.
+
 ## 0.6.0 - 2027-01-01
 
 ### Added
