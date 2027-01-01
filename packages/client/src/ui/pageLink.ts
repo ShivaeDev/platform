@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { memoize } from "effect/Function";
 import { Html } from "effect/ui/html";
 import { Here } from "#ui/Here.ts";
 
@@ -39,12 +40,12 @@ interface AnyTo extends Marked {
 }
 
 // One view may link to a page twice, such as from its logo and from "Home". Each view draws with a helper of its own.
-const drawn = new WeakMap<object, Map<string, number>>();
+const linksIn = memoize<object, Map<string, number>>(() => new Map());
 
 function keyFor(h: object, href: string) {
-	const links = drawn.get(h) ?? new Map<string, number>();
+	const links = linksIn(h);
 	const at = links.get(href) ?? 0;
-	drawn.set(h, links.set(href, at + 1));
+	links.set(href, at + 1);
 	return `${href} ${at}`;
 }
 

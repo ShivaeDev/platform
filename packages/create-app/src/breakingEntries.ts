@@ -1,3 +1,5 @@
+import { newer } from "#newer.ts";
+
 export interface Update {
 	readonly changelog: string;
 	readonly from: string;
@@ -7,10 +9,6 @@ export interface Update {
 const OWNER = /^- `(?<owner>@shivaedev\/[\w-]+)`: /u;
 const RELEASE = /^## (?<version>\d+\.\d+\.\d+)[^\n]*\n(?<text>(?:(?!^## ).*(?:\n|$))*)/gmu;
 const BREAKING = /^### Breaking\n(?<entries>(?:(?!^### ).*(?:\n|$))*)/mu;
-
-export function newer(version: string, than: string) {
-	return version.localeCompare(than, "en", { numeric: true }) > 0;
-}
 
 function ownerOf(entry: string, name: string) {
 	return OWNER.exec(entry)?.groups?.owner ?? name;

@@ -1,5 +1,4 @@
-import { type Codegen, Effect, Path } from "effect";
-import { byText } from "#byText.ts";
+import { type Codegen, Effect, Order, Path } from "effect";
 import type { PlannedModule, PlannedOperation } from "#emit.ts";
 import type { CodePart, DeclaredClass, ModuleFacts, OperationFacts, WireForm } from "#facts.ts";
 import { importOf } from "#importOf.ts";
@@ -97,7 +96,7 @@ export const plan = Effect.fn("Build.plan")(function* (placement: Placement, fac
 	function refuse(message: string) {
 		refusals.push(message);
 	}
-	const sorted = [...facts.operations].sort((left, right) => byText(left.name, right.name));
+	const sorted = [...facts.operations].sort((left, right) => Order.String(left.name, right.name));
 	const operations = yield* Effect.forEach(sorted, (operation) => operationPlan(placement, `${facts.name}.${operation.name}`, operation, refuse));
 	const moduleSpecifier = (yield* specifierFor(placement.root, placement.output, facts.file)) ?? facts.file;
 	const planned: PlannedModule = {

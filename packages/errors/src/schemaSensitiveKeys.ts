@@ -1,4 +1,5 @@
 import { Context, Effect } from "effect";
+import { memoize } from "effect/Function";
 import { Rpc, type RpcGroup, RpcSchema } from "effect/rpc";
 import { GeneratedSuccess } from "#GeneratedSuccess.ts";
 import { SensitiveFieldConflict, schemaFieldKeys, validateFieldScope } from "#schemaFieldScope.ts";
@@ -37,11 +38,10 @@ const compilePolicy = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra:
 type Policy = Effect.Success<ReturnType<typeof compilePolicy>>;
 
 // A test worker builds a host for every story from the same operations, so each host after the first would scan the same schemas again.
-const compiled = new WeakMap<Rpc.AnyWithProps, Map<string, Policy>>();
+const policiesOf = memoize<Rpc.AnyWithProps, Map<string, Policy>>(() => new Map());
 
 const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[], names: string) {
-	const known = compiled.get(rpc) ?? new Map<string, Policy>();
-	compiled.set(rpc, known);
+	const known = policiesOf(rpc);
 	const policy = known.get(names) ?? (yield* compilePolicy(rpc, extra));
 	known.set(names, policy);
 	return policy;

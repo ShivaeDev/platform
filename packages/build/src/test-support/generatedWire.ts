@@ -1,7 +1,6 @@
 import { pathToFileURL } from "node:url";
-import { Effect, Path, Predicate, Schema } from "effect";
+import { Effect, Order, Path, Predicate, Schema } from "effect";
 import { schemaFieldKeys } from "@shivaedev/errors/schemaFieldScope.ts";
-import { byText } from "#byText.ts";
 
 type WireSchema = Schema.Top & { readonly DecodingServices: never; readonly EncodingServices: never };
 
@@ -25,5 +24,5 @@ export const successSchema = Effect.fn("BuildStory.successSchema")(function* (ro
 
 // The fields of an operation's success that are marked sensitive, so a log or a report leaves them out.
 export const marksOf = Effect.fn("BuildStory.marksOf")(function* (root: string, module: string, operation: string) {
-	return [...schemaFieldKeys((yield* successSchema(root, module, operation)).ast, [])].toSorted(byText);
+	return [...schemaFieldKeys((yield* successSchema(root, module, operation)).ast, [])].toSorted(Order.String);
 });

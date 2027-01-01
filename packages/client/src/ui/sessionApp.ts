@@ -1,7 +1,6 @@
 import { Effect, Layer } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type Route, Router, type View } from "effect/ui";
 import { BrowserHost, HtmlHydrate } from "effect/ui/html";
 import type { Auth } from "#Auth.ts";
@@ -12,6 +11,7 @@ import { atAddresses, sameAddress } from "#ui/atAddresses.ts";
 import type { AppClient } from "#ui/connect.ts";
 import { linkedPages } from "#ui/linkedPages.ts";
 import type { LacksAuth, LacksContract, Unless, WrongPages } from "#ui/needs.ts";
+import { PageWatch } from "#ui/PageWatch.ts";
 import { placeOf } from "#ui/Place.ts";
 import type { PageServices } from "#ui/pages.ts";
 import { type Routes, resolvable } from "#ui/resolvable.ts";
@@ -27,19 +27,13 @@ export interface BuiltApp extends ReturnType<typeof shownApp> {
 	readonly routes: Routes;
 }
 
-export interface Watch {
-	// For a second app in one document, or the ids of their fields would be the same.
-	readonly key?: string | undefined;
-	readonly onConnect?: (registry: AtomRegistry.AtomRegistry) => void;
-	readonly onOpen?: (registry: AtomRegistry.AtomRegistry) => void;
-}
-
 export interface SessionApp<out R> {
 	readonly auth: VisitorAuth;
 	readonly built: Effect.Effect<BuiltApp>;
 	readonly client: AppClient;
 	readonly linked: Layer.Layer<never, never, Router.Router>;
-	readonly mountIn: (container: Element, watch?: Watch) => Layer.Layer<never, never, R | Router.Services>;
+	// A second app in one document needs a `key`, or the ids of their fields would be the same.
+	readonly mountIn: (container: Element, key?: string) => Layer.Layer<never, never, R | Router.Services>;
 	readonly routes: Route.AnyUnion;
 }
 
@@ -102,9 +96,10 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 		built: Effect.map(shown({ auth: { ...auth, session: unanswered } }), (app) => ({ ...app, pages, routes })),
 		client,
 		linked: linkedPages(routes, pages),
-		mountIn: (container, { key, onConnect = options.onConnect, onOpen } = {}) =>
+		mountIn: (container, key) =>
 			Layer.unwrap(
 				Effect.gen(function* () {
+					const { onConnect = options.onConnect, onOpen } = yield* PageWatch;
 					yield* firstIn(container);
 					const sent = sentState(container);
 					const { App, services } = yield* shown({ takesOver: sent !== undefined, ...(onConnect && { onConnect }) });

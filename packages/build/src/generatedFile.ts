@@ -1,12 +1,11 @@
-import { Codegen } from "effect";
-import { byText } from "#byText.ts";
+import { Codegen, Order } from "effect";
 
 function inFileOrder(left: Codegen.Import, right: Codegen.Import): number {
 	return (
-		byText(left.module, right.module)
+		Order.String(left.module, right.module)
 		|| Number(left.kind !== "Named") - Number(right.kind !== "Named")
-		|| byText(left.imported, right.imported)
-		|| byText(left.local, right.local)
+		|| Order.String(left.imported, right.imported)
+		|| Order.String(left.local, right.local)
 	);
 }
 

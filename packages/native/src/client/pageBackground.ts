@@ -1,9 +1,11 @@
+import * as Hex from "effect/encoding/Hex";
+
 const NOTHING = "rgba(0, 0, 0, 0)";
 
 const OPAQUE = /^rgb\((?<red>\d+), (?<green>\d+), (?<blue>\d+)\)$/u;
 
 function hex(channels: Iterable<number>): string {
-	return `#${Array.from(channels, (channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+	return `#${Hex.encode(Uint8Array.from(channels))}`;
 }
 
 // A browser keeps a color such as oklch() as it was written and leaves a transparent one open, so it draws the color to say what it is.

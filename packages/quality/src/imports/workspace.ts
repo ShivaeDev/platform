@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import { Effect } from "effect";
+import { memoize } from "effect/Function";
 import { pnpmWorkspaceList } from "#imports/pnpmWorkspaceList.ts";
 import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
@@ -60,13 +61,9 @@ export const workspacePackages = Effect.fn("Imports.workspacePackages")(function
 	return named.flatMap(({ directory, name }): readonly WorkspacePackage[] => (name === undefined ? [] : [{ directory, name }]));
 });
 
-const owners = new WeakMap<readonly WorkspacePackage[], ReadonlyMap<string, WorkspacePackage>>();
-
-function ownersOf(packages: readonly WorkspacePackage[]): ReadonlyMap<string, WorkspacePackage> {
-	const known = owners.get(packages) ?? new Map(packages.map((owner) => [owner.directory, owner]));
-	owners.set(packages, known);
-	return known;
-}
+const ownersOf = memoize(
+	(packages: readonly WorkspacePackage[]): ReadonlyMap<string, WorkspacePackage> => new Map(packages.map((owner) => [owner.directory, owner])),
+);
 
 // Rules ask this for every file and import, so it looks up the folders above the path instead of comparing every package.
 export function packageOf(packages: readonly WorkspacePackage[], path: string): WorkspacePackage | undefined {
