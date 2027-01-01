@@ -27,6 +27,9 @@ const isRejection = Effect.fn("Build.isRejection")(function* ({ className, file 
 
 function refusalOf(label: string, failure: Failure): string | undefined {
 	if ((failure.kind === "unexported" || (failure.kind === "class" && !failure.schema)) && failure.fromPackage) {
+		if (failure.tag === "ConfigError") {
+			return `${label}: run fails with ConfigError, and a person can do nothing about a wrong setting; read it with Effect.orDie, such as yield* Effect.orDie(publicOrigin)`;
+		}
 		return `${label}: run fails with ${failure.tag} of a package, which the browser cannot decode; answer it in run with a failure of your own, such as Effect.catchTag("${failure.tag}", () => Effect.fail(new NotFound({ message: "..." }))) with NotFound from @shivaedev/errors/taxonomy.ts`;
 	}
 	switch (failure.kind) {
@@ -55,6 +58,7 @@ export const rejectionsOf = Effect.fn("Build.rejectionsOf")(function* (label: st
 		const refusal = refusalOf(label, failure);
 		if (refusal !== undefined) {
 			refusals.push(refusal);
+			continue;
 		}
 		if (failure.kind !== "class") {
 			continue;

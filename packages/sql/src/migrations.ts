@@ -65,7 +65,9 @@ export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E 
 		const renamed = current.find(([id, name]) => applied.has(id) && applied.get(id) !== name);
 		if (renamed !== undefined) {
 			const [id, name] = renamed;
-			return yield* refused(`Migration ${id} is recorded as ${JSON.stringify(applied.get(id))} but loaded as ${JSON.stringify(name)}`);
+			return yield* refused(
+				`Migration ${id} is recorded as ${JSON.stringify(applied.get(id))} but loaded as ${JSON.stringify(name)}. The database belongs to another app or branch: give this one a DATABASE_URL of its own, or empty a local one with pnpm db:setup --fresh`,
+			);
 		}
 		return yield* migrate({ loader: Effect.succeed(current), table });
 	}).pipe(transact(), Effect.provideService(Reactivity.Reactivity, reactivity));

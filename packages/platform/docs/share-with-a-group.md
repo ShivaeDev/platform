@@ -65,7 +65,7 @@ export const findOwnFlat = Effect.fn("Flat.findOwnFlat")(function* () {
 	return Option.map(member, ({ flatId }) => flatId);
 });
 
-export const ownFlat = Effect.fn("Flat.ownFlat")(function* () {
+const ownFlat = Effect.fn("Flat.ownFlat")(function* () {
 	return yield* Option.match(yield* findOwnFlat(), {
 		onNone: () => Effect.fail(new NotFound({ message: "You are not in a flat yet" })),
 		onSome: Effect.succeed,
@@ -78,7 +78,9 @@ A query uses `findOwnFlat` and answers with nothing for somebody who is new.
 A command decides by what it reads, such as who is a member, and another one may change exactly that at the same moment. So whatever changes something in a flat waits for its turn, and then looks again:
 
 ```ts
-export const waitForFlat = (flatId: number) => advisoryXactLock(`flat:${flatId}`);
+export function waitForFlat(flatId: number) {
+	return advisoryXactLock(`flat:${flatId}`);
+}
 
 export const ownFlatToChange = Effect.fn("Flat.ownFlatToChange")(function* () {
 	yield* waitForFlat(yield* ownFlat());
@@ -226,7 +228,8 @@ export const Remove = command("remove", {
 Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Call `depart` in an [`accountHandOver`](../../identity/docs/personal-data.md#hand-over-what-others-still-need) too:
 
 ```ts
-const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
+// src/modules/flat/server/hand-over/handOver.ts
+export const handOver = Effect.fn("FlatHandOver.handOver")(function* (userId: string) {
 	const members = yield* MembersRepository;
 	const member = yield* members.findById(userId).pipe(Effect.catchNoSuchElement);
 	if (Option.isSome(member)) {
