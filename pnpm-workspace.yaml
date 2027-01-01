@@ -26,7 +26,7 @@ catalog:
   "@capawesome/capacitor-app-update": 9.0.0
   "@capgo/capacitor-native-navigation": 9.2.3
   "@capgo/capacitor-updater": 9.1.9
-  "@zip.js/zip.js": 2.28.1
+  "@zip.js/zip.js": 2.28.2
   resend: 6.51.2
   playwright: 1.66.1
   railway: 3.26.0
