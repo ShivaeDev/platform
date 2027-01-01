@@ -1,7 +1,11 @@
 import { frameworkImports } from "#frameworkImports.ts";
 import { type FrameworkModules, words } from "#installedFramework.ts";
 
-type PackageWords = ReadonlySet<string>;
+interface PackageNames {
+	readonly exports: ReadonlySet<string>;
+	readonly words: ReadonlySet<string>;
+}
+
 type Uses = ReadonlyMap<string, ReadonlySet<string>>;
 
 interface Update {
@@ -34,11 +38,14 @@ function frameworkUses(files: ReadonlyMap<string, string>): Uses {
 	return uses;
 }
 
-function wordsOfPackages(modules: FrameworkModules) {
+function namesOfPackages(modules: FrameworkModules) {
 	return new Map(
 		[...Map.groupBy(modules, ([module]) => packageOf(module))].map(([name, found]) => [
 			name,
-			found.reduce<PackageWords>((all, [, module]) => all.union(module.words), new Set()),
+			found.reduce<PackageNames>((all, [, module]) => ({ exports: all.exports.union(module.exports), words: all.words.union(module.words) }), {
+				exports: new Set(),
+				words: new Set(),
+			}),
 		]),
 	);
 }
@@ -65,8 +72,12 @@ function ownerOf(entry: string, name: string) {
 	return OWNER.exec(entry)?.groups?.owner ?? name;
 }
 
-function goneNames(entry: string, before: PackageWords | undefined, after: PackageWords | undefined) {
-	return words(codeOf(entry)).filter((word) => before?.has(word) === true && after?.has(word) !== true);
+function goneNames(entry: string, before: PackageNames | undefined, after: PackageNames | undefined) {
+	return words(codeOf(entry)).filter(
+		(word) =>
+			(before?.words.has(word) === true && after?.words.has(word) !== true)
+			|| (before?.exports.has(word) === true && after?.exports.has(word) !== true),
+	);
 }
 
 export function breakingChanges(
@@ -76,7 +87,7 @@ export function breakingChanges(
 	modulesAfter: FrameworkModules,
 	docs: ReadonlyMap<string, string>,
 ) {
-	const [before, after] = [wordsOfPackages(modulesBefore), wordsOfPackages(modulesAfter)];
+	const [before, after] = [namesOfPackages(modulesBefore), namesOfPackages(modulesAfter)];
 	const uses = frameworkUses(sources);
 	const wordsOfDocs = [...docs].map(([file, text]) => ({ file, words: new Set(words(codeOf(text))) }));
 	const wordsOfFiles = [...sources].map(([file, source]) => ({ file, source, words: ownWords(source, modulesAfter) }));
@@ -93,7 +104,7 @@ export function breakingChanges(
 					.filter(({ source, words: found }) => source.includes(`"${owner}/`) && gone.some((word) => found.has(word)))
 					.map(({ file }) => file);
 				// Only a name such as makeAuth is surely a name of ours where a document has it, and another package may still have it.
-				const goneEverywhere = gone.filter((word) => /[a-z][A-Z]/u.test(word) && ![...after.values()].some((found) => found.has(word)));
+				const goneEverywhere = gone.filter((word) => /[a-z][A-Z]/u.test(word) && ![...after.values()].some((found) => found.words.has(word)));
 				const named = wordsOfDocs.filter(({ words: found }) => goneEverywhere.some((word) => found.has(word)));
 				const importing = filesConcerned(entry, owner, uses);
 				const importers = [...sources.keys()].filter((file) => importing.has(file));
