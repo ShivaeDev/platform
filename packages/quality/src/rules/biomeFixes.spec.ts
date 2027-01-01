@@ -16,6 +16,19 @@ const INDEX_OF = {
 	path: "src/contains.ts",
 };
 
+const THREE_NAMES = {
+	content: ["Ada", "Ben", "Cleo"]
+		.reduce((text, name) => `${text}\tif (name === "${name}") {\n\t\tgreet("${name}");\n\t}\n`, "export function welcome(name: string): void {\n")
+		.concat("}\n"),
+	path: "src/welcome.ts",
+};
+
+const NESTED_IFS = {
+	content:
+		"export function admit(a: boolean, next: () => boolean, c: boolean): void {\n\tif (a) {\n\t\tif (next()) {\n\t\t\tif (c) {\n\t\t\t\tgreet();\n\t\t\t}\n\t\t}\n\t}\n}\n",
+	path: "src/admit.ts",
+};
+
 const CARD = {
 	content: "const Card = () => (\n\t<div>\n\t\t<b>card</b>\n\t</div>\n);\n\nexport { Card };\n",
 	path: "src/Card.tsx",
@@ -31,7 +44,7 @@ const FIXED_IS_A = 'export function isA(text: string): boolean {\n\treturn text.
 
 repositoryStory.it(
 	"quality fix repeats unsafe fixes and formatting until a round rewrites nothing, and leaves to a person what a fix could break",
-	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, CARD, TWO_ROUNDS)],
+	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, THREE_NAMES, NESTED_IFS, CARD, TWO_ROUNDS)],
 	function* ({ reads, runs, stdout }) {
 		yield* runs("fix");
 
@@ -40,6 +53,8 @@ repositoryStory.it(
 			["key order and duplicate keys", () => reads("src/b.ts"), "export const b = { z: 1, a: 2 };\nexport const twice = { a: 1, a: 2 };\n"],
 			["the later of two Date fields, where Math.max returns a number", () => reads("src/later.ts"), LATER_VISIT.content],
 			["indexOf, which includes compares differently from", () => reads("src/contains.ts"), INDEX_OF.content],
+			["three ifs in a row, whose middle block Biome writes twice", () => reads("src/welcome.ts"), THREE_NAMES.content],
+			["three nested ifs, whose middle condition Biome asks twice", () => reads("src/admit.ts"), NESTED_IFS.content],
 			["markup that an arrow function returns", () => reads("src/Card.tsx"), CARD.content],
 			[
 				"last round",
