@@ -1,7 +1,8 @@
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 
 const DECLARATION = /\.d\.[cm]?ts$/u;
-const DRAWS = /from "(?:effect\/ui(?:\/html)?|@shivaedev\/client\/ui\/(?:page|part)\.ts)"/u;
+// A function that is handed `h`, or an app's own kind of part, imports nothing of Effect UI.
+const DRAWS = /\.children\(/u;
 const REPAIR = "Extract a named function, component or constant.";
 
 // The formatter spends two tabs on each element of Effect UI and one on an element of React.
