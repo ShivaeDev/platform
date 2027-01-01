@@ -129,7 +129,7 @@ SortableList(
 - **Opening:** `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot
 - **Rows and boxes:** `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`
 - **Saying something:** `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`
-- **Numbers, facts and times:** `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Ago` for "5 minutes ago", which counts on. A year or an order number in `Figures` is text, or it gets a comma.
+- **Numbers, facts and times:** `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Datestamp` for the date alone, of a moment or of a `Day` of `@shivaedev/identity`, `Ago` for "5 minutes ago", which counts on. The three are elements, so they stand beside the words: `h.li("Off since ", Datestamp(h, at))`. A year or an order number in `Figures` is text, or it gets a comma.
 - **Putting things in place:** `Stack(h)` for a column with the space between fields, `Row(h)` for things side by side while they fit
 - **A phone:** [`TabBar`, `Recording`, `BarcodeScanner`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md)
 

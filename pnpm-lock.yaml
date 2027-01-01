@@ -1772,6 +1772,9 @@ importers:
       '@shivaedev/form':
         specifier: workspace:*
         version: link:../form
+      '@shivaedev/identity':
+        specifier: workspace:*
+        version: link:../identity
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

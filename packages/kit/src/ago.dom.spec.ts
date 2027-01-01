@@ -1,6 +1,8 @@
 import { DateTime } from "effect";
 import { expect } from "vitest";
+import { Day } from "@shivaedev/identity/day.ts";
 import { Ago } from "#Ago.ts";
+import { Datestamp } from "#Datestamp.ts";
 import { drawnStory } from "#test/drawnStory.ts";
 import { ConnectedApps } from "#test/uses/ConnectedApps.ts";
 
@@ -19,10 +21,19 @@ it(
 	},
 );
 
-it("after a week it is a date", [draws((h) => h.p(Ago(h, DateTime.subtract(NOW, { days: 20 }))))], function* (page) {
-	yield* page.settle();
-	expect(page.text("p")).toContain("1969");
-});
+// The evening of the 11th in New York, and the 12th in UTC.
+const LONG_AGO = DateTime.subtract(NOW, { days: 19, hours: 22 });
+
+it(
+	"after a week it is a date, in the words of a date that stands beside it",
+	[draws((h) => h.ul.children(h.li(Ago(h, LONG_AGO)), h.li(Datestamp(h, LONG_AGO)), h.li(Datestamp(h, Day.make("1969-12-11")))))],
+	function* (page) {
+		yield* page.settle();
+		const [first = ""] = page.text("ul").split("\n");
+		expect(first).toContain("1969");
+		expect(page.text("ul")).toBe([first, first, first].join("\n"));
+	},
+);
 
 it(
 	"a row says how fresh its app is, also to a screen reader",
