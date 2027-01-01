@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 - 2027-01-01
+
+### Added
+
+- Looks at the address in `PUBLIC_URL` of `.env.local`, so a moved app needs no `--url`.
+
 ## 0.11.3 - 2027-01-01
 
 ### Fixed

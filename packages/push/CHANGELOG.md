@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/environment` from 0.4.1 to 0.5.0.
+- Update `@shivaedev/identity` from 0.87.1 to 0.88.0.
+- Update `@shivaedev/jobs` from 0.69.3 to 0.69.4.
+- Update `@shivaedev/sql` from 0.79.1 to 0.80.0.
+
 ## 0.9.2 - 2027-01-01
 
 ### Changed

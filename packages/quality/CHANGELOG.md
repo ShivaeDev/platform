@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.125.1 - 2027-01-01
+
+### Changed
+
+- `boundaries/clock-in-queries` says that a function may read the clock only when it calls `isAhead` itself, and not through a helper.
+
 ## 0.125.0 - 2027-01-01
 
 ### Added
