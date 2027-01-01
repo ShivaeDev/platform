@@ -1,7 +1,7 @@
 import type * as Atom from "effect/reactivity/Atom";
 import type { Queries as Atoms } from "#ui/answers.ts";
 
-// What a component names in its `reads`, such as `AtComputer`, a page asks for by the same name.
+// What `UiAtom.share` made, such as `AtComputer`. A component names it in `reads`.
 interface Shared {
 	readonly atom: Atom.Atom<unknown>;
 }

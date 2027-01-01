@@ -8,11 +8,11 @@ const wideWindow = Atom.make((get) => {
 		return false;
 	}
 	const wide = window.matchMedia(COMPUTER);
-	function turned() {
+	function changed() {
 		get.setSelf(wide.matches);
 	}
-	wide.addEventListener("change", turned);
-	get.addFinalizer(() => wide.removeEventListener("change", turned));
+	wide.addEventListener("change", changed);
+	get.addFinalizer(() => wide.removeEventListener("change", changed));
 	return wide.matches;
 });
 

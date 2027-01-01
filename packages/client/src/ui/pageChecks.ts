@@ -44,7 +44,7 @@ export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinishe
 		? [Route.PathParams<TPath>] extends [never]
 			? [keyof TQueries] extends [never]
 				? true
-				: "false: the build has no answers yet, so read them in a part of the view"
+				: "false: the build cannot ask, so read them in a part of the view"
 			: `false: the build writes one address, and this one has :${Route.PathParams<TPath>}`
 		: 'false: the build knows no person, so this needs who: "anybody" or "signedOut"'
 	: TFinished;
@@ -95,7 +95,9 @@ export type Complete<TPath, TKey, C, TQueries, TState, TQuery = Extract<keyof TQ
 export type Unread<TQueries, TName extends Unasked<TQueries> = Unasked<TQueries>> = TName extends unknown
 	? TQueries[TName] extends { readonly query: unknown }
 		? `write .query(…) after ${TName}, or null when it is not asked`
-		: `${TName} never changes: give it straight to the view. For the time write ${TName}: now`
+		: [Extract<AtomOf<TQueries[TName]>, Atom.Atom<unknown>>] extends [never]
+			? `${TName} is nothing that queries can follow. For the time write ${TName}: now`
+			: `write ${TName}: … ? … : null, because only null is not asked`
 	: never;
 type Asked<TPath, TKey, C, TState, TQuery> =
 	unknown extends View.Requirements<C>

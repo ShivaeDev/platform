@@ -16,7 +16,7 @@ export const TonightPage = page("/tonight", {
 	view: (h, { computer, invites, set, time, title }) =>
 		h.main(
 			h.h1(title),
-			h.p(time < ENDS ? `Open for ${Math.ceil((ENDS - time) / 60_000)} more minutes` : "The round is over"),
+			h.p(`Open for ${Math.max(0, Math.ceil((ENDS - time) / 60_000))} more minutes`),
 			computer && Button(h, "Invite somebody").on("click", set({ invites: true }, HtmlCommand.Focus.make({ ref: Name }))),
 			invites && Input(h, "Their name").ref(Name),
 		),

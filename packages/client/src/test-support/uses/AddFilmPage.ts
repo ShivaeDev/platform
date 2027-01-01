@@ -1,6 +1,6 @@
 // Both: CatalogSearch.tsx sits in ListPage.tsx, which opens the match. So one answer changes the part and is told to the page.
-import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Effect, Schema } from "effect";
+import { Command, UiSchema } from "effect/ui";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
@@ -9,6 +9,9 @@ import { api } from "#test/uses/api/api.ts";
 
 const Told = UiSchema.TaggedEnum({ Matched: { title: Schema.String } });
 
+// The phone taps, and no answer comes of it.
+const LightTap = Command.make("LightTap", {}, () => Effect.void);
+
 const AddFilm = part("AddFilm", {
 	events: Told,
 	state: { added: false },
@@ -16,7 +19,7 @@ const AddFilm = part("AddFilm", {
 		added
 			? h.p("Added.")
 			: Button(h, "Add Up", {
-					onDone: ({ title }) => set({ added: true }, Told.Matched({ title })),
+					onDone: ({ title }) => set({ added: true }, Told.Matched({ title }), LightTap.make({})),
 					runs: send(api.items.addFromCatalog, { catalogId: "up", sayYes: true }),
 				}),
 });

@@ -1,8 +1,8 @@
 import { Clock, Duration, Effect } from "effect";
 
-function comesBack(isHidden: boolean) {
+function turns(visibility: "hidden" | "visible") {
 	return Effect.sync(() => {
-		Object.defineProperty(document, "visibilityState", { configurable: true, value: isHidden ? "hidden" : "visible" });
+		Object.defineProperty(document, "visibilityState", { configurable: true, value: visibility });
 		document.dispatchEvent(new Event("visibilitychange"));
 	});
 }
@@ -11,7 +11,7 @@ function comesBack(isHidden: boolean) {
 export const sleeps = Effect.fnUntraced(function* (time: Duration.Input) {
 	const clock = yield* Clock.Clock;
 	const { currentTimeMillis } = clock;
-	yield* Effect.acquireRelease(comesBack(true), () => Effect.sync(() => Reflect.deleteProperty(document, "visibilityState")));
+	yield* Effect.acquireRelease(turns("hidden"), () => Effect.sync(() => Reflect.deleteProperty(document, "visibilityState")));
 	Object.assign(clock, { currentTimeMillis: Effect.map(currentTimeMillis, (at) => at + Duration.toMillis(time)) });
-	yield* comesBack(false);
+	yield* turns("visible");
 });

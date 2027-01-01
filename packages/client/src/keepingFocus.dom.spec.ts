@@ -42,3 +42,10 @@ uses.it("an Undo that worked gives the focus back to what she used before", [ope
 	yield* ada.pressesByKey("Undo 3");
 	expect(yield* ada.focus()).toBe("3 stars");
 });
+
+uses.it("a press leads to the field that it opens", [opens("/tonight")], function* ({ ada }) {
+	yield* ada.driver.atComputer();
+	yield* ada.looks();
+	yield* ada.pressesByKey("Invite somebody");
+	expect(document.activeElement).toBe(document.querySelector("input"));
+});

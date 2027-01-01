@@ -150,7 +150,7 @@ Group(h, "Days").children(
 );
 ```
 
-Each group on a page needs a `group` of its own, such as `` `days-${id}` `` in a list. Where only one counts, leave out `many` and say `one: true` to the group. Where a second press takes that one back, keep `many` and change `set({ day: checked ? day : null })`. `looks` draws something in place of the words, such as a color. In a `form`, a field with such a schema draws them by itself. What saves at once is a [`Checkbox` or a `Button` with `runs`](#say-what-a-press-does).
+Each group on a page needs a `group` of its own, such as `` `days-${id}` `` in a list. Where only one counts, leave out `many` and say `one: true` to the group. Where a second press takes that one back, keep `many` and change `set({ day: checked ? day : null })`. `looks` draws something in place of the words, such as a color. In a [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form), a field for several of a few draws them by itself. What saves at once is a [`Checkbox` or a `Button` with `runs`](#say-what-a-press-does).
 
 ## Set it up
 

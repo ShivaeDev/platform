@@ -2,13 +2,14 @@
 "@shivaedev/admin": patch
 "@shivaedev/client": minor
 "@shivaedev/kit": patch
+"@shivaedev/quality": patch
 "@shivaedev/react": patch
 ---
 
 ### Added
 
 - `@shivaedev/client`: `now` and `everySecond` from `ui/now.ts` are the time among the `queries` of a page or a part, and move on while it is open. An app deletes the atom that it wrote for this.
-- `@shivaedev/client`: `queries` of a page or a part takes what a component names in `reads`, such as `AtComputer` or `Theme`.
+- `@shivaedev/client`: `queries` of a page or a part takes what `UiAtom.share` made, such as `AtComputer`, `Opening` or `Theme`.
 
 ### Breaking
 
@@ -18,6 +19,7 @@
 
 - `@shivaedev/admin`, `@shivaedev/react`: the `computer:` variant of Tailwind comes with the colors of `admin`, so an app without `react` has it too. An app on `@shivaedev/build` that declares it itself deletes that line.
 - `@shivaedev/client`: `set` takes any command of Effect UI that needs nobody signed in, so `HtmlCommand.Focus.make({ ref })` needs no `Command.asNoop`.
+- `@shivaedev/quality`: the finding for `Date.now()` and `new Date()` also names `now`, which a view asks for in its `queries`.
 
 ### Fixed
 

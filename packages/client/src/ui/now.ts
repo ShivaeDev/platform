@@ -8,7 +8,7 @@ import { pageClock } from "#ui/rested.ts";
 function turning(every: Duration.Input) {
 	const length = Duration.toMillis(every);
 	const times = Atom.make((get) => {
-		// The timer of a phone that sleeps stands still.
+		// The timer of a phone that sleeps stands still, so read the time again when somebody comes back.
 		get(pageHidden);
 		const time = Effect.gen(function* () {
 			const at = yield* Clock.currentTimeMillis;
