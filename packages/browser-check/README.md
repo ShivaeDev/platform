@@ -33,12 +33,6 @@ Each line says that a picture is the same or how much of it differs, and `accoun
 
 It is for looking. A browser in CI costs minutes on every run, so prove what the app does with [stories](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#readme).
 
-## Install
+## Before the first run
 
-An app from `create-app` has it. Otherwise:
-
-```sh
-pnpm add -D @shivaedev/browser-check
-```
-
-Add `"browser-check": "browser-check"` to your package scripts and `.browser-check/` to `.gitignore`. The first run downloads Chromium. On Linux, the system libraries that Chromium needs must be on the machine.
+It downloads Chromium by itself. On Linux, the system libraries that Chromium needs must be on the machine.

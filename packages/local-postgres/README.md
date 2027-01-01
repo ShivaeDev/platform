@@ -34,9 +34,3 @@ yield* Effect.fromResult(assertLocalDatabase(url, ["notes_test"], ["55432", "543
 ```
 
 5432 is the usual port in CI; without the list only 55432 passes. `postgresTestUrl` of [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) checks this by itself.
-
-## Install
-
-```sh
-pnpm add --save-dev @shivaedev/local-postgres @effect/platform-node effect
-```

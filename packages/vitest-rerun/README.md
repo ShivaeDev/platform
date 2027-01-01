@@ -25,11 +25,3 @@ On GitHub, each test that passed only on a rerun gets a line `- Flaky:` in the s
 ## When a rerun does not help
 
 An error that belongs to no test fails the run without a rerun: one that is thrown after a test has ended, a worker that crashed, or a failure in `globalSetup`. Repair these first. A test whose name holds a random value or the time cannot be found again, so it fails the run too.
-
-## Install
-
-An app from create-app has it. Otherwise:
-
-```sh
-pnpm add --save-dev @shivaedev/vitest-rerun vitest effect @effect/platform-node @effect/platform-node-shared
-```

@@ -154,8 +154,6 @@ Sending is a job in the queue `push.deliveries`, so a failed one is on the [Jobs
 
 Apple, Google, the job queue and the logs see the placeholder and sealed text. The owner's id is not sealed. **Your database does not hide the messages from somebody who can read it**: it holds the phones' keys and the `data` of each answer in plain text.
 
-[The wire format](https://github.com/ShivaeDev/platform/blob/main/packages/push/docs/wire-format.md) is for you if you write another app that reads these messages.
-
 ## Test it
 
 `pushPhones()` makes phones for a story, without Apple and Google. Give its `layer` as `replacements` to the host and to the worker, which sends the messages. In an app from `create-app` that is `startHost({ replacements: phones.layer })` and `startWorker({ replacements: phones.layer })`, and `protocol` comes from `host.signedIn("ada")`:
@@ -179,9 +177,3 @@ const answered = yield* phones.answer(appUrl, shown, "log").pipe(Effect.provide(
 ```
 
 `shown` is the notification as the phone shows it, and `showing` lists what still stands there after a withdrawal.
-
-## Install
-
-```sh
-pnpm add @shivaedev/push effect
-```

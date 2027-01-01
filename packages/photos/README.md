@@ -194,11 +194,3 @@ Code on the server that needs the picture itself, for example to show it to an a
 ## Test it
 
 `photoPicker`, `samplePhoto` and `sentPhoto` of [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#photos) choose a photo on the page, or give a story one that is sent already.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Any other adds it with:
-
-```sh
-pnpm add @shivaedev/photos effect
-```

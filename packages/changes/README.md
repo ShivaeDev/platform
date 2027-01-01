@@ -117,7 +117,3 @@ Build the id with `compositeId` from `@shivaedev/changes/keys.ts`, with the valu
 ## Test it
 
 Look at the screen that should have changed. To check the keys themselves, [`expectPublished`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#published-change-keys) tells what a piece of code announced.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one runs `pnpm add @shivaedev/changes effect`. For data that does not live in PostgreSQL, such as files on disk, `makeChannel` from `@shivaedev/changes/channel.ts` announces after a commit of your own.

@@ -157,13 +157,3 @@ app.it(
 | A job, an email, a phone, GitHub, Discord or a signed-in person | [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#readme)                                                     |
 | Several people at the same row, or old rows for a migration     | [test-sql](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#when-a-story-needs-more)                                      |
 | A component of an app that still draws with React               | [React](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/react.md)                                                 |
-
-## Install
-
-An app made with create-app has it. Elsewhere:
-
-```sh
-pnpm add --save-dev @shivaedev/test-story @effect/platform-node @effect/vitest effect vitest
-```
-
-Stories on PostgreSQL also need `@effect/sql-pg`, and stories about a page `happy-dom`.

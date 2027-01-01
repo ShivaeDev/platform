@@ -91,10 +91,6 @@ Draw what a model wrote with `markdown(h, text)` from `@shivaedev/chat/markdown.
 
 ## Set it up
 
-```sh
-pnpm add @shivaedev/chat @shivaedev/kit effect
-```
-
 ```css
 @import "@shivaedev/kit/kit.css";
 @import "@shivaedev/chat/chat.css";

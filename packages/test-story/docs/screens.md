@@ -1,6 +1,6 @@
 # Screens
 
-For someone whose story happens on a page. The kit draws the real page into a happy-dom document and connects it to the real server, and the story clicks and reads as a person does. In an app from create-app, `uiScreenVerbs` hands every verb below to the story. Another app gets the same driver from [`openedApp`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app).
+For someone whose story happens on a page. The kit draws the real page into a happy-dom document and connects it to the real server, and the story clicks and reads as a person does. `uiScreenVerbs` hands every verb below to the story. A kit of your own gets the same driver from [`openedApp`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app).
 
 ## Name what is on the page
 

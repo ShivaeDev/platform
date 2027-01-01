@@ -184,13 +184,3 @@ noteStatistics.it("a user who opens the address of Note statistics gets Page not
 ```
 
 Ask the server too, as the last line does. A page that is only hidden is not protected.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/admin effect
-```
-
-The pages also need `@shivaedev/kit`, `@shivaedev/chart` and `@shivaedev/table`, and the stylesheet of each in your CSS. A new app has them.

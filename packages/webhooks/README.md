@@ -138,11 +138,3 @@ const response = yield* deliverWebhook({
 ```
 
 For another sender, pass `sign`, a function from the body and the key to the headers.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/webhooks effect
-```

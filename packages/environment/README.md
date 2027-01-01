@@ -39,11 +39,3 @@ import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 
 const deployed = Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
 ```
-
-## Install
-
-An app has it from `@shivaedev/platform`. Elsewhere:
-
-```sh
-pnpm add @shivaedev/environment effect
-```

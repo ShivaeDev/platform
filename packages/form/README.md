@@ -157,11 +157,3 @@ EntryForm(h, { ...entry, person: params.clientId });
 ## What stays on the device
 
 Typed text is kept for a week, and goes when it is saved or when anybody signs out. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/form effect
-```
