@@ -1,11 +1,7 @@
-import { Effect, Layer, Schema } from "effect";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { Effect, Layer, Schema, Scope } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
-import type { AppClient } from "@shivaedev/client/ui/connect.ts";
 import { messageRoot } from "@shivaedev/client/ui/messageRoot.ts";
 import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
-import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
-import type { ConnectedStart } from "@shivaedev/test-kits/native/phonePage.ts";
 import type { ShellApp } from "#test/shell/nativeApp.ts";
 import { startPhone } from "#test/shell/ui/startPhone.ts";
 
@@ -15,24 +11,13 @@ const NotStarted = Html.component({ message: Schema.Never, model: Schema.Null, n
 	view: (h) => h.h1("Notes could not start"),
 });
 
-const notesClient = { connect: (client: AppClient, _registry: AtomRegistry.AtomRegistry) => client };
-
-// Everything on the page ends with the scope that it was started in.
-const page = { unmount: () => undefined };
-
 // The notes app's page on a phone. Without `retries` it says so when the start fails, and a later start takes that screen away again.
-export function drawnByEffectUi(appNow: () => ShellApp, retries: boolean): ConnectedStart<typeof notesClient> {
-	return {
-		client: () => connectionActivity(notesClient),
-		start: ({ connect }) => {
-			const app = startPhone(appNow(), connect);
-			if (retries) {
-				return Effect.as(Effect.forkScoped(openWithRetry(app), { startImmediately: true }), page);
-			}
-			return Layer.build(app).pipe(
-				Effect.tapErrorTag("NativeFailed", () => BrowserHost.mountEffect(NotStarted, {}, messageRoot())),
-				Effect.as(page),
-			);
-		},
+// A Layer that fails takes along what it mounted, so the screen stands in the scope of the story.
+export function drawnByEffectUi(appNow: () => ShellApp, retries: boolean, story: Scope.Scope) {
+	return () => {
+		const app = startPhone(appNow());
+		return retries
+			? Layer.effectDiscard(Effect.forkScoped(openWithRetry(app), { startImmediately: true }))
+			: Layer.tapError(app, () => Scope.provide(BrowserHost.mountEffect(NotStarted, {}, messageRoot()), story));
 	};
 }

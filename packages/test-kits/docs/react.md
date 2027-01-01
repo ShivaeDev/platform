@@ -19,4 +19,13 @@ yield* screen.settle();
 - `page.holds("notes.add")` holds the reply to a call, as [`heldReplies`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#hold-the-reply-to-a-named-call) does.
 - `page.view` is the [rendered page](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/react.md#render-a-single-component). Options of a React root, such as `onCaughtError`, go beside `App`.
 
-An app that starts in another way, such as on a [phone](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), takes `connectionActivity(clientApp(modules))` from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts`. It follows the client that the app makes for each session, and gives the `app`, `activity` and `sync` for a driver of your own. Its second argument is the `activity` of `heldReplies`, when the client goes through one.
+## Open it on a phone
+
+[`installedPhone`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md) also needs the app's client, so that its waits know when the page is done. `start` gets the watched client and gives back React's root:
+
+```ts
+client: () => connectionActivity(clientApp(modules)),
+start: (client) => startPhone(client),
+```
+
+`connectionActivity` is from `@shivaedev/test-kits/contract/adapters/connectionActivity.ts`. It follows the client that the app makes for each session. For a driver of your own it gives the `app`, `activity` and `sync`, and its second argument is the `activity` of `heldReplies`, when the client goes through one.
