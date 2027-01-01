@@ -4,10 +4,11 @@ You name the fields and their words. The schema of the command says the rest: wh
 
 ```ts
 import { Effect, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { form } from "@shivaedev/form/ui/form.ts";
 
 const NewExercise = Schema.Struct({
-	id: Schema.String.pipe(Schema.withConstructorDefault(Effect.sync(() => crypto.randomUUID()))),
+	id: Schema.String.pipe(Schema.withConstructorDefault(Effect.sync(() => SecureRandom.uuidV4Unsafe()))),
 	name: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
 	perSide: Schema.Boolean,
 	restSeconds: Schema.NullOr(Schema.Int.check(Schema.isBetween({ maximum: 600, minimum: 10 }, { unit: "seconds" }))),
@@ -42,7 +43,7 @@ When a newer record arrives while somebody types, their fields stay and the othe
 
 A form that starts from a record and asks for a photo has to be told the photo, too, because it would else show none and a save would take it away.
 
-What the form does not ask for has to come from the page, so leaving out `id` does not compile. The same holds for a field that the view shows only sometimes. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
+What the form does not ask for has to come from the page, so leaving out `id` does not compile. The same holds for a field that the view shows only sometimes. The compiler sees that in the list of the view and in `row`, but not in a condition inside another element, such as `h.div(open && note.body("Text"))`. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
 
 ## Which control a field gets
 
@@ -59,7 +60,7 @@ What the form does not ask for has to come from the page, so leaving out `id` do
 | A union of structs                       | The choice, and below it the fields of the chosen case | see below                                         |
 | A struct                                 | Nothing by itself: its fields are fields               | `move.address.city("City")`                       |
 
-"(optional)" and the unit of a check stand behind the label by themselves. Give `null` a word where nothing is an answer: `{ easy: "Easy", null: "Not said" }`. For an id, pass the choices of the page as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`.
+"(optional)" and the unit of a check stand behind the label by themselves. Give `null` a word where nothing is an answer: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`.
 
 Each field takes `hint`, a line of small text that may be `false` while there is nothing to say, and `label: "hidden"` for words that only a screen reader says. A message for a value that is wrong [comes from the schema](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form).
 
@@ -72,7 +73,7 @@ plate.serving("Measure by", {
 });
 ```
 
-Only the chosen case is sent. What somebody typed into another one is there again when they choose it again.
+Only the chosen case is sent. What somebody typed into another one is there again when they choose it again, and a field that two cases share keeps what it holds. The cases are told apart by a field that holds one word in each, such as `kind: Schema.Literal("grams")`.
 
 ## Read a field, fill a field
 
@@ -111,7 +112,7 @@ function placePicker({ h, set, value }: Own<string | null>) {
 item.placeId.draw("Place", placePicker);
 ```
 
-Written for `string | null`, it takes a field that must hold a place and one that may hold none. Put `attributes` on the element that takes the focus, so that a screen reader says what is wrong with it. Where the next value hangs on the one before, `set` takes a function of the texts: `set((now) => [...now, id])`.
+Written for `string | null`, it takes a field that must hold a place and one that may hold none. Put `attributes` on the element that takes the focus, so that a screen reader says what is wrong with it. Where the next value hangs on the one before, `set` takes a function of the texts: `set((now) => [...now, id])`. What it holds is still sent when a choice takes it off the page, so clear it there with `sets`.
 
 In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line. A phone's keyboard has no Shift, so there Enter starts the line and the button sends. What is sent while another one is on its way goes out after it.
 
@@ -134,9 +135,16 @@ In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift wi
 EditBottle(h, {
 	...bottle,
 	onDone: close,
-	says: ({ name }) => ({ action: { label: "Undo", runs: send(api.water.changeBottle, bottle) }, message: `Updated ${name}` }),
+	says: ({ name, version }) => ({
+		action: { label: "Undo", runs: send(api.water.changeBottle, { ...bottle, version }) },
+		message: `Updated ${name}`,
+	}),
 });
 ```
+
+The Undo sends the record from before with the version that the save made, or the server would refuse it as out of date.
+
+After a new entry is saved, the form stands ready for the next one, with what the page gives every new one.
 
 A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went. It changes a record that is there, so it does not compile without one. What they have not finished when they leave the page is saved as well.
 
@@ -173,4 +181,4 @@ Under `sessionApp` a form keeps what somebody types on their device, and you wri
 
 The address that a visitor types into a field named `email` goes with them to their next form, so whoever forgot their password need not type it again. It is gone once they reload or sign in.
 
-A record is told from another by its `id`, or by its other ids and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.
+A record is told from another by its `id`, or by its other ids that are never `null` and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.

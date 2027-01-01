@@ -13,10 +13,11 @@ export interface Drawn {
 	readonly said: Set<string>;
 	savesItself: boolean;
 	says?: Says<unknown> | undefined;
+	sendsMore: boolean;
 }
 
 export function nothingDrawn(): Drawn {
-	return { names: new Map(), offers: new Map(), said: new Set(), savesItself: false };
+	return { names: new Map(), offers: new Map(), said: new Set(), savesItself: false, sendsMore: false };
 }
 
 export function forgetDrawn(drawn: Drawn) {
@@ -24,6 +25,7 @@ export function forgetDrawn(drawn: Drawn) {
 	drawn.offers.clear();
 	drawn.said.clear();
 	drawn.savesItself = false;
+	drawn.sendsMore = false;
 }
 
 export function isInside(path: string, name: string): boolean {

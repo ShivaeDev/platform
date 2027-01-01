@@ -16,7 +16,7 @@ export function Group<M, R = never>(
 	h: Html.H<M>,
 	words: string,
 	{ joined, label, one, required, ...said }: GroupOptions = {},
-	draw: (attributes: FieldAttributes) => View.Content<M, R> | readonly View.Content<M, R>[] = () => [],
+	draw: (attributes: FieldAttributes) => View.Children<M, R> | View.Content<M, R> = () => [],
 ) {
 	const { attributes, drawn } = fieldNotes(h, idOf(h, "group", words), said);
 	return h.div

@@ -20,7 +20,8 @@ export const savesWhatIsLeft = Effect.fnUntraced(function* (
 	{ model, props }: LastSeen,
 ) {
 	// A pick of last week that she only finds here again is not sent because she looked at it.
-	if (!(model.again || (props.drawn.savesItself && !model.before))) {
+	// A half typed date looks like none, and what the server has refused it refuses again.
+	if (typeof model.refused?.field === "string" || !(model.again || (props.drawn.savesItself && !model.before))) {
 		return;
 	}
 	const answer = model.sent === null ? undefined : yield* Effect.exit(answerOf(rules.draftKey(props)));

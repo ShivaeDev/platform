@@ -26,6 +26,15 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 	function then<A>(done: Effect.Effect<A>) {
 		return Effect.andThen(done, settle);
 	}
+	function writesInto(label: string, words: string) {
+		const box = [...openPage(engine).root.querySelectorAll("input")].find((input) => computeAccessibleName(input) === label);
+		if (box === undefined) {
+			throw new Error(`No box is labelled ${label}`);
+		}
+		box.value = words;
+		box.dispatchEvent(new Event("input", { bubbles: true }));
+		return box;
+	}
 	return {
 		...screen,
 		answers: () => act("the server answers the save it held", server.answers),
@@ -34,7 +43,6 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 				"the server works again",
 				Effect.sync(() => server.fails(undefined)),
 			),
-		// With what a screen reader adds to its name.
 		focused: () => {
 			const { activeElement } = document;
 			return activeElement === null || activeElement === document.body
@@ -51,6 +59,12 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 				? "missing"
 				: `${found.getAttribute("aria-invalid") === "true" ? "invalid" : "valid"}: ${computeAccessibleDescription(found)}`;
 		},
+		// A browser hands out nothing for a date of which only the day is there, and says so in `validity`.
+		halfTypes: (label: string) =>
+			act(
+				`type half of ${label}`,
+				Effect.sync(() => Object.defineProperty(writesInto(label, ""), "validity", { value: { badInput: true } })),
+			),
 		history: () => openPage(engine).history(),
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		leaves: (label: string) => then(screen.blur({ label })),
@@ -80,14 +94,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		writes: (label: string, words: string) =>
 			act(
 				`write ${JSON.stringify(words)} into ${label} and stay there`,
-				Effect.sync(() => {
-					const box = [...openPage(engine).root.querySelectorAll("input")].find((input) => computeAccessibleName(input) === label);
-					if (box === undefined) {
-						throw new Error(`No box is labelled ${label}`);
-					}
-					box.value = words;
-					box.dispatchEvent(new Event("input", { bubbles: true }));
-				}),
+				Effect.sync(() => writesInto(label, words)),
 			),
 	};
 }

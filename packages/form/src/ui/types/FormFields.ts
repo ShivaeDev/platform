@@ -7,11 +7,12 @@ import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
 
-type Draw<P extends string, T, Kind> = <C extends View.Content<never, unknown>>(
+type Inside<C> = View.Requirements<C extends readonly unknown[] ? C[number] : C>;
+type Draw<P extends string, T, Kind> = <const C extends View.Content<never, unknown> | View.Children<never>>(
 	label: string,
 	control: (field: Own<T, [Kind] extends [never] ? "text" : Kind>) => C,
 	look?: Look,
-) => Piece<P | ShownIn<View.Requirements<C>>, Exclude<View.Requirements<C>, Shows<string>>>;
+) => Piece<P | ShownIn<Inside<C>>, Exclude<Inside<C>, Shows<string>>>;
 
 type Complete<TMissing, TPiece> = [TMissing] extends [never] ? TPiece : { readonly "has no control": TMissing };
 type CaseViews<P extends string, S, C> = {
@@ -33,9 +34,12 @@ type Open<S extends Fields[string]> = null extends S["Type"] ? "null" : Optional
 // One signature, because of two an error names only the last, and the pairs that a page makes with `map` would be read as plain arrays.
 type TextField<P extends string, T, All> = (
 	label: string,
-	given?: Choices<T> | (Sets<T, All> & Typing),
+	given?: Choices<T> | (NotWords & Sets<T, All> & Typing),
 	more?: Look & Looks<T> & Sets<T, All>,
 ) => Piece<P>;
+
+// Words by number are for a schema that lists its numbers. Of any other number nobody can say that each has its word.
+type NotWords = Readonly<Record<number, 'Write the choices as pairs: [[1, "1 star"], [2, "2 stars"]]'>>;
 
 type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)") => Piece<P>;
 

@@ -26,5 +26,8 @@ export function numberReader(ast: SchemaAST.AST): Read {
 export function pickReader(ast: SchemaAST.AST): Read {
 	const read = reader(ast);
 	const own = ast.annotations?.message;
-	return (draft) => (draft === undefined ? { wrong: typeof own === "string" ? own : "Pick one" } : read(draft));
+	return (draft) => {
+		const result = draft === undefined ? undefined : read(draft);
+		return result === undefined || (draft === null && "wrong" in result) ? { wrong: typeof own === "string" ? own : "Pick one" } : result;
+	};
 }

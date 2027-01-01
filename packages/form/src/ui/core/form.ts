@@ -25,8 +25,9 @@ export function formCore(command: FormCommand & Saves) {
 	const sends = saveCommand(command, saves, drafts);
 	const seen = new Map<string, LastSeen>();
 
-	function commandsOf({ focus, save: asked }: Step, { drawn: { says } }: FormProps) {
-		return [...(focus === undefined ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked, says)])];
+	// A form that saves by itself does so while somebody already writes in the next field.
+	function commandsOf({ focus, save: asked }: Step, { drawn: { says, savesItself } }: FormProps) {
+		return [...(focus === undefined || savesItself ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked, says)])];
 	}
 	// Reading the page for a half typed date takes a command, so a form without dates saves at once.
 	function submitted(state: FormState, props: FormProps) {
@@ -130,7 +131,6 @@ export function formCore(command: FormCommand & Saves) {
 					.run(...commandsOf(step, $.props))
 					.emit(FormEvents.Saved({ value }));
 			},
-			// The button goes with the old text, and takes the focus along.
 			StartedOver: ($) => $.set(startedOver(rules, $.model)).run(moveFocus.make({ to: "first" })),
 			Submitted: ($) => {
 				const { commands, state } = submitted($.model, $.props);

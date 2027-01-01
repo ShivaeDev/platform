@@ -17,6 +17,8 @@ export function typedField(path: string, plan: Plan, value: unknown): readonly E
 		}
 		case "list":
 			return [[path, itemsIn(value).map(String)]];
+		case "many":
+			return [[path, itemsIn(value)]];
 		case "text":
 			return [[path, String(value ?? "")]];
 		default:

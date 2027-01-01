@@ -12,7 +12,7 @@ import type { Edit, Own } from "#ui/types/ownControl.ts";
 
 export type OwnControl = (
 	field: Omit<Own<unknown, unknown, ViewMessage>, "many" | "set"> & { readonly many: boolean; readonly set: (to: unknown) => ViewMessage },
-) => View.Content<ViewMessage>;
+) => View.Children<ViewMessage, never> | View.Content<ViewMessage>;
 
 function holdsMany(plan: Plan) {
 	return plan.kind === "list" || ("ast" in plan && membersOf(plan.ast).some((member) => SchemaAST.isArrays(member)));
@@ -20,6 +20,10 @@ function holdsMany(plan: Plan) {
 
 function textsIn(draft: unknown): readonly string[] {
 	return (Array.isArray(draft) ? draft : [draft ?? ""]).map(String).filter((text) => text !== "");
+}
+
+function pickedAs(plan: Plan, text: string): unknown {
+	return "choices" in plan ? (plan.choices.find((choice) => String(choice) === text) ?? (text === "" ? null : text)) : text;
 }
 
 function isEdit(to: unknown): to is Edit {
@@ -40,7 +44,7 @@ export function ownField(drawing: Drawing, drawable: Drawable, control: OwnContr
 					return Object.fromEntries(typedField(path, plan, to));
 				}
 				const texts = to(textsIn(now[path]), textsIn(before[path]));
-				return { [path]: many ? texts : (texts[0] ?? "") };
+				return { [path]: many ? texts.map((text) => pickedAs(plan, text)) : pickedAs(plan, texts[0] ?? "") };
 			},
 		});
 	}

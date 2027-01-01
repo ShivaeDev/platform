@@ -1,5 +1,6 @@
 import { Equal } from "effect";
 import { toKept } from "#ui/drafts/kept.ts";
+import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
@@ -27,7 +28,9 @@ export function asks(rules: FormRules, props: FormProps, typed: Values): Values 
 export function save(rules: FormRules, state: FormState, props: FormProps, alone: boolean): Step {
 	const { sent, typed } = state;
 	if (sent !== null) {
-		return { state: Equal.equals(sent.typed, typed) ? state : { ...state, again: true } };
+		// A new entry has been sent whole, so what she changes in it during its save is no entry of its own. A second message is.
+		const more = props.drawn.sendsMore || rules.isWhole(props);
+		return { state: Equal.equals(sent.typed, typed) || !more ? state : { ...state, again: true } };
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
@@ -36,7 +39,6 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 	}
 	const tried = { ...state, refused: null, submitted: true, told: null };
 	if (Object.keys(now.wrong).length > 0) {
-		// The second press of a double click meets a form that has just started over.
 		if (state.told?.what === "saved" && Object.keys(typed).length === 0) {
 			return { state: { ...state, told: null } };
 		}
@@ -61,13 +63,14 @@ export function refused(state: FormState, field: string | null, message: string)
 export function saved(rules: FormRules, state: FormState, props: FormProps, answer: unknown): Step {
 	const { again, sent, typed } = state;
 	const sentText = sent?.typed ?? {};
+	const left = Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path])));
 	const next: FormState = {
 		...emptyState(rules.starting()),
 		byHand: state.byHand,
-		kept: sent?.newer === false ? rules.savedInto(props, sent.input, answer) : {},
+		kept: sent?.newer === false ? rules.savedInto(props, sent.input, answer) : rules.sentInto(props, onScreen(props.drawn, state.byHand, sentText)),
 		opened: state.opened,
 		told: { again: false, id: "", what: "saved" },
-		typed: Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path]))),
+		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
 	};
 	if (again) {
 		return save(rules, next, props, true);

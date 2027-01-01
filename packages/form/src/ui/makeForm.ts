@@ -23,13 +23,8 @@ export type AnyCommand = FormCommand & Saves;
 export type AnyView = (fields: Controls, ui: Pieces<Values>, page: Values) => View.Children<ViewMessage, never>;
 
 const MOST_FILLS_AT_ONCE = 9;
-const Given = Schema.Struct({ says: Schema.Any, values: Schema.Record(Schema.String, Schema.Unknown) });
+const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Schema.Record(Schema.String, Schema.Unknown) });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
-
-// Effect UI tells a component its key only inside its id, which writes the path's brackets as `_2j_` and `_2l_`.
-function keyIn(id: string): string {
-	return id.slice(id.lastIndexOf("_2j_") + 4, id.lastIndexOf("_2l_"));
-}
 
 export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {
 	const { Form: Core, rules, shown } = formCore(command);
@@ -54,7 +49,7 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 		},
 		view: (h, { drawn, fills, turn }) => {
 			drawn.says = h.props.says;
-			const props = { drawn, fills, key: keyIn(h.id("")), row: rules.recordIn(h.props.values), turn };
+			const props = { drawn, fills, key: h.props.key, row: rules.recordIn(h.props.values), turn };
 			return Core(h, {
 				key: rules.draftKey(props),
 				onEmit: { Saved: ({ value }) => ViewMessage.Saved({ value }) },
@@ -72,6 +67,7 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 			});
 		},
 	});
-	return <M>(h: Html.H<M>, { key, onDone, says, ...values }: Placed<Values, unknown, M> = {}) =>
-		Component(h, { key, onEmit: { Saved: ({ value }) => messageOf(onDone, value) }, props: { says, values } });
+	// Two rows of a list may have their form open at once, so each record has a form of its own without a `key` from the page.
+	return <M>(h: Html.H<M>, { key = "", onDone, says, ...values }: Placed<Values, unknown, M> = {}) =>
+		Component(h, { key: rules.placeOf(values, key), onEmit: { Saved: ({ value }) => messageOf(onDone, value) }, props: { key, says, values } });
 }

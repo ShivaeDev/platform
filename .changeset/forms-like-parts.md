@@ -28,4 +28,8 @@
 - `@shivaedev/form`: A record with an id and a day is told from the same id on another day, and a photo that comes or goes does not make it another record.
 - `@shivaedev/form`: A double click on Add saves once and does not call the empty form wrong, and Start over keeps the focus in the form.
 - `@shivaedev/form`: What was typed for one person is not in the form of the next, also with a command of your own in `formFor`. After a refused save the focus reaches a picker of your own.
+- `@shivaedev/form`: Several rows of a list may have their form open at once without a `key`, a message does not point to what the one before was about, and a field that two cases of a choice share keeps what the record holds.
+- `@shivaedev/form`: A control of your own may return several elements in an array.
 - `@shivaedev/form`: Choices made with `map` compile as pairs, and Enter starts a new line on a phone in a text with `{ enter: "saves" }`.
+- `@shivaedev/form`: Where every field saves by itself, quick taps are never taken back by a record that comes late, a date that is half typed is not saved as none, and a wrong field does not pull the focus away from the next one.
+- `@shivaedev/form`: A change during the slow save of a new entry stays in the form and does not add a second entry.
