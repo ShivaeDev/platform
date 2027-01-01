@@ -19,16 +19,15 @@ import { type LineUpdate, SHEETS, type WIPING_TOOLS } from "#modules/chalk/shape
 const MAX_TIME_BEFORE_DOT = "3 seconds";
 
 // `NotesMade` tells the page which notes are the visitor's own. A drawn line is a note too, and it is announced twice: first by the time at which it
-// began, in milliseconds, and after its first save by the id that the server gave it. `SliceSpent` tells how many slices are left in the visitor's
-// bucket, which is their rate limit: it holds tokens of 8 slices, and every save costs one slice.
-const Events = UiSchema.TaggedEnum({ NotesMade: { noteKeys: Schema.Array(Schema.Number) }, SliceSpent: { slicesLeft: Schema.Int } });
+// began, in milliseconds, and after its first save by the id that the server gave it. `SavesLeftChanged` tells what remains of the visitor's rate limit.
+const Events = UiSchema.TaggedEnum({ NotesMade: { noteKeys: Schema.Array(Schema.Number) }, SavesLeftChanged: { savesLeft: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
 	ChalkTouched: { touch: Schema.Any },
 	LinesRefused: {},
-	LinesSaved: { noteIds: Schema.Array(Schema.Int), slicesLeft: Schema.Int },
+	LinesSaved: { noteIds: Schema.Array(Schema.Int), savesLeft: Schema.Int },
 	NoteEditorClosed: {},
 	PieceDurationPassed: {},
-	TextSaved: { id: Schema.Int, slicesLeft: Schema.Int },
+	TextSaved: { id: Schema.Int, savesLeft: Schema.Int },
 	TimeToDotPassed: {},
 });
 
@@ -38,7 +37,7 @@ function erasesChalk(tool: (typeof WIPING_TOOLS)[number]) {
 
 // Lets the visitor draw on one sheet, a region of the page, or tap it to write. A line shows at once on the canvas here and is saved in pieces, each
 // with the points of half a second, until the board that everybody reads shows it. The visitor's wiper and wet finger erase such a line here too;
-// water drops only lie on top of chalk. For three seconds after a line, a tap close to it is the dot of an i. An empty bucket (`isBucketEmpty`) ends
+// water drops only lie on top of chalk. For three seconds after a line, a tap close to it is the dot of an i. A used up rate limit ends
 // every line at the last piece that was sent.
 export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 	const NoteEditor = noteEditor(visitor);
@@ -55,7 +54,7 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 		props: Schema.Struct({
 			finishedOwnNoteIds: Schema.Array(Schema.Int),
 			hand: ToolInHand,
-			isBucketEmpty: Schema.Boolean,
+			isRateLimitUsedUp: Schema.Boolean,
 			ownWiperPaths: OwnWiperPaths,
 			serverClockOffsetMs: Schema.Number,
 			sheet: Schema.Literals(SHEETS),
@@ -69,14 +68,14 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 		],
 		update: {
 			ChalkTouched: ($, { touch }) => {
-				const { hand, isBucketEmpty, serverClockOffsetMs, sheet } = $.props;
+				const { hand, isRateLimitUsedUp, serverClockOffsetMs, sheet } = $.props;
 				const { colour, strength, tool } = hand;
 				if (!isDrawingTool(tool)) {
 					return $.model;
 				}
 				const at = DateTime.add(touch.at, { milliseconds: serverClockOffsetMs });
-				const drawing = applyTouch($.model, { colour, isBucketEmpty, sheet, strength, tool }, { ...touch, at });
-				if (isBucketEmpty) {
+				const drawing = applyTouch($.model, { colour, isRateLimitUsedUp, sheet, strength, tool }, { ...touch, at });
+				if (isRateLimitUsedUp) {
 					return drawing;
 				}
 				if (touch.phase === "down") {
@@ -86,24 +85,24 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 				return save === undefined ? drawing : $.set({ ...drawing, piecesBeingSaved: save.piecesBeingSaved }).run(saveLines(save.lines));
 			},
 			LinesRefused: ($) => $.set(dropRefusedLines($.model)),
-			LinesSaved: ($, { noteIds, slicesLeft }) => {
+			LinesSaved: ($, { noteIds, savesLeft }) => {
 				const drawing = applyLinesSaved($.model, noteIds, $.props.finishedOwnNoteIds);
-				const updated = $.set(slicesLeft === 0 ? endLinesAtLastSentPiece(drawing) : drawing).emit(Events.SliceSpent({ slicesLeft }));
+				const updated = $.set(savesLeft === 0 ? endLinesAtLastSentPiece(drawing) : drawing).emit(Events.SavesLeftChanged({ savesLeft }));
 				const newNoteIds = noteIds.filter((id) => !$.model.lines.some((line) => line.noteId === id));
 				return newNoteIds.length === 0 ? updated : updated.emit(Events.NotesMade({ noteKeys: newNoteIds }));
 			},
 			NoteEditorClosed: ($) => $.evolve({ noteEditorPlacement: null }),
 			PieceDurationPassed: ($) => {
-				if ($.props.isBucketEmpty) {
+				if ($.props.isRateLimitUsedUp) {
 					return endLinesAtLastSentPiece($.model);
 				}
 				const save = nextLineSave($.model);
 				return save === undefined ? $.model : $.evolve({ piecesBeingSaved: save.piecesBeingSaved }).run(saveLines(save.lines));
 			},
-			TextSaved: ($, { id, slicesLeft }) =>
+			TextSaved: ($, { id, savesLeft }) =>
 				$.evolve({ noteEditorPlacement: null })
 					.emit(Events.NotesMade({ noteKeys: [id] }))
-					.emit(Events.SliceSpent({ slicesLeft })),
+					.emit(Events.SavesLeftChanged({ savesLeft })),
 			TimeToDotPassed: ($) => $.evolve({ canDotLastLine: false }),
 		},
 		view: (h, { lines, noteEditorPlacement }) => {
@@ -118,7 +117,7 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 				noteEditorPlacement !== null
 					&& NoteEditor(h, {
 						key: `${noteEditorPlacement.x} ${noteEditorPlacement.y}`,
-						onEmit: { Closed: () => Message.NoteEditorClosed(), TextSaved: ({ id, slicesLeft }) => Message.TextSaved({ id, slicesLeft }) },
+						onEmit: { Closed: () => Message.NoteEditorClosed(), TextSaved: ({ id, savesLeft }) => Message.TextSaved({ id, savesLeft }) },
 						props: noteEditorPlacement,
 					}),
 			);

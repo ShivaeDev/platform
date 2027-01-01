@@ -5,7 +5,7 @@ import { transact } from "@shivaedev/sql/transact.ts";
 import { findOwnCreature } from "#modules/chalk/server/findOwnCreature.ts";
 import { plausibleStart } from "#modules/chalk/server/plausibleStart.ts";
 import { NoteRepository, WiperPathRepository } from "#modules/chalk/server/repositories.ts";
-import { spendSlice } from "#modules/chalk/server/spendSlice.ts";
+import { spendSave } from "#modules/chalk/server/spendSave.ts";
 import { WipeUpdate } from "#modules/chalk/shapes.ts";
 
 // Every visitor may wipe away the chalk of every other one, so the notes of anyone are found here.
@@ -42,8 +42,8 @@ export const Wipe = command("wipe", {
 	payload: WipeUpdate,
 	*run(wipe) {
 		const { id: creatureId } = yield* findOwnCreature;
-		const { slicesLeft } = yield* spendSlice;
+		const { savesLeft } = yield* spendSave;
 		yield* saveWipe(wipe, creatureId);
-		return { slicesLeft };
+		return { savesLeft };
 	},
 });

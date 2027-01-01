@@ -6,7 +6,7 @@ import { BoardData, notesWithSavedPieces } from "#client/BoardData.ts";
 import { creature, JANITOR } from "#client/creature/creature.ts";
 import { liveNumbers } from "#client/liveNumbers.ts";
 import { sheetFrame } from "#client/sheetFrame.ts";
-import { TokenBucket } from "#client/tokenBucket.ts";
+import { RateLimit } from "#client/tokenBucket.ts";
 import { crawlersFromNotes } from "#client/tunnel/crawlersFromNotes.ts";
 import { paintTunnel } from "#client/tunnel/paint.ts";
 import { technicalHints } from "#client/tunnel/technicalHints.ts";
@@ -21,16 +21,16 @@ export const Tunnel = Html.component({
 	name: "Tunnel",
 	props: Schema.Struct({
 		boardData: BoardData,
-		bucket: TokenBucket,
 		lastSaveDelayMs: Schema.NullOr(Schema.Number),
 		ownNoteKeys: Schema.Array(Schema.Number),
+		rateLimit: RateLimit,
 		serverClockOffsetMs: Schema.Number,
 	}),
 }).make({
 	init: () => ({ fastForwardPresses: 0 }),
 	update: { PressedFastForward: ($) => $.evolve({ fastForwardPresses: (presses) => presses + 1 }) },
 	view: (h, { fastForwardPresses }) => {
-		const { boardData, bucket, lastSaveDelayMs, ownNoteKeys, serverClockOffsetMs } = h.props;
+		const { boardData, rateLimit, lastSaveDelayMs, ownNoteKeys, serverClockOffsetMs } = h.props;
 		const notes = notesWithSavedPieces(boardData);
 		const crawlers = crawlersFromNotes(notes, ownNoteKeys);
 		const sweptPieceCount = notes.reduce((sum, { sweptPieces = 0 }) => sum + sweptPieces, 0);
@@ -56,7 +56,7 @@ export const Tunnel = Html.component({
 				Button(h, "See 15 minutes in 9 seconds", { disabled: crawlers.length === 0, variant: "outline" })
 					.class("fast-forward-button")
 					.on("click", Message.PressedFastForward()),
-				liveNumbers(h, { bucket, lastSaveDelayMs, notes, sqlStatementCount, wiperPaths: boardData.wiperPaths.length }),
+				liveNumbers(h, { lastSaveDelayMs, notes, rateLimit, sqlStatementCount, wiperPaths: boardData.wiperPaths.length }),
 				technicalHints(h),
 			),
 		);

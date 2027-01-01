@@ -8,8 +8,8 @@ import { focusOnMount } from "#client/focusOnMount.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
 import { Placement } from "#modules/chalk/shapes.ts";
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, TextSaved: { id: Schema.Int, slicesLeft: Schema.Int } });
-const Message = UiSchema.TaggedEnum({ FormSaved: { id: Schema.Int, slicesLeft: Schema.Int }, PressedNeverMind: {} });
+const Events = UiSchema.TaggedEnum({ Closed: {}, TextSaved: { id: Schema.Int, savesLeft: Schema.Int } });
+const Message = UiSchema.TaggedEnum({ FormSaved: { id: Schema.Int, savesLeft: Schema.Int }, PressedNeverMind: {} });
 
 // The small form that opens where a visitor taps the page, to write a text in chalk there. Others see the text only once it is saved. `x` and `y` are
 // thousandths of the sheet's width and height.
@@ -21,7 +21,7 @@ export function noteEditor(visitor: ContractClient<typeof Visitor>) {
 	return Html.component({ events: Events, message: Message, model: Schema.Struct({}), name: "NoteEditor", props: Placement }).make({
 		init: () => ({}),
 		update: {
-			FormSaved: ($, { id, slicesLeft }) => $.emit(Events.TextSaved({ id, slicesLeft })),
+			FormSaved: ($, { id, savesLeft }) => $.emit(Events.TextSaved({ id, savesLeft })),
 			PressedNeverMind: ($) => $.emit(Events.Closed()),
 		},
 		view: (h) => {
@@ -31,7 +31,7 @@ export function noteEditor(visitor: ContractClient<typeof Visitor>) {
 				.style({ "--x": `${x / 10}%`, "--y": `${y / 10}%` })
 				.onMount(focusOnMount())
 				.children(
-					TextForm(h, { colour, onDone: ({ id, slicesLeft }) => Message.FormSaved({ id, slicesLeft }), sheet, x, y }),
+					TextForm(h, { colour, onDone: ({ id, savesLeft }) => Message.FormSaved({ id, savesLeft }), sheet, x, y }),
 					Button(h, "Never mind", { variant: "ghost" }).on("click", Message.PressedNeverMind()),
 				);
 		},

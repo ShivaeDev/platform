@@ -43,7 +43,7 @@ export function pageView({ board, visitor }: Api, guestConnection: GuestConnecti
 	const SecretContent = secretContent(board);
 	const PeopleOnline = peopleOnline(board);
 	return (h: Html.H<typeof Message.Type>, model: typeof State.Type, boardData: BoardData, isGuest: boolean) => {
-		const { serverClockOffsetMs, bucket, hand, ownNoteKeys, order, ownWiperPaths, isReplaying, lastSaveDelayMs, secretStage } = model;
+		const { serverClockOffsetMs, rateLimit, hand, ownNoteKeys, order, ownWiperPaths, isReplaying, lastSaveDelayMs, secretStage } = model;
 		const { canDraw, isSecretFound, isSecretOpen, tool } = secretAccess(model);
 		const { finishedOwnNoteIds, chalk } = chalkToShow(model, boardData, tool === "wiper" ? Message.PressedWipe : undefined);
 		const renderSheet = sheetRenderer(
@@ -53,15 +53,15 @@ export function pageView({ board, visitor }: Api, guestConnection: GuestConnecti
 				canDraw
 				&& DrawingLayer(h, {
 					key: `drawing-layer-${sheet}`,
-					onEmit: { NotesMade: Message.NotesMade, SliceSpent: Message.SliceSpent },
-					props: { finishedOwnNoteIds, hand, isBucketEmpty: bucket.isEmpty, ownWiperPaths, serverClockOffsetMs, sheet },
+					onEmit: { NotesMade: Message.NotesMade, SavesLeftChanged: Message.SavesLeftChanged },
+					props: { finishedOwnNoteIds, hand, isRateLimitUsedUp: rateLimit.isUsedUp, ownWiperPaths, serverClockOffsetMs, sheet },
 				}),
 		);
 		const liveControls = isSecretFound
 			? {
 					peopleOnline: PeopleOnline(h),
 					replay: { isOn: isReplaying, onPress: Message.PressedReplay() },
-					visitorTools: VisitorTools(h, { bucket, hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged } }),
+					visitorTools: VisitorTools(h, { hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged }, rateLimit }),
 				}
 			: undefined;
 		const scenes = sections(h, {
@@ -80,7 +80,7 @@ export function pageView({ board, visitor }: Api, guestConnection: GuestConnecti
 					hasToolInHand: tool !== "none",
 					onEmit: { ChalkTaken: () => Message.ChalkTaken(), PressedReplay: () => Message.PressedReplay() },
 				}),
-				tunnel: Tunnel(h, { props: { boardData, bucket, lastSaveDelayMs, ownNoteKeys, serverClockOffsetMs } }),
+				tunnel: Tunnel(h, { props: { boardData, lastSaveDelayMs, ownNoteKeys, rateLimit, serverClockOffsetMs } }),
 			});
 		const wiperTracker = h.span.key("wiper-tracker").onMount(trackWiperPointer().pipe(Mount.map((touch) => Message.WiperMoved({ touch }))));
 		return h.main

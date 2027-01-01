@@ -8,7 +8,7 @@ import { insertNote } from "#modules/chalk/server/insertNote.ts";
 import { SweepNoteQueue } from "#modules/chalk/server/jobs.ts";
 import { plausibleStart } from "#modules/chalk/server/plausibleStart.ts";
 import { LineRepository, NoteRepository } from "#modules/chalk/server/repositories.ts";
-import { spendSlice } from "#modules/chalk/server/spendSlice.ts";
+import { spendSave } from "#modules/chalk/server/spendSave.ts";
 import { type LineUpdate, LineUpdates, MAX_PIECES_PER_LINE } from "#modules/chalk/shapes.ts";
 
 type Update = typeof LineUpdate.Type;
@@ -69,8 +69,8 @@ export const DrawLines = command("drawLines", {
 	payload: LineUpdates,
 	*run({ lines }) {
 		const savedAt = yield* DateTime.now;
-		const { slicesLeft } = yield* spendSlice;
+		const { savesLeft } = yield* spendSave;
 		const noteIds = yield* saveLines(lines, savedAt);
-		return { noteIds, slicesLeft };
+		return { noteIds, savesLeft };
 	},
 });

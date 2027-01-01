@@ -18,7 +18,7 @@ function drawWith(brush: typeof CHALK, startState: typeof DrawingState.Type, ...
 		(drawing, [phase, x, y]) =>
 			applyTouch(
 				drawing,
-				{ ...COLOUR_AND_SHEET, ...brush, isBucketEmpty: false },
+				{ ...COLOUR_AND_SHEET, ...brush, isRateLimitUsedUp: false },
 				{ at: DateTime.makeUnsafe(0), phase, x, yInHeightUnits: y * 2, yInWidthUnits: y },
 			),
 		startState,

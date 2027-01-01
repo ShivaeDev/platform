@@ -3,7 +3,7 @@ import { command } from "@shivaedev/contract/operation.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { insertNote } from "#modules/chalk/server/insertNote.ts";
 import { CheckTextQueue } from "#modules/chalk/server/jobs.ts";
-import { spendSlice } from "#modules/chalk/server/spendSlice.ts";
+import { spendSave } from "#modules/chalk/server/spendSave.ts";
 import { NewText } from "#modules/chalk/shapes.ts";
 
 const MEDIUM_STRENGTH = 2;
@@ -29,8 +29,8 @@ export const WriteText = command("writeText", {
 	payload: NewText,
 	*run(newText) {
 		const createdAt = yield* DateTime.now;
-		const { slicesLeft } = yield* spendSlice;
+		const { savesLeft } = yield* spendSave;
 		const { id, text } = yield* saveText(newText, createdAt);
-		return { id, slicesLeft, text };
+		return { id, savesLeft, text };
 	},
 });

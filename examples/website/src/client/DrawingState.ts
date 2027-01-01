@@ -116,12 +116,12 @@ function endLine(drawing: DrawingState, line: Line, phase: ChalkTouch["phase"]):
 // Three points or more make a line. One that grows too long goes on as a new line, early enough that the server, which limits the pieces of a line,
 // still takes the piece being saved and the last one. A tap with chalk or pencil opens the note editor, except close to the line just drawn
 // (`canDotLastLine`), where it is the dot of an i. A tap with another tool leaves a dot too. When the browser takes a touch to scroll the page
-// ("cancelled"), a line that is not sent yet disappears. An empty bucket means that the visitor's rate limit is used up, which stops all drawing.
-export function applyTouch(drawing: DrawingState, style: LineStyle & { readonly isBucketEmpty: boolean }, touch: ChalkTouch): DrawingState {
+// ("cancelled"), a line that is not sent yet disappears. A used up rate limit stops all drawing.
+export function applyTouch(drawing: DrawingState, style: LineStyle & { readonly isRateLimitUsedUp: boolean }, touch: ChalkTouch): DrawingState {
 	if (touch.phase === "downElsewhere") {
 		return { ...drawing, canDotLastLine: false, noteEditorPlacement: null };
 	}
-	if (style.isBucketEmpty) {
+	if (style.isRateLimitUsedUp) {
 		return drawing;
 	}
 	if (touch.phase === "down") {

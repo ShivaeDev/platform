@@ -1,19 +1,19 @@
 import type { Html } from "effect/ui/html";
 import { QueryRate } from "#client/QueryRate.ts";
-import { type TokenBucket, tokenBucket } from "#client/tokenBucket.ts";
+import { type RateLimit, tokenBucket } from "#client/tokenBucket.ts";
 import type { PublicNote } from "#modules/chalk/shapes.ts";
 
 interface Measured {
-	readonly bucket: typeof TokenBucket.Type;
 	readonly lastSaveDelayMs: number | null;
 	readonly notes: readonly (typeof PublicNote.Type)[];
+	readonly rateLimit: typeof RateLimit.Type;
 	readonly sqlStatementCount: number;
 	readonly wiperPaths: number;
 }
 
-// What the chalkboard costs the server at this moment: database queries, the time of a save, the chalk on the page, and the visitor's token bucket,
+// What the chalkboard costs the server at this moment: database queries, the time of a save, the chalk on the page, and the visitor's token rateLimit,
 // which is their rate limit.
-export function liveNumbers<M>(h: Html.H<M>, { lastSaveDelayMs, notes, bucket, sqlStatementCount, wiperPaths }: Measured) {
+export function liveNumbers<M>(h: Html.H<M>, { lastSaveDelayMs, notes, rateLimit, sqlStatementCount, wiperPaths }: Measured) {
 	const pointCount = notes.reduce((sum, { pieces }) => sum + (pieces ?? []).flat().length, 0);
 	const numbers = [
 		{ name: "queries since deploy", value: sqlStatementCount.toLocaleString("en") },
@@ -22,7 +22,7 @@ export function liveNumbers<M>(h: Html.H<M>, { lastSaveDelayMs, notes, bucket, s
 		{ name: "rubs of the wiper", value: wiperPaths.toLocaleString("en") },
 	];
 	return h.dl.class("live-numbers").children(
-		tokenBucket(h, bucket),
+		tokenBucket(h, rateLimit),
 		h.div
 			.key("query-rate")
 			.class("query-rate")

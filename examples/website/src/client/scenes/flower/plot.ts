@@ -12,9 +12,9 @@ import { sheetFrame } from "#client/sheetFrame.ts";
 import { Flower, Petals } from "#modules/chalk/Flower.ts";
 import { COLOURS, PublicCreature } from "#modules/chalk/shapes.ts";
 
-export const Events = UiSchema.TaggedEnum({ FlowerPlanted: { slicesLeft: Schema.Int } });
+export const Events = UiSchema.TaggedEnum({ FlowerPlanted: { savesLeft: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
-	FlowerSaved: { creature: PublicCreature, slicesLeft: Schema.Int },
+	FlowerSaved: { creature: PublicCreature, savesLeft: Schema.Int },
 	PausedDrawing: {},
 	PressedDrawAgain: {},
 	PressedKeyOnRing: {},
@@ -46,7 +46,7 @@ function applyTouch(petals: readonly Petal[], colour: Petal["colour"], { at, pha
 
 // The flower scene. The visitor draws a flower in a ring, and a short pause saves ("plants") it. The picture then shows that this logged them in and
 // saved their flower, and a moment later the headline reveals that they have just used Platform. Somebody who returns continues with their flower.
-export function flowerPlot<A extends { readonly creature: typeof PublicCreature.Type; readonly slicesLeft: number }, R>(
+export function flowerPlot<A extends { readonly creature: typeof PublicCreature.Type; readonly savesLeft: number }, R>(
 	saveFlower: (petals: typeof Petals.Type, isGuest: boolean) => Command.Unmatched<A, Cause.Cause<unknown>, R, "Effect">,
 ) {
 	return Html.component({
@@ -85,8 +85,7 @@ export function flowerPlot<A extends { readonly creature: typeof PublicCreature.
 			model.isPlanted && !model.isRevealed && !model.isDrawing && Subscription.make("reveal", messageAfter(TIME_UNTIL_REVEAL, Message.RevealDue())),
 		],
 		update: {
-			FlowerSaved: ($, { creature, slicesLeft }) =>
-				$.evolve({ creature, isPlanted: true, isSaving: false }).emit(Events.FlowerPlanted({ slicesLeft })),
+			FlowerSaved: ($, { creature, savesLeft }) => $.evolve({ creature, isPlanted: true, isSaving: false }).emit(Events.FlowerPlanted({ savesLeft })),
 			PausedDrawing: ($) =>
 				$.evolve({ hasUnsavedStroke: false, isBlooming: true, isSaving: true }).run(
 					saveFlower(petalsToShow($.model.petals, $.props.savedFlowers), $.props.isGuest).pipe(
