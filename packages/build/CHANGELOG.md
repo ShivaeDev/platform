@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.5 - 2027-01-01
+
+### Changed
+
+- An open page is back as soon as `pnpm dev` has restarted the server. Before, it asked again after 0.5, 1, 2 and 4 seconds, and each failed try printed a stack.
+- When the port of `pnpm dev` is taken, it says whether another `pnpm dev` holds it, in which folder, and how to end it.
+
 ## 0.38.4 - 2027-01-01
 
 ### Changed

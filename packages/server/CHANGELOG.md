@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.88.1 - 2027-01-01
+
+### Changed
+
+- A taken `PORT`, a missing `.env.local` and a seed without its database each say in one line what to do.
+
 ## 0.88.0 - 2027-01-01
 
 ### Changed
