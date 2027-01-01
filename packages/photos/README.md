@@ -189,6 +189,8 @@ Code on the server that needs the picture itself, for example to show it to an a
 
 **An iPhone app closes when somebody takes a photo and it has no text for Apple's question.** Give your [native app](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) the purpose `NSCameraUsageDescription` before you release it with photos.
 
+On Android a button for a photo offers the camera beside the photos on the phone, and your app declares nothing for it.
+
 ## Install
 
 An application on `@shivaedev/platform` already has it. Any other adds it with:
