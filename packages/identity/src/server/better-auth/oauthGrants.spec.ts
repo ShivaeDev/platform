@@ -46,3 +46,20 @@ oauthGrants.it(
 		]);
 	},
 );
+
+oauthGrants.it(
+	"the nightly sweep removes the expired tokens of alice's phone, and her phone stays connected beside her desktop",
+	[existingGrants],
+	function* ({ list, storedTokens, sweeps, timePasses }) {
+		yield* sweeps();
+		const before = yield* storedTokens("alice");
+		yield* timePasses("1 hour");
+		yield* sweeps();
+
+		yield* outcomes([
+			["her stored tokens before", before, { access: 2, refresh: 2 }],
+			["her stored tokens", () => storedTokens("alice"), { access: 1, refresh: 1 }],
+			["her clients", () => list("alice"), [DESKTOP, PHONE]],
+		]);
+	},
+);
