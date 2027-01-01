@@ -123,10 +123,10 @@ jobs:
           	const until = async (test, seconds = 30) => { for (let i = 0; i < seconds * 2 && !test(); i++) await pause(500) };
           	const tap = ({ x, y }) => mouse(["c", x, y]);
           	await pause(4000); say("before"); shot("open");
-          	mouse(["c", 380, 690]); await pause(2000); shot("no-hint-of-safari");
+          	mouse(["c", 200, 120]); await pause(1500); mouse(["c", 380, 690]); await pause(2500); shot("no-hint-of-safari");
           	const { ring: { x: cx, y: cy, w } } = told, R = w / 2.5;
           	const ring = Array.from({ length: 25 }, (_, i) => { const k = (i / 24) * Math.PI * 2; return [i === 0 ? "dd" : "dm", cx + Math.sin(k) * R * 0.25, cy - R * (0.55 - 0.42 * Math.cos(k))] });
-          	mouse(...ring, ["du", ring.at(-1)[1], ring.at(-1)[2]]); await until(() => told.planted > 0); say("the flower"); shot("planted");
+          	for (let i = 0; i < 3 && !told.planted; i++) { mouse(...ring, ["du", ring.at(-1)[1], ring.at(-1)[2]]); await until(() => told.planted > 0, 20) } say("the flower"); shot("planted");
           	await until(() => told.hint); tap(told.hint); await pause(9000); await until(() => told.take); say("the secret"); shot("secret");
           	tap(told.take); await pause(2500); say("chalk in hand"); shot("in-hand");
           	const before = told.ink, line = Array.from({ length: 24 }, (_, i) => [i === 0 ? "dd" : "dm", 50 + i * 11, 400 + Math.sin(i / 3) * 34]);
