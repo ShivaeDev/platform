@@ -1549,6 +1549,9 @@
 			min-block-size: 2.75rem;
 		}
 	}
+	.kit-popup .kit-tile > .kit-button {
+		block-size: 100%;
+	}
 
 	.kit-actions {
 		display: flex;

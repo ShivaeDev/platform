@@ -8,6 +8,8 @@ An app whose accounts have [roles](https://github.com/ShivaeDev/platform/tree/ma
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
 ```
 
+The pages need the stylesheets of `kit`, `table` and `chart`, which a new app imports in its [`main.css`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/main.css). Without them the lists of people and sessions are hard to read on a phone.
+
 An app whose screens are React [sets the area up itself](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/react.md).
 
 ## Add a page of your own
