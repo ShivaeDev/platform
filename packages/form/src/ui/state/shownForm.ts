@@ -31,7 +31,6 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),
 		place: rules.draftKey(props),
-		plan: rules.plan,
 		saving: state.sent !== null,
 		told: state.told,
 		valueAt: (path: string) =>

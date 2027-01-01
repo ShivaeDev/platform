@@ -51,7 +51,6 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 			drawn.says = h.props.says;
 			const props = { drawn, fills, key: h.props.key, row: rules.recordIn(h.props.values), turn };
 			return Core(h, {
-				key: rules.draftKey(props),
 				onEmit: { Saved: ({ value }) => ViewMessage.Saved({ value }) },
 				props,
 				view: (parts) => {
@@ -69,5 +68,9 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 	});
 	// Two rows of a list may have their form open at once, so each record has a form of its own without a `key` from the page.
 	return <M>(h: Html.H<M>, { key = "", onDone, says, ...values }: Placed<Values, unknown, M> = {}) =>
-		Component(h, { key: rules.placeOf(values, key), onEmit: { Saved: ({ value }) => messageOf(onDone, value) }, props: { key, says, values } });
+		Component(h, {
+			key: rules.draftKey({ key, row: rules.recordIn(values) }),
+			onEmit: { Saved: ({ value }) => messageOf(onDone, value) },
+			props: { key, says, values },
+		});
 }

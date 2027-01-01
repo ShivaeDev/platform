@@ -14,7 +14,7 @@ import { stillOffered, unpicked } from "#ui/state/offered.ts";
 import { recordIn } from "#ui/state/recordIn.ts";
 import { recordOf } from "#ui/state/recordOf.ts";
 
-export type Read = Pick<FormState, "kept" | "start" | "typed">;
+export type Read = Pick<FormState, "lastSaved" | "start" | "typed">;
 
 export interface FormCommand {
 	readonly name: string;
@@ -32,8 +32,8 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 	const plan = planOf(payload.ast);
 	const check = accepts(payload);
 
-	function read({ kept, start, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
-		return readPlan(plan, { base: { ...start, ...row, ...kept }, defaults: start, typed }, check);
+	function read({ lastSaved, start, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
+		return readPlan(plan, { base: { ...start, ...row, ...lastSaved }, defaults: start, typed }, check);
 	}
 	function reading(state: Read, props: FormProps): Reading {
 		const { drawn } = props;
@@ -69,23 +69,22 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		}
 		const sent = { ...Object.fromEntries(plan.filter(([field]) => isGiven(props, field)).map(([field]) => [field, undefined])), ...given(input) };
 		const both = { ...sent, ...given(valuesIn(answer) ?? {}) };
-		const { wrong } = reading({ kept: both, start: defaultsOf(plan), typed: {} }, props);
+		const { wrong } = reading({ lastSaved: both, start: defaultsOf(plan), typed: {} }, props);
 		return recordOf(plan, both) === recordOf(plan, props.row) && Object.keys(wrong).length === 0 ? both : sent;
 	}
 	// A record that came during the save may be the one from before it, so what was sent stands over it until the page has the next.
 	function sentInto(props: FormProps, typed: Values): Values {
-		const { input } = read({ kept: {}, start: defaultsOf(plan), typed }, props);
+		const { input } = read({ lastSaved: {}, start: defaultsOf(plan), typed }, props);
 		const fields = Object.keys(typed).map((path) => path.split(".")[0] ?? "");
 		return Object.fromEntries(fields.filter((field) => isGiven(props, field)).map((field) => [field, input[field]]));
 	}
 	return {
 		asksForDates: asksForDates(plan),
 		changedOnly: (input: Values, untouched: Values) => changedOnly(plan, input, untouched),
-		draftKey: ({ key, row }: FormProps) => [name, subject, recordOf(plan, row), key].join(" "),
+		draftKey: ({ key, row }: Pick<FormProps, "key" | "row">) => [name, subject, recordOf(plan, row), key].join(" "),
 		isGiven,
 		isWhole,
 		name,
-		placeOf: (props: Values, key: string) => [subject, recordOf(plan, recordIn(plan, props)), key].join(" ").trim(),
 		plan,
 		reading,
 		recordIn: (props: Values) => recordIn(plan, props),

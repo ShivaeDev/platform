@@ -21,14 +21,14 @@ export const savesWhatIsLeft = Effect.fnUntraced(function* (
 ) {
 	// A pick of last week that she only finds here again is not sent because she looked at it.
 	// A half typed date looks like none, and what the server has refused it refuses again.
-	if (typeof model.refused?.field === "string" || !(model.again || (props.drawn.savesItself && !model.before))) {
+	if (typeof model.refused?.field === "string" || !(model.savesNext || (props.drawn.savesItself && !model.before))) {
 		return;
 	}
 	const answer = model.sent === null ? undefined : yield* Effect.exit(answerOf(rules.draftKey(props)));
 	if (answer !== undefined && Exit.isFailure(answer)) {
 		return;
 	}
-	const step = answer === undefined ? save(rules, model, props, true) : saved(rules, { ...model, again: true }, props, answer.value);
+	const step = answer === undefined ? save(rules, model, props, true) : saved(rules, { ...model, savesNext: true }, props, answer.value);
 	if (step.save !== undefined) {
 		yield* Fiber.interrupt(yield* Effect.forkChild(sends(step.save, props.drawn.says).effect, { startImmediately: true }));
 	}

@@ -41,7 +41,7 @@ A field that is `null` or `undefined` in the record and that the command require
 
 When a newer record arrives while somebody types, their fields stay and the others follow. A save sends the version of the record that stands in the form.
 
-A form that starts from a record and asks for a photo has to be told the photo, too, because it would else show none and a save would take it away.
+A form that asks for a photo and starts from a record has to be told the record's photo as well. Without it the form would show none, and a save would take the photo away.
 
 What the form does not ask for has to come from the page, so leaving out `id` does not compile. The same holds for a field that the view shows only sometimes. The compiler sees that in the list of the view and in `row`, but not in a condition inside another element, such as `h.div(open && note.body("Text"))`. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
 
@@ -62,7 +62,7 @@ What the form does not ask for has to come from the page, so leaving out `id` do
 
 "(optional)" and the unit of a check stand behind the label by themselves. Give `null` a word where nothing is an answer: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`.
 
-Each field takes `hint`, a line of small text that may be `false` while there is nothing to say, and `label: "hidden"` for words that only a screen reader says. A message for a value that is wrong [comes from the schema](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form).
+Each field takes `hint`, a line of small text that may be `false` while there is nothing to say, and `label: "hidden"` for words that only a screen reader says. A text also takes `placeholder` and `autocomplete`. A message for a value that is wrong [comes from the schema](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form).
 
 ## Ask for one of several cases
 
@@ -88,7 +88,9 @@ form(changeAmount, (item, { save }, { kcalPerGram }: { readonly kcalPerGram: num
 
 The third argument is what the view needs from the page. The page hands it in beside the record: `ChangeAmount(h, { ...item, kcalPerGram })`.
 
-`set` makes the message that fills fields, for a button or a component of your own: `Button(h, "50 g").on("click", set({ amount: 50 }))`. `h` and `set` come from the second argument, as `save` does. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`.
+`set` makes the message that fills fields, for a button or a component of your own: `Button(h, "50 g").on("click", set({ amount: 50 }))`. `h` and `set` come from the second argument, as `save` does. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`. Both replace what the person typed there. Where that should stay, look first: `sets: (kind) => (list.name.value ? {} : { name: words[kind] })`.
+
+`dirty` from the second argument is true while the form holds something that is not saved, for a line such as "Unsaved changes".
 
 ## Lay it out
 
@@ -114,6 +116,17 @@ item.placeId.draw("Place", placePicker);
 
 Written for `string | null`, it takes a field that must hold a place and one that may hold none. Put `attributes` on the element that takes the focus, so that a screen reader says what is wrong with it. Where the next value hangs on the one before, `set` takes a function of the texts: `set((now) => [...now, id])`. What it holds is still sent when a choice takes it off the page, so clear it there with `sets`.
 
+A box that somebody types into shows `texts` and not `value`, because `value` is `undefined` while the text is only half there, and the box would empty itself. It also needs a name of its own:
+
+```ts
+label.colour.draw("Colour", ({ attributes, h, set, texts }) =>
+	InputBox(h)
+		.attrs({ ...attributes, "aria-label": "Colour" })
+		.value(texts[0] ?? "")
+		.on("input", ({ value }) => set(value)),
+);
+```
+
 In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line. A phone's keyboard has no Shift, so there Enter starts the line and the button sends. What is sent while another one is on its way goes out after it.
 
 ## Save it
@@ -124,6 +137,8 @@ In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift wi
 | They save with something wrong           | Every message, and the focus goes to the first one                                                                                                               |
 | The server refuses a field               | Its words beside that field, until the field changes. Declare it as a [field rejection](https://github.com/ShivaeDev/platform/tree/main/packages/errors#readme). |
 | The save fails in another way            | A notice in the corner of the page. The text stays.                                                                                                              |
+| The save works, for something new        | The form is empty again, with what the page gives every new one. At a computer the focus is in its first field.                                                  |
+| The save works, for a record             | What they saved                                                                                                                                                  |
 | They leave the page during a save        | The save goes on, and the corner tells them when it failed                                                                                                       |
 | They press twice                         | One save                                                                                                                                                         |
 
@@ -143,8 +158,6 @@ EditBottle(h, {
 ```
 
 The Undo sends the record from before with the version that the save made, or the server would refuse it as out of date.
-
-After a new entry is saved, the form stands ready for the next one, with what the page gives every new one.
 
 A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went. It changes a record that is there, so it does not compile without one. What they have not finished when they leave the page is saved as well.
 
@@ -181,4 +194,4 @@ Under `sessionApp` a form keeps what somebody types on their device, and you wri
 
 The address that a visitor types into a field named `email` goes with them to their next form, so whoever forgot their password need not type it again. It is gone once they reload or sign in.
 
-A record is told from another by its `id`, or by its other ids that are never `null` and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.
+A record is told from another by its `id`, or by its other ids that are never `null` and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. A form in each row of a list needs none, because each row is another record. Two forms of one page for the same record, or two that both add something new with the same command, need one each. Side by side they stop the page with an error that says so, and in two parts of it they would share their text.
