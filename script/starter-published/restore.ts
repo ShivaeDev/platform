@@ -21,10 +21,6 @@ export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (r
 	yield* Effect.log(`The app to upgrade comes from create-app ${version}.`);
 	yield* fs.makeDirectory(directory);
 	const template = yield* appTemplate(yield* historicalTemplate(directory, version));
-	// The previous starter draws with React, and an update leaves the changes that its screens need to their owner.
-	if (!template.some(({ path: file }) => file === HOME)) {
-		return false;
-	}
 	yield* command(app, "git", ["rm", "--quiet", "-r", "--", ".", ":!.agents", ":!.claude", ":!CLAUDE.md"]);
 	yield* renderTemplate(app, template, name);
 	yield* writeGeneration(app, { name, version });
@@ -47,5 +43,4 @@ export const restoreStarter = Effect.fn("Published.restoreStarter")(function* (r
 		"Customize the historical starter",
 	])).trim();
 	yield* command(app, "git", ["update-ref", "HEAD", commit]);
-	return true;
 });
