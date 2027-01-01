@@ -28,6 +28,7 @@ function shownText(result: AsyncResult.AsyncResult<string, unknown>) {
 
 interface ShownSession {
 	close: () => void;
+	connectAgain: () => void;
 	send: (operation: "rename" | "write", value: string) => Effect.Effect<void, unknown>;
 }
 
@@ -45,7 +46,7 @@ export const screenConnections = storyKit({
 		// One in-process host serves the screen's client and the other viewer, so a write either makes reaches the other's live query.
 		const host = Layer.succeedContext(yield* Layer.build(layerLiveMemoryProtocol(Board, handlers)));
 		const otherViewer = yield* RpcClient.make(Board, { flatten: true }).pipe(Effect.provide(host));
-		const shownSession: ShownSession = { close: constVoid, send: () => Effect.die("Connect before you send a command") };
+		const shownSession: ShownSession = { close: constVoid, connectAgain: constVoid, send: () => Effect.die("Connect before you send a command") };
 		yield* Effect.addFinalizer(() => Effect.sync(() => shownSession.close()));
 		const network = yield* heldReplies(host);
 		// Every window of an app connects with the app's one client.
@@ -81,6 +82,7 @@ export const screenConnections = storyKit({
 					},
 					{ immediate: true },
 				);
+				shownSession.connectAgain = () => registry.refresh(connection.runtime);
 				shownSession.send = (operation, value) =>
 					AtomRegistry.getResult(registry, connection.runtime.atom(connection.api.board[operation].run({ value })));
 				shownSession.close = () => {
@@ -90,6 +92,10 @@ export const screenConnections = storyKit({
 				};
 				closeEarlier();
 				return driver.settle();
+			},
+			connectsAgain: () => {
+				story.tell("the app drops its connection and makes it again");
+				shownSession.connectAgain();
 			},
 			holdsRepliesTo: (operation: string) =>
 				Effect.map(network.holds(operation), ({ arrives, delivers }) => {
