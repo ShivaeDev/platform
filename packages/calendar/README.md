@@ -6,9 +6,9 @@ Connects a person's Google Calendar to your app. You can ask when they are busy,
 import { Effect } from "effect";
 import { Calendar } from "@shivaedev/calendar/server/calendar/service.ts";
 
-export const book = Effect.fn("book")(function* (coach: string, booking: { id: string; start: Date; end: Date }) {
+export const book = Effect.fn("Bookings.book")(function* (coach: string, booking: { id: string; start: Date; end: Date }) {
 	const calendar = yield* Calendar;
-	const busy = yield* calendar.busy(coach, { start: booking.start, end: booking.end });
+	const busy = yield* calendar.busy(coach, { end: booking.end, start: booking.start });
 	if (busy.length > 0) {
 		return "taken";
 	}
@@ -122,7 +122,7 @@ import { fakeGoogleCalendar } from "@shivaedev/calendar/server/fakeGoogleCalenda
 
 const google = fakeGoogleCalendar();
 
-yield* google.isBusy("ada@gmail", [{ start: new Date("2026-03-03T09:00:00Z"), end: new Date("2026-03-03T10:00:00Z") }]);
+yield* google.isBusy("ada@gmail", [{ end: new Date("2026-03-03T10:00:00Z"), start: new Date("2026-03-03T09:00:00Z") }]);
 yield* google.connected("ada", "ada@gmail");
 const events = yield* google.events("ada@gmail");
 ```

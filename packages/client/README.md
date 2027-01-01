@@ -36,7 +36,9 @@ A page gets the `session` in its `view`. A component outside of a page, such as 
 `Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`, signs somebody out. When something else ends the session, such as a page that deletes the account, put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around it. They land on `/` and read your words there:
 
 ```ts
-const remove = (proof: Proof) => endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
+function remove(proof: Proof) {
+	return endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
+}
 
 Button(h, "Delete my account", { asks, runs: send(remove, proof), variant: "destructive" });
 ```
@@ -172,7 +174,9 @@ send(api.films.answer, { id, value }, { about: `film-${id}` });
 In place of a contract's command, `send` takes a function that returns an Effect, for what the browser does or for several commands in a row:
 
 ```ts
-const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach(ids, (id) => api.notes.tick.run({ id }));
+function tickAll({ ids }: { readonly ids: readonly number[] }) {
+	return Effect.forEach(ids, (id) => api.notes.tick.run({ id }));
+}
 
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```

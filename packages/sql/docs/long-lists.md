@@ -12,18 +12,18 @@ import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
 export const Cursor = Schema.Struct({ at: Schema.String, id: Schema.Int });
-const Row = Schema.Struct({ id: Schema.Int, title: Schema.String, exactAt: Schema.String });
+const Row = Schema.Struct({ exactAt: Schema.String, id: Schema.Int, title: Schema.String });
 
-export const newestBooks = Effect.fn("Books.newest")(function* (after?: typeof Cursor.Type) {
+export const newestBooks = Effect.fn("Books.newestBooks")(function* (after?: typeof Cursor.Type) {
 	return yield* keysetPage({
-		limit: 20,
 		after,
-		orderBy: [{ column: "added_at", direction: "desc", value: (cursor: typeof Cursor.Type) => cursor.at }],
-		tieBreaker: { column: "id", direction: "desc", value: (cursor) => cursor.id },
 		cursorFor: (row: typeof Row.Type) => ({ at: row.exactAt, id: row.id }),
+		limit: 20,
+		orderBy: [{ column: "added_at", direction: "desc", value: (cursor: typeof Cursor.Type) => cursor.at }],
 		read: ({ seek, orderBy, limit }) =>
 			readSql(Row)`select id, title, to_json(added_at) #>> '{}' as exact_at from books
 				where pages > 0 and ${seek} order by ${orderBy} limit ${limit}`,
+		tieBreaker: { column: "id", direction: "desc", value: (cursor) => cursor.id },
 	});
 });
 ```
@@ -42,12 +42,12 @@ The three newest loans of each reader, in one query:
 
 ```ts
 const recent = yield* loans.latestPerGroup({
-	partitionBy: ["reader"],
-	orderBy: [
-		{ field: "lentAt", direction: "desc" },
-		{ field: "id", direction: "desc" },
-	],
 	limit: 3,
+	orderBy: [
+		{ direction: "desc", field: "lentAt" },
+		{ direction: "desc", field: "id" },
+	],
+	partitionBy: ["reader"],
 	where: { reader: { in: ["alice", "bob"] } },
 });
 ```
@@ -58,10 +58,10 @@ End the order with something unique, or rows of the same moment change places. I
 
 ```ts
 const busiest = yield* loans.aggregate({
+	aggregates: { last: { max: "lentAt" }, loans: { count: "*" } },
 	groupBy: ["reader"],
-	aggregates: { loans: { count: "*" }, last: { max: "lentAt" } },
-	orderBy: [{ field: "loans", direction: "desc" }],
 	limit: 10,
+	orderBy: [{ direction: "desc", field: "loans" }],
 });
 ```
 
@@ -73,7 +73,7 @@ There are `count`, `min` and `max`; for sums and averages [write the SQL yoursel
 
 ```ts
 const found = yield* loans.findMany({
-	where: tupleIn(Loan, ["reader", "bookId"], [["alice", 1], ["bob", 2]], { reader: "text", bookId: "int4" }),
+	where: tupleIn(Loan, ["reader", "bookId"], [["alice", 1], ["bob", 2]], { bookId: "int4", reader: "text" }),
 });
 ```
 

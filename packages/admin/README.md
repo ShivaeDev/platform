@@ -150,7 +150,7 @@ import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 
 export const SendInvoice = defineQueue({
 	name: "send-invoice",
-	schema: Schema.Struct({ invoice: Schema.String, customer: Schema.String }),
+	schema: Schema.Struct({ customer: Schema.String, invoice: Schema.String }),
 	subject: [
 		{ field: "invoice", label: "Invoice" },
 		{ field: "customer", label: "Customer" },

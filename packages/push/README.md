@@ -7,19 +7,19 @@ import { Schema } from "effect";
 import { definePush } from "@shivaedev/push/server/definePush.ts";
 
 export const Push = definePush({
-	placeholder: { title: "Notes", body: "You have a new reminder" },
 	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
 	news: {
 		reminders: {
 			label: "Reminders",
 			message: (note: { readonly id: string; readonly title: string }) => ({
-				title: "Water the plants",
+				actions: { data: { noteId: note.id }, set: "usual" },
 				body: `${note.title} needs water`,
 				route: `/notes/${note.id}`,
-				actions: { set: "usual", data: { noteId: note.id } },
+				title: "Water the plants",
 			}),
 		},
 	},
+	placeholder: { body: "You have a new reminder", title: "Notes" },
 });
 
 declare module "@shivaedev/push/Kind.ts" {
@@ -48,9 +48,9 @@ Without an `urgency`, a message rings and shows a banner:
 ```ts
 leaks: {
 	label: "The watering leaks",
-	urgency: "urgent",
+	message: ({ plant }: { readonly plant: string }) => ({ body: "Close the tap.", title: `The ${plant} stands in water` }),
 	sound: "drip",
-	message: ({ plant }: { readonly plant: string }) => ({ title: `The ${plant} stands in water`, body: "Close the tap." }),
+	urgency: "urgent",
 },
 ```
 
@@ -77,11 +77,11 @@ A message with `stays` is an open task and not news. It stands on the phone unti
 harvest: {
 	label: "Something is ripe",
 	message: ({ plant }: { readonly plant: string }) => ({
-		title: `Pick the ${plant}`,
 		body: "It is ripe today.",
+		chip: "Harvest",
 		lifetime: "14 hours",
 		stays: true,
-		chip: "Harvest",
+		title: `Pick the ${plant}`,
 	}),
 },
 ```
@@ -135,7 +135,7 @@ export const pushAnswers = Push.answerRoute(({ owner, action, data }) =>
 			return undefined;
 		}
 		yield* logWatering(owner, data.noteId);
-		return { title: "Logged", body: "The fern is watered" };
+		return { body: "The fern is watered", title: "Logged" };
 	}),
 );
 ```

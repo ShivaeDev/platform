@@ -13,9 +13,9 @@ import { delegatedSubject } from "@shivaedev/identity/subject.ts";
 export class NotYourClient extends Schema.TaggedError<NotYourClient>()("NotYourClient", { client: Schema.String }) {}
 
 export const actsAsCoach = delegatedSubject({
-	service: "app/CoachDelegation",
-	refusal: NotYourClient,
 	deny: (client) => new NotYourClient({ client }),
+	refusal: NotYourClient,
+	service: "app/CoachDelegation",
 });
 ```
 

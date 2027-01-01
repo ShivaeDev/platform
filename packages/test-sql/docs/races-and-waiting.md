@@ -10,9 +10,9 @@ For someone whose story has several callers at once, or waits for something that
 import { everyOrder } from "@shivaedev/test-sql/server/everyOrder.ts";
 
 const outcomes = yield* everyOrder({
-	given: resetPlaces,
 	calls: [() => claimLastPlace("ada"), () => claimLastPlace("bea")],
 	ending: () => namesWithPlace,
+	given: resetPlaces,
 });
 expect(outcomes).toStrictEqual([
 	{ answers: ["has it", "full"], ending: ["ada"] },

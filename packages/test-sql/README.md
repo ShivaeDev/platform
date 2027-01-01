@@ -23,9 +23,9 @@ import { postgres } from "#test-support/postgres.ts";
 
 export const shop = storyKit({
 	...postgres,
+	create: () => SqlClient.SqlClient,
 	name: "shop",
 	stages: ["items"],
-	create: () => SqlClient.SqlClient,
 	verbs: (sql, story) => ({
 		items: () => sql`select name from items order by name`,
 		renames: Effect.fn("Shop.renames")(function* (from: string, to: string) {
@@ -35,7 +35,9 @@ export const shop = storyKit({
 	}),
 });
 
-export const sells = (name: string) => shop.trait("items", `the shop sells ${name}`, (sql) => sql`insert into items ${sql.insert({ name })}`);
+export function sells(name: string) {
+	return shop.trait("items", `the shop sells ${name}`, (sql) => sql`insert into items ${sql.insert({ name })}`);
+}
 ```
 
 `TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. **Without the variable the stories are skipped and prove nothing.** In CI they fail instead.
@@ -52,15 +54,15 @@ import { storyDatabase } from "@shivaedev/test-sql/server/storyDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
 const app = storyKit({
-	name: "application",
-	layer: postgres.layer,
-	runIf: postgres.runIf,
-	create: () => storyDatabase(),
-	stages: ["database", "app", "data"],
 	after: {
-		database: (chosen) => chosen.acquire,
 		app: () => Layer.build(appLayer),
+		database: (chosen) => chosen.acquire,
 	},
+	create: () => storyDatabase(),
+	layer: postgres.layer,
+	name: "application",
+	runIf: postgres.runIf,
+	stages: ["database", "app", "data"],
 	verbs: appVerbs,
 });
 

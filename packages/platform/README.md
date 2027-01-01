@@ -5,9 +5,9 @@ Platform is for your agent: you say what app you want, and it builds it with one
 It holds no code. You import each module from the package that owns it:
 
 ```ts
-import { webHost } from "@shivaedev/server/webHost.ts";
-import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
+import { transact } from "@shivaedev/sql/transact.ts";
 ```
 
 ## Start an app

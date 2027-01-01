@@ -15,13 +15,13 @@ import { postgres } from "#test-support/postgres.ts";
 
 const deployments = storyKit({
 	...postgres,
-	name: "deployments",
 	around: (story) => withIsolatedDatabase(story, { template: "empty" }),
-	stages: ["old schema"],
 	*create() {
 		const { migrations } = yield* app.modules;
 		return { sql: yield* SqlClient.SqlClient, steps: yield* migrationSteps(migrations) };
 	},
+	name: "deployments",
+	stages: ["old schema"],
 	verbs: ({ sql, steps }, story) => ({
 		addresses: () => sql`select contact_id, address from emails`,
 		deploys: Effect.fn("Deployments.deploys")(function* () {
@@ -31,11 +31,12 @@ const deployments = storyKit({
 	}),
 });
 
-const savedContact = (id: number, email: string) =>
-	deployments.trait("old schema", `contact ${id} was saved with ${email}`, function* ({ sql, steps }) {
+function savedContact(id: number, email: string) {
+	return deployments.trait("old schema", `contact ${id} was saved with ${email}`, function* ({ sql, steps }) {
 		yield* steps.migrateTo("001_create_contacts");
 		yield* sql`insert into contacts ${sql.insert({ email, id })}`;
 	});
+}
 ```
 
 ```ts

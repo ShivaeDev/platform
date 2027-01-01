@@ -12,8 +12,8 @@ import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 const ListNotes = Tool.make("list_notes", {
 	description: "List the notes of the connected person, newest first.",
-	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Int, title: Schema.String })) }),
 	failure: Schema.Union([ServiceUnavailable, InternalServerError]),
+	success: Schema.Struct({ notes: Schema.Array(Schema.Struct({ id: Schema.Int, title: Schema.String })) }),
 })
 	.annotate(Tool.Title, "List notes")
 	.annotate(Tool.Readonly, true);
@@ -129,9 +129,9 @@ A tool takes `parameters`, and says in `failure` what can go wrong:
 ```ts
 const ReadNote = Tool.make("read_note", {
 	description: "Read one note of the connected person. Its id comes from list_notes.",
+	failure: Schema.Union([NotFound, ServiceUnavailable, InternalServerError]),
 	parameters: Schema.Struct({ id: Schema.Int }),
 	success: Schema.Struct({ title: Schema.String }),
-	failure: Schema.Union([NotFound, ServiceUnavailable, InternalServerError]),
 })
 	.annotate(Tool.Title, "Read a note")
 	.annotate(Tool.Readonly, true);

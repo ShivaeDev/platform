@@ -11,12 +11,12 @@ import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
 export const testDatabase = postgresTestUrl("TEST_DATABASE_URL");
 
 export const postgres = makePostgresTestLayer({
-	url: testDatabase.url,
-	migrations: { loader: Migrator.fromRecord({ "1_countries": countriesTable }), lockTimeout: "5 seconds" },
 	fixtures: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		yield* sql`insert into countries ${sql.insert([{ code: "DE" }, { code: "FR" }])}`;
 	}),
+	migrations: { loader: Migrator.fromRecord({ "1_countries": countriesTable }), lockTimeout: "5 seconds" },
+	url: testDatabase.url,
 });
 ```
 

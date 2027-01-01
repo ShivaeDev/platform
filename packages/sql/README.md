@@ -8,21 +8,21 @@ import { Model } from "effect/schema";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 
 export class Book extends Model.Class<Book>("Book")({
-	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
-	isbn: Schema.String,
-	title: Schema.String,
-	pages: Schema.Int,
-	note: Schema.NullOr(Schema.String),
 	addedAt: Model.DateTimeInsertFromDate,
+	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
+	isbn: Schema.String,
+	note: Schema.NullOr(Schema.String),
+	pages: Schema.Int,
+	title: Schema.String,
 	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-export const Books = defineRepository(Book, { table: "books", conflictColumns: ["isbn"] });
+export const Books = defineRepository(Book, { conflictColumns: ["isbn"], table: "books" });
 
 export const addMomo = Effect.fn("Library.addMomo")(function* () {
 	const books = yield* Books;
-	yield* books.insert({ isbn: "978-3", title: "Momo", pages: 304, note: null });
-	return yield* books.findMany({ where: { pages: { gte: 300 } }, select: ["title", "pages"] });
+	yield* books.insert({ isbn: "978-3", note: null, pages: 304, title: "Momo" });
+	return yield* books.findMany({ select: ["title", "pages"], where: { pages: { gte: 300 } } });
 });
 ```
 
@@ -44,9 +44,9 @@ const momo = yield* books.findById(1); // fails with NoSuchElementError when the
 const lent = yield* books.findById(2).pipe(Effect.catchNoSuchElement); // an Option; a failed read still fails
 const byIsbn = yield* books.findOne({ where: { isbn: "978-3" } }); // an Option
 const longest = yield* books.findMany({
-	where: { pages: { gte: 300 }, note: { not: null }, id: { in: [1, 5] } },
-	orderBy: { field: "pages", direction: "desc" },
 	limit: 20,
+	orderBy: { direction: "desc", field: "pages" },
+	where: { id: { in: [1, 5] }, note: { not: null }, pages: { gte: 300 } },
 });
 ```
 
@@ -80,15 +80,15 @@ import { owner } from "@shivaedev/sql/owner.ts";
 import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 
 class Reminder extends Model.Class<Reminder>("Reminder")({
-	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
-	userId: owner(Schema.String),
-	text: Schema.String,
 	dueAt: Schema.DateTimeUtcFromDate,
+	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
+	text: Schema.String,
+	userId: owner(Schema.String),
 }) {}
 
 class ShelfBook extends Model.Class<ShelfBook>("ShelfBook")({
-	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
 	familyId: sharedWith(Schema.Int),
+	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 	title: Schema.String,
 }) {}
 ```
@@ -97,7 +97,7 @@ class ShelfBook extends Model.Class<ShelfBook>("ShelfBook")({
 yield* reminders.findMany({ where: { userId } });
 const reminder = yield* reminders.findById({ id, userId });
 yield* reminders.delete({ id, userId });
-yield* shelf.update({ id, familyId, title }, { columns: ["title"], onMissing: "fail" });
+yield* shelf.update({ familyId, id, title }, { columns: ["title"], onMissing: "fail" });
 ```
 
 Leave the person or the family out, and it does not compile. `{ id, userId }` finds nothing when the reminder is somebody else's. **That it is the right person is up to you:** take the id from `SessionUser`, or a family from the membership of that person, and never from what the browser sent.
@@ -120,7 +120,7 @@ Leave the person or the family out, and it does not compile. `{ id, userId }` fi
 A job that got only an id, a page for the people who run the app, or a public page means everybody, and says so with `anyone` from `@shivaedev/sql/anyone.ts`:
 
 ```ts
-const due = yield* reminders.findMany({ where: { userId: anyone, dueAt: { lte: now } } });
+const due = yield* reminders.findMany({ where: { dueAt: { lte: now }, userId: anyone } });
 ```
 
 **Never read with `anyone` for an id that came from a browser,** unless the next line checks who may see the row. `findById` and `update` do not take it: a job reads the row with `findOne` first, and then knows whose it is. In [your own SQL](#write-the-sql-yourself), name the column or write `where ${anyone}`.
@@ -209,11 +209,11 @@ List the time in `updateColumns` only to keep the one that came in, as here. Oth
 Alice and Bob open the same page, and both save. Without a version Alice's text is gone, and nobody is told. Give the table an integer column `version`, and the model this field:
 
 ```ts
-version: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
+version: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 ```
 
 ```ts
-yield* pages.update({ id, version, text }, { columns: ["text"] });
+yield* pages.update({ id, text, version }, { columns: ["text"] });
 ```
 
 Nothing else turns it on: a whole number with this name that an insert leaves out counts the edits of its row. The version of a text in its history is a fact about the row instead: `Model.FieldExcept(["update"])(Schema.Int)`, or `Schema.Int` when it is part of the key. It is the number that Bob's screen loaded with the page. Alice's save has raised it, so his fails with `OptimisticConcurrencyError` and changes nothing. An [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#write-a-command) that lets it through tells him so. The counting is done for you and starts at 0.
@@ -228,7 +228,7 @@ For joins, sums and everything a repository does not do. `readSql` takes the sch
 import { Effect, Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
-const Overdue = Schema.Struct({ title: Book.fields.title, reader: Schema.String, updatedAt: Book.fields.updatedAt });
+const Overdue = Schema.Struct({ reader: Schema.String, title: Book.fields.title, updatedAt: Book.fields.updatedAt });
 
 export const overdue = Effect.fn("Library.overdue")(function* (since: Date) {
 	return yield* readSql(Overdue)`

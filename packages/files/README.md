@@ -6,7 +6,7 @@ Stores bytes under a name in a bucket and reads them back. The bucket is one on 
 import { Effect } from "effect";
 import { Files } from "@shivaedev/files/server/Files.ts";
 
-export const backUp = Effect.fn("backUp")(function* (noteId: string, drawing: Uint8Array) {
+export const backUp = Effect.fn("Drawings.backUp")(function* (noteId: string, drawing: Uint8Array) {
 	const files = yield* Files;
 	yield* files.put(`drawings/${noteId}`, drawing);
 	return yield* files.get(`drawings/${noteId}`);

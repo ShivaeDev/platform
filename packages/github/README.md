@@ -10,20 +10,18 @@ import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
 
 const Issue = Schema.Struct({ number: Schema.Number, title: Schema.String });
 
-const createIssue = Effect.gen(function* () {
+export const createIssue = Effect.fn("Widgets.createIssue")(function* (title: string) {
 	const github = yield* GitHub;
-	const response = yield* github.write("POST", "/repos/acme/widgets/issues", { title: "A new issue" });
+	const response = yield* github.write("POST", "/repos/acme/widgets/issues", { title });
 	return yield* response.decode(Issue);
 });
 
-const client = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.layer()));
-
-await Effect.runPromise(createIssue.pipe(Effect.provide(client)));
+export const gitHubLayer = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(GitHubToken.layer()));
 ```
 
 `GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`. **When neither is set, it calls GitHub without a token,** so a private repository answers "not found". For another variable, pass `Config.option(Config.Redacted("BOT_GITHUB_TOKEN"))`.
 
-Provide the client once around the application. It remembers answers and when GitHub said to wait, and a second client would not know it.
+Provide the layer once around the application. It remembers answers and when GitHub said to wait, and a second client would not know it.
 
 ## Act as a GitHub App
 
@@ -47,7 +45,7 @@ An App that many accounts install leaves `GITHUB_APP_INSTALLATION_ID` unset and 
 import { Effect } from "effect";
 import { GitHubApp } from "@shivaedev/github/app/service.ts";
 
-const latestCommit = Effect.fn("latestCommit")(function* (installationId: number) {
+const latestCommit = Effect.fn("Widgets.latestCommit")(function* (installationId: number) {
 	const github = yield* (yield* GitHubApp).installation(installationId, { scope: { permissions: { contents: "read" } } });
 	return yield* github.getCommit("acme", "widgets", "main");
 });
@@ -95,16 +93,16 @@ import { GitHubApp } from "@shivaedev/github/app/service.ts";
 import { GitHub } from "@shivaedev/github/github/service.ts";
 import { tableCell } from "@shivaedev/github/markdown.ts";
 
-const report = Effect.fn("report")(function* (failed: readonly { readonly name: string; readonly error: string }[]) {
+const report = Effect.fn("Widgets.report")(function* (failed: readonly { readonly name: string; readonly error: string }[]) {
 	const github = yield* GitHub;
 	const rows = failed.map(({ error, name }) => `| ${tableCell(name)} | ${tableCell(error)} |`);
 	return yield* github.upsertStickyComment({
 		appId: yield* (yield* GitHubApp).appId(),
+		body: ["| Test | Error |", "| --- | --- |", ...rows].join("\n"),
+		marker: "failed-tests",
+		number: 12,
 		owner: "acme",
 		repo: "widgets",
-		number: 12,
-		marker: "failed-tests",
-		body: ["| Test | Error |", "| --- | --- |", ...rows].join("\n"),
 	});
 });
 ```
@@ -129,7 +127,7 @@ A call over the rate limit fails with `GitHubRateLimited`. The client does not w
 import { Effect } from "effect";
 import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 
-const patient = createIssue.pipe(
+const patient = createIssue("A new issue").pipe(
 	Effect.catchTag("GitHubRateLimited", ({ retryAt }) => Effect.fail(new RetryAt({ at: retryAt, reason: "GitHub's rate limit" }))),
 );
 ```

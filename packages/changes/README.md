@@ -74,13 +74,14 @@ A query with SQL of its own reads with [`readSql`](https://github.com/ShivaeDev/
 
 ```ts
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 
 const Title = Schema.Struct({ title: Schema.String });
 
 export const longTitles = Effect.fn("Notes.longTitles")(function* () {
 	yield* recordRead([notes.list]);
-	return yield* readSql(Title)`select title from notes where length(title) > 80`;
+	return yield* readSql(Title)`select title from notes where ${anyone} and length(title) > 80`;
 });
 ```
 

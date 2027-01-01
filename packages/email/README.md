@@ -11,11 +11,11 @@ export const Invitation = defineEmailQueue(
 	Schema.Struct({ from: Schema.String, to: Schema.String, token: Schema.Redacted(Schema.String) }),
 	({ from, to, token }) =>
 		Effect.succeed({
-			to,
-			subject: `${from} invited you`,
-			lines: [`${from} wants to share a list with you.`, "The link works for a week."],
 			action: { label: "Open the invitation", path: `/invite/${Redacted.value(token)}` },
 			footer: "If you do not know them, ignore this email.",
+			lines: [`${from} wants to share a list with you.`, "The link works for a week."],
+			subject: `${from} invited you`,
+			to,
 		}),
 	{ name: "invitations" },
 );
@@ -69,14 +69,14 @@ import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 export const AuthEmails = authEmailQueue({
-	windows: { AccountAlreadyExists: "1 hour" },
 	copy: {
 		ResetPassword: () => ({
-			subject: "Reset your Example password",
-			lines: ["Use this link to choose a new Example password."],
 			action: "Choose a new password",
+			lines: ["Use this link to choose a new Example password."],
+			subject: "Reset your Example password",
 		}),
 	},
+	windows: { AccountAlreadyExists: "1 hour" },
 });
 
 export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;

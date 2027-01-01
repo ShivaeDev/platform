@@ -30,8 +30,8 @@ import { SqlClient } from "effect/sql";
 import { migrationsIn } from "@shivaedev/server/migrationsIn.ts";
 
 const titleIndex = {
-	name: "books-title-index",
 	apply: Effect.flatMap(SqlClient.SqlClient, (sql) => sql`create index concurrently if not exists books_title_idx on books (title)`),
+	name: "books-title-index",
 	pending: Effect.gen(function* () {
 		const sql = yield* SqlClient.SqlClient;
 		const ready = yield* sql`select 1 from pg_index where indexrelid = to_regclass('books_title_idx') and indisvalid`;
