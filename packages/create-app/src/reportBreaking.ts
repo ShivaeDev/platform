@@ -40,7 +40,7 @@ export const reportBreaking = Effect.fn("CreateApp.reportBreaking")(function* (t
 	const updates = yield* Effect.forEach(raisedPackages(yield* appWorkspace(target), releases), ([name, from]) =>
 		Effect.map(readIfThere(join(target, "node_modules", name, "CHANGELOG.md")), (changelog) => ({ changelog, from, name })),
 	);
-	const { entries, toChange, toRead, total } = breakingChanges(
+	const { entries, toChange, toRead, total, unclear } = breakingChanges(
 		updates,
 		yield* sourceFiles(target),
 		before.modules,
@@ -56,6 +56,11 @@ export const reportBreaking = Effect.fn("CreateApp.reportBreaking")(function* (t
 	if (unexplained.length > 0) {
 		const imports = unexplained.map(({ file, module, name }) => `${name} from ${module}\n  Imported in ${file}`).join("\n");
 		yield* Console.log(`These are gone, and no breaking change names them. Look for what took their place in the package:\n${imports}\n`);
+	}
+	if (unclear.length > 0) {
+		yield* Console.log(
+			`${unclear.length} of ${total} breaking changes name nothing that can be looked up in this app, such as a step for its owner. Read them:\n${unclear.join("\n")}\n`,
+		);
 	}
 	if (toRead.length > 0) {
 		yield* Console.log(

@@ -37,7 +37,7 @@ export const NewPersonalToken = Html.component({
 	view: (h, { created }) =>
 		Stack(h).children(
 			h.div(
-				NewToken(h, { onEmit: { Saved: ({ value }) => Message.Made({ created: value }) } }),
+				NewToken(h, { onDone: (value) => Message.Made({ created: value }) }),
 				// A screen reader only tells what comes into a status that was there before.
 				h.div.attr("role", "status").children(created !== null && told(h, created)),
 			),

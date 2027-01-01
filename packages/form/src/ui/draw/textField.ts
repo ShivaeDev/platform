@@ -10,6 +10,7 @@ export function textField(drawing: Drawing, drawable: Drawable, plan: Common & T
 		options: { autocomplete, enter, placeholder, sets },
 		path,
 	} = drawable;
+	drawing.drawn.sendsMore ||= enter === "saves";
 	const attrs = { placeholder, ...(autocomplete !== undefined && { autocomplete }) };
 	const label = titled(drawable);
 	const words = wordsOf(drawing, drawable);

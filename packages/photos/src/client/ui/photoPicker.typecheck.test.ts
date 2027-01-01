@@ -42,7 +42,7 @@ export const unseen = form(write, (entry, { save }) => [
 	save("Save"),
 ]);
 // @ts-expect-error the look has no field for the title, so the page has to give it
-export const noTitle = page("/", { title: "", view: (h) => h.main(NoTitle(h, { props: { published: true, shownTo: null } })), who: "signedIn" });
+export const noTitle = page("/", { title: "", view: (h) => h.main(NoTitle(h, { published: true, shownTo: null })), who: "signedIn" });
 
 // @ts-expect-error a photo needs its shape, too
 export const bareId = page("/", { title: "", view: (h) => h.main(Photo(h, "Dune", "f3b0c4c2-0000-4000-8000-000000000000")), who: "signedIn" });

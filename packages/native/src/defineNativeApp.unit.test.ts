@@ -121,6 +121,11 @@ describe("defineNativeApp", () => {
 			/Expected the name of a set of buttons/u,
 		],
 		[
+			"a question about the camera in two places",
+			{ asks: notes.asks, ios: { purposes: { "NSCameraUsageDescription": "Notes takes photos." } } },
+			/NSCameraUsageDescription comes from asks\.camera/u,
+		],
+		[
 			"the Keychain's groups beside widgets, which write them",
 			{ ios: { entitlements: { "keychain-access-groups": ["group"] }, widgets: "native/widgets" } },
 			/keychain-access-groups comes from ios\.widgets/u,

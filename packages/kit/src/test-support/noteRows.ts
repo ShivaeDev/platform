@@ -20,9 +20,7 @@ export const editNote: SaidView = (h, has) =>
 			h.li
 				.key(id)
 				.children(
-					Dialog(h, "Edit note", { button: IconButton(h, "Edit", { icon: EllipsisIcon }) }, (close) =>
-						Rename(h, { onEmit: { Saved: () => close }, props: { id, name: id } }),
-					),
+					Dialog(h, "Edit note", { button: IconButton(h, "Edit", { icon: EllipsisIcon }) }, (close) => Rename(h, { id, name: id, onDone: close })),
 				),
 		),
 	);
@@ -30,7 +28,7 @@ export const renameInMenu: SaidView = (h, has) =>
 	h.ul(
 		newest(has).map((id) => {
 			const rename = Dialog(h, "Rename", { button: Button(h, "Rename") }, (close) => [
-				Rename(h, { onEmit: { Saved: () => close }, props: { id, name: id } }),
+				Rename(h, { id, name: id, onDone: close }),
 				Button(h, "Cancel").on("click", close),
 			]);
 			return h.li.key(id).children(Menu(h, { button: IconButton(h, `More about ${id}`, { icon: EllipsisIcon }) }, [rename]));

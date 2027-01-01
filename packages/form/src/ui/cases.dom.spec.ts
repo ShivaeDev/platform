@@ -11,7 +11,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = plateForm(server.saves(Plate));
-			return (h) => Form(h, { props: { loggedAt } });
+			return (h) => Form(h, { loggedAt });
 		}),
 	],
 	function* ({ got, picks, presses, said, types }) {
@@ -46,7 +46,7 @@ forms.it(
 				lunch.serving.value?.kind === "grams" && lunch.also("Also"),
 				save("Save"),
 			]);
-			return (h) => Form(h, { props: { also: "salt" } });
+			return (h) => Form(h, { also: "salt" });
 		}),
 	],
 	function* ({ got, picks, presses, said, types }) {
@@ -91,7 +91,7 @@ forms.it(
 				hook.question("Ask for", { one: ["One", ({ answer }) => answer("Answer")], several: ["Several", ({ answer }) => answer("Answers")] }),
 				save("Save"),
 			]);
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ got, picks, presses, types, value }) {
@@ -135,7 +135,7 @@ forms.it(
 				}),
 				save("Save"),
 			]);
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ got, picks, presses, types }) {
@@ -170,7 +170,7 @@ forms.it(
 				}),
 				save("Save"),
 			]);
-			return (h, turn) => Form(h, { props: { id: 1, serving: turn === 0 ? { grams: 1, kind: "grams" } : { kind: "share", share: 0.5 } } });
+			return (h, turn) => Form(h, { id: 1, serving: turn === 0 ? { grams: 1, kind: "grams" } : { kind: "share", share: 0.5 } });
 		}),
 	],
 	function* ({ got, presses, turns, types }) {

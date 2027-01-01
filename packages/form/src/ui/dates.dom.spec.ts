@@ -10,7 +10,7 @@ forms.it(
 		shows((server) => {
 			const Form = bookSession(server.saves(Booking));
 			const props = { clients: [["bea", "Bea"]], known: { online: "meet.test/me", place: "Gym" }, minutes: 60, zone: "Europe/Berlin" } as const;
-			return (h) => Form(h, { props });
+			return (h) => Form(h, props);
 		}),
 	],
 	function* ({ got, picks, presses, text, types }) {
@@ -42,7 +42,7 @@ forms.it(
 				water.loggedAt("When", { zone }),
 				save("Save water"),
 			]);
-			return (h) => Form(h, { props: { amountMl: 250, id: "1", loggedAt: new Date("2026-12-31T08:15:42.123Z"), zone: "Asia/Tokyo" } });
+			return (h) => Form(h, { amountMl: 250, id: "1", loggedAt: new Date("2026-12-31T08:15:42.123Z"), zone: "Asia/Tokyo" });
 		}),
 	],
 	function* ({ got, presses, types, value }) {
@@ -62,7 +62,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = form(server.saves(Session), (session, { save }) => [session.startsAt("When", { zone: "Europe/Berlin" }), save("Book")]);
-			return (h) => Form(h, { props: { startsAt: DateTime.makeUnsafe("2027-01-04T18:00:00Z") } });
+			return (h) => Form(h, { startsAt: DateTime.makeUnsafe("2027-01-04T18:00:00Z") });
 		}),
 	],
 	function* ({ got, presses, types, value }) {
@@ -82,7 +82,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = form(server.saves(Quiet), (quiet, { autosave }) => [quiet.from("Quiet from"), autosave("Saves by itself")]);
-			return (h) => Form(h, { props: { from: "22:00" } });
+			return (h) => Form(h, { from: "22:00" });
 		}),
 	],
 	function* ({ got, text, types }) {

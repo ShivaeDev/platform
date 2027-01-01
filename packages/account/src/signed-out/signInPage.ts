@@ -39,7 +39,7 @@ const Form = form(signIn, (own, { h, save }, { resets }: { readonly resets: bool
 	own.email("Email", { autocomplete: "email" }),
 	own.password("Password", { autocomplete: "current-password" }),
 	resets && PageLink(h, { props: { label: "Forgot your password?", path: "/reset-password", place: "end" } }),
-	save("Sign in", "Signing in…"),
+	save("Sign in"),
 ]);
 
 const Message = UiSchema.TaggedEnum({ Left: {}, SavedForm: { unconfirmed: Schema.NullOr(Schema.String) } });
@@ -70,13 +70,13 @@ export function signInPage(Screen: SignedOutPart, { resets, signUp }: Leads) {
 				});
 			}
 			const hasPasswords = resets ? offers?.password !== false : offers?.password === true;
-			const onEmit = { Saved: ({ value }: { readonly value: string | null }) => Message.SavedForm({ unconfirmed: value }) };
 			return Screen(h, {
 				props: { page: "SignIn", returnTo, title: "Sign in" },
 				slots: {
 					content: Stack(h).children(
 						ProviderRefusal(h, {}),
-						hasPasswords && Form(h, { onEmit, props: { resets: resets && offers?.resetsPassword !== false } }),
+						hasPasswords
+							&& Form(h, { onDone: (email) => Message.SavedForm({ unconfirmed: email }), resets: resets && offers?.resetsPassword !== false }),
 						ProviderButtons(h, {}),
 						signUp && PageLink(h, { props: { label: "Create an account", path: "/sign-up" } }),
 					),

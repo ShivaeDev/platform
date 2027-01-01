@@ -47,7 +47,8 @@ function forPerson(audience: Audience, { checking, session }: Extract<Visitor, {
 }
 
 // What a page does for whoever is there. `signUp` says whether the app has a page to sign up, where somebody new follows an invitation to.
-export function decide(audience: Audience, visitor: Visitor, url: string, signUp: boolean): Decision {
+// `home` is where "/" leads, which is another address in an app that redirects it.
+export function decide(audience: Audience, visitor: Visitor, url: string, signUp: boolean, home = "/"): Decision {
 	if (visitor._tag === "SignedIn") {
 		return forPerson(audience, visitor, url);
 	}
@@ -58,7 +59,7 @@ export function decide(audience: Audience, visitor: Visitor, url: string, signUp
 		return wait;
 	}
 	if (visitor.leaving) {
-		return go(url === "/" ? SIGN_IN : "/");
+		return go(url === home ? SIGN_IN : home);
 	}
 	return toSignIn(audience === "invited" && signUp ? SIGN_UP : SIGN_IN, url);
 }

@@ -10,6 +10,7 @@ import type { Queries } from "#ui/answers.ts";
 import type { Audience, LeadsTo } from "#ui/decide.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 import type { Place } from "#ui/Here.ts";
+import type { LinkPreview } from "#ui/linkPreview.ts";
 import type { ForHolder, ForSignedIn } from "#ui/needs.ts";
 import type { SendCommand } from "#ui/SendCommand.ts";
 import type { SignOut } from "#ui/SignOut.ts";
@@ -32,6 +33,7 @@ export interface Page<in TRoute, out R = never> {
 	readonly audience: Audience;
 	readonly code?: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | undefined;
 	readonly frame?: PageFrame<TRoute> | undefined;
+	readonly linkPreview?: LinkPreview | undefined;
 	readonly load?: Effect.Effect<Page<TRoute>, unknown>;
 	readonly loaded?: () => Page<TRoute> | undefined;
 	readonly missing?: Missing | ((route: TRoute) => Missing) | undefined;

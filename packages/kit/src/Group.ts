@@ -16,7 +16,7 @@ export function Group<M, R = never>(
 	h: Html.H<M>,
 	words: string,
 	{ joined, label, one, required, ...said }: GroupOptions = {},
-	draw: (attributes: FieldAttributes) => View.Content<M, R> | readonly View.Content<M, R>[] = () => [],
+	draw: (attributes: FieldAttributes) => View.Children<M, R> | View.Content<M, R> = () => [],
 ) {
 	const { attributes, drawn } = fieldNotes(h, idOf(h, "group", words), said);
 	return h.div
@@ -28,7 +28,9 @@ export function Group<M, R = never>(
 				.class("kit-field")
 				.attrs({
 					"aria-describedby": attributes["aria-describedby"],
-					...(one ? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" } : {}),
+					...(one
+						? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" }
+						: { "data-wrong": attributes["aria-invalid"] }),
 				})
 				.children(h.legend.class(label === "hidden" ? "kit-hidden" : "kit-label").children(words), box, drawn),
 		);

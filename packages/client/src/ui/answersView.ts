@@ -21,6 +21,7 @@ import { own } from "#ui/own.ts";
 import { ReadNext } from "#ui/ReadNext.ts";
 import { refreshSaid } from "#ui/refreshSaid.ts";
 import { SendingsOf } from "#ui/Sendings.ts";
+import { StandsAt } from "#ui/StandsAt.ts";
 import { saidOf } from "#ui/saidOf.ts";
 import { startedCommand } from "#ui/startedCommand.ts";
 import { type State, steps } from "#ui/steps.ts";
@@ -57,6 +58,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 			},
 			look: Look,
 			offered: Offered,
+			pageAt: { optional: true, provider: StandsAt },
 			sendings: { provider: SendingsOf, select: ({ me }: { readonly me: string }) => me },
 		},
 	}).make({
@@ -93,7 +95,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 				return isPressedAgain ? step.run(Answered.refresh(asking($.model, $.props.given))) : step;
 			}
 			return Asks.match(message, {
-				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make({ from: $.props.at?.href, ...to })),
+				PageLeft: ({ _tag, ...to }) => $.run(GoTo.make({ from: $.reads.pageAt, ...to })),
 				QueryAsked: () => $.evolve({ asked: () => answers._tag === "Read" }).run(Answered.refresh(asking($.model, $.props.given))),
 				// What the last props had brought is still in `reads` here, and stays on the screen until the new ones bring theirs. A part with other
 				// props is about something else, as is a page for another person, and nothing of the last one may stand under the new name.
@@ -112,7 +114,7 @@ export function answersView<TProps extends object, TEvent extends Tagged>(defini
 						starts({ ...$.model.state, ...now, ...steps, coming: sendings.coming, sending: sendings.sending }, trusted(last?.now)),
 					);
 					const step = newStep(firstStep(does), last?.sent ?? []);
-					const goes = step.goes.map(({ _tag, ...to }) => GoTo.make({ from: $.props.at?.href, ...to }));
+					const goes = step.goes.map(({ _tag, ...to }) => GoTo.make({ from: $.reads.pageAt, ...to }));
 					return stepped(step)
 						.evolve({ read: () => ({ now, sent: step.sent }) })
 						.run(...goes);

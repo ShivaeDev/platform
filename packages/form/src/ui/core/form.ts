@@ -9,6 +9,7 @@ import { moveFocus } from "#ui/core/moveFocus.ts";
 import { formDrafts } from "#ui/drafts/form.ts";
 import { type Saves, saveCommand } from "#ui/saving/saveCommand.ts";
 import { saveOnce } from "#ui/saving/saveOnce.ts";
+import { type LastSeen, savesWhatIsLeft } from "#ui/saving/savesWhatIsLeft.ts";
 import { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, FormState } from "#ui/state/form.ts";
 import { type FormCommand, formRules } from "#ui/state/formRules.ts";
@@ -22,9 +23,11 @@ export function formCore(command: FormCommand & Saves) {
 	const drafts = formDrafts(rules.plan, rules.starting);
 	const saves = saveOnce();
 	const sends = saveCommand(command, saves, drafts);
+	const seen = new Map<string, LastSeen>();
 
-	function commandsOf({ focus, save: asked }: Step) {
-		return [...(focus === undefined ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked)])];
+	// A form that saves by itself does so while somebody already writes in the next field.
+	function commandsOf({ focus, save: asked }: Step, { drawn: { says, savesItself } }: FormProps) {
+		return [...(focus === undefined || savesItself ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked, says)])];
 	}
 	// Reading the page for a half typed date takes a command, so a form without dates saves at once.
 	function submitted(state: FormState, props: FormProps) {
@@ -32,9 +35,8 @@ export function formCore(command: FormCommand & Saves) {
 			return { commands: [findHalfTyped.make()], state };
 		}
 		const step = save(rules, state, props, props.drawn.savesItself);
-		return { commands: commandsOf(step), state: step.state };
+		return { commands: commandsOf(step, props), state: step.state };
 	}
-	// A form that saves by itself does so with each change that the person is done with.
 	function changed(state: FormState, props: FormProps, done: boolean) {
 		return done && props.drawn.savesItself ? submitted(state, props) : { commands: [], state };
 	}
@@ -57,14 +59,15 @@ export function formCore(command: FormCommand & Saves) {
 		},
 		parts: (p, model) => {
 			function parts() {
-				const shown = shownForm(rules, model, p.props);
-				return { ...shown, ...formParts(p, shown) };
+				const { drafts: typedNow, ...shown } = shownForm(rules, model, p.props);
+				return { ...shown, draftAt: (path: string) => typedNow[path], ...formParts(p, typedNow, shown.saving) };
 			}
 			return { ...parts(), again: parts };
 		},
 		subscriptions: ({ model, props }) => {
 			const key = rules.draftKey(props);
 			const kept = drafts.draftOf(model);
+			seen.set(key, { model, props });
 			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
 				Stream.unwrap(
 					Effect.map(drafts.open(draft), (found) =>
@@ -75,7 +78,19 @@ export function formCore(command: FormCommand & Saves) {
 				),
 			);
 			const keeps = Subscription.make("keep", [key, JSON.stringify(kept)], ([draft]) => Stream.fromEffectDrain(drafts.keep(draft, kept)));
-			return model.opened ? [opens, keeps] : [opens];
+			const leaves = Subscription.make("leave", [key], ([draft]) =>
+				Stream.unwrap(
+					Effect.as(
+						Effect.addFinalizer(() => {
+							const last = seen.get(draft);
+							seen.delete(draft);
+							return last === undefined ? Effect.void : Effect.forkDetach(savesWhatIsLeft(rules, saves, sends, last), { startImmediately: true });
+						}),
+						Stream.never,
+					),
+				),
+			);
+			return model.opened ? [opens, leaves, keeps] : [opens, leaves];
 		},
 		update: {
 			Changed: ($, change) => {
@@ -84,7 +99,7 @@ export function formCore(command: FormCommand & Saves) {
 			},
 			Checked: ($, { half }) => {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
-				return $.set(step.state).run(...commandsOf(step));
+				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
 			Filled: ($, { fills }) => {
 				const { commands, state } = changed(filled(rules, $.model, $.props, fills), $.props, true);
@@ -99,7 +114,7 @@ export function formCore(command: FormCommand & Saves) {
 			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
 			Refused: ($, { field, message }) => {
 				const step = refused($.model, field, message);
-				return $.set(step.state).run(...commandsOf(step));
+				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
 			Restored: ($, draft) => {
 				const next = restored(rules, $.model, $.props, draft);
@@ -108,15 +123,15 @@ export function formCore(command: FormCommand & Saves) {
 					return next;
 				}
 				const step = save(rules, next, $.props, false);
-				return $.set(step.state).run(...commandsOf(step));
+				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
 			Saved: ($, { value }) => {
 				const step = saved(rules, $.model, $.props, value);
 				return $.set(step.state)
-					.run(...commandsOf(step))
+					.run(...commandsOf(step, $.props))
 					.emit(FormEvents.Saved({ value }));
 			},
-			StartedOver: ($) => startedOver(rules, $.model),
+			StartedOver: ($) => $.set(startedOver(rules, $.model)).run(moveFocus.make({ to: "first" })),
 			Submitted: ($) => {
 				const { commands, state } = submitted($.model, $.props);
 				return $.set(state).run(...commands);

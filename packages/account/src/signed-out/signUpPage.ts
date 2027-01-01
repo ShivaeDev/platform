@@ -30,7 +30,7 @@ const Form = form(signUp, (own, { save }) => [
 	own.name("Name", { autocomplete: "name" }),
 	own.email("Email", { autocomplete: "email" }),
 	own.password("Password", { autocomplete: "new-password" }),
-	save("Create account", "Creating your account…"),
+	save("Create account"),
 ]);
 
 const Message = UiSchema.TaggedEnum({ Left: {}, SavedForm: { unconfirmed: Schema.NullOr(Schema.String) } });
@@ -64,13 +64,12 @@ export function signUpPage(Screen: SignedOutPart) {
 					},
 				});
 			}
-			const onEmit = { Saved: ({ value }: { readonly value: string | null }) => Message.SavedForm({ unconfirmed: value }) };
 			return Screen(h, {
 				props: { page: "SignUp", returnTo, title: "Create an account" },
 				slots: {
 					content: Stack(h).children(
 						ProviderRefusal(h, {}),
-						h.reads.offers?.password !== false && Form(h, { onEmit, props: { wanted: returnTo } }),
+						h.reads.offers?.password !== false && Form(h, { onDone: (email) => Message.SavedForm({ unconfirmed: email }), wanted: returnTo }),
 						ProviderButtons(h, {}),
 						PageLink(h, { props: { label: "I have an account", path: "/sign-in" } }),
 					),

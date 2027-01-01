@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Head, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { handCrashOn } from "#adapters/handCrashOn.ts";
 import { guarded } from "#ui/guarded.ts";
@@ -8,6 +8,7 @@ import type { LookOfReads } from "#ui/look.ts";
 import { missingOf } from "#ui/missingOf.ts";
 import type { Page } from "#ui/pages.ts";
 import { pageTitle } from "#ui/pageTitle.ts";
+import { StandsAt } from "#ui/StandsAt.ts";
 import { wholePage } from "#ui/wholePage.ts";
 
 export type AnyPages = Readonly<Record<string, Page<unknown>>>;
@@ -39,21 +40,23 @@ function numberOf(frame: object = shownPage) {
 }
 
 export function shownPage(pages: AnyPages, look: LookOfReads) {
-	const Plain = Html.component({
+	const Drawn = Html.component({
 		message: Schema.Never,
 		model: Schema.Null,
 		name: "Page",
-		props: Schema.Struct({ as: Schema.String, route: Schema.Any }),
+		props: Schema.Struct({ as: Schema.String, href: Schema.String, route: Schema.Any }),
 		reads: { here: Here },
 	}).make({
 		init: () => null,
 		update: ($) => $.model,
 		view: (h) => {
 			const page = wholePage(pages[h.props.as]);
-			const { href, session } = h.reads.here;
-			return handCrashOn(page?.view?.(h, h.props.route, { framed: (page.frame ?? page.around) !== undefined, href, session }) ?? h.div);
+			const { href, route } = h.props;
+			const { session } = h.reads.here;
+			return handCrashOn(page?.view?.(h, route, { framed: (page.frame ?? page.around) !== undefined, href, session }) ?? h.div);
 		},
 	});
+	const Plain = Component.provide(Drawn, [{ props: ({ href }) => ({ href }), provider: StandsAt }]);
 	function gone(h: Html.H<never>, page: Page<unknown> | undefined, route: unknown) {
 		const whole = (page?.frame ?? page?.around) === undefined;
 		const missing = missingOf(page, route);
@@ -72,9 +75,10 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 		update: ($) => $.model,
 		view: (h) => h.div.attr("style", "display:contents").children(gone(h, wholePage(pages[h.props.as]), h.props.route)),
 	});
-	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, gone: isGone, page, route }, guard) =>
-		(isGone === true ? Gone : Plain)(h, { ...guard, key: `${page} ${guard.key}`, props: { as, route } }),
-	);
+	const Guarded = guarded("GuardedPage", PageShown, look, (h, { as, gone: isGone, href, page, route }, guard) => {
+		const placed = { ...guard, key: `${page} ${guard.key}` };
+		return isGone === true ? Gone(h, { ...placed, props: { as, route } }) : Plain(h, { ...placed, props: { as, href, route } });
+	});
 	const Framed = Html.component({
 		message: Schema.Never,
 		model: Schema.Null,

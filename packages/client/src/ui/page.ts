@@ -76,6 +76,7 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 	const {
 		description,
 		frame,
+		linkPreview,
 		missing,
 		starts,
 		prerendered = false,
@@ -105,12 +106,13 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 	return {
 		audience: audienceOf(who),
 		frame: frame && placed(frame),
+		linkPreview,
 		missing,
 		path,
 		prerendered,
 		queries: queriesOf,
 		title: typeof title === "string" ? title : undefined,
 		titled: typeof title === "function" ? (values, { params, search }) => title({ ...values, params, search }) : undefined,
-		view: (h, { params, search }, { framed, href, session }) => Answers(h, { at: { href, session }, framed, props: { params, search } }),
+		view: (h, { params, search }, { framed, session }) => Answers(h, { at: { session }, framed, props: { params, search } }),
 	};
 }

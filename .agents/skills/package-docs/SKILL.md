@@ -1,6 +1,6 @@
 ---
 name: package-docs
-description: "Use this skill before you write or reshape a package's AGENTS.md, README.md or docs/ folder in this repo, and when you add a new package."
+description: "Use this skill before you write or reshape a package's AGENTS.md, README.md or docs/ folder in this repo, and when you add a new package. It adds to write-repo-docs what a package here needs."
 ---
 
 # Package docs

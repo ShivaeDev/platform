@@ -1,9 +1,16 @@
 import type { DateTime, Redacted } from "effect";
+import type { View } from "effect/ui";
+import type { Said as Words } from "@shivaedev/kit/Said.ts";
 import type { Value } from "#ui/types/fieldKinds.ts";
 
 export interface Look {
-	readonly hint?: string | undefined;
+	readonly hint?: Words;
 	readonly label?: "hidden";
+}
+
+// What a choice shows in place of its word, which a screen reader still says.
+export interface Looks<T> {
+	readonly looks?: (value: T) => string | View.Children<never, never> | View.Content<never, never>;
 }
 
 export interface Sets<T, All> {
@@ -12,7 +19,6 @@ export interface Sets<T, All> {
 
 export interface Typing extends Look {
 	readonly autocomplete?: "email" | "name" | "one-time-code" | "username";
-	// In a text of several lines, as in a chat: Enter saves, and Shift with Enter starts a new line.
 	readonly enter?: "saves" | undefined;
 	readonly placeholder?: string;
 }

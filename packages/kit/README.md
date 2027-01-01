@@ -11,7 +11,7 @@ import { ListRow } from "@shivaedev/kit/ListRow.ts";
 
 function householdRow<M>(h: Html.H<M>, { id, name }: Household) {
 	return Dialog(h, "Household", { button: ListRow(h, name).key(id) }, (close) => [
-		EditHousehold(h, { onEmit: { Saved: () => close }, props: { id, name } }),
+		EditHousehold(h, { id, name, onDone: close }),
 		Button(h, "Leave household", {
 			asks: { description: "To come back you need a new invitation.", title: "Leave the household?" },
 			onDone: close,
@@ -166,7 +166,7 @@ The `as const` is for choices that you make with `map` and put behind another on
 ```ts
 TabBar(h, "Sections").children(
 	pageLink(h, AppRoute.TodayPage).children(CalendarIcon(h), "Today"),
-	Dialog(h, "Log", { button: IconButton(h, "Log or ask", { icon: PlusIcon }) }, (close) => LogForm(h, { onEmit: { Saved: () => close } })),
+	Dialog(h, "Log", { button: IconButton(h, "Log or ask", { icon: PlusIcon }) }, (close) => LogForm(h, { onDone: close })),
 	pageLink(h, AppRoute.ChatsPage, { current: AppRoute.isAnyOf(["MessagesPage"]) }).children(
 		ChatIcon(h),
 		"Chats",
@@ -212,7 +212,27 @@ Dialog(h, "Say it", { button: IconButton(h, "Speak", { icon: MicIcon }) }, (clos
 - The phone does not lock itself while it listens.
 - When a headset is unplugged it says so, and what it heard until then can still be sent.
 
+In an installed app the declaration says [why it wants the microphone](https://github.com/ShivaeDev/platform/blob/main/packages/native/README.md#use-the-camera-and-the-microphone).
+
 A story has no microphone: `yield* fakeMicrophone` from `@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts` in its `create` gives it one that hears "two eggs". `allows(false)` is the person who says no, `isUnplugged()` the headset that goes, and `microphones()` counts those that listen.
+
+## Scan a barcode
+
+`BarcodeScanner` looks for the barcode of a product through the camera at the back, for as long as it is on the page. Its words tell what to do:
+
+```ts
+Dialog(h, "Scan barcode", { button: Button(h, "Scan", { icon: ScanBarcodeIcon }) }, (_close, closeAnd) => [
+	BarcodeScanner(h, "Point the camera at the barcode on the package.", { onFound: (code) => closeAnd(Message.Scanned({ code })) }),
+	BarcodeForm(h, {}),
+]);
+```
+
+- The code is 8, 13 or 14 digits as text. An American code gets zeros in front up to 13 digits, also when it is printed with fewer, so treat a typed number the same way. Each code comes once, until another is seen. The camera closes when the scanner leaves the page.
+- Without a camera or a yes to it, and when a call takes the camera, the scanner says so and offers another try. Put a field for the number beside it.
+- Safari and most computers cannot read a barcode by themselves. Install `zxing-wasm`, which loads only there and only once somebody scans: `pnpm add zxing-wasm`.
+- In an installed app the declaration says [why it wants the camera](https://github.com/ShivaeDev/platform/blob/main/packages/native/README.md#use-the-camera-and-the-microphone).
+
+In a story `yield* fakeCamera` from `@shivaedev/test-kits/ui/adapters/fakeCamera.ts` is a camera, and `sees("5201054017395")` holds a product in front of it.
 
 ## Set it up
 

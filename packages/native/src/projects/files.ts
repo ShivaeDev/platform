@@ -14,6 +14,7 @@ import { mainActivity } from "#projects/mainActivity.ts";
 import type { ProjectPart } from "#projects/Part.ts";
 import { pageViewController } from "#projects/pageViewController.ts";
 import { partsOf } from "#projects/partsOf.ts";
+import { photoChooser } from "#projects/photoChooser.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
@@ -44,6 +45,7 @@ function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectP
 		"app/proguard-rules.pro": SHRINKER_RULES,
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
 		[`${folder}/MainActivity.java`]: mainActivity(app.id, parts),
+		[`${folder}/PhotoChooser.java`]: photoChooser(app.id),
 		"app/src/main/res/drawable-nodpi/app_mark.png": artwork.mark,
 	};
 }

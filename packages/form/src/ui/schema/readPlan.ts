@@ -20,6 +20,15 @@ export interface Sources {
 	readonly typed: Values;
 }
 
+// What the record holds for a question that two cases share, such as the amount of an exact portion and of an estimate, answers it in both.
+function carried({ defaults }: Walk, { cases, tag }: CasesPlan, before: Values, fields: Group, home: string): Values {
+	const were = new Map(cases.get(String(before[tag])));
+	function asks(plan: Plan | undefined) {
+		return plan && [plan.kind, "unit" in plan ? plan.unit : ""].join(" ");
+	}
+	return Object.fromEntries(fields.map(([name, plan]) => [name, asks(were.get(name)) === asks(plan) ? before[name] : defaults[home + name]]));
+}
+
 function readCase(walk: Walk, plan: CasesPlan, { from, home, path }: Place): unknown {
 	const before = valuesIn(from);
 	const at = `${path}.${plan.tag}`;
@@ -30,13 +39,16 @@ function readCase(walk: Walk, plan: CasesPlan, { from, home, path }: Place): unk
 		return null;
 	}
 	const chosen = settle(walk, at, plan.read(tag));
-	return chosen === undefined
-		? undefined
-		: readGroup(walk, plan.cases.get(String(chosen)) ?? [], {
-				from: before?.[plan.tag] === tag ? before : undefined,
-				home: inCase(home, String(chosen)),
-				path: `${path}.`,
-			});
+	if (chosen === undefined) {
+		return;
+	}
+	const fields = plan.cases.get(String(chosen)) ?? [];
+	const inside = inCase(home, String(chosen));
+	return readGroup(walk, fields, {
+		from: before === undefined || before[plan.tag] === tag ? before : carried(walk, plan, before, fields, inside),
+		home: inside,
+		path: `${path}.`,
+	});
 }
 
 function readList(walk: Walk, plan: Common & ListPlan, { from, path }: Place): unknown {

@@ -62,9 +62,7 @@ it(
 			has("invite") && Dialog(h, "Invite", { button: Button(h, "Invite") }, () => "By mail"),
 			...(has("row") ? ["0", "1"] : ["1"]).map((id) => {
 				const name = has("renamed") ? "Lake" : "Home";
-				return Dialog(h, `About ${name}`, { button: Button(h, name).key(id) }, (close) =>
-					Rename(h, { onEmit: { Saved: () => close }, props: { id, name } }),
-				);
+				return Dialog(h, `About ${name}`, { button: Button(h, name).key(id) }, (close) => Rename(h, { id, name, onDone: close }));
 			}),
 		]),
 	],

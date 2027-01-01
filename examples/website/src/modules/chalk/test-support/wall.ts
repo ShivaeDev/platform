@@ -25,8 +25,8 @@ function blocksFrom(first: number, last: number) {
 // As a window does it: which blocks there are, and then each of them.
 const readsWall = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof pageOf>>) {
 	const { firstNotes, firstRubs, lastNotes, lastRubs } = yield* page["board.blocks"]();
-	const notes = yield* Effect.forEach(blocksFrom(firstNotes, lastNotes), (block) => page["board.shown"]({ block }));
-	const rubs = yield* Effect.forEach(blocksFrom(firstRubs, lastRubs), (block) => page["board.rubs"]({ block }));
+	const notes = yield* Effect.forEach(blocksFrom(firstNotes, lastNotes), (block) => page["board.shown"]({ blocks: [block] }));
+	const rubs = yield* Effect.forEach(blocksFrom(firstRubs, lastRubs), (block) => page["board.rubs"]({ blocks: [block] }));
 	return { notes: notes.flatMap((block) => block.notes), rubs: rubs.flatMap((block) => block.rubs) };
 });
 

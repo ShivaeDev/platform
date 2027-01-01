@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/kit",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"description": "Styled controls for apps on Effect UI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme",
 	"bugs": {
@@ -63,10 +63,17 @@
 		"dom-accessibility-api": "catalog:",
 		"effect": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "catalog:",
+		"zxing-wasm": "catalog:"
 	},
 	"peerDependencies": {
-		"effect": "catalog:"
+		"effect": "catalog:",
+		"zxing-wasm": "catalog:"
+	},
+	"peerDependenciesMeta": {
+		"zxing-wasm": {
+			"optional": true
+		}
 	},
 	"engines": {
 		"node": ">=24"
@@ -74,5 +81,10 @@
 	"publishConfig": {
 		"access": "public",
 		"provenance": true
+	},
+	"companions": {
+		"./BarcodeScanner.ts": [
+			"zxing-wasm"
+		]
 	}
 }

@@ -128,4 +128,4 @@ The screens above are drawn with [Effect UI](https://effect.website). An app tha
 
 - Data: [migrations](../../sql/docs/migrations.md), [columns](../../sql/docs/columns.md), [SQL of your own](../../sql/README.md#write-the-sql-yourself).
 - Requests: [who is calling](../../identity/README.md#ask-who-is-calling), [other origins](../../identity/docs/other-origins.md), [without Better Auth or without the app host](../../identity/docs/own-host.md).
-- Screens: [pages](./pages.md), [forms](../../form/docs/effect-ui.md), [live updates](../../contract/docs/live-updates.md), [how they work](../../contract/docs/how-live-updates-work.md), [the life of a session](../../react/docs/how-a-session-lives.md).
+- Screens: [pages](./pages.md), [forms](../../form/README.md), [live updates](../../contract/docs/live-updates.md), [how they work](../../contract/docs/how-live-updates-work.md), [the life of a session](../../react/docs/how-a-session-lives.md).

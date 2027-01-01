@@ -208,7 +208,7 @@ import { modules } from "#generated/client/modules.ts";
 export const clientModules = clientApp(modules);
 ```
 
-Its `adminScreen(...)`s join `src/generated/client/adminScreens.ts` for the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) in the same way.
+Its `adminScreen(...)`s join `src/generated/client/adminScreens.ts` for the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/react.md#add-the-area) in the same way.
 
 ## Keep server code out of the browser
 
@@ -257,7 +257,18 @@ Somebody who pastes a link to such a page into a chat gets a wide picture with t
 
 For a picture of your own on your first page, put a PNG of 1200 by 630 pixels at `public/share.png`. Every address that has no page of its own shows it too.
 
-For a look of your own on every page, an app on React passes one component, and every page's picture is drawn with it:
+For a look of your own on every page, pass one function, and every page's picture is drawn with it:
+
+```ts
+export const prerender = prerenderApp(app, {
+	picture: (h, { description, title }) =>
+		h.div
+			.class("bg-primary text-primary-foreground flex size-full flex-col justify-between p-16")
+			.children(Mark(h), h.div.class("text-7xl font-bold").children(title), h.div.class("text-3xl").children(description ?? "")),
+});
+```
+
+An app on React passes a component:
 
 ```tsx
 import type { SharePictureProps } from "@shivaedev/react/client/SharedWords.ts";
@@ -275,7 +286,7 @@ export function SharePicture({ description, title }: SharePictureProps) {
 export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().actions, picture: SharePicture });
 ```
 
-It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.
+It is 1200 by 630 pixels and has your stylesheet's colors, classes and fonts. It is drawn by [satori](https://github.com/vercel/satori) and not by a browser, so an element with several children needs `flex`, a component uses no hooks, and a variable font shows its regular weight. For words that only the picture and the preview should have, give the page a [`linkPreview`](#the-preview-of-an-invitation), or on React the route an `og:title` or `og:description` in its `head`. A route with its own `og:image`, written with its whole address, gets no other picture.
 
 ### Every other address
 
@@ -283,7 +294,16 @@ A link to any other page of your app, such as a note, says only what `index.html
 
 ### The preview of an invitation
 
-In an app on React, mark a route whose address carries a code, and its links say that they are an invitation:
+Give a page whose address carries a code a `linkPreview`, and its links say that they are an invitation:
+
+```ts
+export const JoinPage = page("/join/:code", {
+	linkPreview: { title: "You are invited", description: "Open the link to join." },
+	…
+});
+```
+
+On React, mark the route:
 
 ```tsx
 createRoute({
@@ -295,7 +315,7 @@ createRoute({
 });
 ```
 
-Everybody who gets the link sees the preview, so it is the same for every code: a `head` that reads the code or loaded data fails the build. A visitor who opens the address sees the page to sign up, somebody who is signed in sees the app, and search engines are told to leave it out.
+Everybody who gets the link sees the preview, so it is the same for every code: on React a `head` that reads the code or loaded data fails the build. A visitor who opens the address is led to sign in, somebody who is signed in sees the app, and search engines are told to leave it out.
 
 ### Service workers and installed apps
 

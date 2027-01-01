@@ -1,156 +1,211 @@
 # @shivaedev/form
 
-A form for React that knows what an input holds, what your service gets, and what the server has now. When fresh data arrives while a person is typing, their edits stay and the rest follows.
-
-**On [Effect UI](https://effect.website),** a form is [a command and the words of its fields](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/effect-ui.md). The rest of this page is about React.
-
-**In an app with [`@shivaedev/react`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record), start there.** Its `useEditor` and `useCreate` make the form for a record, give it the server's values and save it. This page describes the form that they return, and how to make one yourself.
-
-## Declare the form
+Forms that keep what a person typed and check it with your schema. You name the fields and their words. The schema of the command says the rest: which control each field gets, what is valid, what the save sends.
 
 ```ts
-import { Schema } from "effect";
-import { form } from "@shivaedev/form/form.ts";
-import { NumberFromInput } from "@shivaedev/form/numberFromInput.ts";
+import { Effect, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
+import { form } from "@shivaedev/form/ui/form.ts";
 
-const Order = Schema.Struct({ name: Schema.NonEmptyString, quantity: NumberFromInput });
+const NewExercise = Schema.Struct({
+	id: Schema.String.pipe(Schema.withConstructorDefault(Effect.sync(() => SecureRandom.uuidV4Unsafe()))),
+	name: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
+	perSide: Schema.Boolean,
+	restSeconds: Schema.NullOr(Schema.Int.check(Schema.isBetween({ maximum: 600, minimum: 10 }, { unit: "seconds" }))),
+	tracks: Schema.Literals(["weightReps", "time"]),
+});
 
-const newOrder = () =>
-	form(Order, {
-		initialValues: { name: "Paper", quantity: "300" },
-		onSubmit: (values) => saveOrder(values),
-	});
+export const NewExerciseForm = form({ name: "exercises.create", payload: NewExercise, run: createExercise }, (exercise, { save }) => [
+	exercise.name("Name"),
+	exercise.tracks("Counts", { time: "Time", weightReps: "Weight and reps" }),
+	exercise.perSide("Per side"),
+	exercise.restSeconds("Rest"),
+	save("Save exercise"),
+]);
 ```
 
-The Schema says how an input's text becomes a value: she types `300`, and `saveOrder`, an Effect of your own, gets the number. `NumberFromInput` refuses a blank input, which `Schema.NumberFromString` reads as `0`. `OptionalNumberFromInput`, from the same module, reads a blank as `null`. Your model's own number schema adds its limits: `NumberFromInput.pipe(Schema.decodeTo(Grams))`, or `OptionalNumberFromInput.pipe(Schema.decodeTo(Schema.NullOr(Grams)))`.
+`createExercise` is an Effect of your own; the command of a contract goes there as it is. A page draws the form as it draws a part, with `NewExerciseForm(h)`. What the page does with the answer is `onDone`, as on a button: `NewExerciseForm(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme): load its CSS once.
 
-The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. A check without a message says what to do in plain words: a blank `Schema.NonEmptyString` says `Required`, `Schema.isBetween({ maximum: 10_000, minimum: 500 })` says `Enter 500 to 10,000`, and with the annotations `{ unit: "mL" }` as its second argument `Enter 500 to 10,000 mL`. What has no better words, such as a pattern, says `This does not look right`, so give a pattern a message. A check that needs the server while someone types is a codec whose decoding is an Effect. When the schema or the handler needs services, pass `runtime: Atom.runtime(layer)`; a missing service does not compile.
+A form in an app whose screens are React [is written another way](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/react.md).
 
-## Show it
+## Edit a record
 
-```tsx
-import { useAtomValue } from "@effect/atom-react";
-import { useState } from "react";
-import { useField, useSubmit } from "@shivaedev/form/react.ts";
+Hand the record in. It may have more fields than the command; only those of the command are sent.
 
-function FieldError({ message }: { readonly message: string | undefined }) {
-	if (message === undefined) {
-		return null;
-	}
-	return <p role="alert">{message}</p>;
-}
+```ts
+const EditNote = form(updateNote, (note, { save }) => [note.title("Title"), note.body("Text"), save("Save")]);
 
-export function OrderEditor() {
-	const [order] = useState(newOrder);
-	const name = useField(order, "name");
-	const submit = useSubmit(order);
-	const dirty = useAtomValue(order.dirty);
-
-	return (
-		<>
-			<label>
-				Name <input value={name.value} onChange={(event) => name.onChange(event.target.value)} />
-			</label>
-			<FieldError message={name.error} />
-			<button disabled={submit.submitting} onClick={submit.run} type="button">
-				Save
-			</button>
-			<button disabled={!dirty} onClick={order.revert} type="button">
-				Discard
-			</button>
-		</>
-	);
-}
+EditNote(h, note);
+EditNote(h, { ...note, onDone: close });
 ```
 
-A field shows no message until she edits it or saves, so one that she only passes through stays quiet. A message belongs to the value it was given for, so an answer about older input never appears beside newer input.
+A field that is `null` or `undefined` in the record and that the command requires starts empty, such as the stars of a book that nobody has rated.
 
-`useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
+When a newer record arrives while somebody types, their fields stay and the others follow. A save sends the version of the record that stands in the form.
 
-A field holds any value, not only text. A choice that she has to save, such as a day in a calendar, is a field as well, so do not keep it in `useState`. Photos come from [photos](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme).
+A form that asks for a photo and starts from a record has to be told the record's photo as well. Without it the form would show none, and a save would take the photo away.
 
-The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
+What the form does not ask for has to come from the page, so leaving out `id` does not compile. The same holds for a field that the view shows only sometimes. The compiler sees that in the list of the view and in `row`, but not in a condition inside another element, such as `h.div(open && note.body("Text"))`. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
+
+## Which control a field gets
+
+| The schema says                          | The form draws                                         | You write                                         |
+| ---------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| Text or a number                         | A box. It grows when more than 200 characters fit.     | `note.title("Title")`                             |
+| Literals or an enum                      | A button for each, or a list above six                 | `day.meal("Meal", { dinner: "Dinner", … })`       |
+| An array of literals                     | Buttons that take several                              | `space.kinds("Lists", { eat: "Food", … })`        |
+| An array of numbers or texts             | A box for each and an empty one                        | `goal.amounts("Quick amounts")`                   |
+| A boolean                                | A checkbox                                             | `note.pinned("Pin it")`                           |
+| A text with `format: "date"` or `"time"` | The phone's own picker                                 | `plan.day("Day")`                                 |
+| A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                | `session.startsAt("When", { zone })`              |
+| `Schema.Redacted`                        | A password                                             | `own.password("Password", { autocomplete: "…" })` |
+| A union of structs                       | The choice, and below it the fields of the chosen case | see below                                         |
+| A struct                                 | Nothing by itself: its fields are fields               | `move.address.city("City")`                       |
+
+"(optional)" and the unit of a check stand behind the label by themselves. Give `null` a word where nothing is an answer: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`.
+
+Each field takes `hint`, a line of small text that may be `false` while there is nothing to say, and `label: "hidden"` for words that only a screen reader says. A text also takes `placeholder` and `autocomplete`. A message for a value that is wrong [comes from the schema](#say-what-is-valid).
+
+## Say what is valid
+
+The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. A check without a message says what to do in plain words: a blank `Schema.NonEmptyString` says `Required`, `Schema.isBetween({ maximum: 10_000, minimum: 500 })` says `Enter 500 to 10,000`, and with the annotations `{ unit: "mL" }` as its second argument `Enter 500 to 10,000 mL`. What has no better words, such as a pattern, says `This does not look right`, so give a pattern a message.
+
+## Ask for one of several cases
+
+```ts
+plate.serving("Measure by", {
+	grams: ["Weight", ({ grams }) => grams("Weight")],
+	share: ["Share", ({ share }) => share("Share", { 0.5: "Half", 1: "All" })],
+});
+```
+
+Only the chosen case is sent. What somebody typed into another one is there again when they choose it again, and a field that two cases share keeps what it holds. The cases are told apart by a field that holds one word in each, such as `kind: Schema.Literal("grams")`.
+
+## Read a field, fill a field
+
+`field.value` is what the field holds right now, and `undefined` while that is not valid:
+
+```ts
+form(changeAmount, (item, { save }, { kcalPerGram }: { readonly kcalPerGram: number }) => [
+	item.amount("Amount (g)", { hint: item.amount.value !== undefined && `${Math.round(item.amount.value * kcalPerGram)} kcal` }),
+	save("Save"),
+]);
+```
+
+The third argument is what the view needs from the page. The page hands it in beside the record: `ChangeAmount(h, { ...item, kcalPerGram })`.
+
+`set` makes the message that fills fields, for a button or a component of your own: `Button(h, "50 g").on("click", set({ amount: 50 }))`. `h` and `set` come from the second argument, as `save` does. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`. Both replace what the person typed there. Where that should stay, look first: `sets: (kind) => (list.name.value ? {} : { name: words[kind] })`.
+
+`dirty` from the second argument is true while the form holds something that is not saved, for a line such as "Unsaved changes".
+
+## Lay it out
+
+`row(…)` puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and hand it to both.
+
+`looks` draws each choice your way. A screen reader still says its word:
+
+```ts
+rating.stars("Your rating", { 1: "1 star", 2: "2 stars", 3: "3 stars" }, { looks: (each) => (each <= (rating.stars.value ?? 0) ? "★" : "☆") });
+```
+
+Where the kit has no control for a field, `draw` takes one of your own, such as [`photoPicker`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme): `item.photoId.draw("Photo", photoPicker)`. It is a function that gets the field. `value` is what the field holds, and `set` makes the message that puts something else there, where `null` empties it:
+
+```ts
+import type { Own } from "@shivaedev/form/ui/types/ownControl.ts";
+
+function placePicker({ h, set, value }: Own<string | null>) {
+	return PlacePicker(h, { onEmit: { Picked: ({ id }) => set(id) }, picked: value ?? null });
+}
+
+item.placeId.draw("Place", placePicker);
+```
+
+Written for `string | null`, it takes a field that must hold a place and one that may hold none. Put `attributes` on the element that takes the focus, so that a screen reader says what is wrong with it. Where the next value hangs on the one before, `set` takes a function of the texts: `set((now) => [...now, id])`. What it holds is still sent when a choice takes it off the page, so clear it there with `sets`.
+
+A box that somebody types into shows `texts` and not `value`, because `value` is `undefined` while the text is only half there, and the box would empty itself. It also needs a name of its own:
+
+```ts
+label.colour.draw("Colour", ({ attributes, h, set, texts }) =>
+	InputBox(h)
+		.attrs({ ...attributes, "aria-label": "Colour" })
+		.value(texts[0] ?? "")
+		.on("input", ({ value }) => set(value)),
+);
+```
+
+In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line. A phone's keyboard has no Shift, so there Enter starts the line and the button sends. What is sent while another one is on its way goes out after it.
 
 ## Save it
 
-A field that she has not touched shows what the server has. The value that an edit is compared with is the **baseline**: first `initialValues`, then what the server sent or a save stored.
+| What happens                             | What the person sees                                                                                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A value is wrong when they leave a field | What to do, beside the field                                                                                                                                     |
+| They save with something wrong           | Every message, and the focus goes to the first one                                                                                                               |
+| The server refuses a field               | Its words beside that field, until the field changes. Declare it as a [field rejection](https://github.com/ShivaeDev/platform/tree/main/packages/errors#readme). |
+| The save fails in another way            | A notice in the corner of the page. The text stays.                                                                                                              |
+| The save works, for something new        | The form is empty again, with what the page gives every new one. At a computer the focus is in its first field.                                                  |
+| The save works, for a record             | What they saved                                                                                                                                                  |
+| They leave the page during a save        | The save goes on, and the corner tells them when it failed                                                                                                       |
+| They press twice                         | One save                                                                                                                                                         |
 
-`onSubmit` receives the decoded values, the `submitter` that [refuses a field](#refuse-a-value), and the encoded values as they were when she saved. Input that the schema refuses fails with `Invalid` before the handler runs. `submit.result` holds the native result, and the application words every failure that no field shows.
+`save` takes the look of a button, such as `save("Delete for good", { variant: "destructive" })`, and only its icon with `save("Send", { icon: SendIcon, label: "hidden" })`. A command that asks for no field needs no form: that is a button with `runs`.
 
-| What happens                                    | What the form does                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| `order.receive(values)` brings the server's row | Untouched fields take the new value, edited ones keep theirs.                 |
-| The save succeeds                               | What was submitted becomes the baseline; what she typed since stays an edit.  |
-| The save fails                                  | Every input stays.                                                            |
-| Server values arrive while a save runs          | They are the baseline, and the save does not replace them.                    |
-| `order.revert()`                                | Goes back to the latest baseline and removes an optional field she has added. |
-
-When two people edit the same field, the last save wins, with or without a reload. To refuse a save that would overwrite someone else's change, compare `order.origins.value` with the values the server has now. It holds, for each edited field, the encoded value that the edit grew from, or `undefined` for an optional field that was absent. A newer value from the server does not move it, and it comes back with [the draft after a reload](#what-survives-a-reload):
-
-```ts
-order.change("name", "Copy paper");
-order.receive({ name: "Card", quantity: "300" });
-order.origins.value; // { name: "Paper" }, and the server has "Card"
-```
-
-`receive` takes encoded values, so a number arrives as `String(row.quantity)`. After a save, the input still shows what she typed, such as a name with a space behind it. To show how the server spells it, map the handler's result with `savedValues: (saved) => encodedValues`; fields edited since keep their input.
-
-The `order.validate` atom shows every message and decodes the form without saving, for a preview or the next step of a wizard. It succeeds with the `encoded` and `decoded` values.
-
-## Refuse a value
-
-A save whose answer is about one field puts it there with `submitter.fail`, which takes a field's name or a path:
+`says` tells in the corner what the save did, with the same words as on [`send`](https://github.com/ShivaeDev/platform/tree/main/packages/client#send-a-command), also when the form has gone by then:
 
 ```ts
-const invitation = form(Invitation, {
-	initialValues: { guests: [{ email: "", id: "first" }] },
-	onSubmit: (values, submitter) =>
-		sendInvitation(values).pipe(Effect.catchTag("AlreadyInvited", ({ index }) => submitter.fail(["guests", index, "email"], "Already invited"))),
+EditBottle(h, {
+	...bottle,
+	onDone: close,
+	says: ({ name, version }) => ({
+		action: { label: "Undo", runs: send(api.water.changeBottle, { ...bottle, version }) },
+		message: `Updated ${name}`,
+	}),
 });
 ```
 
-`Invitation` and `sendInvitation` are the application's schema and save. Every other failure stays the save's own. The message goes when she changes that value. `useEditor` and `useCreate` do this for a declared field rejection without any code.
+The Undo sends the record from before with the version that the save made, or the server would refuse it as out of date.
 
-## Rows
+A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went. It changes a record that is there, so it does not compile without one. What they have not finished when they leave the page is saved as well.
 
-A path names a row by its index in the submitted values. The rejection then follows its row by the row's `id`, a string or number that no other row of the field has: it moves with the row, also when it arrives after the move, and goes when that value changes or the row is removed. A row without an `id` keeps its rejection at its place for as long as the same value stands there, and rows that share an `id` lose it with the next change to any row of the field. This holds for the rows of a top-level array; rows inside a row go by their place.
+The notices stand in the corner that `sessionApp` of [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) puts on every page, also on a visitor's.
 
-## What survives a reload
+## Write for somebody else
 
-A form of react's [`useEditor` and `useCreate`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record) keeps what a signed-in person typed in the browser. A form that you make with `form` keeps nothing.
+Where a coach writes for a client, `formFor` takes the command of the person, and the page says who that is:
 
-After a reload her edits come back and every other field shows the server's newer value. A save or a discard removes the draft, and so does leaving the form, unless it was made with [`keepText`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record). What she types while a save runs stays in it. Every other open form for the same record, in this window or another, shows the draft too, except in a field that is edited there.
+```ts
+const EntryForm = formFor(
+	(person) => api.diary.of(person).write,
+	(entry, { save }) => [entry.title("Title"), save("Save")],
+);
 
-Files that the form got as [`attachments`](https://github.com/ShivaeDev/platform/blob/main/packages/react/README.md#edit-a-record), such as photos, stay and go with her text. A file without any text beside it waits seven days. A second window that is already open shows them after a reload.
-
-Signing out removes all her drafts, also those of an earlier page load. So does a page that finds nobody, or somebody else, signed in. A draft also goes when it is older than seven days or damaged. A browser that refuses storage leaves the form working without drafts.
-
-A draft never holds a `Schema.Redacted` field, nor a field whose name the log would mask, such as `currentPassword` or `accessToken`, at any depth. After a reload such a field starts again from `initialValues`. So does a field that cannot be stored, such as a text that does not fit into 256 KiB; the other fields come back.
-
-## Secret inputs
-
-```tsx
-import { Effect, Redacted, Schema } from "effect";
-
-const signIn = form(Schema.Struct({ password: Schema.Redacted(Schema.NonEmptyString) }), {
-	initialValues: { password: Redacted.make("") },
-	onSubmit: Effect.succeed,
-});
-
-function Password() {
-	const password = useField(signIn, "password");
-	return <input type="password" value={password.value} onChange={(event) => password.onChange(event.target.value)} />;
-}
+EntryForm(h, { ...entry, person: params.clientId });
 ```
 
-The form and the handler hold a `Redacted` value; only `useField` and `useFieldAt` give the input its plain text. This works for a field that is itself `Schema.Redacted`, also an optional or nested one. A refused password says `Expected a valid value` in place of the schema's own message, which could repeat it. After a reload the field starts again from `initialValues`.
+Make the form outside the view, as every other one. What was typed for one client stays with that one.
+
+## Come back to typed text
+
+Under `sessionApp` a form keeps what somebody types on their device, and you write nothing for it. After a reload, or when they close the form and open it again, the text is there with "This is your text from before." and Start over above it. A record is known by its `id`, else by the ids of what it belongs to, else by its day. So a form for today that is open at midnight starts empty for the new day, and what was typed waits at the day before.
+
+| What happens                                       | Their text                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| They save, or start over                           | Goes                                                         |
+| They leave it for a week                           | Goes                                                         |
+| They sign out, or their session ends               | Goes, and so does the text of every other form               |
+| Somebody else signs in on the same browser         | Never shows to them, and goes                                |
+| They open the form for another record              | Waits at the record it belongs to                            |
+| The field is a password, or is named like a secret | Is never kept                                                |
+| A visitor types it                                 | Is not kept, because the next one there may be somebody else |
+
+The address that a visitor types into a field named `email` goes with them to their next form, so whoever forgot their password need not type it again. It is gone once they reload or sign in.
+
+A record is told from another by its `id`, or by its other ids that are never `null` and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. A form in each row of a list needs none, because each row is another record. Two forms of one page for the same record, or two that both add something new with the same command, need one each. Side by side they stop the page with an error that says so, and in two parts of it they would share their text.
 
 ## Install
 
 An application on `@shivaedev/platform` already has it. Another one adds it with:
 
 ```sh
-pnpm add @shivaedev/form effect @effect/atom-react react
+pnpm add @shivaedev/form effect
 ```
-
-Without React, `effect` alone is enough.

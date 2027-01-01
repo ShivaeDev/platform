@@ -27,10 +27,10 @@ function compare(script: string) {
 	});
 }
 
+const again = backoff("50 millis", "5 seconds");
+
 export function hostPage(client: ContractClient<typeof HostVersion>, runtime: Atom.AtomRuntime<ContractsClient>): Atom.Atom<unknown> {
 	return runtime.atom(
-		Effect.suspend(() =>
-			comparesItself() ? client.watch.run().pipe(Stream.retry(backoff("500 millis", "5 seconds")), Stream.runForEach(compare)) : Effect.void,
-		),
+		Effect.suspend(() => (comparesItself() ? client.watch.run().pipe(Stream.retry(again), Stream.runForEach(compare)) : Effect.void)),
 	);
 }

@@ -7,15 +7,14 @@ export const Told = Schema.Struct({ again: Schema.Boolean, id: Schema.String, wh
 export const Refusal = Schema.Struct({ field: Schema.NullOr(Schema.String), message: Schema.String });
 
 export const FormState = Schema.Struct({
-	again: Schema.Boolean,
 	asked: Paths,
 	before: Schema.Boolean,
 	byHand: Paths,
-	kept: Values,
+	lastSaved: Values,
 	opened: Schema.Boolean,
 	refused: Schema.NullOr(Refusal),
-	saved: Schema.NullOr(Schema.Unknown),
-	sent: Schema.NullOr(Schema.Struct({ input: Values, newer: Schema.Boolean, typed: Values })),
+	savesNext: Schema.Boolean,
+	sent: Schema.NullOr(Schema.Struct({ before: Values, input: Values, newer: Schema.Boolean, typed: Values })),
 	start: Values,
 	submitted: Schema.Boolean,
 	told: Schema.NullOr(Told),
@@ -25,14 +24,13 @@ export type FormState = typeof FormState.Type;
 
 export function emptyState(start: FormState["start"]): FormState {
 	return {
-		again: false,
 		asked: [],
 		before: false,
 		byHand: [],
-		kept: {},
+		lastSaved: {},
 		opened: false,
 		refused: null,
-		saved: null,
+		savesNext: false,
 		sent: null,
 		start,
 		submitted: false,
