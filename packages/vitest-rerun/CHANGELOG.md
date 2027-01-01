@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.5 - 2027-01-01
+
+### Changed
+
+- A failed run outside CI ends with the command that repeats only the test files that failed.
+
 ## 0.19.4 - 2026-12-31
 
 ### Changed

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.35.0 - 2027-01-01
+
+### Added
+
+- On Effect UI, `says` on a form tells in the corner what the save did, with an Undo if you like, and `save("Delete", { variant: "destructive" })` looks like the button it is. `{ icon, label: "hidden" }` leaves only the icon.
+- On Effect UI, `looks` on a choice draws each answer your way, such as stars or colours.
+- On Effect UI, `save("Send")` takes what any button takes, such as `.class("rounded-full")`.
+- On Effect UI, a form asks "Keep mine" or "Take theirs" for each field that somebody else has saved while a person was typing in it, and saves nothing before the answer. `field.theirs` holds what the other one wrote until then. A record without an `id` or a day needs a `key` to be asked about.
+
+### Fixed
+
+- A form that saves by itself sends what is left when somebody leaves the page, and a text that is sent while another is on its way goes out after it.
+- A record with an id and a day is told from the same id on another day, and a photo that comes or goes does not make it another record.
+- A double click on Add saves once and does not call the empty form wrong, and Start over keeps the focus in the form.
+- What was typed for one person is not in the form of the next, also with a command of your own in `formFor`. After a refused save the focus reaches a picker of your own.
+- Several rows of a list may have their form open at once without a `key`, a message does not point to what the one before was about, and a field that two cases of a choice share keeps what the record holds.
+- A control of your own may return several elements in an array.
+- Choices made with `map` compile as pairs, and Enter starts a new line on a phone in a text with `{ enter: "saves" }`.
+- Where every field saves by itself, quick taps are never taken back by a record that comes late, a date that is half typed is not saved as none, and a wrong field does not pull the focus away from the next one.
+- A change during the slow save of a new entry stays in the form and does not add a second entry.
+- A form for something new goes back to what the page gives it after a save. It kept a photo, a cost or any other field that the page passes as empty, so the next entry was saved with them too.
+
+### Breaking
+
+- On Effect UI, a form is drawn as a part is: `EditNote(h, { props: note, onEmit: { Saved: ({ value }) => … } })` is `EditNote(h, { ...note, onDone: (value) => … })`, and `NewNote(h, {})` is `NewNote(h)`. Put what stood in `slots: { end }` behind the form.
+- A form of `formFor` takes the person with the rest: `EntryForm(person)(h, { props })` is `EntryForm(h, { ...entry, person })`.
+- `save("Add", "Adding…")` is `save("Add")`. The button turns a wheel in place of its words, as every other one.
+- A control of your own gets one flat argument: `field.draw("Colour", (own) => own.given((h, { change }) => …))` is `field.draw("Colour", ({ h, set, value }) => …)`. `set(value)` puts a value there and `set(null)` empties the field. `change` is `set`, and `texts`, `attributes` and `place` stand beside it. `pick` is `looks` on the choice. `input` is an `InputBox(h)` from `kit` that shows `texts`, as [the guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#lay-it-out) shows: one that shows `value` empties itself while the text is not valid yet.
+- `hint("…")` is `hint` of a field, or a line of your own. `button("50 g", { sets })` is `Button(h, "50 g").on("click", set(…))`. What `saved` told is `says` or `onDone`.
+- A form with `autosave` does not compile without the record it changes, and `form(api.diary.of(person).write, …)` does not compile: write `formFor`.
+
 ## 0.34.1 - 2027-01-01
 
 ### Fixed

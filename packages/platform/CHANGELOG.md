@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.123.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.6.0 to 0.6.1.
+- Update `@shivaedev/admin` from 0.58.1 to 0.58.2.
+- Update `@shivaedev/calendar` from 0.2.18 to 0.2.19.
+- Update `@shivaedev/chat` from 0.2.1 to 0.2.2.
+- Update `@shivaedev/client` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/discord` from 0.12.7 to 0.12.8.
+- Update `@shivaedev/email` from 0.22.2 to 0.22.3.
+- Update `@shivaedev/feedback` from 0.4.1 to 0.4.2.
+- Update `@shivaedev/files` from 0.1.6 to 0.1.7.
+- Update `@shivaedev/form` from 0.34.1 to 0.35.0.
+- Update `@shivaedev/github` from 0.34.2 to 0.34.3.
+- Update `@shivaedev/http` from 0.28.0 to 0.29.0.
+- Update `@shivaedev/identity` from 0.87.0 to 0.87.1.
+- Update `@shivaedev/kit` from 0.6.0 to 0.7.0.
+- Update `@shivaedev/mcp` from 0.28.1 to 0.28.2.
+- Update `@shivaedev/native` from 0.28.0 to 0.29.0.
+- Update `@shivaedev/photos` from 0.4.1 to 0.4.2.
+- Update `@shivaedev/push` from 0.9.1 to 0.9.2.
+- Update `@shivaedev/rate-limit` from 0.12.0 to 0.12.1.
+- Update `@shivaedev/react` from 0.109.1 to 0.109.2.
+- Update `@shivaedev/server` from 0.86.1 to 0.86.2.
+- Update `@shivaedev/table` from 0.3.2 to 0.3.3.
+- Update `@shivaedev/webhooks` from 0.19.5 to 0.19.6.
+
+### Breaking
+
+- `@shivaedev/form`: On Effect UI, a form is drawn as a part is: `EditNote(h, { props: note, onEmit: { Saved: ({ value }) => … } })` is `EditNote(h, { ...note, onDone: (value) => … })`, and `NewNote(h, {})` is `NewNote(h)`. Put what stood in `slots: { end }` behind the form.
+- `@shivaedev/form`: A form of `formFor` takes the person with the rest: `EntryForm(person)(h, { props })` is `EntryForm(h, { ...entry, person })`.
+- `@shivaedev/form`: `save("Add", "Adding…")` is `save("Add")`. The button turns a wheel in place of its words, as every other one.
+- `@shivaedev/form`: A control of your own gets one flat argument: `field.draw("Colour", (own) => own.given((h, { change }) => …))` is `field.draw("Colour", ({ h, set, value }) => …)`. `set(value)` puts a value there and `set(null)` empties the field. `change` is `set`, and `texts`, `attributes` and `place` stand beside it. `pick` is `looks` on the choice. `input` is an `InputBox(h)` from `kit` that shows `texts`, as [the guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#lay-it-out) shows: one that shows `value` empties itself while the text is not valid yet.
+- `@shivaedev/form`: `hint("…")` is `hint` of a field, or a line of your own. `button("50 g", { sets })` is `Button(h, "50 g").on("click", set(…))`. What `saved` told is `says` or `onDone`.
+- `@shivaedev/form`: A form with `autosave` does not compile without the record it changes, and `form(api.diary.of(person).write, …)` does not compile: write `formFor`.
+
 ## 0.122.0 - 2027-01-01
 
 ### Changed

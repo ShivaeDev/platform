@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 - 2027-01-01
+
+### Added
+
+- `startGuest()` from `@shivaedev/client/ui/startGuest.ts` makes a visitor a guest, and what runs after it is sent as that guest. A React screen runs `auth.actions.startGuest`. Delete your own Better Auth client with `anonymousClient()`, and the reload or new connection after it.
+- On Effect UI, `page(path, { linkPreview: { title, description } })` gives a shared link its own words, also behind an address with a parameter such as `/join/:code`. `prerenderApp(app, { picture })` draws the picture of each shared link.
+
+### Fixed
+
+- On Effect UI, a slow computer no longer tells somebody that what they have just deleted is gone.
+- A link in a `Dialog` that a part opened by the address leads where it says. The `goTo` in the dialog's `onClose` took the reader back to the page before.
+- A page whose `starts` leads on with `goTo` does so each time somebody opens it. After the first time it stayed where it was when the answers were already there.
+- A page with `prerendered: true` stays open, with what somebody typed, when they sign in or become a guest on it. It was made anew.
+- A page from before a deployment says so when it cannot read a list any more. Until now it said that there was no connection.
+- Signing out leads to the sign-in page also in an app whose routes redirect `/` to another page. Until now the page stayed empty.
+
 ## 0.7.0 - 2027-01-01
 
 ### Fixed

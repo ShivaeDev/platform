@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.109.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/form` from 0.34.1 to 0.35.0.
+- Update `@shivaedev/identity` from 0.87.0 to 0.87.1.
+
 ## 0.109.1 - 2027-01-01
 
 ### Changed
