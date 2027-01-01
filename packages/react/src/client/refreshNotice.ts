@@ -60,6 +60,6 @@ export function publishRefresh(told: RefreshNotice, retry: () => void, { host, s
 	if ("unexpected" in told) {
 		return host?.report(told.unexpected, again);
 	}
-	const action = told.descriptor.action ?? (again && { label: "Retry", run: again });
+	const action = told.descriptor.action ?? (again && { label: "Try again", run: again });
 	return publishNotice(store, runtime, action === undefined ? told.descriptor : { ...told.descriptor, action }, "rejection");
 }

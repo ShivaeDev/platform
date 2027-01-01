@@ -13,7 +13,7 @@ export const appModules = [
 ] as const;
 ```
 
-The second one is at `/connected-apps` and needs [its module on the server](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app). Link to it from your menu or your account page: `<Link to="/connected-apps">Connected apps</Link>`.
+The second one is at `/connected-apps` and needs [its module on the server](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app). Link to it from your menu or your account page: `<Link to="/connected-apps">Connected programs</Link>`.
 
 For [personal tokens](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/personal-tokens.md), name the module and put `PersonalTokensPanel` on a page of yours:
 

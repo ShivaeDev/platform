@@ -33,7 +33,7 @@ export function crashScreen({ failure, words }: LookOfReads, meets: () => Unexpe
 			if (unexpected.kind === "outdated" && offered !== undefined) {
 				return failure(h, { ...part, retry: Pressed.Took(), retrying: offered.taking, retryLabel: offered.action });
 			}
-			return failure(h, { ...part, retry: Pressed.Retried(), retrying: h.props.retrying, retryLabel: "Retry" });
+			return failure(h, { ...part, retry: Pressed.Retried(), retrying: h.props.retrying, retryLabel: "Try again" });
 		},
 	});
 }

@@ -18,11 +18,11 @@ use the tools of Notes as you
 read your notes
 add and remove notes
 stay connected without asking you again
-What it reads goes to whoever runs the program. You can end this at any time under Connected apps.
+What it reads goes to whoever runs the program. You can end this at any time under Connected programs.
 Allow only if you started this yourself just now.
 Not nowAllow`;
 
-const CONNECTED = `Connected apps
+const CONNECTED = `Connected programs
 An assistant such as Claude can use Notes as you. Add a connector with this address to it, and it asks you to sign in.
 https://notes.test/mcpCopy
 Connected now
@@ -138,7 +138,7 @@ consentStory.it("Ada answers not now, and the program gets no token", [], functi
 			"what it can do",
 			() => opens(),
 			expect.stringContaining(
-				"It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nWhat it reads goes to whoever runs the program. You can end this at any time under Connected apps.\nAllow only",
+				"It can\nuse the tools of Notes as you\nread your notes\nadd and remove notes\nWhat it reads goes to whoever runs the program. You can end this at any time under Connected programs.\nAllow only",
 			),
 		],
 		["her answer", () => presses("Not now"), DONE],

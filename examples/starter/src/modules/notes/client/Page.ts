@@ -25,7 +25,7 @@ export const NotesPage = page("/notes", {
 				),
 			Card(h, "Add a note").children(
 				NewNote(h, { says: ({ title }) => `Added ${title}` }),
-				h.p.class("text-muted-foreground text-sm").children("Notes are saved to PostgreSQL."),
+				h.p.class("text-muted-foreground text-sm").children("Notes are saved to your account."),
 			),
 			Card(h, "Saved notes", {
 				action: Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),

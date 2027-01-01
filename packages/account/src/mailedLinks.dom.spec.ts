@@ -101,7 +101,7 @@ account.it("ben opens a link that no longer works, and asks for a new one there"
 
 	yield* outcomes([
 		["words", () => notes(), ["This link has expired or was already used.", "A link is on its way to ben@app.test."]],
-		["mail", () => mailTo(), "Confirm your account to ben@app.test"],
+		["mail", () => mailTo(), "Confirm your Notes account to ben@app.test"],
 	]);
 });
 

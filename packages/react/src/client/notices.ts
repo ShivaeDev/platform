@@ -87,7 +87,7 @@ export function NoticeHost({
 				if (unexpected.kind === "outdated") {
 					return store.publish(descriptor, "failure", { atom: takeNewerPage, label: newerPageWords[newerPageNow()?.by ?? "reload"].action });
 				}
-				const action = retry === undefined ? undefined : { label: "Retry", run: retry };
+				const action = retry === undefined ? undefined : { label: "Try again", run: retry };
 				return publishNotice(store, retryRuntime, { ...descriptor, action }, "failure");
 			},
 			word: (unexpected) => wordingOf(unexpected, wording()),

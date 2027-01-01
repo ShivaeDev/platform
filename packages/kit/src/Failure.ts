@@ -13,7 +13,7 @@ export interface FailureOptions<M> {
 export function Failure<M>(
 	h: Html.H<M>,
 	words: string,
-	{ heading, retry, retryLabel = "Retry", retrying = false, whole = false }: FailureOptions<M> = {},
+	{ heading, retry, retryLabel = "Try again", retrying = false, whole = false }: FailureOptions<M> = {},
 ) {
 	const again = retry !== undefined && Button(h, retryLabel, { disabled: retrying, variant: whole ? "default" : "outline" }).on("click", retry);
 	return (whole ? h.main : h.div).class("kit-state").children(

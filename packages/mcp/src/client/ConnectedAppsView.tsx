@@ -7,7 +7,7 @@ import { PageHeading } from "#client/PageHeading.tsx";
 export function ConnectedAppsView({ app }: { readonly app: string }) {
 	return (
 		<PageColumn width="42rem">
-			<PageHeading>Connected apps</PageHeading>
+			<PageHeading>Connected programs</PageHeading>
 			<p style={{ margin: 0 }}>
 				An assistant such as Claude can use {app} as you. Add a connector with this address to it, and it asks you to sign in.
 			</p>

@@ -7,15 +7,15 @@ import { opens, uses } from "#test/uses/story.ts";
 
 const down = new ServiceUnavailable({ message: "Down." });
 
-uses.it("a tick that did not get through has Retry in the corner, and that ticks it", [opens("/shopping")], function* ({ ada, theServer }) {
+uses.it("a tick that did not get through has Try again in the corner, and that ticks it", [opens("/shopping")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("shopping.tick", new ServiceUnavailable({ message: "Down" }));
 	yield* ada.ticks("Milk");
 	yield* outcomes([
 		["Milk is ticked", () => ada.isTicked("Milk"), false],
-		["on the screen", () => ada.finds("Bob\nDown\nRetry", "Ada\nDown"), ["Bob\nDown\nRetry"]],
+		["on the screen", () => ada.finds("Bob\nDown\nTry again", "Ada\nDown"), ["Bob\nDown\nTry again"]],
 	]);
 	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* outcomes([
 		["stored", db.entries[0]?.inBasket, true],
 		["Milk is ticked", () => ada.isTicked("Milk"), true],
@@ -62,20 +62,20 @@ uses.it("a refused Undo goes once she has rated anew, which it would take back",
 	expect(yield* ada.finds("Rated 3", "Down.", "Rated 1")).toStrictEqual(["Rated 1"]);
 });
 
-uses.it("Retry that is refused leaves one notice, with the new reason", [opens("/fault/rows")], function* ({ ada, theServer }) {
+uses.it("a second try that is refused leaves one notice, with the new reason", [opens("/fault/rows")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("notes.write", down);
 	yield* ada.presses("a one");
 	yield* theServer.breaks("notes.write", new NotFound({ message: "Gone." }));
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* ada.waits("1 second");
-	expect(yield* ada.finds("Gone.", "Down.", "Retry")).toStrictEqual(["Gone."]);
+	expect(yield* ada.finds("Gone.", "Down.", "Try again")).toStrictEqual(["Gone."]);
 });
 
 uses.it("two that were not sent share one notice", [opens("/fault/rows")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("notes.write", down);
 	yield* ada.presses("a one");
 	yield* ada.presses("b two");
-	expect(yield* ada.finds("Retry")).toStrictEqual(["Retry"]);
+	expect(yield* ada.finds("Try again")).toStrictEqual(["Try again"]);
 });
 
 uses.it("nobody hears that a card could not be marked as seen", [opens("/shopping")], function* ({ ada, theServer }) {

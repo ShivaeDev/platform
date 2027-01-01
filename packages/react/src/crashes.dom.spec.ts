@@ -5,7 +5,7 @@ import { appHas, appHasBroken, has, hasBrokenDisk, isDownFor, note, opens, pages
 
 const NO_BAR = "Invalid count value: -1";
 const OUTAGE = "Your notes are out of reach. Try again in a minute.";
-const WRONG = "Something went wrong. Try again. Your notes are safe. Retry";
+const WRONG = "Something went wrong. Try again. Your notes are safe. Try again";
 
 const notes = has("alice", note("Buy milk", "1 litre"), note("Call mum"));
 const milkIsOpen = notesApp.traits(notes, opens("alice", "/notes/1"));
@@ -25,14 +25,14 @@ notesApp.it(
 			["errors the server heard of", () => theServer.errorsHeard(), heard(NO_BAR)],
 		]);
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["screen", () => alice.failureScreen(), { heading: "Note", says: WRONG }],
 			["errors the server heard of", () => theServer.errorsHeard(), heard(NO_BAR, NO_BAR)],
 		]);
 
 		yield* alicesPhone.saves(1, { text: "chart: 3 1" });
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["editor", () => alice.editor(), { status: "Unsaved changes", text: "chart: 3 1", title: "Buy oat milk" }],
 			["chart", () => alice.region("Chart"), "███\n█"],
@@ -60,26 +60,26 @@ notesApp.it(
 );
 
 notesApp.it(
-	"an app whose notice host crashes says so in the framework's words, and Retry opens it once it is fixed",
+	"an app whose notice host crashes says so in the framework's words, and Try again opens it once it is fixed",
 	[appHasBroken("notice host"), pagesFailWith("The notice host is broken"), milkIsOpen],
 	function* ({ alice, theApp }) {
-		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: "Something went wrong. Try again. Retry" });
+		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: "Something went wrong. Try again. Try again" });
 		yield* theApp.isFixed();
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		expect(yield* alice.field("Title")).toBe("Buy milk");
 	},
 );
 
 notesApp.it(
-	"Retry reads a failed query of the menu again, so the app opens",
+	"a second try reads a failed query of the menu again, so the app opens",
 	[appHas("notebooks in the menu"), isDownFor("list"), pagesFailWith(OUTAGE), milkIsOpen],
 	function* ({ alice, theServer }) {
-		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: `${OUTAGE} Retry` });
+		expect(yield* alice.failureScreen()).toStrictEqual({ heading: undefined, says: `${OUTAGE} Try again` });
 		yield* theServer.answersAgain();
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		yield* outcomes([
 			["notebooks", () => alice.region("Notebooks"), "Home: 2"],
@@ -98,7 +98,7 @@ notesApp.it(
 			["errors the server heard of", () => theServer.errorsHeard(), heard("The disk is gone")],
 		]);
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		yield* outcomes([
 			["free space", () => alice.region("Free space"), WRONG],

@@ -5,7 +5,7 @@ import { notesApp } from "#test/notes/story.ts";
 import { appHas, appHasBroken, has, note, opens, opensTheInstalledApp, pagesFailWith } from "#test/notes/traits.ts";
 
 const NO_BAR = "Invalid count value: -1";
-const WRONG = "Something went wrong. Try again. Your notes are safe. Retry";
+const WRONG = "Something went wrong. Try again. Your notes are safe. Try again";
 
 const notes = has("alice", note("Buy milk", "1 litre"), note("Call mum"));
 const milkIsOpen = notesApp.traits(notes, opens("alice", "/notes/1"));
@@ -15,10 +15,10 @@ function heard(...messages: readonly string[]) {
 }
 
 notesApp.it(
-	"a page that crashes says so below the menu and is reported once per try, and Retry shows it once it works again",
+	"a page that crashes says so below the menu and is reported once per try, and Try again shows it once it works again",
 	[pagesFailWith(NO_BAR), has("alice", note("Sales", "chart: -1")), opens("alice", "/notes/1")],
 	function* ({ alice, alicesPhone, theServer }) {
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["screen", () => alice.failureScreen(), expect.objectContaining({ says: WRONG })],
 			["menu", () => alice.region("Account"), expect.stringContaining("All notes")],
@@ -26,7 +26,7 @@ notesApp.it(
 		]);
 		yield* alicesPhone.saves(1, { text: "chart: 2" });
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		expect(yield* alice.region("Chart")).toBe("██");
 	},
@@ -48,17 +48,17 @@ notesApp.it(
 );
 
 notesApp.it(
-	"an app whose menu crashes still says so and is reported once per try, and Retry opens it once it is fixed",
+	"an app whose menu crashes still says so and is reported once per try, and Try again opens it once it is fixed",
 	[appHasBroken("menu"), pagesFailWith("The menu is broken"), milkIsOpen],
 	function* ({ alice, theApp, theServer }) {
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["screen", () => alice.failureScreen(), { heading: NOT_OPENED, says: WRONG }],
 			["errors the server heard of", () => theServer.errorsHeard(), heard("The menu is broken", "The menu is broken")],
 		]);
 		yield* theApp.isFixed();
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 
 		expect(yield* alice.field("Title")).toBe("Buy milk");
 	},

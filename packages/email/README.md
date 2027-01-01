@@ -62,7 +62,7 @@ To try it, press **Run now** on the Jobs page of `/admin`.
 
 ## Send Better Auth's emails
 
-`authEmailQueue` writes the five mails of the sign-in: confirm an account, reset a password, approve a new address, confirm it, and tell somebody that they already have an account. Give only what you want different:
+`authEmailQueue` writes the five mails of the sign-in: confirm an account, reset a password, approve a new address, confirm it, and tell somebody that they already have an account. Their subjects name your app, which the functions below get as `app` from `mailLook`. Give only what you want different, such as the reset mail when `resetPasswordTokenExpiresIn` is not one hour:
 
 ```ts
 import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
@@ -70,10 +70,11 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 export const AuthEmails = authEmailQueue({
 	copy: {
-		ResetPassword: () => ({
+		ResetPassword: ({ app }) => ({
 			action: "Choose a new password",
-			lines: ["Use this link to choose a new Example password."],
-			subject: "Reset your Example password",
+			footer: "If that wasn't you, ignore this email.",
+			lines: ["Someone asked for a new password.", "This link works once, for one day."],
+			subject: `Reset your ${app} password`,
 		}),
 	},
 	windows: { AccountAlreadyExists: "1 hour" },

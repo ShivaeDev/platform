@@ -169,9 +169,9 @@ Button(h, "Delete", {
 
 `says` is also only words, and an `action` may lead somewhere with `href`. A refusal shows the message of its error; ``rejections: { NoteLocked: ({ owner }) => `Ask ${owner} to unlock it.` }`` puts other words in its place. `silent: true` is for what nobody asked for, such as noting that a note was seen.
 
-**Retry can do it twice.** When the connection breaks after a command was sent, nobody knows whether the server did it, and the notice offers Retry. Let the page make the id of what it adds, so that the server takes the second one for the same.
+**A second try can do it twice.** When the connection breaks after a command was sent, nobody knows whether the server did it, and the notice offers "Try again". Let the page make the id of what it adds, so that the server takes the second one for the same.
 
-**Retry can also bring an older answer back,** when somebody has given another one meanwhile. `about` says what both are about, and the later one then takes the place of the first. A box or a choice of `kit` does this by itself:
+**A second try can also bring an older answer back,** when somebody has given another one meanwhile. `about` says what both are about, and the later one then takes the place of the first. A box or a choice of `kit` does this by itself:
 
 ```ts
 send(api.films.answer, { id, value }, { about: `film-${id}` });
@@ -189,7 +189,7 @@ function tickAll({ ids }: { readonly ids: readonly number[] }) {
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording or reading the moment of the press, return another `send` made of its result: `() => Effect.map(Clock.currentTimeMillis, (at) => send(api.notes.start, { at }))`. Retry then sends only that one, and `sending` and `coming` count it under its own name. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
+Write it outside the view. A second try runs the whole function again, so let what works only once, such as stopping a recording or reading the moment of the press, return another `send` made of its result: `() => Effect.map(Clock.currentTimeMillis, (at) => send(api.notes.start, { at }))`. Retry then sends only that one, and `sending` and `coming` count it under its own name. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
 
 ### Show it before the server has it
 

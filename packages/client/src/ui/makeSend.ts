@@ -46,7 +46,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		return Effect.forEach(empty, notices.close, { discard: true });
 	}
 	function offersRetry(id: string, message: string): Effect.Effect<void> {
-		return retrying.has(id) ? Effect.void : notices.post({ button: { label: "Retry", run: retries(id, message) }, id, kind: "failure", message });
+		return retrying.has(id) ? Effect.void : notices.post({ button: { label: "Try again", run: retries(id, message) }, id, kind: "failure", message });
 	}
 	const retries = Effect.fnUntraced(function* (id: string, message: string) {
 		retrying.add(id);
@@ -86,7 +86,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		unsent.add(id, { sender, sending });
 		return yield* offersRetry(id, message);
 	});
-	// Whoever has answered anew meanwhile needs no older answer, and its Retry would take the place of the newer one.
+	// Whoever has answered anew meanwhile needs no older answer, and its Try again would take the place of the newer one.
 	const fails = Effect.fnUntraced(function* ({ overtaken, sending }: Flight, by: By, cause: Cause.Cause<unknown>) {
 		yield* forgets((each) => isSame(each, sending));
 		if (Cause.hasInterruptsOnly(cause)) {

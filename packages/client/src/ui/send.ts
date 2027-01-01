@@ -16,7 +16,7 @@ import { WaitBeforeRead } from "#ui/WaitBeforeRead.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
 
 interface Options<TInput, A, E, TSilent = true> {
-	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the Retry of one that
+	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the second try of one that
 	// could not be sent goes as soon as somebody answers anew. A box or a choice needs none.
 	readonly about?: string;
 	readonly rejections?: Rejections<E, TInput>;
@@ -67,8 +67,8 @@ interface AnyOptions<A> {
 }
 
 // A command with its input: a contract's, or a function of your own that returns an Effect. Where that asks for something first, such as a photo,
-// it may return another `send(…)` made of it: that one is sent, and Retry sends it again without asking. A failure shows below the control that was pressed,
-// and in the corner of the page where Retry helps, the control has gone or nobody pressed one.
+// it may return another `send(…)` made of it: that one is sent, and Try again sends it again without asking. A failure shows below the control that was pressed,
+// and in the corner of the page where Try again helps, the control has gone or nobody pressed one.
 export function send<
 	TInput,
 	A,
