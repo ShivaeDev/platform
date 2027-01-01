@@ -13,7 +13,7 @@ jobs:
           - { what: iphone, on: macos-latest }
     name: ${{ matrix.what }}
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Write the scripts
         run: |
@@ -68,7 +68,7 @@ jobs:
           const call = async (method, path, body) => { const r = await fetch(`http://localhost:4444${path}`, { method, ...(body && { body: JSON.stringify(body) }) }); const { value } = await r.json(); if (value?.error) throw new Error(`${path} ${value.error} ${value.message}`); return value };
           for (let i = 0; i < 40; i++) { try { await fetch("http://localhost:4444/status"); break } catch { await pause(1000) } }
           const start = () => call("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:deviceUDID": phone, "safari:useSimulator": true } } });
-          let begun; for (let i = 0; i < 4 && !begun; i++) { try { begun = await start() } catch (e) { console.log("no session yet", String(e).slice(0, 120)); await pause(5000) } }
+          let begun; for (let i = 0; i < 12 && !begun; i++) { try { begun = await start() } catch (e) { console.log("no session yet", String(e).slice(0, 120)); await pause(5000) } }
           const { capabilities, sessionId } = begun;
           console.log(capabilities.browserVersion, capabilities.platformName);
           const s = `/session/${sessionId}`;
@@ -105,7 +105,11 @@ jobs:
           sudo safaridriver --enable
           PHONE=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
-          xcrun simctl openurl "$PHONE" https://platform.shivae.dev/ && sleep 25
+          open -a Simulator
+          mkdir -p out
+          for try in 1 2 3 4 5 6; do xcrun simctl openurl "$PHONE" https://platform.shivae.dev/ && break; sleep 15; done
+          sleep 40
+          xcrun simctl io "$PHONE" screenshot out/iphone-00-opened.png || true
           nohup safaridriver -p 4444 > driver.log 2>&1 &
           node iway.mjs https://platform.shivae.dev/ "$PHONE" || cat driver.log
       - if: always()
