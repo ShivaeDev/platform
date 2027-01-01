@@ -150,7 +150,7 @@ function Pinned({ note }: { readonly note: { readonly id: number; readonly pinne
 
 ## Edit a record
 
-`useCreate` makes a form for a new record, `useEditor` one for a record that exists. Both take the command that saves, and its payload gives the form its fields. [`useField`](https://github.com/ShivaeDev/platform/tree/main/packages/form#show-it) binds an input.
+`useCreate` makes a form for a new record, `useEditor` one for a record that exists. Both take the command that saves, and its payload gives the form its fields. [`useField`](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/react.md#show-it) binds an input.
 
 ```tsx
 import { useEditor } from "@shivaedev/react/client/editor.ts";
@@ -197,7 +197,7 @@ What happens to her input:
 - **A save fails.** Everything stays, and she can save again.
 - **She leaves the form**, for another page or by closing its sheet, or the screen shows another record. What she did not save is gone, as if she had discarded it. A save that still runs goes on, and when it is refused, her text waits for her.
 - **A new record is saved.** `useCreate` clears the form for the next one. `created` holds the result.
-- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload) has the details.
+- **The page reloads or the browser closes.** What she typed is there again when she opens the form, for seven days. What she typed [for another person](#work-in-somebody-elses-data) waits in that person's form alone. A record that she changes then says "This is your text from before.", with a "Start over" that brings back the saved values. Signing out removes the text, and nobody else sees it. A password is never kept. [Form's guide](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/react.md#what-survives-a-reload) has the details.
 
 The form reads `initialValues`, `fields` and `values` once. To start over with others, give the component another `key`.
 
@@ -228,7 +228,7 @@ const LineFields = Schema.Struct({ name: Schema.String, quantity: Quantity });
 const create = useCreate(client.addLine, { fields: LineFields, initialValues: { name: "", quantity: "1" } });
 ```
 
-`Quantity` is the schema from [form's guide](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form). It refuses an empty input instead of saving a 0.
+`Quantity` is the schema from [form's guide](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/react.md#declare-the-form). It refuses an empty input instead of saving a 0.
 
 **The record may not exist yet**, such as settings that she has never saved. Let the query answer with the defaults, and let the command save with [`upsert`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-the-same-thing-twice-without-harm). Then the screen has one editor and no case for "nothing there":
 
