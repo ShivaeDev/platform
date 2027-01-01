@@ -73,7 +73,7 @@ The tests start the real server on a clean PostgreSQL database and use the app t
 
 ## Next
 
-[Add a feature](./add-a-feature.md) builds a new module from the table to the screen. When you no longer need the notes, delete `src/modules/notes`. [How Platform fits together](./README.md) shows the parts behind all this.
+[Add a feature](./add-a-feature.md) builds a new module from the table to the screen. When you no longer need the notes, the README of your app says how to take them out. [How Platform fits together](./README.md) shows the parts behind all this.
 
 ## Deploy
 

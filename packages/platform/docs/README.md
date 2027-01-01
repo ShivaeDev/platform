@@ -56,7 +56,6 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [email](../../email/README.md)           | Mail through Resend, sent by a job.                                |
 | [push](../../push/README.md)             | Notifications on phones that only the receiving phone can read.    |
 | [native](../../native/README.md)         | Your web app as an app for Android and iOS.                        |
-| [site](../../site/README.md)             | The landing page.                                                  |
 | [account](../../account/README.md)       | The pages to sign in, sign up and change or delete an account.     |
 | [table](../../table/README.md)           | Rows that people sort, search and tick.                            |
 | [chart](../../chart/README.md)           | Lines, bars and areas.                                             |
@@ -118,7 +117,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 ### An app on React
 
-The screens above are drawn with [Effect UI](https://effect.website). An app that was made with React keeps its screens and uses [react](../../react/README.md) for its queries, routes and session, with `form` and `admin` in their React versions.
+The screens above are drawn with [Effect UI](https://effect.website). An app that was made with React keeps its screens and uses [react](../../react/README.md) for its queries, routes and session, [site](../../site/README.md) for its landing page, and `form` and `admin` in their React versions.
 
 ## What stays yours
 
@@ -128,4 +127,4 @@ The screens above are drawn with [Effect UI](https://effect.website). An app tha
 
 - Data: [migrations](../../sql/docs/migrations.md), [columns](../../sql/docs/columns.md), [SQL of your own](../../sql/README.md#write-the-sql-yourself).
 - Requests: [who is calling](../../identity/README.md#ask-who-is-calling), [other origins](../../identity/docs/other-origins.md).
-- Screens: [pages](./pages.md), [forms](../../form/README.md), [live updates](../../contract/docs/live-updates.md), [how they work](../../contract/docs/how-live-updates-work.md), [the life of a session](../../react/docs/how-a-session-lives.md).
+- Screens: [pages](./pages.md), [forms](../../form/README.md), [live updates](../../contract/docs/live-updates.md), [how they work](../../contract/docs/how-live-updates-work.md).
