@@ -213,18 +213,14 @@
 	gap: calc(var(--unit) * 12);
 	align-items: center;
 	min-block-size: 0;
-	margin-block-start: calc(var(--unit) * 4);
+	margin-block-start: calc(var(--unit) * 16);
 	animation: shows 0.5s 0.3s backwards;
 }
-.folded .wish {
+.folded p {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	-webkit-line-clamp: 2;
-	font-size: calc(var(--unit) * 13);
-	overflow-wrap: anywhere;
-	background: #f7dc6f;
-	box-shadow: 0 0 0 3px #f7dc6f;
+	-webkit-line-clamp: 3;
 }
 
 @media (width >= 900px) {

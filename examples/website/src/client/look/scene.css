@@ -204,12 +204,14 @@
 .slip :focus-visible {
 	outline-color: #2b2a24;
 }
-.wish-box {
+.slip .wish {
 	padding-inline: 3px;
 	overflow-wrap: anywhere;
+	background: #f7dc6f;
+}
+.wish-box {
 	cursor: text;
 	caret-color: #a5321f;
-	background: #f7dc6f;
 }
 .slip mark {
 	color: inherit;
